@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
@@ -8,6 +9,7 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/platform/artwork_cache.dart';
 
 import 'choice_rows.dart';
 import 'fix_similar_data.dart';
@@ -98,7 +100,7 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
     final count = request.songIds.length;
     final language = request.aiLanguageCode == null
         ? ''
-        : languageName(request.aiLanguageCode!);
+        : languageName(request.aiLanguageCode!, l10n);
     return switch (request.choice) {
       StyleChoice() => l10n.tagFixSimilarStyle(
         count,
@@ -130,13 +132,18 @@ class _SimilarRow extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final artwork = ref
-        .watch(similarSongArtworkProvider(song.mediaStoreId))
+        .watch(
+          artworkProvider((
+            mediaStoreId: song.mediaStoreId,
+            sizePx: similarSongArtworkPx,
+          )),
+        )
         .value;
     final language = song.aiLanguageCode;
     final tagged = choice is StyleChoice
         ? l10n.tagFixTaggedStyle(shortStyleName(song.aiTopStyle ?? ''))
         : l10n.tagFixTaggedLanguage(
-            language == null ? '' : languageName(language),
+            language == null ? '' : languageName(language, l10n),
             percentOf(song.aiLanguageProbability ?? 0),
           );
     return Semantics(

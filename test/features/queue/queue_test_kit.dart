@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/player_bar/player_controller.dart'
-    hide QueueUndo;
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/queue/queue_host.dart';
 
 import '../player_bar/player_test_kit.dart';
@@ -37,6 +37,12 @@ class ControllerQueueHost implements QueueHost {
     calls.add('removeAt($queueIndex)');
     return _controller.removeAt(queueIndex);
   }
+
+  @override
+  Future<void> shuffleWholeLibrary({required String listName}) {
+    calls.add('shuffleWholeLibrary($listName)');
+    return _controller.shuffleWholeLibrary(listName: listName);
+  }
 }
 
 /// Wires the queue's host and session to the player bar's controller, with a [pageSize] for
@@ -57,7 +63,7 @@ List<Override> queueOverrides({int? pageSize, bool isAiOn = true}) => [
     tuningProvider.overrideWithValue(
       Tuning(queue: QueueTuning(pageSize: pageSize)),
     ),
-  queueAiOnProvider.overrideWithValue(isAiOn),
+  aiEnabledProvider.overrideWithValue(isAiOn),
 ];
 
 /// A [PlayerHarness] with the queue wired to it.

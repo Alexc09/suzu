@@ -8,7 +8,7 @@ import 'package:music_player/core/widgets/wordmark_slot.dart';
 
 import 'settings_page.dart';
 import 'settings_ports.dart';
-import 'settings_widgets.dart';
+import '../../core/widgets/settings_group.dart';
 
 /// About and credits (spec §4.26), milestone 1: the app, its version, GPL-3.0, the credits the
 /// model licences require, and the bundled fonts' licences. "What's new" and the promise card

@@ -99,7 +99,7 @@ List<String> previewLinesFor(
 ) => previewLines(songs, target, folder);
 
 /// What happened after Save or Share, for the snackbar.
-enum ExportOutcome { done, cancelled, unavailable, failed }
+enum ExportOutcome { done, cancelled, failed }
 
 /// The Export sheet's logic: load the lists, build the files for the chosen target and folder,
 /// then save or share them through [PlaylistFileExporter].
@@ -119,7 +119,9 @@ class ExportViewModel extends Notifier<ExportState> {
   Future<void> _load() async {
     try {
       final lists = await ExportSources(
-        ref.read(databaseProvider),
+        ref.read(playlistRepositoryProvider),
+        ref.read(favouritesRepositoryProvider),
+        ref.read(libraryRepositoryProvider),
       ).load(request.selection);
       if (!ref.mounted) return;
       state = _withFiles(state.copyWith(isLoading: false, lists: lists));
@@ -151,32 +153,41 @@ class ExportViewModel extends Notifier<ExportState> {
   }
 
   /// "Change" next to the save folder: Android's folder picker.
-  Future<ExportOutcome> changeFolder() async {
-    try {
-      final folder = await _exporter.pickFolder(initial: state.folder);
-      if (folder == null || !ref.mounted) return ExportOutcome.cancelled;
-      state = _withFiles(state.copyWith(folder: folder));
-      return ExportOutcome.done;
-    } on ExportUnavailableException {
-      return ExportOutcome.unavailable;
+  Future<ExportOutcome> changeFolder() => _attempt(() async {
+    final folder = await _exporter.pickFolder(initial: state.folder);
+    if (folder == null || !ref.mounted) return ExportOutcome.cancelled;
+    state = _withFiles(state.copyWith(folder: folder));
+    return ExportOutcome.done;
+  });
+
+  /// Saves into the chosen folder. The default folder has no access from Android yet, so the
+  /// folder picker opens first, starting there.
+  Future<ExportOutcome> save() => _run(() async {
+    if (state.folder.platformUri == null) {
+      final picked = await changeFolder();
+      if (picked != ExportOutcome.done) return picked;
     }
-  }
+    await _exporter.saveFiles(state.folder, state.files);
+    return ExportOutcome.done;
+  });
 
-  Future<ExportOutcome> save() =>
-      _run(() => _exporter.saveFiles(state.folder, state.files));
-
-  Future<ExportOutcome> share() =>
-      _run(() => _exporter.shareFiles(state.files));
+  Future<ExportOutcome> share() => _run(() async {
+    await _exporter.shareFiles(state.files);
+    return ExportOutcome.done;
+  });
 
   /// "Share" on the snackbar after saving. The sheet (and this view model) has closed by then,
   /// so the returned function holds the files and the exporter itself.
   Future<ExportOutcome> Function() shareAfterClose() {
     final exporter = _exporter;
     final files = state.files;
-    return () => _attempt(() => exporter.shareFiles(files));
+    return () => _attempt(() async {
+      await exporter.shareFiles(files);
+      return ExportOutcome.done;
+    });
   }
 
-  Future<ExportOutcome> _run(Future<void> Function() action) async {
+  Future<ExportOutcome> _run(Future<ExportOutcome> Function() action) async {
     if (state.isWorking || !state.hasSongs) return ExportOutcome.cancelled;
     state = state.copyWith(isWorking: true);
     try {
@@ -187,12 +198,9 @@ class ExportViewModel extends Notifier<ExportState> {
   }
 }
 
-Future<ExportOutcome> _attempt(Future<void> Function() action) async {
+Future<ExportOutcome> _attempt(Future<ExportOutcome> Function() action) async {
   try {
-    await action();
-    return ExportOutcome.done;
-  } on ExportUnavailableException {
-    return ExportOutcome.unavailable;
+    return await action();
   } catch (error, stack) {
     // The user sees "Couldn't save the file"; the details go to the debug log only.
     debugPrint('Export failed: $error\n$stack');

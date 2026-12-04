@@ -7,6 +7,7 @@ import '../../core/widgets/mini_player.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
+import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 
 /// Cover size asked from the library for the 44 dp mini player cover (about 3× for sharp
@@ -54,15 +55,10 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       throw StateError('The playing song $songId is not in the library.');
     }
     final song = rows.single;
-    Uint8List? artwork;
-    try {
-      artwork = await ref
-          .read(libraryServiceProvider)
-          .loadArtwork(song.mediaStoreId, miniPlayerArtworkPx);
-    } on AudioPermissionDeniedException {
-      artwork =
-          null; // Without music access the default cover shows; the library screens say why.
-    }
+    // The shared cache gives null without music access; the library screens say why.
+    final artwork = await ref
+        .read(artworkCacheProvider)
+        .load(song.mediaStoreId, miniPlayerArtworkPx);
     if (!ref.mounted || _loadingSongId != songId) return;
     _song = song;
     _artwork = artwork;

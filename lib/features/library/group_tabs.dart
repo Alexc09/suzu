@@ -8,6 +8,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/album_card.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/platform/artwork_cache.dart';
 
 import 'library_groups.dart';
 import 'library_providers.dart';
@@ -86,7 +87,14 @@ class _AlbumTile extends ConsumerWidget {
         .value?[album.songIds.first];
     final artwork = firstSong == null
         ? null
-        : ref.watch(libraryArtworkProvider(firstSong.mediaStoreId)).value;
+        : ref
+              .watch(
+                artworkProvider((
+                  mediaStoreId: firstSong.mediaStoreId,
+                  sizePx: libraryRowArtworkPx,
+                )),
+              )
+              .value;
     final title = album.isUnknown ? l10n.unknownAlbum : album.name;
     return AlbumCard(
       title: title,

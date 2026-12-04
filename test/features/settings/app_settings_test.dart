@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
-import 'package:music_player/features/settings/settings_store.dart';
+import 'package:music_player/data/settings/home_rows_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 
 void main() {
   test('settings survive a round trip through JSON', () {
@@ -33,7 +35,7 @@ void main() {
     final store = InMemorySettingsStore();
     final container = ProviderContainer(
       overrides: [
-        settingsStoreProvider.overrideWithValue(store),
+        sharedSettingsStoreProvider.overrideWithValue(store),
         initialAppSettingsProvider.overrideWithValue(
           await loadAppSettings(store),
         ),
@@ -51,6 +53,24 @@ void main() {
 
     await settings.finishOnboarding(AnalysisStart.now);
     expect(AppSettings.fromJson(store.saved).isOnboardingFinished, isTrue);
+  });
+
+  test('a settings change keeps the Home rows key in the same file', () async {
+    final store = InMemorySettingsStore();
+    final container = ProviderContainer(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(homeRowsStoreProvider)
+        .setHidden('more-like', isHidden: true);
+
+    await container
+        .read(appSettingsProvider.notifier)
+        .setThemeMode(ThemeMode.dark);
+
+    expect(store.saved[HomeRowsStore.hiddenRowsKey], ['more-like']);
+    expect(AppSettings.fromJson(store.saved).themeMode, ThemeMode.dark);
   });
 
   group('JSON file store', () {

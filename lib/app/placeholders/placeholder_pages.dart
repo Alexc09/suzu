@@ -25,12 +25,22 @@ class TabPlaceholderPage extends StatelessWidget {
         SliverToBoxAdapter(
           child: isHome
               ? const Padding(
-                  padding: EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 24),
-                  child: Align(alignment: AlignmentDirectional.centerStart, child: WordmarkSlot()),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.textSide,
+                    4,
+                    AppSpacing.textSide,
+                    24,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: WordmarkSlot(),
+                  ),
                 )
               : LargePageTitle(name),
         ),
-        SliverToBoxAdapter(child: _PlaceholderNote(l10n.placeholderScreen(name))),
+        SliverToBoxAdapter(
+          child: _PlaceholderNote(l10n.placeholderScreen(name)),
+        ),
       ],
     );
   }
@@ -38,7 +48,11 @@ class TabPlaceholderPage extends StatelessWidget {
 
 /// Stand-in for a pushed view (Settings, Stats) until its feature screen is built.
 class PushedPlaceholderPage extends StatelessWidget {
-  const PushedPlaceholderPage({super.key, required this.title, required this.buttons});
+  const PushedPlaceholderPage({
+    super.key,
+    required this.title,
+    required this.buttons,
+  });
 
   final String title;
   final TopBarButtons buttons;
@@ -50,7 +64,9 @@ class PushedPlaceholderPage extends StatelessWidget {
     slivers: [
       SliverToBoxAdapter(child: LargePageTitle(title)),
       SliverToBoxAdapter(
-        child: _PlaceholderNote(AppLocalizations.of(context).placeholderScreen(title)),
+        child: _PlaceholderNote(
+          AppLocalizations.of(context).placeholderScreen(title),
+        ),
       ),
     ],
   );

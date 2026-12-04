@@ -5,10 +5,12 @@ import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../data/database/enums.dart';
 import '../../data/repositories/favourites_repository.dart'
     show maxStars, minStars;
 import 'now_playing_host.dart';
@@ -24,7 +26,7 @@ Future<void> showSongInfoSheet(BuildContext context, int songId) =>
     );
 
 /// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
-/// Fixing tags ("Wrong?") belongs to the tag-fix screens.
+/// Each tag row's "Wrong?" (or "Change" once fixed) opens the tag-fix sheet through the host.
 class SongInfoSheet extends ConsumerWidget {
   const SongInfoSheet({super.key, required this.songId});
 
@@ -46,7 +48,7 @@ class SongInfoSheet extends ConsumerWidget {
         ? l10n.unknownArtist
         : song.artist;
     final tags = details.tags;
-    final isAiOn = ref.watch(nowPlayingAiOnProvider);
+    final isAiOn = ref.watch(aiEnabledProvider);
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     return BottomSheetFrame(
       title: l10n.nowPlayingSongInfo,
@@ -70,7 +72,15 @@ class SongInfoSheet extends ConsumerWidget {
                   ],
                 )
               else ...[
-                _InfoBlock(rows: _tagRows(l10n, tags)),
+                _InfoBlock(
+                  rows: _tagRows(
+                    l10n,
+                    tags,
+                    (field) => ref
+                        .read(nowPlayingHostProvider)
+                        .openWrongTag(context, songId, field),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.xs,
@@ -78,7 +88,10 @@ class SongInfoSheet extends ConsumerWidget {
                     AppSpacing.xs,
                     0,
                   ),
-                  child: Text(l10n.nowPlayingTagsNote, style: note),
+                  child: Text(
+                    '${l10n.nowPlayingTagsNote} ${l10n.appSongInfoFixTip}',
+                    style: note,
+                  ),
                 ),
               ],
             ],
@@ -105,7 +118,11 @@ class SongInfoSheet extends ConsumerWidget {
     );
   }
 
-  List<Widget> _tagRows(AppLocalizations l10n, SongTags tags) {
+  List<Widget> _tagRows(
+    AppLocalizations l10n,
+    SongTags tags,
+    void Function(LabelField field) onWrong,
+  ) {
     final tempo = tags.tempoValue(l10n);
     final key = tags.musicalKey;
     return [
@@ -116,12 +133,14 @@ class SongInfoSheet extends ConsumerWidget {
         hint: tags.styleHint(l10n),
         isHintStrong: tags.styleConfidence == StyleConfidence.sure,
         isFixed: tags.styleConfidence == StyleConfidence.fixedByYou,
+        onWrong: () => onWrong(LabelField.style),
       ),
       _InfoRow(
         icon: AppIcons.mic,
         label: l10n.nowPlayingVoiceLabel,
         value: tags.voiceValue(l10n),
         isFixed: tags.isVocalsFixed,
+        onWrong: () => onWrong(LabelField.vocals),
       ),
       _InfoRow(
         icon: AppIcons.translate,
@@ -129,23 +148,27 @@ class SongInfoSheet extends ConsumerWidget {
         value: tags.languageValue(l10n),
         hint: tags.languageHint(l10n),
         isFixed: tags.isLanguageFixed,
+        onWrong: () => onWrong(LabelField.language),
       ),
       if (tempo != null)
         _InfoRow(
           icon: AppIcons.speed,
           label: l10n.nowPlayingTempoLabel,
           value: tempo,
+          onWrong: () => onWrong(LabelField.bpm),
         ),
       if (key != null)
         _InfoRow(
           icon: AppIcons.musicNote,
           label: l10n.nowPlayingKeyLabel,
           value: l10n.nowPlayingKey(key),
+          onWrong: () => onWrong(LabelField.key),
         ),
       _InfoRow(
         icon: AppIcons.mood,
         label: l10n.nowPlayingMoodLabel,
         value: tags.moodValue(l10n),
+        onWrong: () => onWrong(LabelField.mood),
       ),
       _EnergyRow(tags: tags),
     ];
@@ -263,6 +286,7 @@ class _InfoRow extends StatelessWidget {
     this.hint,
     this.isHintStrong = false,
     this.isFixed = false,
+    this.onWrong,
   });
 
   final IconData icon;
@@ -271,6 +295,9 @@ class _InfoRow extends StatelessWidget {
   final String? hint;
   final bool isHintStrong;
   final bool isFixed;
+
+  /// "Wrong?" (or "Change" on a fixed row); null hides the button.
+  final VoidCallback? onWrong;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +342,13 @@ class _InfoRow extends StatelessWidget {
               ],
             ),
           ),
+          if (onWrong != null)
+            TextButton(
+              onPressed: onWrong,
+              child: Text(
+                isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong,
+              ),
+            ),
         ],
       ),
     );

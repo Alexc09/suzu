@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
@@ -32,6 +33,9 @@ void main() {
         databaseProvider.overrideWithValue(db),
         libraryServiceProvider.overrideWithValue(library),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 4, 12)),
+        core.clockProvider.overrideWithValue(
+          core.FixedClock(DateTime(2026, 12, 4, 12)),
+        ),
       ],
     );
   });

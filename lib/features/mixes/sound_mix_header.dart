@@ -9,6 +9,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../data/database/enums.dart';
+import '../../platform/artwork_cache.dart';
 import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 
@@ -43,7 +44,12 @@ class SoundMixHeader extends ConsumerWidget {
                     seedKey: '${song.id}',
                     title: song.title,
                     artworkBytes: ref
-                        .watch(mixArtworkProvider(song.mediaStoreId))
+                        .watch(
+                          artworkProvider((
+                            mediaStoreId: song.mediaStoreId,
+                            sizePx: mixArtworkPx,
+                          )),
+                        )
                         .value,
                   ),
               ],

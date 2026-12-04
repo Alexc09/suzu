@@ -1,6 +1,7 @@
-import 'package:drift/drift.dart';
-
 import '../../data/database/app_database.dart';
+import '../../data/repositories/favourites_repository.dart';
+import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/playlist_repository.dart';
 import 'm3u8_builder.dart';
 
 /// What the Export sheet exports (spec §6.15 "What can be exported"). Smart playlists and sound
@@ -56,58 +57,42 @@ class ExportList {
 
 /// Loads the lists for a selection. Songs whose file is gone (marked missing by the last scan)
 /// are left out, since no app could play them.
-///
-/// The two queries here (playlist entries of every playlist at once, and the playlist names)
-/// belong in `lib/data/queries/playlist_queries.dart`; they are here only because screen agents
-/// may not edit lib/data (listed in the milestone-1 report).
 class ExportSources {
-  ExportSources(this._db);
+  ExportSources(this._playlists, this._favourites, this._library);
 
-  final AppDatabase _db;
+  final PlaylistRepository _playlists;
+  final FavouritesRepository _favourites;
+  final LibraryRepository _library;
 
   Future<List<ExportList>> load(ExportSelection selection) async {
     switch (selection) {
       case ExportOnePlaylist(:final playlistId):
-        final playlist = await (_db.select(
-          _db.playlists,
-        )..where((p) => p.id.equals(playlistId))).getSingleOrNull();
+        final playlist = await _playlists.playlistById(playlistId);
         if (playlist == null) {
           throw StateError('No playlist with id $playlistId.');
         }
-        final entries = await _db.playlistQueries.entries(playlistId);
+        final entries = await _playlists.entries(playlistId);
         final songs = await _songsById([for (final e in entries) e.songId]);
         return [
           _list(playlist.name, [for (final e in entries) e.songId], songs),
         ];
       case ExportFavourites(:final title):
-        final ids = await _db.favouriteQueries.watchFavouriteSongIds().first;
+        final ids = await _favourites.watchFavouriteSongIds().first;
         return [_list(title, ids, await _songsById(ids))];
       case ExportAllPlaylists():
-        final playlists =
-            await (_db.select(_db.playlists)..orderBy([
-                  (p) => OrderingTerm.asc(p.name.collate(Collate.noCase)),
-                  (p) => OrderingTerm.asc(p.id),
-                ]))
-                .get();
-        final entries =
-            await (_db.select(_db.playlistSongs)..orderBy([
-                  (e) => OrderingTerm.asc(e.playlistId),
-                  (e) => OrderingTerm.asc(e.position),
-                ]))
-                .get();
+        // Playlists by name, entries in order; empty playlists have no entries.
+        final entries = await _playlists.allEntriesWithPlaylistNames();
         final songs = await _songsById({for (final e in entries) e.songId});
+        final names = <int, String>{};
         final idsByPlaylist = <int, List<int>>{};
         for (final entry in entries) {
+          names[entry.playlistId] = entry.playlistName;
           (idsByPlaylist[entry.playlistId] ??= []).add(entry.songId);
         }
         return [
-          for (final playlist in playlists)
-            if (_list(
-                  playlist.name,
-                  idsByPlaylist[playlist.id] ?? const [],
-                  songs,
-                )
-                case final list when list.songs.isNotEmpty)
+          for (final MapEntry(key: id, value: ids) in idsByPlaylist.entries)
+            if (_list(names[id]!, ids, songs) case final list
+                when list.songs.isNotEmpty)
               list,
         ];
     }
@@ -115,7 +100,7 @@ class ExportSources {
 
   Future<Map<int, Song>> _songsById(Iterable<int> ids) async {
     if (ids.isEmpty) return const {};
-    final songs = await _db.songQueries.songsByIds(ids.toSet());
+    final songs = await _library.songsByIds(ids.toSet());
     return {for (final song in songs) song.id: song};
   }
 

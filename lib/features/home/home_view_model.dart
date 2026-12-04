@@ -1,15 +1,16 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/logic/sound_mixes.dart';
-import '../../data/providers.dart';
-import '../../platform/models.dart';
+import '../../data/providers.dart' hide clockProvider;
+import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
 import 'home_state.dart';
@@ -20,7 +21,7 @@ import 'home_state.dart';
 class HomeViewModel extends AsyncNotifier<HomeState> {
   @override
   Future<HomeState> build() async {
-    final isAiOn = ref.watch(homeAiOnProvider);
+    final isAiOn = ref.watch(aiEnabledProvider);
     _reloadOnChanges();
     final sizes = ref.read(tuningProvider).home;
     final library = ref.read(libraryRepositoryProvider);
@@ -106,15 +107,18 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final sound = ref.read(soundRepositoryProvider);
     final matrix = await sound.embeddingMatrix();
     if (matrix.songCount == 0) return null;
-    final seedId = recentIds.where(matrix.contains).firstOrNull;
+    final seedId = await sound.newestPlayedSongWithSoundTags();
     final nearest = seedId == null
         ? const <SimilarSong>[]
         : await sound.similarSongs(seedId, sizes.moreLikeCount);
-    // "Shown yesterday" is not stored yet, so no mix gets that penalty.
+    final shownMixes = ref.read(shownMixesStoreProvider);
     final pick = await sound.homeMixes(
-      shownYesterdayMixIndexes: const {},
+      shownYesterdayMixIndexes: await shownMixes.shownYesterday(),
       row1SongId: seedId,
     );
+    await shownMixes.recordShown([
+      for (final scored in pick.shown) scored.mix.mixIndex,
+    ]);
     final stripCandidates = {
       for (final scored in pick.shown)
         ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
@@ -126,7 +130,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       for (final row in candidateRows) row.id: row.durationMs,
     };
     final tuning = ref.read(tuningProvider).mixes;
-    final now = ref.read(clockProvider)();
+    final now = ref.read(clockProvider).now();
     return _AiRows(
       analysedCount: matrix.songCount,
       seedId: seedId,
@@ -234,19 +238,5 @@ final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(
   HomeViewModel.new,
 );
 
-/// Cover size asked from the library for Home (the carousel's large item is about 250 dp).
+/// Cover size asked for Home's covers (the carousel's large item is about 250 dp).
 const int homeArtworkPx = 512;
-
-/// A song's cover bytes, or null for the default cover.
-final homeArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
-  ref,
-  mediaStoreId,
-) async {
-  try {
-    return await ref
-        .read(libraryServiceProvider)
-        .loadArtwork(mediaStoreId, homeArtworkPx);
-  } on AudioPermissionDeniedException {
-    return null; // Without music access the default cover shows; Home's banner says why.
-  }
-});

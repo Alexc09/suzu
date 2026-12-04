@@ -5,6 +5,7 @@ import '../../data/database/app_database.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
+import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import 'song_tags.dart';
 
@@ -51,15 +52,10 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
       ]);
       if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
       final song = rows.single;
-      Uint8List? artwork;
-      try {
-        artwork = await ref
-            .read(libraryServiceProvider)
-            .loadArtwork(song.mediaStoreId, nowPlayingArtworkPx);
-      } on AudioPermissionDeniedException {
-        artwork =
-            null; // Without music access the default cover shows; Home's banner says why.
-      }
+      // The shared cache gives null without music access; Home's banner says why.
+      final artwork = await ref
+          .read(artworkCacheProvider)
+          .load(song.mediaStoreId, nowPlayingArtworkPx);
       final db = ref.read(databaseProvider);
       final analysis = await db.analysisQueries.analysisFor(songId);
       final tags = analysis == null

@@ -10,8 +10,9 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/song_row.dart';
+import '../../core/widgets/page_bar.dart';
 import '../../data/database/app_database.dart';
-import 'mix_page_bar.dart';
+import '../../platform/artwork_cache.dart';
 import 'mix_wording.dart';
 import 'mixes_host.dart';
 import 'mixes_view_model.dart';
@@ -32,7 +33,7 @@ class SoundMixPage extends ConsumerWidget {
     final mix = mixes.value?.mix(mixIndex);
     if (mixes.hasError || songs.hasError || (mixes.hasValue && mix == null)) {
       return Scaffold(
-        appBar: mixPageBar(context, l10n.mixesAllTitle),
+        appBar: PageBar(title: l10n.mixesAllTitle),
         body: Center(
           child: SingleChildScrollView(
             child: EmptyState(
@@ -57,7 +58,7 @@ class SoundMixPage extends ConsumerWidget {
     final songList = songs.value;
     if (mix == null || songList == null) {
       return Scaffold(
-        appBar: mixPageBar(context, l10n.mixesAllTitle),
+        appBar: PageBar(title: l10n.mixesAllTitle),
         body: const SingleChildScrollView(child: ListSkeleton()),
       );
     }
@@ -65,7 +66,7 @@ class SoundMixPage extends ConsumerWidget {
     final host = ref.read(mixesHostProvider);
     final songIds = [for (final song in songList) song.id];
     return Scaffold(
-      appBar: mixPageBar(context, mix.namesTitle(l10n)),
+      appBar: PageBar(title: mix.namesTitle(l10n)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: SoundMixHeader(mix: mix)),
@@ -181,7 +182,14 @@ class _MixSongRow extends ConsumerWidget {
       cover: CoverArt(
         seedKey: '${song.id}',
         title: song.title,
-        artworkBytes: ref.watch(mixArtworkProvider(song.mediaStoreId)).value,
+        artworkBytes: ref
+            .watch(
+              artworkProvider((
+                mediaStoreId: song.mediaStoreId,
+                sizePx: mixArtworkPx,
+              )),
+            )
+            .value,
       ),
       isNowPlaying: isNowPlaying,
       isPlaying: isPlaying,

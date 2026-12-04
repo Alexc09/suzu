@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../platform/artwork_cache.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
 
@@ -88,7 +89,12 @@ class _StripItem extends ConsumerWidget {
                       seedKey: '${song.id}',
                       title: song.title,
                       artworkBytes: ref
-                          .watch(homeArtworkProvider(song.mediaStoreId))
+                          .watch(
+                            artworkProvider((
+                              mediaStoreId: song.mediaStoreId,
+                              sizePx: homeArtworkPx,
+                            )),
+                          )
                           .value,
                     ),
                     size: AppSizes.smallCover,

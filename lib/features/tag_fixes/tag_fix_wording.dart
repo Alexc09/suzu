@@ -1,7 +1,7 @@
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
-import 'package:music_player/data/logic/whisper_languages.dart';
 
 import 'tag_fix.dart';
 import 'wrong_tag_data.dart';
@@ -12,10 +12,6 @@ import 'wrong_tag_options.dart';
 
 /// Percent shown for a 0–1 score.
 int percentOf(double score) => (score * 100).round();
-
-/// The language name. Comes from the Whisper list until language names move
-/// to the ARB files (screen report).
-String languageName(String code) => whisperLanguageName(code);
 
 /// "C# major" in the user's language; the stored text when it can't be read.
 String keyText(AppLocalizations l10n, String musicalKey) {
@@ -73,7 +69,7 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
     case LabelField.language:
       if (!data.aiHasVocals) return l10n.tagFixNoSinging;
       final code = data.aiLanguageCode;
-      return code == null ? l10n.tagFixUnknown : languageName(code);
+      return code == null ? l10n.tagFixUnknown : languageName(code, l10n);
     case LabelField.vocals:
       return data.aiHasVocals ? l10n.tagFixHasSinging : l10n.tagFixInstrumental;
     case LabelField.mood:
@@ -105,7 +101,7 @@ String fixDoneText(
       shortStyleName(styleLabel),
     ),
     LanguageChoice(:final languageCode?) => l10n.tagFixLanguageSet(
-      languageName(languageCode),
+      languageName(languageCode, l10n),
     ),
     VoiceChoice(hasSinging: true) => l10n.tagFixMarkedSinging,
     VoiceChoice(hasSinging: false) =>

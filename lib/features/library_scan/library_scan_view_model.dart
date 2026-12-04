@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_player/data/providers.dart';
+import 'package:music_player/core/clock.dart';
+import 'package:music_player/data/providers.dart' hide clockProvider;
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -62,7 +63,7 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
       if (!ref.mounted) return;
       state = LibraryScanFinished(
         outcome: outcome,
-        finishedAt: ref.read(clockProvider)(),
+        finishedAt: ref.read(clockProvider).now(),
       );
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = LibraryScanAccessLost(songCount: songCount);

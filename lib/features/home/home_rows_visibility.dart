@@ -2,8 +2,12 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Which Home AI rows the user collapsed or hid, and the analysis chip's state. Kept in memory
-/// for now: the settings store that would save it is not built yet.
+import '../../data/settings/home_rows_store.dart';
+import '../../data/settings/settings_providers.dart';
+
+/// Which Home AI rows the user collapsed or hid, and the analysis chip's state. Hidden and
+/// collapsed rows are saved in [HomeRowsStore]; the analysis chip's state lasts until the app
+/// closes.
 @immutable
 class HomeRowsVisibility {
   const HomeRowsVisibility({
@@ -54,20 +58,37 @@ abstract final class HomeRowKeys {
   static String mix(int mixIndex) => 'mix-$mixIndex';
 }
 
+/// Shows every row at first, then the saved choices once [HomeRowsStore] has read them.
 class HomeRowsVisibilityNotifier extends Notifier<HomeRowsVisibility> {
-  @override
-  HomeRowsVisibility build() => const HomeRowsVisibility();
+  late HomeRowsStore _store;
 
-  void toggleCollapsed(String rowKey) {
-    final collapsed = {...state.collapsedRows};
-    if (!collapsed.remove(rowKey)) collapsed.add(rowKey);
-    state = state.copyWith(collapsedRows: collapsed);
+  @override
+  HomeRowsVisibility build() {
+    _store = ref.watch(homeRowsStoreProvider);
+    _restoreSaved();
+    return const HomeRowsVisibility();
   }
 
-  void setHidden(String rowKey, {required bool isHidden}) {
+  Future<void> _restoreSaved() async {
+    final hidden = await _store.hiddenRows();
+    final collapsed = await _store.collapsedRows();
+    if (!ref.mounted) return;
+    state = state.copyWith(hiddenRows: hidden, collapsedRows: collapsed);
+  }
+
+  Future<void> toggleCollapsed(String rowKey) {
+    final collapsed = {...state.collapsedRows};
+    final isCollapsed = !collapsed.remove(rowKey);
+    if (isCollapsed) collapsed.add(rowKey);
+    state = state.copyWith(collapsedRows: collapsed);
+    return _store.setCollapsed(rowKey, isCollapsed: isCollapsed);
+  }
+
+  Future<void> setHidden(String rowKey, {required bool isHidden}) {
     final hidden = {...state.hiddenRows};
     isHidden ? hidden.add(rowKey) : hidden.remove(rowKey);
     state = state.copyWith(hiddenRows: hidden);
+    return _store.setHidden(rowKey, isHidden: isHidden);
   }
 
   void setAnalysisChipHidden(bool isHidden) =>

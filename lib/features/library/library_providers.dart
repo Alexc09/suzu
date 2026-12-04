@@ -1,18 +1,16 @@
-import 'dart:isolate';
-
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/queries/library_song.dart';
 
 import 'library_groups.dart';
-import 'library_song.dart';
 import 'song_filter.dart';
 
 /// Every present song with the Library columns, live.
 final librarySongsProvider = StreamProvider<List<LibrarySong>>(
-  (ref) => watchLibrarySongs(ref.watch(databaseProvider)),
+  (ref) => ref.watch(libraryRepositoryProvider).watchLibrarySongs(),
 );
 
 /// Present songs by id, for album, artist and folder pages.
@@ -45,7 +43,7 @@ class LibraryTags {
   /// Present songs that have tags. 0 means analysis has not started.
   final int analysedSongCount;
   final LibraryLabels labels;
-  final Map<int, FilterTags> filterTags;
+  final Map<int, SongFacts> filterTags;
 
   /// The library's lowest and highest tempo; null when no song has one.
   final BpmRange? bpmBounds;
@@ -53,38 +51,14 @@ class LibraryTags {
 
 final libraryTagsProvider = FutureProvider<LibraryTags>((ref) async {
   ref.watch(_tagTablesChangedProvider);
-  final db = ref.watch(databaseProvider);
-  final labelTuning = ref.watch(tuningProvider).labels;
-  final guesses = await db.analysisQueries.presentLabelGuesses();
-  final sound = await loadSongSoundTags(db);
-  final fixes = [
-    for (final f in await db.labelQueries.allFixes())
-      UserLabelFix(
-        songId: f.songId,
-        field: f.field,
-        action: f.action,
-        value: f.value,
-      ),
-  ];
-  return Isolate.run(() {
-    final labels = computeLibraryLabels(guesses, fixes, labelTuning);
-    final soundById = {for (final s in sound) s.songId: s};
-    final filterTags = buildFilterTags(
-      labels: labels,
-      guessBySongId: {
-        for (final g in guesses)
-          if (soundById[g.songId] case final s?)
-            g.songId: FilterGuess(hasVocals: g.hasVocals, sound: s),
-      },
-      fixes: fixes,
-    );
-    return LibraryTags(
-      analysedSongCount: guesses.length,
-      labels: labels,
-      filterTags: filterTags,
-      bpmBounds: bpmBoundsOf(filterTags.values),
-    );
-  });
+  final facts = await ref.watch(songFactsRepositoryProvider).libraryFacts();
+  final filterTags = facts.factsBySongId;
+  return LibraryTags(
+    analysedSongCount: filterTags.length,
+    labels: facts.labels,
+    filterTags: filterTags,
+    bpmBounds: bpmBoundsOf(filterTags.values),
+  );
 });
 
 /// Albums, artists and folders, grouped in the background.

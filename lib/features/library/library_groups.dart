@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'library_song.dart';
+import 'package:music_player/data/queries/library_song.dart';
 import 'song_sort.dart';
 
 /// Album tags that a downloader wrote instead of a real album (spec §4.4).

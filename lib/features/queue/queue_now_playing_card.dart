@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/playing_indicator.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../platform/artwork_cache.dart';
 import '../../data/database/app_database.dart';
 import 'queue_view_model.dart';
 
@@ -63,7 +64,12 @@ class QueueNowPlayingCard extends ConsumerWidget {
                       seedKey: '${song.id}',
                       title: song.title,
                       artworkBytes: ref
-                          .watch(queueArtworkProvider(song.mediaStoreId))
+                          .watch(
+                            artworkProvider((
+                              mediaStoreId: song.mediaStoreId,
+                              sizePx: queueArtworkPx,
+                            )),
+                          )
                           .value,
                     ),
                     size: _coverSize,

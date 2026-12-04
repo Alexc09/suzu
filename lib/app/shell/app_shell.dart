@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../routes.dart';
+import '../wiring/app_navigation.dart';
 import 'main_tab.dart';
 
 /// The main shell (spec §3): the four tabs, each with its own navigator for pushed views, the
@@ -12,21 +14,23 @@ import 'main_tab.dart';
 ///
 /// Tapping another tab clears that tab's pushed views; tapping the current tab pops its pushed
 /// views or, at its root, scrolls it to the top.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, this.miniPlayer});
 
   /// The mini player, or null to hide it (no song yet, empty library).
   final Widget? miniPlayer;
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin {
-  MainTab _currentTab = MainTab.home;
+class _AppShellState extends ConsumerState<AppShell>
+    with SingleTickerProviderStateMixin {
+  MainTab get _currentTab => ref.read(currentTabProvider);
 
   final Map<MainTab, GlobalKey<NavigatorState>> _navigatorKeys = {
-    for (final tab in MainTab.values) tab: GlobalKey<NavigatorState>(debugLabel: 'tab ${tab.name}'),
+    for (final tab in MainTab.values)
+      tab: GlobalKey<NavigatorState>(debugLabel: 'tab ${tab.name}'),
   };
   final Map<MainTab, ScrollController> _rootScrollControllers = {
     for (final tab in MainTab.values) tab: ScrollController(),
@@ -40,7 +44,8 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
   );
 
   static final _fadeInterval = Interval(
-    AppMotion.tabFadeInDelay.inMilliseconds / AppMotion.soft.settleDuration.inMilliseconds,
+    AppMotion.tabFadeInDelay.inMilliseconds /
+        AppMotion.soft.settleDuration.inMilliseconds,
     (AppMotion.tabFadeInDelay + AppMotion.tabFadeIn).inMilliseconds /
         AppMotion.soft.settleDuration.inMilliseconds,
     curve: Curves.easeOut,
@@ -67,7 +72,7 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
       return;
     }
     navigator?.popUntil((route) => route.isFirst);
-    setState(() => _currentTab = tab);
+    ref.read(currentTabProvider.notifier).select(tab);
     if (AppMotion.isReduced(context)) {
       _tabEntrance.duration = AppMotion.reducedMotionFade;
     } else {
@@ -96,8 +101,11 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     onPopWithResult: (result) => _navigatorKeys[tab]!.currentState?.maybePop(),
     child: Navigator(
       key: _navigatorKeys[tab],
-      onGenerateRoute: (settings) =>
-          buildTabRoute(settings, tab: tab, rootScrollController: _rootScrollControllers[tab]!),
+      onGenerateRoute: (settings) => buildTabRoute(
+        settings,
+        tab: tab,
+        rootScrollController: _rootScrollControllers[tab]!,
+      ),
     ),
   );
 
@@ -107,7 +115,10 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
         ? _tabEntrance
         : CurvedAnimation(parent: _tabEntrance, curve: _fadeInterval);
     if (isReduced) return FadeTransition(opacity: fade, child: child);
-    final rise = CurvedAnimation(parent: _tabEntrance, curve: AppMotion.soft.curve);
+    final rise = CurvedAnimation(
+      parent: _tabEntrance,
+      curve: AppMotion.soft.curve,
+    );
     return FadeTransition(
       opacity: fade,
       child: AnimatedBuilder(
@@ -123,6 +134,11 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    // A seam (Playlists › "Go to your songs") may switch the tab too.
+    ref.listen(currentTabProvider, (previous, next) {
+      if (previous != next) _tabEntrance.forward(from: 0);
+    });
+    ref.watch(currentTabProvider);
     final l10n = AppLocalizations.of(context);
     final miniPlayer = widget.miniPlayer;
     return Scaffold(

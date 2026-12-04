@@ -1,25 +1,58 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/settings/library_sort_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 
 import 'library_providers.dart';
-import 'library_seams.dart';
 import 'song_filter.dart';
 import 'song_sort.dart';
 
-/// The Songs tab's sort choice. Kept while the app runs; saving it across
-/// restarts needs a settings store (requested in the screen report).
+/// The Songs tab's sort choice, kept across restarts in [LibrarySortStore].
+/// It starts at the default and switches to the saved choice once that is
+/// read, unless the user picked a sort first.
 class SongSortNotifier extends Notifier<SongSortChoice> {
+  bool _isPicked = false;
+
   @override
-  SongSortChoice build() => const SongSortChoice.initial();
+  SongSortChoice build() {
+    _isPicked = false;
+    _loadSaved();
+    return const SongSortChoice.initial();
+  }
+
+  LibrarySortStore get _store => ref.read(librarySortStoreProvider);
+
+  Future<void> _loadSaved() async {
+    final saved = await _store.read();
+    if (saved == null || _isPicked || !ref.mounted) return;
+    final key = SongSortKey.values.asNameMap()[saved.sortKeyName];
+    if (key == null) return; // Saved by another version; keep the default.
+    state = SongSortChoice(
+      key,
+      saved.isDescending ? SortDirection.descending : SortDirection.ascending,
+    );
+  }
 
   /// Picking a new sort starts in that sort's own direction (spec §6.14).
   void sortBy(SongSortKey key) {
     if (key == state.key) return;
-    state = SongSortChoice(key, key.defaultDirection);
+    _pick(SongSortChoice(key, key.defaultDirection));
   }
 
   void setDirection(SortDirection direction) =>
-      state = SongSortChoice(state.key, direction);
+      _pick(SongSortChoice(state.key, direction));
+
+  void _pick(SongSortChoice choice) {
+    _isPicked = true;
+    state = choice;
+    _store.save(
+      SavedSongSort(
+        sortKeyName: choice.key.name,
+        isDescending: choice.direction == SortDirection.descending,
+      ),
+    );
+  }
 }
 
 final songSortProvider = NotifierProvider<SongSortNotifier, SongSortChoice>(
@@ -93,7 +126,7 @@ final songsTabProvider = FutureProvider<SongsTabView>((ref) async {
   final songs = await ref.watch(librarySongsProvider.future);
   final sort = ref.watch(songSortProvider);
   final selection = ref.watch(songFilterProvider);
-  final isAiOn = ref.watch(libraryAiEnabledProvider);
+  final isAiOn = ref.watch(aiEnabledProvider);
 
   var shown = songs;
   var isFilterActive = false;

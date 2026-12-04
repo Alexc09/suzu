@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/data/database/enums.dart';
-import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/features/library/library_groups.dart';
-import 'package:music_player/features/library/library_song.dart';
+import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/features/library/song_filter.dart';
 import 'package:music_player/features/library/song_sort.dart';
 
@@ -128,25 +127,25 @@ void main() {
   });
 
   group('filter', () {
-    const sound = SongSoundTags(
-      songId: 0,
-      bpm: 100,
-      moodHappy: 0.1,
-      moodSad: 0.1,
-      moodRelaxed: 0.9,
-      moodAggressive: 0,
-    );
-    FilterTags tags({
+    SongFacts tags({
       Set<String> styles = const {},
       String? language,
       int? bpm = 100,
       SongMood mood = SongMood.relaxed,
-    }) => FilterTags(
+    }) => SongFacts(
+      songId: 0,
       styles: styles,
+      hasVocals: true,
       languageCode: language,
-      voice: SongVoice.vocals,
       mood: mood,
       bpm: bpm,
+      tempo: null,
+      energy: 0,
+      energyWord: SongEnergy.calm,
+      aiTopStyle: null,
+      aiLanguageCode: language,
+      aiLanguageProbability: null,
+      fixedFields: const {},
     );
 
     test(
@@ -180,42 +179,6 @@ void main() {
       expect(counts.matchCount, 1);
       expect(counts.styleCounts, {'A': 1, 'B': 1});
       expect(counts.languageCounts, {'ja': 1});
-    });
-
-    test('voice, mood and tempo fixes win over the AI, latest first', () {
-      const labels = LibraryLabels(
-        stylesBySongId: {1: {}},
-        languageBySongId: {},
-        styleCounts: [],
-        languageCounts: [],
-      );
-      final built = buildFilterTags(
-        labels: labels,
-        guessBySongId: {1: const FilterGuess(hasVocals: true, sound: sound)},
-        fixes: const [
-          UserLabelFix(
-            songId: 1,
-            field: LabelField.vocals,
-            action: LabelFixAction.set,
-            value: VocalsValue.instrumental,
-          ),
-          UserLabelFix(
-            songId: 1,
-            field: LabelField.mood,
-            action: LabelFixAction.set,
-            value: 'happy',
-          ),
-          UserLabelFix(
-            songId: 1,
-            field: LabelField.bpm,
-            action: LabelFixAction.set,
-            value: '62',
-          ),
-        ],
-      );
-      expect(built[1]!.voice, SongVoice.instrumental);
-      expect(built[1]!.mood, SongMood.happy);
-      expect(built[1]!.bpm, 62);
     });
 
     test('tempo bounds are the lowest and highest BPM', () {

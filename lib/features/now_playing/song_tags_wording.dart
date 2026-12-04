@@ -1,6 +1,6 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/ai_tag_chip.dart';
-import '../../data/logic/whisper_languages.dart';
+import '../../core/l10n/language_name.dart';
 import 'song_tags.dart';
 
 /// The words for [SongTags], in one place for the chip and Song info.
@@ -35,7 +35,7 @@ extension SongTagsWording on SongTags {
       hasVocals ? l10n.nowPlayingVocals : l10n.nowPlayingInstrumental;
 
   String languageValue(AppLocalizations l10n) => switch (language) {
-    LanguageShown(:final code) => whisperLanguageName(code),
+    LanguageShown(:final code) => languageName(code, l10n),
     LanguageUnsure() => l10n.nowPlayingLanguageUnsure,
     LanguageNoSinging() => l10n.nowPlayingNoSinging,
   };
@@ -43,7 +43,7 @@ extension SongTagsWording on SongTags {
   /// "Maybe Khmer, too unsure to show"; null when there is no weak guess to mention.
   String? languageHint(AppLocalizations l10n) => switch (language) {
     LanguageUnsure(:final guessCode?) => l10n.nowPlayingLanguageMaybe(
-      whisperLanguageName(guessCode),
+      languageName(guessCode, l10n),
     ),
     _ => null,
   };

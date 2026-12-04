@@ -4,10 +4,9 @@ import 'package:music_player/platform/providers.dart';
 import 'onboarding_state.dart';
 
 /// Opens this app's page in Android's settings, where a denied permission can be turned on.
-/// Null until the bridge offers it (lib/app fills it in); the denied state then shows the steps
-/// in words only.
+/// Null shows the steps in words only (tests use it).
 final onboardingAppSettingsOpenerProvider = Provider<Future<void> Function()?>(
-  (ref) => null,
+  (ref) => ref.watch(systemServiceProvider).openAppSettings,
 );
 
 /// The onboarding flow. Page state: freed when onboarding closes.

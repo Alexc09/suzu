@@ -1,8 +1,12 @@
 import 'dart:math';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/default_pins.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 
@@ -27,17 +31,38 @@ void main() {
   });
   tearDown(() => db.close());
 
+  /// A container whose default pins were already set on an earlier day,
+  /// unless [isFirstOpen].
+  ProviderContainer newContainer({bool isFirstOpen = false}) =>
+      ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          sharedSettingsStoreProvider.overrideWithValue(
+            InMemorySettingsStore({
+              if (!isFirstOpen) DefaultPinsSeeder.isSeededKey: true,
+            }),
+          ),
+        ],
+      );
+
   Future<StylesState> freshState() {
-    final container = dataTestContainer(db);
+    final container = newContainer();
     addTearDown(container.dispose);
     return container.read(stylesStateProvider.future);
   }
 
   StylesActions actions() {
-    final container = dataTestContainer(db);
+    final container = newContainer();
     addTearDown(container.dispose);
     return StylesActions(container.read(labelsRepositoryProvider), freshState);
   }
+
+  test('the first open pins the default labels the library has', () async {
+    final first = newContainer(isFirstOpen: true);
+    addTearDown(first.dispose);
+    final state = await first.read(stylesStateProvider.future);
+    expect(state.pinned, [kpop]);
+  });
 
   test('counts labels after fixes and says analysis is partway', () async {
     final state = await freshState();

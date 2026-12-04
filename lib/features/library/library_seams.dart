@@ -43,8 +43,3 @@ void _ignoreAddToPlaylist(BuildContext context, List<int> songIds) {
 final librarySongActionsProvider = Provider<LibrarySongActions>(
   (ref) => const LibrarySongActions(),
 );
-
-/// The AI master switch (spec §6.1). Off hides the Styles tab and the Filter
-/// button. The app overrides this with the Settings value once Settings
-/// exists; until then AI parts show.
-final libraryAiEnabledProvider = Provider<bool>((ref) => true);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
@@ -58,7 +59,7 @@ void main() {
       libraryServiceProvider.overrideWithValue(FakeLibraryService()),
       nowPlayingHostProvider.overrideWithValue(host),
       nowPlayingSessionProvider.overrideWithValue(session),
-      nowPlayingAiOnProvider.overrideWithValue(isAiOn),
+      aiEnabledProvider.overrideWithValue(isAiOn),
     ],
     child: themedApp(
       const NowPlayingPage(),
@@ -320,6 +321,17 @@ void main() {
     final energy = tester.getSemantics(find.bySemanticsLabel('Energy'));
     expect(energy.value, 'Steady');
     semantics.dispose();
+
+    // The fixed style row offers "Change"; the others "Wrong?", each through the host.
+    expect(find.text('Change'), findsOneWidget);
+    await tester.ensureVisible(find.text('Change'));
+    await tester.tap(find.text('Change'));
+    await tester.ensureVisible(find.text('Wrong?').first);
+    await tester.tap(find.text('Wrong?').first);
+    expect(host.wrongTagCalls, [
+      (ids[0], LabelField.style),
+      (ids[0], LabelField.vocals),
+    ]);
     await finish(tester);
   });
 

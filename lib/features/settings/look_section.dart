@@ -8,7 +8,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
 import 'app_settings_view_model.dart';
-import 'settings_widgets.dart';
+import '../../core/widgets/settings_group.dart';
 
 /// Settings › Look: theme (Light / Dark / Follow system) and the colour theme tiles.
 class LookSection extends ConsumerWidget {

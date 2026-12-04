@@ -115,8 +115,8 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
           .watchPlaylists()
           .listen(_onPlaylists, onError: _onError),
       ref
-          .watch(playlistEditorProvider)
-          .watchPlaylistsHolding(songId)
+          .watch(playlistRepositoryProvider)
+          .watchPlaylistIdsHolding(songId)
           .listen(_onHolding, onError: _onError),
       ref
           .watch(favouritesRepositoryProvider)

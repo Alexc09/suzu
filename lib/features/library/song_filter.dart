@@ -1,34 +1,15 @@
 import 'package:flutter/foundation.dart';
-import 'package:music_player/data/database/enums.dart';
-import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/song_facts.dart';
 
-import 'library_song.dart';
-
-/// The four moods the AI rates, in the Filter sheet's order (spec §4.28).
-enum SongMood { relaxed, happy, sad, aggressive }
+export 'package:music_player/data/logic/song_facts.dart'
+    show SongFacts, SongMood;
 
 /// Voice choices in the Filter sheet.
 enum SongVoice { vocals, instrumental }
 
-/// A song's tags after the user's fixes, as the Filter sheet uses them.
-@immutable
-class FilterTags {
-  const FilterTags({
-    required this.styles,
-    required this.languageCode,
-    required this.voice,
-    required this.mood,
-    required this.bpm,
-  });
-
-  final Set<String> styles;
-  final String? languageCode;
-  final SongVoice voice;
-  final SongMood mood;
-
-  /// Rounded; null when the song has no tempo.
-  final int? bpm;
-}
+/// A song's voice after the user's fixes, as the Filter sheet shows it.
+SongVoice voiceOf(SongFacts facts) =>
+    facts.hasVocals ? SongVoice.vocals : SongVoice.instrumental;
 
 /// Tempo range in whole BPM, both ends included.
 @immutable
@@ -129,7 +110,7 @@ Set<T> _toggle<T>(Set<T> values, T value) =>
 /// [skip] (used for the live chip counts). Songs with no tags (not analysed)
 /// never pass.
 bool passesFilter(
-  FilterTags? tags,
+  SongFacts? tags,
   FilterSelection selection, {
   FilterGroup? skip,
 }) {
@@ -146,7 +127,7 @@ bool passesFilter(
   }
   if (skip != FilterGroup.voice &&
       selection.voices.isNotEmpty &&
-      !selection.voices.contains(tags.voice)) {
+      !selection.voices.contains(voiceOf(tags))) {
     return false;
   }
   if (skip != FilterGroup.mood &&
@@ -165,7 +146,7 @@ bool passesFilter(
 /// Songs of [songIds] that pass [selection], in the same order.
 List<int> filterSongIds(
   List<int> songIds,
-  Map<int, FilterTags> tagsBySongId,
+  Map<int, SongFacts> tagsBySongId,
   FilterSelection selection,
 ) => selection.isEmpty
     ? songIds
@@ -195,7 +176,7 @@ class FilterCounts {
 }
 
 FilterCounts countFilterChips(
-  Map<int, FilterTags> tagsBySongId,
+  Map<int, SongFacts> tagsBySongId,
   FilterSelection selection,
 ) {
   final styleCounts = <String, int>{};
@@ -216,10 +197,12 @@ FilterCounts countFilterChips(
       languageCounts[language] = (languageCounts[language] ?? 0) + 1;
     }
     if (passesFilter(tags, selection, skip: FilterGroup.voice)) {
-      voiceCounts[tags.voice] = voiceCounts[tags.voice]! + 1;
+      final voice = voiceOf(tags);
+      voiceCounts[voice] = voiceCounts[voice]! + 1;
     }
-    if (passesFilter(tags, selection, skip: FilterGroup.mood)) {
-      moodCounts[tags.mood] = moodCounts[tags.mood]! + 1;
+    final mood = tags.mood;
+    if (mood != null && passesFilter(tags, selection, skip: FilterGroup.mood)) {
+      moodCounts[mood] = moodCounts[mood]! + 1;
     }
   }
   return FilterCounts(
@@ -232,7 +215,7 @@ FilterCounts countFilterChips(
 }
 
 /// The lowest and highest tempo in the library; null when no song has one.
-BpmRange? bpmBoundsOf(Iterable<FilterTags> allTags) {
+BpmRange? bpmBoundsOf(Iterable<SongFacts> allTags) {
   int? low;
   int? high;
   for (final tags in allTags) {
@@ -242,98 +225,4 @@ BpmRange? bpmBoundsOf(Iterable<FilterTags> allTags) {
     if (high == null || bpm > high) high = bpm;
   }
   return low == null ? null : BpmRange(low, high!);
-}
-
-/// The AI guesses one song needs for the Filter sheet, besides its labels.
-class FilterGuess {
-  const FilterGuess({required this.hasVocals, required this.sound});
-  final bool hasVocals;
-  final SongSoundTags sound;
-}
-
-/// Builds every analysed song's filter tags with the user's fixes applied
-/// (spec §0: every filter uses the AI tags with the user's fixes). Styles and
-/// languages come from [labels], which already applied the fixes; voice, mood
-/// and tempo fixes are applied here, oldest first so the latest wins.
-Map<int, FilterTags> buildFilterTags({
-  required LibraryLabels labels,
-  required Map<int, FilterGuess> guessBySongId,
-  required List<UserLabelFix> fixes,
-}) {
-  final fixesBySong = <int, List<UserLabelFix>>{};
-  for (final fix in fixes) {
-    final songId = fix.songId;
-    if (songId != null) (fixesBySong[songId] ??= []).add(fix);
-  }
-  return {
-    for (final MapEntry(key: songId, value: guess) in guessBySongId.entries)
-      songId: _tagsFor(songId, guess, labels, fixesBySong[songId] ?? const []),
-  };
-}
-
-FilterTags _tagsFor(
-  int songId,
-  FilterGuess guess,
-  LibraryLabels labels,
-  List<UserLabelFix> fixes,
-) {
-  var hasVocals = guess.hasVocals;
-  var mood = strongestMood(guess.sound);
-  var bpm = guess.sound.bpm?.round();
-  for (final fix in fixes) {
-    switch (fix.field) {
-      case LabelField.vocals:
-        hasVocals = vocalsAfterFix(hasVocals, fix);
-      case LabelField.mood:
-        final fixedMood = SongMood.values.asNameMap()[fix.value];
-        if (fix.action == LabelFixAction.set && fixedMood != null) {
-          mood = fixedMood;
-        }
-      case LabelField.bpm:
-        if (fix.action == LabelFixAction.set) {
-          bpm = int.tryParse(fix.value ?? '') ?? bpm;
-        }
-        if (fix.action == LabelFixAction.clear) bpm = null;
-      case LabelField.style || LabelField.language || LabelField.key:
-        break; // Styles and languages come from `labels`; key is not a filter.
-    }
-  }
-  return FilterTags(
-    styles: labels.stylesBySongId[songId] ?? const {},
-    languageCode: labels.languageBySongId[songId],
-    voice: hasVocals ? SongVoice.vocals : SongVoice.instrumental,
-    mood: mood,
-    bpm: bpm,
-  );
-}
-
-/// Whether a song has singing after one vocals fix (same rule as
-/// `computeLibraryLabels`).
-bool vocalsAfterFix(bool hasVocals, UserLabelFix fix) {
-  final isInstrumental =
-      fix.action == LabelFixAction.clear ||
-      (fix.action == LabelFixAction.set &&
-          fix.value == VocalsValue.instrumental) ||
-      (fix.action == LabelFixAction.remove && fix.value == VocalsValue.voice);
-  if (isInstrumental) return false;
-  if (fix.action == LabelFixAction.set && fix.value == VocalsValue.voice) {
-    return true;
-  }
-  return hasVocals;
-}
-
-/// The mood with the highest score; ties go to the earlier mood in
-/// [SongMood] order.
-SongMood strongestMood(SongSoundTags sound) {
-  final scores = {
-    SongMood.relaxed: sound.moodRelaxed,
-    SongMood.happy: sound.moodHappy,
-    SongMood.sad: sound.moodSad,
-    SongMood.aggressive: sound.moodAggressive,
-  };
-  var best = SongMood.relaxed;
-  for (final mood in SongMood.values) {
-    if (scores[mood]! > scores[best]!) best = mood;
-  }
-  return best;
 }

@@ -22,5 +22,6 @@ enum MainTab {
     search => l10n.navSearch,
   };
 
-  AppNavItem navItem(AppLocalizations l10n) => AppNavItem(icon: icon, label: label(l10n));
+  AppNavItem navItem(AppLocalizations l10n) =>
+      AppNavItem(icon: icon, label: label(l10n));
 }

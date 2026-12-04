@@ -50,6 +50,10 @@ abstract interface class QueueHost {
 
   /// Removes the song at [queueIndex]. Returns the undo.
   Future<QueueUndo> removeAt(int queueIndex);
+
+  /// Fills the queue after the current song from the whole library, smart-shuffled, playing
+  /// from [listName] (the empty queue's "Turn on smart shuffle").
+  Future<void> shuffleWholeLibrary({required String listName});
 }
 
 /// Fails loudly until the app wires the real host.
@@ -71,6 +75,10 @@ class UnwiredQueueHost implements QueueHost {
 
   @override
   Future<QueueUndo> removeAt(int queueIndex) async => _unwired();
+
+  @override
+  Future<void> shuffleWholeLibrary({required String listName}) async =>
+      _unwired();
 }
 
 final queueHostProvider = Provider<QueueHost>(
@@ -81,6 +89,3 @@ final queueHostProvider = Provider<QueueHost>(
 final queueSessionProvider = Provider<QueueSession>(
   (ref) => const QueueSession(),
 );
-
-/// The AI master switch (spec §6.1). The app overrides it with the saved setting.
-final queueAiOnProvider = Provider<bool>((ref) => true);

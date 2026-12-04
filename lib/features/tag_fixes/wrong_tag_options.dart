@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
 import 'package:music_player/data/logic/whisper_languages.dart';
@@ -118,7 +120,11 @@ Options<StyleOption> styleOptions(WrongTagData data, String query) {
 /// Language choices for [query] (spec §4.12): with nothing typed, the AI's
 /// guess then the most common languages; with text, every language the AI
 /// can name.
-Options<LanguageOption> languageOptions(WrongTagData data, String query) {
+Options<LanguageOption> languageOptions(
+  WrongTagData data,
+  String query,
+  AppLocalizations l10n,
+) {
   final aiGuess = data.aiLanguageCode;
   LanguageOption option(String code) => LanguageOption(
     code: code,
@@ -139,11 +145,11 @@ Options<LanguageOption> languageOptions(WrongTagData data, String query) {
     return _capped([for (final code in codes) option(code)]);
   }
   final index = SearchIndex([
-    for (final MapEntry(key: code, value: name) in whisperLanguageNames.entries)
+    for (final code in whisperLanguageNames.keys)
       SearchItem(
         kind: SearchKind.label,
         key: code,
-        text: name,
+        text: languageName(code, l10n),
         count: data.songCountByLanguage[code] ?? 0,
       ),
   ]);

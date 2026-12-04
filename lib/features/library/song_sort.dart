@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:music_player/data/logic/text_fold.dart';
 
 import 'library_groups.dart';
-import 'library_song.dart';
+import 'package:music_player/data/queries/library_song.dart';
 
 /// What the Songs tab sorts by (spec §4.28 "Sort songs").
 enum SongSortKey { title, artist, album, dateAdded, year, length }

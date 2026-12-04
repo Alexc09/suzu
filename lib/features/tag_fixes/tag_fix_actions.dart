@@ -1,10 +1,11 @@
-import 'package:drift/drift.dart' show innerJoin;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/repositories/sound_repository.dart';
 
 import 'similar_songs.dart';
@@ -13,11 +14,20 @@ import 'tag_fix.dart';
 /// Saves "Wrong tag?" fixes with their linked fixes and Undo, and finds the
 /// songs "Fix similar songs too?" suggests (spec §6.8, §6.9).
 class TagFixActions {
-  TagFixActions(this._db, this._labels, this._sound);
+  TagFixActions(
+    this._db,
+    this._labels,
+    this._sound,
+    this._facts,
+    this._library,
+  );
 
+  /// For the transactions around several fixes and the AI's own voice guess.
   final AppDatabase _db;
   final LabelsRepository _labels;
   final SoundRepository _sound;
+  final SongFactsRepository _facts;
+  final LibraryRepository _library;
 
   /// Applies [choice] to [songId]. The song's earlier fixes of the touched
   /// fields are replaced; the returned undo puts them back exactly.
@@ -98,58 +108,25 @@ class TagFixActions {
       for (final mix in mixes)
         for (final id in mix.songIds) id: mix.mixIndex,
     };
-    final labels = await _labels.libraryLabels();
-    final fixes = await _db.labelQueries.allFixes();
-    final styleFixed = {
-      for (final f in fixes)
-        if (f.field == LabelField.style && f.songId != null) f.songId!,
+    final facts = (await _facts.libraryFacts()).factsBySongId;
+    final folderBySong = {
+      for (final song in await _library.librarySongsByIds(facts.keys.toList()))
+        song.id: song.relativePath,
     };
-    final languageFixed = {
-      for (final f in fixes)
-        if (f.field == LabelField.language && f.songId != null) f.songId!,
-    };
-    final vocalsFixes = <int, List<LabelFix>>{};
-    for (final fix in fixes) {
-      if (fix.field == LabelField.vocals && fix.songId != null) {
-        (vocalsFixes[fix.songId!] ??= []).add(fix);
-      }
-    }
-    final a = _db.songAnalysis;
-    final s = _db.songs;
-    final query =
-        _db.selectOnly(a).join([
-            innerJoin(s, s.id.equalsExp(a.songId), useColumns: false),
-          ])
-          ..addColumns([
-            a.songId,
-            a.style1,
-            a.hasVocals,
-            a.languageCode,
-            a.languageProbability,
-            s.relativePath,
-          ])
-          ..where(s.isMissing.equals(false));
     return [
-      for (final row in await query.get())
-        () {
-          final songId = row.read(a.songId)!;
-          var isSung = row.read(a.hasVocals)!;
-          for (final fix in vocalsFixes[songId] ?? const <LabelFix>[]) {
-            isSung = _isSungAfter(isSung, fix);
-          }
-          return SimilarSongFacts(
-            songId: songId,
-            mixIndex: mixBySong[songId],
-            folder: row.read(s.relativePath)!,
-            aiTopStyle: row.read(a.style1),
-            aiLanguageCode: row.read(a.languageCode),
-            aiLanguageProbability: row.read(a.languageProbability),
-            isSungAfterFixes:
-                isSung && labels.stylesBySongId.containsKey(songId),
-            hasStyleFix: styleFixed.contains(songId),
-            hasLanguageFix: languageFixed.contains(songId),
-          );
-        }(),
+      for (final song in facts.values)
+        if (folderBySong[song.songId] case final folder?)
+          SimilarSongFacts(
+            songId: song.songId,
+            mixIndex: mixBySong[song.songId],
+            folder: folder,
+            aiTopStyle: song.aiTopStyle,
+            aiLanguageCode: song.aiLanguageCode,
+            aiLanguageProbability: song.aiLanguageProbability,
+            isSungAfterFixes: song.hasVocals,
+            hasStyleFix: song.fixedFields.contains(LabelField.style),
+            hasLanguageFix: song.fixedFields.contains(LabelField.language),
+          ),
     ];
   }
 }
@@ -161,24 +138,12 @@ UserLabelFix _asUserFix(LabelFix fix) => UserLabelFix(
   value: fix.value,
 );
 
-/// Same voice rule as `computeLibraryLabels`.
-bool _isSungAfter(bool isSung, LabelFix fix) {
-  final isInstrumental =
-      fix.action == LabelFixAction.clear ||
-      (fix.action == LabelFixAction.set &&
-          fix.value == VocalsValue.instrumental) ||
-      (fix.action == LabelFixAction.remove && fix.value == VocalsValue.voice);
-  if (isInstrumental) return false;
-  if (fix.action == LabelFixAction.set && fix.value == VocalsValue.voice) {
-    return true;
-  }
-  return isSung;
-}
-
 final tagFixActionsProvider = Provider<TagFixActions>(
   (ref) => TagFixActions(
     ref.watch(databaseProvider),
     ref.watch(labelsRepositoryProvider),
     ref.watch(soundRepositoryProvider),
+    ref.watch(songFactsRepositoryProvider),
+    ref.watch(libraryRepositoryProvider),
   ),
 );

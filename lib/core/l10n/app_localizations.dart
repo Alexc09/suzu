@@ -2602,12 +2602,6 @@ abstract class AppLocalizations {
   /// **'Exported {playlistCount, plural, =1{1 playlist} other{{playlistCount} playlists}} ({songCount, plural, =1{1 song} other{{songCount} songs}}) to {folder}'**
   String exportSavedAll(int playlistCount, int songCount, String folder);
 
-  /// No description provided for @exportUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving and sharing files isn\'t ready in this version yet.'**
-  String get exportUnavailable;
-
   /// No description provided for @exportFailed.
   ///
   /// In en, this message translates to:
@@ -3184,12 +3178,6 @@ abstract class AppLocalizations {
   /// **'{first}, also {second}'**
   String nowPlayingMoodWithSecond(String first, String second);
 
-  /// No description provided for @nowPlayingEnergyWord.
-  ///
-  /// In en, this message translates to:
-  /// **'{word, select, calm{Calm} inBetween{In between} other{Energetic}}'**
-  String nowPlayingEnergyWord(String word);
-
   /// No description provided for @nowPlayingEnergyCalm.
   ///
   /// In en, this message translates to:
@@ -3267,12 +3255,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added by you · play next'**
   String get queueAddedByYou;
-
-  /// No description provided for @queueAddedByYouTag.
-  ///
-  /// In en, this message translates to:
-  /// **'Added by you · {artist}'**
-  String queueAddedByYouTag(String artist);
 
   /// No description provided for @queueUpNext.
   ///
@@ -4437,6 +4419,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind, select, style{Style} language{Language} sound{Sound} other{Instrument}}'**
   String tagKindName(String kind);
+
+  /// Button on the empty Queue page: fills the queue from the whole library, smart-shuffled.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on smart shuffle'**
+  String get appQueueTurnOnSmartShuffle;
+
+  /// Hint under the empty Queue page's buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle fills the queue from your whole library.'**
+  String get appQueueSmartShuffleHint;
+
+  /// Button on a Song info tag row: opens the sheet to fix that tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong?'**
+  String get appSongInfoWrong;
+
+  /// The same button on a tag row the user already fixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get appSongInfoChange;
+
+  /// Second sentence of the note under Song info's tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap “Wrong?” to fix a tag.'**
+  String get appSongInfoFixTip;
 }
 
 class _AppLocalizationsDelegate

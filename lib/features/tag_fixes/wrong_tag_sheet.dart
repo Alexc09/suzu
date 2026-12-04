@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -196,7 +197,7 @@ class _GuessBlock extends StatelessWidget {
         }
         final isShown = probability >= data.labelTuning.languageMinConfidence;
         return [
-          bold(languageName(code)),
+          bold(languageName(code, l10n)),
           Text(
             isShown
                 ? l10n.tagFixLanguageSure(percentOf(probability))

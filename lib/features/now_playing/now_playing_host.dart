@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/database/enums.dart';
+
 /// What Now playing shows about the queue beyond the player: the list it plays from and
 /// whether smart shuffle is on. The app fills it from the player bar's `PlaybackSession`.
 @immutable
@@ -29,6 +31,9 @@ abstract interface class NowPlayingHost {
   Future<void> playAllNext(List<int> songIds);
 
   void openQueue(BuildContext context);
+
+  /// Song info › "Wrong?" on a tag row: opens the fix sheet for [field] of [songId].
+  void openWrongTag(BuildContext context, int songId, LabelField field);
 }
 
 /// Fails loudly until the app wires the real host.
@@ -47,6 +52,10 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openQueue(BuildContext context) => _unwired();
+
+  @override
+  void openWrongTag(BuildContext context, int songId, LabelField field) =>
+      _unwired();
 }
 
 final nowPlayingHostProvider = Provider<NowPlayingHost>(
@@ -57,6 +66,3 @@ final nowPlayingHostProvider = Provider<NowPlayingHost>(
 final nowPlayingSessionProvider = Provider<NowPlayingSession>(
   (ref) => const NowPlayingSession(),
 );
-
-/// The AI master switch (spec §6.1). The app overrides it with the saved setting.
-final nowPlayingAiOnProvider = Provider<bool>((ref) => true);

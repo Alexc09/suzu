@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/default_pins.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
 import 'package:music_player/features/styles/styles_state.dart';
@@ -72,6 +75,11 @@ void main() {
         FakeLibraryService(isPermissionGranted: true),
       ),
       playerServiceProvider.overrideWithValue(FakePlayerService()),
+      // The default pins were set on an earlier day, so these tests start
+      // with nothing pinned (styles_actions_test covers the default pins).
+      sharedSettingsStoreProvider.overrideWithValue(
+        InMemorySettingsStore({DefaultPinsSeeder.isSeededKey: true}),
+      ),
     ],
     child: themedApp(
       page,

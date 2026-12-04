@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
@@ -133,7 +134,7 @@ void main() {
         () => _FixedHomeViewModel(state, failures ?? [0]),
       ),
       homeHostProvider.overrideWithValue(host),
-      homeAiOnProvider.overrideWithValue(isAiOn),
+      aiEnabledProvider.overrideWithValue(isAiOn),
       libraryServiceProvider.overrideWithValue(
         FakeLibraryService(isPermissionGranted: true),
       ),

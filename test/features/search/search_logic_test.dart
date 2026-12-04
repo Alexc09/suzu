@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/search.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/search/recent_searches.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_view_model.dart';
@@ -15,21 +16,6 @@ Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 50));
 
 void main() {
-  group('recent searches', () {
-    test(
-      'newest first, no duplicates ignoring case, at most 6, blanks ignored',
-      () {
-        var recent = <String>[];
-        for (final q in ['a', 'b', 'c', 'd', 'e', 'f', 'g']) {
-          recent = addRecentSearch(recent, q);
-        }
-        expect(recent, ['g', 'f', 'e', 'd', 'c', 'b']);
-        expect(addRecentSearch(recent, ' D '), ['D', 'g', 'f', 'e', 'c', 'b']);
-        expect(addRecentSearch(recent, '  '), recent);
-      },
-    );
-  });
-
   group('matchRanges', () {
     test('highlights word matches, accents folded, in the original text', () {
       expect(matchRanges('Éclair de lune', 'ecl'), [(0, 3)]);
@@ -174,7 +160,7 @@ void main() {
           overrides: [
             databaseProvider.overrideWithValue(db),
             searchIndexBuilderProvider.overrideWithValue(buildIndexNow),
-            searchAiEnabledProvider.overrideWithValue(false),
+            aiEnabledProvider.overrideWithValue(false),
           ],
         );
         addTearDown(off.dispose);
@@ -197,7 +183,14 @@ void main() {
       final cleared = viewModel.clearRecent();
       expect(sub.read().recent, isEmpty);
       viewModel.restoreRecent(cleared);
-      expect(container.read(recentSearchesStoreProvider).load(), ['glass']);
+      await _settle();
+      expect(await container.read(savedRecentSearchesProvider).load(), [
+        'glass',
+      ]);
+      // Saved on the phone: a new Search screen shows it again.
+      container.invalidate(provider);
+      await _settle();
+      expect(sub.read().recent, ['glass']);
     });
   });
 }

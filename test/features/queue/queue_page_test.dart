@@ -132,6 +132,28 @@ void main() {
     await expectAccessibleTapTargets(tester);
   });
 
+  testWidgets(
+    'the empty queue\'s Turn on smart shuffle fills it from the library',
+    (tester) async {
+      final h = await showQueue(
+        tester,
+        songCount: 4,
+        play: (h) =>
+            h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
+      );
+      expect(
+        find.text('Smart shuffle fills the queue from your whole library.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Turn on smart shuffle'));
+      await settle(tester);
+
+      expect(h.host.calls, ['shuffleWholeLibrary(Library)']);
+      expect(h.queue.toSet(), h.songIds.toSet());
+      expect(find.text('Nothing up next'), findsNothing);
+    },
+  );
+
   testWidgets('with AI off, the empty queue has no Play more like this', (
     tester,
   ) async {

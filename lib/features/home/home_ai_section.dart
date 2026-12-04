@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -23,7 +24,7 @@ class HomeAiSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(homeAiOnProvider)) return const SizedBox.shrink();
+    if (!ref.watch(aiEnabledProvider)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final visibility = ref.watch(homeRowsVisibilityProvider);
     final rows = ref.read(homeRowsVisibilityProvider.notifier);

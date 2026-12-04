@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../platform/artwork_cache.dart';
 import 'queue_view_model.dart';
 
 /// Swipe this share of the row's width to remove it (spec §6.12).
@@ -58,7 +59,12 @@ class QueueRow extends ConsumerWidget {
                     seedKey: '${song.id}',
                     title: song.title,
                     artworkBytes: ref
-                        .watch(queueArtworkProvider(song.mediaStoreId))
+                        .watch(
+                          artworkProvider((
+                            mediaStoreId: song.mediaStoreId,
+                            sizePx: queueArtworkPx,
+                          )),
+                        )
                         .value,
                   ),
                   size: AppSizes.queueCover,

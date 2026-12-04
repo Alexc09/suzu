@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -9,7 +10,6 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
-import 'package:music_player/data/logic/whisper_languages.dart';
 
 import 'filter_words.dart';
 import 'library_providers.dart';
@@ -107,9 +107,10 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                     for (final language in _languagesByCount(
                       counts.languageCounts,
                       tags.labels,
+                      l10n,
                     ))
                       _CountChip(
-                        label: whisperLanguageName(language),
+                        label: languageName(language, l10n),
                         count: counts.languageCounts[language] ?? 0,
                         isSelected: selection.languages.contains(language),
                         onTap: () => notifier.toggleLanguage(language),
@@ -165,13 +166,14 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   List<String> _languagesByCount(
     Map<String, int> counts,
     LibraryLabels labels,
+    AppLocalizations l10n,
   ) {
     final languages = [for (final c in labels.languageCounts) c.label];
     return languages..sort((a, b) {
       final byCount = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
       return byCount != 0
           ? byCount
-          : whisperLanguageName(a).compareTo(whisperLanguageName(b));
+          : languageName(a, l10n).compareTo(languageName(b, l10n));
     });
   }
 }

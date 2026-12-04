@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -194,12 +195,12 @@ class _SearchPickerState extends State<_SearchPicker> {
   }
 
   Options<Widget> _languageRows(AppLocalizations l10n, TagChoice? current) {
-    final options = languageOptions(widget.data, _query.text);
+    final options = languageOptions(widget.data, _query.text, l10n);
     return (
       shown: [
         for (final option in options.shown)
           ChoiceRow(
-            title: languageName(option.code),
+            title: languageName(option.code, l10n),
             subtitle: [
               if (option.isAiGuess) l10n.tagFixTheAisGuess,
               if (option.songCount > 0) l10n.songCount(option.songCount),
@@ -249,7 +250,7 @@ class _VoicePicker extends StatelessWidget {
           subtitle: [
             if (!data.aiHasVocals) l10n.tagFixTheAisGuess,
             if (language != null)
-              l10n.tagFixAlsoRemovesLanguage(languageName(language)),
+              l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n)),
           ].join(_dot(l10n)).nullIfEmpty,
           isSelected: current == const VoiceChoice(hasSinging: false),
           onTap: () => onChoose(const VoiceChoice(hasSinging: false)),

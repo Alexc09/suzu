@@ -1772,10 +1772,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get exportUnavailable =>
-      'Saving and sharing files isn\'t ready in this version yet.';
-
-  @override
   String get exportFailed => 'Couldn\'t save the file. Try again.';
 
   @override
@@ -2174,16 +2170,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String nowPlayingEnergyWord(String word) {
-    String _temp0 = intl.Intl.selectLogic(word, {
-      'calm': 'Calm',
-      'inBetween': 'In between',
-      'other': 'Energetic',
-    });
-    return '$_temp0';
-  }
-
-  @override
   String get nowPlayingEnergyCalm => 'Calm';
 
   @override
@@ -2228,11 +2214,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queueAddedByYou => 'Added by you · play next';
-
-  @override
-  String queueAddedByYouTag(String artist) {
-    return 'Added by you · $artist';
-  }
 
   @override
   String get queueUpNext => 'Up next';
@@ -3071,4 +3052,20 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get appQueueTurnOnSmartShuffle => 'Turn on smart shuffle';
+
+  @override
+  String get appQueueSmartShuffleHint =>
+      'Smart shuffle fills the queue from your whole library.';
+
+  @override
+  String get appSongInfoWrong => 'Wrong?';
+
+  @override
+  String get appSongInfoChange => 'Change';
+
+  @override
+  String get appSongInfoFixTip => 'Tap “Wrong?” to fix a tag.';
 }

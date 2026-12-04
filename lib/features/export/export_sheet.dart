@@ -162,7 +162,7 @@ class ExportSheet extends ConsumerWidget {
                   icon: AppIcons.download,
                   onPressed: state.isWorking
                       ? null
-                      : () => _save(context, viewModel, state),
+                      : () => _save(context, ref, viewModel, state),
                 ),
               ],
             ),
@@ -182,12 +182,7 @@ class ExportSheet extends ConsumerWidget {
     ExportViewModel viewModel,
   ) async {
     final outcome = await viewModel.changeFolder();
-    if (outcome == ExportOutcome.unavailable && pageContext.mounted) {
-      showAppSnackBar(
-        pageContext,
-        message: AppLocalizations.of(pageContext).exportUnavailable,
-      );
-    }
+    if (pageContext.mounted) _reportProblem(outcome);
   }
 
   Future<void> _share(BuildContext context, ExportViewModel viewModel) async {
@@ -198,6 +193,7 @@ class ExportSheet extends ConsumerWidget {
 
   Future<void> _save(
     BuildContext context,
+    WidgetRef ref,
     ExportViewModel viewModel,
     ExportState state,
   ) async {
@@ -208,17 +204,17 @@ class ExportSheet extends ConsumerWidget {
       _reportProblem(outcome);
       return;
     }
+    // Save may have asked for the folder first, so the folder comes from the state after it.
+    final folder = context.mounted
+        ? ref.read(exportViewModelProvider(request)).folder
+        : state.folder;
     final l10n = AppLocalizations.of(pageContext);
     final message = state.isAll
-        ? l10n.exportSavedAll(
-            state.files.length,
-            state.songCount,
-            state.folder.label,
-          )
+        ? l10n.exportSavedAll(state.files.length, state.songCount, folder.label)
         : l10n.exportSaved(
             state.lists.first.name,
             state.songCount,
-            state.folder.label,
+            folder.label,
           );
     if (context.mounted) Navigator.of(context).pop();
     showAppSnackBar(
@@ -235,7 +231,6 @@ class ExportSheet extends ConsumerWidget {
   void _reportProblem(ExportOutcome outcome) {
     final l10n = AppLocalizations.of(pageContext);
     final message = switch (outcome) {
-      ExportOutcome.unavailable => l10n.exportUnavailable,
       ExportOutcome.failed => l10n.exportFailed,
       ExportOutcome.done || ExportOutcome.cancelled => null,
     };

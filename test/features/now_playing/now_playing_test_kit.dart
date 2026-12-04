@@ -90,6 +90,7 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   final List<bool> shuffleCalls = [];
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
+  final List<(int, LabelField)> wrongTagCalls = [];
 
   @override
   Future<void> setShuffle(bool isOn) async => shuffleCalls.add(isOn);
@@ -100,4 +101,8 @@ class RecordingNowPlayingHost implements NowPlayingHost {
 
   @override
   void openQueue(BuildContext context) => openQueueCount++;
+
+  @override
+  void openWrongTag(BuildContext context, int songId, LabelField field) =>
+      wrongTagCalls.add((songId, field));
 }

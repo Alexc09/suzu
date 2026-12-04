@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/labels/style_catalogue.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 
@@ -71,8 +72,7 @@ class WrongTagData {
   final Map<String, int> songCountByStyle;
   final Map<String, int> songCountByLanguage;
 
-  /// Every style label the AI used for any song in the library. Stands in
-  /// for the AI's full style list until `lib/data` has one (screen report).
+  /// Every style the AI knows (its full list), for the style search.
   final List<String> knownStyles;
   final LabelTuning labelTuning;
   final SongTagTuning tagTuning;
@@ -127,7 +127,7 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
       ),
   ];
   final labels = await labelsRepository.libraryLabels();
-  final guesses = await db.analysisQueries.presentLabelGuesses();
+  final knownStyles = await ref.watch(styleCatalogueProvider.future);
   return WrongTagData(
     songId: songId,
     title: song.title,
@@ -148,8 +148,7 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
     shownLanguageCode: labels.languageBySongId[songId],
     songCountByStyle: _countStyles(labels),
     songCountByLanguage: _countLanguages(labels),
-    knownStyles: {for (final guess in guesses) ...guess.styles}.toList()
-      ..sort(),
+    knownStyles: knownStyles,
     labelTuning: tuning.labels,
     tagTuning: tuning.songTags,
   );

@@ -300,6 +300,23 @@ void main() {
       },
     );
 
+    test(
+      'removing an added song drops its "Added by you" mark; undo brings it back',
+      () async {
+        await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+        await h.controller.playNext(ids[5]);
+        expect(h.session.addedByYouSongIds, {ids[5]});
+
+        final undo = await h.controller.removeAt(1);
+        expect(h.queue, isNot(contains(ids[5])));
+        expect(h.session.addedByYouSongIds, isEmpty);
+
+        await undo();
+        expect(h.queue[1], ids[5]);
+        expect(h.session.addedByYouSongIds, {ids[5]});
+      },
+    );
+
     test('the current index throws SongIsPlayingException', () async {
       await h.controller.playSongs(
         ids,
@@ -311,6 +328,28 @@ void main() {
         throwsA(isA<SongIsPlayingException>()),
       );
       expect(h.queue, ids);
+    });
+  });
+
+  group('shuffleWholeLibrary', () {
+    test(
+      'queues every other library song after the current one, shuffled, and turns shuffle on',
+      () async {
+        await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
+        await h.controller.shuffleWholeLibrary(listName: 'Library');
+        expect(h.queue.first, ids[3]);
+        expect(h.queue.toSet(), ids.toSet());
+        expect(h.queue.length, ids.length);
+        expect(h.player.state.currentSongId, ids[3]);
+        expect(h.session.isShuffleOn, isTrue);
+        expect(h.session.listName, 'Library');
+      },
+    );
+
+    test('with nothing playing, plays the whole library shuffled', () async {
+      await h.controller.shuffleWholeLibrary(listName: 'Library');
+      expect(h.queue.toSet(), ids.toSet());
+      expect(h.session.isShuffleOn, isTrue);
     });
   });
 }

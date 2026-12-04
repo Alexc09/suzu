@@ -141,11 +141,14 @@ void main() {
     test(
       'languages with nothing typed: the AI guess, then the most common',
       () {
-        final options = languageOptions(tagData(), '');
+        final options = languageOptions(tagData(), '', l10n);
         expect([for (final o in options.shown) o.code], ['km', 'ja', 'en']);
         expect(options.shown.first.isAiGuess, isTrue);
         expect(
-          [for (final o in languageOptions(tagData(), 'japa').shown) o.code],
+          [
+            for (final o in languageOptions(tagData(), 'japa', l10n).shown)
+              o.code,
+          ],
           ['ja'],
         );
       },

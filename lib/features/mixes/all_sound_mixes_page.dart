@@ -11,7 +11,8 @@ import '../../core/widgets/mix_card.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/song_cover.dart';
-import 'mix_page_bar.dart';
+import '../../core/widgets/page_bar.dart';
+import '../../platform/artwork_cache.dart';
 import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 import 'sound_mix_page.dart';
@@ -25,7 +26,7 @@ class AllSoundMixesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final mixes = ref.watch(mixesViewModelProvider);
     return Scaffold(
-      appBar: mixPageBar(context, l10n.mixesAllTitle),
+      appBar: PageBar(title: l10n.mixesAllTitle),
       body: switch (mixes) {
         AsyncData(:final value) when value.isEmpty => Center(
           child: SingleChildScrollView(
@@ -130,7 +131,12 @@ class _MixCardItem extends ConsumerWidget {
             seedKey: '${song.id}',
             title: song.title,
             artworkBytes: ref
-                .watch(mixArtworkProvider(song.mediaStoreId))
+                .watch(
+                  artworkProvider((
+                    mediaStoreId: song.mediaStoreId,
+                    sizePx: mixArtworkPx,
+                  )),
+                )
                 .value,
           ),
       ],

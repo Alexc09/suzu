@@ -5,7 +5,9 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/features/export/export_sheet.dart';
 import 'package:music_player/features/export/export_sources.dart';
+import 'package:music_player/features/export/m3u8_builder.dart';
 import 'package:music_player/features/export/playlist_file_exporter.dart';
+import 'package:music_player/platform/file_export_exception.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
@@ -73,11 +75,18 @@ void main() {
   }
 
   testWidgets(
-    'Save writes the file and says where; missing platform side says so',
+    'Save asks for the folder, writes the file and says where; a failure says so',
     (tester) async {
       usePhoneWindow(tester);
       final (db, id) = await seedPlaylist(tester);
-      final exporter = FakePlaylistFileExporter();
+      final exporter = FakePlaylistFileExporter(
+        pickedFolder: const ExportFolder(
+          label: 'Music/Playlists',
+          storageRoot: primaryStorageRoot,
+          relativePath: 'Music/Playlists',
+          platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
+        ),
+      );
       await tester.pumpWidget(
         pageApp(
           db,
@@ -100,15 +109,15 @@ void main() {
         findsOneWidget,
       );
 
-      exporter.failure = const ExportUnavailableException('saveFiles');
+      exporter.failure = const FileExportException(
+        FileExportFailure.writeFailed,
+        'disk full',
+      );
       await open(tester);
       await tester.ensureVisible(find.text('Save'));
       await tester.tap(find.text('Save'));
       await settle(tester);
-      expect(
-        find.text("Saving and sharing files isn't ready in this version yet."),
-        findsOneWidget,
-      );
+      expect(find.text("Couldn't save the file. Try again."), findsOneWidget);
       await closeDatabase(tester, db);
     },
   );

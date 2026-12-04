@@ -1,31 +1,14 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
-import 'package:music_player/platform/audio_permission_denied_exception.dart';
+import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/providers.dart';
 
-import 'library_song.dart';
+import 'package:music_player/data/queries/library_song.dart';
 
-/// Cover bytes for a 52 dp row cover at up to 3× density.
-const int _rowArtworkSizePx = 160;
-
-/// One song's cover, loaded when its row is built and freed when it scrolls
-/// away. Null when the song has no cover.
-final libraryArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
-  ref,
-  mediaStoreId,
-) async {
-  try {
-    return await ref
-        .watch(libraryServiceProvider)
-        .loadArtwork(mediaStoreId, _rowArtworkSizePx);
-  } on AudioPermissionDeniedException {
-    return null; // Without music access the default cover shows; Home shows the banner.
-  }
-});
+/// Cover size in pixels for a 52 dp row cover at up to 3× density.
+const int libraryRowArtworkPx = 160;
 
 /// The song that plays now and whether it is playing (not paused).
 final libraryNowPlayingProvider =
@@ -65,7 +48,14 @@ class LibrarySongRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final artwork = ref.watch(libraryArtworkProvider(song.mediaStoreId)).value;
+    final artwork = ref
+        .watch(
+          artworkProvider((
+            mediaStoreId: song.mediaStoreId,
+            sizePx: libraryRowArtworkPx,
+          )),
+        )
+        .value;
     final nowPlaying = ref.watch(
       libraryNowPlayingProvider.select((state) {
         final value = state.value;

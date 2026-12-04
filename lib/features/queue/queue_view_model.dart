@@ -194,6 +194,10 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<void> setShuffle(bool isOn) =>
       ref.read(queueHostProvider).setShuffle(isOn);
 
+  /// The empty queue's "Turn on smart shuffle": fills it from the whole library.
+  Future<void> shuffleWholeLibrary(String listName) =>
+      ref.read(queueHostProvider).shuffleWholeLibrary(listName: listName);
+
   /// Fills an empty queue with songs that sound like the current one (spec §4.17 "Empty").
   Future<void> playMoreLikeThis() async {
     final current = _playerState.currentSongId;
@@ -212,17 +216,3 @@ final queueViewModelProvider =
 
 /// Cover size asked from the library for queue rows (64 dp at most, about 3×).
 const int queueArtworkPx = 192;
-
-/// A song's cover bytes, or null for the default cover.
-final queueArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
-  ref,
-  mediaStoreId,
-) async {
-  try {
-    return await ref
-        .read(libraryServiceProvider)
-        .loadArtwork(mediaStoreId, queueArtworkPx);
-  } on AudioPermissionDeniedException {
-    return null; // Without music access the default cover shows; Home's banner says why.
-  }
-});

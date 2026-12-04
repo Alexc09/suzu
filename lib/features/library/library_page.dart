@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
@@ -10,7 +11,6 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 
 import 'group_tabs.dart';
 import 'library_providers.dart';
-import 'library_seams.dart';
 import 'songs_tab.dart';
 
 /// The Library tabs, in order. Styles is an AI part (spec §4.4).
@@ -78,7 +78,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final showsStyles =
-        widget.stylesTab != null && ref.watch(libraryAiEnabledProvider);
+        widget.stylesTab != null && ref.watch(aiEnabledProvider);
     final tabs = _visibleTabs(showsStyles);
     final controller = _controllerFor(tabs);
     final topBarHeight =

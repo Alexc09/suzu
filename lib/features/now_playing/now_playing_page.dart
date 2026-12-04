@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
@@ -106,7 +107,7 @@ class _NowPlayingBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    final isAiOn = ref.watch(nowPlayingAiOnProvider);
+    final isAiOn = ref.watch(aiEnabledProvider);
     final tags = details?.tags;
     final host = ref.read(nowPlayingHostProvider);
     return LayoutBuilder(

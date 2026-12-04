@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -78,7 +79,7 @@ class LabelPage extends ConsumerWidget {
     final removedSongs = ref.watch(
       styleSongsProvider(StyleSongIds([for (final r in removed) r.songId])),
     );
-    final shownSongs = songs.value ?? const <StyleSong>[];
+    final shownSongs = songs.value ?? const <LibrarySong>[];
     final shownIds = [for (final s in shownSongs) s.id];
     final actions = ref.read(stylesSongActionsProvider);
     final percent =
@@ -220,7 +221,7 @@ class LabelPage extends ConsumerWidget {
   Future<void> _showSongMenu(
     BuildContext rowContext,
     WidgetRef ref,
-    StyleSong song,
+    LibrarySong song,
   ) async {
     final l10n = AppLocalizations.of(rowContext);
     final songActions = ref.read(stylesSongActionsProvider);

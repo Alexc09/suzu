@@ -14,10 +14,6 @@ import 'song_queue_items.dart';
 
 export 'playback_session.dart' show PlaybackSession, addedByYouRunLength;
 
-/// Undoes one queue change. Does nothing when the queue changed since in a way that makes the
-/// undo unsafe (the user acted again, or the song already played).
-typedef QueueUndo = Future<void> Function();
-
 /// The random source for smart shuffle. Tests fix it.
 final playerRandomProvider = Provider<Random>((ref) => Random());
 
@@ -138,10 +134,51 @@ class PlayerController extends Notifier<PlaybackSession> {
     addedByYouSongIds: state.addedByYouSongIds,
   );
 
+  /// Fills the queue after the current song with every other library song, smart-shuffled
+  /// (Queue › "Turn on smart shuffle", spec §4.17), and plays from [listName]. With nothing
+  /// playing, plays the whole library shuffled.
+  Future<void> shuffleWholeLibrary({required String listName}) async {
+    final library = await ref
+        .read(libraryRepositoryProvider)
+        .watchPresentSongs()
+        .first;
+    final playerState = await _player.getState();
+    final current = playerState.currentSongId;
+    if (!playerState.hasQueue || current == null) {
+      if (library.isEmpty) return;
+      await playSongs(
+        [for (final song in library) song.id],
+        listName: listName,
+        shuffle: true,
+      );
+      return;
+    }
+    final others = [
+      for (final song in library)
+        if (song.id != current) song,
+    ];
+    final order = await _shuffled([for (final song in others) song.id]);
+    final songById = {for (final song in others) song.id: song};
+    final upcoming = playerState.currentIndex + 1;
+    // Songs after the current one are replaced; the songs already played stay as history.
+    for (var i = playerState.queueSongIds.length - 1; i >= upcoming; i--) {
+      await _player.removeItem(i);
+    }
+    await _player.append([
+      for (final id in order) queueItemForSong(songById[id]!),
+    ]);
+    state = PlaybackSession(
+      listName: listName,
+      isShuffleOn: true,
+      listSongIds: [current, ...order],
+    );
+  }
+
   /// Puts [songId] right after the current song and marks it "added by you"; a song already in
   /// the queue is moved there (spec §6.10). Throws [SongIsPlayingException] for the song that
-  /// plays now. Returns the undo.
-  Future<QueueUndo> playNext(int songId) async {
+  /// plays now. Returns the undo, which does nothing when the queue changed since in a way that
+  /// makes it unsafe (the user acted again, or the song already played).
+  Future<Future<void> Function()> playNext(int songId) async {
     final playerState = await _player.getState();
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
@@ -195,7 +232,7 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   /// Puts [songId] last in the queue (spec §6.10). Returns its 1-based place and the undo.
-  Future<(int place, QueueUndo undo)> addToEnd(int songId) async {
+  Future<(int place, Future<void> Function() undo)> addToEnd(int songId) async {
     final playerState = await _player.getState();
     if (playerState.currentSongId == songId) {
       throw const SongIsPlayingException();
@@ -220,7 +257,7 @@ class PlayerController extends Notifier<PlaybackSession> {
 
   /// Removes the song at [index] of the queue (not the current one). The undo puts it back at
   /// the same place.
-  Future<QueueUndo> removeAt(int index) async {
+  Future<Future<void> Function()> removeAt(int index) async {
     final playerState = await _player.getState();
     RangeError.checkValidIndex(index, playerState.queueSongIds, 'index');
     if (index == playerState.currentIndex) throw const SongIsPlayingException();
@@ -230,13 +267,24 @@ class PlayerController extends Notifier<PlaybackSession> {
     ]);
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     final item = queueItemForSong(songs.single);
+    final wasAdded = state.addedByYouSongIds.contains(songId);
     await _player.removeItem(index);
+    if (wasAdded) {
+      state = state.copyWith(
+        addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId),
+      );
+    }
     return () async {
       await _player.append([item]);
       final now = await _player.getState();
       final last = now.queueSongIds.length - 1;
       final target = min(index, last);
       if (target != last) await _player.moveItem(last, target);
+      if (wasAdded) {
+        state = state.copyWith(
+          addedByYouSongIds: {...state.addedByYouSongIds, songId},
+        );
+      }
     };
   }
 }

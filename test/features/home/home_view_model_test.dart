@@ -3,9 +3,12 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/clock.dart' as core;
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
@@ -62,13 +65,14 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(clock.asClock),
+        core.clockProvider.overrideWithValue(_CoreClock(clock)),
         tuningProvider.overrideWithValue(tuning),
         libraryServiceProvider.overrideWithValue(library),
         playerServiceProvider.overrideWithValue(
           FakePlayerService(periodicTimer: timers.create),
         ),
         homeHostProvider.overrideWithValue(host),
-        homeAiOnProvider.overrideWithValue(isAiOn),
+        aiEnabledProvider.overrideWithValue(isAiOn),
       ],
     );
     addTearDown(c.dispose);
@@ -312,6 +316,20 @@ void main() {
     },
   );
 
+  test(
+    'Home saves which mixes it showed, for tomorrow\'s "shown yesterday" penalty',
+    () async {
+      await seedLibrary();
+      final c = container();
+      await seedHistory(c);
+      final state = await load(c);
+      clock.now = DateTime(2026, 3, 16, 15);
+      expect(await c.read(shownMixesStoreProvider).shownYesterday(), {
+        for (final row in state.mixRows) row.mixIndex,
+      });
+    },
+  );
+
   test('late at night with history → recentListeningLateNight', () async {
     await seedLibrary();
     clock.now = DateTime(2026, 3, 15, 23);
@@ -370,4 +388,14 @@ void main() {
     expect([for (final s in state.favourites) s.id], [groups[1][4]]);
     expect(state.favouriteCount, 1);
   });
+}
+
+/// The core clock reading the test's [FixedClock], so changing `clock.now` moves both clocks.
+class _CoreClock implements core.Clock {
+  _CoreClock(this._clock);
+
+  final FixedClock _clock;
+
+  @override
+  DateTime now() => _clock.now;
 }

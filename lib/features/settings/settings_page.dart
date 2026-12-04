@@ -14,7 +14,7 @@ import 'import_result_sheet.dart';
 import 'look_section.dart';
 import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
-import 'settings_widgets.dart';
+import '../../core/widgets/settings_group.dart';
 
 /// Settings (spec §4.20), milestone 1 parts only: Library, AI features, Look and About.
 /// Backup, Playback, Sound, Lyrics, Car and Bluetooth come in later milestones (spec §0).

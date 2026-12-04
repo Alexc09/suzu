@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+import '../../data/database/enums.dart';
+import '../../features/home/home_host.dart';
+import '../../features/library_scan/library_scan_view_model.dart';
+import '../../features/library_scan/music_folders_page.dart';
+import '../../features/mixes/all_sound_mixes_page.dart';
+import '../../features/mixes/mix_names.dart' as mixes;
+import '../../features/mixes/mixes_host.dart';
+import '../../features/mixes/sound_mix_page.dart';
+import '../../features/now_playing/now_playing_host.dart';
+import '../../features/player_bar/player_bar.dart';
+import '../../features/queue/queue_host.dart';
+import '../../features/queue/queue_page.dart';
+import '../../features/tag_fixes/tag_fix_flow.dart';
+import 'app_navigation.dart';
+
+void _push(BuildContext context, WidgetBuilder builder) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+
+/// Home, Sound mixes, Now playing and Queue, over the player bar's [PlayerController].
+class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
+  PlayerHosts(this._ref);
+
+  final Ref _ref;
+
+  PlayerController get _controller =>
+      _ref.read(playerControllerProvider.notifier);
+
+  @override
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    bool shuffle = false,
+  }) => _controller.playSongs(
+    songIds,
+    listName: listName,
+    startIndex: startIndex,
+    shuffle: shuffle,
+  );
+
+  @override
+  List<String> mixExampleNames(List<String> exampleTitles) =>
+      mixes.mixExampleNames(exampleTitles);
+
+  @override
+  void openSoundMix(BuildContext context, int mixIndex) =>
+      _push(context, (_) => SoundMixPage(mixIndex: mixIndex));
+
+  @override
+  void openAllSoundMixes(BuildContext context) =>
+      _push(context, (_) => const AllSoundMixesPage());
+
+  @override
+  void chooseMusicFolder(BuildContext context) =>
+      _push(context, (_) => const MusicFoldersPage());
+
+  @override
+  Future<void> scanAgain() => _ref.read(libraryScanProvider.notifier).scan();
+
+  @override
+  Future<Future<void> Function()> playNext(int songId) =>
+      _controller.playNext(songId);
+
+  @override
+  Future<Future<void> Function()> addToEnd(int songId) async =>
+      (await _controller.addToEnd(songId)).$2;
+
+  @override
+  bool isSongPlayingError(Object error) => error is SongIsPlayingException;
+
+  @override
+  Future<void> setShuffle(bool isOn) => _controller.setShuffle(isOn);
+
+  @override
+  Future<void> playAllNext(List<int> songIds) =>
+      _controller.playAllNext(songIds);
+
+  @override
+  void openQueue(BuildContext context) =>
+      Navigator.of(context).push(QueuePage.route());
+
+  @override
+  void openWrongTag(BuildContext context, int songId, LabelField field) =>
+      showWrongTagSheet(context, songId: songId, field: field);
+
+  @override
+  Future<Future<void> Function()> removeAt(int queueIndex) =>
+      _controller.removeAt(queueIndex);
+
+  @override
+  Future<void> shuffleWholeLibrary({required String listName}) =>
+      _controller.shuffleWholeLibrary(listName: listName);
+}
+
+final playerHostsProvider = Provider<PlayerHosts>(PlayerHosts.new);
+
+/// Fills the player seams of Home, Sound mixes, Now playing and Queue.
+List<Override> playerOverrides() => [
+  homeHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
+  mixesHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
+  nowPlayingHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
+  queueHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
+  nowPlayingSessionProvider.overrideWith((ref) {
+    final session = ref.watch(playerControllerProvider);
+    return NowPlayingSession(
+      listName: session.listName,
+      isShuffleOn: session.isShuffleOn,
+    );
+  }),
+  queueSessionProvider.overrideWith((ref) {
+    final session = ref.watch(playerControllerProvider);
+    return QueueSession(
+      listName: session.listName,
+      isShuffleOn: session.isShuffleOn,
+      addedByYouSongIds: session.addedByYouSongIds,
+    );
+  }),
+];
+
+/// Plays next or adds to the end, one song after another, and says so in a snackbar with Undo
+/// (spec §6.10). Used by the screens whose seams carry no context (Library, Styles, Playlists).
+Future<void> queueSongsWithSnackBar(
+  Ref ref,
+  List<int> songIds, {
+  required bool isPlayNext,
+}) async {
+  final key = ref.read(rootNavigatorKeyProvider);
+  final controller = ref.read(playerControllerProvider.notifier);
+  final undos = <Future<void> Function()>[];
+  try {
+    for (final songId in isPlayNext ? songIds.reversed : songIds) {
+      undos.add(
+        isPlayNext
+            ? await controller.playNext(songId)
+            : (await controller.addToEnd(songId)).$2,
+      );
+    }
+  } on SongIsPlayingException {
+    showRootSnackBar(key, message: appL10nOf(key).mixesSongIsPlaying);
+    return;
+  }
+  final l10n = appL10nOf(key);
+  showRootSnackBar(
+    key,
+    message: isPlayNext ? l10n.mixesPlaysNext : l10n.mixesAddedToEnd,
+    onUndo: () async {
+      for (final undo in undos.reversed) {
+        await undo();
+      }
+    },
+  );
+}

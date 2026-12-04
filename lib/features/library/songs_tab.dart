@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/l10n/language_name.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -10,7 +12,6 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/logic/labels.dart';
-import 'package:music_player/data/logic/whisper_languages.dart';
 
 import 'filter_sheet.dart';
 import 'filter_words.dart';
@@ -163,7 +164,7 @@ class _ControlRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final choice = ref.watch(songSortProvider);
-    final isAiOn = ref.watch(libraryAiEnabledProvider);
+    final isAiOn = ref.watch(aiEnabledProvider);
     final canFilter =
         isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
     final pickCount = ref.watch(songFilterProvider.select((s) => s.pickCount));
@@ -240,7 +241,7 @@ class _ActiveFilterChips extends ConsumerWidget {
       for (final s in selection.styles)
         (shortStyleName(s), () => notifier.toggleStyle(s)),
       for (final l in selection.languages)
-        (whisperLanguageName(l), () => notifier.toggleLanguage(l)),
+        (languageName(l, l10n), () => notifier.toggleLanguage(l)),
       for (final v in selection.voices)
         (v.label(l10n), () => notifier.toggleVoice(v)),
       for (final m in selection.moods)

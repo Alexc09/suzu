@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/labels/style_catalogue.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_fixes/fixed_by_you_mark.dart';
@@ -20,7 +21,14 @@ import '../../data/test_kit.dart';
 /// The real actions on the in-memory database, except that "similar songs"
 /// is a fixed answer: the real one needs sound mixes built in an isolate.
 class _FixedSimilarActions extends TagFixActions {
-  _FixedSimilarActions(super.db, super.labels, super.sound, this.similar);
+  _FixedSimilarActions(
+    super.db,
+    super.labels,
+    super.sound,
+    super.facts,
+    super.library,
+    this.similar,
+  );
   final List<int> similar;
 
   @override
@@ -86,9 +94,15 @@ void main() {
             ref.watch(databaseProvider),
             ref.watch(labelsRepositoryProvider),
             ref.watch(soundRepositoryProvider),
+            ref.watch(songFactsRepositoryProvider),
+            ref.watch(libraryRepositoryProvider),
             similar,
           ),
         ),
+      // A short made-up style list instead of the bundled file.
+      styleCatalogueProvider.overrideWith(
+        (ref) => const ['Pop---K-pop', 'Electronic---Synth-pop', 'Rock---Punk'],
+      ),
     ],
     child: themedApp(
       Builder(

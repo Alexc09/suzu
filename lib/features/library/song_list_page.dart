@@ -12,7 +12,7 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'library_groups.dart';
 import 'library_providers.dart';
 import 'library_seams.dart';
-import 'library_song.dart';
+import 'package:music_player/data/queries/library_song.dart';
 import 'library_song_row.dart';
 import 'song_menu.dart';
 
@@ -202,8 +202,19 @@ Future<void> openGroupPage(
   WidgetRef ref,
   SongListKind kind,
   String name,
+) => openSongGroup(context, kind, name);
+
+/// Pushes the song list of the album, artist or folder called [name]; does nothing when the
+/// library has no such group. For other features (through lib/app), which have no WidgetRef.
+Future<void> openSongGroup(
+  BuildContext context,
+  SongListKind kind,
+  String name,
 ) async {
-  final groups = await ref.read(libraryGroupsProvider.future);
+  final groups = await ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(libraryGroupsProvider.future);
   final list = switch (kind) {
     SongListKind.album => groups.albums,
     SongListKind.artist => groups.artists,

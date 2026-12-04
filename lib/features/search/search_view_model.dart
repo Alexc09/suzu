@@ -8,8 +8,10 @@ import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
 import '../../data/providers.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../data/repositories/playlist_repository.dart';
-import 'recent_searches.dart';
+import '../../data/settings/recent_searches_store.dart';
+import '../../data/settings/settings_providers.dart';
 import 'search_actions.dart';
 import 'search_engine.dart';
 
@@ -17,6 +19,9 @@ import 'search_engine.dart';
 /// and Energetic chips wait for a data-layer query that applies the user's voice and mood
 /// fixes (decision §0: every filter uses fixed tags); listed in the milestone-1 report.
 const List<String> searchLanguageFilterCodes = ['ja', 'ko'];
+
+/// How many recent searches are kept (spec §6.6).
+const int maxRecentSearches = 6;
 
 /// Browse by shows the 8 biggest style groups (spec §4.9).
 const int browseStyleChipCount = 8;
@@ -129,12 +134,21 @@ class SearchViewModel extends Notifier<SearchState> {
   final Set<String> _loaded = {};
   static const _parts = {'songs', 'playlists', 'favourites'};
 
-  RecentSearchesStore get _recentStore => ref.read(recentSearchesStoreProvider);
+  SavedRecentSearches get _recentStore => ref.read(savedRecentSearchesProvider);
+
+  /// Saves run one after another, so a later change never lands before an earlier one.
+  Future<void> _lastSave = Future.value();
+
+  /// True once the user changed the recent searches; the saved list then no longer replaces
+  /// what the screen shows.
+  bool _isRecentChanged = false;
 
   @override
   SearchState build() {
-    final isAiEnabled = ref.watch(searchAiEnabledProvider);
+    final isAiEnabled = ref.watch(aiEnabledProvider);
     _loaded.clear();
+    _isRecentChanged = false;
+    _loadRecent();
     final subscriptions = [
       ref
           .watch(libraryRepositoryProvider)
@@ -155,7 +169,20 @@ class SearchViewModel extends Notifier<SearchState> {
       }
     });
     // Turning the AI switch off also clears the filters (spec §6.1); build() runs again then.
-    return SearchState(recent: _recentStore.load(), isAiEnabled: isAiEnabled);
+    return SearchState(isAiEnabled: isAiEnabled);
+  }
+
+  Future<void> _loadRecent() async {
+    await _lastSave; // A rebuild reads the list only after earlier saves landed.
+    final List<String> saved;
+    try {
+      saved = await _recentStore.load();
+    } on Object catch (error) {
+      debugPrint('Could not load recent searches: $error');
+      return; // Search works without them.
+    }
+    if (!ref.mounted || _isRecentChanged) return;
+    state = state.copyWith(recent: saved);
   }
 
   void _onSongs(List<Song> songs) {
@@ -313,8 +340,13 @@ class SearchViewModel extends Notifier<SearchState> {
   }
 
   /// Saves the current text as a recent search (Enter, or a tap on a result).
-  void rememberQuery() =>
-      _setRecent(addRecentSearch(state.recent, state.query));
+  void rememberQuery() {
+    final query = state.query;
+    _showRecent(
+      addRecentSearch(state.recent, query, maxCount: maxRecentSearches),
+    );
+    _save((store) => store.add(query, maxCount: maxRecentSearches));
+  }
 
   void removeRecent(String query) => _setRecent([
     for (final r in state.recent)
@@ -331,8 +363,29 @@ class SearchViewModel extends Notifier<SearchState> {
   void restoreRecent(List<String> recent) => _setRecent(recent);
 
   void _setRecent(List<String> recent) {
-    _recentStore.save(recent);
+    _showRecent(recent);
+    // The saved list is rebuilt oldest first, so it ends in the same order.
+    _save((store) async {
+      await store.clear();
+      for (final query in recent.reversed) {
+        await store.add(query, maxCount: maxRecentSearches);
+      }
+    });
+  }
+
+  void _showRecent(List<String> recent) {
+    _isRecentChanged = true;
     state = state.copyWith(recent: recent);
+  }
+
+  void _save(Future<void> Function(SavedRecentSearches store) change) {
+    final store = _recentStore;
+    _lastSave = _lastSave
+        .then((_) => change(store))
+        .catchError(
+          (Object error) =>
+              debugPrint('Could not save recent searches: $error'),
+        );
   }
 
   /// Plays the song results from the tapped one.

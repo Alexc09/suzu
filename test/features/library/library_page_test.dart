@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
@@ -120,7 +121,7 @@ void main() {
             FakeLibraryService(isPermissionGranted: true),
           ),
           playerServiceProvider.overrideWithValue(FakePlayerService()),
-          libraryAiEnabledProvider.overrideWithValue(false),
+          aiEnabledProvider.overrideWithValue(false),
         ],
         child: themedApp(const LibraryPage(stylesTab: StylesTabSliver())),
       ),

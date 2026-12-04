@@ -6,6 +6,11 @@ import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/export_view_model.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
 import 'package:music_player/features/export/playlist_file_exporter.dart';
+import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/file_export_exception.dart';
+import 'package:music_player/platform/models.dart'
+    as platform
+    show ExportFolder;
 
 import '../playlists/playlist_test_kit.dart';
 
@@ -61,8 +66,15 @@ void main() {
     container.read(provider.notifier).setTarget(ExportTarget.computer);
     expect(sub.read().previewLines[2], '../../Download/song 4.mp3');
 
+    // The default folder has no Android access yet: Save opens the picker there first.
+    expect(
+      await container.read(provider.notifier).save(),
+      ExportOutcome.cancelled,
+    );
+    expect(exporter.pickRequests.single, ExportFolder.musicPlaylists);
+    exporter.pickedFolder = _pickedPlaylists;
     expect(await container.read(provider.notifier).save(), ExportOutcome.done);
-    expect(exporter.saved.single.folder, ExportFolder.musicPlaylists);
+    expect(exporter.saved.single.folder, _pickedPlaylists);
     expect(
       exporter.saved.single.files.single.text,
       startsWith('#EXTM3U\n#EXTINF:183,夜の散歩\n../../Download/'),
@@ -97,41 +109,95 @@ void main() {
     expect(all.read().isAll, isTrue);
   });
 
-  test(
-    'changing the folder, and the missing platform side, report clearly',
-    () async {
-      final repo = container.read(playlistRepositoryProvider);
-      final id = await repo.create('Road trip');
-      await repo.addSongs(id, [songIds[0]]);
-      final provider = exportViewModelProvider(request(ExportOnePlaylist(id)));
-      final sub = container.listen(provider, (_, _) {});
-      await _settle();
-      final viewModel = container.read(provider.notifier);
+  test('changing the folder; failed saves and shares report clearly', () async {
+    final repo = container.read(playlistRepositoryProvider);
+    final id = await repo.create('Road trip');
+    await repo.addSongs(id, [songIds[0]]);
+    final provider = exportViewModelProvider(request(ExportOnePlaylist(id)));
+    final sub = container.listen(provider, (_, _) {});
+    await _settle();
+    final viewModel = container.read(provider.notifier);
 
-      expect(await viewModel.changeFolder(), ExportOutcome.cancelled);
-      exporter.pickedFolder = const ExportFolder(
-        label: 'Music',
-        storageRoot: primaryStorageRoot,
-        relativePath: 'Music',
+    expect(await viewModel.changeFolder(), ExportOutcome.cancelled);
+    exporter.pickedFolder = const ExportFolder(
+      label: 'Music',
+      storageRoot: primaryStorageRoot,
+      relativePath: 'Music',
+      platformUri: 'content://test/tree/primary%3AMusic',
+    );
+    expect(await viewModel.changeFolder(), ExportOutcome.done);
+    expect(sub.read().folder.label, 'Music');
+
+    exporter.failure = const FileExportException(
+      FileExportFailure.folderUnavailable,
+      'folder gone',
+    );
+    expect(await viewModel.save(), ExportOutcome.failed);
+    exporter.failure = Exception('disk full');
+    expect(await viewModel.share(), ExportOutcome.failed);
+    expect(sub.read().isWorking, isFalse);
+  });
+
+  group('the real exporter over SystemService', () {
+    late FakeSystemService system;
+    late SystemPlaylistFileExporter real;
+    const file = PlaylistFile(
+      fileName: 'Mix.m3u8',
+      text: '#EXTM3U',
+      songCount: 0,
+    );
+
+    setUp(() {
+      system = FakeSystemService();
+      real = SystemPlaylistFileExporter(system);
+    });
+
+    test('a picked folder on phone storage gets its path and label', () async {
+      system.folderToPick = const platform.ExportFolder(
+        treeUri: 'content://test/tree/primary%3AMusic%2FExports',
+        storageRoot: 'primary',
+        relativePath: 'Music/Exports',
+        label: 'Exports',
       );
-      expect(await viewModel.changeFolder(), ExportOutcome.done);
-      expect(sub.read().folder.label, 'Music');
+      final folder = await real.pickFolder(
+        initial: ExportFolder.musicPlaylists,
+      );
+      expect(system.pickRequests.single, 'Music/Playlists');
+      expect(folder!.absolutePath, '/storage/emulated/0/Music/Exports');
+      expect(folder.label, 'Music/Exports');
 
-      exporter.failure = const ExportUnavailableException('saveFiles');
-      expect(await viewModel.save(), ExportOutcome.unavailable);
-      exporter.failure = Exception('disk full');
-      expect(await viewModel.share(), ExportOutcome.failed);
-      expect(sub.read().isWorking, isFalse);
-    },
-  );
+      await real.saveFiles(folder, const [file]);
+      expect(system.savedFilesByFolder[folder.platformUri], {
+        'Mix.m3u8': '#EXTM3U',
+      });
+      await real.shareFiles(const [file]);
+      expect(system.shares.single.single.fileName, 'Mix.m3u8');
+    });
 
-  test('the default exporter says it is not available yet', () {
-    expect(
-      const UnavailablePlaylistFileExporter().saveFiles(
-        ExportFolder.musicPlaylists,
-        const [],
-      ),
-      throwsA(isA<ExportUnavailableException>()),
+    test(
+      'a cloud folder has no path; the default folder is never written blindly',
+      () async {
+        system.folderToPick = const platform.ExportFolder(
+          treeUri: 'content://cloud/tree/1',
+          label: 'My Drive',
+        );
+        final folder = await real.pickFolder(
+          initial: ExportFolder.musicPlaylists,
+        );
+        expect(folder!.label, 'My Drive');
+        expect(folder.absolutePath, isNull);
+        expect(
+          () => real.saveFiles(ExportFolder.musicPlaylists, const [file]),
+          throwsArgumentError,
+        );
+      },
     );
   });
 }
+
+const _pickedPlaylists = ExportFolder(
+  label: 'Music/Playlists',
+  storageRoot: primaryStorageRoot,
+  relativePath: 'Music/Playlists',
+  platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
+);

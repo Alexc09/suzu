@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
 
@@ -31,10 +30,9 @@ class RemovedEntry {
 /// Playlist changes that several screens share (Playlists, a playlist page, Add to playlist),
 /// each with its Undo (spec §6.23).
 class PlaylistEditor {
-  PlaylistEditor(this._playlists, this._db);
+  PlaylistEditor(this._playlists);
 
   final PlaylistRepository _playlists;
-  final AppDatabase _db;
 
   Future<int> create(String name) => _playlists.create(name);
 
@@ -104,26 +102,8 @@ class PlaylistEditor {
 
   Future<void> move(int playlistId, int fromIndex, int toIndex) =>
       _playlists.moveEntry(playlistId, fromIndex, toIndex);
-
-  /// Ids of the playlists that hold [songId], in one query.
-  ///
-  /// This query belongs in `lib/data/queries/playlist_queries.dart`; it is here only because
-  /// screen agents may not edit lib/data (listed in the milestone-1 report).
-  Stream<Set<int>> watchPlaylistsHolding(int songId) {
-    final query = _db.selectOnly(_db.playlistSongs, distinct: true)
-      ..addColumns([_db.playlistSongs.playlistId])
-      ..where(_db.playlistSongs.songId.equals(songId));
-    return query.watch().map(
-      (rows) => {
-        for (final row in rows) row.read(_db.playlistSongs.playlistId)!,
-      },
-    );
-  }
 }
 
 final playlistEditorProvider = Provider<PlaylistEditor>(
-  (ref) => PlaylistEditor(
-    ref.watch(playlistRepositoryProvider),
-    ref.watch(databaseProvider),
-  ),
+  (ref) => PlaylistEditor(ref.watch(playlistRepositoryProvider)),
 );

@@ -49,7 +49,3 @@ class SearchActions {
 final searchActionsProvider = Provider<SearchActions>(
   (ref) => const SearchActions(),
 );
-
-/// The AI master switch (spec §6.1). There is no settings store yet; the app overrides this
-/// with the Settings value. Off hides the filters, Browse by and the label results.
-final searchAiEnabledProvider = Provider<bool>((ref) => true);

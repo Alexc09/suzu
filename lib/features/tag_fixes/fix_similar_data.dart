@@ -1,9 +1,6 @@
-import 'package:drift/drift.dart' show innerJoin;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/platform/audio_permission_denied_exception.dart';
-import 'package:music_player/platform/providers.dart';
 
 import 'tag_fix.dart';
 
@@ -60,51 +57,30 @@ class SimilarSong {
   final double? aiLanguageProbability;
 }
 
-/// The suggested songs in [SimilarFixRequest.songIds] order. Only the row
-/// columns are read. Lives here until `lib/data/queries` has the facts
-/// query (screen report).
+/// The suggested songs in [SimilarFixRequest.songIds] order, with the AI's
+/// own guesses. Songs without tags or files are left out.
 final similarSongsProvider = FutureProvider.autoDispose
     .family<List<SimilarSong>, SimilarFixRequest>((ref, request) async {
-      final db = ref.watch(databaseProvider);
-      final s = db.songs;
-      final a = db.songAnalysis;
-      final query =
-          db.selectOnly(s).join([
-              innerJoin(a, a.songId.equalsExp(s.id), useColumns: false),
-            ])
-            ..addColumns([
-              s.id,
-              s.mediaStoreId,
-              s.title,
-              a.style1,
-              a.languageCode,
-              a.languageProbability,
-            ])
-            ..where(s.id.isIn(request.songIds));
+      final songs = await ref
+          .watch(libraryRepositoryProvider)
+          .librarySongsByIds(request.songIds.toSet().toList());
+      final facts = await ref
+          .watch(songFactsRepositoryProvider)
+          .factsForSongs(request.songIds);
       final byId = {
-        for (final row in await query.get())
-          row.read(s.id)!: SimilarSong(
-            id: row.read(s.id)!,
-            mediaStoreId: row.read(s.mediaStoreId)!,
-            title: row.read(s.title)!,
-            aiTopStyle: row.read(a.style1),
-            aiLanguageCode: row.read(a.languageCode),
-            aiLanguageProbability: row.read(a.languageProbability),
-          ),
+        for (final song in songs)
+          if (facts[song.id] case final songFacts?)
+            song.id: SimilarSong(
+              id: song.id,
+              mediaStoreId: song.mediaStoreId,
+              title: song.title,
+              aiTopStyle: songFacts.aiTopStyle,
+              aiLanguageCode: songFacts.aiLanguageCode,
+              aiLanguageProbability: songFacts.aiLanguageProbability,
+            ),
       };
       return [for (final id in request.songIds) ?byId[id]];
     });
 
-/// Cover bytes for a 44 dp row cover at up to 3× density.
-const int _rowArtworkSizePx = 132;
-
-final similarSongArtworkProvider = FutureProvider.autoDispose
-    .family<Uint8List?, int>((ref, mediaStoreId) async {
-      try {
-        return await ref
-            .watch(libraryServiceProvider)
-            .loadArtwork(mediaStoreId, _rowArtworkSizePx);
-      } on AudioPermissionDeniedException {
-        return null; // Without music access the default cover shows.
-      }
-    });
+/// Cover size in pixels for a 44 dp row cover at up to 3× density.
+const int similarSongArtworkPx = 132;

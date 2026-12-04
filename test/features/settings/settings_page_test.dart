@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
-import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/settings_page.dart';
 import 'package:music_player/features/settings/settings_ports.dart';
-import 'package:music_player/features/settings/settings_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 
 import '../../core/ui_test_kit.dart';
 
@@ -31,7 +31,7 @@ void main() {
     ),
   }) => ProviderScope(
     overrides: [
-      settingsStoreProvider.overrideWithValue(store),
+      sharedSettingsStoreProvider.overrideWithValue(store),
       settingsScanStatusProvider.overrideWithValue(status),
       settingsRescanProvider.overrideWithValue(() async => rescanCount++),
       settingsMusicFoldersPageProvider.overrideWithValue(

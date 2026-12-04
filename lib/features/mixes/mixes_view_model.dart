@@ -5,8 +5,7 @@ import '../../data/database/app_database.dart';
 import '../../data/logic/home_mix_pick.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart';
-import '../../platform/models.dart';
-import '../../platform/providers.dart';
+import '../../data/settings/settings_providers.dart';
 import 'mix_guesses.dart';
 import 'mix_names.dart';
 
@@ -79,24 +78,20 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     }
     final matrix = await sound.embeddingMatrix();
     final tuning = ref.read(tuningProvider);
-    // The same search as Home's Row 1, so "On Home now" matches Home.
-    final recent = await ref
-        .read(playHistoryRepositoryProvider)
-        .recentlyPlayedSongIds(tuning.home.row1SearchDepth);
-    final row1SongId = recent.where(matrix.contains).firstOrNull;
-    // "Shown yesterday" is not stored yet, so no mix gets that penalty.
+    // The same Row 1 song and "shown yesterday" mixes as Home, so "On Home now" matches Home.
     final pick = await sound.homeMixes(
-      shownYesterdayMixIndexes: const {},
-      row1SongId: row1SongId,
+      shownYesterdayMixIndexes: await ref
+          .read(shownMixesStoreProvider)
+          .shownYesterday(),
+      row1SongId: await sound.newestPlayedSongWithSoundTags(),
     );
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
-    final guesses = await ref
-        .read(databaseProvider)
-        .analysisQueries
-        .presentLabelGuesses();
+    final facts = await ref
+        .read(songFactsRepositoryProvider)
+        .factsForSongs(matrix.songIds);
     final singingSongIds = {
-      for (final g in guesses)
-        if (g.hasVocals) g.songId,
+      for (final fact in facts.values)
+        if (fact.hasVocals) fact.songId,
     };
     final exampleIds = {for (final mix in mixes) ...mix.exampleSongIds};
     final exampleRows = await ref
@@ -151,19 +146,5 @@ final soundMixSongsProvider = FutureProvider.autoDispose
       return [for (final id in mix.songIds) ?byId[id]];
     });
 
-/// Cover size asked from the library for mix covers (104 dp at most, about 3×).
+/// Cover size asked for mix covers (104 dp at most, about 3×).
 const int mixArtworkPx = 320;
-
-/// A song's cover bytes, or null for the default cover.
-final mixArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
-  ref,
-  mediaStoreId,
-) async {
-  try {
-    return await ref
-        .read(libraryServiceProvider)
-        .loadArtwork(mediaStoreId, mixArtworkPx);
-  } on AudioPermissionDeniedException {
-    return null; // Without music access the default cover shows; Home's banner says why.
-  }
-});

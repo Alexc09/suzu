@@ -1,0 +1,84 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/library_scan/library_scan_view_model.dart';
+import '../features/library_scan/music_folder_picker_step.dart';
+import '../features/now_playing/now_playing_page.dart';
+import '../features/onboarding/onboarding_flow.dart';
+import '../features/onboarding/onboarding_state.dart';
+import '../features/player_bar/player_bar.dart';
+import '../features/settings/app_settings.dart';
+import '../features/settings/app_settings_view_model.dart';
+import 'shell/app_shell.dart';
+
+AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) =>
+    switch (choice) {
+      OnboardingAnalysisChoice.startNow => AnalysisStart.now,
+      OnboardingAnalysisChoice.onlyWhileCharging =>
+        AnalysisStart.onlyWhileCharging,
+      OnboardingAnalysisChoice.notNow => AnalysisStart.notNow,
+    };
+
+/// Shows onboarding on the first start, then the main shell (brief §4A, wiring note 5).
+class AppGate extends ConsumerWidget {
+  const AppGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isOnboardingFinished = ref.watch(
+      appSettingsProvider.select((settings) => settings.isOnboardingFinished),
+    );
+    if (!isOnboardingFinished) {
+      return OnboardingFlow(
+        folderStep:
+            (
+              context, {
+              required header,
+              required continueLabel,
+              required onSaved,
+            }) => MusicFolderPickerStep(
+              header: header,
+              continueLabel: continueLabel,
+              onSaved: onSaved,
+            ),
+        onFinished: (choice) => ref
+            .read(appSettingsProvider.notifier)
+            .finishOnboarding(_analysisStart(choice)),
+      );
+    }
+    return const _MainShell();
+  }
+}
+
+/// The shell with the mini player; checks the music folders for changes once per app start.
+class _MainShell extends ConsumerStatefulWidget {
+  const _MainShell();
+
+  @override
+  ConsumerState<_MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<_MainShell> {
+  @override
+  void initState() {
+    super.initState();
+    // Joins the onboarding scan when one still runs (wiring note 6).
+    unawaited(ref.read(libraryScanProvider.notifier).scan());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasSong = ref.watch(
+      miniPlayerViewModelProvider.select((state) => state != null),
+    );
+    return AppShell(
+      miniPlayer: hasSong
+          ? PlayerBar(
+              onOpen: () => Navigator.of(context).push(NowPlayingPage.route()),
+            )
+          : null,
+    );
+  }
+}

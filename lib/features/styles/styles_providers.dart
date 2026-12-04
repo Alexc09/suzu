@@ -5,6 +5,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
 
 import 'styles_state.dart';
 
@@ -57,17 +58,19 @@ final _labelTablesChangedProvider = StreamProvider<void>((ref) {
 
 final stylesStateProvider = FutureProvider<StylesState>((ref) async {
   ref.watch(_labelTablesChangedProvider);
-  final db = ref.watch(databaseProvider);
   final repository = ref.watch(labelsRepositoryProvider);
-  final songCount = await db.songQueries.presentSongCount();
-  final analysedCount = (await db.analysisQueries.presentLabelGuesses()).length;
+  // Pins the default labels once, the first time the library has tags.
+  await ref.read(defaultPinsSeederProvider).seedOnce();
+  final songCount = await ref
+      .watch(libraryRepositoryProvider)
+      .presentSongCount();
   final labels = await repository.libraryLabels();
-  final pinned = await db.labelQueries.pinnedLabelsInOrder();
-  // The repository has no "all fixes" call yet (requested in the report).
-  final fixes = await db.labelQueries.allFixes();
+  final pinned = await repository.watchPinnedLabels().first;
+  final fixes = await repository.allFixes();
   return compute(_buildState, (
     songCount: songCount,
-    analysedCount: analysedCount,
+    // Every present analysed song has an entry, even with no style shown.
+    analysedCount: labels.stylesBySongId.length,
     labels: labels,
     pinned: pinned,
     fixes: fixes,

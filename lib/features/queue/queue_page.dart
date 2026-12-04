@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
@@ -71,6 +72,8 @@ class QueuePage extends ConsumerWidget {
                 if (state.isEmpty)
                   SliverToBoxAdapter(
                     child: _EmptyQueue(
+                      onSmartShuffle: () =>
+                          viewModel.shuffleWholeLibrary(l10n.navLibrary),
                       onMoreLikeThis: viewModel.playMoreLikeThis,
                     ),
                   )
@@ -170,8 +173,12 @@ class _Group extends ConsumerWidget {
 }
 
 class _EmptyQueue extends ConsumerWidget {
-  const _EmptyQueue({required this.onMoreLikeThis});
+  const _EmptyQueue({
+    required this.onSmartShuffle,
+    required this.onMoreLikeThis,
+  });
 
+  final VoidCallback onSmartShuffle;
   final VoidCallback onMoreLikeThis;
 
   @override
@@ -182,13 +189,26 @@ class _EmptyQueue extends ConsumerWidget {
       title: l10n.queueEmptyTitle,
       message: l10n.queueEmptyMessage,
       actions: [
-        if (ref.watch(queueAiOnProvider))
+        PillButton(
+          label: l10n.appQueueTurnOnSmartShuffle,
+          icon: AppIcons.shuffle,
+          style: PillButtonStyle.tonal,
+          onPressed: onSmartShuffle,
+        ),
+        if (ref.watch(aiEnabledProvider))
           PillButton(
             label: l10n.queuePlayMoreLikeThis,
             icon: AppIcons.autoAwesome,
             style: PillButtonStyle.outline,
             onPressed: onMoreLikeThis,
           ),
+        Text(
+          l10n.appQueueSmartShuffleHint,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

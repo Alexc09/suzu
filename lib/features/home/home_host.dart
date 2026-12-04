@@ -56,7 +56,3 @@ class UnwiredHomeHost implements HomeHost {
 }
 
 final homeHostProvider = Provider<HomeHost>((ref) => const UnwiredHomeHost());
-
-/// The AI master switch (spec §6.1). The app overrides it with the saved setting; AI features
-/// are on by default (spec §6.24).
-final homeAiOnProvider = Provider<bool>((ref) => true);
