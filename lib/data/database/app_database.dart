@@ -1,0 +1,49 @@
+import 'package:drift/drift.dart';
+
+import '../migrations/migrations.dart';
+import '../queries/analysis_queries.dart';
+import '../queries/favourite_queries.dart';
+import '../queries/label_queries.dart';
+import '../queries/play_event_queries.dart';
+import '../queries/playlist_queries.dart';
+import '../queries/song_queries.dart';
+import 'enums.dart';
+import 'tables.dart';
+
+export 'enums.dart';
+
+part 'app_database.g.dart';
+
+/// The app's SQLite database. Open it with `openAppDatabase()` on the phone
+/// or pass an in-memory executor in tests.
+@DriftDatabase(
+  tables: [
+    Songs,
+    MusicFolders,
+    SongAnalysis,
+    LabelFixes,
+    Playlists,
+    PlaylistSongs,
+    PlayEvents,
+    Favourites,
+    Ratings,
+    PinnedLabels,
+  ],
+  daos: [
+    SongQueries,
+    AnalysisQueries,
+    PlaylistQueries,
+    PlayEventQueries,
+    FavouriteQueries,
+    LabelQueries,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.executor);
+
+  @override
+  int get schemaVersion => currentSchemaVersion;
+
+  @override
+  MigrationStrategy get migration => buildMigrationStrategy(this);
+}

@@ -1,0 +1,131 @@
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'embedding_codec.dart';
+
+/// All song embeddings in one flat block, each row normalised to length 1,
+/// so the dot product of two rows is their cosine similarity.
+///
+/// Rows are in [songIds] order. Plain data, so it can be sent to an isolate.
+class EmbeddingMatrix {
+  EmbeddingMatrix._(this.songIds, this.values, this.dimensions)
+      : _rowBySongId = {
+          for (var row = 0; row < songIds.length; row++) songIds[row]: row,
+        };
+
+  /// Builds the matrix from raw (not yet normalised) embeddings. Every
+  /// embedding must have the same length.
+  factory EmbeddingMatrix.fromEmbeddings(Map<int, Float32List> bySongId) {
+    final songIds = bySongId.keys.toList()..sort();
+    final dimensions = songIds.isEmpty ? 0 : bySongId[songIds.first]!.length;
+    final values = Float32List(songIds.length * dimensions);
+    for (var row = 0; row < songIds.length; row++) {
+      final embedding = bySongId[songIds[row]]!;
+      if (embedding.length != dimensions) {
+        throw ArgumentError('Song ${songIds[row]} has ${embedding.length} '
+            'values; expected $dimensions.');
+      }
+      values.setAll(row * dimensions, normalised(embedding));
+    }
+    return EmbeddingMatrix._(List.unmodifiable(songIds), values, dimensions);
+  }
+
+  final List<int> songIds;
+  final Float32List values;
+  final int dimensions;
+  final Map<int, int> _rowBySongId;
+
+  int get songCount => songIds.length;
+
+  bool contains(int songId) => _rowBySongId.containsKey(songId);
+
+  /// Row index of [songId]; throws if the song has no embedding.
+  int rowOf(int songId) {
+    final row = _rowBySongId[songId];
+    if (row == null) {
+      throw ArgumentError('Song $songId has no embedding.');
+    }
+    return row;
+  }
+
+  /// A view of one normalised row.
+  Float32List row(int rowIndex) => Float32List.sublistView(
+      values, rowIndex * dimensions, (rowIndex + 1) * dimensions);
+
+  /// Cosine similarity of two songs.
+  double similarity(int songIdA, int songIdB) =>
+      dotRows(rowOf(songIdA), rowOf(songIdB));
+
+  double dotRows(int rowA, int rowB) {
+    final a = rowA * dimensions;
+    final b = rowB * dimensions;
+    var sum = 0.0;
+    for (var i = 0; i < dimensions; i++) {
+      sum += values[a + i] * values[b + i];
+    }
+    return sum;
+  }
+
+  /// Dot product of every row with [query] (which should be normalised):
+  /// one pass over the whole block, result in row order.
+  Float64List similaritiesTo(Float32List query) {
+    if (query.length != dimensions) {
+      throw ArgumentError(
+          'Query has ${query.length} values; expected $dimensions.');
+    }
+    final result = Float64List(songCount);
+    for (var row = 0; row < songCount; row++) {
+      final offset = row * dimensions;
+      var sum = 0.0;
+      for (var i = 0; i < dimensions; i++) {
+        sum += values[offset + i] * query[i];
+      }
+      result[row] = sum;
+    }
+    return result;
+  }
+
+  /// Similarity of every song to [songId], in row order.
+  Float64List similaritiesToSong(int songId) =>
+      similaritiesTo(row(rowOf(songId)));
+}
+
+/// A song and its similarity to a query.
+class SimilarSong {
+  const SimilarSong(this.songId, this.similarity);
+  final int songId;
+  final double similarity;
+
+  @override
+  String toString() => 'SimilarSong($songId, ${similarity.toStringAsFixed(3)})';
+}
+
+/// The [limit] songs most similar to [songId] (itself excluded), best first;
+/// ties go to the lower song id.
+List<SimilarSong> mostSimilarSongs(
+    EmbeddingMatrix matrix, int songId, int limit) {
+  final scores = matrix.similaritiesToSong(songId);
+  final ranked = <SimilarSong>[
+    for (var row = 0; row < matrix.songCount; row++)
+      if (matrix.songIds[row] != songId)
+        SimilarSong(matrix.songIds[row], scores[row]),
+  ]..sort((a, b) {
+      final bySimilarity = b.similarity.compareTo(a.similarity);
+      return bySimilarity != 0 ? bySimilarity : a.songId.compareTo(b.songId);
+    });
+  return ranked.take(limit).toList();
+}
+
+/// [mostSimilarSongs] in a background isolate (one pass over all songs can
+/// take longer than a frame on a phone).
+Future<List<SimilarSong>> mostSimilarSongsInBackground(
+        EmbeddingMatrix matrix, int songId, int limit) =>
+    Isolate.run(() => mostSimilarSongs(matrix, songId, limit));
+
+/// Builds the matrix from stored blobs in a background isolate.
+Future<EmbeddingMatrix> buildEmbeddingMatrixInBackground(
+        Map<int, Uint8List> blobsBySongId) =>
+    Isolate.run(() => EmbeddingMatrix.fromEmbeddings({
+          for (final entry in blobsBySongId.entries)
+            entry.key: decodeEmbedding(entry.value),
+        }));

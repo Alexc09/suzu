@@ -1,0 +1,169 @@
+import 'package:drift/drift.dart';
+
+import 'enums.dart';
+
+/// Songs found by the library scan. Ids stay stable across rescans
+/// (matched by MediaStore id, then by relative path + file name).
+@TableIndex(name: 'songs_media_store_id', columns: {#mediaStoreId})
+@TableIndex(name: 'songs_file_name', columns: {#fileName})
+class Songs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get mediaStoreId => integer()();
+  TextColumn get path => text()();
+
+  /// From the storage root, e.g. `Music/K-Pop/`.
+  TextColumn get relativePath => text()();
+  TextColumn get fileName => text()();
+  TextColumn get title => text()();
+  TextColumn get artist => text()();
+  TextColumn get album => text()();
+  TextColumn get albumArtist => text()();
+  IntColumn get albumId => integer()();
+  TextColumn get genre => text().nullable()();
+  IntColumn get trackNumber => integer().nullable()();
+  IntColumn get year => integer().nullable()();
+  IntColumn get durationMs => integer()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get mimeType => text()();
+  IntColumn get dateAddedSec => integer()();
+  IntColumn get dateModifiedSec => integer()();
+
+  /// True when the file was not found by the last scan. The row is kept so
+  /// play counts, playlists and fixes come back if the file returns.
+  BoolColumn get isMissing => boolean().withDefault(const Constant(false))();
+}
+
+/// Folders the user picked in the folder picker.
+class MusicFolders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get path => text().unique()();
+  TextColumn get relativePath => text()();
+  DateTimeColumn get addedAt => dateTime()();
+}
+
+/// One row per analysed song. `source` says where the tags came from.
+@DataClassName('SongAnalysisRow')
+class SongAnalysis extends Table {
+  IntColumn get songId =>
+      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get source => textEnum<AnalysisSource>()();
+
+  // Top 3 style guesses, best first ("Pop---K-pop" style Discogs labels).
+  TextColumn get style1 => text().nullable()();
+  RealColumn get style1Score => real().nullable()();
+  TextColumn get style2 => text().nullable()();
+  RealColumn get style2Score => real().nullable()();
+  TextColumn get style3 => text().nullable()();
+  RealColumn get style3Score => real().nullable()();
+
+  BoolColumn get hasVocals => boolean()();
+
+  /// Probability that the song has singing (0–1).
+  RealColumn get voiceProbability => real()();
+
+  /// Whisper language code (`ja`, `ko` …); null for instrumentals.
+  TextColumn get languageCode => text().nullable()();
+  RealColumn get languageProbability => real().nullable()();
+  RealColumn get bpm => real().nullable()();
+  RealColumn get bpmConfidence => real().nullable()();
+
+  /// For example `Eb major`.
+  TextColumn get musicalKey => text().nullable()();
+  RealColumn get keyStrength => real().nullable()();
+  RealColumn get danceability => real()();
+  RealColumn get moodHappy => real()();
+  RealColumn get moodSad => real()();
+  RealColumn get moodRelaxed => real()();
+  RealColumn get moodAggressive => real()();
+
+  /// 1,280 little-endian float32 values (see `embedding_codec.dart`).
+  BlobColumn get embedding => blob()();
+  DateTimeColumn get analysedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId};
+}
+
+/// The user's own corrections. They always win over the AI and are never
+/// overwritten by a new analysis. `songId` is null for library-wide fixes
+/// (hide a label everywhere).
+@TableIndex(name: 'label_fixes_song', columns: {#songId})
+@DataClassName('LabelFix')
+class LabelFixes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get songId => integer()
+      .nullable()
+      .references(Songs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get field => textEnum<LabelField>()();
+  TextColumn get action => textEnum<LabelFixAction>()();
+
+  /// The label the fix is about ("Pop---K-pop", "ko", "instrumental" …).
+  /// Null only for `LabelFixAction.clear`.
+  TextColumn get value => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+class Playlists extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+/// Ordered songs of a playlist. A song may appear more than once.
+@TableIndex(name: 'playlist_songs_order', columns: {#playlistId, #position})
+class PlaylistSongs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get playlistId =>
+      integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId =>
+      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get position => integer()();
+}
+
+@TableIndex(name: 'play_events_started', columns: {#startedAt})
+@TableIndex(name: 'play_events_song', columns: {#songId})
+class PlayEvents extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get songId =>
+      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get startedAt => dateTime()();
+  IntColumn get playedMs => integer()();
+  TextColumn get outcome => textEnum<PlayOutcome>()();
+}
+
+@DataClassName('Favourite')
+class Favourites extends Table {
+  IntColumn get songId =>
+      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId};
+}
+
+class Ratings extends Table {
+  IntColumn get songId =>
+      integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+
+  /// 1–5 stars. (drift's documented check pattern refers to the column.)
+  // ignore: recursive_getters
+  IntColumn get stars => integer().check(stars.isBetweenValues(1, 5))();
+  DateTimeColumn get ratedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId};
+}
+
+/// Labels pinned to the Styles tab, in the user's order.
+class PinnedLabels extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => textEnum<LabelKind>()();
+  TextColumn get label => text()();
+  IntColumn get position => integer()();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+        {kind, label},
+      ];
+}

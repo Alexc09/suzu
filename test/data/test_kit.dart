@@ -1,0 +1,140 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/clock.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/embedding_codec.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/scanned_song.dart';
+
+/// Shared helpers for data-layer tests: an in-memory database, a fixed
+/// clock, made-up songs and embeddings.
+
+/// A fresh in-memory database. Close it in `tearDown`.
+AppDatabase inMemoryDatabase() => AppDatabase(DatabaseConnection(
+    NativeDatabase.memory(),
+    closeStreamsSynchronously: true));
+
+/// A clock that returns [now] until changed.
+class FixedClock {
+  FixedClock(this.now);
+  DateTime now;
+  DateTime call() => now;
+  Clock get asClock => call;
+}
+
+/// A container with the in-memory [db] and [clock] (and optional tuning).
+ProviderContainer dataTestContainer(AppDatabase db, {Clock? clock}) =>
+    ProviderContainer(overrides: [
+      databaseProvider.overrideWithValue(db),
+      if (clock != null) clockProvider.overrideWithValue(clock),
+    ]);
+
+/// A made-up scanned song; every field can be overridden.
+ScannedSong scannedSong(
+  int mediaStoreId, {
+  String? relativePath,
+  String? fileName,
+  String? title,
+  String artist = 'Artist A',
+  String album = 'Album A',
+  int durationMs = 200000,
+  int dateModifiedSec = 1700000000,
+}) {
+  final folder = relativePath ?? 'Music/Test/';
+  final name = fileName ?? 'song $mediaStoreId.mp3';
+  return ScannedSong(
+    mediaStoreId: mediaStoreId,
+    path: '/storage/emulated/0/$folder$name',
+    relativePath: folder,
+    fileName: name,
+    title: title ?? 'Song $mediaStoreId',
+    artist: artist,
+    album: album,
+    albumArtist: artist,
+    albumId: album.hashCode,
+    durationMs: durationMs,
+    sizeBytes: 4000000,
+    mimeType: 'audio/mpeg',
+    dateAddedSec: 1700000000,
+    dateModifiedSec: dateModifiedSec,
+  );
+}
+
+/// Inserts songs straight into the table and returns their ids in order.
+Future<List<int>> seedSongs(AppDatabase db, List<ScannedSong> songs) async {
+  final ids = <int>[];
+  for (final s in songs) {
+    ids.add(await db.into(db.songs).insert(SongsCompanion.insert(
+          mediaStoreId: s.mediaStoreId,
+          path: s.path,
+          relativePath: s.relativePath,
+          fileName: s.fileName,
+          title: s.title,
+          artist: s.artist,
+          album: s.album,
+          albumArtist: s.albumArtist,
+          albumId: s.albumId,
+          durationMs: s.durationMs,
+          sizeBytes: s.sizeBytes,
+          mimeType: s.mimeType,
+          dateAddedSec: s.dateAddedSec,
+          dateModifiedSec: s.dateModifiedSec,
+        )));
+  }
+  return ids;
+}
+
+/// Inserts an analysis row with sensible made-up values.
+Future<void> seedAnalysis(
+  AppDatabase db,
+  int songId, {
+  required Float32List embedding,
+  List<(String, double)> styles = const [('Pop---K-pop', 0.5)],
+  bool hasVocals = true,
+  String? languageCode = 'ko',
+  double? languageProbability = 0.9,
+  double danceability = 0.5,
+  double moodHappy = 0.5,
+  double moodRelaxed = 0.5,
+  double moodAggressive = 0.1,
+  AnalysisSource source = AnalysisSource.imported,
+}) {
+  (String, double)? style(int i) => i < styles.length ? styles[i] : null;
+  return db.into(db.songAnalysis).insert(SongAnalysisCompanion.insert(
+        songId: Value(songId),
+        source: source,
+        style1: Value(style(0)?.$1),
+        style1Score: Value(style(0)?.$2),
+        style2: Value(style(1)?.$1),
+        style2Score: Value(style(1)?.$2),
+        style3: Value(style(2)?.$1),
+        style3Score: Value(style(2)?.$2),
+        hasVocals: hasVocals,
+        voiceProbability: hasVocals ? 0.9 : 0.1,
+        languageCode: Value(languageCode),
+        languageProbability: Value(languageProbability),
+        danceability: danceability,
+        moodHappy: moodHappy,
+        moodSad: 0.2,
+        moodRelaxed: moodRelaxed,
+        moodAggressive: moodAggressive,
+        embedding: encodeEmbedding(embedding),
+        analysedAt: DateTime(2026, 1, 1),
+      ));
+}
+
+/// A short made-up embedding pointing mostly along [axis], with a little
+/// noise from [random]. Songs on one axis are similar, across axes not.
+Float32List axisEmbedding(int axis, Random random,
+    {int dimensions = 8, double noise = 0.05}) {
+  final values = Float32List(dimensions);
+  for (var i = 0; i < dimensions; i++) {
+    values[i] = (random.nextDouble() - 0.5) * noise;
+  }
+  values[axis] += 1;
+  return values;
+}

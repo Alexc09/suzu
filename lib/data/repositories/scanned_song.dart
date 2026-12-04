@@ -1,0 +1,43 @@
+/// One song found by a library scan. The app layer maps the platform's
+/// `SongRecord` to this, so the data layer does not depend on the bridge.
+class ScannedSong {
+  const ScannedSong({
+    required this.mediaStoreId,
+    required this.path,
+    required this.relativePath,
+    required this.fileName,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.albumArtist,
+    required this.albumId,
+    required this.durationMs,
+    required this.sizeBytes,
+    required this.mimeType,
+    required this.dateAddedSec,
+    required this.dateModifiedSec,
+    this.genre,
+    this.trackNumber,
+    this.year,
+  });
+
+  final int mediaStoreId;
+  final String path;
+
+  /// From the storage root, e.g. `Music/K-Pop/`.
+  final String relativePath;
+  final String fileName;
+  final String title;
+  final String artist;
+  final String album;
+  final String albumArtist;
+  final int albumId;
+  final String? genre;
+  final int? trackNumber;
+  final int? year;
+  final int durationMs;
+  final int sizeBytes;
+  final String mimeType;
+  final int dateAddedSec;
+  final int dateModifiedSec;
+}

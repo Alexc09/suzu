@@ -1,0 +1,119 @@
+import 'dart:isolate';
+
+import 'package:drift/drift.dart';
+
+import '../clock.dart';
+import '../database/app_database.dart';
+import 'library_sync_plan.dart';
+import 'scanned_song.dart';
+
+export 'scanned_song.dart';
+
+class LibrarySyncReport {
+  const LibrarySyncReport({
+    required this.addedCount,
+    required this.updatedCount,
+    required this.unchangedCount,
+    required this.missingCount,
+  });
+
+  final int addedCount;
+
+  /// Songs whose details changed, or that came back after being missing.
+  final int updatedCount;
+  final int unchangedCount;
+
+  /// Songs newly marked missing by this scan.
+  final int missingCount;
+
+  @override
+  String toString() => 'LibrarySyncReport(added $addedCount, updated '
+      '$updatedCount, unchanged $unchangedCount, missing $missingCount)';
+}
+
+/// A folder the user picked.
+class PickedFolder {
+  const PickedFolder({required this.path, required this.relativePath});
+  final String path;
+  final String relativePath;
+}
+
+/// The songs table and the picked folders.
+class LibraryRepository {
+  LibraryRepository(this._db, this._clock);
+
+  final AppDatabase _db;
+  final Clock _clock;
+
+  /// Applies a full scan: new songs are added, changed ones updated, and
+  /// songs not in the scan marked missing (never deleted).
+  Future<LibrarySyncReport> applyScan(List<ScannedSong> scan) async {
+    final existing = await _db.songQueries.allSongs();
+    final plan = await _planInBackground(existing, scan);
+    await _db.songQueries.applySync(
+      inserts: [for (final song in plan.newSongs) _insertRow(song)],
+      updatesById: {
+        for (final MapEntry(key: id, value: song) in plan.changedSongs.entries)
+          id: _updateRow(song),
+      },
+      missingIds: plan.missingSongIds,
+    );
+    return LibrarySyncReport(
+      addedCount: plan.newSongs.length,
+      updatedCount: plan.changedSongs.length,
+      unchangedCount: plan.unchangedCount,
+      missingCount: plan.missingSongIds.length,
+    );
+  }
+
+  Stream<List<Song>> watchPresentSongs() =>
+      _db.songQueries.watchPresentSongs();
+
+  Future<List<Song>> songsByIds(Iterable<int> songIds) =>
+      _db.songQueries.songsByIds(songIds);
+
+  Future<int> presentSongCount() => _db.songQueries.presentSongCount();
+
+  Future<List<MusicFolder>> pickedFolders() =>
+      _db.songQueries.pickedMusicFolders();
+
+  Future<void> setPickedFolders(List<PickedFolder> folders) {
+    final now = _clock();
+    return _db.songQueries.replaceMusicFolders([
+      for (final folder in folders)
+        MusicFoldersCompanion.insert(
+            path: folder.path,
+            relativePath: folder.relativePath,
+            addedAt: now),
+    ]);
+  }
+}
+
+/// Top-level so the isolate closure captures only its arguments, never the
+/// repository (which holds the database and cannot be sent).
+Future<LibrarySyncPlan> _planInBackground(
+        List<Song> existing, List<ScannedSong> scan) =>
+    Isolate.run(() => planLibrarySync(existing, scan));
+
+SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
+      mediaStoreId: s.mediaStoreId,
+      path: s.path,
+      relativePath: s.relativePath,
+      fileName: s.fileName,
+      title: s.title,
+      artist: s.artist,
+      album: s.album,
+      albumArtist: s.albumArtist,
+      albumId: s.albumId,
+      genre: Value(s.genre),
+      trackNumber: Value(s.trackNumber),
+      year: Value(s.year),
+      durationMs: s.durationMs,
+      sizeBytes: s.sizeBytes,
+      mimeType: s.mimeType,
+      dateAddedSec: s.dateAddedSec,
+      dateModifiedSec: s.dateModifiedSec,
+    );
+
+SongsCompanion _updateRow(ScannedSong s) =>
+    _insertRow(s).copyWith(isMissing: const Value(false));

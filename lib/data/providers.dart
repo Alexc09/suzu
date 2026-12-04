@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'clock.dart';
+import 'config/tuning.dart';
+import 'database/app_database.dart';
+import 'database/connection.dart';
+import 'repositories/favourites_repository.dart';
+import 'repositories/labels_repository.dart';
+import 'repositories/library_repository.dart';
+import 'repositories/play_history_repository.dart';
+import 'repositories/playlist_repository.dart';
+import 'repositories/sound_repository.dart';
+import 'saved_tags/saved_tags_importer.dart';
+
+/// The app database. Tests override it with an in-memory one
+/// (`test/data/test_kit.dart`).
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = openAppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+/// "Now". Tests override it with a fixed time.
+final clockProvider = Provider<Clock>((ref) => systemClock);
+
+/// Tuning numbers. The app overrides this at start with the result of
+/// `loadTuning(rootBundle)`; until then the built-in defaults apply.
+final tuningProvider = Provider<Tuning>((ref) => const Tuning());
+
+final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>
+    LibraryRepository(ref.watch(databaseProvider), ref.watch(clockProvider)));
+
+final playlistRepositoryProvider = Provider<PlaylistRepository>((ref) =>
+    PlaylistRepository(ref.watch(databaseProvider), ref.watch(clockProvider)));
+
+final playHistoryRepositoryProvider = Provider<PlayHistoryRepository>((ref) =>
+    PlayHistoryRepository(
+        ref.watch(databaseProvider), ref.watch(clockProvider)));
+
+final favouritesRepositoryProvider = Provider<FavouritesRepository>((ref) =>
+    FavouritesRepository(
+        ref.watch(databaseProvider), ref.watch(clockProvider)));
+
+final labelsRepositoryProvider = Provider<LabelsRepository>((ref) =>
+    LabelsRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
+        ref.watch(tuningProvider).labels));
+
+/// Keeps the embedding matrix and mixes cached for the app's lifetime; call
+/// `invalidate()` on it after a scan or import.
+final soundRepositoryProvider = Provider<SoundRepository>((ref) =>
+    SoundRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
+        ref.watch(tuningProvider)));
+
+final savedTagsImporterProvider = Provider<SavedTagsImporter>((ref) =>
+    SavedTagsImporter(ref.watch(databaseProvider), ref.watch(clockProvider)));

@@ -1,0 +1,131 @@
+import 'package:drift/drift.dart';
+
+import '../database/app_database.dart';
+import '../database/tables.dart';
+import '../logic/labels.dart';
+import '../logic/sound_mixes.dart';
+
+part 'analysis_queries.g.dart';
+
+/// Embedding of one present song, still as stored bytes.
+class StoredEmbedding {
+  const StoredEmbedding(this.songId, this.bytes);
+  final int songId;
+  final Uint8List bytes;
+}
+
+@DriftAccessor(tables: [SongAnalysis, Songs])
+class AnalysisQueries extends DatabaseAccessor<AppDatabase>
+    with _$AnalysisQueriesMixin {
+  AnalysisQueries(super.attachedDatabase);
+
+  /// Inserts or replaces analysis rows in one batch.
+  Future<void> upsertAll(List<SongAnalysisCompanion> rows) {
+    return batch((b) {
+      for (final row in rows) {
+        b.insert(songAnalysis, row, mode: InsertMode.insertOrReplace);
+      }
+    });
+  }
+
+  Future<Set<int>> songIdsWithSource(AnalysisSource source) async {
+    final query = selectOnly(songAnalysis)
+      ..addColumns([songAnalysis.songId])
+      ..where(songAnalysis.source.equalsValue(source));
+    return {for (final row in await query.get()) row.read(songAnalysis.songId)!};
+  }
+
+  Future<SongAnalysisRow?> analysisFor(int songId) =>
+      (select(songAnalysis)..where((a) => a.songId.equals(songId)))
+          .getSingleOrNull();
+
+  Future<int> analysedSongCount() async {
+    final count = songAnalysis.songId.count();
+    final query = selectOnly(songAnalysis)..addColumns([count]);
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  JoinedSelectStatement<HasResultSet, dynamic> _presentOnly(
+      List<Expression<Object>> columns) {
+    return selectOnly(songAnalysis).join([
+      innerJoin(songs, songs.id.equalsExp(songAnalysis.songId),
+          useColumns: false),
+    ])
+      ..addColumns(columns)
+      ..where(songs.isMissing.equals(false))
+      ..orderBy([OrderingTerm.asc(songAnalysis.songId)]);
+  }
+
+  /// Embeddings of all present analysed songs, by song id.
+  Future<List<StoredEmbedding>> presentEmbeddings() async {
+    final rows =
+        await _presentOnly([songAnalysis.songId, songAnalysis.embedding]).get();
+    return [
+      for (final row in rows)
+        StoredEmbedding(
+            row.read(songAnalysis.songId)!, row.read(songAnalysis.embedding)!),
+    ];
+  }
+
+  /// Label columns of all present analysed songs.
+  Future<List<SongLabelGuesses>> presentLabelGuesses() async {
+    final a = songAnalysis;
+    final rows = await _presentOnly([
+      a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
+      a.style3Score, a.hasVocals, a.languageCode, a.languageProbability,
+    ]).get();
+    return [
+      for (final row in rows)
+        _labelGuesses(
+          row.read(a.songId)!,
+          [
+            (row.read(a.style1), row.read(a.style1Score)),
+            (row.read(a.style2), row.read(a.style2Score)),
+            (row.read(a.style3), row.read(a.style3Score)),
+          ],
+          hasVocals: row.read(a.hasVocals)!,
+          languageCode: row.read(a.languageCode),
+          languageProbability: row.read(a.languageProbability),
+        ),
+    ];
+  }
+
+  SongLabelGuesses _labelGuesses(int songId, List<(String?, double?)> guesses,
+      {required bool hasVocals,
+      required String? languageCode,
+      required double? languageProbability}) {
+    final present = [
+      for (final (label, score) in guesses)
+        if (label != null && score != null) (label, score),
+    ];
+    return SongLabelGuesses(
+      songId: songId,
+      styles: [for (final g in present) g.$1],
+      styleScores: [for (final g in present) g.$2],
+      hasVocals: hasVocals,
+      languageCode: languageCode,
+      languageProbability: languageProbability,
+    );
+  }
+
+  /// Mood and file columns of all present analysed songs.
+  Future<List<MixSongInfo>> presentMixInfo() async {
+    final a = songAnalysis;
+    final rows = await _presentOnly([
+      a.songId, songs.fileName, songs.durationMs, a.danceability, //
+      a.moodHappy, a.moodRelaxed, a.moodAggressive,
+    ]).get();
+    return [
+      for (final row in rows)
+        MixSongInfo(
+          songId: row.read(a.songId)!,
+          fileName: row.read(songs.fileName)!,
+          durationMs: row.read(songs.durationMs)!,
+          danceability: row.read(a.danceability)!,
+          moodHappy: row.read(a.moodHappy)!,
+          moodRelaxed: row.read(a.moodRelaxed)!,
+          moodAggressive: row.read(a.moodAggressive)!,
+        ),
+    ];
+  }
+}

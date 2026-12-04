@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "moreLikeThis": {
+    "seedWeight": 0.5,
+    "lastSongWeight": 0.5,
+    "randomness": 0.02,
+    "recentlyPlayedSongCount": 30
+  },
+  "mixes": {
+    "mixCount": 8,
+    "randomSeed": 0,
+    "iterations": 50,
+    "exampleSongCount": 3,
+    "maxExampleSeconds": 600,
+    "duplicateSimilarity": 0.97,
+    "medleyWords": ["medley"],
+    "calmEnergyBelow": 0.0,
+    "homeMixCount": 2,
+    "recentSongsForCloseness": 5,
+    "lateNightStartHour": 22,
+    "lateNightEndHour": 6,
+    "lateNightCalmBonus": 0.1,
+    "lateNightEnergeticPenalty": 0.1,
+    "shownYesterdayPenalty": 0.15
+  },
+  "labels": {
+    "styleTopGuesses": 3,
+    "styleMinScore": 0.1,
+    "languageMinConfidence": 0.7
+  }
+}

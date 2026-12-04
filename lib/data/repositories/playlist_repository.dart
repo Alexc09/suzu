@@ -1,0 +1,84 @@
+import '../clock.dart';
+import '../database/app_database.dart';
+import '../queries/playlist_queries.dart';
+
+export '../queries/playlist_queries.dart' show PlaylistSummary;
+
+/// Playlists and their ordered songs.
+class PlaylistRepository {
+  PlaylistRepository(this._db, this._clock);
+
+  final AppDatabase _db;
+  final Clock _clock;
+
+  PlaylistQueries get _queries => _db.playlistQueries;
+
+  /// Creates an empty playlist and returns its id. [name] is trimmed and
+  /// must not be empty.
+  Future<int> create(String name) =>
+      _queries.insertPlaylist(_checkedName(name), _clock());
+
+  Future<void> rename(int playlistId, String name) async {
+    final updated =
+        await _queries.renamePlaylist(playlistId, _checkedName(name), _clock());
+    if (updated == 0) throw StateError('No playlist with id $playlistId.');
+  }
+
+  Future<void> delete(int playlistId) => _queries.deletePlaylist(playlistId);
+
+  Stream<List<PlaylistSummary>> watchPlaylists() =>
+      _queries.watchPlaylistSummaries();
+
+  Stream<List<PlaylistSong>> watchEntries(int playlistId) =>
+      _queries.watchEntries(playlistId);
+
+  Future<List<PlaylistSong>> entries(int playlistId) =>
+      _queries.entries(playlistId);
+
+  /// Adds [songIds] at the end, in the given order.
+  Future<void> addSongs(int playlistId, List<int> songIds) {
+    return _db.transaction(() async {
+      final firstPosition = (await _queries.entries(playlistId)).length;
+      await _queries.insertEntries([
+        for (var i = 0; i < songIds.length; i++)
+          PlaylistSongsCompanion.insert(
+              playlistId: playlistId,
+              songId: songIds[i],
+              position: firstPosition + i),
+      ]);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  /// Removes one entry (a song may be in a playlist more than once) and
+  /// closes the gap.
+  Future<void> removeEntry(int playlistId, int entryId) {
+    return _db.transaction(() async {
+      await _queries.deleteEntry(entryId);
+      final remaining = await _queries.entries(playlistId);
+      await _queries.writePositions([for (final e in remaining) e.id]);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  /// Moves the entry at [fromIndex] to [toIndex] (indexes in the current
+  /// order, as a drag-and-drop list reports them).
+  Future<void> moveEntry(int playlistId, int fromIndex, int toIndex) {
+    return _db.transaction(() async {
+      final ids = [for (final e in await _queries.entries(playlistId)) e.id];
+      RangeError.checkValidIndex(fromIndex, ids, 'fromIndex');
+      RangeError.checkValidIndex(toIndex, ids, 'toIndex');
+      ids.insert(toIndex, ids.removeAt(fromIndex));
+      await _queries.writePositions(ids);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  String _checkedName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    return trimmed;
+  }
+}
