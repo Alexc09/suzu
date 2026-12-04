@@ -36,7 +36,8 @@ class PlaybackService : MediaLibraryService() {
         )
         guard.start()
         bluetoothGuard = guard
-        session = MediaLibrarySession.Builder(this, player, PlaybackSessionCallback(guard))
+        val callback = PlaybackSessionCallback(guard, KnownSongs.inThisProcess::mediaStoreIdOf)
+        session = MediaLibrarySession.Builder(this, player, callback)
             .setSessionActivity(openAppIntent())
             .build()
     }

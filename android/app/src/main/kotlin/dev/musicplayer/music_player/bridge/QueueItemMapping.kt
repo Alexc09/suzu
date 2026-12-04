@@ -1,11 +1,11 @@
 package dev.musicplayer.music_player.bridge
 
-import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import dev.musicplayer.music_player.playback.KnownSongs
 
 /** Converts between the bridge's queue and player types and Media3's types. */
 object QueueItemMapping {
@@ -13,17 +13,17 @@ object QueueItemMapping {
     private const val EXTRA_DURATION_MS = "durationMs"
     private const val NO_INDEX = -1L
 
+    /**
+     * Carries no URI: the session plays only songs in [KnownSongs] and builds the URI itself
+     * (see PlaybackSessionCallback). Call [KnownSongs.remember] for the item first.
+     */
     fun toMediaItem(item: QueueItem): MediaItem {
-        val uri = Uri.parse(item.uri)
         val extras = Bundle().apply {
             putLong(EXTRA_MEDIA_STORE_ID, item.mediaStoreId)
             putLong(EXTRA_DURATION_MS, item.durationMs)
         }
         return MediaItem.Builder()
             .setMediaId(item.songId.toString())
-            .setUri(uri)
-            // The URI must also travel here: see PlaybackSessionCallback.onAddMediaItems.
-            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(item.title)
@@ -37,22 +37,31 @@ object QueueItemMapping {
             .build()
     }
 
-    fun songIdOf(item: MediaItem): Long =
-        item.mediaId.toLongOrNull()
-            ?: error("Queue item has media id \"${item.mediaId}\"; expected a song id")
+    /**
+     * The song id in the item's media id, or null when it is not one. The session admits only
+     * known songs, but a bad item must never crash the player's listeners, so callers skip it.
+     */
+    fun songIdOf(item: MediaItem): Long? = item.mediaId.toLongOrNull()
 
+    /** Items that are not songs are left out, and currentIndex counts only the songs. */
     fun toPlayerState(player: Player): PlayerState {
         val currentItem = player.currentMediaItem
-        val queueSongIds = (0 until player.mediaItemCount).map { songIdOf(player.getMediaItemAt(it)) }
+        val songIdsByIndex = (0 until player.mediaItemCount).map { songIdOf(player.getMediaItemAt(it)) }
+        val currentSongId = currentItem?.let(::songIdOf)
+        val currentIndex = if (currentSongId == null) {
+            NO_INDEX
+        } else {
+            songIdsByIndex.take(player.currentMediaItemIndex).count { it != null }.toLong()
+        }
         return PlayerState(
             isPlaying = player.isPlaying,
-            currentIndex = if (currentItem == null) NO_INDEX else player.currentMediaItemIndex.toLong(),
-            currentSongId = currentItem?.let(::songIdOf),
+            currentIndex = currentIndex,
+            currentSongId = currentSongId,
             positionMs = player.currentPosition,
             durationMs = durationMsOf(player, currentItem),
             bufferedMs = player.bufferedPosition,
             repeatMode = toBridgeRepeatMode(player.repeatMode),
-            queueSongIds = queueSongIds,
+            queueSongIds = songIdsByIndex.filterNotNull(),
             errorMessage = player.playerError?.let { "${it.errorCodeName}: ${it.message}" },
         )
     }

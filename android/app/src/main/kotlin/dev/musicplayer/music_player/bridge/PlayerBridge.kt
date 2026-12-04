@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -80,7 +81,7 @@ class PlayerBridge(
         require(startIndex in items.indices.first.toLong()..items.indices.last.toLong()) {
             "startIndex $startIndex is outside the queue of ${items.size} songs"
         }
-        player.setMediaItems(items.map(QueueItemMapping::toMediaItem), startIndex.toInt(), startPositionMs)
+        player.setMediaItems(toKnownMediaItems(items), startIndex.toInt(), startPositionMs)
         player.playWhenReady = playWhenReady
         player.prepare()
     }
@@ -109,13 +110,13 @@ class PlayerBridge(
     override suspend fun insertNext(items: List<QueueItem>) {
         val player = controller()
         val insertAt = if (player.mediaItemCount == 0) 0 else player.currentMediaItemIndex + 1
-        player.addMediaItems(insertAt, items.map(QueueItemMapping::toMediaItem))
+        player.addMediaItems(insertAt, toKnownMediaItems(items))
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
     }
 
     override suspend fun append(items: List<QueueItem>) {
         val player = controller()
-        player.addMediaItems(items.map(QueueItemMapping::toMediaItem))
+        player.addMediaItems(toKnownMediaItems(items))
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
     }
 
@@ -180,6 +181,13 @@ class PlayerBridge(
             }
         }
     }
+
+    /** The session plays only songs it knows (see [KnownSongs]), so register each one first. */
+    private fun toKnownMediaItems(items: List<QueueItem>): List<MediaItem> =
+        items.map { item ->
+            KnownSongs.inThisProcess.remember(item.songId, item.mediaStoreId)
+            QueueItemMapping.toMediaItem(item)
+        }
 
     private fun requireQueueIndex(player: Player, index: Long) {
         require(index in 0 until player.mediaItemCount) {

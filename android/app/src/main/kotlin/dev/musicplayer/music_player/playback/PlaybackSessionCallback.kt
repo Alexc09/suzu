@@ -1,39 +1,104 @@
 package dev.musicplayer.music_player.playback
 
+import android.content.ContentUris
 import android.content.Intent
 import android.os.Build
+import android.provider.MediaStore
+import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ConnectionResult
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommands
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
-/** Session rules: how queue items become playable, and which media keys to drop. */
+/**
+ * Session rules: who may control the player, how queue items become playable, and which media
+ * keys to drop.
+ *
+ * The service is exported (Android Auto, the system media controls and other apps find it), so
+ * any app can connect. Only trusted controllers may change the queue, and even then the player
+ * only plays songs this app queued itself ([mediaStoreIdOf]), from a MediaStore URI built here.
+ * A URI sent by a controller is never played, so another app can't use this app to open files,
+ * web addresses or other apps' content.
+ */
 class PlaybackSessionCallback(
     private val bluetoothGuard: BluetoothResumeGuard,
+    private val mediaStoreIdOf: (songId: Long) -> Long?,
 ) : MediaLibrarySession.Callback {
 
     /**
-     * Media3 strips the playable URI from items a controller sends, so the bridge puts it in
-     * requestMetadata.mediaUri and it is restored here.
+     * Trusted controllers (this app, the system UI, apps with media-control permission or an
+     * enabled notification listener: see ControllerInfo.isTrusted) get Media3's full defaults.
+     * Other apps, Bluetooth and headset buttons included, get playback buttons only.
      */
+    @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
+    override fun onConnectAsync(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): ListenableFuture<ConnectionResult> {
+        val result = ConnectionResult.AcceptedResultBuilder(session, controller)
+        if (!controller.isTrusted) {
+            result
+                .setAvailableSessionCommands(SessionCommands.EMPTY)
+                .setAvailablePlayerCommands(UNTRUSTED_PLAYER_COMMANDS)
+        }
+        return Futures.immediateFuture(result.build())
+    }
+
+    @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<MutableList<MediaItem>> {
-        val playable = mutableListOf<MediaItem>()
-        for (item in mediaItems) {
-            val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri
-                ?: return Futures.immediateFailedFuture(
-                    IllegalArgumentException("Queue item ${item.mediaId} has no URI"),
-                )
-            playable += item.buildUpon().setUri(uri).build()
+        // onConnectAsync already withholds the queue commands; this guards a later change there.
+        if (!controller.isTrusted) {
+            Log.w(TAG, "Dropped ${mediaItems.size} queue items from untrusted ${controller.packageName}")
+            return Futures.immediateFuture(mutableListOf())
         }
-        return Futures.immediateFuture(playable)
+        val playable = mediaItems.mapNotNull(::toPlayableSong)
+        logDropped(mediaItems.size - playable.size, controller)
+        return Futures.immediateFuture(playable.toMutableList())
+    }
+
+    /** Drops unknown items like [onAddMediaItems] and keeps the start on the requested song. */
+    @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
+    override fun onSetMediaItems(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: MutableList<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ): ListenableFuture<MediaItemsWithStartPosition> {
+        val rebuilt = if (controller.isTrusted) mediaItems.map(::toPlayableSong) else emptyList()
+        val playable = rebuilt.filterNotNull()
+        logDropped(mediaItems.size - playable.size, controller)
+        if (playable.isEmpty()) {
+            // Failing keeps the current queue, instead of replacing it with nothing.
+            return Futures.immediateFailedFuture(
+                IllegalArgumentException("None of the ${mediaItems.size} requested queue items is a known song"),
+            )
+        }
+        if (startIndex == C.INDEX_UNSET) {
+            return Futures.immediateFuture(MediaItemsWithStartPosition(playable, startIndex, startPositionMs))
+        }
+        val keptBeforeStart = rebuilt.take(startIndex).count { it != null }
+        val isStartKept = rebuilt.getOrNull(startIndex) != null
+        // If the requested start song was dropped, start at the next kept one, from its beginning.
+        val start = if (isStartKept) {
+            MediaItemsWithStartPosition(playable, keptBeforeStart, startPositionMs)
+        } else {
+            MediaItemsWithStartPosition(playable, keptBeforeStart.coerceAtMost(playable.lastIndex), C.TIME_UNSET)
+        }
+        return Futures.immediateFuture(start)
     }
 
     @OptIn(UnstableApi::class) // onMediaButtonEvent
@@ -47,6 +112,26 @@ class PlaybackSessionCallback(
         return bluetoothGuard.shouldIgnore(keyEvent.keyCode, session.player.isPlaying)
     }
 
+    /**
+     * The item rebuilt as a song this app queued, with the URI of its MediaStore audio row, or
+     * null when its media id is not such a song. Nothing else the controller sent is kept: not
+     * its URIs, not its request metadata, not its artwork URI (the notification would load it).
+     */
+    private fun toPlayableSong(item: MediaItem): MediaItem? {
+        val mediaStoreId = item.mediaId.toLongOrNull()?.let(mediaStoreIdOf) ?: return null
+        return MediaItem.Builder()
+            .setMediaId(item.mediaId)
+            .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId))
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(null).setArtworkData(null, null).build())
+            .build()
+    }
+
+    private fun logDropped(droppedCount: Int, controller: MediaSession.ControllerInfo) {
+        if (droppedCount > 0) {
+            Log.w(TAG, "Dropped $droppedCount queue items that are not known songs, from ${controller.packageName}")
+        }
+    }
+
     private fun keyEventOf(intent: Intent): KeyEvent? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
@@ -54,4 +139,31 @@ class PlaybackSessionCallback(
             @Suppress("DEPRECATION") // The typed overload exists only from Android 13.
             intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
         }
+
+    private companion object {
+        const val TAG = "PlaybackSession"
+
+        /**
+         * Play, pause, seek, next, previous, stop and the current song's details: enough for
+         * a watch, a car kit or headset buttons. Nothing that sets or adds queue items, and
+         * not the queue itself (the user's listening is private).
+         */
+        val UNTRUSTED_PLAYER_COMMANDS: Player.Commands = Player.Commands.Builder()
+            .addAll(
+                Player.COMMAND_PLAY_PAUSE,
+                Player.COMMAND_PREPARE,
+                Player.COMMAND_STOP,
+                Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+                Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS,
+                Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_NEXT,
+                Player.COMMAND_SEEK_BACK,
+                Player.COMMAND_SEEK_FORWARD,
+                Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                Player.COMMAND_GET_METADATA,
+            )
+            .build()
+    }
 }
