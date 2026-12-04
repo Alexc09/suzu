@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+
+import '../theme/app_motion.dart';
+
+/// The design's "Press" (spec §1.7): shrinks to [pressedScale] in 90 ms while held, springs back
+/// on the Bouncy spring, and shows the pressed overlay. Keeps the ink well's focus, keyboard and
+/// screen-reader tap. Under "Remove animations" it only shows the overlay.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.borderRadius,
+    this.pressedScale = AppMotion.pressScale,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final BorderRadius? borderRadius;
+  final double pressedScale;
+  final String? semanticLabel;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> with SingleTickerProviderStateMixin {
+  late final AnimationController _scale = AnimationController.unbounded(vsync: this, value: 1);
+
+  @override
+  void dispose() {
+    _scale.dispose();
+    super.dispose();
+  }
+
+  void _pressDown() {
+    if (AppMotion.isReduced(context)) return;
+    _scale.animateTo(widget.pressedScale, duration: AppMotion.pressDown, curve: Curves.easeOut);
+  }
+
+  void _release() {
+    if (AppMotion.isReduced(context)) return;
+    _scale.animateWith(SpringSimulation(AppMotion.bouncy.description, _scale.value, 1, 0));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnabled = widget.onTap != null || widget.onLongPress != null;
+    return Semantics(
+      label: widget.semanticLabel,
+      child: AnimatedBuilder(
+        animation: _scale,
+        builder: (context, child) => Transform.scale(scale: _scale.value, child: child),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: widget.onTap,
+            onLongPress: widget.onLongPress,
+            onTapDown: isEnabled ? (_) => _pressDown() : null,
+            onTapUp: isEnabled ? (_) => _release() : null,
+            onTapCancel: isEnabled ? _release : null,
+            borderRadius: widget.borderRadius,
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}

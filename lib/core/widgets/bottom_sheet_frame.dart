@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme/app_dimensions.dart';
+import '../theme/app_theme.dart';
+
+/// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
+/// a title with a 1–2 line muted subtitle, then [child]. The sheet's shape and colour come from
+/// the theme; open it with [showAppBottomSheet].
+class BottomSheetFrame extends StatelessWidget {
+  const BottomSheetFrame({super.key, required this.title, required this.child, this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  /// The sheet's content. Scrolls when it is taller than the space left.
+  final Widget child;
+
+  static const double _handleAreaHeight = 36;
+  static const double _handleWidth = 32;
+  static const double _handleHeight = 4;
+  static const double _handleOpacity = 0.6;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: AppLocalizations.of(context).sheetDragHandle,
+            child: SizedBox(
+              height: _handleAreaHeight,
+              child: Center(
+                child: Container(
+                  width: _handleWidth,
+                  height: _handleHeight,
+                  decoration: BoxDecoration(
+                    color: colors.onSurfaceVariant.withValues(alpha: _handleOpacity),
+                    borderRadius: BorderRadius.circular(_handleHeight),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Opens a sheet with the design's shape, colour, scrim and 86% height limit. Drag down or tap
+/// the scrim to close (Flutter's own thresholds, close to the prototype's 110 dp / 0.5 dp/ms).
+Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
+  final maxHeight = MediaQuery.sizeOf(context).height * AppSizes.sheetMaxHeightFraction;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: BoxConstraints(maxHeight: maxHeight),
+    builder: builder,
+  );
+}

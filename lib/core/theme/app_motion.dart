@@ -1,0 +1,125 @@
+import 'package:flutter/physics.dart';
+import 'package:flutter/widgets.dart';
+
+/// A named spring from the design (spec §1.7). Mass is 1 for all of them.
+@immutable
+class AppSpring {
+  const AppSpring({
+    required this.stiffness,
+    required this.dampingRatio,
+    required this.settleDuration,
+  });
+
+  final double stiffness;
+  final double dampingRatio;
+
+  /// Time to settle within 0.2% (from the spec table); used as the length of [curve].
+  final Duration settleDuration;
+
+  SpringDescription get description =>
+      SpringDescription.withDampingRatio(mass: 1, stiffness: stiffness, ratio: dampingRatio);
+
+  /// The spring as a [Curve] over [settleDuration], for implicit animations
+  /// (the prototype does the same with CSS `linear()` curves).
+  Curve get curve => SpringCurve(this);
+}
+
+/// Evaluates a 0 → 1 spring at `t × settleDuration`, so a spring can drive an implicit animation.
+class SpringCurve extends Curve {
+  SpringCurve(this.spring) : _simulation = SpringSimulation(spring.description, 0, 1, 0);
+
+  final AppSpring spring;
+  final SpringSimulation _simulation;
+
+  @override
+  double transformInternal(double t) {
+    final seconds = t * spring.settleDuration.inMicroseconds / Duration.microsecondsPerSecond;
+    return _simulation.x(seconds);
+  }
+}
+
+abstract final class AppMotion {
+  /// Press release, nav indicator, tab underline, switch thumb, badges, snackbar in, like pop.
+  static const bouncy = AppSpring(
+    stiffness: 520,
+    dampingRatio: 0.62,
+    settleDuration: Duration(milliseconds: 433),
+  );
+
+  /// Sheets, pages, collapsing rows, list reflow, entrance.
+  static const standard = AppSpring(
+    stiffness: 700,
+    dampingRatio: 0.88,
+    settleDuration: Duration(milliseconds: 296),
+  );
+
+  /// Changing main tab.
+  static const soft = AppSpring(
+    stiffness: 300,
+    dampingRatio: 1.0,
+    settleDuration: Duration(milliseconds: 492),
+  );
+
+  /// Cover shared element (mini player ↔ Now playing), lyrics-mode cover morph.
+  static const flight = AppSpring(
+    stiffness: 420,
+    dampingRatio: 0.84,
+    settleDuration: Duration(milliseconds: 396),
+  );
+
+  /// Equalizer curve morph.
+  static const equalizerCurve = AppSpring(
+    stiffness: 240,
+    dampingRatio: 0.86,
+    settleDuration: Duration(milliseconds: 520),
+  );
+
+  /// Any tappable shrinks to this scale while pressed; the mini player uses [miniPlayerPressScale].
+  static const double pressScale = 0.96;
+  static const double miniPlayerPressScale = 0.98;
+  static const Duration pressDown = Duration(milliseconds: 90);
+
+  /// Main tab change: old view fades out, new one fades in after a delay and rises.
+  static const Duration tabFadeOut = Duration(milliseconds: 90);
+  static const Duration tabFadeIn = Duration(milliseconds: 210);
+  static const Duration tabFadeInDelay = Duration(milliseconds: 60);
+  static const double tabRise = 12;
+
+  /// A pushed view slides in this far from the right while fading in.
+  static const double pushSlide = 56;
+
+  /// Theme hue change (spec §1.1).
+  static const Duration hueChange = Duration(milliseconds: 420);
+  static const Curve hueChangeCurve = Cubic(0.2, 0, 0, 1);
+
+  static const Duration sheetScrimFade = Duration(milliseconds: 260);
+
+  static const double snackbarRise = 24;
+  static const Duration snackbarOut = Duration(milliseconds: 180);
+  static const Duration snackbarVisible = Duration(seconds: 4);
+
+  /// Playing indicator bars bounce with this period (alternate).
+  static const Duration playingIndicator = Duration(milliseconds: 900);
+
+  /// Loading shimmer loop.
+  static const Duration shimmer = Duration(milliseconds: 1100);
+
+  /// Under Android's "Remove animations" only plain fades of about this length remain.
+  static const Duration reducedMotionFade = Duration(milliseconds: 200);
+
+  /// True when the user asked Android to remove animations.
+  static bool isReduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+}
+
+/// Gesture thresholds from spec §6.12.
+abstract final class AppGestures {
+  /// Mini player: a horizontal drag longer than this starts a swipe.
+  static const double miniPlayerSwipeStart = 8;
+
+  /// Mini player: skip when dragged further than this share of its width…
+  static const double miniPlayerSkipFraction = 0.28;
+
+  /// …or flicked faster than this, in dp per second (0.45 dp/ms).
+  static const double miniPlayerSkipVelocity = 450;
+}

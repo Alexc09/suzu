@@ -1,0 +1,71 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Music player",
+  "@appTitle": { "description": "App name in the Android task switcher. The app has no final name yet." },
+  "wordmarkPlaceholder": "Name TBD",
+  "@wordmarkPlaceholder": { "description": "Placeholder pill where the app's name and logo will go (spec: Wordmark slot)." },
+
+  "navHome": "Home",
+  "navLibrary": "Library",
+  "navPlaylists": "Playlists",
+  "navSearch": "Search",
+
+  "topBarStats": "Your stats",
+  "@topBarStats": { "description": "Label of the bar-chart button in the top bar; also the Stats page title." },
+  "topBarSettings": "Settings",
+  "back": "Back",
+  "close": "Close",
+  "moreOptions": "More options",
+
+  "pageSettings": "Settings",
+  "pageStats": "Your stats",
+
+  "placeholderScreen": "The {screen} screen comes here.",
+  "@placeholderScreen": {
+    "description": "Shown on an empty tab or page until its screen is built.",
+    "placeholders": { "screen": { "type": "String", "example": "Library" } }
+  },
+
+  "unknownArtist": "Unknown artist",
+  "unknownAlbum": "Unknown album",
+
+  "songCount": "{count, plural, =0{No songs} =1{1 song} other{{count} songs}}",
+  "@songCount": { "placeholders": { "count": { "type": "int" } } },
+
+  "mixMeta": "{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing",
+  "@mixMeta": {
+    "description": "Sound mix card: how many songs, and how many of them have singing.",
+    "placeholders": { "songCount": { "type": "int" }, "singingCount": { "type": "int" } }
+  },
+  "mixMoodCalm": "Calm",
+  "mixMoodEnergetic": "Energetic",
+  "mixOnHome": "On Home",
+  "@mixOnHome": { "description": "Badge on a sound mix card when the mix is shown on Home." },
+
+  "aiTagSure": "Sounds like: {styles}",
+  "@aiTagSure": { "placeholders": { "styles": { "type": "String", "example": "Pop · K-pop" } } },
+  "aiTagMaybe": "Maybe {styles}",
+  "@aiTagMaybe": { "placeholders": { "styles": { "type": "String", "example": "Pop · K-pop" } } },
+  "aiTagUnsure": "Style: unsure",
+  "aiTagFixedByYou": "Sounds like: {styles}. Fixed by you",
+  "@aiTagFixedByYou": {
+    "description": "Screen-reader label of a style chip the user corrected. The visible text is aiTagSure.",
+    "placeholders": { "styles": { "type": "String", "example": "K-pop" } }
+  },
+
+  "songMoreFor": "More for {title}",
+  "@songMoreFor": { "placeholders": { "title": { "type": "String" } } },
+  "songNowPlaying": "Now playing",
+  "@songNowPlaying": { "description": "Screen-reader word for the song row of the song that plays." },
+
+  "miniPlayerOpen": "Open Now playing",
+  "play": "Play",
+  "pause": "Pause",
+  "next": "Next",
+  "previous": "Previous",
+
+  "undo": "Undo",
+  "loading": "Loading",
+  "sheetDragHandle": "Drag down to close"
+}

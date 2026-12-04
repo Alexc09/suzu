@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/widgets/ai_tag_chip.dart';
+import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/app_top_bar.dart';
+import 'package:music_player/core/widgets/mini_player.dart';
+import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
+
+import '../ui_test_kit.dart';
+import 'sample_widgets.dart';
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  group('every shared widget lays out without overflow and meets tap-target guidelines', () {
+    for (final variant in themeVariants) {
+      for (final entry in sharedWidgetSamples.entries) {
+        testWidgets('${entry.key} · ${variant.name}', (tester) async {
+          usePhoneWindow(tester);
+          await tester.pumpWidget(
+            themedApp(
+              SingleChildScrollView(child: entry.value()),
+              brightness: variant.brightness,
+              textScale: variant.textScale,
+              disableAnimations: true,
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await expectAccessibleTapTargets(tester);
+        });
+      }
+    }
+  });
+
+  testWidgets('fixed colour themes paint the mini player with their own colour', (tester) async {
+    await loadAppFonts();
+    await tester.pumpWidget(
+      themedApp(sharedWidgetSamples['mini player']!(), colorTheme: AppColorTheme.candy),
+    );
+    final box = tester.widget<Container>(
+      find.descendant(of: find.byType(MiniPlayer), matching: find.byType(Container)).first,
+    );
+    expect((box.decoration! as BoxDecoration).color, const Color(0xFFFEFFBF));
+  });
+
+  testWidgets('song row: unknown artist, playing bars, and a labelled menu button', (tester) async {
+    var menuTaps = 0;
+    var rowTaps = 0;
+    await tester.pumpWidget(
+      themedApp(
+        SongRow(
+          title: 'Morning Light',
+          artist: '  ',
+          duration: const Duration(minutes: 3, seconds: 16),
+          cover: sampleCover,
+          isNowPlaying: true,
+          onTap: () => rowTaps++,
+          onMore: () => menuTaps++,
+        ),
+        disableAnimations: true,
+      ),
+    );
+    expect(find.text('Unknown artist'), findsOneWidget);
+    expect(find.text('3:16'), findsNothing, reason: 'the playing bars replace the duration');
+    await tester.tap(find.byTooltip('More for Morning Light'));
+    await tester.tap(find.text('Morning Light'));
+    expect(menuTaps, 1);
+    expect(rowTaps, 1);
+  });
+
+  testWidgets('AI tag chip words follow the confidence', (tester) async {
+    await tester.pumpWidget(themedApp(sharedWidgetSamples['AI tag chips']!()));
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Sounds like: Pop · K-pop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Maybe Pop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Style: unsure'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sounds like: K-pop. Fixed by you'), findsOneWidget);
+    handle.dispose();
+    expect(
+      tester.getSize(find.byType(AiTagChip).first).height,
+      greaterThanOrEqualTo(48),
+      reason: 'the 32 dp chip gets an invisible 8 dp above and below',
+    );
+  });
+
+  testWidgets('top bar hides the buttons it gets no callback for', (tester) async {
+    await tester.pumpWidget(themedApp(AppTopBar(onSettings: () {})));
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Your stats'), findsNothing);
+    expect(find.byTooltip('Back'), findsNothing);
+  });
+
+  testWidgets('bottom navigation reports taps and marks the selected tab', (tester) async {
+    final taps = <int>[];
+    await tester.pumpWidget(
+      themedApp(
+        AppBottomNav(
+          items: const [
+            AppNavItem(icon: Icons.home, label: 'Home'),
+            AppNavItem(icon: Icons.search, label: 'Search'),
+          ],
+          selectedIndex: 1,
+          onSelected: taps.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Home'));
+    await tester.tap(find.text('Search'));
+    expect(taps, [0, 1]);
+    final handle = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Search')),
+      isSemantics(label: 'Search', isButton: true, isSelected: true),
+    );
+    handle.dispose();
+  });
+
+  group('mini player', () {
+    Future<List<String>> pumpAndSwipe(WidgetTester tester, Offset drag) async {
+      final calls = <String>[];
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        themedApp(
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: MiniPlayer(
+              state: miniPlayerSample,
+              onOpen: () => calls.add('open'),
+              onPlayPause: () => calls.add('play'),
+              onSkipNext: () => calls.add('next'),
+              onSkipPrevious: () => calls.add('previous'),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byType(MiniPlayer), drag);
+      await tester.pumpAndSettle();
+      return calls;
+    }
+
+    testWidgets('swipe left past 28% skips to the next song', (tester) async {
+      expect(await pumpAndSwipe(tester, const Offset(-200, 0)), ['next']);
+    });
+
+    testWidgets('swipe right past 28% goes to the previous song', (tester) async {
+      expect(await pumpAndSwipe(tester, const Offset(200, 0)), ['previous']);
+    });
+
+    testWidgets('a short slow drag does not skip', (tester) async {
+      final calls = <String>[];
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        themedApp(
+          MiniPlayer(
+            state: miniPlayerSample,
+            onOpen: () {},
+            onPlayPause: () {},
+            onSkipNext: () => calls.add('next'),
+            onSkipPrevious: () => calls.add('previous'),
+          ),
+        ),
+      );
+      await tester.timedDrag(
+        find.byType(MiniPlayer),
+        const Offset(-40, 0),
+        const Duration(seconds: 1),
+      );
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('tap opens Now playing; the play button plays', (tester) async {
+      final calls = <String>[];
+      await tester.pumpWidget(
+        themedApp(
+          MiniPlayer(
+            state: miniPlayerSample,
+            onOpen: () => calls.add('open'),
+            onPlayPause: () => calls.add('play'),
+            onSkipNext: () => calls.add('next'),
+            onSkipPrevious: () => calls.add('previous'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Morning Light'));
+      await tester.tap(find.byTooltip('Play'));
+      expect(calls, ['open', 'play']);
+    });
+  });
+
+  testWidgets('snackbar shows the message and Undo calls back', (tester) async {
+    var undone = false;
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                showAppSnackBar(context, message: 'Row hidden', onUndo: () => undone = true),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Row hidden'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    expect(undone, isTrue);
+  });
+}

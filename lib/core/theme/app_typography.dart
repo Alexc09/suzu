@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+
+/// Font families bundled in assets/fonts (licences in assets/fonts/LICENSES.md).
+abstract final class AppFonts {
+  /// Display text: titles, headings, big numbers (variable, weights 500–800).
+  static const String display = 'Figtree';
+
+  /// Body text, labels, buttons (variable, weights 300–700).
+  static const String body = 'RobotoFlex';
+
+  /// Most of the library has Japanese or Korean titles; Android's system CJK fonts cover them
+  /// (spec §1.3).
+  static const List<String> cjkFallback = ['Noto Sans CJK JP', 'Noto Sans CJK KR'];
+
+  /// Numbers that change (times, counts, BPM, dB) use tabular figures.
+  static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
+}
+
+/// Weights the design uses between Flutter's named ones (variable fonts take any weight).
+abstract final class AppFontWeights {
+  static const FontWeight semiBoldPlus = FontWeight(650);
+}
+
+TextStyle _display(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
+    TextStyle(
+      fontFamily: AppFonts.display,
+      fontFamilyFallback: AppFonts.cjkFallback,
+      fontSize: size,
+      height: lineHeight / size,
+      fontWeight: weight,
+      letterSpacing: letterSpacing,
+    );
+
+TextStyle _body(double size, double lineHeight, FontWeight weight, {double letterSpacing = 0}) =>
+    TextStyle(
+      fontFamily: AppFonts.body,
+      fontFamilyFallback: AppFonts.cjkFallback,
+      fontSize: size,
+      height: lineHeight / size,
+      fontWeight: weight,
+      letterSpacing: letterSpacing,
+    );
+
+/// The Material 3 text roles mapped as spec §1.3 says. Colours come from the colour scheme.
+TextTheme buildAppTextTheme() => TextTheme(
+  // Big number (Stats).
+  displayMedium: _display(56, 56, FontWeight.w800),
+  // Large page title: Library, Playlists, Search, Settings, Stats, list pages. −0.01 em.
+  displaySmall: _display(34, 39, FontWeight.w700, letterSpacing: -0.34),
+  // Mix page title.
+  headlineMedium: _display(28, 34, FontWeight.w700),
+  // Sheet title; Now playing title.
+  headlineSmall: _display(22, 28, FontWeight.w700),
+  // Section heading: "Recently played", "Your library".
+  titleLarge: _display(20, 25, FontWeight.w700),
+  // Group heading (queue, search): "Up next", "Songs".
+  titleMedium: _display(17, 22, FontWeight.w700),
+  // Small section heading: Home "Favourites", AI row titles.
+  titleSmall: _display(15, 20, AppFontWeights.semiBoldPlus),
+  // Row title.
+  bodyLarge: _body(15, 20, FontWeight.w500),
+  // Body and notes.
+  bodyMedium: _body(14, 20, FontWeight.w400),
+  // Caption: times, counts, hints.
+  bodySmall: _body(12, 16, FontWeight.w400),
+  // Button label, +0.01 em.
+  labelLarge: _body(14, 20, FontWeight.w600, letterSpacing: 0.14),
+  // Navigation label; tag chip label.
+  labelMedium: _body(12, 16, FontWeight.w500),
+  // Small caps label ("NOW PLAYING"): the caller upper-cases the text. +0.04 em.
+  labelSmall: _body(12, 16, AppFontWeights.semiBoldPlus, letterSpacing: 0.48),
+);
+
+/// Text styles the design names that have no Material 3 role of their own.
+@immutable
+class AppTextStyles extends ThemeExtension<AppTextStyles> {
+  const AppTextStyles({
+    required this.topBarTitle,
+    required this.pageBarTitle,
+    required this.rowTitle,
+    required this.rowSubtitle,
+    required this.rowTrailing,
+    required this.cardTitle,
+    required this.miniPlayerTitle,
+    required this.miniPlayerArtist,
+    required this.tagChip,
+    required this.filterChip,
+    required this.groupLabel,
+    required this.note,
+    required this.emptyStateTitle,
+    required this.wordmark,
+    required this.wordmarkSmall,
+  });
+
+  factory AppTextStyles.standard() => AppTextStyles(
+    topBarTitle: _display(20, 24, AppFontWeights.semiBoldPlus),
+    pageBarTitle: _display(22, 28, FontWeight.w600),
+    rowTitle: _body(15, 20, FontWeight.w500),
+    rowSubtitle: _body(13, 18, FontWeight.w400),
+    rowTrailing: _body(13, 18, FontWeight.w400).copyWith(fontFeatures: AppFonts.tabularFigures),
+    cardTitle: _display(14, 19, FontWeight.w600),
+    miniPlayerTitle: _body(14, 19, FontWeight.w600),
+    miniPlayerArtist: _body(12, 16, FontWeight.w400),
+    tagChip: _body(13, 18, FontWeight.w500),
+    filterChip: _body(14, 20, FontWeight.w500),
+    groupLabel: _body(13, 18, AppFontWeights.semiBoldPlus, letterSpacing: 0.26),
+    note: _body(13, 18, FontWeight.w400),
+    emptyStateTitle: _display(18, 23, AppFontWeights.semiBoldPlus),
+    wordmark: _display(18, 18, AppFontWeights.semiBoldPlus, letterSpacing: 0.36),
+    wordmarkSmall: _display(14, 14, AppFontWeights.semiBoldPlus),
+  );
+
+  /// Top bar title after scroll: Figtree 650, 20 / 24.
+  final TextStyle topBarTitle;
+
+  /// Page bar title (Queue, Sound, Settings sub-pages): Figtree 600, 22 / 28.
+  final TextStyle pageBarTitle;
+
+  /// Song row title: Roboto Flex 500, 15 / 20.
+  final TextStyle rowTitle;
+
+  /// Song row subtitle: Roboto Flex 400, 13 / 18.
+  final TextStyle rowSubtitle;
+
+  /// Song row duration: 13 dp, tabular figures.
+  final TextStyle rowTrailing;
+
+  /// Album card title: Figtree 600, 14 / 19.
+  final TextStyle cardTitle;
+
+  final TextStyle miniPlayerTitle;
+  final TextStyle miniPlayerArtist;
+
+  /// AI tag chip: 13 dp.
+  final TextStyle tagChip;
+
+  /// Filter chip: 14 dp.
+  final TextStyle filterChip;
+
+  /// Settings group label ("Library"), in `primary`.
+  final TextStyle groupLabel;
+
+  /// Notes under sections: 13 / 18.
+  final TextStyle note;
+
+  final TextStyle emptyStateTitle;
+  final TextStyle wordmark;
+  final TextStyle wordmarkSmall;
+
+  @override
+  AppTextStyles copyWith() => this;
+
+  @override
+  AppTextStyles lerp(AppTextStyles? other, double t) => t < 0.5 || other == null ? this : other;
+}

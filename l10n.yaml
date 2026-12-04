@@ -1,0 +1,6 @@
+# Flutter gen-l10n: all on-screen wording lives in lib/core/l10n/*.arb.
+arb-dir: lib/core/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

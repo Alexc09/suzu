@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme/app_dimensions.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
+import 'dashed_border.dart';
+
+/// How sure the AI is about a song's style (spec §2 "AI tag chip"). Which score gives which
+/// level is decided by the caller (spec §6.2), not here.
+enum AiTagConfidence { sure, maybe, unsure, fixedByYou }
+
+/// The style chip on Now playing. Confident and fixed chips are filled; unsure ones have a
+/// dashed border and muted text. 32 high with a 48 dp touch target.
+class AiTagChip extends StatelessWidget {
+  const AiTagChip({super.key, required this.confidence, required this.styleNames, this.onTap});
+
+  final AiTagConfidence confidence;
+
+  /// Style names, joined with " · ". Ignored when [confidence] is [AiTagConfidence.unsure].
+  final List<String> styleNames;
+  final VoidCallback? onTap;
+
+  static const String _styleSeparator = ' · ';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final styles = styleNames.join(_styleSeparator);
+    final isFilled = confidence == AiTagConfidence.sure || confidence == AiTagConfidence.fixedByYou;
+
+    final (icon, label) = switch (confidence) {
+      AiTagConfidence.sure => (AppIcons.autoAwesome, l10n.aiTagSure(styles)),
+      AiTagConfidence.maybe => (AppIcons.help, l10n.aiTagMaybe(styles)),
+      AiTagConfidence.unsure => (AppIcons.help, l10n.aiTagUnsure),
+      AiTagConfidence.fixedByYou => (AppIcons.done, l10n.aiTagSure(styles)),
+    };
+    final semanticLabel = confidence == AiTagConfidence.fixedByYou
+        ? l10n.aiTagFixedByYou(styles)
+        : label;
+    final foreground = isFilled ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+
+    final chip = Container(
+      constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: isFilled
+          ? BoxDecoration(color: colors.secondaryContainer, borderRadius: AppRadii.chipRadius)
+          : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, fill: isFilled ? 1 : 0, color: foreground),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.appText.tagChip.copyWith(color: foreground),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      button: onTap != null,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        // The invisible 8 dp above and below makes the touch target 48 high.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: isFilled
+              ? chip
+              : CustomPaint(
+                  painter: DashedBorderPainter(color: colors.outlineVariant, radius: AppRadii.chip),
+                  child: chip,
+                ),
+        ),
+      ),
+    );
+  }
+}
