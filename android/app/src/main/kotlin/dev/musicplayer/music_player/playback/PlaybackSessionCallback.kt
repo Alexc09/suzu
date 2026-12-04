@@ -115,14 +115,19 @@ class PlaybackSessionCallback(
     /**
      * The item rebuilt as a song this app queued, with the URI of its MediaStore audio row, or
      * null when its media id is not such a song. Nothing else the controller sent is kept: not
-     * its URIs, not its request metadata, not its artwork URI (the notification would load it).
+     * its URIs, not its request metadata, not its artwork (the notification would load it).
+     * The artwork URI is rebuilt here from the song, for [SongArtworkBitmapLoader].
      */
     private fun toPlayableSong(item: MediaItem): MediaItem? {
         val mediaStoreId = item.mediaId.toLongOrNull()?.let(mediaStoreIdOf) ?: return null
+        val metadata = item.mediaMetadata.buildUpon()
+            .setArtworkUri(SongArtwork.uriOf(mediaStoreId))
+            .setArtworkData(null, null)
+            .build()
         return MediaItem.Builder()
             .setMediaId(item.mediaId)
             .setUri(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId))
-            .setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(null).setArtworkData(null, null).build())
+            .setMediaMetadata(metadata)
             .build()
     }
 

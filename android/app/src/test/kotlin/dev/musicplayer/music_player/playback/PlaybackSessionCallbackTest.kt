@@ -143,6 +143,25 @@ class PlaybackSessionCallbackTest {
         assertEquals(5_000L, result.startPositionMs)
     }
 
+    @Test
+    fun artworkIsRebuiltFromTheSongNotTakenFromTheCaller() {
+        rememberSong(songId = KNOWN_SONG_ID, mediaStoreId = KNOWN_MEDIA_STORE_ID)
+        val requested = item(KNOWN_SONG_ID.toString(), "https://example.com/track.mp3").buildUpon()
+            .setMediaMetadata(
+                androidx.media3.common.MediaMetadata.Builder()
+                    .setArtworkUri(Uri.parse("content://com.other.app.provider/private/cover.jpg"))
+                    .setArtworkData(byteArrayOf(1, 2, 3), androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    .build(),
+            )
+            .build()
+
+        val added = callback.onAddMediaItems(session, controller(isTrusted = true), mutableListOf(requested)).get()
+
+        val metadata = added.single().mediaMetadata
+        assertEquals("content://media/external/audio/media/$KNOWN_MEDIA_STORE_ID", metadata.artworkUri.toString())
+        assertNull(metadata.artworkData)
+    }
+
     /** An item as another app would send it: the URI in both places the old code read. */
     private fun item(mediaId: String, callerUri: String): MediaItem =
         MediaItem.Builder()

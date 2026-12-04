@@ -13,6 +13,9 @@ enum TopBarButtons { statsAndSettings, settingsOnly, none }
 /// with the bar tinting after 4 dp and the title fading in after 44 dp of scroll. The back
 /// button shows whenever this view can be popped. The last item clears the mini player and
 /// bottom navigation (the shell reports their height as bottom padding).
+///
+/// To keep a part (a search field, filter chips) on screen under the top bar while the rest
+/// scrolls, put a [TabPagePinnedHeader] in [slivers].
 class TabPageScaffold extends StatefulWidget {
   const TabPageScaffold({
     super.key,
@@ -56,6 +59,8 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
     return false;
   }
 
+  bool get _hasPinnedHeader => widget.slivers.any((sliver) => sliver is TabPagePinnedHeader);
+
   @override
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
@@ -76,7 +81,15 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
               child: CustomScrollView(
                 controller: widget.scrollController,
                 slivers: [
-                  SliverToBoxAdapter(child: SizedBox(height: topBarHeight)),
+                  // A pinned header pins under the pinned top-bar space instead of behind the
+                  // bar; without one the space scrolls away as before.
+                  if (_hasPinnedHeader)
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _TopBarSpaceDelegate(topBarHeight),
+                    )
+                  else
+                    SliverToBoxAdapter(child: SizedBox(height: topBarHeight)),
                   ...widget.slivers,
                   SliverToBoxAdapter(
                     child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
@@ -103,6 +116,64 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
       ),
     );
   }
+}
+
+/// A part of a [TabPageScaffold] page that scrolls with the page until it reaches the top bar,
+/// then stays pinned under it. [height] is its fixed height in dp; it paints on the page's
+/// surface colour so rows scroll out of sight behind it.
+class TabPagePinnedHeader extends StatelessWidget {
+  const TabPagePinnedHeader({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SliverPersistentHeader(
+    pinned: true,
+    delegate: _PinnedChildDelegate(height: height, color: context.colors.surface, child: child),
+  );
+}
+
+class _PinnedChildDelegate extends SliverPersistentHeaderDelegate {
+  _PinnedChildDelegate({required this.height, required this.color, required this.child});
+
+  final double height;
+  final Color color;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      ColoredBox(color: color, child: child);
+
+  @override
+  bool shouldRebuild(_PinnedChildDelegate oldDelegate) =>
+      height != oldDelegate.height || color != oldDelegate.color || child != oldDelegate.child;
+}
+
+/// Empty space the size of the top bar, kept pinned so a [TabPagePinnedHeader] stacks under it.
+class _TopBarSpaceDelegate extends SliverPersistentHeaderDelegate {
+  _TopBarSpaceDelegate(this.height);
+
+  final double height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      const SizedBox.expand();
+
+  @override
+  bool shouldRebuild(_TopBarSpaceDelegate oldDelegate) => height != oldDelegate.height;
 }
 
 /// The large page title under the top bar (Figtree 700 34/39, max 2 lines; spec §1.3).

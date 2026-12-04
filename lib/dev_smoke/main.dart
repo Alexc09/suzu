@@ -2,7 +2,8 @@
 //   flutter run -t lib/dev_smoke/main.dart
 // On start it asks for the permission, lists folders, scans the folders under
 // SMOKE_FOLDER (default Music/music-test/; pass --dart-define=SMOKE_FOLDER=
-// to scan everything), plays the first song and loads one cover.
+// to scan everything), plays the first song and loads one cover. Buttons check
+// the system calls: app settings, export folder picker, saving and sharing.
 // Not part of the app.
 import 'dart:async';
 import 'dart:typed_data';
@@ -13,7 +14,9 @@ import '../platform/library_service.dart';
 import '../platform/models.dart';
 import '../platform/pigeon_library_service.dart';
 import '../platform/pigeon_player_service.dart';
+import '../platform/pigeon_system_service.dart';
 import '../platform/player_service.dart';
+import '../platform/system_service.dart';
 
 void main() => runApp(const MaterialApp(home: SmokeScreen()));
 
@@ -34,6 +37,16 @@ class _SmokeScreenState extends State<SmokeScreen> {
 
   final LibraryService _library = PigeonLibraryService();
   final PlayerService _player = PigeonPlayerService();
+  final SystemService _system = PigeonSystemService();
+  static const String _exportStartFolder = 'Music';
+  static const List<TextFile> _smokeFiles = [
+    TextFile(
+      fileName: 'smoke-playlist.m3u8',
+      utf8Text: '#EXTM3U\n#EXTINF:180,Smoke test\nMusic/smoke.mp3\n',
+    ),
+    TextFile(fileName: 'smoke: notes?.txt', utf8Text: 'Bridge smoke test ✓\n'),
+  ];
+  ExportFolder? _exportFolder;
   final List<String> _log = [];
   StreamSubscription<PlayerState>? _stateSubscription;
   StreamSubscription<SongPlayEvent>? _eventSubscription;
@@ -110,6 +123,33 @@ class _SmokeScreenState extends State<SmokeScreen> {
     _note('artwork: no song has a cover');
   }
 
+  Future<void> _runSystemCall(String name, Future<void> Function() call) async {
+    try {
+      await call();
+      _note('$name: done');
+    } catch (error) {
+      _note('$name error: $error');
+    }
+  }
+
+  Future<void> _pickFolder() async {
+    final folder = await _system.pickExportFolder(
+      initialRelativePath: _exportStartFolder,
+    );
+    setState(() => _exportFolder = folder ?? _exportFolder);
+    _note('picked folder: $folder (${folder?.treeUri})');
+  }
+
+  Future<void> _saveFiles() async {
+    final folder = _exportFolder;
+    if (folder == null) {
+      _note('save: pick a folder first');
+      return;
+    }
+    final result = await _system.saveTextFiles(folder.treeUri, _smokeFiles);
+    _note('saved: ${result.savedFileNames}');
+  }
+
   void _note(String line) {
     debugPrint('SMOKE: $line');
     setState(() => _log.add(line));
@@ -153,6 +193,31 @@ class _SmokeScreenState extends State<SmokeScreen> {
               ),
               if (_artwork != null)
                 Image.memory(_artwork!, width: 64, height: 64),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () =>
+                    _runSystemCall('app settings', _system.openAppSettings),
+                child: const Text('App settings'),
+              ),
+              OutlinedButton(
+                onPressed: () => _runSystemCall('pick folder', _pickFolder),
+                child: const Text('Pick folder'),
+              ),
+              OutlinedButton(
+                onPressed: () => _runSystemCall('save files', _saveFiles),
+                child: const Text('Save files'),
+              ),
+              OutlinedButton(
+                onPressed: () => _runSystemCall(
+                  'share files',
+                  () => _system.shareTextFiles(_smokeFiles),
+                ),
+                child: const Text('Share files'),
+              ),
             ],
           ),
           const Divider(),

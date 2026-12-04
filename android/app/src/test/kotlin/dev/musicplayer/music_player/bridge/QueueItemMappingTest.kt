@@ -56,6 +56,34 @@ class QueueItemMappingTest {
         assertEquals(-1L, state.currentIndex)
     }
 
+    @Test
+    fun mediaItemCarriesTheCoverUriAndNoEmptyArtist() {
+        val metadata = QueueItemMapping.toMediaItem(queueItem(artist = "", album = "")).mediaMetadata
+
+        assertNull(metadata.artist)
+        assertNull(metadata.albumTitle)
+        assertEquals("Song", metadata.title)
+        assertEquals("content://media/external/audio/media/42", metadata.artworkUri.toString())
+    }
+
+    @Test
+    fun mediaItemKeepsARealArtist() {
+        val metadata = QueueItemMapping.toMediaItem(queueItem(artist = "IU", album = "Palette")).mediaMetadata
+
+        assertEquals("IU", metadata.artist)
+        assertEquals("Palette", metadata.albumTitle)
+    }
+
+    private fun queueItem(artist: String, album: String) = QueueItem(
+        songId = 7,
+        mediaStoreId = 42,
+        uri = "content://media/external/audio/media/42",
+        title = "Song",
+        artist = artist,
+        album = album,
+        durationMs = 1000,
+    )
+
     private fun item(mediaId: String): MediaItem =
         MediaItem.Builder().setMediaId(mediaId).setUri("content://media/external/audio/media/1").build()
 }

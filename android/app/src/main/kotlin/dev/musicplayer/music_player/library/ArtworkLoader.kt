@@ -18,10 +18,12 @@ import java.io.IOException
  */
 class ArtworkLoader(private val context: Context) {
 
-    fun load(mediaStoreId: Long, sizePx: Int): ByteArray? {
+    fun load(mediaStoreId: Long, sizePx: Int): ByteArray? = loadBitmap(mediaStoreId, sizePx)?.let(::toJpeg)
+
+    /** The same cover as [load], as a bitmap (for the media notification). */
+    fun loadBitmap(mediaStoreId: Long, sizePx: Int): Bitmap? {
         require(sizePx > 0) { "Artwork size must be positive, got $sizePx" }
-        val bitmap = embeddedPicture(mediaStoreId, sizePx) ?: albumArt(mediaStoreId, sizePx)
-        return bitmap?.let(::toJpeg)
+        return embeddedPicture(mediaStoreId, sizePx) ?: albumArt(mediaStoreId, sizePx)
     }
 
     private fun embeddedPicture(mediaStoreId: Long, sizePx: Int): Bitmap? {

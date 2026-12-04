@@ -61,3 +61,13 @@ pg.RepeatMode repeatModeToBridge(RepeatMode mode) => switch (mode) {
   RepeatMode.all => pg.RepeatMode.all,
   RepeatMode.one => pg.RepeatMode.one,
 };
+
+ExportFolder exportFolderFromBridge(pg.ExportFolder folder) => ExportFolder(
+  treeUri: folder.treeUri,
+  storageRoot: folder.storageRoot,
+  relativePath: folder.relativePath,
+  label: folder.label,
+);
+
+pg.TextFile textFileToBridge(TextFile file) =>
+    pg.TextFile(fileName: file.fileName, utf8Text: file.utf8Text);

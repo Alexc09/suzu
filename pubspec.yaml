@@ -70,6 +70,7 @@ flutter:
 
   assets:
     - assets/config/
+    - assets/labels/
 
   # Fonts are bundled so the app needs no internet. Licences: assets/fonts/LICENSES.md.
   fonts:

@@ -9,9 +9,14 @@ import android.os.SystemClock
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import com.google.common.util.concurrent.ListeningExecutorService
+import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.MainActivity
+import dev.musicplayer.music_player.library.ArtworkLoader
+import java.util.concurrent.Executors
 
 /**
  * Owns the queue and the player. Media3 runs it as a foreground service of type mediaPlayback
@@ -21,6 +26,7 @@ import dev.musicplayer.music_player.MainActivity
 class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var bluetoothGuard: BluetoothResumeGuard? = null
+    private var artworkExecutor: ListeningExecutorService? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -37,8 +43,11 @@ class PlaybackService : MediaLibraryService() {
         guard.start()
         bluetoothGuard = guard
         val callback = PlaybackSessionCallback(guard, KnownSongs.inThisProcess::mediaStoreIdOf)
+        val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
+        artworkExecutor = executor
         session = MediaLibrarySession.Builder(this, player, callback)
             .setSessionActivity(openAppIntent())
+            .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
     }
 
@@ -53,6 +62,8 @@ class PlaybackService : MediaLibraryService() {
             release()
         }
         session = null
+        artworkExecutor?.shutdownNow()
+        artworkExecutor = null
         super.onDestroy()
     }
 

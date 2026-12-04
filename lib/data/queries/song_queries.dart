@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../database/tables.dart';
+import 'library_song.dart';
 
 part 'song_queries.g.dart';
 
@@ -41,6 +42,47 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
       ]);
     return query.watch();
   }
+
+  /// Present songs with only the list-row columns, by id, re-emitted when
+  /// the songs table changes. Screens sort in the background.
+  Stream<List<LibrarySong>> watchLibrarySongs() {
+    final query = _librarySongColumns()..orderBy([OrderingTerm.asc(songs.id)]);
+    return query.watch().map((rows) => [for (final r in rows) _librarySong(r)]);
+  }
+
+  /// Present songs of [songIds] with the list-row columns, in [songIds]
+  /// order (an id given twice comes back twice). Missing files and unknown
+  /// ids are left out.
+  Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) async {
+    if (songIds.isEmpty) return const [];
+    final query = _librarySongColumns()..where(songs.id.isIn(songIds.toSet()));
+    final byId = {
+      for (final row in await query.get())
+        row.read(songs.id)!: _librarySong(row),
+    };
+    return [for (final id in songIds) ?byId[id]];
+  }
+
+  JoinedSelectStatement<HasResultSet, dynamic> _librarySongColumns() =>
+      selectOnly(songs)
+        ..addColumns([
+          songs.id, songs.mediaStoreId, songs.title, songs.artist, //
+          songs.album, songs.relativePath, songs.durationMs, //
+          songs.dateAddedSec, songs.year,
+        ])
+        ..where(songs.isMissing.equals(false));
+
+  LibrarySong _librarySong(TypedResult row) => LibrarySong(
+        id: row.read(songs.id)!,
+        mediaStoreId: row.read(songs.mediaStoreId)!,
+        title: row.read(songs.title)!,
+        artist: row.read(songs.artist)!,
+        album: row.read(songs.album)!,
+        relativePath: row.read(songs.relativePath)!,
+        durationMs: row.read(songs.durationMs)!,
+        dateAddedSec: row.read(songs.dateAddedSec)!,
+        year: row.read(songs.year),
+      );
 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();

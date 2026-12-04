@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the share folder is exposed (TextFileSharer.SHARE_FOLDER_NAME). -->
+<paths>
+    <cache-path name="shared_text_files" path="shared-text-files/" />
+</paths>

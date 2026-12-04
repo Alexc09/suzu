@@ -503,6 +503,155 @@ data class PlayerState (
     return "PlayerState(isPlaying=$isPlaying, currentIndex=$currentIndex, currentSongId=$currentSongId, positionMs=$positionMs, durationMs=$durationMs, bufferedMs=$bufferedMs, repeatMode=$repeatMode, queueSongIds=$queueSongIds, errorMessage=$errorMessage)"
   }
 }
+
+/**
+ * A folder the user picked for exports, with lasting read and write access.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ExportFolder (
+  /** The Storage Access Framework tree URI; pass it to `saveTextFiles`. */
+  val treeUri: String,
+  /**
+   * The storage volume, e.g. `primary`; null when the folder is not on
+   * phone storage or an SD card (for example a cloud drive).
+   */
+  val storageRoot: String? = null,
+  /**
+   * Path from the storage root without slashes at either end, e.g.
+   * `Music/Exports` (empty for the root itself); null like [storageRoot].
+   */
+  val relativePath: String? = null,
+  /** A name to show for the folder: its own name as the system shows it. */
+  val label: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ExportFolder {
+      val treeUri = pigeonVar_list[0] as String
+      val storageRoot = pigeonVar_list[1] as String?
+      val relativePath = pigeonVar_list[2] as String?
+      val label = pigeonVar_list[3] as String
+      return ExportFolder(treeUri, storageRoot, relativePath, label)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      treeUri,
+      storageRoot,
+      relativePath,
+      label,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ExportFolder
+    return BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri) && BridgePigeonUtils.deepEquals(this.storageRoot, other.storageRoot) && BridgePigeonUtils.deepEquals(this.relativePath, other.relativePath) && BridgePigeonUtils.deepEquals(this.label, other.label)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.treeUri)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.storageRoot)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.relativePath)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.label)
+    return result
+  }
+  override fun toString(): String {
+    return "ExportFolder(treeUri=$treeUri, storageRoot=$storageRoot, relativePath=$relativePath, label=$label)"
+  }
+}
+
+/**
+ * A text file to save or share. The text is written as UTF-8.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TextFile (
+  val fileName: String,
+  val utf8Text: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TextFile {
+      val fileName = pigeonVar_list[0] as String
+      val utf8Text = pigeonVar_list[1] as String
+      return TextFile(fileName, utf8Text)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      fileName,
+      utf8Text,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TextFile
+    return BridgePigeonUtils.deepEquals(this.fileName, other.fileName) && BridgePigeonUtils.deepEquals(this.utf8Text, other.utf8Text)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.fileName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.utf8Text)
+    return result
+  }
+  override fun toString(): String {
+    return "TextFile(fileName=$fileName, utf8Text=$utf8Text)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SaveTextFilesResult (
+  /**
+   * The names the files were written under, in the order they were given.
+   * Characters Android does not allow in file names become `_`.
+   */
+  val savedFileNames: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SaveTextFilesResult {
+      val savedFileNames = pigeonVar_list[0] as List<String>
+      return SaveTextFilesResult(savedFileNames)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      savedFileNames,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SaveTextFilesResult
+    return BridgePigeonUtils.deepEquals(this.savedFileNames, other.savedFileNames)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.savedFileNames)
+    return result
+  }
+  override fun toString(): String {
+    return "SaveTextFilesResult(savedFileNames=$savedFileNames)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -531,6 +680,21 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           PlayerState.fromList(it)
         }
       }
+      134.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ExportFolder.fromList(it)
+        }
+      }
+      135.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TextFile.fromList(it)
+        }
+      }
+      136.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SaveTextFilesResult.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -554,6 +718,18 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is PlayerState -> {
         stream.write(133)
+        writeValue(stream, value.toList())
+      }
+      is ExportFolder -> {
+        stream.write(134)
+        writeValue(stream, value.toList())
+      }
+      is TextFile -> {
+        stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is SaveTextFilesResult -> {
+        stream.write(136)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1013,6 +1189,112 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
         } else {
           continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
         } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SystemHostApi {
+  /** Opens this app's page in the system Settings app. */
+  suspend fun openAppSettings()
+  /**
+   * Shows the system folder picker, starting at [initialRelativePath] on
+   * phone storage when given. Null when the user cancels.
+   */
+  suspend fun pickExportFolder(initialRelativePath: String?): ExportFolder?
+  /**
+   * Writes every file into the picked folder, replacing a file of the same
+   * name. Error codes: see SystemBridge.
+   */
+  suspend fun saveTextFiles(treeUri: String, files: List<TextFile>): SaveTextFilesResult
+  /** Opens the system share sheet with the files attached. */
+  suspend fun shareTextFiles(files: List<TextFile>)
+
+  companion object {
+    /** The codec used by SystemHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SystemHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SystemHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.openAppSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.openAppSettings()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.pickExportFolder$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val initialRelativePathArg = args[0] as String?
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickExportFolder(initialRelativePathArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.saveTextFiles$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val filesArg = args[1] as List<TextFile>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveTextFiles(treeUriArg, filesArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.shareTextFiles$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val filesArg = args[0] as List<TextFile>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.shareTextFiles(filesArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
       }
     }
   }

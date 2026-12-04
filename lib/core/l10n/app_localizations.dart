@@ -3795,6 +3795,612 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added by you'**
   String get queueAddedByYouBadge;
+
+  /// A sung language's name, from the AI's language code (Whisper). One key per code: language + code (languageJa, languageYue).
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEn;
+
+  /// No description provided for @languageZh.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese'**
+  String get languageZh;
+
+  /// No description provided for @languageDe.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get languageDe;
+
+  /// No description provided for @languageEs.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get languageEs;
+
+  /// No description provided for @languageRu.
+  ///
+  /// In en, this message translates to:
+  /// **'Russian'**
+  String get languageRu;
+
+  /// No description provided for @languageKo.
+  ///
+  /// In en, this message translates to:
+  /// **'Korean'**
+  String get languageKo;
+
+  /// No description provided for @languageFr.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get languageFr;
+
+  /// No description provided for @languageJa.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get languageJa;
+
+  /// No description provided for @languagePt.
+  ///
+  /// In en, this message translates to:
+  /// **'Portuguese'**
+  String get languagePt;
+
+  /// No description provided for @languageTr.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get languageTr;
+
+  /// No description provided for @languagePl.
+  ///
+  /// In en, this message translates to:
+  /// **'Polish'**
+  String get languagePl;
+
+  /// No description provided for @languageCa.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalan'**
+  String get languageCa;
+
+  /// No description provided for @languageNl.
+  ///
+  /// In en, this message translates to:
+  /// **'Dutch'**
+  String get languageNl;
+
+  /// No description provided for @languageAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get languageAr;
+
+  /// No description provided for @languageSv.
+  ///
+  /// In en, this message translates to:
+  /// **'Swedish'**
+  String get languageSv;
+
+  /// No description provided for @languageIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Italian'**
+  String get languageIt;
+
+  /// No description provided for @languageId.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian'**
+  String get languageId;
+
+  /// No description provided for @languageHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi'**
+  String get languageHi;
+
+  /// No description provided for @languageFi.
+  ///
+  /// In en, this message translates to:
+  /// **'Finnish'**
+  String get languageFi;
+
+  /// No description provided for @languageVi.
+  ///
+  /// In en, this message translates to:
+  /// **'Vietnamese'**
+  String get languageVi;
+
+  /// No description provided for @languageHe.
+  ///
+  /// In en, this message translates to:
+  /// **'Hebrew'**
+  String get languageHe;
+
+  /// No description provided for @languageUk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ukrainian'**
+  String get languageUk;
+
+  /// No description provided for @languageEl.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek'**
+  String get languageEl;
+
+  /// No description provided for @languageMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Malay'**
+  String get languageMs;
+
+  /// No description provided for @languageCs.
+  ///
+  /// In en, this message translates to:
+  /// **'Czech'**
+  String get languageCs;
+
+  /// No description provided for @languageRo.
+  ///
+  /// In en, this message translates to:
+  /// **'Romanian'**
+  String get languageRo;
+
+  /// No description provided for @languageDa.
+  ///
+  /// In en, this message translates to:
+  /// **'Danish'**
+  String get languageDa;
+
+  /// No description provided for @languageHu.
+  ///
+  /// In en, this message translates to:
+  /// **'Hungarian'**
+  String get languageHu;
+
+  /// No description provided for @languageTa.
+  ///
+  /// In en, this message translates to:
+  /// **'Tamil'**
+  String get languageTa;
+
+  /// No description provided for @languageNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Norwegian'**
+  String get languageNo;
+
+  /// No description provided for @languageTh.
+  ///
+  /// In en, this message translates to:
+  /// **'Thai'**
+  String get languageTh;
+
+  /// No description provided for @languageUr.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu'**
+  String get languageUr;
+
+  /// No description provided for @languageHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Croatian'**
+  String get languageHr;
+
+  /// No description provided for @languageBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulgarian'**
+  String get languageBg;
+
+  /// No description provided for @languageLt.
+  ///
+  /// In en, this message translates to:
+  /// **'Lithuanian'**
+  String get languageLt;
+
+  /// No description provided for @languageLa.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin'**
+  String get languageLa;
+
+  /// No description provided for @languageMi.
+  ///
+  /// In en, this message translates to:
+  /// **'Maori'**
+  String get languageMi;
+
+  /// No description provided for @languageMl.
+  ///
+  /// In en, this message translates to:
+  /// **'Malayalam'**
+  String get languageMl;
+
+  /// No description provided for @languageCy.
+  ///
+  /// In en, this message translates to:
+  /// **'Welsh'**
+  String get languageCy;
+
+  /// No description provided for @languageSk.
+  ///
+  /// In en, this message translates to:
+  /// **'Slovak'**
+  String get languageSk;
+
+  /// No description provided for @languageTe.
+  ///
+  /// In en, this message translates to:
+  /// **'Telugu'**
+  String get languageTe;
+
+  /// No description provided for @languageFa.
+  ///
+  /// In en, this message translates to:
+  /// **'Persian'**
+  String get languageFa;
+
+  /// No description provided for @languageLv.
+  ///
+  /// In en, this message translates to:
+  /// **'Latvian'**
+  String get languageLv;
+
+  /// No description provided for @languageBn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bengali'**
+  String get languageBn;
+
+  /// No description provided for @languageSr.
+  ///
+  /// In en, this message translates to:
+  /// **'Serbian'**
+  String get languageSr;
+
+  /// No description provided for @languageAz.
+  ///
+  /// In en, this message translates to:
+  /// **'Azerbaijani'**
+  String get languageAz;
+
+  /// No description provided for @languageSl.
+  ///
+  /// In en, this message translates to:
+  /// **'Slovenian'**
+  String get languageSl;
+
+  /// No description provided for @languageKn.
+  ///
+  /// In en, this message translates to:
+  /// **'Kannada'**
+  String get languageKn;
+
+  /// No description provided for @languageEt.
+  ///
+  /// In en, this message translates to:
+  /// **'Estonian'**
+  String get languageEt;
+
+  /// No description provided for @languageMk.
+  ///
+  /// In en, this message translates to:
+  /// **'Macedonian'**
+  String get languageMk;
+
+  /// No description provided for @languageBr.
+  ///
+  /// In en, this message translates to:
+  /// **'Breton'**
+  String get languageBr;
+
+  /// No description provided for @languageEu.
+  ///
+  /// In en, this message translates to:
+  /// **'Basque'**
+  String get languageEu;
+
+  /// No description provided for @languageIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Icelandic'**
+  String get languageIs;
+
+  /// No description provided for @languageHy.
+  ///
+  /// In en, this message translates to:
+  /// **'Armenian'**
+  String get languageHy;
+
+  /// No description provided for @languageNe.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali'**
+  String get languageNe;
+
+  /// No description provided for @languageMn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mongolian'**
+  String get languageMn;
+
+  /// No description provided for @languageBs.
+  ///
+  /// In en, this message translates to:
+  /// **'Bosnian'**
+  String get languageBs;
+
+  /// No description provided for @languageKk.
+  ///
+  /// In en, this message translates to:
+  /// **'Kazakh'**
+  String get languageKk;
+
+  /// No description provided for @languageSq.
+  ///
+  /// In en, this message translates to:
+  /// **'Albanian'**
+  String get languageSq;
+
+  /// No description provided for @languageSw.
+  ///
+  /// In en, this message translates to:
+  /// **'Swahili'**
+  String get languageSw;
+
+  /// No description provided for @languageGl.
+  ///
+  /// In en, this message translates to:
+  /// **'Galician'**
+  String get languageGl;
+
+  /// No description provided for @languageMr.
+  ///
+  /// In en, this message translates to:
+  /// **'Marathi'**
+  String get languageMr;
+
+  /// No description provided for @languagePa.
+  ///
+  /// In en, this message translates to:
+  /// **'Punjabi'**
+  String get languagePa;
+
+  /// No description provided for @languageSi.
+  ///
+  /// In en, this message translates to:
+  /// **'Sinhala'**
+  String get languageSi;
+
+  /// No description provided for @languageKm.
+  ///
+  /// In en, this message translates to:
+  /// **'Khmer'**
+  String get languageKm;
+
+  /// No description provided for @languageSn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shona'**
+  String get languageSn;
+
+  /// No description provided for @languageYo.
+  ///
+  /// In en, this message translates to:
+  /// **'Yoruba'**
+  String get languageYo;
+
+  /// No description provided for @languageSo.
+  ///
+  /// In en, this message translates to:
+  /// **'Somali'**
+  String get languageSo;
+
+  /// No description provided for @languageAf.
+  ///
+  /// In en, this message translates to:
+  /// **'Afrikaans'**
+  String get languageAf;
+
+  /// No description provided for @languageOc.
+  ///
+  /// In en, this message translates to:
+  /// **'Occitan'**
+  String get languageOc;
+
+  /// No description provided for @languageKa.
+  ///
+  /// In en, this message translates to:
+  /// **'Georgian'**
+  String get languageKa;
+
+  /// No description provided for @languageBe.
+  ///
+  /// In en, this message translates to:
+  /// **'Belarusian'**
+  String get languageBe;
+
+  /// No description provided for @languageTg.
+  ///
+  /// In en, this message translates to:
+  /// **'Tajik'**
+  String get languageTg;
+
+  /// No description provided for @languageSd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sindhi'**
+  String get languageSd;
+
+  /// No description provided for @languageGu.
+  ///
+  /// In en, this message translates to:
+  /// **'Gujarati'**
+  String get languageGu;
+
+  /// No description provided for @languageAm.
+  ///
+  /// In en, this message translates to:
+  /// **'Amharic'**
+  String get languageAm;
+
+  /// No description provided for @languageYi.
+  ///
+  /// In en, this message translates to:
+  /// **'Yiddish'**
+  String get languageYi;
+
+  /// No description provided for @languageLo.
+  ///
+  /// In en, this message translates to:
+  /// **'Lao'**
+  String get languageLo;
+
+  /// No description provided for @languageUz.
+  ///
+  /// In en, this message translates to:
+  /// **'Uzbek'**
+  String get languageUz;
+
+  /// No description provided for @languageFo.
+  ///
+  /// In en, this message translates to:
+  /// **'Faroese'**
+  String get languageFo;
+
+  /// No description provided for @languageHt.
+  ///
+  /// In en, this message translates to:
+  /// **'Haitian Creole'**
+  String get languageHt;
+
+  /// No description provided for @languagePs.
+  ///
+  /// In en, this message translates to:
+  /// **'Pashto'**
+  String get languagePs;
+
+  /// No description provided for @languageTk.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkmen'**
+  String get languageTk;
+
+  /// No description provided for @languageNn.
+  ///
+  /// In en, this message translates to:
+  /// **'Nynorsk'**
+  String get languageNn;
+
+  /// No description provided for @languageMt.
+  ///
+  /// In en, this message translates to:
+  /// **'Maltese'**
+  String get languageMt;
+
+  /// No description provided for @languageSa.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanskrit'**
+  String get languageSa;
+
+  /// No description provided for @languageLb.
+  ///
+  /// In en, this message translates to:
+  /// **'Luxembourgish'**
+  String get languageLb;
+
+  /// No description provided for @languageMy.
+  ///
+  /// In en, this message translates to:
+  /// **'Myanmar'**
+  String get languageMy;
+
+  /// No description provided for @languageBo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tibetan'**
+  String get languageBo;
+
+  /// No description provided for @languageTl.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagalog'**
+  String get languageTl;
+
+  /// No description provided for @languageMg.
+  ///
+  /// In en, this message translates to:
+  /// **'Malagasy'**
+  String get languageMg;
+
+  /// No description provided for @languageAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Assamese'**
+  String get languageAs;
+
+  /// No description provided for @languageTt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tatar'**
+  String get languageTt;
+
+  /// No description provided for @languageHaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Hawaiian'**
+  String get languageHaw;
+
+  /// No description provided for @languageLn.
+  ///
+  /// In en, this message translates to:
+  /// **'Lingala'**
+  String get languageLn;
+
+  /// No description provided for @languageHa.
+  ///
+  /// In en, this message translates to:
+  /// **'Hausa'**
+  String get languageHa;
+
+  /// No description provided for @languageBa.
+  ///
+  /// In en, this message translates to:
+  /// **'Bashkir'**
+  String get languageBa;
+
+  /// No description provided for @languageJw.
+  ///
+  /// In en, this message translates to:
+  /// **'Javanese'**
+  String get languageJw;
+
+  /// No description provided for @languageSu.
+  ///
+  /// In en, this message translates to:
+  /// **'Sundanese'**
+  String get languageSu;
+
+  /// No description provided for @languageYue.
+  ///
+  /// In en, this message translates to:
+  /// **'Cantonese'**
+  String get languageYue;
+
+  /// Shown for a language code the app has no name for.
+  ///
+  /// In en, this message translates to:
+  /// **'Language code {code}'**
+  String languageCodeFallback(String code);
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,54 @@
+import 'package:flutter/foundation.dart';
+
+/// The columns a song list row needs. Paths, sizes and other columns stay in
+/// the database, so 10,000 songs stay light in memory.
+@immutable
+class LibrarySong {
+  const LibrarySong({
+    required this.id,
+    required this.mediaStoreId,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.relativePath,
+    required this.durationMs,
+    required this.dateAddedSec,
+    this.year,
+  });
+
+  final int id;
+  final int mediaStoreId;
+  final String title;
+
+  /// Empty when unknown.
+  final String artist;
+
+  /// As tagged; may be empty or a junk value.
+  final String album;
+
+  /// The song's folder from the storage root, e.g. `Music/K-Pop/`.
+  final String relativePath;
+  final int durationMs;
+  final int dateAddedSec;
+  final int? year;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibrarySong &&
+      other.id == id &&
+      other.mediaStoreId == mediaStoreId &&
+      other.title == title &&
+      other.artist == artist &&
+      other.album == album &&
+      other.relativePath == relativePath &&
+      other.durationMs == durationMs &&
+      other.dateAddedSec == dateAddedSec &&
+      other.year == year;
+
+  @override
+  int get hashCode => Object.hash(id, mediaStoreId, title, artist, album,
+      relativePath, durationMs, dateAddedSec, year);
+
+  @override
+  String toString() => 'LibrarySong($id, $title)';
+}

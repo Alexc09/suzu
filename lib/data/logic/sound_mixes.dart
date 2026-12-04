@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../config/tuning.dart';
 import 'kmeans.dart';
 import 'similarity.dart';
+import 'song_facts.dart';
 
 /// What sound mixes need to know about a song besides its embedding.
 class MixSongInfo {
@@ -29,8 +30,11 @@ class MixSongInfo {
   /// (danceability + happy + aggressive)/3 − relaxed/3. BPM is left out on
   /// purpose: most fast songs in the test library are also relaxed
   /// (plans/app-features.md, "How Home picks its AI rows").
-  double get energy =>
-      (danceability + moodHappy + moodAggressive) / 3 - moodRelaxed / 3;
+  double get energy => songEnergy(
+      danceability: danceability,
+      moodHappy: moodHappy,
+      moodAggressive: moodAggressive,
+      moodRelaxed: moodRelaxed);
 }
 
 enum MixMood { calm, energetic }

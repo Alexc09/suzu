@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import dev.musicplayer.music_player.playback.KnownSongs
+import dev.musicplayer.music_player.playback.SongArtwork
 
 /** Converts between the bridge's queue and player types and Media3's types. */
 object QueueItemMapping {
@@ -27,8 +28,10 @@ object QueueItemMapping {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(item.title)
-                    .setArtist(item.artist)
-                    .setAlbumTitle(item.album)
+                    // Null, not "": the notification then shows no artist line at all.
+                    .setArtist(item.artist.ifBlank { null })
+                    .setAlbumTitle(item.album.ifBlank { null })
+                    .setArtworkUri(SongArtwork.uriOf(item.mediaStoreId))
                     .setIsPlayable(true)
                     .setIsBrowsable(false)
                     .setExtras(extras)

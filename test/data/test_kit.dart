@@ -101,6 +101,8 @@ Future<void> seedAnalysis(
   double moodHappy = 0.5,
   double moodRelaxed = 0.5,
   double moodAggressive = 0.1,
+  double moodSad = 0.2,
+  double? bpm,
   AnalysisSource source = AnalysisSource.imported,
 }) {
   (String, double)? style(int i) => i < styles.length ? styles[i] : null;
@@ -119,13 +121,28 @@ Future<void> seedAnalysis(
         languageProbability: Value(languageProbability),
         danceability: danceability,
         moodHappy: moodHappy,
-        moodSad: 0.2,
+        moodSad: moodSad,
+        bpm: Value(bpm),
         moodRelaxed: moodRelaxed,
         moodAggressive: moodAggressive,
         embedding: encodeEmbedding(embedding),
         analysedAt: DateTime(2026, 1, 1),
       ));
 }
+
+/// Marks [songIds] as missing, as a rescan that no longer finds the files.
+Future<void> markMissing(AppDatabase db, List<int> songIds) =>
+    (db.update(db.songs)..where((s) => s.id.isIn(songIds)))
+        .write(const SongsCompanion(isMissing: Value(true)));
+
+/// Records a play of [songId] that started at [startedAt].
+Future<void> seedPlay(AppDatabase db, int songId, DateTime startedAt,
+        {PlayOutcome outcome = PlayOutcome.completed}) =>
+    db.into(db.playEvents).insert(PlayEventsCompanion.insert(
+        songId: songId,
+        startedAt: startedAt,
+        playedMs: 1000,
+        outcome: outcome));
 
 /// A short made-up embedding pointing mostly along [axis], with a little
 /// noise from [random]. Songs on one axis are similar, across axes not.

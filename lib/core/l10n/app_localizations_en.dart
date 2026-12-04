@@ -2711,4 +2711,309 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queueAddedByYouBadge => 'Added by you';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get languageZh => 'Chinese';
+
+  @override
+  String get languageDe => 'German';
+
+  @override
+  String get languageEs => 'Spanish';
+
+  @override
+  String get languageRu => 'Russian';
+
+  @override
+  String get languageKo => 'Korean';
+
+  @override
+  String get languageFr => 'French';
+
+  @override
+  String get languageJa => 'Japanese';
+
+  @override
+  String get languagePt => 'Portuguese';
+
+  @override
+  String get languageTr => 'Turkish';
+
+  @override
+  String get languagePl => 'Polish';
+
+  @override
+  String get languageCa => 'Catalan';
+
+  @override
+  String get languageNl => 'Dutch';
+
+  @override
+  String get languageAr => 'Arabic';
+
+  @override
+  String get languageSv => 'Swedish';
+
+  @override
+  String get languageIt => 'Italian';
+
+  @override
+  String get languageId => 'Indonesian';
+
+  @override
+  String get languageHi => 'Hindi';
+
+  @override
+  String get languageFi => 'Finnish';
+
+  @override
+  String get languageVi => 'Vietnamese';
+
+  @override
+  String get languageHe => 'Hebrew';
+
+  @override
+  String get languageUk => 'Ukrainian';
+
+  @override
+  String get languageEl => 'Greek';
+
+  @override
+  String get languageMs => 'Malay';
+
+  @override
+  String get languageCs => 'Czech';
+
+  @override
+  String get languageRo => 'Romanian';
+
+  @override
+  String get languageDa => 'Danish';
+
+  @override
+  String get languageHu => 'Hungarian';
+
+  @override
+  String get languageTa => 'Tamil';
+
+  @override
+  String get languageNo => 'Norwegian';
+
+  @override
+  String get languageTh => 'Thai';
+
+  @override
+  String get languageUr => 'Urdu';
+
+  @override
+  String get languageHr => 'Croatian';
+
+  @override
+  String get languageBg => 'Bulgarian';
+
+  @override
+  String get languageLt => 'Lithuanian';
+
+  @override
+  String get languageLa => 'Latin';
+
+  @override
+  String get languageMi => 'Maori';
+
+  @override
+  String get languageMl => 'Malayalam';
+
+  @override
+  String get languageCy => 'Welsh';
+
+  @override
+  String get languageSk => 'Slovak';
+
+  @override
+  String get languageTe => 'Telugu';
+
+  @override
+  String get languageFa => 'Persian';
+
+  @override
+  String get languageLv => 'Latvian';
+
+  @override
+  String get languageBn => 'Bengali';
+
+  @override
+  String get languageSr => 'Serbian';
+
+  @override
+  String get languageAz => 'Azerbaijani';
+
+  @override
+  String get languageSl => 'Slovenian';
+
+  @override
+  String get languageKn => 'Kannada';
+
+  @override
+  String get languageEt => 'Estonian';
+
+  @override
+  String get languageMk => 'Macedonian';
+
+  @override
+  String get languageBr => 'Breton';
+
+  @override
+  String get languageEu => 'Basque';
+
+  @override
+  String get languageIs => 'Icelandic';
+
+  @override
+  String get languageHy => 'Armenian';
+
+  @override
+  String get languageNe => 'Nepali';
+
+  @override
+  String get languageMn => 'Mongolian';
+
+  @override
+  String get languageBs => 'Bosnian';
+
+  @override
+  String get languageKk => 'Kazakh';
+
+  @override
+  String get languageSq => 'Albanian';
+
+  @override
+  String get languageSw => 'Swahili';
+
+  @override
+  String get languageGl => 'Galician';
+
+  @override
+  String get languageMr => 'Marathi';
+
+  @override
+  String get languagePa => 'Punjabi';
+
+  @override
+  String get languageSi => 'Sinhala';
+
+  @override
+  String get languageKm => 'Khmer';
+
+  @override
+  String get languageSn => 'Shona';
+
+  @override
+  String get languageYo => 'Yoruba';
+
+  @override
+  String get languageSo => 'Somali';
+
+  @override
+  String get languageAf => 'Afrikaans';
+
+  @override
+  String get languageOc => 'Occitan';
+
+  @override
+  String get languageKa => 'Georgian';
+
+  @override
+  String get languageBe => 'Belarusian';
+
+  @override
+  String get languageTg => 'Tajik';
+
+  @override
+  String get languageSd => 'Sindhi';
+
+  @override
+  String get languageGu => 'Gujarati';
+
+  @override
+  String get languageAm => 'Amharic';
+
+  @override
+  String get languageYi => 'Yiddish';
+
+  @override
+  String get languageLo => 'Lao';
+
+  @override
+  String get languageUz => 'Uzbek';
+
+  @override
+  String get languageFo => 'Faroese';
+
+  @override
+  String get languageHt => 'Haitian Creole';
+
+  @override
+  String get languagePs => 'Pashto';
+
+  @override
+  String get languageTk => 'Turkmen';
+
+  @override
+  String get languageNn => 'Nynorsk';
+
+  @override
+  String get languageMt => 'Maltese';
+
+  @override
+  String get languageSa => 'Sanskrit';
+
+  @override
+  String get languageLb => 'Luxembourgish';
+
+  @override
+  String get languageMy => 'Myanmar';
+
+  @override
+  String get languageBo => 'Tibetan';
+
+  @override
+  String get languageTl => 'Tagalog';
+
+  @override
+  String get languageMg => 'Malagasy';
+
+  @override
+  String get languageAs => 'Assamese';
+
+  @override
+  String get languageTt => 'Tatar';
+
+  @override
+  String get languageHaw => 'Hawaiian';
+
+  @override
+  String get languageLn => 'Lingala';
+
+  @override
+  String get languageHa => 'Hausa';
+
+  @override
+  String get languageBa => 'Bashkir';
+
+  @override
+  String get languageJw => 'Javanese';
+
+  @override
+  String get languageSu => 'Sundanese';
+
+  @override
+  String get languageYue => 'Cantonese';
+
+  @override
+  String languageCodeFallback(String code) {
+    return 'Language code $code';
+  }
 }

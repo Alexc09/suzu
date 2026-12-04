@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 
 import '../clock.dart';
 import '../database/app_database.dart';
+import '../queries/library_song.dart';
 import 'library_sync_plan.dart';
 import 'scanned_song.dart';
 
@@ -68,6 +69,14 @@ class LibraryRepository {
 
   Stream<List<Song>> watchPresentSongs() =>
       _db.songQueries.watchPresentSongs();
+
+  /// Present songs with only the list-row columns, live, by id.
+  Stream<List<LibrarySong>> watchLibrarySongs() =>
+      _db.songQueries.watchLibrarySongs();
+
+  /// Present songs of [songIds] with the list-row columns, in that order.
+  Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) =>
+      _db.songQueries.librarySongsByIds(songIds);
 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       _db.songQueries.songsByIds(songIds);

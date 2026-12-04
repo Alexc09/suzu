@@ -1,8 +1,10 @@
 /// English names of the languages Whisper can detect, by its language code.
 ///
 /// This is the model's fixed vocabulary (from openai/whisper
-/// `tokenizer.py`), not tunable data. On-screen names will be translated
-/// through the app's l10n files later; until then the English name is shown.
+/// `tokenizer.py`), not tunable data. Screens show names through
+/// `languageName(code, l10n)` in lib/core/l10n/language_name.dart (one ARB key
+/// per code); this map stays only until the features are switched over, and
+/// a test checks the two agree.
 const Map<String, String> whisperLanguageNames = {
   'en': 'English', 'zh': 'Chinese', 'de': 'German', 'es': 'Spanish', //
   'ru': 'Russian', 'ko': 'Korean', 'fr': 'French', 'ja': 'Japanese',
@@ -32,4 +34,5 @@ const Map<String, String> whisperLanguageNames = {
 };
 
 /// The English name for a Whisper code, or the code itself if unknown.
+/// Old: new screens use `languageName` from lib/core/l10n instead.
 String whisperLanguageName(String code) => whisperLanguageNames[code] ?? code;

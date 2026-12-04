@@ -55,6 +55,9 @@ dependencies {
     // turns Media3's ListenableFutures into suspend calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:$coroutinesVersion")
+    // FileProvider for sharing exported files. 1.18.0 is the version Media3 and Flutter already
+    // pull in, so declaring it changes nothing in the build.
+    implementation("androidx.core:core:1.18.0")
 
     testImplementation("junit:junit:4.13.2")
     // Runs Media3 session and ExoPlayer code in JVM unit tests (playback security tests).

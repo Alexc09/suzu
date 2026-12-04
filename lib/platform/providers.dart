@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'library_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
+import 'pigeon_system_service.dart';
 import 'player_service.dart';
+import 'system_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
 final libraryServiceProvider = Provider<LibraryService>(
@@ -16,3 +18,9 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// App settings, the export folder and the share sheet. Tests override it
+/// with a `FakeSystemService`.
+final systemServiceProvider = Provider<SystemService>(
+  (ref) => PigeonSystemService(),
+);

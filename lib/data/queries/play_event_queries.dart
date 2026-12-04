@@ -33,9 +33,16 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
       into(playEvents).insert(event);
 
   /// Distinct song ids, the most recently started first.
-  Future<List<int>> recentlyPlayedSongIds(int limit) async {
+  Future<List<int>> recentlyPlayedSongIds(int limit) async =>
+      _songIds(await _recentlyPlayed(limit).get());
+
+  /// [recentlyPlayedSongIds], re-emitted after every recorded play.
+  Stream<List<int>> watchRecentlyPlayedSongIds(int limit) =>
+      _recentlyPlayed(limit).watch().map(_songIds);
+
+  JoinedSelectStatement<HasResultSet, dynamic> _recentlyPlayed(int limit) {
     final lastStarted = playEvents.startedAt.max();
-    final query = selectOnly(playEvents)
+    return selectOnly(playEvents)
       ..addColumns([playEvents.songId, lastStarted])
       ..groupBy([playEvents.songId])
       ..orderBy([
@@ -43,8 +50,10 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
         OrderingTerm.desc(playEvents.songId),
       ])
       ..limit(limit);
-    return [for (final row in await query.get()) row.read(playEvents.songId)!];
   }
+
+  List<int> _songIds(List<TypedResult> rows) =>
+      [for (final row in rows) row.read(playEvents.songId)!];
 
   /// Song ids of the last [limit] plays, newest first (a song may repeat).
   Future<List<int>> lastPlayedSongIds(int limit) async {

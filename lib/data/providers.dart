@@ -9,6 +9,7 @@ import 'repositories/labels_repository.dart';
 import 'repositories/library_repository.dart';
 import 'repositories/play_history_repository.dart';
 import 'repositories/playlist_repository.dart';
+import 'repositories/song_facts_repository.dart';
 import 'repositories/sound_repository.dart';
 import 'saved_tags/saved_tags_importer.dart';
 
@@ -44,6 +45,14 @@ final favouritesRepositoryProvider = Provider<FavouritesRepository>((ref) =>
 final labelsRepositoryProvider = Provider<LabelsRepository>((ref) =>
     LabelsRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
         ref.watch(tuningProvider).labels));
+
+/// Tags after the user's fixes, per song (Filter, Search chips, similar
+/// songs).
+final songFactsRepositoryProvider = Provider<SongFactsRepository>((ref) {
+  final tuning = ref.watch(tuningProvider);
+  return SongFactsRepository(
+      ref.watch(databaseProvider), tuning.labels, tuning.songTags);
+});
 
 /// Keeps the embedding matrix and mixes cached for the app's lifetime; call
 /// `invalidate()` on it after a scan or import.

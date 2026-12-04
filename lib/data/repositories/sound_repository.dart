@@ -69,6 +69,19 @@ class SoundRepository {
     );
   }
 
+  /// Row 1's song ("More like what you played"): the most recently played
+  /// present song that has sound tags, among the last
+  /// `home.row1SearchDepth` different songs played. Null when none has
+  /// tags. Home and the mix pages use this, so "On Home now" matches Home.
+  Future<int?> newestPlayedSongWithSoundTags() async {
+    final recent = await _db.playEventQueries
+        .recentlyPlayedSongIds(_tuning.home.row1SearchDepth);
+    if (recent.isEmpty) return null;
+    final tagged =
+        await _db.analysisQueries.presentSongIdsWithSoundTags(recent);
+    return recent.where(tagged.contains).firstOrNull;
+  }
+
   /// All sound mixes, in k-means group order.
   Future<List<SoundMix>> soundMixes() => _mixes ??= _buildMixes();
 

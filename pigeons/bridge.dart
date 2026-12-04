@@ -126,6 +126,46 @@ class PlayerState {
   String? errorMessage;
 }
 
+/// A folder the user picked for exports, with lasting read and write access.
+class ExportFolder {
+  ExportFolder({
+    required this.treeUri,
+    this.storageRoot,
+    this.relativePath,
+    required this.label,
+  });
+
+  /// The Storage Access Framework tree URI; pass it to `saveTextFiles`.
+  String treeUri;
+
+  /// The storage volume, e.g. `primary`; null when the folder is not on
+  /// phone storage or an SD card (for example a cloud drive).
+  String? storageRoot;
+
+  /// Path from the storage root without slashes at either end, e.g.
+  /// `Music/Exports` (empty for the root itself); null like [storageRoot].
+  String? relativePath;
+
+  /// A name to show for the folder: its own name as the system shows it.
+  String label;
+}
+
+/// A text file to save or share. The text is written as UTF-8.
+class TextFile {
+  TextFile({required this.fileName, required this.utf8Text});
+
+  String fileName;
+  String utf8Text;
+}
+
+class SaveTextFilesResult {
+  SaveTextFilesResult({required this.savedFileNames});
+
+  /// The names the files were written under, in the order they were given.
+  /// Characters Android does not allow in file names become `_`.
+  List<String> savedFileNames;
+}
+
 @HostApi()
 abstract class LibraryHostApi {
   bool hasAudioPermission();
@@ -199,4 +239,26 @@ abstract class PlayerEvents {
   void onSongCompleted(int songId, int playedMs);
 
   void onSongSkipped(int songId, int playedMs);
+}
+
+// Async because each call starts or waits on another screen, or writes files.
+@HostApi()
+abstract class SystemHostApi {
+  /// Opens this app's page in the system Settings app.
+  @async
+  void openAppSettings();
+
+  /// Shows the system folder picker, starting at [initialRelativePath] on
+  /// phone storage when given. Null when the user cancels.
+  @async
+  ExportFolder? pickExportFolder(String? initialRelativePath);
+
+  /// Writes every file into the picked folder, replacing a file of the same
+  /// name. Error codes: see SystemBridge.
+  @async
+  SaveTextFilesResult saveTextFiles(String treeUri, List<TextFile> files);
+
+  /// Opens the system share sheet with the files attached.
+  @async
+  void shareTextFiles(List<TextFile> files);
 }

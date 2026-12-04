@@ -43,6 +43,13 @@ class LabelQueries extends DatabaseAccessor<AppDatabase>
         ..orderBy([(f) => OrderingTerm.asc(f.id)]))
       .get();
 
+  /// Fixes of [songIds], oldest first (library-wide fixes left out).
+  Future<List<LabelFix>> fixesForSongs(Iterable<int> songIds) =>
+      (select(labelFixes)
+            ..where((f) => f.songId.isIn(songIds))
+            ..orderBy([(f) => OrderingTerm.asc(f.id)]))
+          .get();
+
   Stream<List<PinnedLabel>> watchPinnedLabels() => (select(pinnedLabels)
         ..orderBy([(p) => OrderingTerm.asc(p.position)]))
       .watch();

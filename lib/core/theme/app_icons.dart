@@ -29,6 +29,7 @@ abstract final class AppIcons {
   static const IconData chevronRight = IconData(0xe5cc, fontFamily: fontFamily); // chevron_right
   static const IconData close = IconData(0xe5cd, fontFamily: fontFamily); // close
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
+  static const IconData contrast = IconData(0xeb37, fontFamily: fontFamily); // contrast
   static const IconData createNewFolder = IconData(
     0xe2cc,
     fontFamily: fontFamily,
@@ -55,7 +56,9 @@ abstract final class AppIcons {
   static const IconData filterListOff = IconData(0xeb57, fontFamily: fontFamily); // filter_list_off
   static const IconData folder = IconData(0xe2c7, fontFamily: fontFamily); // folder
   static const IconData folderOff = IconData(0xeb83, fontFamily: fontFamily); // folder_off
+  static const IconData folderOpen = IconData(0xe2c8, fontFamily: fontFamily); // folder_open
   static const IconData forkRight = IconData(0xebac, fontFamily: fontFamily); // fork_right
+  static const IconData formatPaint = IconData(0xe243, fontFamily: fontFamily); // format_paint
   static const IconData gppMaybe = IconData(0xf014, fontFamily: fontFamily); // gpp_maybe
   static const IconData graphicEq = IconData(0xe1b8, fontFamily: fontFamily); // graphic_eq
   static const IconData gridView = IconData(0xe9b0, fontFamily: fontFamily); // grid_view

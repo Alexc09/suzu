@@ -18,8 +18,8 @@ class LabelsRepository {
   Future<LibraryLabels> libraryLabels() async {
     final guesses = await _db.analysisQueries.presentLabelGuesses();
     final fixes = await _db.labelQueries.allFixes();
-    return computeLibraryLabels(guesses, [for (final f in fixes) _toFix(f)],
-        _tuning);
+    return computeLibraryLabels(
+        guesses, [for (final f in fixes) userLabelFixOf(f)], _tuning);
   }
 
   /// Saves a fix. The same fix saved twice is kept once (the newest), so it
@@ -50,6 +50,10 @@ class LabelsRepository {
 
   /// Undoes a fix.
   Future<void> removeFix(int fixId) => _db.labelQueries.deleteFix(fixId);
+
+  /// Every fix with its id, oldest first (later fixes win when applied in
+  /// order). Library-wide "Hide this label" fixes have no song id.
+  Future<List<LabelFix>> allFixes() => _db.labelQueries.allFixes();
 
   Future<List<LabelFix>> fixesForSong(int songId) =>
       _db.labelQueries.fixesForSong(songId);
@@ -88,5 +92,6 @@ class LabelsRepository {
   }
 }
 
-UserLabelFix _toFix(LabelFix row) => UserLabelFix(
+/// A stored fix as the label rules take it.
+UserLabelFix userLabelFixOf(LabelFix row) => UserLabelFix(
     songId: row.songId, field: row.field, action: row.action, value: row.value);

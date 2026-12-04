@@ -1,0 +1,35 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
+import 'default_pins.dart';
+import 'home_rows_store.dart';
+import 'key_value_settings.dart';
+import 'library_sort_store.dart';
+import 'recent_searches_store.dart';
+import 'settings_store.dart';
+import 'shown_mixes_store.dart';
+
+/// Where the data layer's settings are saved. The default keeps them in
+/// memory (safe for tests and previews); lib/app overrides it with a
+/// [JsonFileSettingsStore].
+final sharedSettingsStoreProvider =
+    Provider<SettingsStore>((ref) => InMemorySettingsStore());
+
+final keyValueSettingsProvider = Provider<KeyValueSettings>(
+    (ref) => KeyValueSettings(ref.watch(sharedSettingsStoreProvider)));
+
+final homeRowsStoreProvider = Provider<HomeRowsStore>(
+    (ref) => HomeRowsStore(ref.watch(keyValueSettingsProvider)));
+
+final librarySortStoreProvider = Provider<LibrarySortStore>(
+    (ref) => LibrarySortStore(ref.watch(keyValueSettingsProvider)));
+
+final savedRecentSearchesProvider = Provider<SavedRecentSearches>(
+    (ref) => SavedRecentSearches(ref.watch(keyValueSettingsProvider)));
+
+final shownMixesStoreProvider = Provider<ShownMixesStore>((ref) =>
+    ShownMixesStore(ref.watch(keyValueSettingsProvider), ref.watch(clockProvider)));
+
+final defaultPinsSeederProvider = Provider<DefaultPinsSeeder>((ref) =>
+    DefaultPinsSeeder(ref.watch(keyValueSettingsProvider),
+        ref.watch(labelsRepositoryProvider)));

@@ -33,6 +33,10 @@ class PlayHistoryRepository {
   Future<List<int>> recentlyPlayedSongIds(int limit) =>
       _db.playEventQueries.recentlyPlayedSongIds(limit);
 
+  /// [recentlyPlayedSongIds], live: re-emitted after every recorded play.
+  Stream<List<int>> watchRecentlyPlayedSongIds(int limit) =>
+      _db.playEventQueries.watchRecentlyPlayedSongIds(limit);
+
   /// The last [limit] plays, newest first (a song may repeat).
   Future<List<int>> lastPlayedSongIds(int limit) =>
       _db.playEventQueries.lastPlayedSongIds(limit);

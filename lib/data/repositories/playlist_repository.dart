@@ -2,7 +2,8 @@ import '../clock.dart';
 import '../database/app_database.dart';
 import '../queries/playlist_queries.dart';
 
-export '../queries/playlist_queries.dart' show PlaylistSummary;
+export '../queries/playlist_queries.dart'
+    show PlaylistEntryWithName, PlaylistSummary, playlistCoverSongCount;
 
 /// Playlists and their ordered songs.
 class PlaylistRepository {
@@ -28,6 +29,17 @@ class PlaylistRepository {
 
   Stream<List<PlaylistSummary>> watchPlaylists() =>
       _queries.watchPlaylistSummaries();
+
+  /// Ids of the playlists that hold [songId], live (Add to playlist ticks).
+  Stream<Set<int>> watchPlaylistIdsHolding(int songId) =>
+      _queries.watchPlaylistIdsHolding(songId);
+
+  /// Every playlist entry with its playlist's name, in one query (export).
+  Future<List<PlaylistEntryWithName>> allEntriesWithPlaylistNames() =>
+      _queries.allEntriesWithPlaylistNames();
+
+  Future<Playlist?> playlistById(int playlistId) =>
+      _queries.playlistById(playlistId);
 
   Stream<List<PlaylistSong>> watchEntries(int playlistId) =>
       _queries.watchEntries(playlistId);

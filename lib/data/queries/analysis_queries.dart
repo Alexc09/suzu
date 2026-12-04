@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
 import '../logic/labels.dart';
+import '../logic/song_facts.dart';
 import '../logic/sound_mixes.dart';
 
 part 'analysis_queries.g.dart';
@@ -88,6 +89,49 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
           languageProbability: row.read(a.languageProbability),
         ),
     ];
+  }
+
+  /// Label, mood and tempo columns of present analysed songs (all of them,
+  /// or only [songIds]), in one query. No embeddings.
+  Future<List<SongTagGuesses>> presentTagGuesses({Iterable<int>? songIds}) async {
+    final a = songAnalysis;
+    final query = _presentOnly([
+      a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
+      a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
+      a.bpm, a.danceability, a.moodHappy, a.moodSad, a.moodRelaxed, //
+      a.moodAggressive,
+    ]);
+    if (songIds != null) query.where(a.songId.isIn(songIds));
+    return [
+      for (final row in await query.get())
+        SongTagGuesses(
+          labels: _labelGuesses(
+            row.read(a.songId)!,
+            [
+              (row.read(a.style1), row.read(a.style1Score)),
+              (row.read(a.style2), row.read(a.style2Score)),
+              (row.read(a.style3), row.read(a.style3Score)),
+            ],
+            hasVocals: row.read(a.hasVocals)!,
+            languageCode: row.read(a.languageCode),
+            languageProbability: row.read(a.languageProbability),
+          ),
+          bpm: row.read(a.bpm),
+          danceability: row.read(a.danceability)!,
+          moodHappy: row.read(a.moodHappy)!,
+          moodSad: row.read(a.moodSad)!,
+          moodRelaxed: row.read(a.moodRelaxed)!,
+          moodAggressive: row.read(a.moodAggressive)!,
+        ),
+    ];
+  }
+
+  /// Which of [songIds] are present and have sound tags (an embedding).
+  Future<Set<int>> presentSongIdsWithSoundTags(Iterable<int> songIds) async {
+    final rows = await (_presentOnly([songAnalysis.songId])
+          ..where(songAnalysis.songId.isIn(songIds)))
+        .get();
+    return {for (final row in rows) row.read(songAnalysis.songId)!};
   }
 
   SongLabelGuesses _labelGuesses(int songId, List<(String?, double?)> guesses,

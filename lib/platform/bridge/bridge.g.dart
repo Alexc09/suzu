@@ -493,6 +493,163 @@ class PlayerState {
   }
 }
 
+/// A folder the user picked for exports, with lasting read and write access.
+class ExportFolder {
+  ExportFolder({
+    required this.treeUri,
+    this.storageRoot,
+    this.relativePath,
+    required this.label,
+  });
+
+  /// The Storage Access Framework tree URI; pass it to `saveTextFiles`.
+  String treeUri;
+
+  /// The storage volume, e.g. `primary`; null when the folder is not on
+  /// phone storage or an SD card (for example a cloud drive).
+  String? storageRoot;
+
+  /// Path from the storage root without slashes at either end, e.g.
+  /// `Music/Exports` (empty for the root itself); null like [storageRoot].
+  String? relativePath;
+
+  /// A name to show for the folder: its own name as the system shows it.
+  String label;
+
+  List<Object?> _toList() {
+    return <Object?>[treeUri, storageRoot, relativePath, label];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ExportFolder decode(Object result) {
+    result as List<Object?>;
+    return ExportFolder(
+      treeUri: result[0]! as String,
+      storageRoot: result[1] as String?,
+      relativePath: result[2] as String?,
+      label: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ExportFolder || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(treeUri, other.treeUri) &&
+        _deepEquals(storageRoot, other.storageRoot) &&
+        _deepEquals(relativePath, other.relativePath) &&
+        _deepEquals(label, other.label);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ExportFolder(treeUri: $treeUri, storageRoot: $storageRoot, relativePath: $relativePath, label: $label)';
+  }
+}
+
+/// A text file to save or share. The text is written as UTF-8.
+class TextFile {
+  TextFile({required this.fileName, required this.utf8Text});
+
+  String fileName;
+
+  String utf8Text;
+
+  List<Object?> _toList() {
+    return <Object?>[fileName, utf8Text];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TextFile decode(Object result) {
+    result as List<Object?>;
+    return TextFile(
+      fileName: result[0]! as String,
+      utf8Text: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TextFile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(fileName, other.fileName) &&
+        _deepEquals(utf8Text, other.utf8Text);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TextFile(fileName: $fileName, utf8Text: $utf8Text)';
+  }
+}
+
+class SaveTextFilesResult {
+  SaveTextFilesResult({required this.savedFileNames});
+
+  /// The names the files were written under, in the order they were given.
+  /// Characters Android does not allow in file names become `_`.
+  List<String> savedFileNames;
+
+  List<Object?> _toList() {
+    return <Object?>[savedFileNames];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SaveTextFilesResult decode(Object result) {
+    result as List<Object?>;
+    return SaveTextFilesResult(
+      savedFileNames: (result[0]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SaveTextFilesResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(savedFileNames, other.savedFileNames);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SaveTextFilesResult(savedFileNames: $savedFileNames)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -515,6 +672,15 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is PlayerState) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
+    } else if (value is ExportFolder) {
+      buffer.putUint8(134);
+      writeValue(buffer, value.encode());
+    } else if (value is TextFile) {
+      buffer.putUint8(135);
+      writeValue(buffer, value.encode());
+    } else if (value is SaveTextFilesResult) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -534,6 +700,12 @@ class _PigeonCodec extends StandardMessageCodec {
         return QueueItem.decode(readValue(buffer)!);
       case 133:
         return PlayerState.decode(readValue(buffer)!);
+      case 134:
+        return ExportFolder.decode(readValue(buffer)!);
+      case 135:
+        return TextFile.decode(readValue(buffer)!);
+      case 136:
+        return SaveTextFilesResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1007,5 +1179,108 @@ abstract class PlayerEvents {
         });
       }
     }
+  }
+}
+
+class SystemHostApi {
+  /// Constructor for [SystemHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  SystemHostApi({
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Opens this app's page in the system Settings app.
+  Future<void> openAppSettings() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.music_player.SystemHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  /// Shows the system folder picker, starting at [initialRelativePath] on
+  /// phone storage when given. Null when the user cancels.
+  Future<ExportFolder?> pickExportFolder(String? initialRelativePath) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.music_player.SystemHostApi.pickExportFolder$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[initialRelativePath],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as ExportFolder?;
+  }
+
+  /// Writes every file into the picked folder, replacing a file of the same
+  /// name. Error codes: see SystemBridge.
+  Future<SaveTextFilesResult> saveTextFiles(
+    String treeUri,
+    List<TextFile> files,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.music_player.SystemHostApi.saveTextFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[treeUri, files],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as SaveTextFilesResult;
+  }
+
+  /// Opens the system share sheet with the files attached.
+  Future<void> shareTextFiles(List<TextFile> files) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.music_player.SystemHostApi.shareTextFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[files],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 }

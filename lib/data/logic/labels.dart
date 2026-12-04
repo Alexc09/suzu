@@ -74,21 +74,47 @@ class LibraryLabels {
     required this.languageBySongId,
     required this.styleCounts,
     required this.languageCounts,
+    this.allStyleCounts = const [],
+    this.allLanguageCounts = const [],
   });
 
+  /// Full style labels per song, as the AI and the user's fixes gave them
+  /// (not merged by short name).
   final Map<int, Set<String>> stylesBySongId;
 
   /// Only songs that show a language.
   final Map<int, String> languageBySongId;
 
-  /// Most songs first, ties by label; hidden labels left out.
+  /// Most songs first, ties by label; hidden labels left out. Styles with
+  /// the same short name under two groups ("Electronic---Trip Hop",
+  /// "Hip Hop---Trip Hop") are one entry: its label is the alphabetically
+  /// first full label, and each song counts once (spec §6.7).
   final List<LabelCount> styleCounts;
   final List<LabelCount> languageCounts;
 
-  List<int> songIdsWithStyle(String style) => [
-        for (final entry in stylesBySongId.entries)
-          if (entry.value.contains(style)) entry.key,
-      ]..sort();
+  /// Like [styleCounts] and [languageCounts], hidden labels included (the
+  /// label picker shows them).
+  final List<LabelCount> allStyleCounts;
+  final List<LabelCount> allLanguageCounts;
+
+  /// Songs under [style] or any style with the same short name, by id.
+  List<int> songIdsWithStyle(String style) {
+    final shortName = shortStyleName(style);
+    return [
+      for (final entry in stylesBySongId.entries)
+        if (entry.value.any((s) => shortStyleName(s) == shortName)) entry.key,
+    ]..sort();
+  }
+
+  /// The merged count that [style] belongs to (hidden ones included), or
+  /// null when no song has it. Use it to find a pinned full label's entry.
+  LabelCount? styleCountFor(String style) {
+    final shortName = shortStyleName(style);
+    for (final count in allStyleCounts) {
+      if (shortStyleName(count.label) == shortName) return count;
+    }
+    return null;
+  }
 
   List<int> songIdsWithLanguage(String languageCode) => [
         for (final entry in languageBySongId.entries)
@@ -137,10 +163,12 @@ LibraryLabels computeLibraryLabels(List<SongLabelGuesses> songs,
   return LibraryLabels(
     stylesBySongId: stylesBySongId,
     languageBySongId: languageBySongId,
-    styleCounts: _counts(LabelKind.style,
-        stylesBySongId.values.expand((styles) => styles), hiddenStyles),
+    styleCounts: _mergedStyleCounts(stylesBySongId, hiddenStyles),
     languageCounts: _counts(
         LabelKind.language, languageBySongId.values, hiddenLanguages),
+    allStyleCounts: _mergedStyleCounts(stylesBySongId, const {}),
+    allLanguageCounts:
+        _counts(LabelKind.language, languageBySongId.values, const {}),
   );
 }
 
@@ -206,18 +234,52 @@ class _SongLabelState {
   }
 
   void _applyVocals(UserLabelFix fix) {
-    final isInstrumental = fix.action == LabelFixAction.clear ||
+    hasVocals = vocalsAfterFix(hasVocals, fix);
+    if (isInstrumentalFix(fix)) languageCode = null;
+  }
+}
+
+/// True for a vocals fix that makes the song instrumental ("Instrumental",
+/// "Not sung" or "don't tag"); such a fix also takes the language away.
+bool isInstrumentalFix(UserLabelFix fix) =>
+    fix.field == LabelField.vocals &&
+    (fix.action == LabelFixAction.clear ||
         (fix.action == LabelFixAction.set &&
             fix.value == VocalsValue.instrumental) ||
-        (fix.action == LabelFixAction.remove && fix.value == VocalsValue.voice);
-    if (isInstrumental) {
-      hasVocals = false;
-      languageCode = null;
-    } else if (fix.action == LabelFixAction.set &&
-        fix.value == VocalsValue.voice) {
-      hasVocals = true;
+        (fix.action == LabelFixAction.remove &&
+            fix.value == VocalsValue.voice));
+
+/// Whether a song has singing after one vocals [fix].
+bool vocalsAfterFix(bool hasVocals, UserLabelFix fix) {
+  if (isInstrumentalFix(fix)) return false;
+  final isSungFix = fix.field == LabelField.vocals &&
+      fix.action == LabelFixAction.set &&
+      fix.value == VocalsValue.voice;
+  return isSungFix || hasVocals;
+}
+
+/// One count per short style name; each song counts once even when it has
+/// the name under two groups. A merged label is hidden when any of its full
+/// labels is hidden.
+List<LabelCount> _mergedStyleCounts(
+    Map<int, Set<String>> stylesBySongId, Set<String> hidden) {
+  final songIdsByShortName = <String, Set<int>>{};
+  final fullLabelsByShortName = <String, Set<String>>{};
+  for (final MapEntry(key: songId, value: styles) in stylesBySongId.entries) {
+    for (final style in styles) {
+      final shortName = shortStyleName(style);
+      (songIdsByShortName[shortName] ??= {}).add(songId);
+      (fullLabelsByShortName[shortName] ??= {}).add(style);
     }
   }
+  final counts = <LabelCount>[
+    for (final MapEntry(key: shortName, value: fullLabels)
+        in fullLabelsByShortName.entries)
+      if (!fullLabels.any(hidden.contains))
+        LabelCount(LabelKind.style, (fullLabels.toList()..sort()).first,
+            songIdsByShortName[shortName]!.length),
+  ];
+  return counts..sort(_byCountThenLabel);
 }
 
 List<LabelCount> _counts(
@@ -228,21 +290,23 @@ List<LabelCount> _counts(
   }
   return [
     for (final entry in counts.entries) LabelCount(kind, entry.key, entry.value),
-  ]..sort((a, b) {
-      final byCount = b.songCount.compareTo(a.songCount);
-      return byCount != 0 ? byCount : a.label.compareTo(b.label);
-    });
+  ]..sort(_byCountThenLabel);
+}
+
+int _byCountThenLabel(LabelCount a, LabelCount b) {
+  final byCount = b.songCount.compareTo(a.songCount);
+  return byCount != 0 ? byCount : a.label.compareTo(b.label);
 }
 
 /// Separator between the style group and the style in Discogs labels.
-const String _styleGroupSeparator = '---';
+const String styleGroupSeparator = '---';
 
 /// "Soundtrack" for "Stage & Screen---Soundtrack".
 String shortStyleName(String styleLabel) {
-  final at = styleLabel.lastIndexOf(_styleGroupSeparator);
+  final at = styleLabel.lastIndexOf(styleGroupSeparator);
   return at < 0
       ? styleLabel
-      : styleLabel.substring(at + _styleGroupSeparator.length);
+      : styleLabel.substring(at + styleGroupSeparator.length);
 }
 
 /// The name shown for a label: the short style name, or the language name.
