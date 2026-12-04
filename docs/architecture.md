@@ -44,6 +44,15 @@ Player events (Kotlin → Flutter, `PlayerEvents` Flutter API):
 - `onStateChanged(PlayerState)`: `isPlaying`, `currentIndex`, `currentSongId?`, `positionMs`, `durationMs`, `bufferedMs`, `repeatMode`, `queueSongIds`, `errorMessage?`. Sent on every change, and every 500 ms while playing.
 - `onSongCompleted(int songId, int playedMs)` and `onSongSkipped(int songId, int playedMs)`, for play stats.
 
+As built (Media3 1.11.1, Pigeon 30):
+- Pigeon API names: `LibraryHostApi`, `PlayerHostApi` (host) and `PlayerEvents` (Flutter). Every host method except `hasAudioPermission` is async.
+- Library calls without the permission throw `AudioPermissionDeniedException` (Kotlin error code `permission-denied`); they never return an empty list instead.
+- `listMusicFolders` lists folders that hold songs directly, and `songCount` counts only those. `scanSongs` includes subfolders; an empty folder list finds nothing.
+- MediaStore's `<unknown>` artist, album and album artist become an empty string.
+- Play stats: when the queue is replaced or the current song is removed, that song counts as skipped only if it played for more than 0 ms.
+- Dart `PlayerService.setQueue` has named options (`startIndex = 0`, `startPositionMs = 0`, `playWhenReady = true`) and adds `state`, `states`, `playEvents` (`SongPlayEvent`, completed or skipped) and `dispose()`. `QueueItem.fromSong(...)` builds the uri `content://media/external/audio/media/<id>`.
+- Bluetooth: no MediaButtonReceiver in the manifest, so a headset can't start a closed app; while the service runs, a play key within 5 s of a Bluetooth output connecting is ignored.
+
 `PlayerService` and `LibraryService` in `lib/platform/` wrap this with Dart streams. Each has a fake (`FakePlayerService`, `FakeLibraryService`) that behaves like the real one, for widget tests and screen work before the Kotlin side lands.
 
 ## Data (`lib/data/`, drift / SQLite)
