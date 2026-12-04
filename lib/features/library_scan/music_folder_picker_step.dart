@@ -27,7 +27,9 @@ class MusicFolderPickerStep extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(musicFolderPickerProvider);
     final isNothingTicked =
-        state is MusicFolderPickerLoaded && state.folders.isNotEmpty && state.tickedPaths.isEmpty;
+        state is MusicFolderPickerLoaded &&
+        state.folders.isNotEmpty &&
+        state.tickedPaths.isEmpty;
     final canContinue = state is MusicFolderPickerLoaded && !isNothingTicked;
     return Column(
       children: [
@@ -55,14 +57,18 @@ class MusicFolderPickerStep extends ConsumerWidget {
                   child: Text(
                     AppLocalizations.of(context).libraryScanNoFolderTicked,
                     textAlign: TextAlign.center,
-                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                    style: context.appText.note.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               PillButton(
                 label: continueLabel,
                 onPressed: canContinue
                     ? () async {
-                        await ref.read(musicFolderPickerProvider.notifier).saveAndScan();
+                        await ref
+                            .read(musicFolderPickerProvider.notifier)
+                            .saveAndScan();
                         onSaved();
                       }
                     : null,

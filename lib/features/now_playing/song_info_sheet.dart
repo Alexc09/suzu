@@ -9,17 +9,19 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/list_skeleton.dart';
-import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
+import '../../data/repositories/favourites_repository.dart'
+    show maxStars, minStars;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
 /// Opens Song info for [songId] (spec §4.11).
-Future<void> showSongInfoSheet(BuildContext context, int songId) => showAppBottomSheet<void>(
-  context: context,
-  builder: (_) => SongInfoSheet(songId: songId),
-);
+Future<void> showSongInfoSheet(BuildContext context, int songId) =>
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => SongInfoSheet(songId: songId),
+    );
 
 /// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
 /// Fixing tags ("Wrong?") belongs to the tag-fix screens.
@@ -40,7 +42,9 @@ class SongInfoSheet extends ConsumerWidget {
       );
     }
     final song = details.song;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = song.artist.trim().isEmpty
+        ? l10n.unknownArtist
+        : song.artist;
     final tags = details.tags;
     final isAiOn = ref.watch(nowPlayingAiOnProvider);
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
@@ -89,7 +93,9 @@ class SongInfoSheet extends ConsumerWidget {
                 _InfoRow(
                   icon: AppIcons.schedule,
                   label: l10n.nowPlayingLength,
-                  value: formatSongDuration(Duration(milliseconds: song.durationMs)),
+                  value: formatSongDuration(
+                    Duration(milliseconds: song.durationMs),
+                  ),
                 ),
               ],
             ),
@@ -125,14 +131,22 @@ class SongInfoSheet extends ConsumerWidget {
         isFixed: tags.isLanguageFixed,
       ),
       if (tempo != null)
-        _InfoRow(icon: AppIcons.speed, label: l10n.nowPlayingTempoLabel, value: tempo),
+        _InfoRow(
+          icon: AppIcons.speed,
+          label: l10n.nowPlayingTempoLabel,
+          value: tempo,
+        ),
       if (key != null)
         _InfoRow(
           icon: AppIcons.musicNote,
           label: l10n.nowPlayingKeyLabel,
           value: l10n.nowPlayingKey(key),
         ),
-      _InfoRow(icon: AppIcons.mood, label: l10n.nowPlayingMoodLabel, value: tags.moodValue(l10n)),
+      _InfoRow(
+        icon: AppIcons.mood,
+        label: l10n.nowPlayingMoodLabel,
+        value: tags.moodValue(l10n),
+      ),
       _EnergyRow(tags: tags),
     ];
   }
@@ -154,13 +168,17 @@ class _RatingBlock extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(AppIcons.starRate, size: _rowIconSize, color: colors.onSurfaceVariant),
+              Icon(
+                AppIcons.starRate,
+                size: _rowIconSize,
+                color: colors.onSurfaceVariant,
+              ),
               const SizedBox(width: AppSpacing.md),
               Text(
                 l10n.nowPlayingRatingLabel,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -168,7 +186,9 @@ class _RatingBlock extends ConsumerWidget {
             children: [
               for (var stars = minStars; stars <= maxStars; stars++)
                 IconButton(
-                  onPressed: () => ref.read(songRatingProvider(songId).notifier).tapStar(stars),
+                  onPressed: () => ref
+                      .read(songRatingProvider(songId).notifier)
+                      .tapStar(stars),
                   tooltip: l10n.nowPlayingRateStars(stars),
                   isSelected: rating != null && stars <= rating,
                   icon: Icon(
@@ -183,8 +203,12 @@ class _RatingBlock extends ConsumerWidget {
             ],
           ),
           Text(
-            rating == null ? l10n.nowPlayingRatingNote : l10n.nowPlayingRatingNoteRated,
-            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+            rating == null
+                ? l10n.nowPlayingRatingNote
+                : l10n.nowPlayingRatingNoteRated,
+            style: context.appText.note.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -204,7 +228,11 @@ class _InfoBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: AppSpacing.xl, color: context.colors.outlineVariant),
+          if (i > 0)
+            Divider(
+              height: AppSpacing.xl,
+              color: context.colors.outlineVariant,
+            ),
           rows[i],
         ],
       ],
@@ -219,7 +247,10 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(color: context.colors.surface, borderRadius: AppRadii.cardRadius),
+    decoration: BoxDecoration(
+      color: context.colors.surface,
+      borderRadius: AppRadii.cardRadius,
+    ),
     child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: child),
   );
 }
@@ -256,7 +287,12 @@ class _InfoRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
+                Text(
+                  label,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
                 Text(
                   value,
                   style: textTheme.bodyLarge?.copyWith(
@@ -271,7 +307,8 @@ class _InfoRow extends StatelessWidget {
                     runSpacing: AppSpacing.xs,
                     children: [
                       if (isFixed) _FixedMark(label: l10n.nowPlayingFixedByYou),
-                      if (hint != null) _HintBadge(text: hint!, isStrong: isHintStrong),
+                      if (hint != null)
+                        _HintBadge(text: hint!, isStrong: isHintStrong),
                     ],
                   ),
                 ],
@@ -286,7 +323,9 @@ class _InfoRow extends StatelessWidget {
 
 /// Hint badges and the "Fixed by you" mark have radius 6 (spec §2).
 const double _badgeCorner = 6;
-const BorderRadius _badgeRadius = BorderRadius.all(Radius.circular(_badgeCorner));
+const BorderRadius _badgeRadius = BorderRadius.all(
+  Radius.circular(_badgeCorner),
+);
 
 /// Info block rows: icon 22 (spec §2 "Info block"); stars are 30 (spec §2 "Star rating").
 const double _rowIconSize = 22;
@@ -303,17 +342,25 @@ class _HintBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final label = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+          color: isStrong
+              ? colors.onSecondaryContainer
+              : colors.onSurfaceVariant,
         ),
       ),
     );
     if (!isStrong) {
       return CustomPaint(
-        painter: DashedBorderPainter(color: colors.outlineVariant, radius: _badgeCorner),
+        painter: DashedBorderPainter(
+          color: colors.outlineVariant,
+          radius: _badgeCorner,
+        ),
         child: label,
       );
     }
@@ -342,7 +389,10 @@ class _FixedMark extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: _height),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-      decoration: BoxDecoration(color: colors.primary, borderRadius: _badgeRadius),
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: _badgeRadius,
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -350,7 +400,9 @@ class _FixedMark extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.onPrimary),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: colors.onPrimary),
           ),
         ],
       ),
@@ -382,7 +434,11 @@ class _EnergyRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(AppIcons.bolt, size: _rowIconSize, color: colors.onSurfaceVariant),
+          Icon(
+            AppIcons.bolt,
+            size: _rowIconSize,
+            color: colors.onSurfaceVariant,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -390,7 +446,9 @@ class _EnergyRow extends StatelessWidget {
               children: [
                 Text(
                   l10n.nowPlayingEnergyLabel,
-                  style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(
@@ -404,7 +462,10 @@ class _EnergyRow extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(_trackHeight),
                             gradient: LinearGradient(
-                              colors: [colors.secondaryContainer, colors.primary],
+                              colors: [
+                                colors.secondaryContainer,
+                                colors.primary,
+                              ],
                             ),
                           ),
                         ),
@@ -416,7 +477,10 @@ class _EnergyRow extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: colors.surface,
                               shape: BoxShape.circle,
-                              border: Border.all(color: colors.primary, width: 4),
+                              border: Border.all(
+                                color: colors.primary,
+                                width: 4,
+                              ),
                             ),
                           ),
                         ),
@@ -430,11 +494,15 @@ class _EnergyRow extends StatelessWidget {
                   children: [
                     Text(
                       l10n.nowPlayingEnergyCalm,
-                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                     Text(
                       l10n.nowPlayingEnergyEnergetic,
-                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

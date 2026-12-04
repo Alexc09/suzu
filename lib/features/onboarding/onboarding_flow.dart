@@ -23,7 +23,11 @@ typedef OnboardingFolderStepBuilder =
 /// the analysis choice. lib/app shows it until onboarding is finished and saves the result in
 /// [onFinished].
 class OnboardingFlow extends ConsumerStatefulWidget {
-  const OnboardingFlow({super.key, required this.folderStep, required this.onFinished});
+  const OnboardingFlow({
+    super.key,
+    required this.folderStep,
+    required this.onFinished,
+  });
 
   final OnboardingFolderStepBuilder folderStep;
   final Future<void> Function(OnboardingAnalysisChoice choice) onFinished;
@@ -111,13 +115,21 @@ class _StepBar extends StatelessWidget {
         children: [
           const SizedBox(width: AppSizes.topBarSidePadding),
           if (!isFirst)
-            IconButton(onPressed: onBack, tooltip: l10n.back, icon: const Icon(AppIcons.arrowBack)),
+            IconButton(
+              onPressed: onBack,
+              tooltip: l10n.back,
+              icon: const Icon(AppIcons.arrowBack),
+            ),
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.textSide,
+            ),
             child: Text(
               l10n.onboardingStepOf(step.index + 1, stepCount),
-              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+              style: context.appText.note.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ),
         ],

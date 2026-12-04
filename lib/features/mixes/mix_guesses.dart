@@ -38,7 +38,9 @@ class MixGuess {
       styleCounts[style] = (styleCounts[style] ?? 0) + 1;
     }
     final language = labels.languageBySongId[songId];
-    if (language != null) languageCounts[language] = (languageCounts[language] ?? 0) + 1;
+    if (language != null) {
+      languageCounts[language] = (languageCounts[language] ?? 0) + 1;
+    }
   }
   List<MixGuess> frequent(LabelKind kind, Map<String, int> counts) =>
       [

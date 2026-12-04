@@ -26,7 +26,9 @@ class HighlightedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final highlight = style.copyWith(
-      backgroundColor: context.colors.primary.withValues(alpha: _highlightOpacity),
+      backgroundColor: context.colors.primary.withValues(
+        alpha: _highlightOpacity,
+      ),
     );
     final spans = <TextSpan>[];
     var at = 0;
@@ -70,7 +72,9 @@ class SearchResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final text = context.appText;
-    final subtitleStyle = text.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
+    final subtitleStyle = text.rowSubtitle.copyWith(
+      color: colors.onSurfaceVariant,
+    );
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -96,7 +100,11 @@ class SearchResultRow extends StatelessWidget {
                       style: text.rowTitle.copyWith(color: colors.onSurface),
                     ),
                     if (highlightsSubtitle)
-                      HighlightedText(text: subtitle, query: query, style: subtitleStyle)
+                      HighlightedText(
+                        text: subtitle,
+                        query: query,
+                        style: subtitleStyle,
+                      )
                     else
                       Text(
                         subtitle,
@@ -109,7 +117,12 @@ class SearchResultRow extends StatelessWidget {
               ),
               if (trailing != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                Text(trailing!, style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant)),
+                Text(
+                  trailing!,
+                  style: text.rowTrailing.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
               ],
             ],
           ),
@@ -150,10 +163,16 @@ class SearchTile extends StatelessWidget {
           ? ExcludeSemantics(
               child: Text(
                 letter!,
-                style: context.appText.cardTitle.copyWith(color: colors.onSecondaryContainer),
+                style: context.appText.cardTitle.copyWith(
+                  color: colors.onSecondaryContainer,
+                ),
               ),
             )
-          : Icon(icon, fill: isFilled ? 1 : 0, color: colors.onSecondaryContainer),
+          : Icon(
+              icon,
+              fill: isFilled ? 1 : 0,
+              color: colors.onSecondaryContainer,
+            ),
     );
   }
 }
@@ -192,19 +211,26 @@ class SearchGroupHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onSurface),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(color: colors.onSurface),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 2,
+            ),
             decoration: BoxDecoration(
               color: colors.surfaceContainerHigh,
               borderRadius: AppRadii.pillRadius,
             ),
             child: Text(
               '$count',
-              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+              style: context.appText.note.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
           const Spacer(),

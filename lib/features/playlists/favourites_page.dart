@@ -22,7 +22,9 @@ class FavouritesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(favouritesViewModelProvider);
     final viewModel = ref.read(favouritesViewModelProvider.notifier);
-    final exportFavourites = ref.watch(playlistsActionsProvider).onExportFavourites;
+    final exportFavourites = ref
+        .watch(playlistsActionsProvider)
+        .onExportFavourites;
     final title = l10n.playlistsFavourites;
 
     return TabPageScaffold(
@@ -33,7 +35,9 @@ class FavouritesPage extends ConsumerWidget {
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.loadError != null)
           SliverToBoxAdapter(
-            child: LoadFailedState(onRetry: () => ref.invalidate(favouritesViewModelProvider)),
+            child: LoadFailedState(
+              onRetry: () => ref.invalidate(favouritesViewModelProvider),
+            ),
           )
         else if (state.songs.isEmpty)
           SliverToBoxAdapter(
@@ -54,7 +58,9 @@ class FavouritesPage extends ConsumerWidget {
               ),
               child: Text(
                 l10n.playlistsRowSongs(state.songs.length),
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                style: context.appText.note.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),

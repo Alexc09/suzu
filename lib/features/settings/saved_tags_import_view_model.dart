@@ -38,9 +38,10 @@ class SavedTagsImportFailed extends SavedTagsImportState {
 }
 
 final savedTagsImportProvider =
-    NotifierProvider.autoDispose<SavedTagsImportViewModel, SavedTagsImportState>(
-      SavedTagsImportViewModel.new,
-    );
+    NotifierProvider.autoDispose<
+      SavedTagsImportViewModel,
+      SavedTagsImportState
+    >(SavedTagsImportViewModel.new);
 
 class SavedTagsImportViewModel extends Notifier<SavedTagsImportState> {
   @override
@@ -63,12 +64,22 @@ class SavedTagsImportViewModel extends Notifier<SavedTagsImportState> {
       if (report.matchedSongCount > 0) sound.invalidate();
       if (ref.mounted) state = SavedTagsImportDone(report);
     } on SavedTagsFormatException {
-      if (ref.mounted) state = const SavedTagsImportFailed(SavedTagsImportProblem.notATagsFile);
+      if (ref.mounted) {
+        state = const SavedTagsImportFailed(
+          SavedTagsImportProblem.notATagsFile,
+        );
+      }
     } on FormatException {
       // Not UTF-8 text at all.
-      if (ref.mounted) state = const SavedTagsImportFailed(SavedTagsImportProblem.notATagsFile);
+      if (ref.mounted) {
+        state = const SavedTagsImportFailed(
+          SavedTagsImportProblem.notATagsFile,
+        );
+      }
     } on FileSystemException {
-      if (ref.mounted) state = const SavedTagsImportFailed(SavedTagsImportProblem.unreadable);
+      if (ref.mounted) {
+        state = const SavedTagsImportFailed(SavedTagsImportProblem.unreadable);
+      }
     }
   }
 

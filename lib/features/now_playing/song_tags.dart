@@ -106,7 +106,12 @@ SongTags songTags(
   ];
   final userFixes = [
     for (final fix in fixes)
-      UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value),
+      UserLabelFix(
+        songId: fix.songId,
+        field: fix.field,
+        action: fix.action,
+        value: fix.value,
+      ),
   ];
   final labels = computeLibraryLabels(
     [
@@ -145,7 +150,10 @@ SongTags songTags(
       ? !analysis.hasVocals
       : _isInstrumentalAfter(vocalsFixes.last, analysis.hasVocals);
   final LanguageTag language = shownLanguage != null
-      ? LanguageShown(shownLanguage, isFixed: fixes.any((f) => f.field == LabelField.language))
+      ? LanguageShown(
+          shownLanguage,
+          isFixed: fixes.any((f) => f.field == LabelField.language),
+        )
       : isInstrumental
       ? const LanguageNoSinging()
       : LanguageUnsure(_unsureGuess(analysis, fixes));
@@ -159,11 +167,15 @@ SongTags songTags(
   final strongest = moods.first.value;
   final bpm = analysis.bpm;
   final energy =
-      (analysis.danceability + analysis.moodHappy + analysis.moodAggressive) / 3 -
+      (analysis.danceability + analysis.moodHappy + analysis.moodAggressive) /
+          3 -
       analysis.moodRelaxed / 3;
   return SongTags(
     styleConfidence: confidence,
-    styleNames: [for (final label in orderedStyles.take(shownStyleCount)) shortStyleName(label)],
+    styleNames: [
+      for (final label in orderedStyles.take(shownStyleCount))
+        shortStyleName(label),
+    ],
     hasVocals: !isInstrumental,
     isVocalsFixed: vocalsFixes.isNotEmpty,
     language: language,
@@ -206,9 +218,10 @@ String? _unsureGuess(SongAnalysisRow analysis, List<LabelFix> fixes) {
 }
 
 /// The same vocals rule as `computeLibraryLabels`: the latest vocals fix decides.
-bool _isInstrumentalAfter(LabelFix fix, bool aiHasVocals) => switch (fix.action) {
-  LabelFixAction.clear => true,
-  LabelFixAction.set => fix.value == VocalsValue.instrumental,
-  LabelFixAction.remove => fix.value == VocalsValue.voice,
-  LabelFixAction.hide => !aiHasVocals,
-};
+bool _isInstrumentalAfter(LabelFix fix, bool aiHasVocals) =>
+    switch (fix.action) {
+      LabelFixAction.clear => true,
+      LabelFixAction.set => fix.value == VocalsValue.instrumental,
+      LabelFixAction.remove => fix.value == VocalsValue.voice,
+      LabelFixAction.hide => !aiHasVocals,
+    };

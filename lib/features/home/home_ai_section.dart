@@ -29,7 +29,9 @@ class HomeAiSection extends ConsumerWidget {
     final rows = ref.read(homeRowsVisibilityProvider.notifier);
     final viewModel = ref.read(homeViewModelProvider.notifier);
     final host = ref.read(homeHostProvider);
-    final showsChip = state.analysedSongCount < state.songCount && !visibility.isAnalysisChipHidden;
+    final showsChip =
+        state.analysedSongCount < state.songCount &&
+        !visibility.isAnalysisChipHidden;
     final moreLike = state.moreLikeRow;
 
     void hideRow(String key, String title) {
@@ -79,7 +81,8 @@ class HomeAiSection extends ConsumerWidget {
             },
           ),
         const SizedBox(height: AppSpacing.sm),
-        if (moreLike != null && !visibility.hiddenRows.contains(HomeRowKeys.moreLike))
+        if (moreLike != null &&
+            !visibility.hiddenRows.contains(HomeRowKeys.moreLike))
           aiRow(
             key: HomeRowKeys.moreLike,
             title: l10n.homeMoreLikeTitle,
@@ -91,7 +94,9 @@ class HomeAiSection extends ConsumerWidget {
             aiRow(
               key: HomeRowKeys.mix(mix.mixIndex),
               title: l10n.homeMixTitle(
-                mix.mood == MixMood.calm ? l10n.mixMoodCalm : l10n.mixMoodEnergetic,
+                mix.mood == MixMood.calm
+                    ? l10n.mixMoodCalm
+                    : l10n.mixMoodEnergetic,
                 mix.names.join(l10n.homeMixNamesSeparator),
               ),
               subtitle: l10n.homeMixSubtitle(mix.songCount),
@@ -100,7 +105,10 @@ class HomeAiSection extends ConsumerWidget {
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
             ),
         if (state.mixRows.isNotEmpty)
-          _MixFooter(state: state, onSeeAll: () => host.openAllSoundMixes(context)),
+          _MixFooter(
+            state: state,
+            onSeeAll: () => host.openAllSoundMixes(context),
+          ),
       ],
     );
   }
@@ -122,7 +130,12 @@ class _MixFooter extends StatelessWidget {
       HomeMixReason.recentListeningLateNight => l10n.homeMixWhyLateNight,
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.textSide,
+        4,
+        AppSpacing.textSide,
+        8,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -133,7 +146,9 @@ class _MixFooter extends StatelessWidget {
               Expanded(
                 child: Text(
                   reason,
-                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                  style: context.appText.note.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

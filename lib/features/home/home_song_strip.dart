@@ -12,7 +12,12 @@ import 'home_view_model.dart';
 /// A horizontal strip of song items (spec §2 "Song strip item"): 196 wide, cover 44, title and a
 /// second line. Short (20 songs at most), so it is built at once.
 class HomeSongStrip extends StatelessWidget {
-  const HomeSongStrip({super.key, required this.songs, required this.onPlay, this.secondLines});
+  const HomeSongStrip({
+    super.key,
+    required this.songs,
+    required this.onPlay,
+    this.secondLines,
+  });
 
   final List<HomeSong> songs;
   final void Function(int index) onPlay;
@@ -30,7 +35,9 @@ class HomeSongStrip extends StatelessWidget {
         children: [
           for (var i = 0; i < songs.length; i++)
             Padding(
-              padding: EdgeInsetsDirectional.only(end: i == songs.length - 1 ? 0 : AppSpacing.sm),
+              padding: EdgeInsetsDirectional.only(
+                end: i == songs.length - 1 ? 0 : AppSpacing.sm,
+              ),
               child: _StripItem(
                 song: songs[i],
                 secondLine: secondLines?[i],
@@ -58,7 +65,9 @@ class _StripItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = song.artist.trim().isEmpty
+        ? l10n.unknownArtist
+        : song.artist;
     return SizedBox(
       width: _width,
       child: Material(
@@ -78,7 +87,9 @@ class _StripItem extends ConsumerWidget {
                     art: CoverArt(
                       seedKey: '${song.id}',
                       title: song.title,
-                      artworkBytes: ref.watch(homeArtworkProvider(song.mediaStoreId)).value,
+                      artworkBytes: ref
+                          .watch(homeArtworkProvider(song.mediaStoreId))
+                          .value,
                     ),
                     size: AppSizes.smallCover,
                     radius: AppRadii.smallCover,
@@ -102,7 +113,9 @@ class _StripItem extends ConsumerWidget {
                           secondLine ?? artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),

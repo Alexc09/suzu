@@ -63,14 +63,18 @@ class HomeAiRow extends StatelessWidget {
                   title,
                   maxLines: titleMaxLines,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
+                  style: textTheme.titleSmall?.copyWith(
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -97,14 +101,21 @@ class HomeAiRow extends StatelessWidget {
                           pressedScale: 1,
                           // The whole header height is the tap target, not just the text lines.
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: _headerMinHeight),
-                            child: Align(alignment: AlignmentDirectional.centerStart, child: heading),
+                            constraints: const BoxConstraints(
+                              minHeight: _headerMinHeight,
+                            ),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: heading,
+                            ),
                           ),
                         ),
                 ),
                 IconButton(
                   onPressed: onToggleCollapsed,
-                  tooltip: isCollapsed ? l10n.homeExpandRow(title) : l10n.homeCollapseRow(title),
+                  tooltip: isCollapsed
+                      ? l10n.homeExpandRow(title)
+                      : l10n.homeCollapseRow(title),
                   icon: AnimatedRotation(
                     turns: isCollapsed ? _collapsedTurns : 0,
                     duration: duration,

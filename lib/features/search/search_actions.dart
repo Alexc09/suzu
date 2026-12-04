@@ -4,9 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database/enums.dart';
 
 /// Plays [songIds] from [startIndex], shuffled when [shuffle] is true.
-typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex, bool shuffle});
+typedef SearchPlaySongs =
+    void Function(List<int> songIds, {int startIndex, bool shuffle});
 
-void _playNothing(List<int> songIds, {int startIndex = 0, bool shuffle = false}) {}
+void _playNothing(
+  List<int> songIds, {
+  int startIndex = 0,
+  bool shuffle = false,
+}) {}
 
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].
@@ -29,17 +34,21 @@ class SearchActions {
 
   /// Library's artist and album song lists.
   final void Function(BuildContext context, String artist)? onOpenArtist;
-  final void Function(BuildContext context, int albumId, String album)? onOpenAlbum;
+  final void Function(BuildContext context, int albumId, String album)?
+  onOpenAlbum;
 
   /// Playlists: `openPlaylistPage` and the Favourites page in features/playlists.
   final void Function(BuildContext context, int playlistId)? onOpenPlaylist;
   final void Function(BuildContext context)? onOpenFavourites;
 
   /// Styles: the style or language page.
-  final void Function(BuildContext context, LabelKind kind, String label)? onOpenLabel;
+  final void Function(BuildContext context, LabelKind kind, String label)?
+  onOpenLabel;
 }
 
-final searchActionsProvider = Provider<SearchActions>((ref) => const SearchActions());
+final searchActionsProvider = Provider<SearchActions>(
+  (ref) => const SearchActions(),
+);
 
 /// The AI master switch (spec §6.1). There is no settings store yet; the app overrides this
 /// with the Settings value. Off hides the filters, Browse by and the label results.

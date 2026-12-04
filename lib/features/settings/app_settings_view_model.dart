@@ -15,7 +15,9 @@ final settingsStoreProvider = Provider<SettingsStore>(
 
 /// The settings read once at start (by [loadAppSettings]). lib/app overrides it with the loaded
 /// value; until then the defaults apply.
-final initialAppSettingsProvider = Provider<AppSettings>((ref) => const AppSettings());
+final initialAppSettingsProvider = Provider<AppSettings>(
+  (ref) => const AppSettings(),
+);
 
 /// Reads the saved settings once, before the app starts.
 Future<AppSettings> loadAppSettings(SettingsStore store) async =>
@@ -33,16 +35,19 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.watch(initialAppSettingsProvider);
 
-  Future<void> setThemeMode(ThemeMode mode) => _update(state.copyWith(themeMode: mode));
+  Future<void> setThemeMode(ThemeMode mode) =>
+      _update(state.copyWith(themeMode: mode));
 
   Future<void> setColorTheme(AppColorTheme colorTheme) =>
       _update(state.copyWith(colorTheme: colorTheme));
 
-  Future<void> setAiEnabled(bool isEnabled) => _update(state.copyWith(isAiEnabled: isEnabled));
+  Future<void> setAiEnabled(bool isEnabled) =>
+      _update(state.copyWith(isAiEnabled: isEnabled));
 
   /// Onboarding is done: it never shows again.
-  Future<void> finishOnboarding(AnalysisStart analysisStart) =>
-      _update(state.copyWith(isOnboardingFinished: true, analysisStart: analysisStart));
+  Future<void> finishOnboarding(AnalysisStart analysisStart) => _update(
+    state.copyWith(isOnboardingFinished: true, analysisStart: analysisStart),
+  );
 
   Future<void> _update(AppSettings next) {
     if (next == state) return Future.value();

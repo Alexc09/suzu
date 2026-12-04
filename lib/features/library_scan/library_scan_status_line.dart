@@ -9,18 +9,22 @@ import 'library_scan_state.dart';
 import 'library_scan_view_model.dart';
 
 /// The words for a scan state, shared by every place that shows one.
-String libraryScanStatusText(AppLocalizations l10n, LibraryScanState state) => switch (state) {
-  LibraryScanRunning(phase: LibraryScanPhase.findingSongs) => l10n.libraryScanFindingSongs,
-  LibraryScanRunning(phase: LibraryScanPhase.savingChanges) => l10n.libraryScanSavingChanges,
-  LibraryScanFinished(:final outcome) when outcome.hasChanges => l10n.libraryScanChanged(
-    outcome.songCount,
-  ),
-  LibraryScanFinished(:final outcome) => l10n.libraryScanNoChanges(outcome.songCount),
-  LibraryScanAccessLost() => l10n.libraryScanAccessLostTitle,
-  LibraryScanFailed() => l10n.libraryScanFailed,
-  LibraryScanIdle(:final songCount) =>
-    songCount == null ? '' : l10n.libraryScanSongsFound(songCount),
-};
+String libraryScanStatusText(AppLocalizations l10n, LibraryScanState state) =>
+    switch (state) {
+      LibraryScanRunning(phase: LibraryScanPhase.findingSongs) =>
+        l10n.libraryScanFindingSongs,
+      LibraryScanRunning(phase: LibraryScanPhase.savingChanges) =>
+        l10n.libraryScanSavingChanges,
+      LibraryScanFinished(:final outcome) when outcome.hasChanges =>
+        l10n.libraryScanChanged(outcome.songCount),
+      LibraryScanFinished(:final outcome) => l10n.libraryScanNoChanges(
+        outcome.songCount,
+      ),
+      LibraryScanAccessLost() => l10n.libraryScanAccessLostTitle,
+      LibraryScanFailed() => l10n.libraryScanFailed,
+      LibraryScanIdle(:final songCount) =>
+        songCount == null ? '' : l10n.libraryScanSongsFound(songCount),
+    };
 
 /// One line under the Rescan button: what the scan is doing, with a thin bar while it runs.
 /// Announced to screen readers as it changes.
@@ -46,7 +50,9 @@ class LibraryScanStatusLine extends ConsumerWidget {
             child: Text(
               text,
               style: context.appText.note.copyWith(
-                color: state is LibraryScanFailed ? colors.error : colors.onSurfaceVariant,
+                color: state is LibraryScanFailed
+                    ? colors.error
+                    : colors.onSurfaceVariant,
               ),
             ),
           ),

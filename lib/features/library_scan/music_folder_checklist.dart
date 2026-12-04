@@ -22,7 +22,8 @@ class MusicFolderChecklist extends ConsumerStatefulWidget {
   final int? collapsedCount;
 
   @override
-  ConsumerState<MusicFolderChecklist> createState() => _MusicFolderChecklistState();
+  ConsumerState<MusicFolderChecklist> createState() =>
+      _MusicFolderChecklistState();
 }
 
 class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
@@ -61,7 +62,9 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
         EmptyState(
           icon: AppIcons.errorIcon,
           title: l10n.libraryScanFoldersFailed,
-          actions: [PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load)],
+          actions: [
+            PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load),
+          ],
         ),
       ),
       MusicFolderPickerLoaded(folders: []) => box(
@@ -89,7 +92,9 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
   ) {
     final collapsedCount = widget.collapsedCount;
     final isCollapsed =
-        !_isExpanded && collapsedCount != null && loaded.folders.length > collapsedCount;
+        !_isExpanded &&
+        collapsedCount != null &&
+        loaded.folders.length > collapsedCount;
     final shownCount = isCollapsed ? collapsedCount : loaded.folders.length;
     return SliverList.builder(
       itemCount: shownCount + (isCollapsed ? 1 : 0),
@@ -112,7 +117,11 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
 }
 
 class _FolderRow extends StatelessWidget {
-  const _FolderRow({required this.folder, required this.isTicked, required this.onToggle});
+  const _FolderRow({
+    required this.folder,
+    required this.isTicked,
+    required this.onToggle,
+  });
 
   final MusicFolder folder;
   final bool isTicked;
@@ -135,7 +144,9 @@ class _FolderRow extends StatelessWidget {
         value: isTicked,
         onChanged: (_) => onToggle(),
         controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.listSide,
+        ),
         checkboxShape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(_checkboxRadius)),
         ),
@@ -149,7 +160,9 @@ class _FolderRow extends StatelessWidget {
           isTicked
               ? l10n.libraryScanFolderSongs(folder.songCount)
               : l10n.libraryScanFolderSkipped(folder.songCount),
-          style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+          style: context.appText.rowSubtitle.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
         ),
       ),
     );
@@ -167,7 +180,9 @@ class _ShowAllRow extends StatelessWidget {
     final colors = context.colors;
     return ListTile(
       minTileHeight: AppSizes.songRowMinHeight,
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.listSide,
+      ),
       leading: Icon(AppIcons.expandMore, color: colors.primary),
       title: Text(
         AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),

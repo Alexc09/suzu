@@ -47,7 +47,9 @@ Future<List<PlaylistSongItem>> loadSongsInOrder(
 ) async {
   if (orderedIds.isEmpty) return const [];
   final songs = await library.songsByIds(orderedIds.toSet());
-  final byId = {for (final song in songs) song.id: PlaylistSongItem.fromSong(song)};
+  final byId = {
+    for (final song in songs) song.id: PlaylistSongItem.fromSong(song),
+  };
   return [for (final id in orderedIds) ?byId[id]];
 }
 

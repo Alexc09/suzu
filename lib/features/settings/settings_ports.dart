@@ -25,7 +25,9 @@ class SettingsScanStatus {
 
   @override
   bool operator ==(Object other) =>
-      other is SettingsScanStatus && other.activity == activity && other.songCount == songCount;
+      other is SettingsScanStatus &&
+      other.activity == activity &&
+      other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(activity, songCount);
@@ -36,10 +38,14 @@ final settingsScanStatusProvider = Provider<SettingsScanStatus>(
 );
 
 /// Starts a rescan. Null hides the "Rescan library" row.
-final settingsRescanProvider = Provider<Future<void> Function()?>((ref) => null);
+final settingsRescanProvider = Provider<Future<void> Function()?>(
+  (ref) => null,
+);
 
 /// Builds the Music folders page (library_scan's `MusicFoldersPage`). Null hides the row.
-final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>((ref) => null);
+final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>(
+  (ref) => null,
+);
 
 /// The app version, such as "1.0.0 (1)". Null until lib/app provides it (needs
 /// package_info_plus or a build define); About then leaves the line out.

@@ -38,11 +38,18 @@ class AppSettings {
     final ai = json[_aiKey];
     final onboarding = json[_onboardingKey];
     return AppSettings(
-      themeMode: named(ThemeMode.values, json[_themeModeKey]) ?? defaults.themeMode,
-      colorTheme: named(AppColorTheme.values, json[_colorThemeKey]) ?? defaults.colorTheme,
+      themeMode:
+          named(ThemeMode.values, json[_themeModeKey]) ?? defaults.themeMode,
+      colorTheme:
+          named(AppColorTheme.values, json[_colorThemeKey]) ??
+          defaults.colorTheme,
       isAiEnabled: ai is bool ? ai : defaults.isAiEnabled,
-      isOnboardingFinished: onboarding is bool ? onboarding : defaults.isOnboardingFinished,
-      analysisStart: named(AnalysisStart.values, json[_analysisKey]) ?? defaults.analysisStart,
+      isOnboardingFinished: onboarding is bool
+          ? onboarding
+          : defaults.isOnboardingFinished,
+      analysisStart:
+          named(AnalysisStart.values, json[_analysisKey]) ??
+          defaults.analysisStart,
     );
   }
 
@@ -78,6 +85,11 @@ class AppSettings {
       other.analysisStart == analysisStart;
 
   @override
-  int get hashCode =>
-      Object.hash(themeMode, colorTheme, isAiEnabled, isOnboardingFinished, analysisStart);
+  int get hashCode => Object.hash(
+    themeMode,
+    colorTheme,
+    isAiEnabled,
+    isOnboardingFinished,
+    analysisStart,
+  );
 }

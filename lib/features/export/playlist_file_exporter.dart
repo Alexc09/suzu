@@ -59,7 +59,8 @@ class FakePlaylistFileExporter implements PlaylistFileExporter {
   final List<List<PlaylistFile>> shared = [];
 
   @override
-  Future<ExportFolder?> pickFolder({required ExportFolder initial}) async => pickedFolder;
+  Future<ExportFolder?> pickFolder({required ExportFolder initial}) async =>
+      pickedFolder;
 
   @override
   Future<void> saveFiles(ExportFolder folder, List<PlaylistFile> files) async {

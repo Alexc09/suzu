@@ -1,0 +1,88 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/styles/styles_providers.dart';
+import 'package:music_player/features/styles/styles_state.dart';
+
+import '../../data/test_kit.dart';
+
+void main() {
+  late AppDatabase db;
+  late List<int> songIds;
+  const kpop = LabelKey(LabelKind.style, 'Pop---K-pop');
+  const ambient = LabelKey(LabelKind.style, 'Electronic---Ambient');
+
+  setUp(() async {
+    db = inMemoryDatabase();
+    songIds = await seedSongs(db, [
+      scannedSong(1),
+      scannedSong(2),
+      scannedSong(3),
+    ]);
+    final random = Random(1);
+    await seedAnalysis(db, songIds[0], embedding: axisEmbedding(0, random));
+    await seedAnalysis(db, songIds[1], embedding: axisEmbedding(0, random));
+  });
+  tearDown(() => db.close());
+
+  Future<StylesState> freshState() {
+    final container = dataTestContainer(db);
+    addTearDown(container.dispose);
+    return container.read(stylesStateProvider.future);
+  }
+
+  StylesActions actions() {
+    final container = dataTestContainer(db);
+    addTearDown(container.dispose);
+    return StylesActions(container.read(labelsRepositoryProvider), freshState);
+  }
+
+  test('counts labels after fixes and says analysis is partway', () async {
+    final state = await freshState();
+    expect(state.countOf(kpop), 2);
+    expect(state.isAnalysing, isTrue);
+  });
+
+  test(
+    '"Not K-pop" takes one song out, lists it as removed, and Undo puts it back',
+    () async {
+      final undo = await actions().removeSong(songIds[0], kpop);
+      var state = await freshState();
+      expect(state.songIdsOf(kpop), [songIds[1]]);
+      expect(state.removedByLabel[kpop]!.single.songId, songIds[0]);
+      undo();
+      await Future<void>.delayed(Duration.zero);
+      state = await freshState();
+      expect(state.songIdsOf(kpop), [songIds[0], songIds[1]]);
+    },
+  );
+
+  test(
+    'hiding a pinned label unpins it; Undo shows it again in its old place',
+    () async {
+      final a = actions();
+      await a.pin(kpop);
+      await a.pin(ambient);
+      final undo = await a.hide(kpop);
+      var state = await freshState();
+      expect(state.isHidden(kpop), isTrue);
+      expect(state.pinned, [ambient]);
+      undo();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      state = await freshState();
+      expect(state.isHidden(kpop), isFalse);
+      expect(state.pinned, [kpop, ambient]);
+    },
+  );
+
+  test('pinning a hidden label shows it again', () async {
+    final a = actions();
+    await a.hide(kpop);
+    await a.pin(kpop);
+    final state = await freshState();
+    expect(state.isHidden(kpop), isFalse);
+    expect(state.isPinned(kpop), isTrue);
+  });
+}

@@ -12,7 +12,9 @@ class NowPlayingSession {
 
   @override
   bool operator ==(Object other) =>
-      other is NowPlayingSession && other.listName == listName && other.isShuffleOn == isShuffleOn;
+      other is NowPlayingSession &&
+      other.listName == listName &&
+      other.isShuffleOn == isShuffleOn;
 
   @override
   int get hashCode => Object.hash(listName, isShuffleOn);
@@ -33,8 +35,9 @@ abstract interface class NowPlayingHost {
 class UnwiredNowPlayingHost implements NowPlayingHost {
   const UnwiredNowPlayingHost();
 
-  static Never _unwired() =>
-      throw StateError('nowPlayingHostProvider is not wired: override it in lib/app.');
+  static Never _unwired() => throw StateError(
+    'nowPlayingHostProvider is not wired: override it in lib/app.',
+  );
 
   @override
   Future<void> setShuffle(bool isOn) async => _unwired();
@@ -46,10 +49,14 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   void openQueue(BuildContext context) => _unwired();
 }
 
-final nowPlayingHostProvider = Provider<NowPlayingHost>((ref) => const UnwiredNowPlayingHost());
+final nowPlayingHostProvider = Provider<NowPlayingHost>(
+  (ref) => const UnwiredNowPlayingHost(),
+);
 
 /// The session; the app overrides it with one that follows the player bar's controller.
-final nowPlayingSessionProvider = Provider<NowPlayingSession>((ref) => const NowPlayingSession());
+final nowPlayingSessionProvider = Provider<NowPlayingSession>(
+  (ref) => const NowPlayingSession(),
+);
 
 /// The AI master switch (spec §6.1). The app overrides it with the saved setting.
 final nowPlayingAiOnProvider = Provider<bool>((ref) => true);

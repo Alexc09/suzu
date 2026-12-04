@@ -44,8 +44,12 @@ class PlaylistNameSheet extends StatefulWidget {
 
 class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
   // The name starts selected, so typing replaces it (spec: "preselected").
-  late final TextEditingController _name = TextEditingController(text: widget.initialName)
-    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initialName.length);
+  late final TextEditingController _name =
+      TextEditingController(text: widget.initialName)
+        ..selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: widget.initialName.length,
+        );
   PlaylistNameProblem? _problem;
 
   @override
@@ -90,9 +94,13 @@ class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
                 decoration: InputDecoration(
                   labelText: l10n.playlistsNameField,
                   border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadii.cover),
+                    ),
                   ),
-                  errorText: _problem == PlaylistNameProblem.empty ? l10n.playlistsNameEmpty : null,
+                  errorText: _problem == PlaylistNameProblem.empty
+                      ? l10n.playlistsNameEmpty
+                      : null,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),

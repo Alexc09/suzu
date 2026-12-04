@@ -13,7 +13,9 @@ const int nowPlayingArtworkPx = 1024;
 
 /// The player's state, every change and every 500 ms while playing. Widgets select only the
 /// fields they show.
-final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) async* {
+final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((
+  ref,
+) async* {
   final player = ref.read(playerServiceProvider);
   yield player.state;
   yield* player.states;
@@ -21,13 +23,19 @@ final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((r
 
 /// The current song's id, or null when the queue is empty.
 final nowPlayingSongIdProvider = Provider.autoDispose<int?>(
-  (ref) => ref.watch(nowPlayingPlayerStateProvider.select((s) => s.value?.currentSongId)),
+  (ref) => ref.watch(
+    nowPlayingPlayerStateProvider.select((s) => s.value?.currentSongId),
+  ),
 );
 
 /// One song's details for Now playing and Song info.
 @immutable
 class NowPlayingSong {
-  const NowPlayingSong({required this.song, required this.artwork, required this.tags});
+  const NowPlayingSong({
+    required this.song,
+    required this.artwork,
+    required this.tags,
+  });
 
   final Song song;
   final Uint8List? artwork;
@@ -36,41 +44,43 @@ class NowPlayingSong {
   final SongTags? tags;
 }
 
-final nowPlayingSongProvider = FutureProvider.autoDispose.family<NowPlayingSong, int>((
-  ref,
-  songId,
-) async {
-  final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-  if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
-  final song = rows.single;
-  Uint8List? artwork;
-  try {
-    artwork = await ref
-        .read(libraryServiceProvider)
-        .loadArtwork(song.mediaStoreId, nowPlayingArtworkPx);
-  } on AudioPermissionDeniedException {
-    artwork = null; // Without music access the default cover shows; Home's banner says why.
-  }
-  final db = ref.read(databaseProvider);
-  final analysis = await db.analysisQueries.analysisFor(songId);
-  final tags = analysis == null
-      ? null
-      : songTags(
-          analysis,
-          await ref.read(labelsRepositoryProvider).fixesForSong(songId),
-          ref.read(tuningProvider).labels,
-          ref.read(tuningProvider).songTags,
-        );
-  return NowPlayingSong(song: song, artwork: artwork, tags: tags);
-});
+final nowPlayingSongProvider = FutureProvider.autoDispose
+    .family<NowPlayingSong, int>((ref, songId) async {
+      final rows = await ref.read(libraryRepositoryProvider).songsByIds([
+        songId,
+      ]);
+      if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
+      final song = rows.single;
+      Uint8List? artwork;
+      try {
+        artwork = await ref
+            .read(libraryServiceProvider)
+            .loadArtwork(song.mediaStoreId, nowPlayingArtworkPx);
+      } on AudioPermissionDeniedException {
+        artwork =
+            null; // Without music access the default cover shows; Home's banner says why.
+      }
+      final db = ref.read(databaseProvider);
+      final analysis = await db.analysisQueries.analysisFor(songId);
+      final tags = analysis == null
+          ? null
+          : songTags(
+              analysis,
+              await ref.read(labelsRepositoryProvider).fixesForSong(songId),
+              ref.read(tuningProvider).labels,
+              ref.read(tuningProvider).songTags,
+            );
+      return NowPlayingSong(song: song, artwork: artwork, tags: tags);
+    });
 
 /// Whether a song is in Favourites, kept live.
-final nowPlayingIsFavouriteProvider = StreamProvider.autoDispose.family<bool, int>(
-  (ref, songId) => ref
-      .read(favouritesRepositoryProvider)
-      .watchFavouriteSongIds()
-      .map((ids) => ids.contains(songId)),
-);
+final nowPlayingIsFavouriteProvider = StreamProvider.autoDispose
+    .family<bool, int>(
+      (ref, songId) => ref
+          .read(favouritesRepositoryProvider)
+          .watchFavouriteSongIds()
+          .map((ids) => ids.contains(songId)),
+    );
 
 /// The song's star rating, or null.
 class SongRatingNotifier extends AsyncNotifier<int?> {
@@ -79,7 +89,8 @@ class SongRatingNotifier extends AsyncNotifier<int?> {
   final int songId;
 
   @override
-  Future<int?> build() => ref.read(favouritesRepositoryProvider).ratingFor(songId);
+  Future<int?> build() =>
+      ref.read(favouritesRepositoryProvider).ratingFor(songId);
 
   /// Tapping the star that is already set clears the rating (spec §2 "Star rating").
   Future<void> tapStar(int stars) async {
@@ -94,9 +105,8 @@ class SongRatingNotifier extends AsyncNotifier<int?> {
   }
 }
 
-final songRatingProvider = AsyncNotifierProvider.autoDispose.family<SongRatingNotifier, int?, int>(
-  SongRatingNotifier.new,
-);
+final songRatingProvider = AsyncNotifierProvider.autoDispose
+    .family<SongRatingNotifier, int?, int>(SongRatingNotifier.new);
 
 /// Now playing's buttons. Everything goes straight to the player except shuffle, which the
 /// host's controller owns.
@@ -141,7 +151,9 @@ class NowPlayingActions {
   }
 }
 
-final nowPlayingActionsProvider = Provider.autoDispose<NowPlayingActions>(NowPlayingActions.new);
+final nowPlayingActionsProvider = Provider.autoDispose<NowPlayingActions>(
+  NowPlayingActions.new,
+);
 
 /// How many songs More like this shows and queues (spec §4.14).
 const int moreLikeThisSongCount = 5;
@@ -151,18 +163,20 @@ typedef SimilarSongRow = ({Song song, double similarity});
 
 /// The start of the "Play more like this" queue for [seedSongId] (the blend of the seed and the
 /// last song, spec architecture › Pure logic), with each song's closeness to the seed.
-final moreLikeThisProvider = FutureProvider.autoDispose.family<List<SimilarSongRow>, int>((
-  ref,
-  seedSongId,
-) async {
-  final sound = ref.read(soundRepositoryProvider);
-  final ids = await sound.moreLikeThisQueue(seedSongId, moreLikeThisSongCount);
-  if (ids.isEmpty) return const [];
-  final EmbeddingMatrix matrix = await sound.embeddingMatrix();
-  final rows = await ref.read(libraryRepositoryProvider).songsByIds(ids);
-  final byId = {for (final song in rows) song.id: song};
-  return [
-    for (final id in ids)
-      if (byId[id] case final song?) (song: song, similarity: matrix.similarity(seedSongId, id)),
-  ];
-});
+final moreLikeThisProvider = FutureProvider.autoDispose
+    .family<List<SimilarSongRow>, int>((ref, seedSongId) async {
+      final sound = ref.read(soundRepositoryProvider);
+      final ids = await sound.moreLikeThisQueue(
+        seedSongId,
+        moreLikeThisSongCount,
+      );
+      if (ids.isEmpty) return const [];
+      final EmbeddingMatrix matrix = await sound.embeddingMatrix();
+      final rows = await ref.read(libraryRepositoryProvider).songsByIds(ids);
+      final byId = {for (final song in rows) song.id: song};
+      return [
+        for (final id in ids)
+          if (byId[id] case final song?)
+            (song: song, similarity: matrix.similarity(seedSongId, id)),
+      ];
+    });

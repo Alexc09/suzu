@@ -12,9 +12,10 @@ import 'music_folder_picker_state.dart';
 /// The folder checklist. Page state: freed when the onboarding step or the Music folders page
 /// closes.
 final musicFolderPickerProvider =
-    NotifierProvider.autoDispose<MusicFolderPickerViewModel, MusicFolderPickerState>(
-      MusicFolderPickerViewModel.new,
-    );
+    NotifierProvider.autoDispose<
+      MusicFolderPickerViewModel,
+      MusicFolderPickerState
+    >(MusicFolderPickerViewModel.new);
 
 class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
   @override
@@ -29,7 +30,9 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     try {
       final folders = await ref.read(libraryServiceProvider).listMusicFolders();
       final saved = {
-        for (final folder in await ref.read(libraryRepositoryProvider).pickedFolders()) folder.path,
+        for (final folder
+            in await ref.read(libraryRepositoryProvider).pickedFolders())
+          folder.path,
       };
       if (!ref.mounted) return;
       final listed = {for (final folder in folders) folder.path};
@@ -54,7 +57,9 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
 
   void tickAll() {
     final current = _loaded;
-    state = current.copyWith(tickedPaths: {for (final f in current.folders) f.path});
+    state = current.copyWith(
+      tickedPaths: {for (final f in current.folders) f.path},
+    );
   }
 
   /// Saves the ticked folders and starts a scan with them (not awaited: the scan reports its

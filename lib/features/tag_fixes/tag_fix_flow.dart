@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/data/database/enums.dart';
+
+import 'fix_similar_data.dart';
+import 'fix_similar_sheet.dart';
+import 'tag_fix_actions.dart';
+import 'tag_fix_wording.dart';
+import 'wrong_tag_sheet.dart';
+
+/// Opens "Wrong tag?" for [field] of [songId] over the current screen (spec
+/// §4.12) and runs the whole fix: saves the pick with a snackbar and Undo,
+/// then offers "Fix similar songs too?" when the fix removed a wrong tag
+/// (§4.13, §6.9). Returns when the user is back on the screen that opened it.
+///
+/// This is the seam Song info uses: `lib/app` passes this function to Now
+/// playing, because features never import each other.
+Future<void> showWrongTagSheet(
+  BuildContext context, {
+  required int songId,
+  required LabelField field,
+}) async {
+  final actions = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(tagFixActionsProvider);
+  final l10n = AppLocalizations.of(context);
+
+  Future<void> backToAiGuess() async {
+    final undo = await actions.backToAiGuess(songId, field);
+    if (context.mounted) {
+      showAppSnackBar(context, message: l10n.tagFixBackToAi, onUndo: undo);
+    }
+  }
+
+  final pick = await showAppBottomSheet<WrongTagPick>(
+    context: context,
+    builder: (_) => WrongTagSheet(
+      songId: songId,
+      field: field,
+      onBackToAiGuess: backToAiGuess,
+    ),
+  );
+  if (pick == null) return; // Closed without a pick: back to Song info.
+  final (:choice, :before) = pick;
+  final undo = await actions.apply(songId, choice);
+  if (!context.mounted) return;
+  showAppSnackBar(
+    context,
+    message: fixDoneText(
+      l10n,
+      choice,
+      hadLanguage: before.shownLanguageCode != null,
+    ),
+    onUndo: undo,
+  );
+
+  final similar = await actions.similarSongs(songId, choice);
+  if (similar.isEmpty || !context.mounted) return;
+  final ticked = await showAppBottomSheet<List<int>>(
+    context: context,
+    builder: (_) => FixSimilarSheet(
+      request: SimilarFixRequest(
+        fixedSongId: songId,
+        choice: choice,
+        songIds: similar,
+        aiLanguageCode: before.aiLanguageCode,
+        aiTopStyle: before.styleGuesses.firstOrNull?.label,
+      ),
+    ),
+  );
+  if (ticked == null || ticked.isEmpty) return; // "Not now" or "Fix none".
+  final undoAll = await actions.applyToAll(ticked, choice);
+  if (context.mounted) {
+    showAppSnackBar(
+      context,
+      message: l10n.tagFixFixedMore(ticked.length),
+      onUndo: undoAll,
+    );
+  }
+}

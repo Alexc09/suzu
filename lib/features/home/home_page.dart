@@ -36,8 +36,16 @@ class HomePage extends ConsumerWidget {
       slivers: [
         const SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 16),
-            child: Align(alignment: AlignmentDirectional.centerStart, child: WordmarkSlot()),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.textSide,
+              4,
+              AppSpacing.textSide,
+              16,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: WordmarkSlot(),
+            ),
           ),
         ),
         if (state == null && home.hasError)
@@ -61,11 +69,15 @@ class HomePage extends ConsumerWidget {
           if (!state.hasMusicAccess)
             SliverToBoxAdapter(
               child: HomeAccessBanner(
-                onTurnOn: () => ref.read(homeViewModelProvider.notifier).requestMusicAccess(),
+                onTurnOn: () => ref
+                    .read(homeViewModelProvider.notifier)
+                    .requestMusicAccess(),
               ),
             ),
           if (state.hasNoSongs)
-            SliverToBoxAdapter(child: _NoMusic(host: ref.read(homeHostProvider)))
+            SliverToBoxAdapter(
+              child: _NoMusic(host: ref.read(homeHostProvider)),
+            )
           else ...[
             SliverToBoxAdapter(child: _ListeningSections(state: state)),
             SliverToBoxAdapter(child: HomeAiSection(state: state)),
@@ -125,32 +137,48 @@ class _ListeningSections extends ConsumerWidget {
         else
           HomeCarousel(
             songs: state.recentlyPlayed,
-            onPlay: (index) => viewModel.play(state.recentlyPlayed, index, l10n.homeRecentlyPlayed),
+            onPlay: (index) => viewModel.play(
+              state.recentlyPlayed,
+              index,
+              l10n.homeRecentlyPlayed,
+            ),
           ),
         const SizedBox(height: AppSpacing.sm),
         SmallSectionHeader(
           icon: AppIcons.favorite,
           isIconFilled: true,
           title: l10n.homeFavourites,
-          trailing: state.favouriteCount == 0 ? null : l10n.songCount(state.favouriteCount),
+          trailing: state.favouriteCount == 0
+              ? null
+              : l10n.songCount(state.favouriteCount),
         ),
         if (state.favourites.isEmpty)
           _Note(l10n.homeFavouritesEmpty)
         else
           HomeSongStrip(
             songs: state.favourites,
-            onPlay: (index) => viewModel.play(state.favourites, index, l10n.homeFavourites),
+            onPlay: (index) =>
+                viewModel.play(state.favourites, index, l10n.homeFavourites),
           ),
-        SmallSectionHeader(icon: AppIcons.trendingUp, title: l10n.homeMostPlayed),
+        SmallSectionHeader(
+          icon: AppIcons.trendingUp,
+          title: l10n.homeMostPlayed,
+        ),
         if (mostPlayed.isEmpty)
-          _Note(state.hasHistory ? l10n.homeMostPlayedEmpty : l10n.homeMostPlayedNoHistory)
+          _Note(
+            state.hasHistory
+                ? l10n.homeMostPlayedEmpty
+                : l10n.homeMostPlayedNoHistory,
+          )
         else
           HomeSongStrip(
             songs: mostPlayed,
             secondLines: [
-              for (final played in state.mostPlayed) l10n.homePlayCount(played.playCount),
+              for (final played in state.mostPlayed)
+                l10n.homePlayCount(played.playCount),
             ],
-            onPlay: (index) => viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
+            onPlay: (index) =>
+                viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
           ),
       ],
     );
@@ -164,7 +192,17 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 2, AppSpacing.textSide, 8),
-    child: Text(text, style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant)),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.textSide,
+      2,
+      AppSpacing.textSide,
+      8,
+    ),
+    child: Text(
+      text,
+      style: context.appText.note.copyWith(
+        color: context.colors.onSurfaceVariant,
+      ),
+    ),
   );
 }

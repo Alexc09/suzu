@@ -9,7 +9,11 @@ typedef QueueUndo = Future<void> Function();
 /// user added with Play next. The app fills it from the player bar's `PlaybackSession`.
 @immutable
 class QueueSession {
-  const QueueSession({this.listName, this.isShuffleOn = false, this.addedByYouSongIds = const {}});
+  const QueueSession({
+    this.listName,
+    this.isShuffleOn = false,
+    this.addedByYouSongIds = const {},
+  });
 
   final String? listName;
   final bool isShuffleOn;
@@ -20,11 +24,17 @@ class QueueSession {
       other is QueueSession &&
       other.listName == listName &&
       other.isShuffleOn == isShuffleOn &&
-      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds);
+      const SetEquality<int>().equals(
+        other.addedByYouSongIds,
+        addedByYouSongIds,
+      );
 
   @override
-  int get hashCode =>
-      Object.hash(listName, isShuffleOn, const SetEquality<int>().hash(addedByYouSongIds));
+  int get hashCode => Object.hash(
+    listName,
+    isShuffleOn,
+    const SetEquality<int>().hash(addedByYouSongIds),
+  );
 }
 
 /// The queue changes that also update the session (an adapter over the player bar's
@@ -46,8 +56,9 @@ abstract interface class QueueHost {
 class UnwiredQueueHost implements QueueHost {
   const UnwiredQueueHost();
 
-  static Never _unwired() =>
-      throw StateError('queueHostProvider is not wired: override it in lib/app.');
+  static Never _unwired() => throw StateError(
+    'queueHostProvider is not wired: override it in lib/app.',
+  );
 
   @override
   Future<void> setShuffle(bool isOn) async => _unwired();
@@ -62,10 +73,14 @@ class UnwiredQueueHost implements QueueHost {
   Future<QueueUndo> removeAt(int queueIndex) async => _unwired();
 }
 
-final queueHostProvider = Provider<QueueHost>((ref) => const UnwiredQueueHost());
+final queueHostProvider = Provider<QueueHost>(
+  (ref) => const UnwiredQueueHost(),
+);
 
 /// The session; the app overrides it with one that follows the player bar's controller.
-final queueSessionProvider = Provider<QueueSession>((ref) => const QueueSession());
+final queueSessionProvider = Provider<QueueSession>(
+  (ref) => const QueueSession(),
+);
 
 /// The AI master switch (spec §6.1). The app overrides it with the saved setting.
 final queueAiOnProvider = Provider<bool>((ref) => true);

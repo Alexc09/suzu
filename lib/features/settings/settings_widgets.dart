@@ -32,7 +32,10 @@ class SettingsGroup extends StatelessWidget {
           ),
           child: Semantics(
             header: true,
-            child: Text(label, style: context.appText.groupLabel.copyWith(color: colors.primary)),
+            child: Text(
+              label,
+              style: context.appText.groupLabel.copyWith(color: colors.primary),
+            ),
           ),
         ),
         Container(
@@ -52,7 +55,10 @@ class SettingsGroup extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (index, child) in children.indexed) ...[if (index > 0) divider, child],
+                for (final (index, child) in children.indexed) ...[
+                  if (index > 0) divider,
+                  child,
+                ],
               ],
             ),
           ),
@@ -91,9 +97,14 @@ class SettingsRow extends StatelessWidget {
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _minHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _verticalPadding),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: _verticalPadding,
+        ),
         child: Row(
-          crossAxisAlignment: below == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          crossAxisAlignment: below == null
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             Icon(icon, color: colors.onSurfaceVariant),
             const SizedBox(width: AppSpacing.lg),
@@ -101,19 +112,32 @@ class SettingsRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
+                  Text(
+                    title,
+                    style: context.appText.rowTitle.copyWith(
+                      color: colors.onSurface,
+                    ),
+                  ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                      style: context.appText.rowSubtitle.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ],
-                  if (below != null) ...[const SizedBox(height: AppSpacing.md), below!],
+                  if (below != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    below!,
+                  ],
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: AppSpacing.md), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacing.md),
+              trailing!,
+            ],
           ],
         ),
       ),

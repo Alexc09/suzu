@@ -12,7 +12,12 @@ import 'onboarding_view_model.dart';
 
 /// A step's icon, title (announced as a header) and text.
 class StepHeader extends StatelessWidget {
-  const StepHeader({super.key, required this.title, required this.message, this.icon});
+  const StepHeader({
+    super.key,
+    required this.title,
+    required this.message,
+    this.icon,
+  });
 
   final String title;
   final String message;
@@ -40,10 +45,20 @@ class StepHeader extends StatelessWidget {
           ],
           Semantics(
             header: true,
-            child: Text(title, style: textTheme.headlineMedium?.copyWith(color: colors.onSurface)),
+            child: Text(
+              title,
+              style: textTheme.headlineMedium?.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(message, style: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant)),
+          Text(
+            message,
+            style: textTheme.bodyLarge?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -100,7 +115,10 @@ class WelcomeStep extends StatelessWidget {
             AppSpacing.textSide,
             AppSpacing.xl,
           ),
-          child: Align(alignment: AlignmentDirectional.centerStart, child: WordmarkSlot()),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: WordmarkSlot(),
+          ),
         ),
         StepHeader(
           icon: AppIcons.graphicEq,
@@ -108,7 +126,9 @@ class WelcomeStep extends StatelessWidget {
           message: l10n.onboardingWelcomeMessage,
         ),
       ],
-      buttons: [PillButton(label: l10n.onboardingGetStarted, onPressed: onStart)],
+      buttons: [
+        PillButton(label: l10n.onboardingGetStarted, onPressed: onStart),
+      ],
     );
   }
 }
@@ -134,7 +154,9 @@ class PermissionStep extends ConsumerWidget {
             message: l10n.onboardingPermissionMessage,
           ),
         ],
-        buttons: [PillButton(label: l10n.onboardingAllowAccess, onPressed: ask)],
+        buttons: [
+          PillButton(label: l10n.onboardingAllowAccess, onPressed: ask),
+        ],
       );
     }
     return _StepLayout(
@@ -147,10 +169,15 @@ class PermissionStep extends ConsumerWidget {
       ],
       buttons: [
         if (openAppSettings != null)
-          PillButton(label: l10n.onboardingOpenAppSettings, onPressed: openAppSettings),
+          PillButton(
+            label: l10n.onboardingOpenAppSettings,
+            onPressed: openAppSettings,
+          ),
         PillButton(
           label: l10n.onboardingTryAgain,
-          style: openAppSettings == null ? PillButtonStyle.filled : PillButtonStyle.outline,
+          style: openAppSettings == null
+              ? PillButtonStyle.filled
+              : PillButtonStyle.outline,
           onPressed: ask,
         ),
       ],
@@ -216,7 +243,9 @@ class AnalysisStep extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.onboardingAnalysisNotYet,
-                  style: textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.onSecondaryContainer,
+                  ),
                 ),
               ),
             ],
@@ -248,11 +277,15 @@ class AnalysisStep extends StatelessWidget {
                 RadioListTile<OnboardingAnalysisChoice>(
                   value: value,
                   controlAffinity: ListTileControlAffinity.trailing,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.textSide,
+                  ),
                   title: Text(title, style: context.appText.rowTitle),
                   subtitle: Text(
                     hint,
-                    style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                    style: context.appText.rowSubtitle.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],

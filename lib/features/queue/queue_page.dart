@@ -21,8 +21,10 @@ import 'queue_view_model.dart';
 class QueuePage extends ConsumerWidget {
   const QueuePage({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const QueuePage());
+  static Route<void> route() => MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => const QueuePage(),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +41,9 @@ class QueuePage extends ConsumerWidget {
           icon: const Icon(AppIcons.keyboardArrowDown),
         ),
         title: Text(l10n.queueTitle),
-        titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
+        titleTextStyle: context.appText.pageBarTitle.copyWith(
+          color: context.colors.onSurface,
+        ),
       ),
       body: state == null
           ? const SingleChildScrollView(child: ListSkeleton())
@@ -55,7 +59,9 @@ class QueuePage extends ConsumerWidget {
                   ),
                 SliverToBoxAdapter(
                   child: SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.textSide,
+                    ),
                     title: Text(l10n.queueSmartShuffle),
                     subtitle: Text(l10n.queueSmartShuffleDetail),
                     value: session.isShuffleOn,
@@ -63,7 +69,11 @@ class QueuePage extends ConsumerWidget {
                   ),
                 ),
                 if (state.isEmpty)
-                  SliverToBoxAdapter(child: _EmptyQueue(onMoreLikeThis: viewModel.playMoreLikeThis))
+                  SliverToBoxAdapter(
+                    child: _EmptyQueue(
+                      onMoreLikeThis: viewModel.playMoreLikeThis,
+                    ),
+                  )
                 else ...[
                   if (state.addedByYou.isNotEmpty) ...[
                     SliverToBoxAdapter(
@@ -76,10 +86,13 @@ class QueuePage extends ConsumerWidget {
                   ],
                   SliverToBoxAdapter(
                     child: SectionHeader(
-                      title: state.addedByYou.isEmpty || session.listName == null
+                      title:
+                          state.addedByYou.isEmpty || session.listName == null
                           ? l10n.queueUpNext
                           : l10n.queueThenFrom(session.listName!),
-                      trailing: l10n.songCount(state.upNext.length + state.hiddenUpNextCount),
+                      trailing: l10n.songCount(
+                        state.upNext.length + state.hiddenUpNextCount,
+                      ),
                     ),
                   ),
                   _Group(entries: state.upNext),
@@ -99,7 +112,10 @@ class QueuePage extends ConsumerWidget {
                     ),
                 ],
                 SliverToBoxAdapter(
-                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+                  child: SizedBox(
+                    height:
+                        MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+                  ),
                 ),
               ],
             ),
@@ -118,9 +134,14 @@ class _Group extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(queueViewModelProvider.notifier);
 
-    Future<void> withUndo(Future<QueueUndo> Function() change, String message) async {
+    Future<void> withUndo(
+      Future<QueueUndo> Function() change,
+      String message,
+    ) async {
       final undo = await change();
-      if (context.mounted) showAppSnackBar(context, message: message, onUndo: undo);
+      if (context.mounted) {
+        showAppSnackBar(context, message: message, onUndo: undo);
+      }
     }
 
     return SliverReorderableList(
@@ -136,9 +157,12 @@ class _Group extends ConsumerWidget {
           index: index,
           entry: entry,
           onTap: () => viewModel.playAt(entry),
-          onRemove: () =>
-              withUndo(() => viewModel.remove(entry), l10n.queueRemoved(entry.song.title)),
-          onPlayNext: () => withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext),
+          onRemove: () => withUndo(
+            () => viewModel.remove(entry),
+            l10n.queueRemoved(entry.song.title),
+          ),
+          onPlayNext: () =>
+              withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext),
         );
       },
     );

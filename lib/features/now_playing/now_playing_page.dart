@@ -32,8 +32,10 @@ class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key});
 
   /// A full-screen route that slides up from the bottom.
-  static Route<void> route() =>
-      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const NowPlayingPage());
+  static Route<void> route() => MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => const NowPlayingPage(),
+  );
 
   @override
   ConsumerState<NowPlayingPage> createState() => _NowPlayingPageState();
@@ -50,7 +52,8 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       setState(() => _dragOffset -= notification.overscroll);
     } else if (notification is ScrollEndNotification && _dragOffset > 0) {
       final velocity = notification.dragDetails?.primaryVelocity ?? 0;
-      if (_dragOffset > NowPlayingDrag.closeDistance || velocity > NowPlayingDrag.closeVelocity) {
+      if (_dragOffset > NowPlayingDrag.closeDistance ||
+          velocity > NowPlayingDrag.closeVelocity) {
         Navigator.of(context).maybePop();
       }
       setState(() => _dragOffset = 0);
@@ -109,7 +112,9 @@ class _NowPlayingBody extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         // Always scrollable so a drag down at the top reaches the page's close gesture.
-        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
+        ),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Padding(
@@ -182,7 +187,9 @@ class _Head extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final listName = ref.watch(nowPlayingSessionProvider.select((s) => s.listName));
+    final listName = ref.watch(
+      nowPlayingSessionProvider.select((s) => s.listName),
+    );
     // At least 56 high; grows at large text so "Playing from" and the list name never clip.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _height),
@@ -201,13 +208,17 @@ class _Head extends ConsumerWidget {
                     children: [
                       Text(
                         l10n.nowPlayingPlayingFrom,
-                        style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                       Text(
                         listName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelLarge?.copyWith(color: colors.onSurface),
+                        style: textTheme.labelLarge?.copyWith(
+                          color: colors.onSurface,
+                        ),
                       ),
                     ],
                   ),
@@ -232,7 +243,9 @@ class _Cover extends ConsumerWidget {
     final appColors = context.appColors;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.maxWidth < maxHeight ? constraints.maxWidth : maxHeight;
+        final size = constraints.maxWidth < maxHeight
+            ? constraints.maxWidth
+            : maxHeight;
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.large),
@@ -264,8 +277,11 @@ class _TitleRow extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
-    final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
-    final artist = song == null || song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final isFavourite =
+        ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
+    final artist = song == null || song.artist.trim().isEmpty
+        ? l10n.unknownArtist
+        : song.artist;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -277,13 +293,17 @@ class _TitleRow extends ConsumerWidget {
                 song?.title ?? '',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+                style: textTheme.headlineSmall?.copyWith(
+                  color: colors.onSurface,
+                ),
               ),
               Text(
                 artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+                style: textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -299,10 +319,13 @@ class _TitleRow extends ConsumerWidget {
               message: isNowFavourite
                   ? l10n.nowPlayingAddedToFavourites
                   : l10n.nowPlayingRemovedFromFavourites,
-              onUndo: () => ref.read(nowPlayingActionsProvider).toggleFavourite(songId),
+              onUndo: () =>
+                  ref.read(nowPlayingActionsProvider).toggleFavourite(songId),
             );
           },
-          tooltip: isFavourite ? l10n.nowPlayingRemoveFavourite : l10n.nowPlayingAddFavourite,
+          tooltip: isFavourite
+              ? l10n.nowPlayingRemoveFavourite
+              : l10n.nowPlayingAddFavourite,
           icon: Icon(
             AppIcons.favorite,
             fill: isFavourite ? 1 : 0,
@@ -316,7 +339,11 @@ class _TitleRow extends ConsumerWidget {
 
 /// A Now playing quick action (spec §4.10 item 8): icon 22 over an 11 dp label, 60 wide.
 class _QuickAction extends StatelessWidget {
-  const _QuickAction({required this.icon, required this.label, required this.onTap});
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   /// Spec §4.10 item 8: each quick action is 60 wide with a 22 dp icon.
   static const double _minWidth = 60;
@@ -337,7 +364,10 @@ class _QuickAction extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadii.cardRadius,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: _minWidth, minHeight: AppSizes.minTouchTarget),
+          constraints: const BoxConstraints(
+            minWidth: _minWidth,
+            minHeight: AppSizes.minTouchTarget,
+          ),
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xs),
             child: Column(
@@ -346,9 +376,9 @@ class _QuickAction extends StatelessWidget {
                 Icon(icon, size: _iconSize, color: colors.onSurface),
                 Text(
                   label,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

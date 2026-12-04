@@ -16,7 +16,8 @@ class LibraryScanIdle extends LibraryScanState {
   const LibraryScanIdle({super.songCount});
 
   @override
-  bool operator ==(Object other) => other is LibraryScanIdle && other.songCount == songCount;
+  bool operator ==(Object other) =>
+      other is LibraryScanIdle && other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(LibraryScanIdle, songCount);
@@ -29,7 +30,9 @@ class LibraryScanRunning extends LibraryScanState {
 
   @override
   bool operator ==(Object other) =>
-      other is LibraryScanRunning && other.phase == phase && other.songCount == songCount;
+      other is LibraryScanRunning &&
+      other.phase == phase &&
+      other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(LibraryScanRunning, phase, songCount);
@@ -58,7 +61,8 @@ class LibraryScanAccessLost extends LibraryScanState {
   const LibraryScanAccessLost({super.songCount});
 
   @override
-  bool operator ==(Object other) => other is LibraryScanAccessLost && other.songCount == songCount;
+  bool operator ==(Object other) =>
+      other is LibraryScanAccessLost && other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(LibraryScanAccessLost, songCount);
@@ -72,7 +76,9 @@ class LibraryScanFailed extends LibraryScanState {
 
   @override
   bool operator ==(Object other) =>
-      other is LibraryScanFailed && other.error == error && other.songCount == songCount;
+      other is LibraryScanFailed &&
+      other.error == error &&
+      other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(LibraryScanFailed, error, songCount);

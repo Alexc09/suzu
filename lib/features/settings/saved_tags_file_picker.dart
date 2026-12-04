@@ -2,7 +2,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A file the user picked: a local [path] when Android gives one, otherwise its bytes.
-typedef PickedTagsFile = ({String? path, Future<List<int>> Function() readBytes});
+typedef PickedTagsFile = ({
+  String? path,
+  Future<List<int>> Function() readBytes,
+});
 
 /// Opens Android's file picker for a saved-tags file. Tests swap in a fake.
 abstract interface class SavedTagsFilePicker {

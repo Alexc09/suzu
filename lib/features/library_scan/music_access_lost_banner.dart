@@ -15,15 +15,25 @@ class MusicAccessLostBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isAccessLost = ref.watch(libraryScanProvider.select((s) => s is LibraryScanAccessLost));
+    final isAccessLost = ref.watch(
+      libraryScanProvider.select((s) => s is LibraryScanAccessLost),
+    );
     if (!isAccessLost) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.lg),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        AppSpacing.lg,
+      ),
       padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(color: colors.errorContainer, borderRadius: AppRadii.cardRadius),
+      decoration: BoxDecoration(
+        color: colors.errorContainer,
+        borderRadius: AppRadii.cardRadius,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -37,13 +47,17 @@ class MusicAccessLostBanner extends ConsumerWidget {
                   header: true,
                   child: Text(
                     l10n.libraryScanAccessLostTitle,
-                    style: textTheme.titleSmall?.copyWith(color: colors.onErrorContainer),
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colors.onErrorContainer,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   l10n.libraryScanAccessLostMessage,
-                  style: textTheme.bodyMedium?.copyWith(color: colors.onErrorContainer),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.onErrorContainer,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton(
@@ -52,7 +66,8 @@ class MusicAccessLostBanner extends ConsumerWidget {
                     foregroundColor: colors.onError,
                     minimumSize: const Size(0, AppSizes.pillButtonHeight),
                   ),
-                  onPressed: () => ref.read(libraryScanProvider.notifier).turnAccessBackOn(),
+                  onPressed: () =>
+                      ref.read(libraryScanProvider.notifier).turnAccessBackOn(),
                   child: Text(l10n.libraryScanTurnBackOn),
                 ),
               ],

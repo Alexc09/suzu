@@ -37,13 +37,20 @@ class SongListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 0, AppSpacing.listSide, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.textSide,
+        0,
+        AppSpacing.listSide,
+        8,
+      ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+              style: context.appText.note.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
           if (onMore != null)
@@ -64,7 +71,12 @@ class SongListHeader extends StatelessWidget {
 
 /// A square 52 icon tile, radius 12 (spec §2 "Icon tile"); [isPrimary] uses `primary`.
 class IconTile extends StatelessWidget {
-  const IconTile({super.key, required this.icon, this.isPrimary = false, this.isFilled = false});
+  const IconTile({
+    super.key,
+    required this.icon,
+    this.isPrimary = false,
+    this.isFilled = false,
+  });
 
   final IconData icon;
   final bool isPrimary;
@@ -93,11 +105,18 @@ class IconTile extends StatelessWidget {
 typedef MenuEntry = ({IconData icon, String label, VoidCallback onSelected});
 
 /// Opens the design's menu under [anchorContext]'s widget, right-aligned (spec §2 "Menu").
-Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entries) async {
+Future<void> showAnchoredMenu(
+  BuildContext anchorContext,
+  List<MenuEntry> entries,
+) async {
   final box = anchorContext.findRenderObject()! as RenderBox;
-  final overlay = Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
+  final overlay =
+      Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
   final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
-  final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
+  final bottomRight = box.localToGlobal(
+    box.size.bottomRight(Offset.zero),
+    ancestor: overlay,
+  );
   final position = RelativeRect.fromRect(
     Rect.fromPoints(topLeft, bottomRight),
     Offset.zero & overlay.size,
@@ -139,12 +158,17 @@ class PlaylistSongRow extends ConsumerWidget {
       duration: Duration(milliseconds: song.durationMs),
       cover: CoverArt(seedKey: '${song.songId}', title: song.title),
       onTap: onTap,
-      onMore: () => showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
+      onMore: () =>
+          showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
     ),
   );
 }
 
-List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSongItem song) {
+List<MenuEntry> songMenuEntries(
+  BuildContext context,
+  WidgetRef ref,
+  PlaylistSongItem song,
+) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(playlistsActionsProvider);
   final playNext = actions.onPlayNext;
@@ -167,7 +191,11 @@ List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSon
     (
       icon: AppIcons.playlistAdd,
       label: l10n.playlistsAddToPlaylist,
-      onSelected: () => showAddToPlaylistSheet(context, songId: song.songId, songTitle: song.title),
+      onSelected: () => showAddToPlaylistSheet(
+        context,
+        songId: song.songId,
+        songTitle: song.title,
+      ),
     ),
     if (goToAlbum != null)
       (
@@ -197,7 +225,11 @@ class LoadFailedState extends StatelessWidget {
       icon: AppIcons.errorIcon,
       title: l10n.playlistsLoadFailed,
       actions: [
-        PillButton(label: l10n.playlistsTryAgain, onPressed: onRetry, style: PillButtonStyle.tonal),
+        PillButton(
+          label: l10n.playlistsTryAgain,
+          onPressed: onRetry,
+          style: PillButtonStyle.tonal,
+        ),
       ],
     );
   }

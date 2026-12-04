@@ -16,7 +16,8 @@ extension SongTagsWording on SongTags {
   String styleValue(AppLocalizations l10n) {
     final names = styleNames.join(l10n.nowPlayingStyleSeparator);
     return switch (styleConfidence) {
-      StyleConfidence.sure || StyleConfidence.fixedByYou => l10n.aiTagSure(names),
+      StyleConfidence.sure ||
+      StyleConfidence.fixedByYou => l10n.aiTagSure(names),
       StyleConfidence.maybe => l10n.aiTagMaybe(names),
       StyleConfidence.unsure => l10n.aiTagUnsure,
     };
@@ -59,16 +60,24 @@ extension SongTagsWording on SongTags {
 
   String moodValue(AppLocalizations l10n) {
     final first = switch (moodLevel) {
-      MoodLevel.very => l10n.nowPlayingMoodVery(l10n.nowPlayingMoodName(mood.name)),
+      MoodLevel.very => l10n.nowPlayingMoodVery(
+        l10n.nowPlayingMoodName(mood.name),
+      ),
       MoodLevel.plain => l10n.nowPlayingMoodNameStart(mood.name),
-      MoodLevel.aBit => l10n.nowPlayingMoodABit(l10n.nowPlayingMoodName(mood.name)),
+      MoodLevel.aBit => l10n.nowPlayingMoodABit(
+        l10n.nowPlayingMoodName(mood.name),
+      ),
     };
-    return l10n.nowPlayingMoodWithSecond(first, l10n.nowPlayingMoodName(secondMood.name));
+    return l10n.nowPlayingMoodWithSecond(
+      first,
+      l10n.nowPlayingMoodName(secondMood.name),
+    );
   }
 
-  String energyValue(AppLocalizations l10n) => l10n.nowPlayingEnergyLevel(switch (energyWord) {
-    EnergyWord.calm => 'calm',
-    EnergyWord.steady => 'steady',
-    EnergyWord.energetic => 'energetic',
-  });
+  String energyValue(AppLocalizations l10n) =>
+      l10n.nowPlayingEnergyLevel(switch (energyWord) {
+        EnergyWord.calm => 'calm',
+        EnergyWord.steady => 'steady',
+        EnergyWord.energetic => 'energetic',
+      });
 }

@@ -18,9 +18,17 @@ class HomeAccessBanner extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 12),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        12,
+      ),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: colors.errorContainer, borderRadius: AppRadii.cardRadius),
+        decoration: BoxDecoration(
+          color: colors.errorContainer,
+          borderRadius: AppRadii.cardRadius,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
@@ -35,7 +43,9 @@ class HomeAccessBanner extends StatelessWidget {
                       header: true,
                       child: Text(
                         l10n.homeAccessLostTitle,
-                        style: textTheme.titleSmall?.copyWith(color: colors.onErrorContainer),
+                        style: textTheme.titleSmall?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
                       ),
                     ),
                   ),
@@ -44,7 +54,9 @@ class HomeAccessBanner extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.homeAccessLostMessage,
-                style: textTheme.bodyMedium?.copyWith(color: colors.onErrorContainer),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.onErrorContainer,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               PillButton(label: l10n.homeAccessTurnOn, onPressed: onTurnOn),

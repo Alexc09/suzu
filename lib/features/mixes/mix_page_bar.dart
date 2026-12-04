@@ -16,5 +16,7 @@ PreferredSizeWidget mixPageBar(BuildContext context, String title) => AppBar(
     icon: const Icon(AppIcons.arrowBack),
   ),
   title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-  titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
+  titleTextStyle: context.appText.pageBarTitle.copyWith(
+    color: context.colors.onSurface,
+  ),
 );

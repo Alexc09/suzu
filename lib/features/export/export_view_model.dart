@@ -12,7 +12,10 @@ import 'playlist_file_exporter.dart';
 /// (the view model has no BuildContext).
 @immutable
 class ExportRequest {
-  const ExportRequest({required this.selection, required this.fallbackFileName});
+  const ExportRequest({
+    required this.selection,
+    required this.fallbackFileName,
+  });
 
   final ExportSelection selection;
 
@@ -60,8 +63,9 @@ class ExportState {
   bool get hasSongs => songCount > 0;
 
   /// The first list's preview lines ("What the file looks like").
-  List<String> get previewLines =>
-      lists.isEmpty ? const [] : previewLinesFor(lists.first.songs, target, folder);
+  List<String> get previewLines => lists.isEmpty
+      ? const []
+      : previewLinesFor(lists.first.songs, target, folder);
 
   /// Songs of the first list not shown in the preview ("…and 43 more songs").
   int get songsAfterPreview =>
@@ -88,8 +92,11 @@ class ExportState {
 
 /// The builder's `previewLines`, under another name because [ExportState] has a getter called
 /// `previewLines`.
-List<String> previewLinesFor(List<ExportSong> songs, ExportTarget target, ExportFolder folder) =>
-    previewLines(songs, target, folder);
+List<String> previewLinesFor(
+  List<ExportSong> songs,
+  ExportTarget target,
+  ExportFolder folder,
+) => previewLines(songs, target, folder);
 
 /// What happened after Save or Share, for the snackbar.
 enum ExportOutcome { done, cancelled, unavailable, failed }
@@ -111,7 +118,9 @@ class ExportViewModel extends Notifier<ExportState> {
 
   Future<void> _load() async {
     try {
-      final lists = await ExportSources(ref.read(databaseProvider)).load(request.selection);
+      final lists = await ExportSources(
+        ref.read(databaseProvider),
+      ).load(request.selection);
       if (!ref.mounted) return;
       state = _withFiles(state.copyWith(isLoading: false, lists: lists));
     } catch (error) {
@@ -153,9 +162,11 @@ class ExportViewModel extends Notifier<ExportState> {
     }
   }
 
-  Future<ExportOutcome> save() => _run(() => _exporter.saveFiles(state.folder, state.files));
+  Future<ExportOutcome> save() =>
+      _run(() => _exporter.saveFiles(state.folder, state.files));
 
-  Future<ExportOutcome> share() => _run(() => _exporter.shareFiles(state.files));
+  Future<ExportOutcome> share() =>
+      _run(() => _exporter.shareFiles(state.files));
 
   /// "Share" on the snackbar after saving. The sheet (and this view model) has closed by then,
   /// so the returned function holds the files and the exporter itself.

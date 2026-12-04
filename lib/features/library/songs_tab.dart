@@ -1,0 +1,320 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/empty_state.dart';
+import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/whisper_languages.dart';
+
+import 'filter_sheet.dart';
+import 'filter_words.dart';
+import 'library_providers.dart';
+import 'library_seams.dart';
+import 'library_song_row.dart';
+import 'song_filter.dart';
+import 'song_list_page.dart';
+import 'song_sort.dart';
+import 'songs_tab_view_model.dart';
+import 'sort_sheet.dart';
+
+/// Library › Songs (spec §4.4): count and Shuffle, the sort and Filter
+/// buttons, active filter chips, then the songs with group headers.
+class SongsTabSliver extends ConsumerWidget {
+  const SongsTabSliver({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final view = ref.watch(songsTabProvider);
+    return switch (view) {
+      AsyncValue(:final value?) => _ready(context, ref, l10n, value),
+      AsyncError() => SliverToBoxAdapter(
+        child: EmptyState(
+          icon: AppIcons.errorIcon,
+          title: l10n.libraryLoadError,
+          actions: [
+            PillButton(
+              label: l10n.libraryTryAgain,
+              style: PillButtonStyle.tonal,
+              onPressed: () => ref.invalidate(librarySongsProvider),
+            ),
+          ],
+        ),
+      ),
+      _ => const SliverToBoxAdapter(child: ListSkeleton()),
+    };
+  }
+
+  Widget _ready(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    SongsTabView view,
+  ) {
+    if (view.totalSongCount == 0) {
+      return SliverToBoxAdapter(
+        child: EmptyState(
+          icon: AppIcons.libraryMusic,
+          title: l10n.libraryNoMusicTitle,
+          message: l10n.libraryNoMusicText,
+        ),
+      );
+    }
+    final actions = ref.watch(librarySongActionsProvider);
+    final entries = view.entries;
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(child: _HeaderRow(view: view)),
+        const SliverToBoxAdapter(child: _ControlRow()),
+        if (view.isFilterActive)
+          const SliverToBoxAdapter(child: _ActiveFilterChips()),
+        if (view.isFilterActive && view.shownSongCount == 0)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: AppIcons.filterListOff,
+              title: l10n.libraryFilterEmptyTitle,
+              message: l10n.libraryFilterEmptyText,
+              actions: [
+                PillButton(
+                  label: l10n.libraryFilterClearFilters,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () =>
+                      ref.read(songFilterProvider.notifier).clear(),
+                ),
+              ],
+            ),
+          )
+        else
+          SliverList.builder(
+            itemCount: entries.length,
+            itemBuilder: (context, index) => switch (entries[index]) {
+              HeaderEntry(:final header) => _GroupHeader(header: header),
+              SongEntry(:final song, :final indexInSongs) => Builder(
+                builder: (rowContext) => LibrarySongRow(
+                  song: song,
+                  onTap: () => actions.playSongs(
+                    view.songIdsInOrder,
+                    startIndex: indexInSongs,
+                  ),
+                  onMore: () => showLibrarySongMenu(rowContext, ref, song),
+                ),
+              ),
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _HeaderRow extends ConsumerWidget {
+  const _HeaderRow({required this.view});
+  final SongsTabView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final countText = view.isFilterActive
+        ? l10n.librarySongsShownOf(view.shownSongCount, view.totalSongCount)
+        : l10n.songCount(view.totalSongCount);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.textSide,
+        AppSpacing.md,
+        AppSpacing.listSide,
+        0,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              countText,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          PillButton(
+            label: l10n.libraryShuffle,
+            icon: AppIcons.shuffle,
+            style: PillButtonStyle.tonal,
+            isSmall: true,
+            onPressed: view.shownSongCount == 0
+                ? null
+                : () => ref
+                      .read(librarySongActionsProvider)
+                      .playSongs(view.songIdsInOrder, shuffle: true),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ControlRow extends ConsumerWidget {
+  const _ControlRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final choice = ref.watch(songSortProvider);
+    final isAiOn = ref.watch(libraryAiEnabledProvider);
+    final canFilter =
+        isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
+    final pickCount = ref.watch(songFilterProvider.select((s) => s.pickCount));
+    final sortLabel = sortChoiceLabel(l10n, choice);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.listSide,
+        vertical: AppSpacing.xs,
+      ),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        children: [
+          Semantics(
+            label: l10n.librarySortButtonLabel(sortLabel),
+            excludeSemantics: true,
+            button: true,
+            child: TextButton.icon(
+              onPressed: () => showSortSheet(context),
+              icon: const Icon(AppIcons.swapVert, size: 20),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(sortLabel),
+                  const Icon(AppIcons.arrowDropDown, size: 20),
+                ],
+              ),
+            ),
+          ),
+          if (canFilter)
+            Semantics(
+              label: pickCount == 0
+                  ? l10n.libraryFilter
+                  : l10n.libraryFilterOn(pickCount),
+              excludeSemantics: true,
+              button: true,
+              child: pickCount == 0
+                  ? TextButton.icon(
+                      onPressed: () => showFilterSheet(context),
+                      icon: const Icon(AppIcons.filterList, size: 20),
+                      label: Text(l10n.libraryFilter),
+                    )
+                  : FilledButton.tonalIcon(
+                      onPressed: () => showFilterSheet(context),
+                      icon: const Icon(AppIcons.filterList, size: 20),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l10n.libraryFilter),
+                          const SizedBox(width: AppSpacing.sm),
+                          Badge(label: Text('$pickCount')),
+                        ],
+                      ),
+                    ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The filters that are on, each removable, and "Clear all" with Undo.
+class _ActiveFilterChips extends ConsumerWidget {
+  const _ActiveFilterChips();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final selection = ref.watch(songFilterProvider);
+    final notifier = ref.read(songFilterProvider.notifier);
+    final bounds = ref.watch(
+      libraryTagsProvider.select((tags) => tags.value?.bpmBounds),
+    );
+    final chips = <(String, VoidCallback)>[
+      for (final s in selection.styles)
+        (shortStyleName(s), () => notifier.toggleStyle(s)),
+      for (final l in selection.languages)
+        (whisperLanguageName(l), () => notifier.toggleLanguage(l)),
+      for (final v in selection.voices)
+        (v.label(l10n), () => notifier.toggleVoice(v)),
+      for (final m in selection.moods)
+        (m.label(l10n), () => notifier.toggleMood(m)),
+      if (selection.bpm case final range?)
+        (
+          tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)),
+          () => notifier.setBpm(null),
+        ),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      child: Row(
+        children: [
+          for (final (label, onRemove) in chips)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+              child: InputChip(
+                label: Text(label),
+                onDeleted: onRemove,
+                deleteButtonTooltipMessage: l10n.libraryFilterRemove(label),
+              ),
+            ),
+          TextButton(
+            onPressed: () {
+              final before = notifier.clear();
+              showAppSnackBar(
+                context,
+                message: l10n.libraryFiltersCleared,
+                onUndo: () => notifier.restore(before),
+              );
+            },
+            child: Text(l10n.libraryFilterClearAll),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.header});
+  final SongGroupHeader header;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = switch (header) {
+      NamedGroupHeader(:final name) => name,
+      UnknownArtistHeader() => l10n.unknownArtist,
+      UnknownAlbumHeader() => l10n.unknownAlbum,
+      NoYearHeader() => l10n.libraryNoYear,
+      YearHeader(:final year) => '$year',
+      MonthHeader(:final year, :final month) => DateFormat.yMMMM(
+        Localizations.localeOf(context).toLanguageTag(),
+      ).format(DateTime(year, month)),
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.textSide,
+        AppSpacing.lg,
+        AppSpacing.textSide,
+        AppSpacing.xs,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: context.appText.groupLabel.copyWith(
+            color: context.colors.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}

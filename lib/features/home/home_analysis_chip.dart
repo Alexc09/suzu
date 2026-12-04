@@ -48,7 +48,10 @@ class HomeAnalysisChip extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: AppSpacing.md, end: AppSpacing.sm),
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.md,
+              end: AppSpacing.sm,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -65,7 +68,9 @@ class HomeAnalysisChip extends StatelessWidget {
                 Flexible(
                   child: Text(
                     l10n.homeAnalysisProgress(analysedCount, songCount),
-                    style: textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -81,7 +86,12 @@ class HomeAnalysisChip extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 12, AppSpacing.listSide, 4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        12,
+        AppSpacing.listSide,
+        4,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -97,10 +107,17 @@ class HomeAnalysisChip extends StatelessWidget {
           ),
           if (isExpanded)
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.xs, AppSpacing.sm, AppSpacing.xs, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.xs,
+                0,
+              ),
               child: Text(
                 l10n.homeAnalysisDetail,
-                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                style: context.appText.note.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
         ],

@@ -1,0 +1,180 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/providers.dart';
+
+import 'tag_fix.dart';
+
+/// The four moods the AI scores, as stored in mood fixes.
+enum Mood { happy, sad, relaxed, aggressive }
+
+/// One of the AI's style guesses with its score (0–1).
+@immutable
+class StyleGuess {
+  const StyleGuess(this.label, this.score);
+
+  /// "Pop---K-pop".
+  final String label;
+  final double score;
+}
+
+/// Everything a "Wrong tag?" sheet shows for one song (spec §4.12).
+@immutable
+class WrongTagData {
+  const WrongTagData({
+    required this.songId,
+    required this.title,
+    required this.artist,
+    required this.styleGuesses,
+    required this.aiHasVocals,
+    required this.aiLanguageCode,
+    required this.aiLanguageProbability,
+    required this.moodScores,
+    required this.aiBpm,
+    required this.aiMusicalKey,
+    required this.fixes,
+    required this.shownLanguageCode,
+    required this.songCountByStyle,
+    required this.songCountByLanguage,
+    required this.knownStyles,
+    required this.labelTuning,
+    required this.tagTuning,
+  });
+
+  final int songId;
+  final String title;
+  final String artist;
+
+  /// The AI's top guesses, best first.
+  final List<StyleGuess> styleGuesses;
+  final bool aiHasVocals;
+
+  /// The raw language guess, however unsure; null when there is none.
+  final String? aiLanguageCode;
+  final double? aiLanguageProbability;
+  final Map<Mood, double> moodScores;
+  final double? aiBpm;
+
+  /// "C# major"; null when the AI gave none.
+  final String? aiMusicalKey;
+
+  /// The song's own fixes, oldest first.
+  final List<UserLabelFix> fixes;
+
+  /// The language the song shows now, after the label rules and fixes.
+  final String? shownLanguageCode;
+
+  /// Songs per style and per language after the user's fixes.
+  final Map<String, int> songCountByStyle;
+  final Map<String, int> songCountByLanguage;
+
+  /// Every style label the AI used for any song in the library. Stands in
+  /// for the AI's full style list until `lib/data` has one (screen report).
+  final List<String> knownStyles;
+  final LabelTuning labelTuning;
+  final SongTagTuning tagTuning;
+
+  /// The user's choice for [field], or null when it shows the AI's guess.
+  TagChoice? choiceFor(LabelField field) => currentChoice(field, fixes);
+
+  bool isFixed(LabelField field) => choiceFor(field) != null;
+
+  /// The AI's moods, strongest first.
+  List<Mood> get moodsByStrength =>
+      Mood.values.toList()
+        ..sort((a, b) => moodScores[b]!.compareTo(moodScores[a]!));
+}
+
+/// Ticks when tags or fixes change, so an open sheet shows the new choice.
+final _tagTablesChangedProvider = StreamProvider.autoDispose<void>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db
+      .tableUpdates(
+        TableUpdateQuery.onAllTables([db.songAnalysis, db.labelFixes]),
+      )
+      .map((_) {});
+});
+
+/// The "Wrong tag?" data for one song. Errors when the song has no tags: the
+/// sheet only opens for tagged songs.
+final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int>((
+  ref,
+  songId,
+) async {
+  ref.watch(_tagTablesChangedProvider);
+  final db = ref.watch(databaseProvider);
+  final tuning = ref.watch(tuningProvider);
+  final labelsRepository = ref.watch(labelsRepositoryProvider);
+  final analysis = await db.analysisQueries.analysisFor(songId);
+  final song = (await ref.watch(libraryRepositoryProvider).songsByIds([
+    songId,
+  ])).firstOrNull;
+  if (analysis == null || song == null) {
+    throw StateError(
+      'Song $songId has no tags; the "Wrong tag?" sheet only opens for tagged songs.',
+    );
+  }
+  final fixes = [
+    for (final fix in await labelsRepository.fixesForSong(songId))
+      UserLabelFix(
+        songId: fix.songId,
+        field: fix.field,
+        action: fix.action,
+        value: fix.value,
+      ),
+  ];
+  final labels = await labelsRepository.libraryLabels();
+  final guesses = await db.analysisQueries.presentLabelGuesses();
+  return WrongTagData(
+    songId: songId,
+    title: song.title,
+    artist: song.artist,
+    styleGuesses: _styleGuesses(analysis),
+    aiHasVocals: analysis.hasVocals,
+    aiLanguageCode: analysis.languageCode,
+    aiLanguageProbability: analysis.languageProbability,
+    moodScores: {
+      Mood.happy: analysis.moodHappy,
+      Mood.sad: analysis.moodSad,
+      Mood.relaxed: analysis.moodRelaxed,
+      Mood.aggressive: analysis.moodAggressive,
+    },
+    aiBpm: analysis.bpm,
+    aiMusicalKey: analysis.musicalKey,
+    fixes: fixes,
+    shownLanguageCode: labels.languageBySongId[songId],
+    songCountByStyle: _countStyles(labels),
+    songCountByLanguage: _countLanguages(labels),
+    knownStyles: {for (final guess in guesses) ...guess.styles}.toList()
+      ..sort(),
+    labelTuning: tuning.labels,
+    tagTuning: tuning.songTags,
+  );
+});
+
+List<StyleGuess> _styleGuesses(SongAnalysisRow row) => [
+  if (row.style1 != null) StyleGuess(row.style1!, row.style1Score ?? 0),
+  if (row.style2 != null) StyleGuess(row.style2!, row.style2Score ?? 0),
+  if (row.style3 != null) StyleGuess(row.style3!, row.style3Score ?? 0),
+];
+
+Map<String, int> _countStyles(LibraryLabels labels) {
+  final counts = <String, int>{};
+  for (final styles in labels.stylesBySongId.values) {
+    for (final style in styles) {
+      counts[style] = (counts[style] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+Map<String, int> _countLanguages(LibraryLabels labels) {
+  final counts = <String, int>{};
+  for (final language in labels.languageBySongId.values) {
+    counts[language] = (counts[language] ?? 0) + 1;
+  }
+  return counts;
+}

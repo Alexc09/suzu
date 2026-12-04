@@ -49,7 +49,9 @@ class _CarouselItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = song.artist.trim().isEmpty
+        ? l10n.unknownArtist
+        : song.artist;
     return Semantics(
       label: l10n.homePlaySong(song.title),
       button: true,
@@ -57,7 +59,10 @@ class _CarouselItem extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Text fades out as the item shrinks to the small size.
-          final textOpacity = ((constraints.maxWidth - 120) / 80).clamp(0.0, 1.0);
+          final textOpacity = ((constraints.maxWidth - 120) / 80).clamp(
+            0.0,
+            1.0,
+          );
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -67,7 +72,9 @@ class _CarouselItem extends ConsumerWidget {
                   art: CoverArt(
                     seedKey: '${song.id}',
                     title: song.title,
-                    artworkBytes: ref.watch(homeArtworkProvider(song.mediaStoreId)).value,
+                    artworkBytes: ref
+                        .watch(homeArtworkProvider(song.mediaStoreId))
+                        .value,
                   ),
                   size: constraints.maxHeight,
                   radius: 0,
@@ -100,13 +107,17 @@ class _CarouselItem extends ConsumerWidget {
                         song.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(color: Colors.white),
+                        style: textTheme.titleSmall?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                       Text(
                         artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(color: Colors.white70),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Colors.white70,
+                        ),
                       ),
                     ],
                   ),

@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/widgets/mini_player.dart';
 import 'mini_player_view_model.dart';
 
-export 'mini_player_view_model.dart' show miniPlayerViewModelProvider, MiniPlayerViewModel;
+export 'mini_player_view_model.dart'
+    show miniPlayerViewModelProvider, MiniPlayerViewModel;
 export 'player_controller.dart';
 export 'song_queue_items.dart' show queueItemForSong;
 

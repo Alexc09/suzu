@@ -31,21 +31,29 @@ class MusicFoldersPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.libraryScanFoldersPageTitle, style: context.appText.pageBarTitle),
+        title: Text(
+          l10n.libraryScanFoldersPageTitle,
+          style: context.appText.pageBarTitle,
+        ),
       ),
       body: CustomScrollView(
         slivers: [
           const SliverToBoxAdapter(child: MusicAccessLostBanner()),
-          if (picker case final MusicFolderPickerLoaded loaded when loaded.folders.isNotEmpty) ...[
+          if (picker case final MusicFolderPickerLoaded loaded
+              when loaded.folders.isNotEmpty) ...[
             SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
             SliverToBoxAdapter(child: _RescanArea(loaded: loaded)),
             SliverToBoxAdapter(
-              child: SectionHeader(title: l10n.libraryScanFoldersHeader(loaded.folders.length)),
+              child: SectionHeader(
+                title: l10n.libraryScanFoldersHeader(loaded.folders.length),
+              ),
             ),
           ],
           const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
           SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+            child: SizedBox(
+              height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+            ),
           ),
         ],
       ),
@@ -74,7 +82,10 @@ class _SummaryCard extends ConsumerWidget {
         AppSpacing.listSide,
         AppSpacing.lg,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide, vertical: 18),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.textSide,
+        vertical: 18,
+      ),
       decoration: BoxDecoration(
         color: colors.secondaryContainer,
         borderRadius: AppRadii.cardRadius,
@@ -85,7 +96,10 @@ class _SummaryCard extends ConsumerWidget {
           children: [
             Text(
               '$songCount',
-              style: textTheme.displaySmall?.copyWith(fontSize: _bigNumberSize, color: onCard),
+              style: textTheme.displaySmall?.copyWith(
+                fontSize: _bigNumberSize,
+                color: onCard,
+              ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -127,7 +141,9 @@ class _RescanArea extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final isScanning = ref.watch(libraryScanProvider.select((s) => s is LibraryScanRunning));
+    final isScanning = ref.watch(
+      libraryScanProvider.select((s) => s is LibraryScanRunning),
+    );
     final hasChanges = loaded.hasUnsavedChanges;
     final canRescan = !isScanning && loaded.tickedPaths.isNotEmpty;
     return Padding(
@@ -147,18 +163,28 @@ class _RescanArea extends ConsumerWidget {
                 loaded.tickedPaths.isEmpty
                     ? l10n.libraryScanNoFolderTicked
                     : l10n.libraryScanUnsavedChanges,
-                style: context.appText.note.copyWith(color: context.colors.primary),
+                style: context.appText.note.copyWith(
+                  color: context.colors.primary,
+                ),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.listSide,
+            ),
             child: PillButton(
-              label: hasChanges ? l10n.libraryScanRescanToApply : l10n.libraryScanRescan,
+              label: hasChanges
+                  ? l10n.libraryScanRescanToApply
+                  : l10n.libraryScanRescan,
               icon: AppIcons.refresh,
-              style: hasChanges ? PillButtonStyle.filled : PillButtonStyle.tonal,
+              style: hasChanges
+                  ? PillButtonStyle.filled
+                  : PillButtonStyle.tonal,
               onPressed: canRescan
                   ? () => hasChanges
-                        ? ref.read(musicFolderPickerProvider.notifier).saveAndScan()
+                        ? ref
+                              .read(musicFolderPickerProvider.notifier)
+                              .saveAndScan()
                         : ref.read(libraryScanProvider.notifier).scan()
                   : null,
             ),

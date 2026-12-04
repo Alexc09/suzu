@@ -63,20 +63,26 @@ class PlaylistsPage extends ConsumerWidget {
         ),
         SliverToBoxAdapter(
           child: _TileRow(
-            tile: const IconTile(icon: AppIcons.favorite, isPrimary: true, isFilled: true),
+            tile: const IconTile(
+              icon: AppIcons.favorite,
+              isPrimary: true,
+              isFilled: true,
+            ),
             title: l10n.playlistsFavourites,
             subtitle: l10n.playlistsFavouritesHint,
             trailing: const Icon(AppIcons.chevronRight),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const FavouritesPage()),
+            ),
           ),
         ),
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton(rowCount: 3))
         else if (state.loadError != null)
           SliverToBoxAdapter(
-            child: LoadFailedState(onRetry: () => ref.invalidate(playlistsViewModelProvider)),
+            child: LoadFailedState(
+              onRetry: () => ref.invalidate(playlistsViewModelProvider),
+            ),
           )
         else if (state.playlists.isEmpty)
           SliverToBoxAdapter(
@@ -89,14 +95,17 @@ class PlaylistsPage extends ConsumerWidget {
               ),
               child: Text(
                 l10n.playlistsNone,
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                style: context.appText.note.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
             ),
           )
         else
           SliverList.builder(
             itemCount: state.playlists.length,
-            itemBuilder: (context, index) => _PlaylistRow(playlist: state.playlists[index]),
+            itemBuilder: (context, index) =>
+                _PlaylistRow(playlist: state.playlists[index]),
           ),
       ],
     );
@@ -125,12 +134,16 @@ class PlaylistsPage extends ConsumerWidget {
 }
 
 /// Pushes a user playlist page in the current tab.
-void openPlaylistPage(BuildContext context, int playlistId, {bool startEditing = false}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PlaylistPage(playlistId: playlistId, startEditing: startEditing),
-      ),
-    );
+void openPlaylistPage(
+  BuildContext context,
+  int playlistId, {
+  bool startEditing = false,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        PlaylistPage(playlistId: playlistId, startEditing: startEditing),
+  ),
+);
 
 /// The menu of one playlist (spec §3 "Playlist ⋮"): Rename · Edit order · Export · Delete.
 List<MenuEntry> playlistMenuEntries(
@@ -148,7 +161,11 @@ List<MenuEntry> playlistMenuEntries(
   return [
     (icon: AppIcons.edit, label: l10n.playlistsRename, onSelected: onRename),
     if (songCount > 0)
-      (icon: AppIcons.swapVert, label: l10n.playlistsEditOrder, onSelected: onEditOrder),
+      (
+        icon: AppIcons.swapVert,
+        label: l10n.playlistsEditOrder,
+        onSelected: onEditOrder,
+      ),
     if (export != null && songCount > 0)
       (
         icon: AppIcons.fileExport,
@@ -185,7 +202,8 @@ class _PlaylistRow extends ConsumerWidget {
               name: playlist.name,
               songCount: playlist.songCount,
               onRename: () => _rename(context, ref),
-              onEditOrder: () => openPlaylistPage(context, playlist.id, startEditing: true),
+              onEditOrder: () =>
+                  openPlaylistPage(context, playlist.id, startEditing: true),
               onDelete: () => _delete(context, ref),
             ),
           ),
@@ -273,7 +291,9 @@ class _TileRow extends StatelessWidget {
                         subtitle!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                        style: text.rowSubtitle.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),

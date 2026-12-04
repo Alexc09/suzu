@@ -24,7 +24,10 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    ref.listen(savedTagsImportProvider, (_, next) => _onImportChanged(context, ref, next));
+    ref.listen(
+      savedTagsImportProvider,
+      (_, next) => _onImportChanged(context, ref, next),
+    );
     return TabPageScaffold(
       title: l10n.pageSettings,
       buttons: TopBarButtons.none,
@@ -42,10 +45,9 @@ class SettingsPage extends ConsumerWidget {
                 title: l10n.settingsAbout,
                 subtitle: l10n.settingsAboutSubtitle,
                 trailing: const _Chevron(),
-                onTap: () => Navigator.of(
-                  context,
-                  rootNavigator: true,
-                ).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+                onTap: () => Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute<void>(builder: (_) => const AboutPage()),
+                ),
               ),
             ],
           ),
@@ -55,7 +57,11 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  void _onImportChanged(BuildContext context, WidgetRef ref, SavedTagsImportState state) {
+  void _onImportChanged(
+    BuildContext context,
+    WidgetRef ref,
+    SavedTagsImportState state,
+  ) {
     final l10n = AppLocalizations.of(context);
     switch (state) {
       case SavedTagsImportDone(:final report):
@@ -69,7 +75,8 @@ class SettingsPage extends ConsumerWidget {
         showAppSnackBar(
           context,
           message: switch (problem) {
-            SavedTagsImportProblem.notATagsFile => l10n.settingsImportNotTagsFile,
+            SavedTagsImportProblem.notATagsFile =>
+              l10n.settingsImportNotTagsFile,
             SavedTagsImportProblem.unreadable => l10n.settingsImportUnreadable,
           },
         );
@@ -123,12 +130,10 @@ class _RescanRow extends ConsumerWidget {
     final isRunning = status.activity == SettingsScanActivity.running;
     final subtitle = switch (status.activity) {
       SettingsScanActivity.running => l10n.settingsRescanRunning,
-      SettingsScanActivity.finishedNoChanges when songCount != null => l10n.libraryScanNoChanges(
-        songCount,
-      ),
-      SettingsScanActivity.finishedWithChanges when songCount != null => l10n.libraryScanChanged(
-        songCount,
-      ),
+      SettingsScanActivity.finishedNoChanges when songCount != null =>
+        l10n.libraryScanNoChanges(songCount),
+      SettingsScanActivity.finishedWithChanges when songCount != null =>
+        l10n.libraryScanChanged(songCount),
       SettingsScanActivity.accessLost => l10n.settingsRescanAccessLost,
       SettingsScanActivity.failed => l10n.settingsRescanFailed,
       _ => songCount == null ? null : l10n.libraryScanSongsFound(songCount),
@@ -152,15 +157,20 @@ class _AiGroup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final isAiEnabled = ref.watch(appSettingsProvider.select((s) => s.isAiEnabled));
-    final isImporting = ref.watch(savedTagsImportProvider) is SavedTagsImportRunning;
+    final isAiEnabled = ref.watch(
+      appSettingsProvider.select((s) => s.isAiEnabled),
+    );
+    final isImporting =
+        ref.watch(savedTagsImportProvider) is SavedTagsImportRunning;
     return SettingsGroup(
       label: l10n.settingsGroupAi,
       children: [
         SettingsSwitchRow(
           icon: AppIcons.autoAwesome,
           title: l10n.settingsAiSwitch,
-          subtitle: isAiEnabled ? l10n.settingsAiOnSubtitle : l10n.settingsAiOffSubtitle,
+          subtitle: isAiEnabled
+              ? l10n.settingsAiOnSubtitle
+              : l10n.settingsAiOffSubtitle,
           value: isAiEnabled,
           onChanged: (isOn) => _setAi(context, ref, isOn),
         ),
@@ -168,11 +178,15 @@ class _AiGroup extends ConsumerWidget {
           SettingsRow(
             icon: AppIcons.download,
             title: l10n.settingsImportTags,
-            subtitle: isImporting ? l10n.settingsImporting : l10n.settingsImportTagsSubtitle,
+            subtitle: isImporting
+                ? l10n.settingsImporting
+                : l10n.settingsImportTagsSubtitle,
             below: isImporting ? const LinearProgressIndicator() : null,
             onTap: isImporting
                 ? null
-                : () => ref.read(savedTagsImportProvider.notifier).pickAndImport(),
+                : () => ref
+                      .read(savedTagsImportProvider.notifier)
+                      .pickAndImport(),
           ),
       ],
     );

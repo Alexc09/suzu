@@ -16,7 +16,8 @@ extension MixWording on MixView {
   String moodWord(AppLocalizations l10n) =>
       mood == MixMood.calm ? l10n.mixMoodCalm : l10n.mixMoodEnergetic;
 
-  card.MixMood get cardMood => mood == MixMood.calm ? card.MixMood.calm : card.MixMood.energetic;
+  card.MixMood get cardMood =>
+      mood == MixMood.calm ? card.MixMood.calm : card.MixMood.energetic;
 
   /// "Sounds like J-pop, Trance · mostly Japanese", or null when no guess covers enough songs.
   String? guessLine(AppLocalizations l10n) {

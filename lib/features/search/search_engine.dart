@@ -34,7 +34,11 @@ class SearchSong {
 /// A playlist the box can find. [id] is null for Favourites.
 @immutable
 class SearchPlaylist {
-  const SearchPlaylist({required this.id, required this.name, required this.songCount});
+  const SearchPlaylist({
+    required this.id,
+    required this.name,
+    required this.songCount,
+  });
   final int? id;
   final String name;
   final int songCount;
@@ -42,7 +46,11 @@ class SearchPlaylist {
 
 /// Everything the index is built from.
 class SearchSource {
-  const SearchSource({required this.songs, required this.playlists, this.labels});
+  const SearchSource({
+    required this.songs,
+    required this.playlists,
+    this.labels,
+  });
 
   final List<SearchSong> songs;
 
@@ -61,9 +69,11 @@ const String _keySeparator = '\u0000';
 const String favouritesKey = 'favourites';
 
 String albumKey(int albumId, String album) => '$albumId$_keySeparator$album';
-String labelKey(LabelKind kind, String label) => '${kind.name}$_keySeparator$label';
+String labelKey(LabelKind kind, String label) =>
+    '${kind.name}$_keySeparator$label';
 
-int albumIdOfKey(String key) => int.parse(key.substring(0, key.indexOf(_keySeparator)));
+int albumIdOfKey(String key) =>
+    int.parse(key.substring(0, key.indexOf(_keySeparator)));
 
 (LabelKind, String) parseLabelKey(String key) {
   final at = key.indexOf(_keySeparator);
@@ -78,7 +88,9 @@ List<SearchItem> buildSearchItems(SearchSource source) {
   final albums = <String, (String, int)>{};
   for (final song in source.songs) {
     final artist = song.artist.trim();
-    if (artist.isNotEmpty) artistCounts[artist] = (artistCounts[artist] ?? 0) + 1;
+    if (artist.isNotEmpty) {
+      artistCounts[artist] = (artistCounts[artist] ?? 0) + 1;
+    }
     final album = song.album.trim();
     if (album.isNotEmpty) {
       final key = albumKey(song.albumId, album);
@@ -91,10 +103,19 @@ List<SearchItem> buildSearchItems(SearchSource source) {
       SearchItem(
         kind: SearchKind.song,
         key: '${song.id}',
-        text: [song.title, song.artist, song.album].where((t) => t.trim().isNotEmpty).join(' '),
+        text: [
+          song.title,
+          song.artist,
+          song.album,
+        ].where((t) => t.trim().isNotEmpty).join(' '),
       ),
     for (final MapEntry(key: artist, value: count) in artistCounts.entries)
-      SearchItem(kind: SearchKind.artist, key: artist, text: artist, count: count),
+      SearchItem(
+        kind: SearchKind.artist,
+        key: artist,
+        text: artist,
+        count: count,
+      ),
     for (final MapEntry(:key, value: (album, count)) in albums.entries)
       SearchItem(kind: SearchKind.album, key: key, text: album, count: count),
     for (final playlist in source.playlists)
@@ -115,8 +136,9 @@ List<SearchItem> buildSearchItems(SearchSource source) {
 }
 
 /// The folded words of [query] (the same split `SearchIndex.search` uses).
-List<String> queryWords(String query) =>
-    foldForSearch(query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+List<String> queryWords(String query) => foldForSearch(
+  query,
+).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
 
 /// Where [query]'s words appear in [text], as `(start, end)` UTF-16 ranges in the original
 /// text, merged and in order, for highlighting the matched letters.
@@ -142,11 +164,17 @@ List<(int, int)> matchRanges(String text, String query) {
   final haystack = folded.toString();
   final ranges = <(int, int)>[];
   for (final word in words) {
-    for (var i = haystack.indexOf(word); i >= 0; i = haystack.indexOf(word, i + 1)) {
+    for (
+      var i = haystack.indexOf(word);
+      i >= 0;
+      i = haystack.indexOf(word, i + 1)
+    ) {
       ranges.add((startOf[i], endOf[i + word.length - 1]));
     }
   }
-  ranges.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+  ranges.sort(
+    (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
+  );
   final merged = <(int, int)>[];
   for (final range in ranges) {
     if (merged.isNotEmpty && range.$1 <= merged.last.$2) {
@@ -192,7 +220,9 @@ Map<SearchKind, List<SearchItem>> groupHits(
   final groups = {for (final kind in groupOrder) kind: <SearchItem>[]};
   for (final hit in hits) {
     final item = hit.item;
-    if (item.kind == SearchKind.song && songFilter != null && !songFilter(int.parse(item.key))) {
+    if (item.kind == SearchKind.song &&
+        songFilter != null &&
+        !songFilter(int.parse(item.key))) {
       continue;
     }
     groups[item.kind]!.add(item);

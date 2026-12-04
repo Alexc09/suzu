@@ -10,7 +10,11 @@ import 'playlists_actions.dart';
 
 @immutable
 class FavouritesState {
-  const FavouritesState({this.isLoading = true, this.loadError, this.songs = const []});
+  const FavouritesState({
+    this.isLoading = true,
+    this.loadError,
+    this.songs = const [],
+  });
 
   final bool isLoading;
   final Object? loadError;
@@ -46,7 +50,10 @@ class FavouritesViewModel extends Notifier<FavouritesState> {
   Future<void> _onIds(List<int> songIds) async {
     final generation = ++_loadGeneration;
     try {
-      final songs = await loadSongsInOrder(ref.read(libraryRepositoryProvider), songIds);
+      final songs = await loadSongsInOrder(
+        ref.read(libraryRepositoryProvider),
+        songIds,
+      );
       if (!ref.mounted || generation != _loadGeneration) return;
       state = FavouritesState(isLoading: false, songs: songs);
     } catch (error) {
@@ -54,8 +61,11 @@ class FavouritesViewModel extends Notifier<FavouritesState> {
     }
   }
 
-  void _onError(Object error) =>
-      state = FavouritesState(isLoading: false, loadError: error, songs: state.songs);
+  void _onError(Object error) => state = FavouritesState(
+    isLoading: false,
+    loadError: error,
+    songs: state.songs,
+  );
 
   void play({int startIndex = 0, bool shuffle = false}) {
     if (state.songs.isEmpty) return;
@@ -70,4 +80,6 @@ class FavouritesViewModel extends Notifier<FavouritesState> {
 }
 
 final favouritesViewModelProvider =
-    NotifierProvider.autoDispose<FavouritesViewModel, FavouritesState>(FavouritesViewModel.new);
+    NotifierProvider.autoDispose<FavouritesViewModel, FavouritesState>(
+      FavouritesViewModel.new,
+    );

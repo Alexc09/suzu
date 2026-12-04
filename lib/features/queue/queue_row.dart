@@ -36,22 +36,30 @@ class QueueRow extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final song = entry.song;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = song.artist.trim().isEmpty
+        ? l10n.unknownArtist
+        : song.artist;
     final row = Material(
       color: colors.surface,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+          constraints: const BoxConstraints(
+            minHeight: AppSizes.songRowMinHeight,
+          ),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: AppSpacing.listSide),
+            padding: const EdgeInsetsDirectional.only(
+              start: AppSpacing.listSide,
+            ),
             child: Row(
               children: [
                 SongCover(
                   art: CoverArt(
                     seedKey: '${song.id}',
                     title: song.title,
-                    artworkBytes: ref.watch(queueArtworkProvider(song.mediaStoreId)).value,
+                    artworkBytes: ref
+                        .watch(queueArtworkProvider(song.mediaStoreId))
+                        .value,
                   ),
                   size: AppSizes.queueCover,
                   radius: AppRadii.smallCover,
@@ -62,7 +70,14 @@ class QueueRow extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(song.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
+                      Text(
+                        song.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.appText.rowTitle.copyWith(
+                          color: colors.onSurface,
+                        ),
+                      ),
                       Row(
                         children: [
                           if (entry.isAddedByYou) ...[
@@ -91,11 +106,17 @@ class QueueRow extends ConsumerWidget {
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: onPlayNext,
-                      child: ListTile(leading: const Icon(AppIcons.playlistPlay), title: Text(l10n.queuePlayNext)),
+                      child: ListTile(
+                        leading: const Icon(AppIcons.playlistPlay),
+                        title: Text(l10n.queuePlayNext),
+                      ),
                     ),
                     PopupMenuItem(
                       value: onRemove,
-                      child: ListTile(leading: const Icon(AppIcons.removeCircleOutline), title: Text(l10n.queueRemove)),
+                      child: ListTile(
+                        leading: const Icon(AppIcons.removeCircleOutline),
+                        title: Text(l10n.queueRemove),
+                      ),
                     ),
                   ],
                 ),
@@ -105,7 +126,10 @@ class QueueRow extends ConsumerWidget {
                     label: l10n.queueDragHandle(song.title),
                     child: SizedBox.square(
                       dimension: AppSizes.iconButton,
-                      child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
+                      child: Icon(
+                        AppIcons.dragIndicator,
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -120,7 +144,9 @@ class QueueRow extends ConsumerWidget {
       child: Dismissible(
         key: ValueKey('dismiss-${entry.queueIndex}-${song.id}'),
         direction: DismissDirection.endToStart,
-        dismissThresholds: const {DismissDirection.endToStart: queueSwipeRemoveFraction},
+        dismissThresholds: const {
+          DismissDirection.endToStart: queueSwipeRemoveFraction,
+        },
         onDismissed: (_) => onRemove(),
         background: ColoredBox(
           color: colors.errorContainer,
@@ -128,7 +154,12 @@ class QueueRow extends ConsumerWidget {
             alignment: AlignmentDirectional.centerEnd,
             child: Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.xl),
-              child: Text(l10n.queueRemove, style: textTheme.labelLarge?.copyWith(color: colors.onErrorContainer)),
+              child: Text(
+                l10n.queueRemove,
+                style: textTheme.labelLarge?.copyWith(
+                  color: colors.onErrorContainer,
+                ),
+              ),
             ),
           ),
         ),
@@ -149,7 +180,10 @@ class _AddedByYouBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return DecoratedBox(
-      decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: _radius),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: _radius,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         child: Text(

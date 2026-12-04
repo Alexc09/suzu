@@ -67,12 +67,21 @@ class _MixList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final note = context.appText.note.copyWith(color: context.colors.onSurfaceVariant);
+    final note = context.appText.note.copyWith(
+      color: context.colors.onSurfaceVariant,
+    );
     return ListView(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+      ),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 16),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.textSide,
+            4,
+            AppSpacing.textSide,
+            16,
+          ),
           child: Text(l10n.mixesInfo(state.groupedSongCount), style: note),
         ),
         if (state.onHome.isNotEmpty) ...[
@@ -80,11 +89,19 @@ class _MixList extends StatelessWidget {
           for (final mix in state.onHome) _MixCardItem(mix: mix),
         ],
         if (state.others.isNotEmpty) ...[
-          SectionHeader(title: l10n.mixesMore, trailing: '${state.others.length}'),
+          SectionHeader(
+            title: l10n.mixesMore,
+            trailing: '${state.others.length}',
+          ),
           for (final mix in state.others) _MixCardItem(mix: mix),
         ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 8, AppSpacing.textSide, 0),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.textSide,
+            8,
+            AppSpacing.textSide,
+            0,
+          ),
           child: Text(l10n.mixesFootnote, style: note),
         ),
       ],
@@ -112,12 +129,16 @@ class _MixCardItem extends ConsumerWidget {
           CoverArt(
             seedKey: '${song.id}',
             title: song.title,
-            artworkBytes: ref.watch(mixArtworkProvider(song.mediaStoreId)).value,
+            artworkBytes: ref
+                .watch(mixArtworkProvider(song.mediaStoreId))
+                .value,
           ),
       ],
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: mix.mixIndex))),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SoundMixPage(mixIndex: mix.mixIndex),
+        ),
+      ),
     );
   }
 }

@@ -136,7 +136,10 @@ class SearchViewModel extends Notifier<SearchState> {
     final isAiEnabled = ref.watch(searchAiEnabledProvider);
     _loaded.clear();
     final subscriptions = [
-      ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
+      ref
+          .watch(libraryRepositoryProvider)
+          .watchPresentSongs()
+          .listen(_onSongs, onError: _onError),
       ref
           .watch(playlistRepositoryProvider)
           .watchPlaylists()
@@ -183,7 +186,8 @@ class SearchViewModel extends Notifier<SearchState> {
     _rebuild();
   }
 
-  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) =>
+      state = state.copyWith(isLoading: false, loadError: error);
 
   /// Rebuilds the index in a background isolate, then runs the current query again.
   Future<void> _rebuild({bool reloadLabels = false}) async {
@@ -196,11 +200,21 @@ class SearchViewModel extends Notifier<SearchState> {
       final source = SearchSource(
         songs: _songs,
         playlists: [
-          SearchPlaylist(id: null, name: favouritesName, songCount: _favouriteCount),
+          SearchPlaylist(
+            id: null,
+            name: favouritesName,
+            songCount: _favouriteCount,
+          ),
           for (final p in _playlists)
-            SearchPlaylist(id: p.playlist.id, name: p.playlist.name, songCount: p.songCount),
+            SearchPlaylist(
+              id: p.playlist.id,
+              name: p.playlist.name,
+              songCount: p.songCount,
+            ),
         ],
-        labels: state.isAiEnabled ? [...?_labels?.styleCounts, ...?_labels?.languageCounts] : null,
+        labels: state.isAiEnabled
+            ? [...?_labels?.styleCounts, ...?_labels?.languageCounts]
+            : null,
       );
       final index = await ref.read(searchIndexBuilderProvider)(source);
       if (!ref.mounted || generation != _rebuildGeneration) return;
@@ -223,7 +237,9 @@ class SearchViewModel extends Notifier<SearchState> {
       for (final label in _labels?.languageCounts ?? const <LabelCount>[])
         label.label: label.songCount,
     };
-    return {for (final code in searchLanguageFilterCodes) code: counts[code] ?? 0};
+    return {
+      for (final code in searchLanguageFilterCodes) code: counts[code] ?? 0,
+    };
   }
 
   BrowseBy? _browseBy() {
@@ -248,7 +264,9 @@ class SearchViewModel extends Notifier<SearchState> {
 
   SearchState _withResults(SearchState next) {
     final index = _index;
-    if (index == null || !next.showsResults) return next.copyWith(groups: const {});
+    if (index == null || !next.showsResults) {
+      return next.copyWith(groups: const {});
+    }
     final filter = next.hasFilters
         ? (int songId) => _passesFilters(songId, next.languageFilters)
         : null;
@@ -257,16 +275,26 @@ class SearchViewModel extends Notifier<SearchState> {
       final songs = [
         for (final song in _songs)
           if (_passesFilters(song.id, next.languageFilters))
-            SearchItem(kind: SearchKind.song, key: '${song.id}', text: song.title),
+            SearchItem(
+              kind: SearchKind.song,
+              key: '${song.id}',
+              text: song.title,
+            ),
       ];
-      return next.copyWith(groups: songs.isEmpty ? const {} : {SearchKind.song: songs});
+      return next.copyWith(
+        groups: songs.isEmpty ? const {} : {SearchKind.song: songs},
+      );
     }
-    return next.copyWith(groups: groupHits(index.search(next.query), songFilter: filter));
+    return next.copyWith(
+      groups: groupHits(index.search(next.query), songFilter: filter),
+    );
   }
 
   void setQuery(String query) {
     if (query == state.query) return;
-    state = _withResults(state.copyWith(query: query, expandedGroups: const {}));
+    state = _withResults(
+      state.copyWith(query: query, expandedGroups: const {}),
+    );
   }
 
   void toggleLanguageFilter(String code) {
@@ -275,7 +303,8 @@ class SearchViewModel extends Notifier<SearchState> {
     state = _withResults(state.copyWith(languageFilters: filters));
   }
 
-  void clearFilters() => state = _withResults(state.copyWith(languageFilters: const {}));
+  void clearFilters() =>
+      state = _withResults(state.copyWith(languageFilters: const {}));
 
   void toggleGroup(SearchKind kind) {
     final expanded = {...state.expandedGroups};
@@ -284,7 +313,8 @@ class SearchViewModel extends Notifier<SearchState> {
   }
 
   /// Saves the current text as a recent search (Enter, or a tap on a result).
-  void rememberQuery() => _setRecent(addRecentSearch(state.recent, state.query));
+  void rememberQuery() =>
+      _setRecent(addRecentSearch(state.recent, state.query));
 
   void removeRecent(String query) => _setRecent([
     for (final r in state.recent)
@@ -326,9 +356,10 @@ Future<SearchIndex> _buildIndexInBackground(SearchSource source) =>
 /// Builds the search index off the UI thread (folding every title, artist and album). Widget
 /// tests swap in a same-thread builder, because a background isolate never finishes inside
 /// the test's fake clock.
-final searchIndexBuilderProvider = Provider<Future<SearchIndex> Function(SearchSource)>(
-  (ref) => _buildIndexInBackground,
-);
+final searchIndexBuilderProvider =
+    Provider<Future<SearchIndex> Function(SearchSource)>(
+      (ref) => _buildIndexInBackground,
+    );
 
 final searchViewModelProvider = NotifierProvider.autoDispose
     .family<SearchViewModel, SearchState, String>(SearchViewModel.new);

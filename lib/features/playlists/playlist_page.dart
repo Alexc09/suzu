@@ -23,7 +23,11 @@ import 'playlists_page.dart';
 /// A user playlist (spec §4.7, pushed view): name, "12 songs · 48 min", Play, the songs, and
 /// Edit order with ↑, ↓ and remove.
 class PlaylistPage extends ConsumerStatefulWidget {
-  const PlaylistPage({super.key, required this.playlistId, this.startEditing = false});
+  const PlaylistPage({
+    super.key,
+    required this.playlistId,
+    this.startEditing = false,
+  });
 
   final int playlistId;
 
@@ -55,7 +59,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     final viewModel = ref.read(_provider.notifier);
     ref.listen(_provider.select((s) => s.isGone), (_, isGone) {
       // Deleted somewhere else while open: leave the page.
-      if (isGone && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
+      if (isGone && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
     });
 
     final minutes = state.duration.inMinutes;
@@ -66,7 +72,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.loadError != null)
-          SliverToBoxAdapter(child: LoadFailedState(onRetry: () => ref.invalidate(_provider)))
+          SliverToBoxAdapter(
+            child: LoadFailedState(onRetry: () => ref.invalidate(_provider)),
+          )
         else if (state.songs.isEmpty)
           SliverToBoxAdapter(child: _EmptyPlaylist(onMore: _menuEntries))
         else ...[
@@ -80,7 +88,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               ),
               child: Text(
                 l10n.playlistsSongsAndLength(state.songs.length, minutes),
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                style: context.appText.note.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -98,8 +108,10 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                     buttonIcon: AppIcons.playArrow,
                     onButton: viewModel.play,
                     moreLabel: l10n.playlistsMoreFor(state.name),
-                    onMore: (buttonContext) =>
-                        showAnchoredMenu(buttonContext, _menuEntries(buttonContext)),
+                    onMore: (buttonContext) => showAnchoredMenu(
+                      buttonContext,
+                      _menuEntries(buttonContext),
+                    ),
                   ),
           ),
           SliverList.builder(
@@ -160,7 +172,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       initialName: state.name,
       confirmLabel: l10n.playlistsRename,
     );
-    if (name != null && mounted) await ref.read(_provider.notifier).rename(name);
+    if (name != null && mounted) {
+      await ref.read(_provider.notifier).rename(name);
+    }
   }
 
   Future<void> _delete() async {
@@ -197,8 +211,12 @@ class _EmptyPlaylist extends ConsumerWidget {
             child: Builder(
               builder: (buttonContext) => IconButton(
                 tooltip: l10n.moreOptions,
-                icon: Icon(AppIcons.moreVert, color: context.colors.onSurfaceVariant),
-                onPressed: () => showAnchoredMenu(buttonContext, onMore(buttonContext)),
+                icon: Icon(
+                  AppIcons.moreVert,
+                  color: context.colors.onSurfaceVariant,
+                ),
+                onPressed: () =>
+                    showAnchoredMenu(buttonContext, onMore(buttonContext)),
               ),
             ),
           ),
@@ -246,13 +264,19 @@ class _EditRow extends StatelessWidget {
     final colors = context.colors;
     return Semantics(
       customSemanticsActions: {
-        if (!isFirst) CustomSemanticsAction(label: l10n.playlistsMoveUp(song.title)): onUp,
-        if (!isLast) CustomSemanticsAction(label: l10n.playlistsMoveDown(song.title)): onDown,
+        if (!isFirst)
+          CustomSemanticsAction(label: l10n.playlistsMoveUp(song.title)): onUp,
+        if (!isLast)
+          CustomSemanticsAction(label: l10n.playlistsMoveDown(song.title)):
+              onDown,
       },
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
         child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: AppSpacing.listSide, end: AppSpacing.xs),
+          padding: const EdgeInsetsDirectional.only(
+            start: AppSpacing.listSide,
+            end: AppSpacing.xs,
+          ),
           child: Row(
             children: [
               SongCover(
@@ -266,7 +290,9 @@ class _EditRow extends StatelessWidget {
                   song.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                  style: context.appText.rowTitle.copyWith(
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
               IconButton(

@@ -45,7 +45,11 @@ class MixView {
 
 @immutable
 class MixesState {
-  const MixesState({required this.groupedSongCount, required this.onHome, required this.others});
+  const MixesState({
+    required this.groupedSongCount,
+    required this.onHome,
+    required this.others,
+  });
 
   /// Songs that are in a mix (the analysed ones).
   final int groupedSongCount;
@@ -70,7 +74,9 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
   Future<MixesState> build() async {
     final sound = ref.read(soundRepositoryProvider);
     final mixes = await sound.soundMixes();
-    if (mixes.isEmpty) return const MixesState(groupedSongCount: 0, onHome: [], others: []);
+    if (mixes.isEmpty) {
+      return const MixesState(groupedSongCount: 0, onHome: [], others: []);
+    }
     final matrix = await sound.embeddingMatrix();
     final tuning = ref.read(tuningProvider);
     // The same search as Home's Row 1, so "On Home now" matches Home.
@@ -79,21 +85,33 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         .recentlyPlayedSongIds(tuning.home.row1SearchDepth);
     final row1SongId = recent.where(matrix.contains).firstOrNull;
     // "Shown yesterday" is not stored yet, so no mix gets that penalty.
-    final pick = await sound.homeMixes(shownYesterdayMixIndexes: const {}, row1SongId: row1SongId);
+    final pick = await sound.homeMixes(
+      shownYesterdayMixIndexes: const {},
+      row1SongId: row1SongId,
+    );
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
-    final guesses = await ref.read(databaseProvider).analysisQueries.presentLabelGuesses();
+    final guesses = await ref
+        .read(databaseProvider)
+        .analysisQueries
+        .presentLabelGuesses();
     final singingSongIds = {
       for (final g in guesses)
         if (g.hasVocals) g.songId,
     };
     final exampleIds = {for (final mix in mixes) ...mix.exampleSongIds};
-    final exampleRows = await ref.read(libraryRepositoryProvider).songsByIds(exampleIds);
+    final exampleRows = await ref
+        .read(libraryRepositoryProvider)
+        .songsByIds(exampleIds);
     final songById = {for (final song in exampleRows) song.id: song};
 
     MixView view(ScoredMix scored, {required bool isOnHome}) {
       final mix = scored.mix;
       final examples = [for (final id in mix.exampleSongIds) ?songById[id]];
-      final mixGuess = mixGuesses(mix.songIds, labels, minSongs: tuning.mixes.guessMinSongs);
+      final mixGuess = mixGuesses(
+        mix.songIds,
+        labels,
+        minSongs: tuning.mixes.guessMinSongs,
+      );
       return MixView(
         mixIndex: mix.mixIndex,
         mood: mix.mood,
@@ -115,22 +133,23 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
   }
 }
 
-final mixesViewModelProvider = AsyncNotifierProvider.autoDispose<MixesViewModel, MixesState>(
-  MixesViewModel.new,
-);
+final mixesViewModelProvider =
+    AsyncNotifierProvider.autoDispose<MixesViewModel, MixesState>(
+      MixesViewModel.new,
+    );
 
 /// Every song of one mix as database rows, most typical first.
-final soundMixSongsProvider = FutureProvider.autoDispose.family<List<Song>, int>((
-  ref,
-  mixIndex,
-) async {
-  final mixes = await ref.read(soundRepositoryProvider).soundMixes();
-  final mix = mixes.where((m) => m.mixIndex == mixIndex).firstOrNull;
-  if (mix == null) throw StateError('There is no sound mix $mixIndex.');
-  final rows = await ref.read(libraryRepositoryProvider).songsByIds(mix.songIds);
-  final byId = {for (final song in rows) song.id: song};
-  return [for (final id in mix.songIds) ?byId[id]];
-});
+final soundMixSongsProvider = FutureProvider.autoDispose
+    .family<List<Song>, int>((ref, mixIndex) async {
+      final mixes = await ref.read(soundRepositoryProvider).soundMixes();
+      final mix = mixes.where((m) => m.mixIndex == mixIndex).firstOrNull;
+      if (mix == null) throw StateError('There is no sound mix $mixIndex.');
+      final rows = await ref
+          .read(libraryRepositoryProvider)
+          .songsByIds(mix.songIds);
+      final byId = {for (final song in rows) song.id: song};
+      return [for (final id in mix.songIds) ?byId[id]];
+    });
 
 /// Cover size asked from the library for mix covers (104 dp at most, about 3×).
 const int mixArtworkPx = 320;
@@ -141,7 +160,9 @@ final mixArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
   mediaStoreId,
 ) async {
   try {
-    return await ref.read(libraryServiceProvider).loadArtwork(mediaStoreId, mixArtworkPx);
+    return await ref
+        .read(libraryServiceProvider)
+        .loadArtwork(mediaStoreId, mixArtworkPx);
   } on AudioPermissionDeniedException {
     return null; // Without music access the default cover shows; Home's banner says why.
   }

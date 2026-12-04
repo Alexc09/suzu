@@ -50,7 +50,9 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     _loadingSongId = songId;
     final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
     if (!ref.mounted || _loadingSongId != songId) return;
-    if (rows.isEmpty) throw StateError('The playing song $songId is not in the library.');
+    if (rows.isEmpty) {
+      throw StateError('The playing song $songId is not in the library.');
+    }
     final song = rows.single;
     Uint8List? artwork;
     try {
@@ -58,7 +60,8 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
           .read(libraryServiceProvider)
           .loadArtwork(song.mediaStoreId, miniPlayerArtworkPx);
     } on AudioPermissionDeniedException {
-      artwork = null; // Without music access the default cover shows; the library screens say why.
+      artwork =
+          null; // Without music access the default cover shows; the library screens say why.
     }
     if (!ref.mounted || _loadingSongId != songId) return;
     _song = song;
@@ -67,14 +70,17 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     state = _viewState(song, ref.read(playerServiceProvider).state);
   }
 
-  MiniPlayerViewState _viewState(Song song, PlayerState playerState) => MiniPlayerViewState(
-    songKey: '${song.id}',
-    title: song.title,
-    artist: song.artist,
-    artworkBytes: _artwork,
-    isPlaying: playerState.isPlaying,
-    progress: playerState.durationMs <= 0 ? 0 : playerState.positionMs / playerState.durationMs,
-  );
+  MiniPlayerViewState _viewState(Song song, PlayerState playerState) =>
+      MiniPlayerViewState(
+        songKey: '${song.id}',
+        title: song.title,
+        artist: song.artist,
+        artworkBytes: _artwork,
+        isPlaying: playerState.isPlaying,
+        progress: playerState.durationMs <= 0
+            ? 0
+            : playerState.positionMs / playerState.durationMs,
+      );
 
   Future<void> playPause() {
     final player = ref.read(playerServiceProvider);
@@ -83,9 +89,11 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
 
   Future<void> skipNext() => ref.read(playerServiceProvider).skipToNext();
 
-  Future<void> skipPrevious() => ref.read(playerServiceProvider).skipToPrevious();
+  Future<void> skipPrevious() =>
+      ref.read(playerServiceProvider).skipToPrevious();
 }
 
-final miniPlayerViewModelProvider = NotifierProvider<MiniPlayerViewModel, MiniPlayerViewState?>(
-  MiniPlayerViewModel.new,
-);
+final miniPlayerViewModelProvider =
+    NotifierProvider<MiniPlayerViewModel, MiniPlayerViewState?>(
+      MiniPlayerViewModel.new,
+    );

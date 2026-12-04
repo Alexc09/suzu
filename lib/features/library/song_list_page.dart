@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/empty_state.dart';
+import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+
+import 'library_groups.dart';
+import 'library_providers.dart';
+import 'library_seams.dart';
+import 'library_song.dart';
+import 'library_song_row.dart';
+import 'song_menu.dart';
+
+/// Which list a song list page shows, so a song's menu can leave out
+/// "Go to album" on that album's own page.
+enum SongListKind { album, artist, folder }
+
+/// The generic song list (spec §4.6), used for an album, an artist or a
+/// folder: large title, "12 songs", a header with Play, then song rows.
+class SongListPage extends ConsumerWidget {
+  const SongListPage({
+    super.key,
+    required this.title,
+    required this.songIds,
+    required this.kind,
+  });
+
+  final String title;
+
+  /// In list order.
+  final List<int> songIds;
+  final SongListKind kind;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final songsById = ref.watch(librarySongsByIdProvider);
+    final actions = ref.watch(librarySongActionsProvider);
+    return TabPageScaffold(
+      title: title,
+      slivers: [
+        SliverToBoxAdapter(child: LargePageTitle(title)),
+        ...switch (songsById) {
+          AsyncData(value: final byId) => _songSlivers(
+            context,
+            ref,
+            byId,
+            actions,
+            l10n,
+          ),
+          AsyncError() => [
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: AppIcons.errorIcon,
+                title: l10n.libraryLoadError,
+                actions: [
+                  PillButton(
+                    label: l10n.libraryTryAgain,
+                    style: PillButtonStyle.tonal,
+                    onPressed: () => ref.invalidate(librarySongsProvider),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          _ => [const SliverToBoxAdapter(child: ListSkeleton())],
+        },
+      ],
+    );
+  }
+
+  List<Widget> _songSlivers(
+    BuildContext context,
+    WidgetRef ref,
+    Map<int, LibrarySong> byId,
+    LibrarySongActions actions,
+    AppLocalizations l10n,
+  ) {
+    // A song may have gone missing since the page opened; show the rest.
+    final songs = [for (final id in songIds) ?byId[id]];
+    final ids = [for (final s in songs) s.id];
+    if (songs.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: EmptyState(
+            icon: AppIcons.libraryMusic,
+            title: l10n.songCount(0),
+          ),
+        ),
+      ];
+    }
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.textSide,
+            0,
+            AppSpacing.listSide,
+            AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.librarySongsHere(songs.length),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              PillButton(
+                label: l10n.play,
+                icon: AppIcons.playArrow,
+                isSmall: true,
+                onPressed: () => actions.playSongs(ids),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SliverList.builder(
+        itemCount: songs.length,
+        itemBuilder: (context, index) {
+          final song = songs[index];
+          return Builder(
+            builder: (rowContext) => LibrarySongRow(
+              song: song,
+              onTap: () => actions.playSongs(ids, startIndex: index),
+              onMore: () =>
+                  showLibrarySongMenu(rowContext, ref, song, from: kind),
+            ),
+          );
+        },
+      ),
+    ];
+  }
+}
+
+/// The song ⋮ menu (spec §3): Play next · Add to end of queue · Add to
+/// playlist… · Go to album (if known) · Go to artist (if known). The album
+/// or artist page the menu was opened on is left out.
+Future<void> showLibrarySongMenu(
+  BuildContext rowContext,
+  WidgetRef ref,
+  LibrarySong song, {
+  SongListKind? from,
+}) {
+  final l10n = AppLocalizations.of(rowContext);
+  final actions = ref.read(librarySongActionsProvider);
+  final hasAlbum = !isUnknownAlbum(song.album) && from != SongListKind.album;
+  final hasArtist =
+      !isUnknownArtist(song.artist) && from != SongListKind.artist;
+  return showSongMenu(rowContext, [
+    SongMenuItem(
+      icon: AppIcons.playlistPlay,
+      label: l10n.libraryPlayNext,
+      onSelected: () => actions.playNext([song.id]),
+    ),
+    SongMenuItem(
+      icon: AppIcons.queueMusic,
+      label: l10n.libraryAddToEndOfQueue,
+      onSelected: () => actions.addToEndOfQueue([song.id]),
+    ),
+    SongMenuItem(
+      icon: AppIcons.playlistAdd,
+      label: l10n.libraryAddToPlaylist,
+      onSelected: () => actions.addToPlaylist(rowContext, [song.id]),
+    ),
+    if (hasAlbum)
+      SongMenuItem(
+        icon: AppIcons.album,
+        label: l10n.libraryGoToAlbum,
+        onSelected: () => openGroupPage(
+          rowContext,
+          ref,
+          SongListKind.album,
+          song.album.trim(),
+        ),
+      ),
+    if (hasArtist)
+      SongMenuItem(
+        icon: AppIcons.person,
+        label: l10n.libraryGoToArtist,
+        onSelected: () => openGroupPage(
+          rowContext,
+          ref,
+          SongListKind.artist,
+          song.artist.trim(),
+        ),
+      ),
+  ]);
+}
+
+/// Opens the song list of the album or artist called [name].
+Future<void> openGroupPage(
+  BuildContext context,
+  WidgetRef ref,
+  SongListKind kind,
+  String name,
+) async {
+  final groups = await ref.read(libraryGroupsProvider.future);
+  final list = switch (kind) {
+    SongListKind.album => groups.albums,
+    SongListKind.artist => groups.artists,
+    SongListKind.folder => groups.folders,
+  };
+  final group = list.where((g) => !g.isUnknown && g.name == name).firstOrNull;
+  if (group == null || !context.mounted) return;
+  pushSongList(context, kind: kind, title: name, songIds: group.songIds);
+}
+
+void pushSongList(
+  BuildContext context, {
+  required SongListKind kind,
+  required String title,
+  required List<int> songIds,
+}) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SongListPage(title: title, songIds: songIds, kind: kind),
+    ),
+  );
+}

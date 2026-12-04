@@ -17,7 +17,8 @@ class LibraryScanOutcome {
   /// Songs in the library after the scan (missing files not counted).
   final int songCount;
 
-  bool get hasChanges => report.addedCount + report.updatedCount + report.missingCount > 0;
+  bool get hasChanges =>
+      report.addedCount + report.updatedCount + report.missingCount > 0;
 }
 
 /// Scans the picked folders and applies the result to the songs table.
@@ -33,7 +34,9 @@ class LibraryScanService {
     void Function(LibraryScanPhase phase)? onPhase,
   }) async {
     onPhase?.call(LibraryScanPhase.findingSongs);
-    final pickedPaths = [for (final folder in await _repository.pickedFolders()) folder.path];
+    final pickedPaths = [
+      for (final folder in await _repository.pickedFolders()) folder.path,
+    ];
     final records = await _library.scanSongs(pickedPaths);
     onPhase?.call(LibraryScanPhase.savingChanges);
     // The bridge includes subfolders, but the picker lists every folder that directly holds songs
@@ -41,9 +44,13 @@ class LibraryScanService {
     final picked = pickedPaths.toSet();
     final songs = [
       for (final record in records)
-        if (picked.contains(parentFolder(record.path))) scannedSongFromRecord(record),
+        if (picked.contains(parentFolder(record.path)))
+          scannedSongFromRecord(record),
     ];
     final report = await _repository.applyScan(songs);
-    return LibraryScanOutcome(report: report, songCount: await _repository.presentSongCount());
+    return LibraryScanOutcome(
+      report: report,
+      songCount: await _repository.presentSongCount(),
+    );
   }
 }

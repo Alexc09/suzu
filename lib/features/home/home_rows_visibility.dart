@@ -27,7 +27,8 @@ class HomeRowsVisibility {
     collapsedRows: collapsedRows ?? this.collapsedRows,
     hiddenRows: hiddenRows ?? this.hiddenRows,
     isAnalysisChipHidden: isAnalysisChipHidden ?? this.isAnalysisChipHidden,
-    isAnalysisChipExpanded: isAnalysisChipExpanded ?? this.isAnalysisChipExpanded,
+    isAnalysisChipExpanded:
+        isAnalysisChipExpanded ?? this.isAnalysisChipExpanded,
   );
 
   @override
@@ -72,10 +73,12 @@ class HomeRowsVisibilityNotifier extends Notifier<HomeRowsVisibility> {
   void setAnalysisChipHidden(bool isHidden) =>
       state = state.copyWith(isAnalysisChipHidden: isHidden);
 
-  void toggleAnalysisChipExpanded() =>
-      state = state.copyWith(isAnalysisChipExpanded: !state.isAnalysisChipExpanded);
+  void toggleAnalysisChipExpanded() => state = state.copyWith(
+    isAnalysisChipExpanded: !state.isAnalysisChipExpanded,
+  );
 }
 
-final homeRowsVisibilityProvider = NotifierProvider<HomeRowsVisibilityNotifier, HomeRowsVisibility>(
-  HomeRowsVisibilityNotifier.new,
-);
+final homeRowsVisibilityProvider =
+    NotifierProvider<HomeRowsVisibilityNotifier, HomeRowsVisibility>(
+      HomeRowsVisibilityNotifier.new,
+    );

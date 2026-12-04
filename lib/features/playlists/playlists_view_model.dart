@@ -12,7 +12,11 @@ import 'playlist_names.dart';
 /// One row of the Playlists page.
 @immutable
 class PlaylistRowItem {
-  const PlaylistRowItem({required this.id, required this.name, required this.songCount});
+  const PlaylistRowItem({
+    required this.id,
+    required this.name,
+    required this.songCount,
+  });
   final int id;
   final String name;
   final int songCount;
@@ -64,11 +68,19 @@ class PlaylistsState {
       other is PlaylistsState &&
       other.isLoading == isLoading &&
       other.loadError == loadError &&
-      const ListEquality<PlaylistRowItem>().equals(other.playlists, playlists) &&
+      const ListEquality<PlaylistRowItem>().equals(
+        other.playlists,
+        playlists,
+      ) &&
       other.favouriteCount == favouriteCount;
 
   @override
-  int get hashCode => Object.hash(isLoading, loadError, Object.hashAll(playlists), favouriteCount);
+  int get hashCode => Object.hash(
+    isLoading,
+    loadError,
+    Object.hashAll(playlists),
+    favouriteCount,
+  );
 }
 
 /// The Playlists page (spec §4.8): the user's playlists and the Favourites count, plus New,
@@ -104,17 +116,25 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
       isLoading: !_hasFavourites,
       playlists: [
         for (final s in summaries)
-          PlaylistRowItem(id: s.playlist.id, name: s.playlist.name, songCount: s.songCount),
+          PlaylistRowItem(
+            id: s.playlist.id,
+            name: s.playlist.name,
+            songCount: s.songCount,
+          ),
       ],
     );
   }
 
   void _onFavourites(List<int> songIds) {
     _hasFavourites = true;
-    state = state.copyWith(isLoading: !_hasPlaylists, favouriteCount: songIds.length);
+    state = state.copyWith(
+      isLoading: !_hasPlaylists,
+      favouriteCount: songIds.length,
+    );
   }
 
-  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) =>
+      state = state.copyWith(isLoading: false, loadError: error);
 
   /// The name the New playlist sheet starts with ("New playlist", or "New playlist 2" if taken).
   String suggestName(String baseName) =>
@@ -122,7 +142,8 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
 
   Future<int> create(String name) => _editor.create(name);
 
-  Future<void> rename(int playlistId, String name) => _editor.rename(playlistId, name);
+  Future<void> rename(int playlistId, String name) =>
+      _editor.rename(playlistId, name);
 
   Future<DeletedPlaylist> delete(PlaylistRowItem playlist) =>
       _editor.delete(playlist.id, playlist.name);
@@ -130,6 +151,7 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
   Future<int> undoDelete(DeletedPlaylist deleted) => _editor.restore(deleted);
 }
 
-final playlistsViewModelProvider = NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(
-  PlaylistsViewModel.new,
-);
+final playlistsViewModelProvider =
+    NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(
+      PlaylistsViewModel.new,
+    );

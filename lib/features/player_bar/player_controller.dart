@@ -28,7 +28,10 @@ class PlayerController extends Notifier<PlaybackSession> {
 
   @override
   PlaybackSession build() {
-    final subscription = ref.read(playerServiceProvider).states.listen(_onPlayerState);
+    final subscription = ref
+        .read(playerServiceProvider)
+        .states
+        .listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
     return const PlaybackSession();
   }
@@ -37,7 +40,9 @@ class PlayerController extends Notifier<PlaybackSession> {
   void _onPlayerState(PlayerState playerState) {
     final current = playerState.currentSongId;
     if (current != null && state.addedByYouSongIds.contains(current)) {
-      state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(current));
+      state = state.copyWith(
+        addedByYouSongIds: {...state.addedByYouSongIds}..remove(current),
+      );
     }
   }
 
@@ -56,7 +61,11 @@ class PlayerController extends Notifier<PlaybackSession> {
       songIds,
       await ref.read(libraryRepositoryProvider).songsByIds(songIds.toSet()),
     );
-    if (songs.isEmpty) throw StateError('None of the ${songIds.length} songs are in the library.');
+    if (songs.isEmpty) {
+      throw StateError(
+        'None of the ${songIds.length} songs are in the library.',
+      );
+    }
     final startSongId = songIds[startIndex];
     final order = shuffle
         ? smartShuffle(
@@ -97,9 +106,12 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   Future<List<int>> _shuffled(List<int> songIds) async {
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds(songIds.toSet());
+    final songs = await ref
+        .read(libraryRepositoryProvider)
+        .songsByIds(songIds.toSet());
     return smartShuffle(songIds, {
-      for (final song in songs) song.id: SongGrouping(artist: song.artist, album: song.album),
+      for (final song in songs)
+        song.id: SongGrouping(artist: song.artist, album: song.album),
     }, ref.read(playerRandomProvider));
   }
 
@@ -113,7 +125,9 @@ class PlayerController extends Notifier<PlaybackSession> {
     indexed.sort((a, b) {
       final positionA = listPosition[a.$2] ?? state.listSongIds.length + a.$1;
       final positionB = listPosition[b.$2] ?? state.listSongIds.length + b.$1;
-      return positionA != positionB ? positionA.compareTo(positionB) : a.$1.compareTo(b.$1);
+      return positionA != positionB
+          ? positionA.compareTo(positionB)
+          : a.$1.compareTo(b.$1);
     });
     return [for (final (_, id) in indexed) id];
   }
@@ -129,7 +143,9 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// plays now. Returns the undo.
   Future<QueueUndo> playNext(int songId) async {
     final playerState = await _player.getState();
-    if (playerState.currentSongId == songId) throw const SongIsPlayingException();
+    if (playerState.currentSongId == songId) {
+      throw const SongIsPlayingException();
+    }
     final target = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
     final queue = playerState.queueSongIds;
     final existing = queue.indexOf(songId, target);
@@ -137,22 +153,33 @@ class PlayerController extends Notifier<PlaybackSession> {
     if (existing >= 0) {
       await _player.moveItem(existing, target);
     } else {
-      final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-      if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
+      final songs = await ref.read(libraryRepositoryProvider).songsByIds([
+        songId,
+      ]);
+      if (songs.isEmpty) {
+        throw StateError('Song $songId is not in the library.');
+      }
       await _player.insertNext([queueItemForSong(songs.single)]);
     }
-    state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, songId});
+    state = state.copyWith(
+      addedByYouSongIds: {...state.addedByYouSongIds, songId},
+    );
     return () async {
       final now = await _player.getState();
       // The song already moved on or played: nothing safe to undo.
-      if (target >= now.queueSongIds.length || now.queueSongIds[target] != songId) return;
+      if (target >= now.queueSongIds.length ||
+          now.queueSongIds[target] != songId) {
+        return;
+      }
       if (existing >= 0) {
         await _player.moveItem(target, existing);
       } else {
         await _player.removeItem(target);
       }
       if (!wasAdded) {
-        state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId));
+        state = state.copyWith(
+          addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId),
+        );
       }
     };
   }
@@ -170,8 +197,12 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// Puts [songId] last in the queue (spec §6.10). Returns its 1-based place and the undo.
   Future<(int place, QueueUndo undo)> addToEnd(int songId) async {
     final playerState = await _player.getState();
-    if (playerState.currentSongId == songId) throw const SongIsPlayingException();
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
+    if (playerState.currentSongId == songId) {
+      throw const SongIsPlayingException();
+    }
+    final songs = await ref.read(libraryRepositoryProvider).songsByIds([
+      songId,
+    ]);
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     await _player.append([queueItemForSong(songs.single)]);
     final index = playerState.queueSongIds.length;
@@ -179,7 +210,8 @@ class PlayerController extends Notifier<PlaybackSession> {
       index + 1,
       () async {
         final now = await _player.getState();
-        if (index < now.queueSongIds.length && now.queueSongIds[index] == songId) {
+        if (index < now.queueSongIds.length &&
+            now.queueSongIds[index] == songId) {
           await _player.removeItem(index);
         }
       },
@@ -193,7 +225,9 @@ class PlayerController extends Notifier<PlaybackSession> {
     RangeError.checkValidIndex(index, playerState.queueSongIds, 'index');
     if (index == playerState.currentIndex) throw const SongIsPlayingException();
     final songId = playerState.queueSongIds[index];
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
+    final songs = await ref.read(libraryRepositoryProvider).songsByIds([
+      songId,
+    ]);
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     final item = queueItemForSong(songs.single);
     await _player.removeItem(index);
@@ -215,6 +249,5 @@ class SongIsPlayingException implements Exception {
   String toString() => 'SongIsPlayingException: the song is playing now';
 }
 
-final playerControllerProvider = NotifierProvider<PlayerController, PlaybackSession>(
-  PlayerController.new,
-);
+final playerControllerProvider =
+    NotifierProvider<PlayerController, PlaybackSession>(PlayerController.new);

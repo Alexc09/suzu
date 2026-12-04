@@ -51,7 +51,9 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
           value: l10n.nowPlayingSeekValue(position, duration),
           // The 2024 Material 3 look: a 4 dp vertical bar thumb, as spec §2 "Seek bar" draws.
           child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(year2023: false, trackHeight: _trackHeight),
+            data: SliderTheme.of(
+              context,
+            ).copyWith(year2023: false, trackHeight: _trackHeight),
             child: Slider(
               value: shownMs,
               max: maxMs,

@@ -39,23 +39,30 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
   /// The folders saved in the database, to tell whether the ticks changed.
   final Set<String> savedPaths;
 
-  bool get hasUnsavedChanges => !const SetEquality<String>().equals(tickedPaths, savedPaths);
+  bool get hasUnsavedChanges =>
+      !const SetEquality<String>().equals(tickedPaths, savedPaths);
 
-  int get tickedSongCount =>
-      folders.where((f) => tickedPaths.contains(f.path)).map((f) => f.songCount).sum;
+  int get tickedSongCount => folders
+      .where((f) => tickedPaths.contains(f.path))
+      .map((f) => f.songCount)
+      .sum;
 
   int get skippedFolderCount => folders.length - tickedFolderCount;
 
-  int get tickedFolderCount => folders.where((f) => tickedPaths.contains(f.path)).length;
+  int get tickedFolderCount =>
+      folders.where((f) => tickedPaths.contains(f.path)).length;
 
-  int get skippedSongCount => folders.map((f) => f.songCount).sum - tickedSongCount;
+  int get skippedSongCount =>
+      folders.map((f) => f.songCount).sum - tickedSongCount;
 
-  MusicFolderPickerLoaded copyWith({Set<String>? tickedPaths, Set<String>? savedPaths}) =>
-      MusicFolderPickerLoaded(
-        folders: folders,
-        tickedPaths: tickedPaths ?? this.tickedPaths,
-        savedPaths: savedPaths ?? this.savedPaths,
-      );
+  MusicFolderPickerLoaded copyWith({
+    Set<String>? tickedPaths,
+    Set<String>? savedPaths,
+  }) => MusicFolderPickerLoaded(
+    folders: folders,
+    tickedPaths: tickedPaths ?? this.tickedPaths,
+    savedPaths: savedPaths ?? this.savedPaths,
+  );
 
   @override
   bool operator ==(Object other) =>

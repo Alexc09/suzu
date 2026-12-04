@@ -8,7 +8,9 @@ import '../../platform/providers.dart';
 import 'mixes_host.dart';
 
 /// The player's state, for the "now playing" mark in song rows.
-final mixesPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) async* {
+final mixesPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((
+  ref,
+) async* {
   final player = ref.read(playerServiceProvider);
   yield player.state;
   yield* player.states;
@@ -25,7 +27,9 @@ Future<void> queueSongFromMix(
   final l10n = AppLocalizations.of(context);
   final host = ref.read(mixesHostProvider);
   try {
-    final undo = playsNext ? await host.playNext(songId) : await host.addToEnd(songId);
+    final undo = playsNext
+        ? await host.playNext(songId)
+        : await host.addToEnd(songId);
     if (!context.mounted) return;
     showAppSnackBar(
       context,
@@ -34,6 +38,8 @@ Future<void> queueSongFromMix(
     );
   } catch (error) {
     if (!host.isSongPlayingError(error)) rethrow;
-    if (context.mounted) showAppSnackBar(context, message: l10n.mixesSongIsPlaying);
+    if (context.mounted) {
+      showAppSnackBar(context, message: l10n.mixesSongIsPlaying);
+    }
   }
 }

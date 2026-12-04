@@ -72,21 +72,33 @@ class SoundMixPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: _PlayRow(
               songCount: songList.length,
-              onPlay: songIds.isEmpty ? null : () => host.playSongs(songIds, listName: listName),
+              onPlay: songIds.isEmpty
+                  ? null
+                  : () => host.playSongs(songIds, listName: listName),
               onShuffle: songIds.isEmpty
                   ? null
-                  : () => host.playSongs(songIds, listName: listName, shuffle: true),
+                  : () => host.playSongs(
+                      songIds,
+                      listName: listName,
+                      shuffle: true,
+                    ),
             ),
           ),
           SliverList.builder(
             itemCount: songList.length,
             itemBuilder: (context, index) => _MixSongRow(
               song: songList[index],
-              onTap: () => host.playSongs(songIds, listName: listName, startIndex: index),
+              onTap: () => host.playSongs(
+                songIds,
+                listName: listName,
+                startIndex: index,
+              ),
             ),
           ),
           SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+            child: SizedBox(
+              height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+            ),
           ),
         ],
       ),
@@ -95,7 +107,11 @@ class SoundMixPage extends ConsumerWidget {
 }
 
 class _PlayRow extends StatelessWidget {
-  const _PlayRow({required this.songCount, required this.onPlay, required this.onShuffle});
+  const _PlayRow({
+    required this.songCount,
+    required this.onPlay,
+    required this.onShuffle,
+  });
 
   final int songCount;
   final VoidCallback? onPlay;
@@ -105,7 +121,12 @@ class _PlayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 8, AppSpacing.listSide, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.textSide,
+        8,
+        AppSpacing.listSide,
+        8,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -113,9 +134,9 @@ class _PlayRow extends StatelessWidget {
               header: true,
               child: Text(
                 l10n.songCount(songCount),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: context.colors.onSurface),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: context.colors.onSurface,
+                ),
               ),
             ),
           ),
@@ -125,7 +146,11 @@ class _PlayRow extends StatelessWidget {
             icon: const Icon(AppIcons.shuffle),
           ),
           const SizedBox(width: AppSpacing.xs),
-          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, onPressed: onPlay),
+          PillButton(
+            label: l10n.mixesPlay,
+            icon: AppIcons.playArrow,
+            onPressed: onPlay,
+          ),
         ],
       ),
     );
@@ -146,7 +171,9 @@ class _MixSongRow extends ConsumerWidget {
     );
     final isPlaying =
         isNowPlaying &&
-        ref.watch(mixesPlayerStateProvider.select((s) => s.value?.isPlaying ?? false));
+        ref.watch(
+          mixesPlayerStateProvider.select((s) => s.value?.isPlaying ?? false),
+        );
     return SongRow(
       title: song.title,
       artist: song.artist,
@@ -163,10 +190,18 @@ class _MixSongRow extends ConsumerWidget {
     );
   }
 
-  Future<void> _showSongMenu(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
+  Future<void> _showSongMenu(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) async {
     final box = context.findRenderObject()! as RenderBox;
-    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final topRight = box.localToGlobal(Offset(box.size.width, 0), ancestor: overlay);
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final topRight = box.localToGlobal(
+      Offset(box.size.width, 0),
+      ancestor: overlay,
+    );
     final playsNext = await showMenu<bool>(
       context: context,
       position: RelativeRect.fromLTRB(topRight.dx, topRight.dy, 0, 0),

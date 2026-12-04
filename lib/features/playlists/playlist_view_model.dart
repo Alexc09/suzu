@@ -64,8 +64,14 @@ class PlaylistState {
       other.isEditing == isEditing;
 
   @override
-  int get hashCode =>
-      Object.hash(isLoading, loadError, isGone, name, Object.hashAll(songs), isEditing);
+  int get hashCode => Object.hash(
+    isLoading,
+    loadError,
+    isGone,
+    name,
+    Object.hashAll(songs),
+    isEditing,
+  );
 }
 
 /// A user playlist page (spec §4.7): its songs, Play, Edit order (move up or down, remove with
@@ -83,8 +89,13 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
   @override
   PlaylistState build() {
     final repository = ref.watch(playlistRepositoryProvider);
-    final names = repository.watchPlaylists().listen(_onPlaylists, onError: _onError);
-    final entries = repository.watchEntries(playlistId).listen(_onEntries, onError: _onError);
+    final names = repository.watchPlaylists().listen(
+      _onPlaylists,
+      onError: _onError,
+    );
+    final entries = repository
+        .watchEntries(playlistId)
+        .listen(_onEntries, onError: _onError);
     ref.onDispose(() {
       names.cancel();
       entries.cancel();
@@ -94,15 +105,18 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
 
   void _onPlaylists(List<PlaylistSummary> summaries) {
     final mine = summaries.firstWhereOrNull((s) => s.playlist.id == playlistId);
-    state = mine == null ? state.copyWith(isGone: true) : state.copyWith(name: mine.playlist.name);
+    state = mine == null
+        ? state.copyWith(isGone: true)
+        : state.copyWith(name: mine.playlist.name);
   }
 
   Future<void> _onEntries(List<PlaylistSong> entries) async {
     final generation = ++_loadGeneration;
     try {
-      final songs = await loadSongsInOrder(ref.read(libraryRepositoryProvider), [
-        for (final e in entries) e.songId,
-      ]);
+      final songs = await loadSongsInOrder(
+        ref.read(libraryRepositoryProvider),
+        [for (final e in entries) e.songId],
+      );
       if (!ref.mounted || generation != _loadGeneration) return;
       state = state.copyWith(isLoading: false, songs: songs);
     } catch (error) {
@@ -110,7 +124,8 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
     }
   }
 
-  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) =>
+      state = state.copyWith(isLoading: false, loadError: error);
 
   List<int> get _songIds => [for (final s in state.songs) s.songId];
 
@@ -121,17 +136,21 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
         .onPlaySongs(_songIds, startIndex: startIndex, shuffle: shuffle);
   }
 
-  void setEditing(bool isEditing) => state = state.copyWith(isEditing: isEditing);
+  void setEditing(bool isEditing) =>
+      state = state.copyWith(isEditing: isEditing);
 
   Future<void> moveUp(int index) =>
       index <= 0 ? Future.value() : _editor.move(playlistId, index, index - 1);
 
-  Future<void> moveDown(int index) =>
-      index >= state.songs.length - 1 ? Future.value() : _editor.move(playlistId, index, index + 1);
+  Future<void> moveDown(int index) => index >= state.songs.length - 1
+      ? Future.value()
+      : _editor.move(playlistId, index, index + 1);
 
-  Future<RemovedEntry> removeAt(int index) => _editor.removeAt(playlistId, index);
+  Future<RemovedEntry> removeAt(int index) =>
+      _editor.removeAt(playlistId, index);
 
-  Future<void> undoRemove(RemovedEntry removed) => _editor.restoreEntry(removed);
+  Future<void> undoRemove(RemovedEntry removed) =>
+      _editor.restoreEntry(removed);
 
   Future<void> rename(String name) => _editor.rename(playlistId, name);
 

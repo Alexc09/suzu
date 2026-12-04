@@ -43,5 +43,6 @@ class OnboardingState {
       other.analysisChoice == analysisChoice;
 
   @override
-  int get hashCode => Object.hash(step, isPermissionDenied, isAskingPermission, analysisChoice);
+  int get hashCode =>
+      Object.hash(step, isPermissionDenied, isAskingPermission, analysisChoice);
 }

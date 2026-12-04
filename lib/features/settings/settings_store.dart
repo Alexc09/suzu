@@ -51,7 +51,8 @@ class JsonFileSettingsStore implements SettingsStore {
 
 /// Keeps settings in memory only: for tests and screen previews.
 class InMemorySettingsStore implements SettingsStore {
-  InMemorySettingsStore([Map<String, Object?> initial = const {}]) : saved = {...initial};
+  InMemorySettingsStore([Map<String, Object?> initial = const {}])
+    : saved = {...initial};
 
   Map<String, Object?> saved;
   int writeCount = 0;

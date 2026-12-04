@@ -20,10 +20,14 @@ class ImportResultSheet extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final lines = [
       l10n.settingsImportMatched(report.matchedSongCount),
-      if (report.unmatchedEntryCount > 0) l10n.settingsImportUnmatched(report.unmatchedEntryCount),
-      if (report.ambiguousEntryCount > 0) l10n.settingsImportAmbiguous(report.ambiguousEntryCount),
-      if (report.invalidEntryCount > 0) l10n.settingsImportInvalid(report.invalidEntryCount),
-      if (report.keptPhoneTagsCount > 0) l10n.settingsImportKept(report.keptPhoneTagsCount),
+      if (report.unmatchedEntryCount > 0)
+        l10n.settingsImportUnmatched(report.unmatchedEntryCount),
+      if (report.ambiguousEntryCount > 0)
+        l10n.settingsImportAmbiguous(report.ambiguousEntryCount),
+      if (report.invalidEntryCount > 0)
+        l10n.settingsImportInvalid(report.invalidEntryCount),
+      if (report.keptPhoneTagsCount > 0)
+        l10n.settingsImportKept(report.keptPhoneTagsCount),
     ];
     return BottomSheetFrame(
       title: l10n.settingsImportResultTitle,
@@ -35,18 +39,31 @@ class ImportResultSheet extends StatelessWidget {
             for (final line in lines)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(line, style: textTheme.bodyLarge?.copyWith(color: colors.onSurface)),
+                child: Text(
+                  line,
+                  style: textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+                ),
               ),
             if (report.unmatchedExamples.isNotEmpty) ...[
               Text(
                 l10n.settingsImportUnmatchedExamples,
-                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                style: context.appText.note.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               for (final example in report.unmatchedExamples)
-                Text(example, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
+                Text(
+                  example,
+                  style: context.appText.note.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
             ],
             const SizedBox(height: AppSpacing.lg),
-            PillButton(label: l10n.close, onPressed: () => Navigator.of(context).pop()),
+            PillButton(
+              label: l10n.close,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
             const SizedBox(height: AppSpacing.lg),
           ],
         ),

@@ -16,10 +16,11 @@ import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 
 /// Opens More like this for [songId] (spec §4.14).
-Future<void> showMoreLikeThisSheet(BuildContext context, int songId) => showAppBottomSheet<void>(
-  context: context,
-  builder: (_) => MoreLikeThisSheet(songId: songId),
-);
+Future<void> showMoreLikeThisSheet(BuildContext context, int songId) =>
+    showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => MoreLikeThisSheet(songId: songId),
+    );
 
 /// The start of the "Play more like this" queue, with "Play these next".
 class MoreLikeThisSheet extends ConsumerWidget {
@@ -31,7 +32,8 @@ class MoreLikeThisSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final title = ref.watch(nowPlayingSongProvider(songId)).value?.song.title ?? '';
+    final title =
+        ref.watch(nowPlayingSongProvider(songId)).value?.song.title ?? '';
     final songs = ref.watch(moreLikeThisProvider(songId));
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     final host = ref.read(nowPlayingHostProvider);
@@ -64,7 +66,10 @@ class MoreLikeThisSheet extends ConsumerWidget {
                   child: Row(
                     children: [
                       SongCover(
-                        art: CoverArt(seedKey: '${row.song.id}', title: row.song.title),
+                        art: CoverArt(
+                          seedKey: '${row.song.id}',
+                          title: row.song.title,
+                        ),
                         size: AppSizes.smallCover,
                         radius: AppRadii.smallCover,
                       ),
@@ -77,7 +82,9 @@ class MoreLikeThisSheet extends ConsumerWidget {
                               row.song.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                              style: context.appText.rowTitle.copyWith(
+                                color: colors.onSurface,
+                              ),
                             ),
                             Text(
                               _closeness(l10n, words, row.similarity),
@@ -106,11 +113,16 @@ class MoreLikeThisSheet extends ConsumerWidget {
               child: PillButton(
                 label: l10n.nowPlayingPlayTheseNext,
                 onPressed: () async {
-                  await host.playAllNext([for (final row in value) row.song.id]);
+                  await host.playAllNext([
+                    for (final row in value) row.song.id,
+                  ]);
                   if (!context.mounted) return;
                   final messengerContext = Navigator.of(context).context;
                   Navigator.of(context).pop();
-                  showAppSnackBar(messengerContext, message: l10n.nowPlayingUpNext(value.length));
+                  showAppSnackBar(
+                    messengerContext,
+                    message: l10n.nowPlayingUpNext(value.length),
+                  );
                 },
               ),
             ),
@@ -126,8 +138,11 @@ class MoreLikeThisSheet extends ConsumerWidget {
   }
 
   /// Closeness words (spec §4.14), cut-offs from tuning.json `songTags`.
-  String _closeness(AppLocalizations l10n, SongTagTuning words, double similarity) =>
-      similarity >= words.matchVeryCloseFrom
+  String _closeness(
+    AppLocalizations l10n,
+    SongTagTuning words,
+    double similarity,
+  ) => similarity >= words.matchVeryCloseFrom
       ? l10n.nowPlayingVeryClose
       : similarity >= words.matchCloseFrom
       ? l10n.nowPlayingCloseMatch

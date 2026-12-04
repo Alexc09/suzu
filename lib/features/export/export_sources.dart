@@ -16,7 +16,8 @@ class ExportOnePlaylist extends ExportSelection {
   final int playlistId;
 
   @override
-  bool operator ==(Object other) => other is ExportOnePlaylist && other.playlistId == playlistId;
+  bool operator ==(Object other) =>
+      other is ExportOnePlaylist && other.playlistId == playlistId;
 
   @override
   int get hashCode => playlistId.hashCode;
@@ -28,7 +29,8 @@ class ExportFavourites extends ExportSelection {
   final String title;
 
   @override
-  bool operator ==(Object other) => other is ExportFavourites && other.title == title;
+  bool operator ==(Object other) =>
+      other is ExportFavourites && other.title == title;
 
   @override
   int get hashCode => title.hashCode;
@@ -69,7 +71,9 @@ class ExportSources {
         final playlist = await (_db.select(
           _db.playlists,
         )..where((p) => p.id.equals(playlistId))).getSingleOrNull();
-        if (playlist == null) throw StateError('No playlist with id $playlistId.');
+        if (playlist == null) {
+          throw StateError('No playlist with id $playlistId.');
+        }
         final entries = await _db.playlistQueries.entries(playlistId);
         final songs = await _songsById([for (final e in entries) e.songId]);
         return [
@@ -98,8 +102,12 @@ class ExportSources {
         }
         return [
           for (final playlist in playlists)
-            if (_list(playlist.name, idsByPlaylist[playlist.id] ?? const [], songs) case final list
-                when list.songs.isNotEmpty)
+            if (_list(
+                  playlist.name,
+                  idsByPlaylist[playlist.id] ?? const [],
+                  songs,
+                )
+                case final list when list.songs.isNotEmpty)
               list,
         ];
     }
@@ -111,7 +119,11 @@ class ExportSources {
     return {for (final song in songs) song.id: song};
   }
 
-  ExportList _list(String name, List<int> orderedIds, Map<int, Song> songsById) => ExportList(
+  ExportList _list(
+    String name,
+    List<int> orderedIds,
+    Map<int, Song> songsById,
+  ) => ExportList(
     name: name,
     songs: [
       for (final id in orderedIds)

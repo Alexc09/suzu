@@ -21,8 +21,11 @@ Future<void> showAddToPlaylistSheet(
   required String songTitle,
 }) => showAppBottomSheet<void>(
   context: context,
-  builder: (sheetContext) =>
-      AddToPlaylistSheet(songId: songId, songTitle: songTitle, pageContext: context),
+  builder: (sheetContext) => AddToPlaylistSheet(
+    songId: songId,
+    songTitle: songTitle,
+    pageContext: context,
+  ),
 );
 
 class AddToPlaylistSheet extends ConsumerWidget {
@@ -50,7 +53,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
       child: state.isLoading
           ? Padding(
               padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator(semanticsLabel: l10n.loading)),
+              child: Center(
+                child: CircularProgressIndicator(semanticsLabel: l10n.loading),
+              ),
             )
           : state.loadError != null
           ? LoadFailedState(onRetry: () => ref.invalidate(provider))
@@ -58,7 +63,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xl,
+                  ),
                   leading: const IconTile(icon: AppIcons.add),
                   title: Text(l10n.playlistsNew),
                   subtitle: Text(l10n.playlistsAddNewHint),
@@ -70,8 +77,11 @@ class AddToPlaylistSheet extends ConsumerWidget {
                   subtitle: state.isFavourite
                       ? l10n.playlistsCountAlreadyIn(state.favouriteCount)
                       : l10n.playlistsRowSongs(state.favouriteCount),
-                  onTap: () =>
-                      _apply(context, ref, viewModel.toggleFavourite(l10n.playlistsFavourites)),
+                  onTap: () => _apply(
+                    context,
+                    ref,
+                    viewModel.toggleFavourite(l10n.playlistsFavourites),
+                  ),
                 ),
                 for (final playlist in state.playlists)
                   _CheckRow(
@@ -80,7 +90,11 @@ class AddToPlaylistSheet extends ConsumerWidget {
                     subtitle: state.holdingIds.contains(playlist.id)
                         ? l10n.playlistsCountAlreadyIn(playlist.songCount)
                         : l10n.playlistsRowSongs(playlist.songCount),
-                    onTap: () => _apply(context, ref, viewModel.togglePlaylist(playlist)),
+                    onTap: () => _apply(
+                      context,
+                      ref,
+                      viewModel.togglePlaylist(playlist),
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -91,7 +105,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
                   ),
                   child: Text(
                     l10n.playlistsTapAgain,
-                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                    style: context.appText.note.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -100,13 +116,22 @@ class AddToPlaylistSheet extends ConsumerWidget {
   }
 
   /// Tapping closes the sheet; the snackbar says what happened and offers Undo.
-  Future<void> _apply(BuildContext context, WidgetRef ref, Future<PlaylistToggle> change) async {
+  Future<void> _apply(
+    BuildContext context,
+    WidgetRef ref,
+    Future<PlaylistToggle> change,
+  ) async {
     final editor = ref.read(playlistEditorProvider);
     final favourites = ref.read(favouritesRepositoryProvider);
     if (context.mounted) Navigator.of(context).pop();
     final toggle = await change;
     if (!pageContext.mounted) return;
-    _showToggleSnackBar(toggle, editor, favourites.addFavourite, favourites.removeFavourite);
+    _showToggleSnackBar(
+      toggle,
+      editor,
+      favourites.addFavourite,
+      favourites.removeFavourite,
+    );
   }
 
   void _showToggleSnackBar(
@@ -183,7 +208,9 @@ class _CheckRow extends StatelessWidget {
     onChanged: (_) => onTap(),
     controlAffinity: ListTileControlAffinity.leading,
     contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-    checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    checkboxShape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(6),
+    ),
     title: Text(title),
     subtitle: Text(subtitle),
   );

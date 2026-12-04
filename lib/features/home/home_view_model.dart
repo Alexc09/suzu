@@ -25,10 +25,17 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final sizes = ref.read(tuningProvider).home;
     final library = ref.read(libraryRepositoryProvider);
     final history = ref.read(playHistoryRepositoryProvider);
-    final hasMusicAccess = await ref.read(libraryServiceProvider).hasAudioPermission();
+    final hasMusicAccess = await ref
+        .read(libraryServiceProvider)
+        .hasAudioPermission();
     final songCount = await library.presentSongCount();
-    final recentIds = await history.recentlyPlayedSongIds(sizes.row1SearchDepth);
-    final favouriteIds = await ref.read(favouritesRepositoryProvider).watchFavouriteSongIds().first;
+    final recentIds = await history.recentlyPlayedSongIds(
+      sizes.row1SearchDepth,
+    );
+    final favouriteIds = await ref
+        .read(favouritesRepositoryProvider)
+        .watchFavouriteSongIds()
+        .first;
     final mostPlayed = await history.mostPlayedThisMonth(sizes.mostPlayedCount);
 
     final shownRecent = recentIds.take(sizes.recentlyPlayedCount).toList();
@@ -41,7 +48,9 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       ...?ai?.songIds,
     });
 
-    List<HomeSong> present(Iterable<int> ids) => [for (final id in ids) ?songs[id]];
+    List<HomeSong> present(Iterable<int> ids) => [
+      for (final id in ids) ?songs[id],
+    ];
     return HomeState(
       hasMusicAccess: hasMusicAccess,
       songCount: songCount,
@@ -51,7 +60,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       favouriteCount: favouriteIds.length,
       mostPlayed: [
         for (final played in mostPlayed)
-          if (songs[played.songId] case final song?) (song: song, playCount: played.playCount),
+          if (songs[played.songId] case final song?)
+            (song: song, playCount: played.playCount),
       ],
       hasHistory: recentIds.isNotEmpty,
       moreLikeRow: ai?.moreLike(songs),
@@ -67,7 +77,10 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
         .watchFavouriteSongIds()
         .skip(1)
         .listen((_) => ref.invalidateSelf());
-    final plays = ref.read(playerServiceProvider).playEvents.listen((_) => ref.invalidateSelf());
+    final plays = ref
+        .read(playerServiceProvider)
+        .playEvents
+        .listen((_) => ref.invalidateSelf());
     ref.onDispose(() {
       favourites.cancel();
       plays.cancel();
@@ -98,12 +111,20 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
         ? const <SimilarSong>[]
         : await sound.similarSongs(seedId, sizes.moreLikeCount);
     // "Shown yesterday" is not stored yet, so no mix gets that penalty.
-    final pick = await sound.homeMixes(shownYesterdayMixIndexes: const {}, row1SongId: seedId);
+    final pick = await sound.homeMixes(
+      shownYesterdayMixIndexes: const {},
+      row1SongId: seedId,
+    );
     final stripCandidates = {
-      for (final scored in pick.shown) ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
+      for (final scored in pick.shown)
+        ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
     };
-    final candidateRows = await ref.read(libraryRepositoryProvider).songsByIds(stripCandidates);
-    final lengthById = {for (final row in candidateRows) row.id: row.durationMs};
+    final candidateRows = await ref
+        .read(libraryRepositoryProvider)
+        .songsByIds(stripCandidates);
+    final lengthById = {
+      for (final row in candidateRows) row.id: row.durationMs,
+    };
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider)();
     return _AiRows(
@@ -126,8 +147,13 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 
   /// The examples, then the most typical songs, skipping very long files, up to
   /// `mixStripSongCount`.
-  List<int> _mixStrip(SoundMix mix, Map<int, int> lengthById, HomeTuning sizes) {
-    final maxLengthMs = sizes.mixStripMaxSongSeconds * Duration.millisecondsPerSecond;
+  List<int> _mixStrip(
+    SoundMix mix,
+    Map<int, int> lengthById,
+    HomeTuning sizes,
+  ) {
+    final maxLengthMs =
+        sizes.mixStripMaxSongSeconds * Duration.millisecondsPerSecond;
     final strip = <int>[...mix.exampleSongIds];
     for (final id in mix.songIds) {
       if (strip.length >= sizes.mixStripSongCount) break;
@@ -136,7 +162,9 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       if (lengthMs > maxLengthMs) continue;
       strip.add(id);
     }
-    return strip.take(max(sizes.mixStripSongCount, mix.exampleSongIds.length)).toList();
+    return strip
+        .take(max(sizes.mixStripSongCount, mix.exampleSongIds.length))
+        .toList();
   }
 
   /// Gives music access back (the banner's "Turn it back on"), then reloads.
@@ -147,7 +175,11 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 
   Future<void> play(List<HomeSong> songs, int index, String listName) => ref
       .read(homeHostProvider)
-      .playSongs([for (final song in songs) song.id], listName: listName, startIndex: index);
+      .playSongs(
+        [for (final song in songs) song.id],
+        listName: listName,
+        startIndex: index,
+      );
 }
 
 /// The AI part of Home before the song rows are known.
@@ -170,7 +202,11 @@ class _AiRows {
   final HomeMixReason reason;
   final List<String> Function(List<String> titles) exampleNames;
 
-  Set<int> get songIds => {?seedId, ...nearestIds, for (final mix in mixes) ...mix.strip};
+  Set<int> get songIds => {
+    ?seedId,
+    ...nearestIds,
+    for (final mix in mixes) ...mix.strip,
+  };
 
   HomeMoreLikeRow? moreLike(Map<int, HomeSong> songs) {
     final seed = seedId == null ? null : songs[seedId];
@@ -194,7 +230,9 @@ class _AiRows {
   ];
 }
 
-final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);
+final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(
+  HomeViewModel.new,
+);
 
 /// Cover size asked from the library for Home (the carousel's large item is about 250 dp).
 const int homeArtworkPx = 512;
@@ -205,7 +243,9 @@ final homeArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
   mediaStoreId,
 ) async {
   try {
-    return await ref.read(libraryServiceProvider).loadArtwork(mediaStoreId, homeArtworkPx);
+    return await ref
+        .read(libraryServiceProvider)
+        .loadArtwork(mediaStoreId, homeArtworkPx);
   } on AudioPermissionDeniedException {
     return null; // Without music access the default cover shows; Home's banner says why.
   }

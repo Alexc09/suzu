@@ -15,7 +15,11 @@ const int queueMoreLikeThisLength = 20;
 /// One song in the queue.
 @immutable
 class QueueEntry {
-  const QueueEntry({required this.queueIndex, required this.song, required this.isAddedByYou});
+  const QueueEntry({
+    required this.queueIndex,
+    required this.song,
+    required this.isAddedByYou,
+  });
 
   /// Its place in the whole queue, for the player's commands.
   final int queueIndex;
@@ -106,9 +110,13 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   }
 
   Future<void> _loadMissingSongs() async {
-    final missing = _playerState.queueSongIds.where((id) => !_songs.containsKey(id)).toSet();
+    final missing = _playerState.queueSongIds
+        .where((id) => !_songs.containsKey(id))
+        .toSet();
     if (missing.isNotEmpty) {
-      final rows = await ref.read(libraryRepositoryProvider).songsByIds(missing);
+      final rows = await ref
+          .read(libraryRepositoryProvider)
+          .songsByIds(missing);
       if (!ref.mounted) return;
       for (final song in rows) {
         _songs[song.id] = song;
@@ -137,14 +145,20 @@ class QueueViewModel extends Notifier<QueueViewState?> {
     for (; index < queue.length && added.contains(queue[index]); index++) {
       final song = _songs[queue[index]];
       if (song != null) {
-        addedEntries.add(QueueEntry(queueIndex: index, song: song, isAddedByYou: true));
+        addedEntries.add(
+          QueueEntry(queueIndex: index, song: song, isAddedByYou: true),
+        );
       }
     }
     final upNext = <QueueEntry>[];
     final upNextEnd = index + _shownUpNext;
     for (; index < queue.length && index < upNextEnd; index++) {
       final song = _songs[queue[index]];
-      if (song != null) upNext.add(QueueEntry(queueIndex: index, song: song, isAddedByYou: false));
+      if (song != null) {
+        upNext.add(
+          QueueEntry(queueIndex: index, song: song, isAddedByYou: false),
+        );
+      }
     }
     state = QueueViewState(
       current: _songs[queue[currentIndex]],
@@ -177,7 +191,8 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<QueueUndo> playNext(QueueEntry entry) =>
       ref.read(queueHostProvider).playNext(entry.song.id);
 
-  Future<void> setShuffle(bool isOn) => ref.read(queueHostProvider).setShuffle(isOn);
+  Future<void> setShuffle(bool isOn) =>
+      ref.read(queueHostProvider).setShuffle(isOn);
 
   /// Fills an empty queue with songs that sound like the current one (spec §4.17 "Empty").
   Future<void> playMoreLikeThis() async {
@@ -190,9 +205,10 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   }
 }
 
-final queueViewModelProvider = NotifierProvider.autoDispose<QueueViewModel, QueueViewState?>(
-  QueueViewModel.new,
-);
+final queueViewModelProvider =
+    NotifierProvider.autoDispose<QueueViewModel, QueueViewState?>(
+      QueueViewModel.new,
+    );
 
 /// Cover size asked from the library for queue rows (64 dp at most, about 3×).
 const int queueArtworkPx = 192;
@@ -203,7 +219,9 @@ final queueArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>(
   mediaStoreId,
 ) async {
   try {
-    return await ref.read(libraryServiceProvider).loadArtwork(mediaStoreId, queueArtworkPx);
+    return await ref
+        .read(libraryServiceProvider)
+        .loadArtwork(mediaStoreId, queueArtworkPx);
   } on AudioPermissionDeniedException {
     return null; // Without music access the default cover shows; Home's banner says why.
   }

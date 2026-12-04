@@ -23,12 +23,13 @@ class PlaybackSession {
   /// Songs added with Play next that have not started yet.
   final Set<int> addedByYouSongIds;
 
-  PlaybackSession copyWith({bool? isShuffleOn, Set<int>? addedByYouSongIds}) => PlaybackSession(
-    listName: listName,
-    isShuffleOn: isShuffleOn ?? this.isShuffleOn,
-    listSongIds: listSongIds,
-    addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
-  );
+  PlaybackSession copyWith({bool? isShuffleOn, Set<int>? addedByYouSongIds}) =>
+      PlaybackSession(
+        listName: listName,
+        isShuffleOn: isShuffleOn ?? this.isShuffleOn,
+        listSongIds: listSongIds,
+        addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -36,7 +37,10 @@ class PlaybackSession {
       other.listName == listName &&
       other.isShuffleOn == isShuffleOn &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
-      const SetEquality<int>().equals(other.addedByYouSongIds, addedByYouSongIds);
+      const SetEquality<int>().equals(
+        other.addedByYouSongIds,
+        addedByYouSongIds,
+      );
 
   @override
   int get hashCode => Object.hash(
@@ -64,16 +68,24 @@ int addedByYouRunLength({
 
 /// The moves that turn [current] into [target] (same songs, other order) with "move item from
 /// → to" steps, offset by [firstIndex] in the whole queue. At most one move per song.
-List<(int from, int to)> movesToReorder(List<int> current, List<int> target, int firstIndex) {
+List<(int from, int to)> movesToReorder(
+  List<int> current,
+  List<int> target,
+  int firstIndex,
+) {
   if (current.length != target.length) {
-    throw ArgumentError('The new order must hold the same ${current.length} songs.');
+    throw ArgumentError(
+      'The new order must hold the same ${current.length} songs.',
+    );
   }
   final working = [...current];
   final moves = <(int, int)>[];
   for (var to = 0; to < target.length; to++) {
     if (working[to] == target[to]) continue;
     final from = working.indexOf(target[to], to);
-    if (from < 0) throw ArgumentError('Song ${target[to]} is not in the current order.');
+    if (from < 0) {
+      throw ArgumentError('Song ${target[to]} is not in the current order.');
+    }
     working.insert(to, working.removeAt(from));
     moves.add((from + firstIndex, to + firstIndex));
   }
