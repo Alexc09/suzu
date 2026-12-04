@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
+import 'package:music_player/features/mixes/mixes_host.dart';
+import 'package:music_player/features/mixes/mixes_view_model.dart';
+import 'package:music_player/features/mixes/sound_mix_page.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../../core/ui_test_kit.dart';
+
+/// A made-up song row (the pages only read it).
+Song _song(int id, String title) => Song(
+  id: id,
+  mediaStoreId: id,
+  path: '/storage/emulated/0/Music/Test/song $id.mp3',
+  relativePath: 'Music/Test/',
+  fileName: 'song $id.mp3',
+  title: title,
+  artist: 'Made-Up Artist $id',
+  album: 'Made-Up Album',
+  albumArtist: 'Made-Up Artist $id',
+  albumId: 1,
+  durationMs: 200000 + id * 1000,
+  sizeBytes: 4000000,
+  mimeType: 'audio/mpeg',
+  dateAddedSec: 1700000000,
+  dateModifiedSec: 1700000000,
+  isMissing: false,
+);
+
+final _energeticSongs = [
+  _song(1, 'Paper Lanterns'),
+  _song(2, 'Glass River'),
+  _song(3, 'Night Market'),
+  _song(4, 'Slow Tide'),
+];
+final _calmSongs = [_song(11, 'Moon Pool'), _song(12, 'Quiet Harbour')];
+
+const _energeticTitle = 'Energetic · Paper Lanterns, Glass River & more';
+
+MixView _energeticMix({bool isOnHome = true}) => MixView(
+  mixIndex: 0,
+  mood: MixMood.energetic,
+  names: const ['Paper Lanterns', 'Glass River'],
+  songIds: [for (final song in _energeticSongs) song.id],
+  singingCount: 3,
+  exampleSongs: _energeticSongs.sublist(0, 3),
+  styleGuesses: const [MixGuess(LabelKind.style, 'Pop---K-pop', 4)],
+  languageGuesses: const [MixGuess(LabelKind.language, 'ko', 3)],
+  isOnHome: isOnHome,
+);
+
+MixView _calmMix() => MixView(
+  mixIndex: 1,
+  mood: MixMood.calm,
+  names: const ['Moon Pool', 'Quiet Harbour'],
+  songIds: [for (final song in _calmSongs) song.id],
+  singingCount: 0,
+  exampleSongs: _calmSongs,
+  styleGuesses: const [],
+  languageGuesses: const [],
+  isOnHome: false,
+);
+
+final _twoMixes = MixesState(
+  groupedSongCount: 6,
+  onHome: [_energeticMix()],
+  others: [_calmMix()],
+);
+
+/// The view model with a fixed result, or an error when [state] is null.
+class _FixedMixes extends MixesViewModel {
+  _FixedMixes(this.fixed, this.builds);
+
+  final MixesState? fixed;
+  final List<int> builds;
+
+  @override
+  Future<MixesState> build() async {
+    builds.add(1);
+    final fixed = this.fixed;
+    if (fixed == null) throw StateError('made-up load failure');
+    return fixed;
+  }
+}
+
+/// The error a host throws when the song is the one playing now.
+class _SongIsPlaying implements Exception {}
+
+/// Records every call the mix pages make on the player host.
+class _RecordingMixesHost implements MixesHost {
+  final List<
+    ({List<int> songIds, String listName, int startIndex, bool shuffle})
+  >
+  played = [];
+  final List<int> playNextCalls = [];
+  int undoCount = 0;
+
+  /// Song ids for which play next fails with "playing now".
+  Set<int> playingNow = {};
+
+  @override
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    bool shuffle = false,
+  }) async => played.add((
+    songIds: songIds,
+    listName: listName,
+    startIndex: startIndex,
+    shuffle: shuffle,
+  ));
+
+  @override
+  Future<Future<void> Function()> playNext(int songId) async {
+    if (playingNow.contains(songId)) throw _SongIsPlaying();
+    playNextCalls.add(songId);
+    return () async => undoCount++;
+  }
+
+  @override
+  Future<Future<void> Function()> addToEnd(int songId) async =>
+      () async => undoCount++;
+
+  @override
+  bool isSongPlayingError(Object error) => error is _SongIsPlaying;
+}
+
+void main() {
+  late _RecordingMixesHost host;
+  late List<int> builds;
+  late FakePlayerService player;
+
+  setUpAll(loadAppFonts);
+  setUp(() {
+    host = _RecordingMixesHost();
+    builds = [];
+    player = FakePlayerService(); // Empty queue: it never starts a timer.
+    addTearDown(player.dispose);
+  });
+
+  Widget app(
+    Widget page, {
+    MixesState? state,
+    bool songsFail = false,
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) => ProviderScope(
+    overrides: [
+      mixesViewModelProvider.overrideWith(() => _FixedMixes(state, builds)),
+      soundMixSongsProvider.overrideWith((ref, mixIndex) async {
+        if (songsFail) throw StateError('made-up load failure');
+        return mixIndex == 0 ? _energeticSongs : _calmSongs;
+      }),
+      mixesHostProvider.overrideWithValue(host),
+      playerServiceProvider.overrideWithValue(player),
+      libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+    ],
+    child: themedApp(
+      page,
+      brightness: brightness,
+      textScale: textScale,
+      disableAnimations: true,
+    ),
+  );
+
+  for (final variant in themeVariants) {
+    testWidgets('Sound mixes page in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(
+          const AllSoundMixesPage(),
+          state: _twoMixes,
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sound mixes'), findsOneWidget);
+      expect(find.text(_energeticTitle), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      await tester.scrollUntilVisible(
+        find.text('Calm · Moon Pool, Quiet Harbour & more'),
+        300,
+      );
+      await tester.pumpAndSettle();
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Sound mix page in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(
+          const SoundMixPage(mixIndex: 0),
+          state: _twoMixes,
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Paper Lanterns, Glass River & more'), findsWidgets);
+      await expectAccessibleTapTargets(tester);
+      await tester.scrollUntilVisible(find.text('Slow Tide'), 300);
+      await tester.pumpAndSettle();
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Sound mixes lists On Home first, then the others with a count', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const AllSoundMixesPage(), state: _twoMixes));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Your 6 songs, grouped on your phone by how they sound. Each song is in one mix.',
+      ),
+      findsOneWidget,
+    );
+    final onHome = tester.getTopLeft(find.text('On Home now').first).dy;
+    final more = tester.getTopLeft(find.text('More mixes')).dy;
+    final energetic = tester.getTopLeft(find.text(_energeticTitle)).dy;
+    final calm = tester
+        .getTopLeft(find.text('Calm · Moon Pool, Quiet Harbour & more'))
+        .dy;
+    expect(onHome, lessThan(energetic));
+    expect(energetic, lessThan(more));
+    expect(more, lessThan(calm));
+    expect(find.text('Sounds like K-pop · mostly Korean'), findsOneWidget);
+  });
+
+  testWidgets('tapping a mix opens its page', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const AllSoundMixesPage(), state: _twoMixes));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_energeticTitle));
+    await tester.pumpAndSettle();
+    expect(find.byType(SoundMixPage), findsOneWidget);
+    expect(
+      find.text('4 songs · 3 with singing · picked by sound'),
+      findsOneWidget,
+    );
+    expect(find.text('K-pop · 4'), findsOneWidget);
+    expect(find.text('Korean · 3'), findsOneWidget);
+  });
+
+  testWidgets('no mixes shows the empty state', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      app(
+        const AllSoundMixesPage(),
+        state: const MixesState(groupedSongCount: 0, onHome: [], others: []),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No sound mixes yet'), findsOneWidget);
+    expect(
+      find.text('Sound mixes show here once your songs are analysed.'),
+      findsOneWidget,
+    );
+    await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('a load error offers Try again, which loads again', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const AllSoundMixesPage()));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
+    await expectAccessibleTapTargets(tester);
+    final buildsBefore = builds.length;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(builds.length, buildsBefore + 1);
+  });
+
+  testWidgets(
+    'the mix page shows the error state when its songs fail to load',
+    (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(const SoundMixPage(mixIndex: 0), state: _twoMixes, songsFail: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a mix that is gone shows the error state', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      app(const SoundMixPage(mixIndex: 7), state: _twoMixes),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
+  });
+
+  group('playing from a mix page', () {
+    Future<void> openMix(WidgetTester tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(const SoundMixPage(mixIndex: 0), state: _twoMixes),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final allIds = [for (final song in _energeticSongs) song.id];
+
+    /// One playSongs call with every song of the mix under its full title.
+    void expectPlayedOnce({required int startIndex, required bool shuffle}) {
+      expect(host.played, hasLength(1));
+      final call = host.played.single;
+      expect(call.songIds, allIds);
+      expect(call.listName, _energeticTitle);
+      expect(call.startIndex, startIndex);
+      expect(call.shuffle, shuffle);
+    }
+
+    testWidgets('Play plays every song in order under the full title', (
+      tester,
+    ) async {
+      await openMix(tester);
+      await tester.tap(find.text('Play'));
+      await tester.pump();
+      expectPlayedOnce(startIndex: 0, shuffle: false);
+    });
+
+    testWidgets('Shuffle plays every song shuffled', (tester) async {
+      await openMix(tester);
+      await tester.tap(find.byTooltip('Shuffle'));
+      await tester.pump();
+      expectPlayedOnce(startIndex: 0, shuffle: true);
+    });
+
+    testWidgets('tapping a song plays the whole mix from that song', (
+      tester,
+    ) async {
+      await openMix(tester);
+      await tester.scrollUntilVisible(find.text('Night Market'), 200);
+      await tester.tap(find.text('Night Market'));
+      await tester.pump();
+      expectPlayedOnce(startIndex: 2, shuffle: false);
+    });
+
+    testWidgets(
+      '⋮ › Play next shows "Plays next" with an Undo that runs the undo',
+      (tester) async {
+        await openMix(tester);
+        await tester.scrollUntilVisible(
+          find.byTooltip('More for Glass River'),
+          200,
+        );
+        await tester.tap(find.byTooltip('More for Glass River'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Play next'));
+        await tester.pumpAndSettle();
+        expect(host.playNextCalls, [2]);
+        expect(find.text('Plays next'), findsOneWidget);
+        expect(host.undoCount, 0);
+        await tester.tap(find.text('Undo'));
+        await tester.pumpAndSettle();
+        expect(host.undoCount, 1);
+      },
+    );
+
+    testWidgets('Play next on the song playing now says so', (tester) async {
+      host.playingNow = {2};
+      await openMix(tester);
+      await tester.scrollUntilVisible(
+        find.byTooltip('More for Glass River'),
+        200,
+      );
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Play next'));
+      await tester.pumpAndSettle();
+      expect(host.playNextCalls, isEmpty);
+      expect(find.text('This song is playing now'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      expect(find.text('Plays next'), findsNothing);
+    });
+  });
+}

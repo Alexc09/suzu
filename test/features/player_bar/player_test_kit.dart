@@ -1,0 +1,110 @@
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../../data/test_kit.dart';
+import '../../platform/platform_test_kit.dart';
+
+/// Made-up songs for player and queue tests, three artists taking turns.
+const harnessTitles = [
+  'Paper Lanterns',
+  'Blue Static',
+  'Quiet Harbour',
+  'Neon Orchard',
+  'Velvet Tram',
+  'Copper Moth',
+  'Salt Kite',
+  'Glass Meadow',
+  'Paper Comet',
+  'Slow Lighthouse',
+];
+const harnessArtists = ['Made-up Band', 'Imaginary Duo', 'Pretend Singer'];
+
+/// An in-memory library, a [FakePlayerService] on hand-fired timers, and a container with
+/// [PlayerController] already listening to the player. Dispose in `tearDown`.
+class PlayerHarness {
+  PlayerHarness._(
+    this.db,
+    this.timers,
+    this.player,
+    this.container,
+    this.songIds,
+  ) {
+    player.playEvents.listen(playEvents.add);
+    container.read(
+      playerControllerProvider.notifier,
+    ); // Starts following the player.
+  }
+
+  /// Seeds [songCount] made-up songs. [overrides] go after the base ones, so they win.
+  static Future<PlayerHarness> start({
+    int songCount = 8,
+    int seed = 7,
+    List<Override> overrides = const [],
+  }) async {
+    final db = inMemoryDatabase();
+    final ids = await seedSongs(db, [
+      for (var i = 0; i < songCount; i++)
+        scannedSong(
+          i + 1,
+          title: harnessTitles[i],
+          artist: harnessArtists[i % harnessArtists.length],
+          album: 'Album ${i % harnessArtists.length}',
+        ),
+    ]);
+    final timers = ManualTimers();
+    final player = FakePlayerService(periodicTimer: timers.create);
+    final container = ProviderContainer(
+      overrides: [
+        ...playerOverrides(db, player, seed: seed),
+        ...overrides,
+      ],
+    );
+    return PlayerHarness._(db, timers, player, container, ids);
+  }
+
+  final AppDatabase db;
+  final ManualTimers timers;
+  final FakePlayerService player;
+  final ProviderContainer container;
+
+  /// The seeded songs' ids, in seed order.
+  final List<int> songIds;
+
+  /// Every play event (skipped / completed) the player sent.
+  final List<SongPlayEvent> playEvents = [];
+
+  PlayerController get controller =>
+      container.read(playerControllerProvider.notifier);
+  PlaybackSession get session => container.read(playerControllerProvider);
+  List<int> get queue => player.state.queueSongIds;
+
+  Future<void> dispose() async {
+    container.dispose();
+    player.dispose();
+    await db.close();
+  }
+}
+
+/// The overrides that put [db] and [player] behind the app's providers, with smart shuffle's
+/// random source fixed by [seed].
+List<Override> playerOverrides(
+  AppDatabase db,
+  FakePlayerService player, {
+  int seed = 7,
+}) => [
+  databaseProvider.overrideWithValue(db),
+  playerServiceProvider.overrideWithValue(player),
+  libraryServiceProvider.overrideWithValue(
+    FakeLibraryService(isPermissionGranted: true),
+  ),
+  playerRandomProvider.overrideWithValue(Random(seed)),
+];

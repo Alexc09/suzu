@@ -1,0 +1,54 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Plays [songIds] from [startIndex], shuffled when [shuffle] is true.
+typedef PlaySongsCallback = void Function(List<int> songIds, {int startIndex, bool shuffle});
+
+/// Queues songs (Play next, Add to end of queue; spec §6.10).
+typedef QueueSongsCallback = void Function(List<int> songIds);
+
+/// Opens a page or sheet that belongs to another feature, from [context].
+typedef OpenFromContext = void Function(BuildContext context);
+
+void _playNothing(List<int> songIds, {int startIndex = 0, bool shuffle = false}) {}
+
+/// What the Playlists screens need from other features. Features never import each other, so
+/// the app fills this in at start (the wiring agent overrides [playlistsActionsProvider]).
+///
+/// [onPlaySongs] has a no-op default so the screens work alone. Every other callback is null
+/// until wired, and its button or menu item is hidden while it is null, so no control does
+/// nothing when tapped.
+@immutable
+class PlaylistsActions {
+  const PlaylistsActions({
+    this.onPlaySongs = _playNothing,
+    this.onPlayNext,
+    this.onAddToEnd,
+    this.onExportPlaylist,
+    this.onExportFavourites,
+    this.onExportAllPlaylists,
+    this.onGoToSongs,
+    this.onGoToAlbum,
+    this.onGoToArtist,
+  });
+
+  /// The player (`PlayerController` in features/player_bar).
+  final PlaySongsCallback onPlaySongs;
+  final QueueSongsCallback? onPlayNext;
+  final QueueSongsCallback? onAddToEnd;
+
+  /// Export sheets (features/export: `showExportSheet` with `ExportOnePlaylist`,
+  /// `ExportFavourites` or `ExportAllPlaylists`).
+  final void Function(BuildContext context, int playlistId)? onExportPlaylist;
+  final OpenFromContext? onExportFavourites;
+  final OpenFromContext? onExportAllPlaylists;
+
+  /// "Go to your songs" on an empty playlist: Library › Songs.
+  final OpenFromContext? onGoToSongs;
+
+  /// Song ⋮ › Go to album / Go to artist (Library's song list pages).
+  final void Function(BuildContext context, int songId)? onGoToAlbum;
+  final void Function(BuildContext context, int songId)? onGoToArtist;
+}
+
+final playlistsActionsProvider = Provider<PlaylistsActions>((ref) => const PlaylistsActions());

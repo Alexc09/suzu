@@ -28,6 +28,36 @@ void main() {
       expect(t.mixes.shownYesterdayPenalty, 0.15);
       expect(t.labels.styleMinScore, 0.1);
       expect(t.labels.languageMinConfidence, 0.7);
+      expect(t.mixes.guessMinSongs, 5);
+      expect(t.home.recentlyPlayedCount, 10);
+      expect(t.home.favouritesCount, 20);
+      expect(t.home.mostPlayedCount, 10);
+      expect(t.home.moreLikeCount, 8);
+      expect(t.home.mixStripSongCount, 8);
+      expect(t.home.row1SearchDepth, 30);
+      expect(t.home.mixStripMaxSongSeconds, 600);
+      expect(t.songTags.styleSureFrom, 0.40);
+      expect(t.songTags.styleMaybeFrom, 0.20);
+      expect(t.songTags.tempoMediumFromBpm, 90);
+      expect(t.songTags.tempoFastFromBpm, 130);
+      expect(t.songTags.moodVeryFrom, 0.90);
+      expect(t.songTags.moodPlainFrom, 0.70);
+      expect(t.songTags.energyCalmBelow, 0.0);
+      expect(t.songTags.energyEnergeticAbove, 0.25);
+      expect(t.songTags.matchVeryCloseFrom, 0.85);
+      expect(t.songTags.matchCloseFrom, 0.70);
+      expect(t.queue.pageSize, 30);
+    });
+
+    test('the file matches the built-in defaults', () {
+      final t = Tuning.parse(text).tuning;
+      const d = Tuning();
+      expect(t.home.recentlyPlayedCount, d.home.recentlyPlayedCount);
+      expect(t.home.mixStripMaxSongSeconds, d.home.mixStripMaxSongSeconds);
+      expect(t.songTags.energyEnergeticAbove, d.songTags.energyEnergeticAbove);
+      expect(t.songTags.matchCloseFrom, d.songTags.matchCloseFrom);
+      expect(t.queue.pageSize, d.queue.pageSize);
+      expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
     });
 
     test('every key in the README table exists in the file', () {
@@ -58,6 +88,15 @@ void main() {
       expect(result.problems,
           contains(startsWith('moreLikeThis.seedWeight = 7 is not valid')));
       expect(result.problems, contains(startsWith('mixes.mixCount = eight')));
+    });
+
+    test('a missing new section falls back to its defaults and is reported', () {
+      final result = Tuning.parse('{"version": 1, "queue": {"pageSize": 0}}');
+      expect(result.tuning.home.row1SearchDepth, 30);
+      expect(result.tuning.songTags.styleSureFrom, 0.40);
+      expect(result.tuning.queue.pageSize, 30);
+      expect(result.problems, contains('home is missing or not an object'));
+      expect(result.problems, contains(startsWith('queue.pageSize = 0 is not valid')));
     });
 
     test('an unknown version uses defaults', () {

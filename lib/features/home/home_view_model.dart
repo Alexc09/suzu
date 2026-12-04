@@ -1,0 +1,212 @@
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/config/tuning.dart';
+import '../../data/database/app_database.dart';
+import '../../data/logic/similarity.dart';
+import '../../data/logic/sound_mixes.dart';
+import '../../data/providers.dart';
+import '../../platform/models.dart';
+import '../../platform/providers.dart';
+import 'home_host.dart';
+import 'home_state.dart';
+
+/// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
+/// (spec §4.1, §6.13). Reloads when favourites change, when a song finishes or is
+/// skipped, and when the AI switch changes.
+class HomeViewModel extends AsyncNotifier<HomeState> {
+  @override
+  Future<HomeState> build() async {
+    final isAiOn = ref.watch(homeAiOnProvider);
+    _reloadOnChanges();
+    final sizes = ref.read(tuningProvider).home;
+    final library = ref.read(libraryRepositoryProvider);
+    final history = ref.read(playHistoryRepositoryProvider);
+    final hasMusicAccess = await ref.read(libraryServiceProvider).hasAudioPermission();
+    final songCount = await library.presentSongCount();
+    final recentIds = await history.recentlyPlayedSongIds(sizes.row1SearchDepth);
+    final favouriteIds = await ref.read(favouritesRepositoryProvider).watchFavouriteSongIds().first;
+    final mostPlayed = await history.mostPlayedThisMonth(sizes.mostPlayedCount);
+
+    final shownRecent = recentIds.take(sizes.recentlyPlayedCount).toList();
+    final shownFavourites = favouriteIds.take(sizes.favouritesCount).toList();
+    final ai = isAiOn ? await _loadAi(recentIds, sizes) : null;
+    final songs = await _songsById({
+      ...shownRecent,
+      ...shownFavourites,
+      for (final played in mostPlayed) played.songId,
+      ...?ai?.songIds,
+    });
+
+    List<HomeSong> present(Iterable<int> ids) => [for (final id in ids) ?songs[id]];
+    return HomeState(
+      hasMusicAccess: hasMusicAccess,
+      songCount: songCount,
+      analysedSongCount: ai?.analysedCount ?? 0,
+      recentlyPlayed: present(shownRecent),
+      favourites: present(shownFavourites),
+      favouriteCount: favouriteIds.length,
+      mostPlayed: [
+        for (final played in mostPlayed)
+          if (songs[played.songId] case final song?) (song: song, playCount: played.playCount),
+      ],
+      hasHistory: recentIds.isNotEmpty,
+      moreLikeRow: ai?.moreLike(songs),
+      mixRows: ai?.mixRows(songs) ?? const [],
+      mixCount: ai?.mixCount ?? 0,
+      mixReason: ai?.reason ?? HomeMixReason.library,
+    );
+  }
+
+  void _reloadOnChanges() {
+    final favourites = ref
+        .read(favouritesRepositoryProvider)
+        .watchFavouriteSongIds()
+        .skip(1)
+        .listen((_) => ref.invalidateSelf());
+    final plays = ref.read(playerServiceProvider).playEvents.listen((_) => ref.invalidateSelf());
+    ref.onDispose(() {
+      favourites.cancel();
+      plays.cancel();
+    });
+  }
+
+  Future<Map<int, HomeSong>> _songsById(Set<int> ids) async {
+    if (ids.isEmpty) return const {};
+    final rows = await ref.read(libraryRepositoryProvider).songsByIds(ids);
+    return {
+      for (final Song row in rows)
+        if (!row.isMissing)
+          row.id: HomeSong(
+            id: row.id,
+            mediaStoreId: row.mediaStoreId,
+            title: row.title,
+            artist: row.artist,
+          ),
+    };
+  }
+
+  Future<_AiRows?> _loadAi(List<int> recentIds, HomeTuning sizes) async {
+    final sound = ref.read(soundRepositoryProvider);
+    final matrix = await sound.embeddingMatrix();
+    if (matrix.songCount == 0) return null;
+    final seedId = recentIds.where(matrix.contains).firstOrNull;
+    final nearest = seedId == null
+        ? const <SimilarSong>[]
+        : await sound.similarSongs(seedId, sizes.moreLikeCount);
+    // "Shown yesterday" is not stored yet, so no mix gets that penalty.
+    final pick = await sound.homeMixes(shownYesterdayMixIndexes: const {}, row1SongId: seedId);
+    final stripCandidates = {
+      for (final scored in pick.shown) ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
+    };
+    final candidateRows = await ref.read(libraryRepositoryProvider).songsByIds(stripCandidates);
+    final lengthById = {for (final row in candidateRows) row.id: row.durationMs};
+    final tuning = ref.read(tuningProvider).mixes;
+    final now = ref.read(clockProvider)();
+    return _AiRows(
+      analysedCount: matrix.songCount,
+      seedId: seedId,
+      nearestIds: [for (final similar in nearest) similar.songId],
+      mixes: [
+        for (final scored in pick.shown)
+          (mix: scored.mix, strip: _mixStrip(scored.mix, lengthById, sizes)),
+      ],
+      mixCount: pick.shown.length + pick.others.length,
+      reason: recentIds.isEmpty
+          ? HomeMixReason.library
+          : tuning.isLateNight(now.hour)
+          ? HomeMixReason.recentListeningLateNight
+          : HomeMixReason.recentListening,
+      exampleNames: ref.read(homeHostProvider).mixExampleNames,
+    );
+  }
+
+  /// The examples, then the most typical songs, skipping very long files, up to
+  /// `mixStripSongCount`.
+  List<int> _mixStrip(SoundMix mix, Map<int, int> lengthById, HomeTuning sizes) {
+    final maxLengthMs = sizes.mixStripMaxSongSeconds * Duration.millisecondsPerSecond;
+    final strip = <int>[...mix.exampleSongIds];
+    for (final id in mix.songIds) {
+      if (strip.length >= sizes.mixStripSongCount) break;
+      final lengthMs = lengthById[id];
+      if (strip.contains(id) || lengthMs == null) continue;
+      if (lengthMs > maxLengthMs) continue;
+      strip.add(id);
+    }
+    return strip.take(max(sizes.mixStripSongCount, mix.exampleSongIds.length)).toList();
+  }
+
+  /// Gives music access back (the banner's "Turn it back on"), then reloads.
+  Future<void> requestMusicAccess() async {
+    await ref.read(libraryServiceProvider).requestAudioPermission();
+    ref.invalidateSelf();
+  }
+
+  Future<void> play(List<HomeSong> songs, int index, String listName) => ref
+      .read(homeHostProvider)
+      .playSongs([for (final song in songs) song.id], listName: listName, startIndex: index);
+}
+
+/// The AI part of Home before the song rows are known.
+class _AiRows {
+  _AiRows({
+    required this.analysedCount,
+    required this.seedId,
+    required this.nearestIds,
+    required this.mixes,
+    required this.mixCount,
+    required this.reason,
+    required this.exampleNames,
+  });
+
+  final int analysedCount;
+  final int? seedId;
+  final List<int> nearestIds;
+  final List<({SoundMix mix, List<int> strip})> mixes;
+  final int mixCount;
+  final HomeMixReason reason;
+  final List<String> Function(List<String> titles) exampleNames;
+
+  Set<int> get songIds => {?seedId, ...nearestIds, for (final mix in mixes) ...mix.strip};
+
+  HomeMoreLikeRow? moreLike(Map<int, HomeSong> songs) {
+    final seed = seedId == null ? null : songs[seedId];
+    final strip = [for (final id in nearestIds) ?songs[id]];
+    if (seed == null || strip.isEmpty) return null;
+    return HomeMoreLikeRow(seed: seed, songs: strip);
+  }
+
+  List<HomeMixRow> mixRows(Map<int, HomeSong> songs) => [
+    for (final (:mix, :strip) in mixes)
+      HomeMixRow(
+        mixIndex: mix.mixIndex,
+        mood: mix.mood,
+        names: exampleNames([
+          for (final id in mix.exampleSongIds)
+            if (songs[id] case final song?) song.title,
+        ]),
+        songCount: mix.songIds.length,
+        songs: [for (final id in strip) ?songs[id]],
+      ),
+  ];
+}
+
+final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);
+
+/// Cover size asked from the library for Home (the carousel's large item is about 250 dp).
+const int homeArtworkPx = 512;
+
+/// A song's cover bytes, or null for the default cover.
+final homeArtworkProvider = FutureProvider.autoDispose.family<Uint8List?, int>((
+  ref,
+  mediaStoreId,
+) async {
+  try {
+    return await ref.read(libraryServiceProvider).loadArtwork(mediaStoreId, homeArtworkPx);
+  } on AudioPermissionDeniedException {
+    return null; // Without music access the default cover shows; Home's banner says why.
+  }
+});

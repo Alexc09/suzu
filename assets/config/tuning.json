@@ -21,11 +21,36 @@
     "lateNightEndHour": 6,
     "lateNightCalmBonus": 0.1,
     "lateNightEnergeticPenalty": 0.1,
-    "shownYesterdayPenalty": 0.15
+    "shownYesterdayPenalty": 0.15,
+    "guessMinSongs": 5
   },
   "labels": {
     "styleTopGuesses": 3,
     "styleMinScore": 0.1,
     "languageMinConfidence": 0.7
+  },
+  "home": {
+    "recentlyPlayedCount": 10,
+    "favouritesCount": 20,
+    "mostPlayedCount": 10,
+    "moreLikeCount": 8,
+    "mixStripSongCount": 8,
+    "row1SearchDepth": 30,
+    "mixStripMaxSongSeconds": 600
+  },
+  "songTags": {
+    "styleSureFrom": 0.40,
+    "styleMaybeFrom": 0.20,
+    "tempoMediumFromBpm": 90,
+    "tempoFastFromBpm": 130,
+    "moodVeryFrom": 0.90,
+    "moodPlainFrom": 0.70,
+    "energyCalmBelow": 0.0,
+    "energyEnergeticAbove": 0.25,
+    "matchVeryCloseFrom": 0.85,
+    "matchCloseFrom": 0.70
+  },
+  "queue": {
+    "pageSize": 30
   }
 }

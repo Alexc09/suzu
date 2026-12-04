@@ -11,6 +11,9 @@ class Tuning {
     this.moreLikeThis = const MoreLikeThisTuning(),
     this.mixes = const MixTuning(),
     this.labels = const LabelTuning(),
+    this.home = const HomeTuning(),
+    this.songTags = const SongTagTuning(),
+    this.queue = const QueueTuning(),
   });
 
   /// The asset path of the editable file.
@@ -22,6 +25,9 @@ class Tuning {
   final MoreLikeThisTuning moreLikeThis;
   final MixTuning mixes;
   final LabelTuning labels;
+  final HomeTuning home;
+  final SongTagTuning songTags;
+  final QueueTuning queue;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -45,6 +51,9 @@ class Tuning {
       moreLikeThis: MoreLikeThisTuning._read(reader.section('moreLikeThis')),
       mixes: MixTuning._read(reader.section('mixes')),
       labels: LabelTuning._read(reader.section('labels')),
+      home: HomeTuning._read(reader.section('home')),
+      songTags: SongTagTuning._read(reader.section('songTags')),
+      queue: QueueTuning._read(reader.section('queue')),
     );
     return TuningLoadResult(tuning, problems);
   }
@@ -111,6 +120,7 @@ class MixTuning {
     this.lateNightCalmBonus = 0.1,
     this.lateNightEnergeticPenalty = 0.1,
     this.shownYesterdayPenalty = 0.15,
+    this.guessMinSongs = 5,
   });
 
   factory MixTuning._read(_Reader r) {
@@ -145,6 +155,8 @@ class MixTuning {
       shownYesterdayPenalty: r.number(
           'shownYesterdayPenalty', d.shownYesterdayPenalty,
           min: 0, max: 1),
+      guessMinSongs:
+          r.integer('guessMinSongs', d.guessMinSongs, min: 1, max: 10000),
     );
   }
 
@@ -190,6 +202,10 @@ class MixTuning {
 
   /// Subtracted from a mix that Home showed yesterday.
   final double shownYesterdayPenalty;
+
+  /// A style or language shows on a mix only if at least this many of its
+  /// songs have it ("Sounds like" chips and the guess line).
+  final int guessMinSongs;
 }
 
 /// Label counting rules for the Styles tab.
@@ -220,6 +236,151 @@ class LabelTuning {
 
   /// A language shows only for sung songs with at least this confidence.
   final double languageMinConfidence;
+}
+
+/// How many songs Home's rows show, and the mix strip rule (spec §4.1, §6.13).
+class HomeTuning {
+  const HomeTuning({
+    this.recentlyPlayedCount = 10,
+    this.favouritesCount = 20,
+    this.mostPlayedCount = 10,
+    this.moreLikeCount = 8,
+    this.mixStripSongCount = 8,
+    this.row1SearchDepth = 30,
+    this.mixStripMaxSongSeconds = 600,
+  });
+
+  factory HomeTuning._read(_Reader r) {
+    const d = HomeTuning();
+    return HomeTuning(
+      recentlyPlayedCount: r.integer(
+          'recentlyPlayedCount', d.recentlyPlayedCount,
+          min: 1, max: 100),
+      favouritesCount:
+          r.integer('favouritesCount', d.favouritesCount, min: 1, max: 100),
+      mostPlayedCount:
+          r.integer('mostPlayedCount', d.mostPlayedCount, min: 1, max: 100),
+      moreLikeCount:
+          r.integer('moreLikeCount', d.moreLikeCount, min: 1, max: 100),
+      mixStripSongCount: r.integer('mixStripSongCount', d.mixStripSongCount,
+          min: 1, max: 100),
+      row1SearchDepth:
+          r.integer('row1SearchDepth', d.row1SearchDepth, min: 1, max: 1000),
+      mixStripMaxSongSeconds: r.integer(
+          'mixStripMaxSongSeconds', d.mixStripMaxSongSeconds,
+          min: 1),
+    );
+  }
+
+  /// Songs in the "Recently played" carousel.
+  final int recentlyPlayedCount;
+
+  /// Songs in the Favourites strip.
+  final int favouritesCount;
+
+  /// Songs in "Most played this month".
+  final int mostPlayedCount;
+
+  /// Songs in Row 1, "More like what you played".
+  final int moreLikeCount;
+
+  /// Songs in each sound mix strip (the examples count towards it).
+  final int mixStripSongCount;
+
+  /// Recently played songs searched for Row 1's song: the newest one with
+  /// sound tags. The mix pages use the same number, so "On Home now" matches.
+  final int row1SearchDepth;
+
+  /// Files longer than this (medleys) are left out of mix strips.
+  final int mixStripMaxSongSeconds;
+}
+
+/// The words for a song's AI tags (spec §0 "Energy", §4.14, §6.2–6.5).
+class SongTagTuning {
+  const SongTagTuning({
+    this.styleSureFrom = 0.40,
+    this.styleMaybeFrom = 0.20,
+    this.tempoMediumFromBpm = 90,
+    this.tempoFastFromBpm = 130,
+    this.moodVeryFrom = 0.90,
+    this.moodPlainFrom = 0.70,
+    this.energyCalmBelow = 0.0,
+    this.energyEnergeticAbove = 0.25,
+    this.matchVeryCloseFrom = 0.85,
+    this.matchCloseFrom = 0.70,
+  });
+
+  factory SongTagTuning._read(_Reader r) {
+    const d = SongTagTuning();
+    return SongTagTuning(
+      styleSureFrom:
+          r.number('styleSureFrom', d.styleSureFrom, min: 0, max: 1),
+      styleMaybeFrom:
+          r.number('styleMaybeFrom', d.styleMaybeFrom, min: 0, max: 1),
+      tempoMediumFromBpm: r.number('tempoMediumFromBpm', d.tempoMediumFromBpm,
+          min: 1, max: 400),
+      tempoFastFromBpm: r.number('tempoFastFromBpm', d.tempoFastFromBpm,
+          min: 1, max: 400),
+      moodVeryFrom: r.number('moodVeryFrom', d.moodVeryFrom, min: 0, max: 1),
+      moodPlainFrom:
+          r.number('moodPlainFrom', d.moodPlainFrom, min: 0, max: 1),
+      energyCalmBelow:
+          r.number('energyCalmBelow', d.energyCalmBelow, min: -1, max: 1),
+      energyEnergeticAbove: r.number(
+          'energyEnergeticAbove', d.energyEnergeticAbove,
+          min: -1, max: 1),
+      matchVeryCloseFrom: r.number('matchVeryCloseFrom', d.matchVeryCloseFrom,
+          min: 0, max: 1),
+      matchCloseFrom:
+          r.number('matchCloseFrom', d.matchCloseFrom, min: 0, max: 1),
+    );
+  }
+
+  /// Top style score from which the style is "Sounds like: …" (sure)…
+  final double styleSureFrom;
+
+  /// …and from which it is "Maybe …"; below it, "Style: unsure".
+  final double styleMaybeFrom;
+
+  /// Tempo is "slow" below this BPM…
+  final double tempoMediumFromBpm;
+
+  /// …"medium" below this one, and "fast" from it.
+  final double tempoFastFromBpm;
+
+  /// The strongest mood is "Very …" from this score…
+  final double moodVeryFrom;
+
+  /// …plain ("Relaxed") from this one, and "A bit …" below it.
+  final double moodPlainFrom;
+
+  /// Energy = (danceability + happy + aggressive)/3 − relaxed/3. "Calm" below
+  /// this…
+  final double energyCalmBelow;
+
+  /// …"Energetic" above this, "Steady" in between.
+  final double energyEnergeticAbove;
+
+  /// More like this: "Very close match" from this similarity…
+  final double matchVeryCloseFrom;
+
+  /// …"Close match" from this one, "Loosely similar" below it.
+  final double matchCloseFrom;
+}
+
+/// The Queue page (spec §4.17).
+class QueueTuning {
+  const QueueTuning({this.pageSize = 30});
+
+  factory QueueTuning._read(_Reader r) {
+    const d = QueueTuning();
+    return QueueTuning(
+      pageSize: r.integer('pageSize', d.pageSize, min: 1, max: 1000),
+    );
+  }
+
+  /// Up next shows this many songs, then "Show 30 more" adds as many again.
+  final int pageSize;
 }
 
 /// Reads typed values from one JSON object, noting every fallback.

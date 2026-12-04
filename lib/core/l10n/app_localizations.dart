@@ -303,6 +303,3498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag down to close'**
   String get sheetDragHandle;
+
+  /// No description provided for @libraryTabSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get libraryTabSongs;
+
+  /// No description provided for @libraryTabAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get libraryTabAlbums;
+
+  /// No description provided for @libraryTabArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get libraryTabArtists;
+
+  /// No description provided for @libraryTabFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get libraryTabFolders;
+
+  /// No description provided for @libraryTabStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get libraryTabStyles;
+
+  /// No description provided for @librarySongsShownOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} songs'**
+  String librarySongsShownOf(int shown, int total);
+
+  /// No description provided for @libraryShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get libraryShuffle;
+
+  /// Screen-reader label of the sort button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {choice}. Change'**
+  String librarySortButtonLabel(String choice);
+
+  /// No description provided for @librarySortChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} · {direction}'**
+  String librarySortChoice(String key, String direction);
+
+  /// No description provided for @librarySortSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort songs'**
+  String get librarySortSheetTitle;
+
+  /// No description provided for @librarySortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get librarySortTitle;
+
+  /// No description provided for @librarySortTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The song name'**
+  String get librarySortTitleHint;
+
+  /// No description provided for @librarySortArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get librarySortArtist;
+
+  /// No description provided for @librarySortArtistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs with no artist go last'**
+  String get librarySortArtistHint;
+
+  /// No description provided for @librarySortAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get librarySortAlbum;
+
+  /// No description provided for @librarySortAlbumHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs with no album go last'**
+  String get librarySortAlbumHint;
+
+  /// No description provided for @librarySortDateAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Date added'**
+  String get librarySortDateAdded;
+
+  /// No description provided for @librarySortDateAddedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the file came onto the phone'**
+  String get librarySortDateAddedHint;
+
+  /// No description provided for @librarySortYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Release year'**
+  String get librarySortYear;
+
+  /// No description provided for @librarySortYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{withYear} of {total} songs have a year in their tags. The rest go last.'**
+  String librarySortYearHint(int withYear, int total);
+
+  /// No description provided for @librarySortLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get librarySortLength;
+
+  /// No description provided for @librarySortLengthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How long each song is'**
+  String get librarySortLengthHint;
+
+  /// No description provided for @librarySortOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get librarySortOrder;
+
+  /// No description provided for @librarySortAToZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get librarySortAToZ;
+
+  /// No description provided for @librarySortZToA.
+  ///
+  /// In en, this message translates to:
+  /// **'Z to A'**
+  String get librarySortZToA;
+
+  /// No description provided for @librarySortOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get librarySortOldestFirst;
+
+  /// No description provided for @librarySortNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get librarySortNewestFirst;
+
+  /// No description provided for @librarySortShortestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest first'**
+  String get librarySortShortestFirst;
+
+  /// No description provided for @librarySortLongestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest first'**
+  String get librarySortLongestFirst;
+
+  /// No description provided for @libraryDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get libraryDone;
+
+  /// No description provided for @libraryNoYear.
+  ///
+  /// In en, this message translates to:
+  /// **'No year'**
+  String get libraryNoYear;
+
+  /// No description provided for @libraryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get libraryFilter;
+
+  /// No description provided for @libraryFilterOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter, {count} on'**
+  String libraryFilterOn(int count);
+
+  /// No description provided for @libraryFilterRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter {name}'**
+  String libraryFilterRemove(String name);
+
+  /// No description provided for @libraryFilterClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get libraryFilterClearAll;
+
+  /// No description provided for @libraryFiltersCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters cleared'**
+  String get libraryFiltersCleared;
+
+  /// No description provided for @libraryFilterEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match these filters'**
+  String get libraryFilterEmptyTitle;
+
+  /// No description provided for @libraryFilterEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a filter above, or clear them all.'**
+  String get libraryFilterEmptyText;
+
+  /// No description provided for @libraryFilterClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get libraryFilterClearFilters;
+
+  /// No description provided for @libraryFilterSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter songs'**
+  String get libraryFilterSheetTitle;
+
+  /// No description provided for @libraryFilterSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'In a group, songs can match any of your picks. Across groups, they must match all of them.'**
+  String get libraryFilterSheetSubtitle;
+
+  /// No description provided for @libraryFilterAnalysingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the songs analysed so far can be found by these filters. The rest join when analysis finishes.'**
+  String get libraryFilterAnalysingNote;
+
+  /// No description provided for @libraryFilterStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get libraryFilterStyle;
+
+  /// No description provided for @libraryFilterFindStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a style'**
+  String get libraryFilterFindStyle;
+
+  /// No description provided for @libraryFilterStyleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the {shown} biggest of {total} styles. Type to find the rest.'**
+  String libraryFilterStyleNote(int shown, int total);
+
+  /// No description provided for @libraryFilterKeepTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep typing to see more.'**
+  String get libraryFilterKeepTyping;
+
+  /// No description provided for @libraryFilterNoStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'No style starts with or contains “{query}”.'**
+  String libraryFilterNoStyle(String query);
+
+  /// No description provided for @libraryFilterLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language sung'**
+  String get libraryFilterLanguage;
+
+  /// No description provided for @libraryFilterVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get libraryFilterVoice;
+
+  /// No description provided for @libraryFilterVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals'**
+  String get libraryFilterVocals;
+
+  /// No description provided for @libraryFilterInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental'**
+  String get libraryFilterInstrumental;
+
+  /// No description provided for @libraryFilterMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood'**
+  String get libraryFilterMood;
+
+  /// No description provided for @libraryMoodRelaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get libraryMoodRelaxed;
+
+  /// No description provided for @libraryMoodHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy'**
+  String get libraryMoodHappy;
+
+  /// No description provided for @libraryMoodSad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sad'**
+  String get libraryMoodSad;
+
+  /// No description provided for @libraryMoodAggressive.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggressive'**
+  String get libraryMoodAggressive;
+
+  /// No description provided for @libraryFilterTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo'**
+  String get libraryFilterTempo;
+
+  /// No description provided for @libraryTempoAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any tempo'**
+  String get libraryTempoAny;
+
+  /// No description provided for @libraryTempoUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {bpm} BPM'**
+  String libraryTempoUnder(int bpm);
+
+  /// No description provided for @libraryTempoAndUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} BPM and up'**
+  String libraryTempoAndUp(int bpm);
+
+  /// No description provided for @libraryTempoRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high} BPM'**
+  String libraryTempoRange(int low, int high);
+
+  /// No description provided for @libraryTempoBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} BPM'**
+  String libraryTempoBpm(int bpm);
+
+  /// No description provided for @libraryTempoSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get libraryTempoSlow;
+
+  /// No description provided for @libraryTempoMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get libraryTempoMedium;
+
+  /// No description provided for @libraryTempoFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get libraryTempoFast;
+
+  /// No description provided for @libraryTempoPresetUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'under {bpm}'**
+  String libraryTempoPresetUnder(int bpm);
+
+  /// No description provided for @libraryTempoPresetRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String libraryTempoPresetRange(int low, int high);
+
+  /// No description provided for @libraryTempoPresetAndUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} and up'**
+  String libraryTempoPresetAndUp(int bpm);
+
+  /// No description provided for @libraryTempoSlowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowest tempo, BPM'**
+  String get libraryTempoSlowest;
+
+  /// No description provided for @libraryTempoFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest tempo, BPM'**
+  String get libraryTempoFastest;
+
+  /// No description provided for @libraryFilterShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs'**
+  String libraryFilterShowAll(int count);
+
+  /// No description provided for @libraryFilterShow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 song} other{Show {count} songs}}'**
+  String libraryFilterShow(int count);
+
+  /// No description provided for @libraryFilterNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match'**
+  String get libraryFilterNoMatch;
+
+  /// No description provided for @libraryFolderSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{folders, plural, =1{1 folder} other{{folders} folders}} · {songs, plural, =1{1 song} other{{songs} songs}}'**
+  String libraryFolderSummary(int folders, int songs);
+
+  /// No description provided for @libraryMusicRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'(Music root)'**
+  String get libraryMusicRoot;
+
+  /// No description provided for @librarySongsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song here} other{{count} songs here}}'**
+  String librarySongsHere(int count);
+
+  /// No description provided for @libraryPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get libraryPlayNext;
+
+  /// No description provided for @libraryAddToEndOfQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to end of queue'**
+  String get libraryAddToEndOfQueue;
+
+  /// No description provided for @libraryAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist…'**
+  String get libraryAddToPlaylist;
+
+  /// No description provided for @libraryGoToAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to album'**
+  String get libraryGoToAlbum;
+
+  /// No description provided for @libraryGoToArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to artist'**
+  String get libraryGoToArtist;
+
+  /// No description provided for @libraryNoMusicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No music found on this phone'**
+  String get libraryNoMusicTitle;
+
+  /// No description provided for @libraryNoMusicText.
+  ///
+  /// In en, this message translates to:
+  /// **'Put songs in your music folders, then scan again.'**
+  String get libraryNoMusicText;
+
+  /// No description provided for @libraryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your songs.'**
+  String get libraryLoadError;
+
+  /// No description provided for @libraryTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get libraryTryAgain;
+
+  /// No description provided for @stylesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song.'**
+  String get stylesInfo;
+
+  /// No description provided for @stylesAnalysingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing {done} of {total} songs'**
+  String stylesAnalysingTitle(int done, int total);
+
+  /// No description provided for @stylesAnalysingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts show the songs analysed so far. They grow as analysis goes on.'**
+  String get stylesAnalysingText;
+
+  /// No description provided for @stylesSongsSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song so far} other{{count} songs so far}}'**
+  String stylesSongsSoFar(int count);
+
+  /// No description provided for @stylesPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get stylesPinned;
+
+  /// No description provided for @stylesPickLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick labels'**
+  String get stylesPickLabels;
+
+  /// No description provided for @stylesNothingPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing pinned. Tap Pick labels to choose the styles you care about.'**
+  String get stylesNothingPinned;
+
+  /// Under a label name: its group (or 'Language sung') and its song count.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · {songs}'**
+  String stylesLabelMeta(String group, String songs);
+
+  /// No description provided for @stylesLanguageSung.
+  ///
+  /// In en, this message translates to:
+  /// **'Language sung'**
+  String get stylesLanguageSung;
+
+  /// No description provided for @stylesMoreStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'More styles'**
+  String get stylesMoreStyles;
+
+  /// No description provided for @stylesStyleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 style} other{{count} styles}}'**
+  String stylesStyleCount(int count);
+
+  /// No description provided for @stylesShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} styles, by group'**
+  String stylesShowAll(int count);
+
+  /// No description provided for @stylesShowFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get stylesShowFewer;
+
+  /// No description provided for @stylesLanguagesSung.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages sung'**
+  String get stylesLanguagesSung;
+
+  /// No description provided for @stylesLanguageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 language} other{{count} languages}}'**
+  String stylesLanguageCount(int count);
+
+  /// No description provided for @stylesHiddenByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden by you'**
+  String get stylesHiddenByYou;
+
+  /// No description provided for @stylesShowAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Show again'**
+  String get stylesShowAgain;
+
+  /// No description provided for @stylesShowsAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} shows on Styles again'**
+  String stylesShowsAgain(String label);
+
+  /// No description provided for @stylesRule.
+  ///
+  /// In en, this message translates to:
+  /// **'A song shows under a style when that style is one of the AI’s top 3 guesses for it.'**
+  String get stylesRule;
+
+  /// No description provided for @stylesBeforeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles show up after analysis'**
+  String get stylesBeforeTitle;
+
+  /// No description provided for @stylesBeforeText.
+  ///
+  /// In en, this message translates to:
+  /// **'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: 0 of {total} songs so far.'**
+  String stylesBeforeText(int total);
+
+  /// No description provided for @stylesBeforeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs, albums, artists and folders work as normal.'**
+  String get stylesBeforeCheck;
+
+  /// No description provided for @stylesMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get stylesMoveUp;
+
+  /// No description provided for @stylesMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get stylesMoveDown;
+
+  /// No description provided for @stylesDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder {label}'**
+  String stylesDragHandle(String label);
+
+  /// No description provided for @stylesPickerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned labels show first on the Styles tab. Only labels your songs have are listed.'**
+  String get stylesPickerSubtitle;
+
+  /// No description provided for @stylesPickerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a style or language, like K'**
+  String get stylesPickerSearch;
+
+  /// No description provided for @stylesPickerMostSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Most songs'**
+  String get stylesPickerMostSongs;
+
+  /// No description provided for @stylesPickerLabelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 label} other{{count} labels}}'**
+  String stylesPickerLabelCount(int count);
+
+  /// No description provided for @stylesTypeStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get stylesTypeStyle;
+
+  /// No description provided for @stylesTypeLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get stylesTypeLanguage;
+
+  /// No description provided for @stylesPickerNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs with this label yet'**
+  String get stylesPickerNoMatchTitle;
+
+  /// No description provided for @stylesPickerNoMatchText.
+  ///
+  /// In en, this message translates to:
+  /// **'Only styles and languages that your songs have are listed.'**
+  String get stylesPickerNoMatchText;
+
+  /// No description provided for @stylesClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get stylesClearSearch;
+
+  /// No description provided for @stylesPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get stylesPin;
+
+  /// No description provided for @stylesPinToStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to Styles'**
+  String get stylesPinToStyles;
+
+  /// No description provided for @stylesUnpinFromStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin from Styles'**
+  String get stylesUnpinFromStyles;
+
+  /// No description provided for @stylesHideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this label'**
+  String get stylesHideLabel;
+
+  /// No description provided for @stylesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is hidden from Styles'**
+  String stylesHidden(String label);
+
+  /// No description provided for @stylesStyleInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song. A song is here when {label} is one of the AI’s top 3 guesses for it.'**
+  String stylesStyleInfo(String label);
+
+  /// No description provided for @stylesLanguageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song. A song is here when the AI is at least {percent}% sure it is sung in {label}.'**
+  String stylesLanguageInfo(int percent, String label);
+
+  /// No description provided for @stylesTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong song here? Long-press it, or tap ⋮, then “Not {label}”.'**
+  String stylesTip(String label);
+
+  /// No description provided for @stylesNotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {label}'**
+  String stylesNotLabel(String label);
+
+  /// No description provided for @stylesRemovedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from {label}'**
+  String stylesRemovedFrom(String label);
+
+  /// No description provided for @stylesRemovedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed by you'**
+  String get stylesRemovedByYou;
+
+  /// No description provided for @stylesYouSaidNot.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: not {label}'**
+  String stylesYouSaidNot(String label);
+
+  /// No description provided for @stylesPutBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back'**
+  String get stylesPutBack;
+
+  /// No description provided for @stylesPutBackIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back in {label}'**
+  String stylesPutBackIn(String label);
+
+  /// No description provided for @stylesChangesStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes stay. A new analysis never undoes them.'**
+  String get stylesChangesStay;
+
+  /// No description provided for @stylesNotStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing…'**
+  String get stylesNotStartedTitle;
+
+  /// No description provided for @stylesNotStartedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs show here once the app has listened to them.'**
+  String get stylesNotStartedText;
+
+  /// No description provided for @stylesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs here (yet)'**
+  String get stylesEmptyTitle;
+
+  /// No description provided for @stylesEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'You took them all out. Put any back below.'**
+  String get stylesEmptyText;
+
+  /// No description provided for @stylesMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {label}'**
+  String stylesMoreFor(String label);
+
+  /// No description provided for @mixesAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mixes'**
+  String get mixesAllTitle;
+
+  /// No description provided for @mixesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {count, plural, =1{1 song} other{{count} songs}}, grouped on your phone by how they sound. Each song is in one mix.'**
+  String mixesInfo(int count);
+
+  /// No description provided for @mixesOnHomeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On Home now'**
+  String get mixesOnHomeNow;
+
+  /// No description provided for @mixesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More mixes'**
+  String get mixesMore;
+
+  /// No description provided for @mixesFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Home changes these with what you played last and the time of day. Calmer mixes come first late at night.'**
+  String get mixesFootnote;
+
+  /// No description provided for @mixesNamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} & more'**
+  String mixesNamesTitle(String names);
+
+  /// No description provided for @mixesFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood} · {names} & more'**
+  String mixesFullTitle(String mood, String names);
+
+  /// No description provided for @mixesGuessStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds like {styles}'**
+  String mixesGuessStyles(String styles);
+
+  /// No description provided for @mixesGuessLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly {language}'**
+  String mixesGuessLanguage(String language);
+
+  /// No description provided for @mixesGuessStylesAndLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds like {styles} · mostly {language}'**
+  String mixesGuessStylesAndLanguage(String styles, String language);
+
+  /// No description provided for @mixesPageMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing · picked by sound'**
+  String mixesPageMeta(int songCount, int singingCount);
+
+  /// No description provided for @mixesSoundsLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds like'**
+  String get mixesSoundsLike;
+
+  /// A style or language on a sound mix page, with how many of the mix's songs have it.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {count}'**
+  String mixesGuessChip(String name, int count);
+
+  /// No description provided for @mixesGuessNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped on your phone by how the songs sound. Style and language are guesses.'**
+  String get mixesGuessNote;
+
+  /// No description provided for @mixesPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mixesPlay;
+
+  /// No description provided for @mixesShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get mixesShuffle;
+
+  /// No description provided for @mixesPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get mixesPlayNext;
+
+  /// No description provided for @mixesAddToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to end of queue'**
+  String get mixesAddToEnd;
+
+  /// No description provided for @mixesPlaysNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays next'**
+  String get mixesPlaysNext;
+
+  /// No description provided for @mixesAddedToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the end of the queue'**
+  String get mixesAddedToEnd;
+
+  /// No description provided for @mixesSongIsPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is playing now'**
+  String get mixesSongIsPlaying;
+
+  /// No description provided for @mixesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sound mixes yet'**
+  String get mixesEmptyTitle;
+
+  /// No description provided for @mixesEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mixes show here once your songs are analysed.'**
+  String get mixesEmptyMessage;
+
+  /// No description provided for @mixesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the sound mixes'**
+  String get mixesLoadError;
+
+  /// No description provided for @mixesTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get mixesTryAgain;
+
+  /// No description provided for @libraryScanFindingSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for songs…'**
+  String get libraryScanFindingSongs;
+
+  /// No description provided for @libraryScanSavingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating your library…'**
+  String get libraryScanSavingChanges;
+
+  /// No description provided for @libraryScanSongsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs found} =1{1 song found} other{{count} songs found}}'**
+  String libraryScanSongsFound(int count);
+
+  /// No description provided for @libraryScanNoChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes. {count, plural, =1{1 song} other{{count} songs}}. Checked just now.'**
+  String libraryScanNoChanges(int count);
+
+  /// No description provided for @libraryScanChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Library updated. {count, plural, =1{1 song} other{{count} songs}} now.'**
+  String libraryScanChanged(int count);
+
+  /// No description provided for @libraryScanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your music. Try again.'**
+  String get libraryScanFailed;
+
+  /// No description provided for @libraryScanAccessLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music access was turned off'**
+  String get libraryScanAccessLostTitle;
+
+  /// No description provided for @libraryScanAccessLostMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Android turned it off, usually after a system update. Until it is back, the app can\'t play or find songs.'**
+  String get libraryScanAccessLostMessage;
+
+  /// No description provided for @libraryScanTurnBackOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it back on'**
+  String get libraryScanTurnBackOn;
+
+  /// No description provided for @libraryScanTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get libraryScanTryAgain;
+
+  /// No description provided for @libraryScanRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan library'**
+  String get libraryScanRescan;
+
+  /// No description provided for @libraryScanRescanToApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan with these folders'**
+  String get libraryScanRescanToApply;
+
+  /// A folder checklist row for the songs in a top folder itself, not in its subfolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs directly in {folder}'**
+  String libraryScanFolderRoot(String folder);
+
+  /// Between folder names in a folder path, e.g. Anime › Openings.
+  ///
+  /// In en, this message translates to:
+  /// **' › '**
+  String get libraryScanFolderSeparator;
+
+  /// No description provided for @libraryScanFolderSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String libraryScanFolderSongs(int count);
+
+  /// No description provided for @libraryScanFolderSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · skipped'**
+  String libraryScanFolderSkipped(int count);
+
+  /// No description provided for @libraryScanShowAllFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} folders'**
+  String libraryScanShowAllFolders(int count);
+
+  /// No description provided for @libraryScanFoldersHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders · {count}'**
+  String libraryScanFoldersHeader(int count);
+
+  /// No description provided for @libraryScanNoFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No music found'**
+  String get libraryScanNoFoldersTitle;
+
+  /// No description provided for @libraryScanNoFoldersMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs on this phone yet. Copy music into the Music or Download folder, then try again.'**
+  String get libraryScanNoFoldersMessage;
+
+  /// No description provided for @libraryScanFoldersFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t list your folders.'**
+  String get libraryScanFoldersFailed;
+
+  /// No description provided for @libraryScanFoldersPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music folders'**
+  String get libraryScanFoldersPageTitle;
+
+  /// Under the big number on the Music folders page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song in your library} other{songs in your library}}'**
+  String libraryScanSummaryLabel(int count);
+
+  /// No description provided for @libraryScanSummaryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'From all {count, plural, =1{1 folder} other{{count} folders}}. Untick a folder to leave its songs out.'**
+  String libraryScanSummaryAll(int count);
+
+  /// No description provided for @libraryScanSummarySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped: {folderCount, plural, =1{1 folder} other{{folderCount} folders}} with {songCount, plural, =1{1 song} other{{songCount} songs}}. Their songs stay out of the app, but are not deleted.'**
+  String libraryScanSummarySkipped(int folderCount, int songCount);
+
+  /// No description provided for @libraryScanTickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick all folders'**
+  String get libraryScanTickAll;
+
+  /// No description provided for @libraryScanUnsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan to use the folders you ticked.'**
+  String get libraryScanUnsavedChanges;
+
+  /// No description provided for @libraryScanNoFolderTicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick at least one folder.'**
+  String get libraryScanNoFolderTicked;
+
+  /// No description provided for @onboardingStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {count}'**
+  String onboardingStepOf(int step, int count);
+
+  /// No description provided for @onboardingWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music, on your phone'**
+  String get onboardingWelcomeTitle;
+
+  /// No description provided for @onboardingWelcomeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A free player for the songs you own. No ads, no account, and it works offline. It can also tag your songs by style, mood and language.'**
+  String get onboardingWelcomeMessage;
+
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow music access'**
+  String get onboardingPermissionTitle;
+
+  /// No description provided for @onboardingPermissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app needs Android\'s “Music and audio” permission to find and play the songs on this phone. It never changes your files or sends them anywhere.'**
+  String get onboardingPermissionMessage;
+
+  /// No description provided for @onboardingAllowAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get onboardingAllowAccess;
+
+  /// No description provided for @onboardingDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music access is off'**
+  String get onboardingDeniedTitle;
+
+  /// No description provided for @onboardingDeniedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, the app can\'t find any songs. If Android doesn\'t ask again, turn it on in the app\'s settings: Permissions › Music and audio › Allow.'**
+  String get onboardingDeniedMessage;
+
+  /// No description provided for @onboardingOpenAppSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open app settings'**
+  String get onboardingOpenAppSettings;
+
+  /// No description provided for @onboardingTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get onboardingTryAgain;
+
+  /// No description provided for @onboardingFoldersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick music folders'**
+  String get onboardingFoldersTitle;
+
+  /// No description provided for @onboardingFoldersMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick folders you don\'t want in your library, such as audiobooks, ringtones or voice notes.'**
+  String get onboardingFoldersMessage;
+
+  /// No description provided for @onboardingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingContinue;
+
+  /// No description provided for @onboardingAnalysisTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis'**
+  String get onboardingAnalysisTitle;
+
+  /// No description provided for @onboardingAnalysisMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can listen to each song once, on this phone, to tag its style, mood, tempo and language. It runs in the background and nothing leaves the phone.'**
+  String get onboardingAnalysisMessage;
+
+  /// No description provided for @onboardingAnalysisNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening on the phone is not in this version yet. Until it is, you can import tags made on a computer in Settings › AI features › Import saved tags.'**
+  String get onboardingAnalysisNotYet;
+
+  /// No description provided for @onboardingAnalysisQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'When it arrives:'**
+  String get onboardingAnalysisQuestion;
+
+  /// No description provided for @onboardingAnalysisStartNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now'**
+  String get onboardingAnalysisStartNow;
+
+  /// No description provided for @onboardingAnalysisStartNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs in the background; fastest while charging.'**
+  String get onboardingAnalysisStartNowHint;
+
+  /// No description provided for @onboardingAnalysisWhileCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while charging'**
+  String get onboardingAnalysisWhileCharging;
+
+  /// No description provided for @onboardingAnalysisWhileChargingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves battery, but takes longer.'**
+  String get onboardingAnalysisWhileChargingHint;
+
+  /// No description provided for @onboardingAnalysisNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get onboardingAnalysisNotNow;
+
+  /// No description provided for @onboardingAnalysisNotNowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can turn it on later in Settings.'**
+  String get onboardingAnalysisNotNowHint;
+
+  /// No description provided for @onboardingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get onboardingDone;
+
+  /// No description provided for @settingsGroupLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsGroupLibrary;
+
+  /// No description provided for @settingsMusicFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Music folders'**
+  String get settingsMusicFolders;
+
+  /// No description provided for @settingsMusicFoldersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which folders to scan'**
+  String get settingsMusicFoldersSubtitle;
+
+  /// No description provided for @settingsRescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan library'**
+  String get settingsRescan;
+
+  /// No description provided for @settingsRescanRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your music…'**
+  String get settingsRescanRunning;
+
+  /// No description provided for @settingsRescanAccessLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Music access is off. Tap to turn it back on.'**
+  String get settingsRescanAccessLost;
+
+  /// No description provided for @settingsRescanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check your music. Tap to try again.'**
+  String get settingsRescanFailed;
+
+  /// No description provided for @settingsGroupAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features'**
+  String get settingsGroupAi;
+
+  /// No description provided for @settingsAiSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis and suggestions'**
+  String get settingsAiSwitch;
+
+  /// No description provided for @settingsAiOnSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags, suggestions and sound mixes are shown.'**
+  String get settingsAiOnSubtitle;
+
+  /// No description provided for @settingsAiOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Tags, suggestions and smart playlists are hidden.'**
+  String get settingsAiOffSubtitle;
+
+  /// No description provided for @settingsAiOffSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features off. Tags and suggestions are hidden.'**
+  String get settingsAiOffSnack;
+
+  /// No description provided for @settingsAiOnSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features on.'**
+  String get settingsAiOnSnack;
+
+  /// No description provided for @settingsImportTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Import saved tags'**
+  String get settingsImportTags;
+
+  /// No description provided for @settingsImportTagsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags made on a computer, from a file you pick'**
+  String get settingsImportTagsSubtitle;
+
+  /// No description provided for @settingsImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing tags…'**
+  String get settingsImporting;
+
+  /// No description provided for @settingsImportResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags imported'**
+  String get settingsImportResultTitle;
+
+  /// No description provided for @settingsImportMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs on this phone got tags.} =1{1 song got tags.} other{{count} songs got tags.}}'**
+  String settingsImportMatched(int count);
+
+  /// No description provided for @settingsImportUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song in the file is not on this phone.} other{{count} songs in the file are not on this phone.}}'**
+  String settingsImportUnmatched(int count);
+
+  /// No description provided for @settingsImportUnmatchedExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'For example:'**
+  String get settingsImportUnmatchedExamples;
+
+  /// No description provided for @settingsImportAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song in the file fits more than one song here, so it was left out.} other{{count} songs in the file fit more than one song here, so they were left out.}}'**
+  String settingsImportAmbiguous(int count);
+
+  /// No description provided for @settingsImportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry in the file was damaged and skipped.} other{{count} entries in the file were damaged and skipped.}}'**
+  String settingsImportInvalid(int count);
+
+  /// No description provided for @settingsImportKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song kept the tags made on this phone.} other{{count} songs kept the tags made on this phone.}}'**
+  String settingsImportKept(int count);
+
+  /// No description provided for @settingsImportNotTagsFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.'**
+  String get settingsImportNotTagsFile;
+
+  /// No description provided for @settingsImportUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this file. Nothing was changed.'**
+  String get settingsImportUnreadable;
+
+  /// No description provided for @settingsGroupLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get settingsGroupLook;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsColourTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour theme'**
+  String get settingsColourTheme;
+
+  /// No description provided for @settingsColourThemeTonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tonal'**
+  String get settingsColourThemeTonal;
+
+  /// No description provided for @settingsColourThemeCandy.
+  ///
+  /// In en, this message translates to:
+  /// **'Candy'**
+  String get settingsColourThemeCandy;
+
+  /// No description provided for @settingsColourThemeSky.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get settingsColourThemeSky;
+
+  /// No description provided for @settingsColourThemeCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get settingsColourThemeCloud;
+
+  /// No description provided for @settingsColourThemeTonalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours follow the cover of the song playing.'**
+  String get settingsColourThemeTonalNote;
+
+  /// No description provided for @settingsColourThemeCandyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Aqua, mauve, pink and butter. The colours stay the same for every song.'**
+  String get settingsColourThemeCandyNote;
+
+  /// No description provided for @settingsColourThemeSkyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky blue with lemon and pink. The colours stay the same for every song.'**
+  String get settingsColourThemeSkyNote;
+
+  /// No description provided for @settingsColourThemeCloudNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft blush, cream, baby blue and lavender. The colours stay the same for every song.'**
+  String get settingsColourThemeCloudNote;
+
+  /// No description provided for @settingsColourThemeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} colours on'**
+  String settingsColourThemeOn(String name);
+
+  /// No description provided for @settingsGroupAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsGroupAbout;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About and credits'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsAboutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version, credits and licences'**
+  String get settingsAboutSubtitle;
+
+  /// No description provided for @settingsEssentiaCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Music analysis by Essentia (MTG, Universitat Pompeu Fabra), CC BY-NC-SA 4.0'**
+  String get settingsEssentiaCredit;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// No description provided for @settingsOpenSourceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source (GPL-3.0)'**
+  String get settingsOpenSourceTitle;
+
+  /// No description provided for @settingsOpenSourceText.
+  ///
+  /// In en, this message translates to:
+  /// **'This app is free software under the GNU General Public License 3.0. Anyone can read the code, change it and share it.'**
+  String get settingsOpenSourceText;
+
+  /// No description provided for @settingsCreditsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits'**
+  String get settingsCreditsHeader;
+
+  /// No description provided for @settingsCreditEssentiaModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Essentia models'**
+  String get settingsCreditEssentiaModels;
+
+  /// No description provided for @settingsCreditEssentiaModelsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Style, singing, mood and danceability. CC BY-NC-SA 4.0'**
+  String get settingsCreditEssentiaModelsText;
+
+  /// No description provided for @settingsCreditEssentiaLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Essentia library'**
+  String get settingsCreditEssentiaLibrary;
+
+  /// No description provided for @settingsCreditEssentiaLibraryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo and key. AGPL-3.0'**
+  String get settingsCreditEssentiaLibraryText;
+
+  /// No description provided for @settingsCreditWhisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper'**
+  String get settingsCreditWhisper;
+
+  /// No description provided for @settingsCreditWhisperText.
+  ///
+  /// In en, this message translates to:
+  /// **'The language sung, with the “small” model. MIT'**
+  String get settingsCreditWhisperText;
+
+  /// No description provided for @settingsFontsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts and icons'**
+  String get settingsFontsHeader;
+
+  /// No description provided for @settingsFontFigtree.
+  ///
+  /// In en, this message translates to:
+  /// **'Figtree'**
+  String get settingsFontFigtree;
+
+  /// No description provided for @settingsFontRobotoFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'Roboto Flex'**
+  String get settingsFontRobotoFlex;
+
+  /// No description provided for @settingsLicenceOfl.
+  ///
+  /// In en, this message translates to:
+  /// **'SIL Open Font License 1.1'**
+  String get settingsLicenceOfl;
+
+  /// No description provided for @settingsIconsMaterialSymbols.
+  ///
+  /// In en, this message translates to:
+  /// **'Material Symbols'**
+  String get settingsIconsMaterialSymbols;
+
+  /// No description provided for @settingsLicenceApache.
+  ///
+  /// In en, this message translates to:
+  /// **'Apache License 2.0'**
+  String get settingsLicenceApache;
+
+  /// No description provided for @settingsAllLicences.
+  ///
+  /// In en, this message translates to:
+  /// **'All open-source licences'**
+  String get settingsAllLicences;
+
+  /// No description provided for @homeRecentlyPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently played'**
+  String get homeRecentlyPlayed;
+
+  /// No description provided for @homeRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs you play show here.'**
+  String get homeRecentEmpty;
+
+  /// No description provided for @homeFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get homeFavourites;
+
+  /// No description provided for @homeFavouritesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on any song to keep it here.'**
+  String get homeFavouritesEmpty;
+
+  /// No description provided for @homeMostPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played this month'**
+  String get homeMostPlayed;
+
+  /// No description provided for @homeMostPlayedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your most-played songs appear here after a few days of listening.'**
+  String get homeMostPlayedEmpty;
+
+  /// No description provided for @homeMostPlayedNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your most-played songs show here once you start listening.'**
+  String get homeMostPlayedNoHistory;
+
+  /// No description provided for @homePlayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 play} other{{count} plays}}'**
+  String homePlayCount(int count);
+
+  /// No description provided for @homePlaySong.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}'**
+  String homePlaySong(String title);
+
+  /// No description provided for @homeMoreLikeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More like what you played'**
+  String get homeMoreLikeTitle;
+
+  /// No description provided for @homeMoreLikeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds close to {title}'**
+  String homeMoreLikeSubtitle(String title);
+
+  /// No description provided for @homeMixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood} · {names} & more'**
+  String homeMixTitle(String mood, String names);
+
+  /// No description provided for @homeMixSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · picked by sound'**
+  String homeMixSubtitle(int count);
+
+  /// No description provided for @homeMixWhyLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked by sound from your library.'**
+  String get homeMixWhyLibrary;
+
+  /// No description provided for @homeMixWhyRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to how your last songs sound.'**
+  String get homeMixWhyRecent;
+
+  /// No description provided for @homeMixWhyLateNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Close to how your last songs sound, calmer for late at night.'**
+  String get homeMixWhyLateNight;
+
+  /// No description provided for @homeSeeAllMixes.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} mixes'**
+  String homeSeeAllMixes(int count);
+
+  /// No description provided for @homeHideRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide this row'**
+  String get homeHideRow;
+
+  /// No description provided for @homeRowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'\'{title}\' hidden'**
+  String homeRowHidden(String title);
+
+  /// No description provided for @homeCollapseRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse {title}'**
+  String homeCollapseRow(String title);
+
+  /// No description provided for @homeExpandRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand {title}'**
+  String homeExpandRow(String title);
+
+  /// No description provided for @homeRowMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {title}'**
+  String homeRowMoreFor(String title);
+
+  /// No description provided for @homeAnalysisProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} songs analysed'**
+  String homeAnalysisProgress(int done, int total);
+
+  /// No description provided for @homeAnalysisDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mixes and tags use the analysed songs. The others are not analysed yet. Nothing leaves the phone.'**
+  String get homeAnalysisDetail;
+
+  /// No description provided for @homeAnalysisHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide progress'**
+  String get homeAnalysisHide;
+
+  /// No description provided for @homeAnalysisHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress hidden.'**
+  String get homeAnalysisHidden;
+
+  /// No description provided for @homeAccessLostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music access was turned off'**
+  String get homeAccessLostTitle;
+
+  /// No description provided for @homeAccessLostMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Android turned it off, usually after a system update. Until it is back, the app can\'t play or find songs.'**
+  String get homeAccessLostMessage;
+
+  /// No description provided for @homeAccessTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it back on'**
+  String get homeAccessTurnOn;
+
+  /// No description provided for @homeNoMusicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No music found on this phone'**
+  String get homeNoMusicTitle;
+
+  /// No description provided for @homeNoMusicMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The app looked in Music and Download. Put songs there, or choose the folder where your music is.'**
+  String get homeNoMusicMessage;
+
+  /// No description provided for @homeChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose music folder'**
+  String get homeChooseFolder;
+
+  /// No description provided for @homeScanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get homeScanAgain;
+
+  /// No description provided for @homeLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load Home'**
+  String get homeLoadError;
+
+  /// No description provided for @homeTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get homeTryAgain;
+
+  /// No description provided for @playlistsMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options for Playlists'**
+  String get playlistsMoreOptions;
+
+  /// No description provided for @playlistsExportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all playlists'**
+  String get playlistsExportAll;
+
+  /// The New playlist row, and the default name of a new playlist ("New playlist 2" when taken).
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get playlistsNew;
+
+  /// No description provided for @playlistsFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get playlistsFavourites;
+
+  /// No description provided for @playlistsFavouritesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked songs · tap the heart on any song'**
+  String get playlistsFavouritesHint;
+
+  /// No description provided for @playlistsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No playlists yet. Tap New playlist to make one.'**
+  String get playlistsNone;
+
+  /// No description provided for @playlistsRowSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs yet} =1{1 song} other{{count} songs}}'**
+  String playlistsRowSongs(int count);
+
+  /// No description provided for @playlistsSongsAndLength.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · {minutes} min'**
+  String playlistsSongsAndLength(int count, int minutes);
+
+  /// No description provided for @playlistsSongsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song here} other{{count} songs here}}'**
+  String playlistsSongsHere(int count);
+
+  /// No description provided for @playlistsCountAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · Already in'**
+  String playlistsCountAlreadyIn(int count);
+
+  /// No description provided for @playlistsMoreFor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String playlistsMoreFor(String name);
+
+  /// No description provided for @playlistsRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get playlistsRename;
+
+  /// No description provided for @playlistsEditOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit order'**
+  String get playlistsEditOrder;
+
+  /// No description provided for @playlistsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get playlistsExport;
+
+  /// No description provided for @playlistsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get playlistsDelete;
+
+  /// No description provided for @playlistsCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created \'{name}\''**
+  String playlistsCreated(String name);
+
+  /// No description provided for @playlistsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get playlistsOpen;
+
+  /// No description provided for @playlistsDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted \'{name}\''**
+  String playlistsDeleted(String name);
+
+  /// No description provided for @playlistsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed \'{title}\''**
+  String playlistsRemoved(String title);
+
+  /// No description provided for @playlistsMoveOrRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move or remove songs'**
+  String get playlistsMoveOrRemove;
+
+  /// No description provided for @playlistsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get playlistsDone;
+
+  /// No description provided for @playlistsMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} up'**
+  String playlistsMoveUp(String title);
+
+  /// No description provided for @playlistsMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {title} down'**
+  String playlistsMoveDown(String title);
+
+  /// No description provided for @playlistsRemoveSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title}'**
+  String playlistsRemoveSong(String title);
+
+  /// No description provided for @playlistsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs yet'**
+  String get playlistsEmptyTitle;
+
+  /// No description provided for @playlistsEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Use ⋮ › Add to playlist on any song.'**
+  String get playlistsEmptyText;
+
+  /// No description provided for @playlistsGoToSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to your songs'**
+  String get playlistsGoToSongs;
+
+  /// No description provided for @playlistsFavouritesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet'**
+  String get playlistsFavouritesEmptyTitle;
+
+  /// No description provided for @playlistsFavouritesEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on any song to keep it here.'**
+  String get playlistsFavouritesEmptyText;
+
+  /// No description provided for @playlistsPlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get playlistsPlayNext;
+
+  /// No description provided for @playlistsAddToEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to end of queue'**
+  String get playlistsAddToEnd;
+
+  /// No description provided for @playlistsAddToPlaylist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist…'**
+  String get playlistsAddToPlaylist;
+
+  /// No description provided for @playlistsGoToAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to album'**
+  String get playlistsGoToAlbum;
+
+  /// No description provided for @playlistsGoToArtist.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to artist'**
+  String get playlistsGoToArtist;
+
+  /// No description provided for @playlistsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your playlists'**
+  String get playlistsLoadFailed;
+
+  /// No description provided for @playlistsTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get playlistsTryAgain;
+
+  /// No description provided for @playlistsNameNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist'**
+  String get playlistsNameNewTitle;
+
+  /// No description provided for @playlistsNameRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename playlist'**
+  String get playlistsNameRenameTitle;
+
+  /// No description provided for @playlistsNameNewSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'It starts empty. Add songs with ⋮ › Add to playlist on any song.'**
+  String get playlistsNameNewSubtitle;
+
+  /// No description provided for @playlistsNameWithSongSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'\'{title}\' goes in first.'**
+  String playlistsNameWithSongSubtitle(String title);
+
+  /// No description provided for @playlistsNameField.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get playlistsNameField;
+
+  /// No description provided for @playlistsNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name first.'**
+  String get playlistsNameEmpty;
+
+  /// No description provided for @playlistsCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get playlistsCancel;
+
+  /// No description provided for @playlistsCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get playlistsCreate;
+
+  /// No description provided for @playlistsAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get playlistsAddTitle;
+
+  /// No description provided for @playlistsAddNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it, then this song goes in first'**
+  String get playlistsAddNewHint;
+
+  /// No description provided for @playlistsTapAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a playlist again to take the song out.'**
+  String get playlistsTapAgain;
+
+  /// No description provided for @playlistsAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to \'{name}\''**
+  String playlistsAddedTo(String name);
+
+  /// No description provided for @playlistsRemovedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from \'{name}\''**
+  String playlistsRemovedFrom(String name);
+
+  /// No description provided for @exportPlaylistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export playlist'**
+  String get exportPlaylistTitle;
+
+  /// No description provided for @exportAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all playlists'**
+  String get exportAllTitle;
+
+  /// No description provided for @exportPlaylistSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'\'{name}\' · {count, plural, =1{1 song} other{{count} songs}}'**
+  String exportPlaylistSubtitle(String name, int count);
+
+  /// No description provided for @exportAllSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{playlistCount, plural, =1{1 playlist} other{{playlistCount} playlists}}, {songCount, plural, =1{1 song} other{{songCount} songs}}. One file for each playlist.'**
+  String exportAllSubtitle(int playlistCount, int songCount);
+
+  /// No description provided for @exportWhoOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Who will open the file?'**
+  String get exportWhoOpens;
+
+  /// No description provided for @exportForPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'For another app on this phone'**
+  String get exportForPhone;
+
+  /// No description provided for @exportForPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists each song\'s full place on the phone'**
+  String get exportForPhoneHint;
+
+  /// No description provided for @exportForComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'For a computer'**
+  String get exportForComputer;
+
+  /// No description provided for @exportForComputerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Works when you copy your whole Music folder over'**
+  String get exportForComputerHint;
+
+  /// No description provided for @exportFileLooks.
+  ///
+  /// In en, this message translates to:
+  /// **'What the file looks like'**
+  String get exportFileLooks;
+
+  /// Heading over the list of file names in Export all playlists. New wording, not in the prototype.
+  ///
+  /// In en, this message translates to:
+  /// **'The files'**
+  String get exportFileNames;
+
+  /// No description provided for @exportMoreSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'…and {count, plural, =1{1 more song} other{{count} more songs}}'**
+  String exportMoreSongs(int count);
+
+  /// No description provided for @exportMoreFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'…and {count, plural, =1{1 more file} other{{count} more files}}'**
+  String exportMoreFiles(int count);
+
+  /// No description provided for @exportSaveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to'**
+  String get exportSaveTo;
+
+  /// No description provided for @exportChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get exportChange;
+
+  /// No description provided for @exportChangeFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change folder, now {folder}'**
+  String exportChangeFolder(String folder);
+
+  /// No description provided for @exportUtf8Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as M3U8 text, so Japanese and Korean song names stay correct.'**
+  String get exportUtf8Note;
+
+  /// No description provided for @exportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get exportShare;
+
+  /// No description provided for @exportSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get exportSave;
+
+  /// No description provided for @exportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported \'{name}\' ({count, plural, =1{1 song} other{{count} songs}}) to {folder}'**
+  String exportSaved(String name, int count, String folder);
+
+  /// No description provided for @exportSavedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {playlistCount, plural, =1{1 playlist} other{{playlistCount} playlists}} ({songCount, plural, =1{1 song} other{{songCount} songs}}) to {folder}'**
+  String exportSavedAll(int playlistCount, int songCount, String folder);
+
+  /// No description provided for @exportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and sharing files isn\'t ready in this version yet.'**
+  String get exportUnavailable;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the file. Try again.'**
+  String get exportFailed;
+
+  /// No description provided for @exportLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the songs to export.'**
+  String get exportLoadFailed;
+
+  /// No description provided for @exportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no songs to export.'**
+  String get exportNothing;
+
+  /// File name used when a playlist's name has only characters that file names can't hold.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get exportFallbackFileName;
+
+  /// No description provided for @searchFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search songs, artists, albums, playlists and labels'**
+  String get searchFieldLabel;
+
+  /// No description provided for @searchFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs, artists, albums — 日本語, 한국어'**
+  String get searchFieldHint;
+
+  /// No description provided for @searchClearField.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClearField;
+
+  /// No description provided for @searchRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches'**
+  String get searchRecent;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
+  /// No description provided for @searchRecentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches you run show here. They stay on this phone.'**
+  String get searchRecentEmpty;
+
+  /// No description provided for @searchRemoveRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {query} from recent searches'**
+  String searchRemoveRecent(String query);
+
+  /// No description provided for @searchRecentCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent searches cleared'**
+  String get searchRecentCleared;
+
+  /// No description provided for @searchBrowseBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse by'**
+  String get searchBrowseBy;
+
+  /// No description provided for @searchAiGuesses.
+  ///
+  /// In en, this message translates to:
+  /// **'AI guesses'**
+  String get searchAiGuesses;
+
+  /// No description provided for @searchBrowseStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles'**
+  String get searchBrowseStyles;
+
+  /// No description provided for @searchBrowseLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages sung'**
+  String get searchBrowseLanguages;
+
+  /// No description provided for @searchBrowseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of each song. Counts cover all {count} songs.'**
+  String searchBrowseNote(int count);
+
+  /// No description provided for @searchBrowseNoteSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of each song. Counts cover the {count} songs analysed so far.'**
+  String searchBrowseNoteSoFar(int count);
+
+  /// No description provided for @searchChipLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchChipLabel(String label, int count);
+
+  /// No description provided for @searchTip.
+  ///
+  /// In en, this message translates to:
+  /// **'One box finds songs, artists, albums, playlists, styles and languages.'**
+  String get searchTip;
+
+  /// No description provided for @searchGroupSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get searchGroupSongs;
+
+  /// No description provided for @searchGroupArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists'**
+  String get searchGroupArtists;
+
+  /// No description provided for @searchGroupAlbums.
+  ///
+  /// In en, this message translates to:
+  /// **'Albums'**
+  String get searchGroupAlbums;
+
+  /// No description provided for @searchGroupPlaylists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get searchGroupPlaylists;
+
+  /// No description provided for @searchGroupLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Styles and languages'**
+  String get searchGroupLabels;
+
+  /// No description provided for @searchSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get searchSeeAll;
+
+  /// No description provided for @searchShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get searchShowLess;
+
+  /// No description provided for @searchSongCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String searchSongCount(int count);
+
+  /// No description provided for @searchStyleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Style · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchStyleCount(int count);
+
+  /// No description provided for @searchLanguageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Language sung · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchLanguageCount(int count);
+
+  /// No description provided for @searchArtistAndAlbum.
+  ///
+  /// In en, this message translates to:
+  /// **'{artist} · {album}'**
+  String searchArtistAndAlbum(String artist, String album);
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for \'{query}\''**
+  String searchNoResults(String query);
+
+  /// No description provided for @searchNoResultsFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match these filters'**
+  String get searchNoResultsFiltered;
+
+  /// No description provided for @searchNoResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or try fewer words or an artist name.'**
+  String get searchNoResultsHint;
+
+  /// No description provided for @searchNoResultsWithFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters on: {filters}. Try clearing them, or check the spelling.'**
+  String searchNoResultsWithFilters(String filters);
+
+  /// No description provided for @searchClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get searchClearFilters;
+
+  /// No description provided for @searchClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get searchClearSearch;
+
+  /// No description provided for @searchLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your library for search'**
+  String get searchLoadFailed;
+
+  /// No description provided for @nowPlayingPlayingFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing from'**
+  String get nowPlayingPlayingFrom;
+
+  /// No description provided for @nowPlayingClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Now playing'**
+  String get nowPlayingClose;
+
+  /// No description provided for @nowPlayingNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is playing'**
+  String get nowPlayingNothing;
+
+  /// No description provided for @nowPlayingAddFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites'**
+  String get nowPlayingAddFavourite;
+
+  /// No description provided for @nowPlayingRemoveFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Favourites'**
+  String get nowPlayingRemoveFavourite;
+
+  /// No description provided for @nowPlayingAddedToFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to Favourites'**
+  String get nowPlayingAddedToFavourites;
+
+  /// No description provided for @nowPlayingRemovedFromFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Favourites'**
+  String get nowPlayingRemovedFromFavourites;
+
+  /// No description provided for @nowPlayingShuffleOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle on'**
+  String get nowPlayingShuffleOn;
+
+  /// No description provided for @nowPlayingShuffleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle off'**
+  String get nowPlayingShuffleOff;
+
+  /// No description provided for @nowPlayingRepeatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat off'**
+  String get nowPlayingRepeatOff;
+
+  /// No description provided for @nowPlayingRepeatAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat all'**
+  String get nowPlayingRepeatAll;
+
+  /// No description provided for @nowPlayingRepeatOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat this song'**
+  String get nowPlayingRepeatOne;
+
+  /// No description provided for @nowPlayingSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in song'**
+  String get nowPlayingSeek;
+
+  /// No description provided for @nowPlayingSeekValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {duration}'**
+  String nowPlayingSeekValue(String position, String duration);
+
+  /// No description provided for @nowPlayingMoreLikeThis.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this'**
+  String get nowPlayingMoreLikeThis;
+
+  /// No description provided for @nowPlayingSongInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Song info'**
+  String get nowPlayingSongInfo;
+
+  /// No description provided for @nowPlayingQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get nowPlayingQueue;
+
+  /// No description provided for @nowPlayingMoreLikeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in your library that sound close to {title}.'**
+  String nowPlayingMoreLikeSubtitle(String title);
+
+  /// No description provided for @nowPlayingVeryClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Very close match'**
+  String get nowPlayingVeryClose;
+
+  /// No description provided for @nowPlayingCloseMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close match'**
+  String get nowPlayingCloseMatch;
+
+  /// No description provided for @nowPlayingLooselySimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Loosely similar'**
+  String get nowPlayingLooselySimilar;
+
+  /// No description provided for @nowPlayingMoreLikeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched on your phone by how the songs sound.'**
+  String get nowPlayingMoreLikeNote;
+
+  /// No description provided for @nowPlayingMoreLikeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No other songs in your library sound close to this one yet.'**
+  String get nowPlayingMoreLikeNone;
+
+  /// No description provided for @nowPlayingMoreLikeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t find songs like this one. Try again later.'**
+  String get nowPlayingMoreLikeError;
+
+  /// No description provided for @nowPlayingPlayTheseNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play these next'**
+  String get nowPlayingPlayTheseNext;
+
+  /// No description provided for @nowPlayingUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next: {count, plural, =1{1 song} other{{count} songs}} that sound like this'**
+  String nowPlayingUpNext(int count);
+
+  /// No description provided for @nowPlayingPlaySong.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}'**
+  String nowPlayingPlaySong(String title);
+
+  /// No description provided for @nowPlayingSongInfoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {artist}'**
+  String nowPlayingSongInfoSubtitle(String title, String artist);
+
+  /// No description provided for @nowPlayingRatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating · optional'**
+  String get nowPlayingRatingLabel;
+
+  /// No description provided for @nowPlayingRateStars.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars, plural, =1{1 star} other{{stars} stars}}'**
+  String nowPlayingRateStars(int stars);
+
+  /// No description provided for @nowPlayingRatingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings feed smart playlists.'**
+  String get nowPlayingRatingNote;
+
+  /// No description provided for @nowPlayingRatingNoteRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the same star again to clear. Ratings feed smart playlists.'**
+  String get nowPlayingRatingNoteRated;
+
+  /// No description provided for @nowPlayingTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get nowPlayingTagsLabel;
+
+  /// No description provided for @nowPlayingNotAnalysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not analysed yet'**
+  String get nowPlayingNotAnalysed;
+
+  /// No description provided for @nowPlayingTagsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song.'**
+  String get nowPlayingTagsNote;
+
+  /// No description provided for @nowPlayingStyleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get nowPlayingStyleLabel;
+
+  /// No description provided for @nowPlayingVoiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get nowPlayingVoiceLabel;
+
+  /// No description provided for @nowPlayingLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get nowPlayingLanguageLabel;
+
+  /// No description provided for @nowPlayingTempoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo'**
+  String get nowPlayingTempoLabel;
+
+  /// No description provided for @nowPlayingKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get nowPlayingKeyLabel;
+
+  /// No description provided for @nowPlayingMoodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood'**
+  String get nowPlayingMoodLabel;
+
+  /// No description provided for @nowPlayingEnergyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get nowPlayingEnergyLabel;
+
+  /// No description provided for @nowPlayingHintSure.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairly sure'**
+  String get nowPlayingHintSure;
+
+  /// No description provided for @nowPlayingHintMaybe.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure, a rough guess'**
+  String get nowPlayingHintMaybe;
+
+  /// No description provided for @nowPlayingHintUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Too unsure to name'**
+  String get nowPlayingHintUnsure;
+
+  /// No description provided for @nowPlayingFixedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed by you'**
+  String get nowPlayingFixedByYou;
+
+  /// No description provided for @nowPlayingVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals'**
+  String get nowPlayingVocals;
+
+  /// No description provided for @nowPlayingInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental'**
+  String get nowPlayingInstrumental;
+
+  /// No description provided for @nowPlayingLanguageUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Language: unsure'**
+  String get nowPlayingLanguageUnsure;
+
+  /// No description provided for @nowPlayingLanguageMaybe.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe {language}, too unsure to show'**
+  String nowPlayingLanguageMaybe(String language);
+
+  /// No description provided for @nowPlayingNoSinging.
+  ///
+  /// In en, this message translates to:
+  /// **'No singing'**
+  String get nowPlayingNoSinging;
+
+  /// No description provided for @nowPlayingTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo {bpm} BPM ({speed, select, slow{slow} medium{medium} other{fast}})'**
+  String nowPlayingTempo(int bpm, String speed);
+
+  /// No description provided for @nowPlayingKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key: {key}'**
+  String nowPlayingKey(String key);
+
+  /// No description provided for @nowPlayingMoodName.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
+  String nowPlayingMoodName(String mood);
+
+  /// No description provided for @nowPlayingMoodNameStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
+  String nowPlayingMoodNameStart(String mood);
+
+  /// No description provided for @nowPlayingMoodVery.
+  ///
+  /// In en, this message translates to:
+  /// **'Very {mood}'**
+  String nowPlayingMoodVery(String mood);
+
+  /// No description provided for @nowPlayingMoodABit.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit {mood}'**
+  String nowPlayingMoodABit(String mood);
+
+  /// No description provided for @nowPlayingMoodWithSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, also {second}'**
+  String nowPlayingMoodWithSecond(String first, String second);
+
+  /// No description provided for @nowPlayingEnergyWord.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, calm{Calm} inBetween{In between} other{Energetic}}'**
+  String nowPlayingEnergyWord(String word);
+
+  /// No description provided for @nowPlayingEnergyCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get nowPlayingEnergyCalm;
+
+  /// No description provided for @nowPlayingEnergyEnergetic.
+  ///
+  /// In en, this message translates to:
+  /// **'Energetic'**
+  String get nowPlayingEnergyEnergetic;
+
+  /// No description provided for @nowPlayingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get nowPlayingFile;
+
+  /// No description provided for @nowPlayingLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get nowPlayingLength;
+
+  /// Two short texts shown on one line, e.g. a label and its group, or a tempo name and its range.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String libraryJoined(String first, String second);
+
+  /// A filter or label chip with its song count.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}  {count}'**
+  String libraryChipCount(String label, int count);
+
+  /// No description provided for @queueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get queueTitle;
+
+  /// No description provided for @queueClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close queue'**
+  String get queueClose;
+
+  /// No description provided for @queueNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'NOW PLAYING'**
+  String get queueNowPlaying;
+
+  /// No description provided for @queuePlayingFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing from {listName}'**
+  String queuePlayingFrom(String listName);
+
+  /// No description provided for @queueSmartShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart shuffle'**
+  String get queueSmartShuffle;
+
+  /// No description provided for @queueSmartShuffleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixes what plays next. Keeps the same artist or album apart, and plays every song once before any repeat.'**
+  String get queueSmartShuffleDetail;
+
+  /// No description provided for @queueAddedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you · play next'**
+  String get queueAddedByYou;
+
+  /// No description provided for @queueAddedByYouTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you · {artist}'**
+  String queueAddedByYouTag(String artist);
+
+  /// No description provided for @queueUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get queueUpNext;
+
+  /// No description provided for @queueThenFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Then from {listName}'**
+  String queueThenFrom(String listName);
+
+  /// No description provided for @queueShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{hidden, plural, =1{1 more song} other{{hidden} more songs}} · Show {page} more'**
+  String queueShowMore(int hidden, int page);
+
+  /// No description provided for @queuePlayNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get queuePlayNext;
+
+  /// No description provided for @queueRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get queueRemove;
+
+  /// No description provided for @queueRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed \'{title}\''**
+  String queueRemoved(String title);
+
+  /// No description provided for @queuePlaysNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays next'**
+  String get queuePlaysNext;
+
+  /// No description provided for @queueDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder {title}. Long-press and drag to move it.'**
+  String queueDragHandle(String title);
+
+  /// No description provided for @queueEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing up next'**
+  String get queueEmptyTitle;
+
+  /// No description provided for @queueEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'When this song ends, the music stops.'**
+  String get queueEmptyMessage;
+
+  /// No description provided for @queuePlayMoreLikeThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Play more like this'**
+  String get queuePlayMoreLikeThis;
+
+  /// Between the example song names in a Home mix title: 'Paper Lanterns, Ember Road'.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get homeMixNamesSeparator;
+
+  /// Between the example song names in a mix title.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get mixesNamesSeparator;
+
+  /// Between style names in a mix guess line: 'Sounds like J-pop, Trance'.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get mixesStylesSeparator;
+
+  /// Between style names in the style tag: 'Pop · K-pop'.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get nowPlayingStyleSeparator;
+
+  /// No description provided for @nowPlayingEnergyLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{word, select, calm{Calm} steady{Steady} other{Energetic}}'**
+  String nowPlayingEnergyLevel(String word);
+
+  /// No description provided for @tagFixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Wrong style?} language{Wrong language?} vocals{Singing or instrumental?} mood{Wrong mood?} bpm{Wrong tempo?} other{Wrong key?}}'**
+  String tagFixTitle(String field);
+
+  /// No description provided for @tagFixSongLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {artist}'**
+  String tagFixSongLine(String title, String artist);
+
+  /// No description provided for @tagFixBackToSongInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to song info'**
+  String get tagFixBackToSongInfo;
+
+  /// No description provided for @tagFixAiGuessed.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI guessed'**
+  String get tagFixAiGuessed;
+
+  /// No description provided for @tagFixPickRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the right answer'**
+  String get tagFixPickRight;
+
+  /// No description provided for @tagFixStyleGuessNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs show under each guess of {percent}% or more.'**
+  String tagFixStyleGuessNote(int percent);
+
+  /// No description provided for @tagFixPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String tagFixPercent(int percent);
+
+  /// No description provided for @tagFixLanguageSure.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% sure'**
+  String tagFixLanguageSure(int percent);
+
+  /// No description provided for @tagFixLanguageTooUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% sure, too unsure to show'**
+  String tagFixLanguageTooUnsure(int percent);
+
+  /// No description provided for @tagFixNoSinging.
+  ///
+  /// In en, this message translates to:
+  /// **'No singing'**
+  String get tagFixNoSinging;
+
+  /// No description provided for @tagFixUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get tagFixUnknown;
+
+  /// No description provided for @tagFixHasSinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Has singing'**
+  String get tagFixHasSinging;
+
+  /// No description provided for @tagFixInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental'**
+  String get tagFixInstrumental;
+
+  /// No description provided for @tagFixMood.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
+  String tagFixMood(String mood);
+
+  /// No description provided for @tagFixMoodLower.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
+  String tagFixMoodLower(String mood);
+
+  /// No description provided for @tagFixMoodVery.
+  ///
+  /// In en, this message translates to:
+  /// **'Very {mood}'**
+  String tagFixMoodVery(String mood);
+
+  /// No description provided for @tagFixMoodABit.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit {mood}'**
+  String tagFixMoodABit(String mood);
+
+  /// No description provided for @tagFixMoodAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, also {second}'**
+  String tagFixMoodAlso(String first, String second);
+
+  /// No description provided for @tagFixTempoGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo {bpm} BPM ({speed, select, slow{slow} medium{medium} other{fast}})'**
+  String tagFixTempoGuess(int bpm, String speed);
+
+  /// No description provided for @tagFixKeyGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Key: {key}'**
+  String tagFixKeyGuess(String key);
+
+  /// Key note names. The select values spell sharps with s (Cs is C sharp).
+  ///
+  /// In en, this message translates to:
+  /// **'{note, select, C{C} Cs{C#} D{D} Eb{E♭} E{E} F{F} Fs{F#} G{G} Ab{A♭} A{A} Bb{B♭} other{B}}'**
+  String tagFixNoteName(String note);
+
+  /// No description provided for @tagFixKeyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{note} {scale, select, major{major} other{minor}}'**
+  String tagFixKeyValue(String note, String scale);
+
+  /// No description provided for @tagFixSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Type a style, like K} other{Type a language, like In}}'**
+  String tagFixSearchHint(String field);
+
+  /// No description provided for @tagFixSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Search styles} other{Search languages}}'**
+  String tagFixSearchLabel(String field);
+
+  /// No description provided for @tagFixClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get tagFixClearSearch;
+
+  /// No description provided for @tagFixAiGuessPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'AI guess, {percent}%'**
+  String tagFixAiGuessPercent(int percent);
+
+  /// No description provided for @tagFixTheAisGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI’s guess'**
+  String get tagFixTheAisGuess;
+
+  /// No description provided for @tagFixKeepTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep typing to see more.'**
+  String get tagFixKeepTyping;
+
+  /// No description provided for @tagFixNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Nothing starts with “{typed}”. The AI only knows a fixed list of styles.} other{Nothing starts with “{typed}”. The AI only knows a fixed list of languages.}}'**
+  String tagFixNoMatch(String field, String typed);
+
+  /// No description provided for @tagFixNoSingingChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'It has no singing'**
+  String get tagFixNoSingingChoice;
+
+  /// No description provided for @tagFixNoSingingChoiceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks it Instrumental and removes the language'**
+  String get tagFixNoSingingChoiceDetail;
+
+  /// No description provided for @tagFixAlsoRemovesLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Also removes the language ({language})'**
+  String tagFixAlsoRemovesLanguage(String language);
+
+  /// No description provided for @tagFixTempoSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'1 BPM slower'**
+  String get tagFixTempoSlower;
+
+  /// No description provided for @tagFixTempoFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'1 BPM faster'**
+  String get tagFixTempoFaster;
+
+  /// No description provided for @tagFixTempoField.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo in BPM'**
+  String get tagFixTempoField;
+
+  /// No description provided for @tagFixBpm.
+  ///
+  /// In en, this message translates to:
+  /// **'BPM'**
+  String get tagFixBpm;
+
+  /// No description provided for @tagFixTempoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo guesses are often half or double the real speed.'**
+  String get tagFixTempoHelp;
+
+  /// No description provided for @tagFixHalfTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Half: {bpm} BPM'**
+  String tagFixHalfTempo(int bpm);
+
+  /// No description provided for @tagFixDoubleTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Double: {bpm} BPM'**
+  String tagFixDoubleTempo(int bpm);
+
+  /// No description provided for @tagFixSaveTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save tempo'**
+  String get tagFixSaveTempo;
+
+  /// No description provided for @tagFixSaveKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Save key'**
+  String get tagFixSaveKey;
+
+  /// No description provided for @tagFixKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Key note'**
+  String get tagFixKeyNote;
+
+  /// No description provided for @tagFixScale.
+  ///
+  /// In en, this message translates to:
+  /// **'{scale, select, major{Major} other{Minor}}'**
+  String tagFixScale(String scale);
+
+  /// No description provided for @tagFixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these / don’t tag'**
+  String get tagFixNone;
+
+  /// No description provided for @tagFixNoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{The song shows under no style} language{No language is shown} vocals{Voice is not shown} mood{No mood is shown} bpm{No tempo is shown} other{No key is shown}}'**
+  String tagFixNoneDetail(String field);
+
+  /// No description provided for @tagFixGuessedOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song.'**
+  String get tagFixGuessedOnPhone;
+
+  /// No description provided for @tagFixStaysInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fix stays in this app. It is not written into the music file.'**
+  String get tagFixStaysInApp;
+
+  /// No description provided for @tagFixStyleSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Style set to {style}'**
+  String tagFixStyleSet(String style);
+
+  /// No description provided for @tagFixLanguageSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Language set to {language}'**
+  String tagFixLanguageSet(String language);
+
+  /// No description provided for @tagFixMoodSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood set to {mood}'**
+  String tagFixMoodSet(String mood);
+
+  /// No description provided for @tagFixTempoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo set to {bpm} BPM'**
+  String tagFixTempoSet(int bpm);
+
+  /// No description provided for @tagFixKeySet.
+  ///
+  /// In en, this message translates to:
+  /// **'Key set to {key}'**
+  String tagFixKeySet(String key);
+
+  /// No description provided for @tagFixTagRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Style tag removed} language{Language removed} vocals{Voice tag removed} mood{Mood tag removed} bpm{Tempo tag removed} other{Key tag removed}}'**
+  String tagFixTagRemoved(String field);
+
+  /// No description provided for @tagFixMarkedInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked Instrumental'**
+  String get tagFixMarkedInstrumental;
+
+  /// No description provided for @tagFixMarkedInstrumentalLanguageToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked Instrumental. Language removed too.'**
+  String get tagFixMarkedInstrumentalLanguageToo;
+
+  /// No description provided for @tagFixMarkedSinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as having singing'**
+  String get tagFixMarkedSinging;
+
+  /// No description provided for @tagFixFixedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed by you'**
+  String get tagFixFixedByYou;
+
+  /// No description provided for @tagFixAiSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'AI said: {value}'**
+  String tagFixAiSaid(String value);
+
+  /// No description provided for @tagFixBackToAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the AI’s guess'**
+  String get tagFixBackToAi;
+
+  /// No description provided for @tagFixLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load this song’s tags.'**
+  String get tagFixLoadError;
+
+  /// No description provided for @tagFixSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix similar songs too?'**
+  String get tagFixSimilarTitle;
+
+  /// No description provided for @tagFixSimilarLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song that sounds like this is also tagged {language}. {language} will be removed from it.} other{{count} songs that sound like this are also tagged {language}. {language} will be removed from them.}}'**
+  String tagFixSimilarLanguage(int count, String language);
+
+  /// No description provided for @tagFixSimilarVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song that sounds like this is also tagged {language}. It will be marked Instrumental, and {language} removed.} other{{count} songs that sound like this are also tagged {language}. They will be marked Instrumental, and {language} removed.}}'**
+  String tagFixSimilarVoice(int count, String language);
+
+  /// No description provided for @tagFixSimilarStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song that sounds like this is also tagged {style} and in the same folder. Its style tag will be removed.} other{{count} songs that sound like this are also tagged {style} and in the same folder. Their style tags will be removed.}}'**
+  String tagFixSimilarStyle(int count, String style);
+
+  /// No description provided for @tagFixTaggedLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged {language}, {percent}% sure'**
+  String tagFixTaggedLanguage(String language, int percent);
+
+  /// No description provided for @tagFixTaggedStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged {style}'**
+  String tagFixTaggedStyle(String style);
+
+  /// No description provided for @tagFixSimilarNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a suggestion, from how the songs sound. Untick any song that is right.'**
+  String get tagFixSimilarNote;
+
+  /// No description provided for @tagFixNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get tagFixNotNow;
+
+  /// No description provided for @tagFixFixSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Fix none} =1{Fix 1 song} other{Fix {count} songs}}'**
+  String tagFixFixSongs(int count);
+
+  /// No description provided for @tagFixFixedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fixed 1 more song} other{Fixed {count} more songs}}'**
+  String tagFixFixedMore(int count);
+
+  /// Small tag before the artist on a queue row the user added (spec §2 'Queue row').
+  ///
+  /// In en, this message translates to:
+  /// **'Added by you'**
+  String get queueAddedByYouBadge;
 }
 
 class _AppLocalizationsDelegate

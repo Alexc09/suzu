@@ -1,0 +1,46 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// What Settings needs from other features. Features may not import each other, so lib/app
+/// fills these in (from library_scan). The defaults hide the rows that need them.
+
+/// What the "Rescan library" row shows.
+enum SettingsScanActivity {
+  idle,
+  running,
+  finishedNoChanges,
+  finishedWithChanges,
+  accessLost,
+  failed,
+}
+
+@immutable
+class SettingsScanStatus {
+  const SettingsScanStatus({required this.activity, this.songCount});
+
+  final SettingsScanActivity activity;
+
+  /// Songs in the library, when known.
+  final int? songCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SettingsScanStatus && other.activity == activity && other.songCount == songCount;
+
+  @override
+  int get hashCode => Object.hash(activity, songCount);
+}
+
+final settingsScanStatusProvider = Provider<SettingsScanStatus>(
+  (ref) => const SettingsScanStatus(activity: SettingsScanActivity.idle),
+);
+
+/// Starts a rescan. Null hides the "Rescan library" row.
+final settingsRescanProvider = Provider<Future<void> Function()?>((ref) => null);
+
+/// Builds the Music folders page (library_scan's `MusicFoldersPage`). Null hides the row.
+final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>((ref) => null);
+
+/// The app version, such as "1.0.0 (1)". Null until lib/app provides it (needs
+/// package_info_plus or a build define); About then leaves the line out.
+final appVersionProvider = Provider<String?>((ref) => null);

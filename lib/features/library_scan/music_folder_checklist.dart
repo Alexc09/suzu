@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/empty_state.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/platform/models.dart';
+
+import 'library_scan_view_model.dart';
+import 'music_folder_label.dart';
+import 'music_folder_picker_state.dart';
+import 'music_folder_picker_view_model.dart';
+
+/// The folder checklist as one sliver: a checkbox row per folder with its song count (spec §2
+/// "Checkbox row"), plus the loading, empty, access-off and error states. With
+/// [collapsedCount], only that many rows show until "Show all N folders" is tapped.
+class MusicFolderChecklist extends ConsumerStatefulWidget {
+  const MusicFolderChecklist({super.key, this.collapsedCount});
+
+  final int? collapsedCount;
+
+  @override
+  ConsumerState<MusicFolderChecklist> createState() => _MusicFolderChecklistState();
+}
+
+class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(musicFolderPickerProvider);
+    final picker = ref.read(musicFolderPickerProvider.notifier);
+    Widget box(Widget child) => SliverToBoxAdapter(child: child);
+    return switch (state) {
+      MusicFolderPickerLoading() => box(
+        const Padding(
+          padding: EdgeInsets.all(AppSpacing.xl),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ),
+      MusicFolderPickerAccessLost() => box(
+        EmptyState(
+          icon: AppIcons.folderOff,
+          title: l10n.libraryScanAccessLostTitle,
+          message: l10n.libraryScanAccessLostMessage,
+          actions: [
+            PillButton(
+              label: l10n.libraryScanTurnBackOn,
+              onPressed: () async {
+                await ref.read(libraryScanProvider.notifier).turnAccessBackOn();
+                await picker.load();
+              },
+            ),
+          ],
+        ),
+      ),
+      MusicFolderPickerFailed() => box(
+        EmptyState(
+          icon: AppIcons.errorIcon,
+          title: l10n.libraryScanFoldersFailed,
+          actions: [PillButton(label: l10n.libraryScanTryAgain, onPressed: picker.load)],
+        ),
+      ),
+      MusicFolderPickerLoaded(folders: []) => box(
+        EmptyState(
+          icon: AppIcons.libraryMusic,
+          title: l10n.libraryScanNoFoldersTitle,
+          message: l10n.libraryScanNoFoldersMessage,
+          actions: [
+            PillButton(
+              label: l10n.libraryScanTryAgain,
+              style: PillButtonStyle.tonal,
+              onPressed: picker.load,
+            ),
+          ],
+        ),
+      ),
+      final MusicFolderPickerLoaded loaded => _list(context, loaded, picker),
+    };
+  }
+
+  Widget _list(
+    BuildContext context,
+    MusicFolderPickerLoaded loaded,
+    MusicFolderPickerViewModel picker,
+  ) {
+    final collapsedCount = widget.collapsedCount;
+    final isCollapsed =
+        !_isExpanded && collapsedCount != null && loaded.folders.length > collapsedCount;
+    final shownCount = isCollapsed ? collapsedCount : loaded.folders.length;
+    return SliverList.builder(
+      itemCount: shownCount + (isCollapsed ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == shownCount) {
+          return _ShowAllRow(
+            folderCount: loaded.folders.length,
+            onTap: () => setState(() => _isExpanded = true),
+          );
+        }
+        final folder = loaded.folders[index];
+        return _FolderRow(
+          folder: folder,
+          isTicked: loaded.tickedPaths.contains(folder.path),
+          onToggle: () => picker.toggle(folder.path),
+        );
+      },
+    );
+  }
+}
+
+class _FolderRow extends StatelessWidget {
+  const _FolderRow({required this.folder, required this.isTicked, required this.onToggle});
+
+  final MusicFolder folder;
+  final bool isTicked;
+  final VoidCallback onToggle;
+
+  static const double _checkboxRadius = 6;
+  static const double _minHeight = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final label = musicFolderLabel(folder.relativePath);
+    final title = label.subFolders.isEmpty
+        ? l10n.libraryScanFolderRoot(label.topFolder)
+        : label.subFolders.join(l10n.libraryScanFolderSeparator);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _minHeight),
+      child: CheckboxListTile(
+        value: isTicked,
+        onChanged: (_) => onToggle(),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+        checkboxShape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(_checkboxRadius)),
+        ),
+        title: Text(
+          title,
+          style: context.appText.rowTitle.copyWith(
+            color: isTicked ? colors.onSurface : colors.onSurfaceVariant,
+          ),
+        ),
+        subtitle: Text(
+          isTicked
+              ? l10n.libraryScanFolderSongs(folder.songCount)
+              : l10n.libraryScanFolderSkipped(folder.songCount),
+          style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShowAllRow extends StatelessWidget {
+  const _ShowAllRow({required this.folderCount, required this.onTap});
+
+  final int folderCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ListTile(
+      minTileHeight: AppSizes.songRowMinHeight,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      leading: Icon(AppIcons.expandMore, color: colors.primary),
+      title: Text(
+        AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),
+        style: context.appText.rowTitle.copyWith(color: colors.primary),
+      ),
+      onTap: onTap,
+    );
+  }
+}

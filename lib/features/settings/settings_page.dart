@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
+import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
+
+import 'about_page.dart';
+import 'app_settings_view_model.dart';
+import 'import_result_sheet.dart';
+import 'look_section.dart';
+import 'saved_tags_import_view_model.dart';
+import 'settings_ports.dart';
+import 'settings_widgets.dart';
+
+/// Settings (spec §4.20), milestone 1 parts only: Library, AI features, Look and About.
+/// Backup, Playback, Sound, Lyrics, Car and Bluetooth come in later milestones (spec §0).
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    ref.listen(savedTagsImportProvider, (_, next) => _onImportChanged(context, ref, next));
+    return TabPageScaffold(
+      title: l10n.pageSettings,
+      buttons: TopBarButtons.none,
+      slivers: [
+        SliverToBoxAdapter(child: LargePageTitle(l10n.pageSettings)),
+        const SliverToBoxAdapter(child: _LibraryGroup()),
+        const SliverToBoxAdapter(child: _AiGroup()),
+        const SliverToBoxAdapter(child: LookSection()),
+        SliverToBoxAdapter(
+          child: SettingsGroup(
+            label: l10n.settingsGroupAbout,
+            children: [
+              SettingsRow(
+                icon: AppIcons.info,
+                title: l10n.settingsAbout,
+                subtitle: l10n.settingsAboutSubtitle,
+                trailing: const _Chevron(),
+                onTap: () => Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+              ),
+            ],
+          ),
+        ),
+        const SliverToBoxAdapter(child: EssentiaCredit()),
+      ],
+    );
+  }
+
+  void _onImportChanged(BuildContext context, WidgetRef ref, SavedTagsImportState state) {
+    final l10n = AppLocalizations.of(context);
+    switch (state) {
+      case SavedTagsImportDone(:final report):
+        ref.read(savedTagsImportProvider.notifier).dismissResult();
+        showAppBottomSheet<void>(
+          context: context,
+          builder: (_) => ImportResultSheet(report: report),
+        );
+      case SavedTagsImportFailed(:final problem):
+        ref.read(savedTagsImportProvider.notifier).dismissResult();
+        showAppSnackBar(
+          context,
+          message: switch (problem) {
+            SavedTagsImportProblem.notATagsFile => l10n.settingsImportNotTagsFile,
+            SavedTagsImportProblem.unreadable => l10n.settingsImportUnreadable,
+          },
+        );
+      case SavedTagsImportIdle() || SavedTagsImportRunning():
+        break;
+    }
+  }
+}
+
+class _LibraryGroup extends ConsumerWidget {
+  const _LibraryGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final foldersPage = ref.watch(settingsMusicFoldersPageProvider);
+    final rescan = ref.watch(settingsRescanProvider);
+    if (foldersPage == null && rescan == null) return const SizedBox.shrink();
+    return SettingsGroup(
+      label: l10n.settingsGroupLibrary,
+      children: [
+        if (foldersPage != null)
+          SettingsRow(
+            icon: AppIcons.folder,
+            title: l10n.settingsMusicFolders,
+            subtitle: l10n.settingsMusicFoldersSubtitle,
+            trailing: const _Chevron(),
+            onTap: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(MaterialPageRoute<void>(builder: foldersPage)),
+          ),
+        if (rescan != null) _RescanRow(rescan: rescan),
+      ],
+    );
+  }
+}
+
+/// "Rescan library": runs in place, with the status as its subtitle and a thin bar while it
+/// runs (spec §4.20).
+class _RescanRow extends ConsumerWidget {
+  const _RescanRow({required this.rescan});
+
+  final Future<void> Function() rescan;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final status = ref.watch(settingsScanStatusProvider);
+    final songCount = status.songCount;
+    final isRunning = status.activity == SettingsScanActivity.running;
+    final subtitle = switch (status.activity) {
+      SettingsScanActivity.running => l10n.settingsRescanRunning,
+      SettingsScanActivity.finishedNoChanges when songCount != null => l10n.libraryScanNoChanges(
+        songCount,
+      ),
+      SettingsScanActivity.finishedWithChanges when songCount != null => l10n.libraryScanChanged(
+        songCount,
+      ),
+      SettingsScanActivity.accessLost => l10n.settingsRescanAccessLost,
+      SettingsScanActivity.failed => l10n.settingsRescanFailed,
+      _ => songCount == null ? null : l10n.libraryScanSongsFound(songCount),
+    };
+    return Semantics(
+      liveRegion: true,
+      child: SettingsRow(
+        icon: AppIcons.refresh,
+        title: l10n.settingsRescan,
+        subtitle: subtitle,
+        below: isRunning ? const LinearProgressIndicator() : null,
+        onTap: isRunning ? null : rescan,
+      ),
+    );
+  }
+}
+
+class _AiGroup extends ConsumerWidget {
+  const _AiGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final isAiEnabled = ref.watch(appSettingsProvider.select((s) => s.isAiEnabled));
+    final isImporting = ref.watch(savedTagsImportProvider) is SavedTagsImportRunning;
+    return SettingsGroup(
+      label: l10n.settingsGroupAi,
+      children: [
+        SettingsSwitchRow(
+          icon: AppIcons.autoAwesome,
+          title: l10n.settingsAiSwitch,
+          subtitle: isAiEnabled ? l10n.settingsAiOnSubtitle : l10n.settingsAiOffSubtitle,
+          value: isAiEnabled,
+          onChanged: (isOn) => _setAi(context, ref, isOn),
+        ),
+        if (isAiEnabled)
+          SettingsRow(
+            icon: AppIcons.download,
+            title: l10n.settingsImportTags,
+            subtitle: isImporting ? l10n.settingsImporting : l10n.settingsImportTagsSubtitle,
+            below: isImporting ? const LinearProgressIndicator() : null,
+            onTap: isImporting
+                ? null
+                : () => ref.read(savedTagsImportProvider.notifier).pickAndImport(),
+          ),
+      ],
+    );
+  }
+
+  void _setAi(BuildContext context, WidgetRef ref, bool isOn) {
+    final settings = ref.read(appSettingsProvider.notifier);
+    settings.setAiEnabled(isOn);
+    final l10n = AppLocalizations.of(context);
+    showAppSnackBar(
+      context,
+      message: isOn ? l10n.settingsAiOnSnack : l10n.settingsAiOffSnack,
+      onUndo: () => settings.setAiEnabled(!isOn),
+    );
+  }
+}
+
+class _Chevron extends StatelessWidget {
+  const _Chevron();
+
+  @override
+  Widget build(BuildContext context) =>
+      Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant);
+}
+
+/// The Essentia credit the model licence requires (spec §4.20 footer).
+class EssentiaCredit extends StatelessWidget {
+  const EssentiaCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.textSide,
+      AppSpacing.xs,
+      AppSpacing.textSide,
+      AppSpacing.lg,
+    ),
+    child: Text(
+      AppLocalizations.of(context).settingsEssentiaCredit,
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+    ),
+  );
+}

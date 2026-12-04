@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/song_row.dart';
+import 'add_to_playlist_sheet.dart';
+import 'playlist_song.dart';
+import 'playlists_actions.dart';
+
+/// The bar above a song list: "12 songs here", an optional ⋮, and a filled "Play" (spec §4.6,
+/// §4.7). In edit mode it says "Move or remove songs" with a filled "Done".
+class SongListHeader extends StatelessWidget {
+  const SongListHeader({
+    super.key,
+    required this.label,
+    required this.buttonLabel,
+    required this.onButton,
+    this.buttonIcon,
+    this.onMore,
+    this.moreLabel,
+  });
+
+  final String label;
+  final String buttonLabel;
+  final IconData? buttonIcon;
+  final VoidCallback? onButton;
+  final void Function(BuildContext buttonContext)? onMore;
+  final String? moreLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 0, AppSpacing.listSide, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ),
+          if (onMore != null)
+            Builder(
+              builder: (buttonContext) => IconButton(
+                onPressed: () => onMore!(buttonContext),
+                tooltip: moreLabel,
+                icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+              ),
+            ),
+          const SizedBox(width: AppSpacing.xs),
+          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton),
+        ],
+      ),
+    );
+  }
+}
+
+/// A square 52 icon tile, radius 12 (spec §2 "Icon tile"); [isPrimary] uses `primary`.
+class IconTile extends StatelessWidget {
+  const IconTile({super.key, required this.icon, this.isPrimary = false, this.isFilled = false});
+
+  final IconData icon;
+  final bool isPrimary;
+  final bool isFilled;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: AppSizes.rowCover,
+      height: AppSizes.rowCover,
+      decoration: BoxDecoration(
+        color: isPrimary ? colors.primary : colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(AppRadii.cover),
+      ),
+      child: Icon(
+        icon,
+        fill: isFilled ? 1 : 0,
+        color: isPrimary ? colors.onPrimary : colors.onSecondaryContainer,
+      ),
+    );
+  }
+}
+
+/// One menu entry: what it says and what it does.
+typedef MenuEntry = ({IconData icon, String label, VoidCallback onSelected});
+
+/// Opens the design's menu under [anchorContext]'s widget, right-aligned (spec §2 "Menu").
+Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entries) async {
+  final box = anchorContext.findRenderObject()! as RenderBox;
+  final overlay = Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
+  final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
+  final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
+  final position = RelativeRect.fromRect(
+    Rect.fromPoints(topLeft, bottomRight),
+    Offset.zero & overlay.size,
+  );
+  final colors = anchorContext.colors;
+  final picked = await showMenu<int>(
+    context: anchorContext,
+    position: position,
+    items: [
+      for (var i = 0; i < entries.length; i++)
+        PopupMenuItem<int>(
+          value: i,
+          child: Row(
+            children: [
+              Icon(entries[i].icon, size: 20, color: colors.onSurfaceVariant),
+              const SizedBox(width: AppSpacing.md),
+              Flexible(child: Text(entries[i].label)),
+            ],
+          ),
+        ),
+    ],
+  );
+  if (picked != null) entries[picked].onSelected();
+}
+
+/// A song row with the song menu (spec §3 "Song ⋮"): Play next · Add to end of queue · Add to
+/// playlist… · Go to album · Go to artist. Entries whose callback is not wired yet are hidden.
+class PlaylistSongRow extends ConsumerWidget {
+  const PlaylistSongRow({super.key, required this.song, required this.onTap});
+
+  final PlaylistSongItem song;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Builder(
+    builder: (rowContext) => SongRow(
+      title: song.title,
+      artist: song.artist,
+      duration: Duration(milliseconds: song.durationMs),
+      cover: CoverArt(seedKey: '${song.songId}', title: song.title),
+      onTap: onTap,
+      onMore: () => showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
+    ),
+  );
+}
+
+List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSongItem song) {
+  final l10n = AppLocalizations.of(context);
+  final actions = ref.read(playlistsActionsProvider);
+  final playNext = actions.onPlayNext;
+  final addToEnd = actions.onAddToEnd;
+  final goToAlbum = actions.onGoToAlbum;
+  final goToArtist = actions.onGoToArtist;
+  return [
+    if (playNext != null)
+      (
+        icon: AppIcons.playlistPlay,
+        label: l10n.playlistsPlayNext,
+        onSelected: () => playNext([song.songId]),
+      ),
+    if (addToEnd != null)
+      (
+        icon: AppIcons.queueMusic,
+        label: l10n.playlistsAddToEnd,
+        onSelected: () => addToEnd([song.songId]),
+      ),
+    (
+      icon: AppIcons.playlistAdd,
+      label: l10n.playlistsAddToPlaylist,
+      onSelected: () => showAddToPlaylistSheet(context, songId: song.songId, songTitle: song.title),
+    ),
+    if (goToAlbum != null)
+      (
+        icon: AppIcons.album,
+        label: l10n.playlistsGoToAlbum,
+        onSelected: () => goToAlbum(context, song.songId),
+      ),
+    if (goToArtist != null)
+      (
+        icon: AppIcons.artist,
+        label: l10n.playlistsGoToArtist,
+        onSelected: () => goToArtist(context, song.songId),
+      ),
+  ];
+}
+
+/// The load-failed state of a playlist screen, with "Try again".
+class LoadFailedState extends StatelessWidget {
+  const LoadFailedState({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return EmptyState(
+      icon: AppIcons.errorIcon,
+      title: l10n.playlistsLoadFailed,
+      actions: [
+        PillButton(label: l10n.playlistsTryAgain, onPressed: onRetry, style: PillButtonStyle.tonal),
+      ],
+    );
+  }
+}

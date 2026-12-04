@@ -1,0 +1,168 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/database/app_database.dart';
+import '../../data/logic/similarity.dart';
+import '../../data/providers.dart';
+import '../../platform/models.dart';
+import '../../platform/providers.dart';
+import 'song_tags.dart';
+
+/// Cover size asked from the library for the big Now playing cover.
+const int nowPlayingArtworkPx = 1024;
+
+/// The player's state, every change and every 500 ms while playing. Widgets select only the
+/// fields they show.
+final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((ref) async* {
+  final player = ref.read(playerServiceProvider);
+  yield player.state;
+  yield* player.states;
+});
+
+/// The current song's id, or null when the queue is empty.
+final nowPlayingSongIdProvider = Provider.autoDispose<int?>(
+  (ref) => ref.watch(nowPlayingPlayerStateProvider.select((s) => s.value?.currentSongId)),
+);
+
+/// One song's details for Now playing and Song info.
+@immutable
+class NowPlayingSong {
+  const NowPlayingSong({required this.song, required this.artwork, required this.tags});
+
+  final Song song;
+  final Uint8List? artwork;
+
+  /// Null when the song has no sound tags yet.
+  final SongTags? tags;
+}
+
+final nowPlayingSongProvider = FutureProvider.autoDispose.family<NowPlayingSong, int>((
+  ref,
+  songId,
+) async {
+  final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
+  if (rows.isEmpty) throw StateError('Song $songId is not in the library.');
+  final song = rows.single;
+  Uint8List? artwork;
+  try {
+    artwork = await ref
+        .read(libraryServiceProvider)
+        .loadArtwork(song.mediaStoreId, nowPlayingArtworkPx);
+  } on AudioPermissionDeniedException {
+    artwork = null; // Without music access the default cover shows; Home's banner says why.
+  }
+  final db = ref.read(databaseProvider);
+  final analysis = await db.analysisQueries.analysisFor(songId);
+  final tags = analysis == null
+      ? null
+      : songTags(
+          analysis,
+          await ref.read(labelsRepositoryProvider).fixesForSong(songId),
+          ref.read(tuningProvider).labels,
+          ref.read(tuningProvider).songTags,
+        );
+  return NowPlayingSong(song: song, artwork: artwork, tags: tags);
+});
+
+/// Whether a song is in Favourites, kept live.
+final nowPlayingIsFavouriteProvider = StreamProvider.autoDispose.family<bool, int>(
+  (ref, songId) => ref
+      .read(favouritesRepositoryProvider)
+      .watchFavouriteSongIds()
+      .map((ids) => ids.contains(songId)),
+);
+
+/// The song's star rating, or null.
+class SongRatingNotifier extends AsyncNotifier<int?> {
+  SongRatingNotifier(this.songId);
+
+  final int songId;
+
+  @override
+  Future<int?> build() => ref.read(favouritesRepositoryProvider).ratingFor(songId);
+
+  /// Tapping the star that is already set clears the rating (spec §2 "Star rating").
+  Future<void> tapStar(int stars) async {
+    final favourites = ref.read(favouritesRepositoryProvider);
+    if (state.value == stars) {
+      await favourites.clearRating(songId);
+      state = const AsyncData(null);
+    } else {
+      await favourites.setRating(songId, stars);
+      state = AsyncData(stars);
+    }
+  }
+}
+
+final songRatingProvider = AsyncNotifierProvider.autoDispose.family<SongRatingNotifier, int?, int>(
+  SongRatingNotifier.new,
+);
+
+/// Now playing's buttons. Everything goes straight to the player except shuffle, which the
+/// host's controller owns.
+class NowPlayingActions {
+  NowPlayingActions(this._ref);
+
+  final Ref _ref;
+
+  Future<void> playPause() {
+    final player = _ref.read(playerServiceProvider);
+    return player.state.isPlaying ? player.pause() : player.play();
+  }
+
+  Future<void> next() => _ref.read(playerServiceProvider).skipToNext();
+
+  /// Restarts the song when more than 3 s in, else the previous song (the player's rule).
+  Future<void> previous() => _ref.read(playerServiceProvider).skipToPrevious();
+
+  Future<void> seekTo(Duration position) =>
+      _ref.read(playerServiceProvider).seekTo(position.inMilliseconds);
+
+  /// Off → all → one → off (spec §4.10).
+  Future<void> cycleRepeat() {
+    final player = _ref.read(playerServiceProvider);
+    final next = switch (player.state.repeatMode) {
+      RepeatMode.off => RepeatMode.all,
+      RepeatMode.all => RepeatMode.one,
+      RepeatMode.one => RepeatMode.off,
+    };
+    return player.setRepeatMode(next);
+  }
+
+  /// Adds or removes the song from Favourites; returns whether it is a favourite now.
+  Future<bool> toggleFavourite(int songId) async {
+    final favourites = _ref.read(favouritesRepositoryProvider);
+    if (await favourites.isFavourite(songId)) {
+      await favourites.removeFavourite(songId);
+      return false;
+    }
+    await favourites.addFavourite(songId);
+    return true;
+  }
+}
+
+final nowPlayingActionsProvider = Provider.autoDispose<NowPlayingActions>(NowPlayingActions.new);
+
+/// How many songs More like this shows and queues (spec §4.14).
+const int moreLikeThisSongCount = 5;
+
+/// A song in the More like this sheet with how close it sounds to the seed (cosine, 0–1).
+typedef SimilarSongRow = ({Song song, double similarity});
+
+/// The start of the "Play more like this" queue for [seedSongId] (the blend of the seed and the
+/// last song, spec architecture › Pure logic), with each song's closeness to the seed.
+final moreLikeThisProvider = FutureProvider.autoDispose.family<List<SimilarSongRow>, int>((
+  ref,
+  seedSongId,
+) async {
+  final sound = ref.read(soundRepositoryProvider);
+  final ids = await sound.moreLikeThisQueue(seedSongId, moreLikeThisSongCount);
+  if (ids.isEmpty) return const [];
+  final EmbeddingMatrix matrix = await sound.embeddingMatrix();
+  final rows = await ref.read(libraryRepositoryProvider).songsByIds(ids);
+  final byId = {for (final song in rows) song.id: song};
+  return [
+    for (final id in ids)
+      if (byId[id] case final song?) (song: song, similarity: matrix.similarity(seedSongId, id)),
+  ];
+});

@@ -139,4 +139,2576 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetDragHandle => 'Drag down to close';
+
+  @override
+  String get libraryTabSongs => 'Songs';
+
+  @override
+  String get libraryTabAlbums => 'Albums';
+
+  @override
+  String get libraryTabArtists => 'Artists';
+
+  @override
+  String get libraryTabFolders => 'Folders';
+
+  @override
+  String get libraryTabStyles => 'Styles';
+
+  @override
+  String librarySongsShownOf(int shown, int total) {
+    return '$shown of $total songs';
+  }
+
+  @override
+  String get libraryShuffle => 'Shuffle';
+
+  @override
+  String librarySortButtonLabel(String choice) {
+    return 'Sort: $choice. Change';
+  }
+
+  @override
+  String librarySortChoice(String key, String direction) {
+    return '$key · $direction';
+  }
+
+  @override
+  String get librarySortSheetTitle => 'Sort songs';
+
+  @override
+  String get librarySortTitle => 'Title';
+
+  @override
+  String get librarySortTitleHint => 'The song name';
+
+  @override
+  String get librarySortArtist => 'Artist';
+
+  @override
+  String get librarySortArtistHint => 'Songs with no artist go last';
+
+  @override
+  String get librarySortAlbum => 'Album';
+
+  @override
+  String get librarySortAlbumHint => 'Songs with no album go last';
+
+  @override
+  String get librarySortDateAdded => 'Date added';
+
+  @override
+  String get librarySortDateAddedHint => 'When the file came onto the phone';
+
+  @override
+  String get librarySortYear => 'Release year';
+
+  @override
+  String librarySortYearHint(int withYear, int total) {
+    return '$withYear of $total songs have a year in their tags. The rest go last.';
+  }
+
+  @override
+  String get librarySortLength => 'Length';
+
+  @override
+  String get librarySortLengthHint => 'How long each song is';
+
+  @override
+  String get librarySortOrder => 'Order';
+
+  @override
+  String get librarySortAToZ => 'A to Z';
+
+  @override
+  String get librarySortZToA => 'Z to A';
+
+  @override
+  String get librarySortOldestFirst => 'Oldest first';
+
+  @override
+  String get librarySortNewestFirst => 'Newest first';
+
+  @override
+  String get librarySortShortestFirst => 'Shortest first';
+
+  @override
+  String get librarySortLongestFirst => 'Longest first';
+
+  @override
+  String get libraryDone => 'Done';
+
+  @override
+  String get libraryNoYear => 'No year';
+
+  @override
+  String get libraryFilter => 'Filter';
+
+  @override
+  String libraryFilterOn(int count) {
+    return 'Filter, $count on';
+  }
+
+  @override
+  String libraryFilterRemove(String name) {
+    return 'Remove filter $name';
+  }
+
+  @override
+  String get libraryFilterClearAll => 'Clear all';
+
+  @override
+  String get libraryFiltersCleared => 'Filters cleared';
+
+  @override
+  String get libraryFilterEmptyTitle => 'No songs match these filters';
+
+  @override
+  String get libraryFilterEmptyText =>
+      'Remove a filter above, or clear them all.';
+
+  @override
+  String get libraryFilterClearFilters => 'Clear filters';
+
+  @override
+  String get libraryFilterSheetTitle => 'Filter songs';
+
+  @override
+  String get libraryFilterSheetSubtitle =>
+      'In a group, songs can match any of your picks. Across groups, they must match all of them.';
+
+  @override
+  String get libraryFilterAnalysingNote =>
+      'Only the songs analysed so far can be found by these filters. The rest join when analysis finishes.';
+
+  @override
+  String get libraryFilterStyle => 'Style';
+
+  @override
+  String get libraryFilterFindStyle => 'Find a style';
+
+  @override
+  String libraryFilterStyleNote(int shown, int total) {
+    return 'Showing the $shown biggest of $total styles. Type to find the rest.';
+  }
+
+  @override
+  String get libraryFilterKeepTyping => 'Keep typing to see more.';
+
+  @override
+  String libraryFilterNoStyle(String query) {
+    return 'No style starts with or contains “$query”.';
+  }
+
+  @override
+  String get libraryFilterLanguage => 'Language sung';
+
+  @override
+  String get libraryFilterVoice => 'Voice';
+
+  @override
+  String get libraryFilterVocals => 'Vocals';
+
+  @override
+  String get libraryFilterInstrumental => 'Instrumental';
+
+  @override
+  String get libraryFilterMood => 'Mood';
+
+  @override
+  String get libraryMoodRelaxed => 'Relaxed';
+
+  @override
+  String get libraryMoodHappy => 'Happy';
+
+  @override
+  String get libraryMoodSad => 'Sad';
+
+  @override
+  String get libraryMoodAggressive => 'Aggressive';
+
+  @override
+  String get libraryFilterTempo => 'Tempo';
+
+  @override
+  String get libraryTempoAny => 'Any tempo';
+
+  @override
+  String libraryTempoUnder(int bpm) {
+    return 'Under $bpm BPM';
+  }
+
+  @override
+  String libraryTempoAndUp(int bpm) {
+    return '$bpm BPM and up';
+  }
+
+  @override
+  String libraryTempoRange(int low, int high) {
+    return '$low–$high BPM';
+  }
+
+  @override
+  String libraryTempoBpm(int bpm) {
+    return '$bpm BPM';
+  }
+
+  @override
+  String get libraryTempoSlow => 'Slow';
+
+  @override
+  String get libraryTempoMedium => 'Medium';
+
+  @override
+  String get libraryTempoFast => 'Fast';
+
+  @override
+  String libraryTempoPresetUnder(int bpm) {
+    return 'under $bpm';
+  }
+
+  @override
+  String libraryTempoPresetRange(int low, int high) {
+    return '$low–$high';
+  }
+
+  @override
+  String libraryTempoPresetAndUp(int bpm) {
+    return '$bpm and up';
+  }
+
+  @override
+  String get libraryTempoSlowest => 'Slowest tempo, BPM';
+
+  @override
+  String get libraryTempoFastest => 'Fastest tempo, BPM';
+
+  @override
+  String libraryFilterShowAll(int count) {
+    return 'Show all $count songs';
+  }
+
+  @override
+  String libraryFilterShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count songs',
+      one: 'Show 1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryFilterNoMatch => 'No songs match';
+
+  @override
+  String libraryFolderSummary(int folders, int songs) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folders,
+      locale: localeName,
+      other: '$folders folders',
+      one: '1 folder',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      songs,
+      locale: localeName,
+      other: '$songs songs',
+      one: '1 song',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get libraryMusicRoot => '(Music root)';
+
+  @override
+  String librarySongsHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs here',
+      one: '1 song here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryPlayNext => 'Play next';
+
+  @override
+  String get libraryAddToEndOfQueue => 'Add to end of queue';
+
+  @override
+  String get libraryAddToPlaylist => 'Add to playlist…';
+
+  @override
+  String get libraryGoToAlbum => 'Go to album';
+
+  @override
+  String get libraryGoToArtist => 'Go to artist';
+
+  @override
+  String get libraryNoMusicTitle => 'No music found on this phone';
+
+  @override
+  String get libraryNoMusicText =>
+      'Put songs in your music folders, then scan again.';
+
+  @override
+  String get libraryLoadError => 'Couldn’t load your songs.';
+
+  @override
+  String get libraryTryAgain => 'Try again';
+
+  @override
+  String get stylesInfo => 'Guessed on your phone from the sound of the song.';
+
+  @override
+  String stylesAnalysingTitle(int done, int total) {
+    return 'Analysing $done of $total songs';
+  }
+
+  @override
+  String get stylesAnalysingText =>
+      'Counts show the songs analysed so far. They grow as analysis goes on.';
+
+  @override
+  String stylesSongsSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs so far',
+      one: '1 song so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesPinned => 'Pinned';
+
+  @override
+  String get stylesPickLabels => 'Pick labels';
+
+  @override
+  String get stylesNothingPinned =>
+      'Nothing pinned. Tap Pick labels to choose the styles you care about.';
+
+  @override
+  String stylesLabelMeta(String group, String songs) {
+    return '$group · $songs';
+  }
+
+  @override
+  String get stylesLanguageSung => 'Language sung';
+
+  @override
+  String get stylesMoreStyles => 'More styles';
+
+  @override
+  String stylesStyleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count styles',
+      one: '1 style',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stylesShowAll(int count) {
+    return 'Show all $count styles, by group';
+  }
+
+  @override
+  String get stylesShowFewer => 'Show fewer';
+
+  @override
+  String get stylesLanguagesSung => 'Languages sung';
+
+  @override
+  String stylesLanguageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count languages',
+      one: '1 language',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesHiddenByYou => 'Hidden by you';
+
+  @override
+  String get stylesShowAgain => 'Show again';
+
+  @override
+  String stylesShowsAgain(String label) {
+    return '$label shows on Styles again';
+  }
+
+  @override
+  String get stylesRule =>
+      'A song shows under a style when that style is one of the AI’s top 3 guesses for it.';
+
+  @override
+  String get stylesBeforeTitle => 'Styles show up after analysis';
+
+  @override
+  String stylesBeforeText(int total) {
+    return 'The app listens to each song once, on your phone, and sorts it into styles like J-pop or Ambient. It has not started yet: 0 of $total songs so far.';
+  }
+
+  @override
+  String get stylesBeforeCheck =>
+      'Songs, albums, artists and folders work as normal.';
+
+  @override
+  String get stylesMoveUp => 'Move up';
+
+  @override
+  String get stylesMoveDown => 'Move down';
+
+  @override
+  String stylesDragHandle(String label) {
+    return 'Reorder $label';
+  }
+
+  @override
+  String get stylesPickerSubtitle =>
+      'Pinned labels show first on the Styles tab. Only labels your songs have are listed.';
+
+  @override
+  String get stylesPickerSearch => 'Type a style or language, like K';
+
+  @override
+  String get stylesPickerMostSongs => 'Most songs';
+
+  @override
+  String stylesPickerLabelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count labels',
+      one: '1 label',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesTypeStyle => 'Style';
+
+  @override
+  String get stylesTypeLanguage => 'Language';
+
+  @override
+  String get stylesPickerNoMatchTitle => 'No songs with this label yet';
+
+  @override
+  String get stylesPickerNoMatchText =>
+      'Only styles and languages that your songs have are listed.';
+
+  @override
+  String get stylesClearSearch => 'Clear search';
+
+  @override
+  String get stylesPin => 'Pin';
+
+  @override
+  String get stylesPinToStyles => 'Pin to Styles';
+
+  @override
+  String get stylesUnpinFromStyles => 'Unpin from Styles';
+
+  @override
+  String get stylesHideLabel => 'Hide this label';
+
+  @override
+  String stylesHidden(String label) {
+    return '$label is hidden from Styles';
+  }
+
+  @override
+  String stylesStyleInfo(String label) {
+    return 'Guessed on your phone from the sound of the song. A song is here when $label is one of the AI’s top 3 guesses for it.';
+  }
+
+  @override
+  String stylesLanguageInfo(int percent, String label) {
+    return 'Guessed on your phone from the sound of the song. A song is here when the AI is at least $percent% sure it is sung in $label.';
+  }
+
+  @override
+  String stylesTip(String label) {
+    return 'Wrong song here? Long-press it, or tap ⋮, then “Not $label”.';
+  }
+
+  @override
+  String stylesNotLabel(String label) {
+    return 'Not $label';
+  }
+
+  @override
+  String stylesRemovedFrom(String label) {
+    return 'Removed from $label';
+  }
+
+  @override
+  String get stylesRemovedByYou => 'Removed by you';
+
+  @override
+  String stylesYouSaidNot(String label) {
+    return 'You said: not $label';
+  }
+
+  @override
+  String get stylesPutBack => 'Put back';
+
+  @override
+  String stylesPutBackIn(String label) {
+    return 'Put back in $label';
+  }
+
+  @override
+  String get stylesChangesStay =>
+      'Your changes stay. A new analysis never undoes them.';
+
+  @override
+  String get stylesNotStartedTitle => 'Analysing…';
+
+  @override
+  String get stylesNotStartedText =>
+      'Songs show here once the app has listened to them.';
+
+  @override
+  String get stylesEmptyTitle => 'No songs here (yet)';
+
+  @override
+  String get stylesEmptyText => 'You took them all out. Put any back below.';
+
+  @override
+  String stylesMoreFor(String label) {
+    return 'More for $label';
+  }
+
+  @override
+  String get mixesAllTitle => 'Sound mixes';
+
+  @override
+  String mixesInfo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Your $_temp0, grouped on your phone by how they sound. Each song is in one mix.';
+  }
+
+  @override
+  String get mixesOnHomeNow => 'On Home now';
+
+  @override
+  String get mixesMore => 'More mixes';
+
+  @override
+  String get mixesFootnote =>
+      'Home changes these with what you played last and the time of day. Calmer mixes come first late at night.';
+
+  @override
+  String mixesNamesTitle(String names) {
+    return '$names & more';
+  }
+
+  @override
+  String mixesFullTitle(String mood, String names) {
+    return '$mood · $names & more';
+  }
+
+  @override
+  String mixesGuessStyles(String styles) {
+    return 'Sounds like $styles';
+  }
+
+  @override
+  String mixesGuessLanguage(String language) {
+    return 'Mostly $language';
+  }
+
+  @override
+  String mixesGuessStylesAndLanguage(String styles, String language) {
+    return 'Sounds like $styles · mostly $language';
+  }
+
+  @override
+  String mixesPageMeta(int songCount, int singingCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    return '$_temp0 · $singingCount with singing · picked by sound';
+  }
+
+  @override
+  String get mixesSoundsLike => 'Sounds like';
+
+  @override
+  String mixesGuessChip(String name, int count) {
+    return '$name · $count';
+  }
+
+  @override
+  String get mixesGuessNote =>
+      'Grouped on your phone by how the songs sound. Style and language are guesses.';
+
+  @override
+  String get mixesPlay => 'Play';
+
+  @override
+  String get mixesShuffle => 'Shuffle';
+
+  @override
+  String get mixesPlayNext => 'Play next';
+
+  @override
+  String get mixesAddToEnd => 'Add to end of queue';
+
+  @override
+  String get mixesPlaysNext => 'Plays next';
+
+  @override
+  String get mixesAddedToEnd => 'Added to the end of the queue';
+
+  @override
+  String get mixesSongIsPlaying => 'This song is playing now';
+
+  @override
+  String get mixesEmptyTitle => 'No sound mixes yet';
+
+  @override
+  String get mixesEmptyMessage =>
+      'Sound mixes show here once your songs are analysed.';
+
+  @override
+  String get mixesLoadError => 'Couldn\'t load the sound mixes';
+
+  @override
+  String get mixesTryAgain => 'Try again';
+
+  @override
+  String get libraryScanFindingSongs => 'Looking for songs…';
+
+  @override
+  String get libraryScanSavingChanges => 'Updating your library…';
+
+  @override
+  String libraryScanSongsFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs found',
+      one: '1 song found',
+      zero: 'No songs found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryScanNoChanges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'No changes. $_temp0. Checked just now.';
+  }
+
+  @override
+  String libraryScanChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Library updated. $_temp0 now.';
+  }
+
+  @override
+  String get libraryScanFailed => 'Couldn\'t check your music. Try again.';
+
+  @override
+  String get libraryScanAccessLostTitle => 'Music access was turned off';
+
+  @override
+  String get libraryScanAccessLostMessage =>
+      'Android turned it off, usually after a system update. Until it is back, the app can\'t play or find songs.';
+
+  @override
+  String get libraryScanTurnBackOn => 'Turn it back on';
+
+  @override
+  String get libraryScanTryAgain => 'Try again';
+
+  @override
+  String get libraryScanRescan => 'Rescan library';
+
+  @override
+  String get libraryScanRescanToApply => 'Rescan with these folders';
+
+  @override
+  String libraryScanFolderRoot(String folder) {
+    return 'Songs directly in $folder';
+  }
+
+  @override
+  String get libraryScanFolderSeparator => ' › ';
+
+  @override
+  String libraryScanFolderSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryScanFolderSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 · skipped';
+  }
+
+  @override
+  String libraryScanShowAllFolders(int count) {
+    return 'Show all $count folders';
+  }
+
+  @override
+  String libraryScanFoldersHeader(int count) {
+    return 'Folders · $count';
+  }
+
+  @override
+  String get libraryScanNoFoldersTitle => 'No music found';
+
+  @override
+  String get libraryScanNoFoldersMessage =>
+      'There are no songs on this phone yet. Copy music into the Music or Download folder, then try again.';
+
+  @override
+  String get libraryScanFoldersFailed => 'Couldn\'t list your folders.';
+
+  @override
+  String get libraryScanFoldersPageTitle => 'Music folders';
+
+  @override
+  String libraryScanSummaryLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs in your library',
+      one: 'song in your library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryScanSummaryAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders',
+      one: '1 folder',
+    );
+    return 'From all $_temp0. Untick a folder to leave its songs out.';
+  }
+
+  @override
+  String libraryScanSummarySkipped(int folderCount, int songCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      folderCount,
+      locale: localeName,
+      other: '$folderCount folders',
+      one: '1 folder',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    return 'Skipped: $_temp0 with $_temp1. Their songs stay out of the app, but are not deleted.';
+  }
+
+  @override
+  String get libraryScanTickAll => 'Tick all folders';
+
+  @override
+  String get libraryScanUnsavedChanges =>
+      'Rescan to use the folders you ticked.';
+
+  @override
+  String get libraryScanNoFolderTicked => 'Tick at least one folder.';
+
+  @override
+  String onboardingStepOf(int step, int count) {
+    return 'Step $step of $count';
+  }
+
+  @override
+  String get onboardingWelcomeTitle => 'Your music, on your phone';
+
+  @override
+  String get onboardingWelcomeMessage =>
+      'A free player for the songs you own. No ads, no account, and it works offline. It can also tag your songs by style, mood and language.';
+
+  @override
+  String get onboardingGetStarted => 'Get started';
+
+  @override
+  String get onboardingPermissionTitle => 'Allow music access';
+
+  @override
+  String get onboardingPermissionMessage =>
+      'The app needs Android\'s “Music and audio” permission to find and play the songs on this phone. It never changes your files or sends them anywhere.';
+
+  @override
+  String get onboardingAllowAccess => 'Allow access';
+
+  @override
+  String get onboardingDeniedTitle => 'Music access is off';
+
+  @override
+  String get onboardingDeniedMessage =>
+      'Without it, the app can\'t find any songs. If Android doesn\'t ask again, turn it on in the app\'s settings: Permissions › Music and audio › Allow.';
+
+  @override
+  String get onboardingOpenAppSettings => 'Open app settings';
+
+  @override
+  String get onboardingTryAgain => 'Try again';
+
+  @override
+  String get onboardingFoldersTitle => 'Pick music folders';
+
+  @override
+  String get onboardingFoldersMessage =>
+      'Untick folders you don\'t want in your library, such as audiobooks, ringtones or voice notes.';
+
+  @override
+  String get onboardingContinue => 'Continue';
+
+  @override
+  String get onboardingAnalysisTitle => 'Song analysis';
+
+  @override
+  String get onboardingAnalysisMessage =>
+      'The app can listen to each song once, on this phone, to tag its style, mood, tempo and language. It runs in the background and nothing leaves the phone.';
+
+  @override
+  String get onboardingAnalysisNotYet =>
+      'Listening on the phone is not in this version yet. Until it is, you can import tags made on a computer in Settings › AI features › Import saved tags.';
+
+  @override
+  String get onboardingAnalysisQuestion => 'When it arrives:';
+
+  @override
+  String get onboardingAnalysisStartNow => 'Start now';
+
+  @override
+  String get onboardingAnalysisStartNowHint =>
+      'Runs in the background; fastest while charging.';
+
+  @override
+  String get onboardingAnalysisWhileCharging => 'Only while charging';
+
+  @override
+  String get onboardingAnalysisWhileChargingHint =>
+      'Saves battery, but takes longer.';
+
+  @override
+  String get onboardingAnalysisNotNow => 'Not now';
+
+  @override
+  String get onboardingAnalysisNotNowHint =>
+      'You can turn it on later in Settings.';
+
+  @override
+  String get onboardingDone => 'Done';
+
+  @override
+  String get settingsGroupLibrary => 'Library';
+
+  @override
+  String get settingsMusicFolders => 'Music folders';
+
+  @override
+  String get settingsMusicFoldersSubtitle => 'Choose which folders to scan';
+
+  @override
+  String get settingsRescan => 'Rescan library';
+
+  @override
+  String get settingsRescanRunning => 'Checking your music…';
+
+  @override
+  String get settingsRescanAccessLost =>
+      'Music access is off. Tap to turn it back on.';
+
+  @override
+  String get settingsRescanFailed =>
+      'Couldn\'t check your music. Tap to try again.';
+
+  @override
+  String get settingsGroupAi => 'AI features';
+
+  @override
+  String get settingsAiSwitch => 'Song analysis and suggestions';
+
+  @override
+  String get settingsAiOnSubtitle =>
+      'Tags, suggestions and sound mixes are shown.';
+
+  @override
+  String get settingsAiOffSubtitle =>
+      'Off. Tags, suggestions and smart playlists are hidden.';
+
+  @override
+  String get settingsAiOffSnack =>
+      'AI features off. Tags and suggestions are hidden.';
+
+  @override
+  String get settingsAiOnSnack => 'AI features on.';
+
+  @override
+  String get settingsImportTags => 'Import saved tags';
+
+  @override
+  String get settingsImportTagsSubtitle =>
+      'Tags made on a computer, from a file you pick';
+
+  @override
+  String get settingsImporting => 'Importing tags…';
+
+  @override
+  String get settingsImportResultTitle => 'Tags imported';
+
+  @override
+  String settingsImportMatched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs got tags.',
+      one: '1 song got tags.',
+      zero: 'No songs on this phone got tags.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsImportUnmatched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs in the file are not on this phone.',
+      one: '1 song in the file is not on this phone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsImportUnmatchedExamples => 'For example:';
+
+  @override
+  String settingsImportAmbiguous(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs in the file fit more than one song here, so they were left out.',
+      one:
+          '1 song in the file fits more than one song here, so it was left out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsImportInvalid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries in the file were damaged and skipped.',
+      one: '1 entry in the file was damaged and skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsImportKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs kept the tags made on this phone.',
+      one: '1 song kept the tags made on this phone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsImportNotTagsFile =>
+      'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.';
+
+  @override
+  String get settingsImportUnreadable =>
+      'Couldn\'t read this file. Nothing was changed.';
+
+  @override
+  String get settingsGroupLook => 'Look';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeSystem => 'Follow system';
+
+  @override
+  String get settingsColourTheme => 'Colour theme';
+
+  @override
+  String get settingsColourThemeTonal => 'Tonal';
+
+  @override
+  String get settingsColourThemeCandy => 'Candy';
+
+  @override
+  String get settingsColourThemeSky => 'Sky';
+
+  @override
+  String get settingsColourThemeCloud => 'Cloud';
+
+  @override
+  String get settingsColourThemeTonalNote =>
+      'Colours follow the cover of the song playing.';
+
+  @override
+  String get settingsColourThemeCandyNote =>
+      'Aqua, mauve, pink and butter. The colours stay the same for every song.';
+
+  @override
+  String get settingsColourThemeSkyNote =>
+      'Sky blue with lemon and pink. The colours stay the same for every song.';
+
+  @override
+  String get settingsColourThemeCloudNote =>
+      'Soft blush, cream, baby blue and lavender. The colours stay the same for every song.';
+
+  @override
+  String settingsColourThemeOn(String name) {
+    return '$name colours on';
+  }
+
+  @override
+  String get settingsGroupAbout => 'About';
+
+  @override
+  String get settingsAbout => 'About and credits';
+
+  @override
+  String get settingsAboutSubtitle => 'Version, credits and licences';
+
+  @override
+  String get settingsEssentiaCredit =>
+      'Music analysis by Essentia (MTG, Universitat Pompeu Fabra), CC BY-NC-SA 4.0';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsOpenSourceTitle => 'Open source (GPL-3.0)';
+
+  @override
+  String get settingsOpenSourceText =>
+      'This app is free software under the GNU General Public License 3.0. Anyone can read the code, change it and share it.';
+
+  @override
+  String get settingsCreditsHeader => 'Credits';
+
+  @override
+  String get settingsCreditEssentiaModels => 'Essentia models';
+
+  @override
+  String get settingsCreditEssentiaModelsText =>
+      'Style, singing, mood and danceability. CC BY-NC-SA 4.0';
+
+  @override
+  String get settingsCreditEssentiaLibrary => 'Essentia library';
+
+  @override
+  String get settingsCreditEssentiaLibraryText => 'Tempo and key. AGPL-3.0';
+
+  @override
+  String get settingsCreditWhisper => 'Whisper';
+
+  @override
+  String get settingsCreditWhisperText =>
+      'The language sung, with the “small” model. MIT';
+
+  @override
+  String get settingsFontsHeader => 'Fonts and icons';
+
+  @override
+  String get settingsFontFigtree => 'Figtree';
+
+  @override
+  String get settingsFontRobotoFlex => 'Roboto Flex';
+
+  @override
+  String get settingsLicenceOfl => 'SIL Open Font License 1.1';
+
+  @override
+  String get settingsIconsMaterialSymbols => 'Material Symbols';
+
+  @override
+  String get settingsLicenceApache => 'Apache License 2.0';
+
+  @override
+  String get settingsAllLicences => 'All open-source licences';
+
+  @override
+  String get homeRecentlyPlayed => 'Recently played';
+
+  @override
+  String get homeRecentEmpty => 'Songs you play show here.';
+
+  @override
+  String get homeFavourites => 'Favourites';
+
+  @override
+  String get homeFavouritesEmpty =>
+      'Tap the heart on any song to keep it here.';
+
+  @override
+  String get homeMostPlayed => 'Most played this month';
+
+  @override
+  String get homeMostPlayedEmpty =>
+      'Your most-played songs appear here after a few days of listening.';
+
+  @override
+  String get homeMostPlayedNoHistory =>
+      'Your most-played songs show here once you start listening.';
+
+  @override
+  String homePlayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plays',
+      one: '1 play',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homePlaySong(String title) {
+    return 'Play $title';
+  }
+
+  @override
+  String get homeMoreLikeTitle => 'More like what you played';
+
+  @override
+  String homeMoreLikeSubtitle(String title) {
+    return 'Sounds close to $title';
+  }
+
+  @override
+  String homeMixTitle(String mood, String names) {
+    return '$mood · $names & more';
+  }
+
+  @override
+  String homeMixSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 · picked by sound';
+  }
+
+  @override
+  String get homeMixWhyLibrary => 'Picked by sound from your library.';
+
+  @override
+  String get homeMixWhyRecent => 'Close to how your last songs sound.';
+
+  @override
+  String get homeMixWhyLateNight =>
+      'Close to how your last songs sound, calmer for late at night.';
+
+  @override
+  String homeSeeAllMixes(int count) {
+    return 'See all $count mixes';
+  }
+
+  @override
+  String get homeHideRow => 'Hide this row';
+
+  @override
+  String homeRowHidden(String title) {
+    return '\'$title\' hidden';
+  }
+
+  @override
+  String homeCollapseRow(String title) {
+    return 'Collapse $title';
+  }
+
+  @override
+  String homeExpandRow(String title) {
+    return 'Expand $title';
+  }
+
+  @override
+  String homeRowMoreFor(String title) {
+    return 'More for $title';
+  }
+
+  @override
+  String homeAnalysisProgress(int done, int total) {
+    return '$done of $total songs analysed';
+  }
+
+  @override
+  String get homeAnalysisDetail =>
+      'Sound mixes and tags use the analysed songs. The others are not analysed yet. Nothing leaves the phone.';
+
+  @override
+  String get homeAnalysisHide => 'Hide progress';
+
+  @override
+  String get homeAnalysisHidden => 'Progress hidden.';
+
+  @override
+  String get homeAccessLostTitle => 'Music access was turned off';
+
+  @override
+  String get homeAccessLostMessage =>
+      'Android turned it off, usually after a system update. Until it is back, the app can\'t play or find songs.';
+
+  @override
+  String get homeAccessTurnOn => 'Turn it back on';
+
+  @override
+  String get homeNoMusicTitle => 'No music found on this phone';
+
+  @override
+  String get homeNoMusicMessage =>
+      'The app looked in Music and Download. Put songs there, or choose the folder where your music is.';
+
+  @override
+  String get homeChooseFolder => 'Choose music folder';
+
+  @override
+  String get homeScanAgain => 'Scan again';
+
+  @override
+  String get homeLoadError => 'Couldn\'t load Home';
+
+  @override
+  String get homeTryAgain => 'Try again';
+
+  @override
+  String get playlistsMoreOptions => 'More options for Playlists';
+
+  @override
+  String get playlistsExportAll => 'Export all playlists';
+
+  @override
+  String get playlistsNew => 'New playlist';
+
+  @override
+  String get playlistsFavourites => 'Favourites';
+
+  @override
+  String get playlistsFavouritesHint =>
+      'Liked songs · tap the heart on any song';
+
+  @override
+  String get playlistsNone => 'No playlists yet. Tap New playlist to make one.';
+
+  @override
+  String playlistsRowSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'No songs yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playlistsSongsAndLength(int count, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 · $minutes min';
+  }
+
+  @override
+  String playlistsSongsHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs here',
+      one: '1 song here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String playlistsCountAlreadyIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 · Already in';
+  }
+
+  @override
+  String playlistsMoreFor(String name) {
+    return 'More for $name';
+  }
+
+  @override
+  String get playlistsRename => 'Rename';
+
+  @override
+  String get playlistsEditOrder => 'Edit order';
+
+  @override
+  String get playlistsExport => 'Export';
+
+  @override
+  String get playlistsDelete => 'Delete';
+
+  @override
+  String playlistsCreated(String name) {
+    return 'Created \'$name\'';
+  }
+
+  @override
+  String get playlistsOpen => 'Open';
+
+  @override
+  String playlistsDeleted(String name) {
+    return 'Deleted \'$name\'';
+  }
+
+  @override
+  String playlistsRemoved(String title) {
+    return 'Removed \'$title\'';
+  }
+
+  @override
+  String get playlistsMoveOrRemove => 'Move or remove songs';
+
+  @override
+  String get playlistsDone => 'Done';
+
+  @override
+  String playlistsMoveUp(String title) {
+    return 'Move $title up';
+  }
+
+  @override
+  String playlistsMoveDown(String title) {
+    return 'Move $title down';
+  }
+
+  @override
+  String playlistsRemoveSong(String title) {
+    return 'Remove $title';
+  }
+
+  @override
+  String get playlistsEmptyTitle => 'No songs yet';
+
+  @override
+  String get playlistsEmptyText => 'Use ⋮ › Add to playlist on any song.';
+
+  @override
+  String get playlistsGoToSongs => 'Go to your songs';
+
+  @override
+  String get playlistsFavouritesEmptyTitle => 'No favourites yet';
+
+  @override
+  String get playlistsFavouritesEmptyText =>
+      'Tap the heart on any song to keep it here.';
+
+  @override
+  String get playlistsPlayNext => 'Play next';
+
+  @override
+  String get playlistsAddToEnd => 'Add to end of queue';
+
+  @override
+  String get playlistsAddToPlaylist => 'Add to playlist…';
+
+  @override
+  String get playlistsGoToAlbum => 'Go to album';
+
+  @override
+  String get playlistsGoToArtist => 'Go to artist';
+
+  @override
+  String get playlistsLoadFailed => 'Couldn\'t load your playlists';
+
+  @override
+  String get playlistsTryAgain => 'Try again';
+
+  @override
+  String get playlistsNameNewTitle => 'New playlist';
+
+  @override
+  String get playlistsNameRenameTitle => 'Rename playlist';
+
+  @override
+  String get playlistsNameNewSubtitle =>
+      'It starts empty. Add songs with ⋮ › Add to playlist on any song.';
+
+  @override
+  String playlistsNameWithSongSubtitle(String title) {
+    return '\'$title\' goes in first.';
+  }
+
+  @override
+  String get playlistsNameField => 'Name';
+
+  @override
+  String get playlistsNameEmpty => 'Type a name first.';
+
+  @override
+  String get playlistsCancel => 'Cancel';
+
+  @override
+  String get playlistsCreate => 'Create';
+
+  @override
+  String get playlistsAddTitle => 'Add to playlist';
+
+  @override
+  String get playlistsAddNewHint => 'Name it, then this song goes in first';
+
+  @override
+  String get playlistsTapAgain => 'Tap a playlist again to take the song out.';
+
+  @override
+  String playlistsAddedTo(String name) {
+    return 'Added to \'$name\'';
+  }
+
+  @override
+  String playlistsRemovedFrom(String name) {
+    return 'Removed from \'$name\'';
+  }
+
+  @override
+  String get exportPlaylistTitle => 'Export playlist';
+
+  @override
+  String get exportAllTitle => 'Export all playlists';
+
+  @override
+  String exportPlaylistSubtitle(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '\'$name\' · $_temp0';
+  }
+
+  @override
+  String exportAllSubtitle(int playlistCount, int songCount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      playlistCount,
+      locale: localeName,
+      other: '$playlistCount playlists',
+      one: '1 playlist',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    return '$_temp0, $_temp1. One file for each playlist.';
+  }
+
+  @override
+  String get exportWhoOpens => 'Who will open the file?';
+
+  @override
+  String get exportForPhone => 'For another app on this phone';
+
+  @override
+  String get exportForPhoneHint => 'Lists each song\'s full place on the phone';
+
+  @override
+  String get exportForComputer => 'For a computer';
+
+  @override
+  String get exportForComputerHint =>
+      'Works when you copy your whole Music folder over';
+
+  @override
+  String get exportFileLooks => 'What the file looks like';
+
+  @override
+  String get exportFileNames => 'The files';
+
+  @override
+  String exportMoreSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more songs',
+      one: '1 more song',
+    );
+    return '…and $_temp0';
+  }
+
+  @override
+  String exportMoreFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more files',
+      one: '1 more file',
+    );
+    return '…and $_temp0';
+  }
+
+  @override
+  String get exportSaveTo => 'Save to';
+
+  @override
+  String get exportChange => 'Change';
+
+  @override
+  String exportChangeFolder(String folder) {
+    return 'Change folder, now $folder';
+  }
+
+  @override
+  String get exportUtf8Note =>
+      'Saved as M3U8 text, so Japanese and Korean song names stay correct.';
+
+  @override
+  String get exportShare => 'Share';
+
+  @override
+  String get exportSave => 'Save';
+
+  @override
+  String exportSaved(String name, int count, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Exported \'$name\' ($_temp0) to $folder';
+  }
+
+  @override
+  String exportSavedAll(int playlistCount, int songCount, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      playlistCount,
+      locale: localeName,
+      other: '$playlistCount playlists',
+      one: '1 playlist',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    return 'Exported $_temp0 ($_temp1) to $folder';
+  }
+
+  @override
+  String get exportUnavailable =>
+      'Saving and sharing files isn\'t ready in this version yet.';
+
+  @override
+  String get exportFailed => 'Couldn\'t save the file. Try again.';
+
+  @override
+  String get exportLoadFailed => 'Couldn\'t load the songs to export.';
+
+  @override
+  String get exportNothing => 'There are no songs to export.';
+
+  @override
+  String get exportFallbackFileName => 'Playlist';
+
+  @override
+  String get searchFieldLabel =>
+      'Search songs, artists, albums, playlists and labels';
+
+  @override
+  String get searchFieldHint => 'Songs, artists, albums — 日本語, 한국어';
+
+  @override
+  String get searchClearField => 'Clear search';
+
+  @override
+  String get searchRecent => 'Recent searches';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String get searchRecentEmpty =>
+      'Searches you run show here. They stay on this phone.';
+
+  @override
+  String searchRemoveRecent(String query) {
+    return 'Remove $query from recent searches';
+  }
+
+  @override
+  String get searchRecentCleared => 'Recent searches cleared';
+
+  @override
+  String get searchBrowseBy => 'Browse by';
+
+  @override
+  String get searchAiGuesses => 'AI guesses';
+
+  @override
+  String get searchBrowseStyles => 'Styles';
+
+  @override
+  String get searchBrowseLanguages => 'Languages sung';
+
+  @override
+  String searchBrowseNote(int count) {
+    return 'Guessed on your phone from the sound of each song. Counts cover all $count songs.';
+  }
+
+  @override
+  String searchBrowseNoteSoFar(int count) {
+    return 'Guessed on your phone from the sound of each song. Counts cover the $count songs analysed so far.';
+  }
+
+  @override
+  String searchChipLabel(String label, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$label, $_temp0';
+  }
+
+  @override
+  String get searchTip =>
+      'One box finds songs, artists, albums, playlists, styles and languages.';
+
+  @override
+  String get searchGroupSongs => 'Songs';
+
+  @override
+  String get searchGroupArtists => 'Artists';
+
+  @override
+  String get searchGroupAlbums => 'Albums';
+
+  @override
+  String get searchGroupPlaylists => 'Playlists';
+
+  @override
+  String get searchGroupLabels => 'Styles and languages';
+
+  @override
+  String get searchSeeAll => 'See all';
+
+  @override
+  String get searchShowLess => 'Show less';
+
+  @override
+  String searchSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String searchStyleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Style · $_temp0';
+  }
+
+  @override
+  String searchLanguageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Language sung · $_temp0';
+  }
+
+  @override
+  String searchArtistAndAlbum(String artist, String album) {
+    return '$artist · $album';
+  }
+
+  @override
+  String searchNoResults(String query) {
+    return 'No results for \'$query\'';
+  }
+
+  @override
+  String get searchNoResultsFiltered => 'No songs match these filters';
+
+  @override
+  String get searchNoResultsHint =>
+      'Check the spelling, or try fewer words or an artist name.';
+
+  @override
+  String searchNoResultsWithFilters(String filters) {
+    return 'Filters on: $filters. Try clearing them, or check the spelling.';
+  }
+
+  @override
+  String get searchClearFilters => 'Clear filters';
+
+  @override
+  String get searchClearSearch => 'Clear search';
+
+  @override
+  String get searchLoadFailed => 'Couldn\'t load your library for search';
+
+  @override
+  String get nowPlayingPlayingFrom => 'Playing from';
+
+  @override
+  String get nowPlayingClose => 'Close Now playing';
+
+  @override
+  String get nowPlayingNothing => 'Nothing is playing';
+
+  @override
+  String get nowPlayingAddFavourite => 'Add to Favourites';
+
+  @override
+  String get nowPlayingRemoveFavourite => 'Remove from Favourites';
+
+  @override
+  String get nowPlayingAddedToFavourites => 'Added to Favourites';
+
+  @override
+  String get nowPlayingRemovedFromFavourites => 'Removed from Favourites';
+
+  @override
+  String get nowPlayingShuffleOn => 'Smart shuffle on';
+
+  @override
+  String get nowPlayingShuffleOff => 'Smart shuffle off';
+
+  @override
+  String get nowPlayingRepeatOff => 'Repeat off';
+
+  @override
+  String get nowPlayingRepeatAll => 'Repeat all';
+
+  @override
+  String get nowPlayingRepeatOne => 'Repeat this song';
+
+  @override
+  String get nowPlayingSeek => 'Position in song';
+
+  @override
+  String nowPlayingSeekValue(String position, String duration) {
+    return '$position of $duration';
+  }
+
+  @override
+  String get nowPlayingMoreLikeThis => 'More like this';
+
+  @override
+  String get nowPlayingSongInfo => 'Song info';
+
+  @override
+  String get nowPlayingQueue => 'Queue';
+
+  @override
+  String nowPlayingMoreLikeSubtitle(String title) {
+    return 'Songs in your library that sound close to $title.';
+  }
+
+  @override
+  String get nowPlayingVeryClose => 'Very close match';
+
+  @override
+  String get nowPlayingCloseMatch => 'Close match';
+
+  @override
+  String get nowPlayingLooselySimilar => 'Loosely similar';
+
+  @override
+  String get nowPlayingMoreLikeNote =>
+      'Matched on your phone by how the songs sound.';
+
+  @override
+  String get nowPlayingMoreLikeNone =>
+      'No other songs in your library sound close to this one yet.';
+
+  @override
+  String get nowPlayingMoreLikeError =>
+      'Couldn\'t find songs like this one. Try again later.';
+
+  @override
+  String get nowPlayingPlayTheseNext => 'Play these next';
+
+  @override
+  String nowPlayingUpNext(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Up next: $_temp0 that sound like this';
+  }
+
+  @override
+  String nowPlayingPlaySong(String title) {
+    return 'Play $title';
+  }
+
+  @override
+  String nowPlayingSongInfoSubtitle(String title, String artist) {
+    return '$title · $artist';
+  }
+
+  @override
+  String get nowPlayingRatingLabel => 'Your rating · optional';
+
+  @override
+  String nowPlayingRateStars(int stars) {
+    String _temp0 = intl.Intl.pluralLogic(
+      stars,
+      locale: localeName,
+      other: '$stars stars',
+      one: '1 star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nowPlayingRatingNote => 'Ratings feed smart playlists.';
+
+  @override
+  String get nowPlayingRatingNoteRated =>
+      'Tap the same star again to clear. Ratings feed smart playlists.';
+
+  @override
+  String get nowPlayingTagsLabel => 'Tags';
+
+  @override
+  String get nowPlayingNotAnalysed => 'Not analysed yet';
+
+  @override
+  String get nowPlayingTagsNote =>
+      'Guessed on your phone from the sound of the song.';
+
+  @override
+  String get nowPlayingStyleLabel => 'Style';
+
+  @override
+  String get nowPlayingVoiceLabel => 'Voice';
+
+  @override
+  String get nowPlayingLanguageLabel => 'Language';
+
+  @override
+  String get nowPlayingTempoLabel => 'Tempo';
+
+  @override
+  String get nowPlayingKeyLabel => 'Key';
+
+  @override
+  String get nowPlayingMoodLabel => 'Mood';
+
+  @override
+  String get nowPlayingEnergyLabel => 'Energy';
+
+  @override
+  String get nowPlayingHintSure => 'Fairly sure';
+
+  @override
+  String get nowPlayingHintMaybe => 'Not sure, a rough guess';
+
+  @override
+  String get nowPlayingHintUnsure => 'Too unsure to name';
+
+  @override
+  String get nowPlayingFixedByYou => 'Fixed by you';
+
+  @override
+  String get nowPlayingVocals => 'Vocals';
+
+  @override
+  String get nowPlayingInstrumental => 'Instrumental';
+
+  @override
+  String get nowPlayingLanguageUnsure => 'Language: unsure';
+
+  @override
+  String nowPlayingLanguageMaybe(String language) {
+    return 'Maybe $language, too unsure to show';
+  }
+
+  @override
+  String get nowPlayingNoSinging => 'No singing';
+
+  @override
+  String nowPlayingTempo(int bpm, String speed) {
+    String _temp0 = intl.Intl.selectLogic(speed, {
+      'slow': 'slow',
+      'medium': 'medium',
+      'other': 'fast',
+    });
+    return 'Tempo $bpm BPM ($_temp0)';
+  }
+
+  @override
+  String nowPlayingKey(String key) {
+    return 'Key: $key';
+  }
+
+  @override
+  String nowPlayingMoodName(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'happy',
+      'sad': 'sad',
+      'relaxed': 'relaxed',
+      'other': 'aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String nowPlayingMoodNameStart(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'Happy',
+      'sad': 'Sad',
+      'relaxed': 'Relaxed',
+      'other': 'Aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String nowPlayingMoodVery(String mood) {
+    return 'Very $mood';
+  }
+
+  @override
+  String nowPlayingMoodABit(String mood) {
+    return 'A bit $mood';
+  }
+
+  @override
+  String nowPlayingMoodWithSecond(String first, String second) {
+    return '$first, also $second';
+  }
+
+  @override
+  String nowPlayingEnergyWord(String word) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'calm': 'Calm',
+      'inBetween': 'In between',
+      'other': 'Energetic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get nowPlayingEnergyCalm => 'Calm';
+
+  @override
+  String get nowPlayingEnergyEnergetic => 'Energetic';
+
+  @override
+  String get nowPlayingFile => 'File';
+
+  @override
+  String get nowPlayingLength => 'Length';
+
+  @override
+  String libraryJoined(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String libraryChipCount(String label, int count) {
+    return '$label  $count';
+  }
+
+  @override
+  String get queueTitle => 'Queue';
+
+  @override
+  String get queueClose => 'Close queue';
+
+  @override
+  String get queueNowPlaying => 'NOW PLAYING';
+
+  @override
+  String queuePlayingFrom(String listName) {
+    return 'Playing from $listName';
+  }
+
+  @override
+  String get queueSmartShuffle => 'Smart shuffle';
+
+  @override
+  String get queueSmartShuffleDetail =>
+      'Mixes what plays next. Keeps the same artist or album apart, and plays every song once before any repeat.';
+
+  @override
+  String get queueAddedByYou => 'Added by you · play next';
+
+  @override
+  String queueAddedByYouTag(String artist) {
+    return 'Added by you · $artist';
+  }
+
+  @override
+  String get queueUpNext => 'Up next';
+
+  @override
+  String queueThenFrom(String listName) {
+    return 'Then from $listName';
+  }
+
+  @override
+  String queueShowMore(int hidden, int page) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hidden,
+      locale: localeName,
+      other: '$hidden more songs',
+      one: '1 more song',
+    );
+    return '$_temp0 · Show $page more';
+  }
+
+  @override
+  String get queuePlayNext => 'Play next';
+
+  @override
+  String get queueRemove => 'Remove';
+
+  @override
+  String queueRemoved(String title) {
+    return 'Removed \'$title\'';
+  }
+
+  @override
+  String get queuePlaysNext => 'Plays next';
+
+  @override
+  String queueDragHandle(String title) {
+    return 'Reorder $title. Long-press and drag to move it.';
+  }
+
+  @override
+  String get queueEmptyTitle => 'Nothing up next';
+
+  @override
+  String get queueEmptyMessage => 'When this song ends, the music stops.';
+
+  @override
+  String get queuePlayMoreLikeThis => 'Play more like this';
+
+  @override
+  String get homeMixNamesSeparator => ', ';
+
+  @override
+  String get mixesNamesSeparator => ', ';
+
+  @override
+  String get mixesStylesSeparator => ', ';
+
+  @override
+  String get nowPlayingStyleSeparator => ' · ';
+
+  @override
+  String nowPlayingEnergyLevel(String word) {
+    String _temp0 = intl.Intl.selectLogic(word, {
+      'calm': 'Calm',
+      'steady': 'Steady',
+      'other': 'Energetic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixTitle(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Wrong style?',
+      'language': 'Wrong language?',
+      'vocals': 'Singing or instrumental?',
+      'mood': 'Wrong mood?',
+      'bpm': 'Wrong tempo?',
+      'other': 'Wrong key?',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixSongLine(String title, String artist) {
+    return '$title · $artist';
+  }
+
+  @override
+  String get tagFixBackToSongInfo => 'Back to song info';
+
+  @override
+  String get tagFixAiGuessed => 'The AI guessed';
+
+  @override
+  String get tagFixPickRight => 'Pick the right answer';
+
+  @override
+  String tagFixStyleGuessNote(int percent) {
+    return 'Songs show under each guess of $percent% or more.';
+  }
+
+  @override
+  String tagFixPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String tagFixLanguageSure(int percent) {
+    return '$percent% sure';
+  }
+
+  @override
+  String tagFixLanguageTooUnsure(int percent) {
+    return '$percent% sure, too unsure to show';
+  }
+
+  @override
+  String get tagFixNoSinging => 'No singing';
+
+  @override
+  String get tagFixUnknown => 'Unknown';
+
+  @override
+  String get tagFixHasSinging => 'Has singing';
+
+  @override
+  String get tagFixInstrumental => 'Instrumental';
+
+  @override
+  String tagFixMood(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'Happy',
+      'sad': 'Sad',
+      'relaxed': 'Relaxed',
+      'other': 'Aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixMoodLower(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'happy',
+      'sad': 'sad',
+      'relaxed': 'relaxed',
+      'other': 'aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixMoodVery(String mood) {
+    return 'Very $mood';
+  }
+
+  @override
+  String tagFixMoodABit(String mood) {
+    return 'A bit $mood';
+  }
+
+  @override
+  String tagFixMoodAlso(String first, String second) {
+    return '$first, also $second';
+  }
+
+  @override
+  String tagFixTempoGuess(int bpm, String speed) {
+    String _temp0 = intl.Intl.selectLogic(speed, {
+      'slow': 'slow',
+      'medium': 'medium',
+      'other': 'fast',
+    });
+    return 'Tempo $bpm BPM ($_temp0)';
+  }
+
+  @override
+  String tagFixKeyGuess(String key) {
+    return 'Key: $key';
+  }
+
+  @override
+  String tagFixNoteName(String note) {
+    String _temp0 = intl.Intl.selectLogic(note, {
+      'C': 'C',
+      'Cs': 'C#',
+      'D': 'D',
+      'Eb': 'E♭',
+      'E': 'E',
+      'F': 'F',
+      'Fs': 'F#',
+      'G': 'G',
+      'Ab': 'A♭',
+      'A': 'A',
+      'Bb': 'B♭',
+      'other': 'B',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixKeyValue(String note, String scale) {
+    String _temp0 = intl.Intl.selectLogic(scale, {
+      'major': 'major',
+      'other': 'minor',
+    });
+    return '$note $_temp0';
+  }
+
+  @override
+  String tagFixSearchHint(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Type a style, like K',
+      'other': 'Type a language, like In',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixSearchLabel(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Search styles',
+      'other': 'Search languages',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFixClearSearch => 'Clear search';
+
+  @override
+  String tagFixAiGuessPercent(int percent) {
+    return 'AI guess, $percent%';
+  }
+
+  @override
+  String get tagFixTheAisGuess => 'The AI’s guess';
+
+  @override
+  String get tagFixKeepTyping => 'Keep typing to see more.';
+
+  @override
+  String tagFixNoMatch(String field, String typed) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style':
+          'Nothing starts with “$typed”. The AI only knows a fixed list of styles.',
+      'other':
+          'Nothing starts with “$typed”. The AI only knows a fixed list of languages.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFixNoSingingChoice => 'It has no singing';
+
+  @override
+  String get tagFixNoSingingChoiceDetail =>
+      'Marks it Instrumental and removes the language';
+
+  @override
+  String tagFixAlsoRemovesLanguage(String language) {
+    return 'Also removes the language ($language)';
+  }
+
+  @override
+  String get tagFixTempoSlower => '1 BPM slower';
+
+  @override
+  String get tagFixTempoFaster => '1 BPM faster';
+
+  @override
+  String get tagFixTempoField => 'Tempo in BPM';
+
+  @override
+  String get tagFixBpm => 'BPM';
+
+  @override
+  String get tagFixTempoHelp =>
+      'Tempo guesses are often half or double the real speed.';
+
+  @override
+  String tagFixHalfTempo(int bpm) {
+    return 'Half: $bpm BPM';
+  }
+
+  @override
+  String tagFixDoubleTempo(int bpm) {
+    return 'Double: $bpm BPM';
+  }
+
+  @override
+  String get tagFixSaveTempo => 'Save tempo';
+
+  @override
+  String get tagFixSaveKey => 'Save key';
+
+  @override
+  String get tagFixKeyNote => 'Key note';
+
+  @override
+  String tagFixScale(String scale) {
+    String _temp0 = intl.Intl.selectLogic(scale, {
+      'major': 'Major',
+      'other': 'Minor',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFixNone => 'None of these / don’t tag';
+
+  @override
+  String tagFixNoneDetail(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'The song shows under no style',
+      'language': 'No language is shown',
+      'vocals': 'Voice is not shown',
+      'mood': 'No mood is shown',
+      'bpm': 'No tempo is shown',
+      'other': 'No key is shown',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFixGuessedOnPhone =>
+      'Guessed on your phone from the sound of the song.';
+
+  @override
+  String get tagFixStaysInApp =>
+      'Your fix stays in this app. It is not written into the music file.';
+
+  @override
+  String tagFixStyleSet(String style) {
+    return 'Style set to $style';
+  }
+
+  @override
+  String tagFixLanguageSet(String language) {
+    return 'Language set to $language';
+  }
+
+  @override
+  String tagFixMoodSet(String mood) {
+    return 'Mood set to $mood';
+  }
+
+  @override
+  String tagFixTempoSet(int bpm) {
+    return 'Tempo set to $bpm BPM';
+  }
+
+  @override
+  String tagFixKeySet(String key) {
+    return 'Key set to $key';
+  }
+
+  @override
+  String tagFixTagRemoved(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Style tag removed',
+      'language': 'Language removed',
+      'vocals': 'Voice tag removed',
+      'mood': 'Mood tag removed',
+      'bpm': 'Tempo tag removed',
+      'other': 'Key tag removed',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFixMarkedInstrumental => 'Marked Instrumental';
+
+  @override
+  String get tagFixMarkedInstrumentalLanguageToo =>
+      'Marked Instrumental. Language removed too.';
+
+  @override
+  String get tagFixMarkedSinging => 'Marked as having singing';
+
+  @override
+  String get tagFixFixedByYou => 'Fixed by you';
+
+  @override
+  String tagFixAiSaid(String value) {
+    return 'AI said: $value';
+  }
+
+  @override
+  String get tagFixBackToAi => 'Back to the AI’s guess';
+
+  @override
+  String get tagFixLoadError => 'Couldn’t load this song’s tags.';
+
+  @override
+  String get tagFixSimilarTitle => 'Fix similar songs too?';
+
+  @override
+  String tagFixSimilarLanguage(int count, String language) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs that sound like this are also tagged $language. $language will be removed from them.',
+      one:
+          '1 song that sounds like this is also tagged $language. $language will be removed from it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixSimilarVoice(int count, String language) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs that sound like this are also tagged $language. They will be marked Instrumental, and $language removed.',
+      one:
+          '1 song that sounds like this is also tagged $language. It will be marked Instrumental, and $language removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixSimilarStyle(int count, String style) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs that sound like this are also tagged $style and in the same folder. Their style tags will be removed.',
+      one:
+          '1 song that sounds like this is also tagged $style and in the same folder. Its style tag will be removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixTaggedLanguage(String language, int percent) {
+    return 'Tagged $language, $percent% sure';
+  }
+
+  @override
+  String tagFixTaggedStyle(String style) {
+    return 'Tagged $style';
+  }
+
+  @override
+  String get tagFixSimilarNote =>
+      'Only a suggestion, from how the songs sound. Untick any song that is right.';
+
+  @override
+  String get tagFixNotNow => 'Not now';
+
+  @override
+  String tagFixFixSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fix $count songs',
+      one: 'Fix 1 song',
+      zero: 'Fix none',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagFixFixedMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fixed $count more songs',
+      one: 'Fixed 1 more song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get queueAddedByYouBadge => 'Added by you';
 }

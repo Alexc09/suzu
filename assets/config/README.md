@@ -8,7 +8,7 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 
 - A missing, wrong-type or out-of-range value falls back to its built-in default (the same numbers as below). The app still starts; the problems are listed in the load result.
 - A different `version` than the app knows makes the app use all defaults.
-- `test/data/tuning_content_test.dart` fails if this file has any problem. Run `flutter test test/data/tuning_content_test.dart` after editing.
+- `test/data/tuning_test.dart` fails if this file has any problem. Run `flutter test test/data/tuning_test.dart` after editing.
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
@@ -32,6 +32,25 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `mixes.lateNightCalmBonus` | 0.1 | 0–1 | Added to calm mixes late at night. |
 | `mixes.lateNightEnergeticPenalty` | 0.1 | 0–1 | Subtracted from energetic mixes late at night. |
 | `mixes.shownYesterdayPenalty` | 0.15 | 0–1 | Subtracted from a mix Home showed yesterday. |
+| `mixes.guessMinSongs` | 5 | 1–10000 | A style or language shows on a mix ("Sounds like" chips, guess line) only if at least this many of its songs have it. |
 | `labels.styleTopGuesses` | 3 | 1–3 | A song counts under a style among its first this-many guesses… |
 | `labels.styleMinScore` | 0.1 | 0–1 | …with at least this score. |
 | `labels.languageMinConfidence` | 0.7 | 0–1 | A language shows only for songs with singing and at least this confidence. |
+| `home.recentlyPlayedCount` | 10 | 1–100 | Songs in Home's "Recently played" carousel. |
+| `home.favouritesCount` | 20 | 1–100 | Songs in Home's Favourites strip. |
+| `home.mostPlayedCount` | 10 | 1–100 | Songs in "Most played this month". |
+| `home.moreLikeCount` | 8 | 1–100 | Songs in Row 1, "More like what you played". |
+| `home.mixStripSongCount` | 8 | 1–100 | Songs in each sound mix strip on Home (the 3 examples count towards it). |
+| `home.row1SearchDepth` | 30 | 1–1000 | Recently played songs searched for Row 1's song (the newest one with sound tags). The mix pages use the same number. |
+| `home.mixStripMaxSongSeconds` | 600 | ≥ 1 | Files longer than this (medleys) are left out of mix strips. |
+| `songTags.styleSureFrom` | 0.40 | 0–1 | Top style score from which the style reads "Sounds like: …". |
+| `songTags.styleMaybeFrom` | 0.20 | 0–1 | From this score it reads "Maybe …"; below it "Style: unsure". |
+| `songTags.tempoMediumFromBpm` | 90 | 1–400 | Tempo is "slow" below this BPM. |
+| `songTags.tempoFastFromBpm` | 130 | 1–400 | Tempo is "medium" below this BPM and "fast" from it. |
+| `songTags.moodVeryFrom` | 0.90 | 0–1 | The strongest mood reads "Very …" from this score. |
+| `songTags.moodPlainFrom` | 0.70 | 0–1 | It reads plain ("Relaxed") from this score, "A bit …" below it. |
+| `songTags.energyCalmBelow` | 0.0 | −1–1 | Song info energy word: "Calm" below this. Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
+| `songTags.energyEnergeticAbove` | 0.25 | −1–1 | "Energetic" above this; "Steady" in between. |
+| `songTags.matchVeryCloseFrom` | 0.85 | 0–1 | More like this: "Very close match" from this similarity. |
+| `songTags.matchCloseFrom` | 0.70 | 0–1 | "Close match" from this similarity, "Loosely similar" below it. |
+| `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |

@@ -1,0 +1,33 @@
+import '../../data/database/app_database.dart';
+import '../../platform/models.dart';
+
+/// The queue item for a song row from the database. Goes through [QueueItem.fromSong] so the
+/// content URI is built in one place.
+QueueItem queueItemForSong(Song song) => QueueItem.fromSong(
+  songId: song.id,
+  song: SongRecord(
+    mediaStoreId: song.mediaStoreId,
+    path: song.path,
+    relativePath: song.relativePath,
+    fileName: song.fileName,
+    title: song.title,
+    artist: song.artist,
+    album: song.album,
+    albumArtist: song.albumArtist,
+    albumId: song.albumId,
+    genre: song.genre,
+    trackNumber: song.trackNumber,
+    year: song.year,
+    durationMs: song.durationMs,
+    sizeBytes: song.sizeBytes,
+    mimeType: song.mimeType,
+    dateAddedSec: song.dateAddedSec,
+    dateModifiedSec: song.dateModifiedSec,
+  ),
+);
+
+/// [songIds] as database rows in the same order; ids with no row are left out.
+List<Song> songsInOrder(List<int> songIds, List<Song> rows) {
+  final byId = {for (final song in rows) song.id: song};
+  return [for (final id in songIds) ?byId[id]];
+}

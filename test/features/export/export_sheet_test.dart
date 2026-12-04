@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/clock.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/features/export/export_sheet.dart';
+import 'package:music_player/features/export/export_sources.dart';
+import 'package:music_player/features/export/playlist_file_exporter.dart';
+
+import '../../core/ui_test_kit.dart';
+import '../playlists/playlist_test_kit.dart';
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  Future<(AppDatabase, int)> seedPlaylist(WidgetTester tester) async {
+    final (db, songIds) =
+        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final id = await tester.runAsync(() async {
+      final repo = PlaylistRepository(db, systemClock);
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, [songIds[0], songIds[1], songIds[3]]);
+      return id;
+    });
+    return (db, id!);
+  }
+
+  Widget opener(int playlistId) => Builder(
+    builder: (context) => TextButton(
+      onPressed: () => showExportSheet(context, ExportOnePlaylist(playlistId)),
+      child: const Text('open'),
+    ),
+  );
+
+  Future<void> open(WidgetTester tester) async {
+    await tester.tap(find.text('open'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await settle(tester);
+  }
+
+  for (final variant in themeVariants) {
+    testWidgets(
+      'Export sheet shows targets, preview and folder (${variant.name})',
+      (tester) async {
+        usePhoneWindow(tester);
+        final (db, id) = await seedPlaylist(tester);
+        await tester.pumpWidget(
+          pageApp(
+            db,
+            opener(id),
+            overrides: [
+              playlistFileExporterProvider.overrideWithValue(
+                FakePlaylistFileExporter(),
+              ),
+            ],
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+          ),
+        );
+        await open(tester);
+        expect(find.text('Export playlist'), findsOneWidget);
+        expect(find.text("'Road trip' · 3 songs"), findsOneWidget);
+        expect(find.text('Road trip.m3u8'), findsOneWidget);
+        expect(find.text('…and 1 more song'), findsOneWidget);
+        expect(find.text('Music/Playlists'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+        expect(tester.takeException(), isNull);
+        await closeDatabase(tester, db);
+      },
+    );
+  }
+
+  testWidgets(
+    'Save writes the file and says where; missing platform side says so',
+    (tester) async {
+      usePhoneWindow(tester);
+      final (db, id) = await seedPlaylist(tester);
+      final exporter = FakePlaylistFileExporter();
+      await tester.pumpWidget(
+        pageApp(
+          db,
+          opener(id),
+          overrides: [playlistFileExporterProvider.overrideWithValue(exporter)],
+        ),
+      );
+      await open(tester);
+      await tester.tap(find.text('For a computer'));
+      await settle(tester);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(
+        exporter.saved.single.files.single.text,
+        contains('../Test/song 1.mp3'),
+      );
+      expect(
+        find.text("Exported 'Road trip' (3 songs) to Music/Playlists"),
+        findsOneWidget,
+      );
+
+      exporter.failure = const ExportUnavailableException('saveFiles');
+      await open(tester);
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+      expect(
+        find.text("Saving and sharing files isn't ready in this version yet."),
+        findsOneWidget,
+      );
+      await closeDatabase(tester, db);
+    },
+  );
+}
