@@ -20,8 +20,7 @@ double songEnergy({
   required double moodHappy,
   required double moodAggressive,
   required double moodRelaxed,
-}) =>
-    (danceability + moodHappy + moodAggressive) / 3 - moodRelaxed / 3;
+}) => (danceability + moodHappy + moodAggressive) / 3 - moodRelaxed / 3;
 
 /// Every AI tag of one present analysed song that the facts need (no
 /// embedding).
@@ -64,6 +63,9 @@ class SongFacts {
     required this.aiLanguageCode,
     required this.aiLanguageProbability,
     required this.fixedFields,
+    this.sounds = const {},
+    this.instruments = const {},
+    this.fixedFamilies = const {},
   });
 
   final int songId;
@@ -94,6 +96,16 @@ class SongFacts {
   /// Fields with at least one fix for this song ("Hide this label" is
   /// library-wide and not counted).
   final Set<LabelField> fixedFields;
+
+  /// Sound tags (Party, Acoustic, Electronic) after the rules and fixes;
+  /// empty shows nothing (not "unknown").
+  final Set<SoundTag> sounds;
+
+  /// Instrument tags (up to 3 from the AI, more if the user adds them).
+  final Set<InstrumentTag> instruments;
+
+  /// Sound / Instrument families with at least one fix for this song.
+  final Set<TagFamily> fixedFamilies;
 }
 
 /// The library's labels and every song's facts, from one load.
@@ -104,32 +116,53 @@ class LibraryFacts {
 }
 
 /// Applies the label rules (`computeLibraryLabels`) and the user's vocals,
-/// mood and tempo fixes, oldest first so the latest fix wins.
+/// mood and tempo fixes, oldest first so the latest fix wins. Sound and
+/// Instrument tags come with their own [familyFixes].
 LibraryFacts computeLibraryFacts(
   List<SongTagGuesses> songs,
   List<UserLabelFix> fixes, {
   required LabelTuning labelTuning,
   required SongTagTuning tagTuning,
+  List<TagFamilyFix> familyFixes = const [],
 }) {
   final labels = computeLibraryLabels(
-      [for (final song in songs) song.labels], fixes, labelTuning);
+    [for (final song in songs) song.labels],
+    fixes,
+    labelTuning,
+    familyFixes: familyFixes,
+  );
   final fixesBySong = <int, List<UserLabelFix>>{};
   for (final fix in fixes) {
     final songId = fix.songId;
     if (songId != null) (fixesBySong[songId] ??= []).add(fix);
   }
+  final fixedFamiliesBySong = <int, Set<TagFamily>>{};
+  for (final fix in familyFixes) {
+    final songId = fix.songId;
+    if (songId != null) (fixedFamiliesBySong[songId] ??= {}).add(fix.family);
+  }
   return LibraryFacts(
     labels: labels,
     factsBySongId: {
       for (final song in songs)
-        song.songId: _factsFor(song, labels,
-            fixesBySong[song.songId] ?? const [], tagTuning),
+        song.songId: _factsFor(
+          song,
+          labels,
+          fixesBySong[song.songId] ?? const [],
+          tagTuning,
+          fixedFamilies: fixedFamiliesBySong[song.songId] ?? const {},
+        ),
     },
   );
 }
 
-SongFacts _factsFor(SongTagGuesses song, LibraryLabels labels,
-    List<UserLabelFix> fixes, SongTagTuning tuning) {
+SongFacts _factsFor(
+  SongTagGuesses song,
+  LibraryLabels labels,
+  List<UserLabelFix> fixes,
+  SongTagTuning tuning, {
+  required Set<TagFamily> fixedFamilies,
+}) {
   var hasVocals = song.labels.hasVocals;
   SongMood? mood = strongestMood(song);
   var bpm = song.bpm?.round();
@@ -166,6 +199,9 @@ SongFacts _factsFor(SongTagGuesses song, LibraryLabels labels,
     aiLanguageCode: song.labels.languageCode,
     aiLanguageProbability: song.labels.languageProbability,
     fixedFields: {for (final fix in fixes) fix.field},
+    sounds: labels.families.soundsBySongId[song.songId] ?? const {},
+    instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
+    fixedFamilies: fixedFamilies,
   );
 }
 
@@ -178,10 +214,10 @@ SongMood? _moodAfterFix(SongMood? mood, UserLabelFix fix) =>
     };
 
 int? _bpmAfterFix(int? bpm, UserLabelFix fix) => switch (fix.action) {
-      LabelFixAction.set => int.tryParse(fix.value ?? '') ?? bpm,
-      LabelFixAction.clear => null,
-      LabelFixAction.remove || LabelFixAction.hide => bpm,
-    };
+  LabelFixAction.set => int.tryParse(fix.value ?? '') ?? bpm,
+  LabelFixAction.clear => null,
+  LabelFixAction.remove || LabelFixAction.hide => bpm,
+};
 
 /// The mood with the highest score; ties go to the earlier [SongMood].
 SongMood strongestMood(SongTagGuesses song) {
@@ -198,17 +234,18 @@ SongMood strongestMood(SongTagGuesses song) {
   return best;
 }
 
-SongTempo tempoOf(num bpm, SongTagTuning tuning) => bpm < tuning.tempoMediumFromBpm
+SongTempo tempoOf(num bpm, SongTagTuning tuning) =>
+    bpm < tuning.tempoMediumFromBpm
     ? SongTempo.slow
     : bpm < tuning.tempoFastFromBpm
-        ? SongTempo.medium
-        : SongTempo.fast;
+    ? SongTempo.medium
+    : SongTempo.fast;
 
 /// "Calm" below `energyCalmBelow`, "Energetic" above `energyEnergeticAbove`,
 /// "Steady" in between.
 SongEnergy energyWordOf(double energy, SongTagTuning tuning) =>
     energy < tuning.energyCalmBelow
-        ? SongEnergy.calm
-        : energy > tuning.energyEnergeticAbove
-            ? SongEnergy.energetic
-            : SongEnergy.steady;
+    ? SongEnergy.calm
+    : energy > tuning.energyEnergeticAbove
+    ? SongEnergy.energetic
+    : SongEnergy.steady;

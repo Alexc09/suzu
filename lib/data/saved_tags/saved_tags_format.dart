@@ -51,6 +51,10 @@ class SavedSongTags {
     required this.moodRelaxed,
     required this.moodAggressive,
     required this.embeddingBytes,
+    this.party,
+    this.acoustic,
+    this.electronic,
+    this.instrumentScores,
   });
 
   /// Folder relative to the tagged music folder, `/`-separated, ending in
@@ -74,6 +78,15 @@ class SavedSongTags {
 
   /// Little-endian float32, as stored in the database.
   final Uint8List embeddingBytes;
+
+  /// Sound scores (0–1); null when the file has none (older files).
+  final double? party;
+  final double? acoustic;
+  final double? electronic;
+
+  /// The Jamendo instrument scores by label (`piano` → 0.971); null when the
+  /// file has none.
+  final Map<String, double>? instrumentScores;
 }
 
 class ParsedSavedTags {
@@ -98,15 +111,18 @@ ParsedSavedTags parseSavedTags(String jsonText) {
   }
   if (decoded['format'] != SavedTagsFormat.formatName) {
     throw const SavedTagsFormatException(
-        'This is not a saved-tags file (format key is missing or different).');
+      'This is not a saved-tags file (format key is missing or different).',
+    );
   }
   final version = decoded['version'];
   if (version is! int || version < 1) {
     throw const SavedTagsFormatException('The version key is missing.');
   }
   if (version > SavedTagsFormat.newestVersion) {
-    throw SavedTagsFormatException('The file is version $version; this app '
-        'reads up to version ${SavedTagsFormat.newestVersion}.');
+    throw SavedTagsFormatException(
+      'The file is version $version; this app '
+      'reads up to version ${SavedTagsFormat.newestVersion}.',
+    );
   }
   final embeddingSize = _embeddingSize(decoded['embedding']);
   final songs = decoded['songs'];
@@ -132,12 +148,14 @@ int _embeddingSize(Object? embedding) {
   }
   if (embedding['encoding'] != SavedTagsFormat.embeddingEncoding) {
     throw SavedTagsFormatException(
-        'Unknown embedding encoding "${embedding['encoding']}".');
+      'Unknown embedding encoding "${embedding['encoding']}".',
+    );
   }
   final size = embedding['size'];
   if (size != embeddingSize) {
     throw SavedTagsFormatException(
-        'Embeddings have $size values; this app needs $embeddingSize.');
+      'Embeddings have $size values; this app needs $embeddingSize.',
+    );
   }
   return embeddingSize;
 }
@@ -156,10 +174,7 @@ SavedSongTags _parseSong(Object? song, int embeddingSize) {
   return SavedSongTags(
     relativePath: s.text('relativePath', allowEmpty: true),
     fileName: s.text('fileName'),
-    styles: [
-      for (final guess in s.list('styles'))
-        _styleGuess(guess),
-    ],
+    styles: [for (final guess in s.list('styles')) _styleGuess(guess)],
     hasVocals: vocals.boolean('hasVocals'),
     voiceProbability: vocals.number('probability'),
     languageCode: language?.text('code'),
@@ -174,6 +189,10 @@ SavedSongTags _parseSong(Object? song, int embeddingSize) {
     moodRelaxed: moods.number('relaxed'),
     moodAggressive: moods.number('aggressive'),
     embeddingBytes: bytes,
+    party: s.optionalNumber('party'),
+    acoustic: s.optionalNumber('acoustic'),
+    electronic: s.optionalNumber('electronic'),
+    instrumentScores: s.optionalObject('instruments')?.numbers(),
   );
 }
 
@@ -195,7 +214,8 @@ Uint8List _embeddingBytes(String base64Text, int embeddingSize) {
   final expectedBytes = embeddingSize * Float32List.bytesPerElement;
   if (bytes.length != expectedBytes) {
     throw FormatException(
-        'embedding has ${bytes.length} bytes, expected $expectedBytes');
+      'embedding has ${bytes.length} bytes, expected $expectedBytes',
+    );
   }
   return bytes;
 }
@@ -217,6 +237,14 @@ class _Fields {
     throw FormatException('"$key" is missing or not a number');
   }
 
+  /// Null when the key is missing or null; a non-number is an error.
+  double? optionalNumber(String key) => _map[key] == null ? null : number(key);
+
+  /// Every value as a number, by key (for example the instrument scores).
+  Map<String, double> numbers() => {
+    for (final key in _map.keys) key: number(key),
+  };
+
   bool boolean(String key) {
     final value = _map[key];
     if (value is bool) return value;
@@ -236,6 +264,5 @@ class _Fields {
   }
 
   /// Null when the key is missing or null (for example no language).
-  _Fields? optionalObject(String key) =>
-      _map[key] == null ? null : object(key);
+  _Fields? optionalObject(String key) => _map[key] == null ? null : object(key);
 }

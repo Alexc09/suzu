@@ -76,6 +76,16 @@ class SongAnalysis extends Table {
   RealColumn get moodRelaxed => real()();
   RealColumn get moodAggressive => real()();
 
+  /// Raw Sound scores (0–1), kept so the rules can be retuned later
+  /// (`sound_instrument_tags.dart`). Null when the tags file had none.
+  RealColumn get soundParty => real().nullable()();
+  RealColumn get soundAcoustic => real().nullable()();
+  RealColumn get soundElectronic => real().nullable()();
+
+  /// All 40 Jamendo instrument scores as a JSON object
+  /// (`{"piano": 0.971, …}`); null when the tags file had none.
+  TextColumn get instrumentScoresJson => text().nullable()();
+
   /// 1,280 little-endian float32 values (see `embedding_codec.dart`).
   BlobColumn get embedding => blob()();
   DateTimeColumn get analysedAt => dateTime()();
@@ -91,14 +101,37 @@ class SongAnalysis extends Table {
 @DataClassName('LabelFix')
 class LabelFixes extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get songId => integer()
-      .nullable()
-      .references(Songs, #id, onDelete: KeyAction.cascade)();
+  IntColumn get songId => integer().nullable().references(
+    Songs,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get field => textEnum<LabelField>()();
   TextColumn get action => textEnum<LabelFixAction>()();
 
   /// The label the fix is about ("Pop---K-pop", "ko", "instrumental" …).
   /// Null only for `LabelFixAction.clear`.
+  TextColumn get value => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// The user's fixes of Sound and Instrument tags ("Not Party", "No
+/// violin", adding a missing one). Same rules as `label_fixes`: they always
+/// win over the AI; `songId` is null only for "Hide this label".
+@TableIndex(name: 'tag_family_fixes_song', columns: {#songId})
+@DataClassName('TagFamilyFixRow')
+class TagFamilyFixes extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get songId => integer().nullable().references(
+    Songs,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get family => textEnum<TagFamily>()();
+  TextColumn get action => textEnum<LabelFixAction>()();
+
+  /// The tag's name (`party`, `violin` …). Null only for
+  /// `LabelFixAction.clear`.
   TextColumn get value => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 }
@@ -164,6 +197,6 @@ class PinnedLabels extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-        {kind, label},
-      ];
+    {kind, label},
+  ];
 }

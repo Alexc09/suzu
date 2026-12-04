@@ -1,26 +1,70 @@
 import 'package:drift/drift.dart';
 
+import '../database/app_database.dart';
+
 /// The current schema version. Bump it with every schema change, add a step
 /// below, dump the new schema (see `test/data/migrations/README.md`) and add
 /// a migration test.
-const int currentSchemaVersion = 1;
+///
+/// - 1: first schema.
+/// - 2: Sound and Instrument scores in `song_analysis`, and the
+///   `tag_family_fixes` table.
+const int currentSchemaVersion = 2;
 
 /// Builds the migration strategy for [db].
 ///
-/// Version 1 is the first schema, so there are no upgrade steps yet. Each
-/// later version adds one `if (from < n)` step that is safe on a database
+/// Each version adds one `if (from < n)` step that is safe on a database
 /// that already has part of the change.
-MigrationStrategy buildMigrationStrategy(GeneratedDatabase db) {
+MigrationStrategy buildMigrationStrategy(AppDatabase db) {
   return MigrationStrategy(
     onCreate: (migrator) => migrator.createAll(),
     onUpgrade: (migrator, from, to) async {
       if (from > to) {
         throw StateError('Cannot downgrade the database from $from to $to.');
       }
-      // No upgrade steps yet: version 1 is the first schema.
+      if (from < 2) await _addSoundAndInstruments(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
     },
   );
+}
+
+/// Version 2. Existing rows keep null scores (no Sound or Instrument tags)
+/// until the next import: the scores only come from a tags file, so there
+/// is nothing to backfill from.
+Future<void> _addSoundAndInstruments(AppDatabase db, Migrator migrator) async {
+  final analysis = db.songAnalysis;
+  final existing = await _columnNames(db, analysis.actualTableName);
+  for (final column in [
+    analysis.soundParty,
+    analysis.soundAcoustic,
+    analysis.soundElectronic,
+    analysis.instrumentScoresJson,
+  ]) {
+    if (!existing.contains(column.name)) {
+      await migrator.addColumn(analysis, column);
+    }
+  }
+  // drift's createTable is CREATE TABLE IF NOT EXISTS; its createIndex is not.
+  await migrator.createTable(db.tagFamilyFixes);
+  final index = db.tagFamilyFixesSong;
+  if (!await _indexExists(db, index.entityName)) {
+    await migrator.createIndex(index);
+  }
+}
+
+Future<bool> _indexExists(AppDatabase db, String indexName) async {
+  final rows = await db
+      .customSelect(
+        "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?",
+        variables: [Variable.withString(indexName)],
+      )
+      .get();
+  return rows.isNotEmpty;
+}
+
+Future<Set<String>> _columnNames(AppDatabase db, String table) async {
+  final rows = await db.customSelect('PRAGMA table_info("$table")').get();
+  return {for (final row in rows) row.read<String>('name')};
 }

@@ -28,6 +28,9 @@ void main() {
       expect(t.mixes.shownYesterdayPenalty, 0.15);
       expect(t.labels.styleMinScore, 0.1);
       expect(t.labels.languageMinConfidence, 0.7);
+      expect(t.labels.soundMinScore, 0.7);
+      expect(t.labels.instrumentTopRank, 3);
+      expect(t.labels.instrumentMinScore, 0.3);
       expect(t.mixes.guessMinSongs, 5);
       expect(t.home.recentlyPlayedCount, 10);
       expect(t.home.favouritesCount, 20);
@@ -58,13 +61,17 @@ void main() {
       expect(t.songTags.matchCloseFrom, d.songTags.matchCloseFrom);
       expect(t.queue.pageSize, d.queue.pageSize);
       expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
+      expect(t.labels.soundMinScore, d.labels.soundMinScore);
+      expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);
+      expect(t.labels.instrumentMinScore, d.labels.instrumentMinScore);
     });
 
     test('every key in the README table exists in the file', () {
       final readme = File('assets/config/README.md').readAsStringSync();
-      final keys = RegExp(r'^\| `([a-zA-Z.]+)` \|', multiLine: true)
-          .allMatches(readme)
-          .map((m) => m.group(1)!);
+      final keys = RegExp(
+        r'^\| `([a-zA-Z.]+)` \|',
+        multiLine: true,
+      ).allMatches(readme).map((m) => m.group(1)!);
       for (final key in keys) {
         expect(text, contains('"${key.split('.').last}"'), reason: key);
       }
@@ -79,28 +86,52 @@ void main() {
     });
 
     test('a bad value falls back alone and is reported', () {
-      final result = Tuning.parse('{"version": 1, '
-          '"moreLikeThis": {"seedWeight": 7, "lastSongWeight": 0.3}, '
-          '"mixes": {"mixCount": "eight"}, "labels": {}}');
+      final result = Tuning.parse(
+        '{"version": 1, '
+        '"moreLikeThis": {"seedWeight": 7, "lastSongWeight": 0.3}, '
+        '"mixes": {"mixCount": "eight"}, "labels": {}}',
+      );
       expect(result.tuning.moreLikeThis.seedWeight, 0.5);
       expect(result.tuning.moreLikeThis.lastSongWeight, 0.3);
       expect(result.tuning.mixes.mixCount, 8);
-      expect(result.problems,
-          contains(startsWith('moreLikeThis.seedWeight = 7 is not valid')));
+      expect(
+        result.problems,
+        contains(startsWith('moreLikeThis.seedWeight = 7 is not valid')),
+      );
       expect(result.problems, contains(startsWith('mixes.mixCount = eight')));
     });
 
-    test('a missing new section falls back to its defaults and is reported', () {
-      final result = Tuning.parse('{"version": 1, "queue": {"pageSize": 0}}');
-      expect(result.tuning.home.row1SearchDepth, 30);
-      expect(result.tuning.songTags.styleSureFrom, 0.40);
-      expect(result.tuning.queue.pageSize, 30);
-      expect(result.problems, contains('home is missing or not an object'));
-      expect(result.problems, contains(startsWith('queue.pageSize = 0 is not valid')));
+    test(
+      'a missing new section falls back to its defaults and is reported',
+      () {
+        final result = Tuning.parse('{"version": 1, "queue": {"pageSize": 0}}');
+        expect(result.tuning.home.row1SearchDepth, 30);
+        expect(result.tuning.songTags.styleSureFrom, 0.40);
+        expect(result.tuning.queue.pageSize, 30);
+        expect(result.problems, contains('home is missing or not an object'));
+        expect(
+          result.problems,
+          contains(startsWith('queue.pageSize = 0 is not valid')),
+        );
+      },
+    );
+
+    test('an out-of-range instrument rank falls back to 3', () {
+      final result = Tuning.parse(
+        '{"version": 1, "labels": {"instrumentTopRank": 41, "soundMinScore": 0.8}}',
+      );
+      expect(result.tuning.labels.instrumentTopRank, 3);
+      expect(result.tuning.labels.soundMinScore, 0.8);
+      expect(
+        result.problems,
+        contains(startsWith('labels.instrumentTopRank = 41 is not valid')),
+      );
     });
 
     test('an unknown version uses defaults', () {
-      final result = Tuning.parse('{"version": 2, "labels": {"styleMinScore": 0.5}}');
+      final result = Tuning.parse(
+        '{"version": 2, "labels": {"styleMinScore": 0.5}}',
+      );
       expect(result.tuning.labels.styleMinScore, 0.1);
       expect(result.problems.single, contains('version 2'));
     });

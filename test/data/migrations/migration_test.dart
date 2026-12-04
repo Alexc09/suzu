@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,14 +17,86 @@ void main() {
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
   test('every dumped version is listed, up to the current one', () {
-    expect(GeneratedHelper.versions.last, currentSchemaVersion,
-        reason: 'Dump the schema after bumping the version (README.md).');
+    expect(
+      GeneratedHelper.versions.last,
+      currentSchemaVersion,
+      reason: 'Dump the schema after bumping the version (README.md).',
+    );
   });
 
   test('a fresh install (onCreate) has the schema the code expects', () async {
     final db = AppDatabase(NativeDatabase.memory());
     await db.validateDatabaseSchema();
     await db.close();
+  });
+
+  group('v1 to v2 (Sound and Instrument scores, tag_family_fixes)', () {
+    Future<AppDatabase> migratedFromV1WithOneSong({
+      void Function(InitializedSchema schema)? before,
+    }) async {
+      final schema = await verifier.schemaAt(1);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        "INSERT INTO songs (id, media_store_id, path, "
+        "relative_path, file_name, title, artist, album, album_artist, "
+        "album_id, duration_ms, size_bytes, mime_type, date_added_sec, "
+        "date_modified_sec) VALUES (1, 11, '/m/a.mp3', 'Music/', 'a.mp3', "
+        "'Song A', 'Artist A', 'Album A', 'Artist A', 5, 200000, 4000000, "
+        "'audio/mpeg', 1700000000, 1700000000)",
+      );
+      raw.execute(
+        "INSERT INTO song_analysis (song_id, source, style1, "
+        "style1_score, has_vocals, voice_probability, danceability, "
+        "mood_happy, mood_sad, mood_relaxed, mood_aggressive, embedding, "
+        "analysed_at) VALUES (1, 'imported', 'Pop---K-pop', 0.6, 1, 0.9, "
+        "0.5, 0.5, 0.2, 0.3, 0.1, x'00000000', 1700000000)",
+      );
+      raw.execute(
+        "INSERT INTO label_fixes (song_id, field, action, value, "
+        "created_at) VALUES (1, 'style', 'remove', 'Pop---K-pop', 1700000000)",
+      );
+      before?.call(schema);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 2);
+      return db;
+    }
+
+    test('keeps old rows; their new scores are empty', () async {
+      final db = await migratedFromV1WithOneSong();
+      final row = await db.analysisQueries.analysisFor(1);
+      expect(row!.style1, 'Pop---K-pop');
+      expect(row.soundParty, isNull);
+      expect(row.soundAcoustic, isNull);
+      expect(row.soundElectronic, isNull);
+      expect(row.instrumentScoresJson, isNull);
+      expect(await db.labelQueries.allFixes(), hasLength(1));
+      expect(await db.tagFamilyFixQueries.allFixes(), isEmpty);
+      await db.close();
+    });
+
+    test('is safe when part of the change is already there', () async {
+      final db = await migratedFromV1WithOneSong(
+        before: (schema) {
+          final raw = schema.rawDatabase;
+          raw.execute(
+            'ALTER TABLE song_analysis ADD COLUMN "sound_party" REAL NULL',
+          );
+          // drift's own CREATE statement, so the schema check can read it.
+          raw.execute(
+            'CREATE TABLE "tag_family_fixes" ("id" INTEGER NOT NULL '
+            'PRIMARY KEY AUTOINCREMENT, "song_id" INTEGER NULL REFERENCES '
+            'songs (id) ON DELETE CASCADE, "family" TEXT NOT NULL, "action" '
+            'TEXT NOT NULL, "value" TEXT NULL, "created_at" INTEGER NOT NULL)',
+          );
+          raw.execute(
+            'CREATE INDEX tag_family_fixes_song '
+            'ON tag_family_fixes (song_id)',
+          );
+        },
+      );
+      expect((await db.analysisQueries.analysisFor(1))!.soundParty, isNull);
+      await db.close();
+    });
   });
 
   for (final from in GeneratedHelper.versions) {

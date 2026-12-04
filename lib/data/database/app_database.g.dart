@@ -1594,6 +1594,50 @@ class $SongAnalysisTable extends SongAnalysis
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _soundPartyMeta = const VerificationMeta(
+    'soundParty',
+  );
+  @override
+  late final GeneratedColumn<double> soundParty = GeneratedColumn<double>(
+    'sound_party',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _soundAcousticMeta = const VerificationMeta(
+    'soundAcoustic',
+  );
+  @override
+  late final GeneratedColumn<double> soundAcoustic = GeneratedColumn<double>(
+    'sound_acoustic',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _soundElectronicMeta = const VerificationMeta(
+    'soundElectronic',
+  );
+  @override
+  late final GeneratedColumn<double> soundElectronic = GeneratedColumn<double>(
+    'sound_electronic',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _instrumentScoresJsonMeta =
+      const VerificationMeta('instrumentScoresJson');
+  @override
+  late final GeneratedColumn<String> instrumentScoresJson =
+      GeneratedColumn<String>(
+        'instrument_scores_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _embeddingMeta = const VerificationMeta(
     'embedding',
   );
@@ -1639,6 +1683,10 @@ class $SongAnalysisTable extends SongAnalysis
     moodSad,
     moodRelaxed,
     moodAggressive,
+    soundParty,
+    soundAcoustic,
+    soundElectronic,
+    instrumentScoresJson,
     embedding,
     analysedAt,
   ];
@@ -1821,6 +1869,39 @@ class $SongAnalysisTable extends SongAnalysis
     } else if (isInserting) {
       context.missing(_moodAggressiveMeta);
     }
+    if (data.containsKey('sound_party')) {
+      context.handle(
+        _soundPartyMeta,
+        soundParty.isAcceptableOrUnknown(data['sound_party']!, _soundPartyMeta),
+      );
+    }
+    if (data.containsKey('sound_acoustic')) {
+      context.handle(
+        _soundAcousticMeta,
+        soundAcoustic.isAcceptableOrUnknown(
+          data['sound_acoustic']!,
+          _soundAcousticMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sound_electronic')) {
+      context.handle(
+        _soundElectronicMeta,
+        soundElectronic.isAcceptableOrUnknown(
+          data['sound_electronic']!,
+          _soundElectronicMeta,
+        ),
+      );
+    }
+    if (data.containsKey('instrument_scores_json')) {
+      context.handle(
+        _instrumentScoresJsonMeta,
+        instrumentScoresJson.isAcceptableOrUnknown(
+          data['instrument_scores_json']!,
+          _instrumentScoresJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('embedding')) {
       context.handle(
         _embeddingMeta,
@@ -1932,6 +2013,22 @@ class $SongAnalysisTable extends SongAnalysis
         DriftSqlType.double,
         data['${effectivePrefix}mood_aggressive'],
       )!,
+      soundParty: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sound_party'],
+      ),
+      soundAcoustic: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sound_acoustic'],
+      ),
+      soundElectronic: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sound_electronic'],
+      ),
+      instrumentScoresJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instrument_scores_json'],
+      ),
       embedding: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}embedding'],
@@ -1981,6 +2078,16 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
   final double moodRelaxed;
   final double moodAggressive;
 
+  /// Raw Sound scores (0–1), kept so the rules can be retuned later
+  /// (`sound_instrument_tags.dart`). Null when the tags file had none.
+  final double? soundParty;
+  final double? soundAcoustic;
+  final double? soundElectronic;
+
+  /// All 40 Jamendo instrument scores as a JSON object
+  /// (`{"piano": 0.971, …}`); null when the tags file had none.
+  final String? instrumentScoresJson;
+
   /// 1,280 little-endian float32 values (see `embedding_codec.dart`).
   final Uint8List embedding;
   final DateTime analysedAt;
@@ -2006,6 +2113,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     required this.moodSad,
     required this.moodRelaxed,
     required this.moodAggressive,
+    this.soundParty,
+    this.soundAcoustic,
+    this.soundElectronic,
+    this.instrumentScoresJson,
     required this.embedding,
     required this.analysedAt,
   });
@@ -2061,6 +2172,18 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     map['mood_sad'] = Variable<double>(moodSad);
     map['mood_relaxed'] = Variable<double>(moodRelaxed);
     map['mood_aggressive'] = Variable<double>(moodAggressive);
+    if (!nullToAbsent || soundParty != null) {
+      map['sound_party'] = Variable<double>(soundParty);
+    }
+    if (!nullToAbsent || soundAcoustic != null) {
+      map['sound_acoustic'] = Variable<double>(soundAcoustic);
+    }
+    if (!nullToAbsent || soundElectronic != null) {
+      map['sound_electronic'] = Variable<double>(soundElectronic);
+    }
+    if (!nullToAbsent || instrumentScoresJson != null) {
+      map['instrument_scores_json'] = Variable<String>(instrumentScoresJson);
+    }
     map['embedding'] = Variable<Uint8List>(embedding);
     map['analysed_at'] = Variable<DateTime>(analysedAt);
     return map;
@@ -2111,6 +2234,18 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       moodSad: Value(moodSad),
       moodRelaxed: Value(moodRelaxed),
       moodAggressive: Value(moodAggressive),
+      soundParty: soundParty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundParty),
+      soundAcoustic: soundAcoustic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundAcoustic),
+      soundElectronic: soundElectronic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(soundElectronic),
+      instrumentScoresJson: instrumentScoresJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(instrumentScoresJson),
       embedding: Value(embedding),
       analysedAt: Value(analysedAt),
     );
@@ -2147,6 +2282,12 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       moodSad: serializer.fromJson<double>(json['moodSad']),
       moodRelaxed: serializer.fromJson<double>(json['moodRelaxed']),
       moodAggressive: serializer.fromJson<double>(json['moodAggressive']),
+      soundParty: serializer.fromJson<double?>(json['soundParty']),
+      soundAcoustic: serializer.fromJson<double?>(json['soundAcoustic']),
+      soundElectronic: serializer.fromJson<double?>(json['soundElectronic']),
+      instrumentScoresJson: serializer.fromJson<String?>(
+        json['instrumentScoresJson'],
+      ),
       embedding: serializer.fromJson<Uint8List>(json['embedding']),
       analysedAt: serializer.fromJson<DateTime>(json['analysedAt']),
     );
@@ -2178,6 +2319,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       'moodSad': serializer.toJson<double>(moodSad),
       'moodRelaxed': serializer.toJson<double>(moodRelaxed),
       'moodAggressive': serializer.toJson<double>(moodAggressive),
+      'soundParty': serializer.toJson<double?>(soundParty),
+      'soundAcoustic': serializer.toJson<double?>(soundAcoustic),
+      'soundElectronic': serializer.toJson<double?>(soundElectronic),
+      'instrumentScoresJson': serializer.toJson<String?>(instrumentScoresJson),
       'embedding': serializer.toJson<Uint8List>(embedding),
       'analysedAt': serializer.toJson<DateTime>(analysedAt),
     };
@@ -2205,6 +2350,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     double? moodSad,
     double? moodRelaxed,
     double? moodAggressive,
+    Value<double?> soundParty = const Value.absent(),
+    Value<double?> soundAcoustic = const Value.absent(),
+    Value<double?> soundElectronic = const Value.absent(),
+    Value<String?> instrumentScoresJson = const Value.absent(),
     Uint8List? embedding,
     DateTime? analysedAt,
   }) => SongAnalysisRow(
@@ -2233,6 +2382,16 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     moodSad: moodSad ?? this.moodSad,
     moodRelaxed: moodRelaxed ?? this.moodRelaxed,
     moodAggressive: moodAggressive ?? this.moodAggressive,
+    soundParty: soundParty.present ? soundParty.value : this.soundParty,
+    soundAcoustic: soundAcoustic.present
+        ? soundAcoustic.value
+        : this.soundAcoustic,
+    soundElectronic: soundElectronic.present
+        ? soundElectronic.value
+        : this.soundElectronic,
+    instrumentScoresJson: instrumentScoresJson.present
+        ? instrumentScoresJson.value
+        : this.instrumentScoresJson,
     embedding: embedding ?? this.embedding,
     analysedAt: analysedAt ?? this.analysedAt,
   );
@@ -2283,6 +2442,18 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       moodAggressive: data.moodAggressive.present
           ? data.moodAggressive.value
           : this.moodAggressive,
+      soundParty: data.soundParty.present
+          ? data.soundParty.value
+          : this.soundParty,
+      soundAcoustic: data.soundAcoustic.present
+          ? data.soundAcoustic.value
+          : this.soundAcoustic,
+      soundElectronic: data.soundElectronic.present
+          ? data.soundElectronic.value
+          : this.soundElectronic,
+      instrumentScoresJson: data.instrumentScoresJson.present
+          ? data.instrumentScoresJson.value
+          : this.instrumentScoresJson,
       embedding: data.embedding.present ? data.embedding.value : this.embedding,
       analysedAt: data.analysedAt.present
           ? data.analysedAt.value
@@ -2314,6 +2485,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
           ..write('moodSad: $moodSad, ')
           ..write('moodRelaxed: $moodRelaxed, ')
           ..write('moodAggressive: $moodAggressive, ')
+          ..write('soundParty: $soundParty, ')
+          ..write('soundAcoustic: $soundAcoustic, ')
+          ..write('soundElectronic: $soundElectronic, ')
+          ..write('instrumentScoresJson: $instrumentScoresJson, ')
           ..write('embedding: $embedding, ')
           ..write('analysedAt: $analysedAt')
           ..write(')'))
@@ -2343,6 +2518,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     moodSad,
     moodRelaxed,
     moodAggressive,
+    soundParty,
+    soundAcoustic,
+    soundElectronic,
+    instrumentScoresJson,
     $driftBlobEquality.hash(embedding),
     analysedAt,
   ]);
@@ -2371,6 +2550,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
           other.moodSad == this.moodSad &&
           other.moodRelaxed == this.moodRelaxed &&
           other.moodAggressive == this.moodAggressive &&
+          other.soundParty == this.soundParty &&
+          other.soundAcoustic == this.soundAcoustic &&
+          other.soundElectronic == this.soundElectronic &&
+          other.instrumentScoresJson == this.instrumentScoresJson &&
           $driftBlobEquality.equals(other.embedding, this.embedding) &&
           other.analysedAt == this.analysedAt);
 }
@@ -2397,6 +2580,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
   final Value<double> moodSad;
   final Value<double> moodRelaxed;
   final Value<double> moodAggressive;
+  final Value<double?> soundParty;
+  final Value<double?> soundAcoustic;
+  final Value<double?> soundElectronic;
+  final Value<String?> instrumentScoresJson;
   final Value<Uint8List> embedding;
   final Value<DateTime> analysedAt;
   const SongAnalysisCompanion({
@@ -2421,6 +2608,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     this.moodSad = const Value.absent(),
     this.moodRelaxed = const Value.absent(),
     this.moodAggressive = const Value.absent(),
+    this.soundParty = const Value.absent(),
+    this.soundAcoustic = const Value.absent(),
+    this.soundElectronic = const Value.absent(),
+    this.instrumentScoresJson = const Value.absent(),
     this.embedding = const Value.absent(),
     this.analysedAt = const Value.absent(),
   });
@@ -2446,6 +2637,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     required double moodSad,
     required double moodRelaxed,
     required double moodAggressive,
+    this.soundParty = const Value.absent(),
+    this.soundAcoustic = const Value.absent(),
+    this.soundElectronic = const Value.absent(),
+    this.instrumentScoresJson = const Value.absent(),
     required Uint8List embedding,
     required DateTime analysedAt,
   }) : source = Value(source),
@@ -2480,6 +2675,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     Expression<double>? moodSad,
     Expression<double>? moodRelaxed,
     Expression<double>? moodAggressive,
+    Expression<double>? soundParty,
+    Expression<double>? soundAcoustic,
+    Expression<double>? soundElectronic,
+    Expression<String>? instrumentScoresJson,
     Expression<Uint8List>? embedding,
     Expression<DateTime>? analysedAt,
   }) {
@@ -2506,6 +2705,11 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
       if (moodSad != null) 'mood_sad': moodSad,
       if (moodRelaxed != null) 'mood_relaxed': moodRelaxed,
       if (moodAggressive != null) 'mood_aggressive': moodAggressive,
+      if (soundParty != null) 'sound_party': soundParty,
+      if (soundAcoustic != null) 'sound_acoustic': soundAcoustic,
+      if (soundElectronic != null) 'sound_electronic': soundElectronic,
+      if (instrumentScoresJson != null)
+        'instrument_scores_json': instrumentScoresJson,
       if (embedding != null) 'embedding': embedding,
       if (analysedAt != null) 'analysed_at': analysedAt,
     });
@@ -2533,6 +2737,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     Value<double>? moodSad,
     Value<double>? moodRelaxed,
     Value<double>? moodAggressive,
+    Value<double?>? soundParty,
+    Value<double?>? soundAcoustic,
+    Value<double?>? soundElectronic,
+    Value<String?>? instrumentScoresJson,
     Value<Uint8List>? embedding,
     Value<DateTime>? analysedAt,
   }) {
@@ -2558,6 +2766,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
       moodSad: moodSad ?? this.moodSad,
       moodRelaxed: moodRelaxed ?? this.moodRelaxed,
       moodAggressive: moodAggressive ?? this.moodAggressive,
+      soundParty: soundParty ?? this.soundParty,
+      soundAcoustic: soundAcoustic ?? this.soundAcoustic,
+      soundElectronic: soundElectronic ?? this.soundElectronic,
+      instrumentScoresJson: instrumentScoresJson ?? this.instrumentScoresJson,
       embedding: embedding ?? this.embedding,
       analysedAt: analysedAt ?? this.analysedAt,
     );
@@ -2631,6 +2843,20 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     if (moodAggressive.present) {
       map['mood_aggressive'] = Variable<double>(moodAggressive.value);
     }
+    if (soundParty.present) {
+      map['sound_party'] = Variable<double>(soundParty.value);
+    }
+    if (soundAcoustic.present) {
+      map['sound_acoustic'] = Variable<double>(soundAcoustic.value);
+    }
+    if (soundElectronic.present) {
+      map['sound_electronic'] = Variable<double>(soundElectronic.value);
+    }
+    if (instrumentScoresJson.present) {
+      map['instrument_scores_json'] = Variable<String>(
+        instrumentScoresJson.value,
+      );
+    }
     if (embedding.present) {
       map['embedding'] = Variable<Uint8List>(embedding.value);
     }
@@ -2664,6 +2890,10 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
           ..write('moodSad: $moodSad, ')
           ..write('moodRelaxed: $moodRelaxed, ')
           ..write('moodAggressive: $moodAggressive, ')
+          ..write('soundParty: $soundParty, ')
+          ..write('soundAcoustic: $soundAcoustic, ')
+          ..write('soundElectronic: $soundElectronic, ')
+          ..write('instrumentScoresJson: $instrumentScoresJson, ')
           ..write('embedding: $embedding, ')
           ..write('analysedAt: $analysedAt')
           ..write(')'))
@@ -3075,6 +3305,418 @@ class LabelFixesCompanion extends UpdateCompanion<LabelFix> {
           ..write('id: $id, ')
           ..write('songId: $songId, ')
           ..write('field: $field, ')
+          ..write('action: $action, ')
+          ..write('value: $value, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TagFamilyFixesTable extends TagFamilyFixes
+    with TableInfo<$TagFamilyFixesTable, TagFamilyFixRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TagFamilyFixesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES songs (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TagFamily, String> family =
+      GeneratedColumn<String>(
+        'family',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TagFamily>($TagFamilyFixesTable.$converterfamily);
+  @override
+  late final GeneratedColumnWithTypeConverter<LabelFixAction, String> action =
+      GeneratedColumn<String>(
+        'action',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<LabelFixAction>($TagFamilyFixesTable.$converteraction);
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    songId,
+    family,
+    action,
+    value,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tag_family_fixes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TagFamilyFixRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('song_id')) {
+      context.handle(
+        _songIdMeta,
+        songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta),
+      );
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TagFamilyFixRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TagFamilyFixRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      ),
+      family: $TagFamilyFixesTable.$converterfamily.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}family'],
+        )!,
+      ),
+      action: $TagFamilyFixesTable.$converteraction.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}action'],
+        )!,
+      ),
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TagFamilyFixesTable createAlias(String alias) {
+    return $TagFamilyFixesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TagFamily, String, String> $converterfamily =
+      const EnumNameConverter<TagFamily>(TagFamily.values);
+  static JsonTypeConverter2<LabelFixAction, String, String> $converteraction =
+      const EnumNameConverter<LabelFixAction>(LabelFixAction.values);
+}
+
+class TagFamilyFixRow extends DataClass implements Insertable<TagFamilyFixRow> {
+  final int id;
+  final int? songId;
+  final TagFamily family;
+  final LabelFixAction action;
+
+  /// The tag's name (`party`, `violin` …). Null only for
+  /// `LabelFixAction.clear`.
+  final String? value;
+  final DateTime createdAt;
+  const TagFamilyFixRow({
+    required this.id,
+    this.songId,
+    required this.family,
+    required this.action,
+    this.value,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || songId != null) {
+      map['song_id'] = Variable<int>(songId);
+    }
+    {
+      map['family'] = Variable<String>(
+        $TagFamilyFixesTable.$converterfamily.toSql(family),
+      );
+    }
+    {
+      map['action'] = Variable<String>(
+        $TagFamilyFixesTable.$converteraction.toSql(action),
+      );
+    }
+    if (!nullToAbsent || value != null) {
+      map['value'] = Variable<String>(value);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TagFamilyFixesCompanion toCompanion(bool nullToAbsent) {
+    return TagFamilyFixesCompanion(
+      id: Value(id),
+      songId: songId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(songId),
+      family: Value(family),
+      action: Value(action),
+      value: value == null && nullToAbsent
+          ? const Value.absent()
+          : Value(value),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TagFamilyFixRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TagFamilyFixRow(
+      id: serializer.fromJson<int>(json['id']),
+      songId: serializer.fromJson<int?>(json['songId']),
+      family: $TagFamilyFixesTable.$converterfamily.fromJson(
+        serializer.fromJson<String>(json['family']),
+      ),
+      action: $TagFamilyFixesTable.$converteraction.fromJson(
+        serializer.fromJson<String>(json['action']),
+      ),
+      value: serializer.fromJson<String?>(json['value']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'songId': serializer.toJson<int?>(songId),
+      'family': serializer.toJson<String>(
+        $TagFamilyFixesTable.$converterfamily.toJson(family),
+      ),
+      'action': serializer.toJson<String>(
+        $TagFamilyFixesTable.$converteraction.toJson(action),
+      ),
+      'value': serializer.toJson<String?>(value),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TagFamilyFixRow copyWith({
+    int? id,
+    Value<int?> songId = const Value.absent(),
+    TagFamily? family,
+    LabelFixAction? action,
+    Value<String?> value = const Value.absent(),
+    DateTime? createdAt,
+  }) => TagFamilyFixRow(
+    id: id ?? this.id,
+    songId: songId.present ? songId.value : this.songId,
+    family: family ?? this.family,
+    action: action ?? this.action,
+    value: value.present ? value.value : this.value,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TagFamilyFixRow copyWithCompanion(TagFamilyFixesCompanion data) {
+    return TagFamilyFixRow(
+      id: data.id.present ? data.id.value : this.id,
+      songId: data.songId.present ? data.songId.value : this.songId,
+      family: data.family.present ? data.family.value : this.family,
+      action: data.action.present ? data.action.value : this.action,
+      value: data.value.present ? data.value.value : this.value,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagFamilyFixRow(')
+          ..write('id: $id, ')
+          ..write('songId: $songId, ')
+          ..write('family: $family, ')
+          ..write('action: $action, ')
+          ..write('value: $value, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, songId, family, action, value, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TagFamilyFixRow &&
+          other.id == this.id &&
+          other.songId == this.songId &&
+          other.family == this.family &&
+          other.action == this.action &&
+          other.value == this.value &&
+          other.createdAt == this.createdAt);
+}
+
+class TagFamilyFixesCompanion extends UpdateCompanion<TagFamilyFixRow> {
+  final Value<int> id;
+  final Value<int?> songId;
+  final Value<TagFamily> family;
+  final Value<LabelFixAction> action;
+  final Value<String?> value;
+  final Value<DateTime> createdAt;
+  const TagFamilyFixesCompanion({
+    this.id = const Value.absent(),
+    this.songId = const Value.absent(),
+    this.family = const Value.absent(),
+    this.action = const Value.absent(),
+    this.value = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  TagFamilyFixesCompanion.insert({
+    this.id = const Value.absent(),
+    this.songId = const Value.absent(),
+    required TagFamily family,
+    required LabelFixAction action,
+    this.value = const Value.absent(),
+    required DateTime createdAt,
+  }) : family = Value(family),
+       action = Value(action),
+       createdAt = Value(createdAt);
+  static Insertable<TagFamilyFixRow> custom({
+    Expression<int>? id,
+    Expression<int>? songId,
+    Expression<String>? family,
+    Expression<String>? action,
+    Expression<String>? value,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (songId != null) 'song_id': songId,
+      if (family != null) 'family': family,
+      if (action != null) 'action': action,
+      if (value != null) 'value': value,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  TagFamilyFixesCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? songId,
+    Value<TagFamily>? family,
+    Value<LabelFixAction>? action,
+    Value<String?>? value,
+    Value<DateTime>? createdAt,
+  }) {
+    return TagFamilyFixesCompanion(
+      id: id ?? this.id,
+      songId: songId ?? this.songId,
+      family: family ?? this.family,
+      action: action ?? this.action,
+      value: value ?? this.value,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (family.present) {
+      map['family'] = Variable<String>(
+        $TagFamilyFixesTable.$converterfamily.toSql(family.value),
+      );
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(
+        $TagFamilyFixesTable.$converteraction.toSql(action.value),
+      );
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TagFamilyFixesCompanion(')
+          ..write('id: $id, ')
+          ..write('songId: $songId, ')
+          ..write('family: $family, ')
           ..write('action: $action, ')
           ..write('value: $value, ')
           ..write('createdAt: $createdAt')
@@ -4809,6 +5451,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MusicFoldersTable musicFolders = $MusicFoldersTable(this);
   late final $SongAnalysisTable songAnalysis = $SongAnalysisTable(this);
   late final $LabelFixesTable labelFixes = $LabelFixesTable(this);
+  late final $TagFamilyFixesTable tagFamilyFixes = $TagFamilyFixesTable(this);
   late final $PlaylistsTable playlists = $PlaylistsTable(this);
   late final $PlaylistSongsTable playlistSongs = $PlaylistSongsTable(this);
   late final $PlayEventsTable playEvents = $PlayEventsTable(this);
@@ -4826,6 +5469,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index labelFixesSong = Index(
     'label_fixes_song',
     'CREATE INDEX label_fixes_song ON label_fixes (song_id)',
+  );
+  late final Index tagFamilyFixesSong = Index(
+    'tag_family_fixes_song',
+    'CREATE INDEX tag_family_fixes_song ON tag_family_fixes (song_id)',
   );
   late final Index playlistSongsOrder = Index(
     'playlist_songs_order',
@@ -4853,6 +5500,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this as AppDatabase,
   );
   late final LabelQueries labelQueries = LabelQueries(this as AppDatabase);
+  late final TagFamilyFixQueries tagFamilyFixQueries = TagFamilyFixQueries(
+    this as AppDatabase,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4862,6 +5512,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     musicFolders,
     songAnalysis,
     labelFixes,
+    tagFamilyFixes,
     playlists,
     playlistSongs,
     playEvents,
@@ -4871,6 +5522,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
+    tagFamilyFixesSong,
     playlistSongsOrder,
     playEventsStarted,
     playEventsSong,
@@ -4890,6 +5542,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('label_fixes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'songs',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('tag_family_fixes', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -5009,6 +5668,24 @@ final class $$SongsTableReferences
     ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_labelFixesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TagFamilyFixesTable, List<TagFamilyFixRow>>
+  _tagFamilyFixesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.tagFamilyFixes,
+    aliasName: 'songs__id__tag_family_fixes__song_id',
+  );
+
+  $$TagFamilyFixesTableProcessedTableManager get tagFamilyFixesRefs {
+    final manager = $$TagFamilyFixesTableTableManager(
+      $_db,
+      $_db.tagFamilyFixes,
+    ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_tagFamilyFixesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -5232,6 +5909,31 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
           }) => $$LabelFixesTableFilterComposer(
             $db: $db,
             $table: $db.labelFixes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> tagFamilyFixesRefs(
+    Expression<bool> Function($$TagFamilyFixesTableFilterComposer f) f,
+  ) {
+    final $$TagFamilyFixesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tagFamilyFixes,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TagFamilyFixesTableFilterComposer(
+            $db: $db,
+            $table: $db.tagFamilyFixes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5577,6 +6279,31 @@ class $$SongsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> tagFamilyFixesRefs<T extends Object>(
+    Expression<T> Function($$TagFamilyFixesTableAnnotationComposer a) f,
+  ) {
+    final $$TagFamilyFixesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.tagFamilyFixes,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TagFamilyFixesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tagFamilyFixes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
   ) {
@@ -5694,6 +6421,7 @@ class $$SongsTableTableManager
           PrefetchHooks Function({
             bool songAnalysisRefs,
             bool labelFixesRefs,
+            bool tagFamilyFixesRefs,
             bool playlistSongsRefs,
             bool playEventsRefs,
             bool favouritesRefs,
@@ -5807,6 +6535,7 @@ class $$SongsTableTableManager
               ({
                 songAnalysisRefs = false,
                 labelFixesRefs = false,
+                tagFamilyFixesRefs = false,
                 playlistSongsRefs = false,
                 playEventsRefs = false,
                 favouritesRefs = false,
@@ -5817,6 +6546,7 @@ class $$SongsTableTableManager
                   explicitlyWatchedTables: [
                     if (songAnalysisRefs) db.songAnalysis,
                     if (labelFixesRefs) db.labelFixes,
+                    if (tagFamilyFixesRefs) db.tagFamilyFixes,
                     if (playlistSongsRefs) db.playlistSongs,
                     if (playEventsRefs) db.playEvents,
                     if (favouritesRefs) db.favourites,
@@ -5861,6 +6591,26 @@ class $$SongsTableTableManager
                                 table,
                                 p0,
                               ).labelFixesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'song_id',
+                          typedResults: items,
+                        ),
+                      if (tagFamilyFixesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Song,
+                          $SongsTable,
+                          TagFamilyFixRow,
+                          $TagFamilyFixesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SongsTableReferences
+                              ._tagFamilyFixesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SongsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).tagFamilyFixesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'song_id',
                           typedResults: items,
@@ -5964,6 +6714,7 @@ typedef $$SongsTableProcessedTableManager =
       PrefetchHooks Function({
         bool songAnalysisRefs,
         bool labelFixesRefs,
+        bool tagFamilyFixesRefs,
         bool playlistSongsRefs,
         bool playEventsRefs,
         bool favouritesRefs,
@@ -6179,6 +6930,10 @@ typedef $$SongAnalysisTableCreateCompanionBuilder =
       required double moodSad,
       required double moodRelaxed,
       required double moodAggressive,
+      Value<double?> soundParty,
+      Value<double?> soundAcoustic,
+      Value<double?> soundElectronic,
+      Value<String?> instrumentScoresJson,
       required Uint8List embedding,
       required DateTime analysedAt,
     });
@@ -6205,6 +6960,10 @@ typedef $$SongAnalysisTableUpdateCompanionBuilder =
       Value<double> moodSad,
       Value<double> moodRelaxed,
       Value<double> moodAggressive,
+      Value<double?> soundParty,
+      Value<double?> soundAcoustic,
+      Value<double?> soundElectronic,
+      Value<String?> instrumentScoresJson,
       Value<Uint8List> embedding,
       Value<DateTime> analysedAt,
     });
@@ -6338,6 +7097,26 @@ class $$SongAnalysisTableFilterComposer
 
   ColumnFilters<double> get moodAggressive => $composableBuilder(
     column: $table.moodAggressive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get soundParty => $composableBuilder(
+    column: $table.soundParty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get soundAcoustic => $composableBuilder(
+    column: $table.soundAcoustic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get soundElectronic => $composableBuilder(
+    column: $table.soundElectronic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instrumentScoresJson => $composableBuilder(
+    column: $table.instrumentScoresJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6484,6 +7263,26 @@ class $$SongAnalysisTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get soundParty => $composableBuilder(
+    column: $table.soundParty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get soundAcoustic => $composableBuilder(
+    column: $table.soundAcoustic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get soundElectronic => $composableBuilder(
+    column: $table.soundElectronic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get instrumentScoresJson => $composableBuilder(
+    column: $table.instrumentScoresJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<Uint8List> get embedding => $composableBuilder(
     column: $table.embedding,
     builder: (column) => ColumnOrderings(column),
@@ -6611,6 +7410,26 @@ class $$SongAnalysisTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get soundParty => $composableBuilder(
+    column: $table.soundParty,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get soundAcoustic => $composableBuilder(
+    column: $table.soundAcoustic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get soundElectronic => $composableBuilder(
+    column: $table.soundElectronic,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get instrumentScoresJson => $composableBuilder(
+    column: $table.instrumentScoresJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<Uint8List> get embedding =>
       $composableBuilder(column: $table.embedding, builder: (column) => column);
 
@@ -6692,6 +7511,10 @@ class $$SongAnalysisTableTableManager
                 Value<double> moodSad = const Value.absent(),
                 Value<double> moodRelaxed = const Value.absent(),
                 Value<double> moodAggressive = const Value.absent(),
+                Value<double?> soundParty = const Value.absent(),
+                Value<double?> soundAcoustic = const Value.absent(),
+                Value<double?> soundElectronic = const Value.absent(),
+                Value<String?> instrumentScoresJson = const Value.absent(),
                 Value<Uint8List> embedding = const Value.absent(),
                 Value<DateTime> analysedAt = const Value.absent(),
               }) => SongAnalysisCompanion(
@@ -6716,6 +7539,10 @@ class $$SongAnalysisTableTableManager
                 moodSad: moodSad,
                 moodRelaxed: moodRelaxed,
                 moodAggressive: moodAggressive,
+                soundParty: soundParty,
+                soundAcoustic: soundAcoustic,
+                soundElectronic: soundElectronic,
+                instrumentScoresJson: instrumentScoresJson,
                 embedding: embedding,
                 analysedAt: analysedAt,
               ),
@@ -6742,6 +7569,10 @@ class $$SongAnalysisTableTableManager
                 required double moodSad,
                 required double moodRelaxed,
                 required double moodAggressive,
+                Value<double?> soundParty = const Value.absent(),
+                Value<double?> soundAcoustic = const Value.absent(),
+                Value<double?> soundElectronic = const Value.absent(),
+                Value<String?> instrumentScoresJson = const Value.absent(),
                 required Uint8List embedding,
                 required DateTime analysedAt,
               }) => SongAnalysisCompanion.insert(
@@ -6766,6 +7597,10 @@ class $$SongAnalysisTableTableManager
                 moodSad: moodSad,
                 moodRelaxed: moodRelaxed,
                 moodAggressive: moodAggressive,
+                soundParty: soundParty,
+                soundAcoustic: soundAcoustic,
+                soundElectronic: soundElectronic,
+                instrumentScoresJson: instrumentScoresJson,
                 embedding: embedding,
                 analysedAt: analysedAt,
               ),
@@ -7166,6 +8001,346 @@ typedef $$LabelFixesTableProcessedTableManager =
       $$LabelFixesTableUpdateCompanionBuilder,
       (LabelFix, $$LabelFixesTableReferences),
       LabelFix,
+      PrefetchHooks Function({bool songId})
+    >;
+typedef $$TagFamilyFixesTableCreateCompanionBuilder =
+    TagFamilyFixesCompanion Function({
+      Value<int> id,
+      Value<int?> songId,
+      required TagFamily family,
+      required LabelFixAction action,
+      Value<String?> value,
+      required DateTime createdAt,
+    });
+typedef $$TagFamilyFixesTableUpdateCompanionBuilder =
+    TagFamilyFixesCompanion Function({
+      Value<int> id,
+      Value<int?> songId,
+      Value<TagFamily> family,
+      Value<LabelFixAction> action,
+      Value<String?> value,
+      Value<DateTime> createdAt,
+    });
+
+final class $$TagFamilyFixesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $TagFamilyFixesTable, TagFamilyFixRow> {
+  $$TagFamilyFixesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SongsTable _songIdTable(_$AppDatabase db) =>
+      db.songs.createAlias('tag_family_fixes__song_id__songs__id');
+
+  $$SongsTableProcessedTableManager? get songId {
+    final $_column = $_itemColumn<int>('song_id');
+    if ($_column == null) return null;
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_songIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TagFamilyFixesTableFilterComposer
+    extends Composer<_$AppDatabase, $TagFamilyFixesTable> {
+  $$TagFamilyFixesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TagFamily, TagFamily, String> get family =>
+      $composableBuilder(
+        column: $table.family,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<LabelFixAction, LabelFixAction, String>
+  get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SongsTableFilterComposer get songId {
+    final $$SongsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TagFamilyFixesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TagFamilyFixesTable> {
+  $$TagFamilyFixesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get family => $composableBuilder(
+    column: $table.family,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SongsTableOrderingComposer get songId {
+    final $$SongsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableOrderingComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TagFamilyFixesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TagFamilyFixesTable> {
+  $$TagFamilyFixesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TagFamily, String> get family =>
+      $composableBuilder(column: $table.family, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<LabelFixAction, String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$SongsTableAnnotationComposer get songId {
+    final $$SongsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TagFamilyFixesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TagFamilyFixesTable,
+          TagFamilyFixRow,
+          $$TagFamilyFixesTableFilterComposer,
+          $$TagFamilyFixesTableOrderingComposer,
+          $$TagFamilyFixesTableAnnotationComposer,
+          $$TagFamilyFixesTableCreateCompanionBuilder,
+          $$TagFamilyFixesTableUpdateCompanionBuilder,
+          (TagFamilyFixRow, $$TagFamilyFixesTableReferences),
+          TagFamilyFixRow,
+          PrefetchHooks Function({bool songId})
+        > {
+  $$TagFamilyFixesTableTableManager(
+    _$AppDatabase db,
+    $TagFamilyFixesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TagFamilyFixesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TagFamilyFixesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TagFamilyFixesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> songId = const Value.absent(),
+                Value<TagFamily> family = const Value.absent(),
+                Value<LabelFixAction> action = const Value.absent(),
+                Value<String?> value = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => TagFamilyFixesCompanion(
+                id: id,
+                songId: songId,
+                family: family,
+                action: action,
+                value: value,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> songId = const Value.absent(),
+                required TagFamily family,
+                required LabelFixAction action,
+                Value<String?> value = const Value.absent(),
+                required DateTime createdAt,
+              }) => TagFamilyFixesCompanion.insert(
+                id: id,
+                songId: songId,
+                family: family,
+                action: action,
+                value: value,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TagFamilyFixesTable, TagFamilyFixRow>(table),
+                  $$TagFamilyFixesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({songId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (songId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.songId,
+                                referencedTable: $$TagFamilyFixesTableReferences
+                                    ._songIdTable(db),
+                                referencedColumn:
+                                    $$TagFamilyFixesTableReferences
+                                        ._songIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TagFamilyFixesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TagFamilyFixesTable,
+      TagFamilyFixRow,
+      $$TagFamilyFixesTableFilterComposer,
+      $$TagFamilyFixesTableOrderingComposer,
+      $$TagFamilyFixesTableAnnotationComposer,
+      $$TagFamilyFixesTableCreateCompanionBuilder,
+      $$TagFamilyFixesTableUpdateCompanionBuilder,
+      (TagFamilyFixRow, $$TagFamilyFixesTableReferences),
+      TagFamilyFixRow,
       PrefetchHooks Function({bool songId})
     >;
 typedef $$PlaylistsTableCreateCompanionBuilder =
@@ -8857,6 +10032,8 @@ class $AppDatabaseManager {
       $$SongAnalysisTableTableManager(_db, _db.songAnalysis);
   $$LabelFixesTableTableManager get labelFixes =>
       $$LabelFixesTableTableManager(_db, _db.labelFixes);
+  $$TagFamilyFixesTableTableManager get tagFamilyFixes =>
+      $$TagFamilyFixesTableTableManager(_db, _db.tagFamilyFixes);
   $$PlaylistsTableTableManager get playlists =>
       $$PlaylistsTableTableManager(_db, _db.playlists);
   $$PlaylistSongsTableTableManager get playlistSongs =>

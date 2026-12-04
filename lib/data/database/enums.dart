@@ -19,6 +19,11 @@ enum LabelKind { style, language }
 /// Which AI tag a user fix is about.
 enum LabelField { style, language, vocals, mood, bpm, key }
 
+/// The yes/no tag families that sit beside styles and languages: Sound
+/// (Party, Acoustic, Electronic) and Instruments (Piano, Synth …). Their
+/// user fixes live in `tag_family_fixes`.
+enum TagFamily { sound, instrument }
+
 enum LabelFixAction {
   /// "Not K-pop": the song no longer counts under `value`.
   remove,

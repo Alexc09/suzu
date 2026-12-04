@@ -1,6 +1,9 @@
 import '../config/tuning.dart';
 import '../database/enums.dart';
+import 'sound_instrument_tags.dart';
 import 'whisper_languages.dart';
+
+export 'sound_instrument_tags.dart';
 
 /// The AI's label guesses for one song.
 class SongLabelGuesses {
@@ -11,6 +14,7 @@ class SongLabelGuesses {
     required this.hasVocals,
     required this.languageCode,
     required this.languageProbability,
+    this.soundInstrument = SoundInstrumentScores.none,
   });
 
   final int songId;
@@ -21,6 +25,10 @@ class SongLabelGuesses {
   final bool hasVocals;
   final String? languageCode;
   final double? languageProbability;
+
+  /// Raw Sound and Instrument scores; [SoundInstrumentScores.none] when the
+  /// song has none.
+  final SoundInstrumentScores soundInstrument;
 }
 
 /// A user correction (see `LabelFixAction`). [songId] is null for
@@ -76,6 +84,7 @@ class LibraryLabels {
     required this.languageCounts,
     this.allStyleCounts = const [],
     this.allLanguageCounts = const [],
+    this.families = const FamilyLabels(),
   });
 
   /// Full style labels per song, as the AI and the user's fixes gave them
@@ -97,6 +106,24 @@ class LibraryLabels {
   final List<LabelCount> allStyleCounts;
   final List<LabelCount> allLanguageCounts;
 
+  /// Sound and Instrument tags per song and their counts, after the rules
+  /// and the user's fixes.
+  final FamilyLabels families;
+
+  /// Songs that show [tag], by id.
+  List<int> songIdsWithSound(SoundTag tag) => [
+    for (final MapEntry(key: songId, value: tags)
+        in families.soundsBySongId.entries)
+      if (tags.contains(tag)) songId,
+  ]..sort();
+
+  /// Songs that show [tag], by id.
+  List<int> songIdsWithInstrument(InstrumentTag tag) => [
+    for (final MapEntry(key: songId, value: tags)
+        in families.instrumentsBySongId.entries)
+      if (tags.contains(tag)) songId,
+  ]..sort();
+
   /// Songs under [style] or any style with the same short name, by id.
   List<int> songIdsWithStyle(String style) {
     final shortName = shortStyleName(style);
@@ -117,9 +144,9 @@ class LibraryLabels {
   }
 
   List<int> songIdsWithLanguage(String languageCode) => [
-        for (final entry in languageBySongId.entries)
-          if (entry.value == languageCode) entry.key,
-      ]..sort();
+    for (final entry in languageBySongId.entries)
+      if (entry.value == languageCode) entry.key,
+  ]..sort();
 }
 
 /// Applies the counting rules, then the user's fixes in [fixes] order
@@ -132,8 +159,14 @@ class LibraryLabels {
 /// - Fixes: "Not X" removes, "pick the right value" adds (style) or replaces
 ///   (language), "don't tag" clears, "Instrumental" also clears the
 ///   language, and "Hide this label" leaves the label out of the counts.
-LibraryLabels computeLibraryLabels(List<SongLabelGuesses> songs,
-    List<UserLabelFix> fixes, LabelTuning tuning) {
+/// - Sound and Instrument tags follow `computeFamilyLabels`, with their own
+///   fixes in [familyFixes].
+LibraryLabels computeLibraryLabels(
+  List<SongLabelGuesses> songs,
+  List<UserLabelFix> fixes,
+  LabelTuning tuning, {
+  List<TagFamilyFix> familyFixes = const [],
+}) {
   final fixesBySong = <int, List<UserLabelFix>>{};
   final hiddenStyles = <String>{};
   final hiddenLanguages = <String>{};
@@ -165,10 +198,24 @@ LibraryLabels computeLibraryLabels(List<SongLabelGuesses> songs,
     languageBySongId: languageBySongId,
     styleCounts: _mergedStyleCounts(stylesBySongId, hiddenStyles),
     languageCounts: _counts(
-        LabelKind.language, languageBySongId.values, hiddenLanguages),
+      LabelKind.language,
+      languageBySongId.values,
+      hiddenLanguages,
+    ),
     allStyleCounts: _mergedStyleCounts(stylesBySongId, const {}),
-    allLanguageCounts:
-        _counts(LabelKind.language, languageBySongId.values, const {}),
+    allLanguageCounts: _counts(
+      LabelKind.language,
+      languageBySongId.values,
+      const {},
+    ),
+    families: computeFamilyLabels(
+      [
+        for (final song in songs)
+          (songId: song.songId, scores: song.soundInstrument),
+      ],
+      familyFixes,
+      tuning,
+    ),
   );
 }
 
@@ -176,17 +223,20 @@ class _SongLabelState {
   _SongLabelState(this.styles, this.hasVocals, this.languageCode);
 
   factory _SongLabelState.fromGuesses(
-      SongLabelGuesses song, LabelTuning tuning) {
+    SongLabelGuesses song,
+    LabelTuning tuning,
+  ) {
     final styles = <String>{
-      for (var i = 0;
-          i < song.styles.length && i < tuning.styleTopGuesses;
-          i++)
+      for (var i = 0; i < song.styles.length && i < tuning.styleTopGuesses; i++)
         if (song.styleScores[i] >= tuning.styleMinScore) song.styles[i],
     };
     final isConfident =
         (song.languageProbability ?? 0) >= tuning.languageMinConfidence;
-    return _SongLabelState(styles, song.hasVocals,
-        song.hasVocals && isConfident ? song.languageCode : null);
+    return _SongLabelState(
+      styles,
+      song.hasVocals,
+      song.hasVocals && isConfident ? song.languageCode : null,
+    );
   }
 
   final Set<String> styles;
@@ -252,7 +302,8 @@ bool isInstrumentalFix(UserLabelFix fix) =>
 /// Whether a song has singing after one vocals [fix].
 bool vocalsAfterFix(bool hasVocals, UserLabelFix fix) {
   if (isInstrumentalFix(fix)) return false;
-  final isSungFix = fix.field == LabelField.vocals &&
+  final isSungFix =
+      fix.field == LabelField.vocals &&
       fix.action == LabelFixAction.set &&
       fix.value == VocalsValue.voice;
   return isSungFix || hasVocals;
@@ -262,7 +313,9 @@ bool vocalsAfterFix(bool hasVocals, UserLabelFix fix) {
 /// the name under two groups. A merged label is hidden when any of its full
 /// labels is hidden.
 List<LabelCount> _mergedStyleCounts(
-    Map<int, Set<String>> stylesBySongId, Set<String> hidden) {
+  Map<int, Set<String>> stylesBySongId,
+  Set<String> hidden,
+) {
   final songIdsByShortName = <String, Set<int>>{};
   final fullLabelsByShortName = <String, Set<String>>{};
   for (final MapEntry(key: songId, value: styles) in stylesBySongId.entries) {
@@ -276,20 +329,27 @@ List<LabelCount> _mergedStyleCounts(
     for (final MapEntry(key: shortName, value: fullLabels)
         in fullLabelsByShortName.entries)
       if (!fullLabels.any(hidden.contains))
-        LabelCount(LabelKind.style, (fullLabels.toList()..sort()).first,
-            songIdsByShortName[shortName]!.length),
+        LabelCount(
+          LabelKind.style,
+          (fullLabels.toList()..sort()).first,
+          songIdsByShortName[shortName]!.length,
+        ),
   ];
   return counts..sort(_byCountThenLabel);
 }
 
 List<LabelCount> _counts(
-    LabelKind kind, Iterable<String> labels, Set<String> hidden) {
+  LabelKind kind,
+  Iterable<String> labels,
+  Set<String> hidden,
+) {
   final counts = <String, int>{};
   for (final label in labels) {
     if (!hidden.contains(label)) counts[label] = (counts[label] ?? 0) + 1;
   }
   return [
-    for (final entry in counts.entries) LabelCount(kind, entry.key, entry.value),
+    for (final entry in counts.entries)
+      LabelCount(kind, entry.key, entry.value),
   ]..sort(_byCountThenLabel);
 }
 
@@ -311,6 +371,6 @@ String shortStyleName(String styleLabel) {
 
 /// The name shown for a label: the short style name, or the language name.
 String labelDisplayName(LabelKind kind, String label) => switch (kind) {
-      LabelKind.style => shortStyleName(label),
-      LabelKind.language => whisperLanguageName(label),
-    };
+  LabelKind.style => shortStyleName(label),
+  LabelKind.language => whisperLanguageName(label),
+};

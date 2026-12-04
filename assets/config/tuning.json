@@ -27,7 +27,10 @@
   "labels": {
     "styleTopGuesses": 3,
     "styleMinScore": 0.1,
-    "languageMinConfidence": 0.7
+    "languageMinConfidence": 0.7,
+    "soundMinScore": 0.7,
+    "instrumentTopRank": 3,
+    "instrumentMinScore": 0.3
   },
   "home": {
     "recentlyPlayedCount": 10,

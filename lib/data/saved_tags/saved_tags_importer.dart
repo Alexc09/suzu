@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../clock.dart';
 import '../database/app_database.dart';
+import '../logic/sound_instrument_tags.dart';
 import 'saved_tags_format.dart';
 import 'saved_tags_matcher.dart';
 
@@ -75,19 +76,22 @@ class SavedTagsImporter {
   }
 
   Future<List<SongLocation>> _songLocations() async => [
-        for (final key in await _db.songQueries.presentSongFileKeys())
-          SongLocation(
-              songId: key.songId,
-              relativePath: key.relativePath,
-              fileName: key.fileName),
-      ];
+    for (final key in await _db.songQueries.presentSongFileKeys())
+      SongLocation(
+        songId: key.songId,
+        relativePath: key.relativePath,
+        fileName: key.fileName,
+      ),
+  ];
 
   Future<SavedTagsImportReport> _write(_ImportPlan plan) async {
-    final phoneTagged =
-        await _db.analysisQueries.songIdsWithSource(AnalysisSource.phone);
+    final phoneTagged = await _db.analysisQueries.songIdsWithSource(
+      AnalysisSource.phone,
+    );
     final now = _clock();
     final rows = [
-      for (final MapEntry(key: songId, value: tags) in plan.tagsBySongId.entries)
+      for (final MapEntry(key: songId, value: tags)
+          in plan.tagsBySongId.entries)
         if (!phoneTagged.contains(songId)) _analysisRow(songId, tags, now),
     ];
     await _db.analysisQueries.upsertAll(rows);
@@ -125,12 +129,14 @@ class _ImportPlan {
 // Top-level so the isolate closures capture only their arguments, never the
 // importer (which holds the database and cannot be sent).
 Future<_ImportPlan> _planFileInBackground(
-        String filePath, List<SongLocation> songs) =>
-    Isolate.run(() => _planImport(File(filePath).readAsStringSync(), songs));
+  String filePath,
+  List<SongLocation> songs,
+) => Isolate.run(() => _planImport(File(filePath).readAsStringSync(), songs));
 
 Future<_ImportPlan> _planTextInBackground(
-        String jsonText, List<SongLocation> songs) =>
-    Isolate.run(() => _planImport(jsonText, songs));
+  String jsonText,
+  List<SongLocation> songs,
+) => Isolate.run(() => _planImport(jsonText, songs));
 
 /// Parses and matches; runs inside the background isolate.
 _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {
@@ -157,7 +163,10 @@ _ImportPlan _planImport(String jsonText, List<SongLocation> songs) {
 }
 
 SongAnalysisCompanion _analysisRow(
-    int songId, SavedSongTags tags, DateTime now) {
+  int songId,
+  SavedSongTags tags,
+  DateTime now,
+) {
   StyleGuess? style(int i) => i < tags.styles.length ? tags.styles[i] : null;
   return SongAnalysisCompanion.insert(
     songId: Value(songId),
@@ -182,6 +191,13 @@ SongAnalysisCompanion _analysisRow(
     moodRelaxed: tags.moodRelaxed,
     moodAggressive: tags.moodAggressive,
     embedding: tags.embeddingBytes,
+    soundParty: Value(tags.party),
+    soundAcoustic: Value(tags.acoustic),
+    soundElectronic: Value(tags.electronic),
+    instrumentScoresJson: Value(switch (tags.instrumentScores) {
+      final scores? => encodeInstrumentScores(scores),
+      null => null,
+    }),
     analysedAt: now,
   );
 }

@@ -3016,4 +3016,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String languageCodeFallback(String code) {
     return 'Language code $code';
   }
+
+  @override
+  String soundTagName(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'party': 'Party',
+      'acoustic': 'Acoustic',
+      'other': 'Electronic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String soundNotTag(String tag) {
+    return 'Not $tag';
+  }
+
+  @override
+  String instrumentTagName(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'piano': 'Piano',
+      'synth': 'Synth',
+      'drums': 'Drums',
+      'guitar': 'Guitar',
+      'other': 'Violin',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String instrumentTagNameLower(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'piano': 'piano',
+      'synth': 'synth',
+      'drums': 'drums',
+      'guitar': 'guitar',
+      'other': 'violin',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String instrumentNoTag(String instrument) {
+    return 'No $instrument';
+  }
+
+  @override
+  String tagKindName(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'style': 'Style',
+      'language': 'Language',
+      'sound': 'Sound',
+      'other': 'Instrument',
+    });
+    return '$_temp0';
+  }
 }

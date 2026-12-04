@@ -7,6 +7,7 @@ import '../queries/label_queries.dart';
 import '../queries/play_event_queries.dart';
 import '../queries/playlist_queries.dart';
 import '../queries/song_queries.dart';
+import '../queries/tag_family_fix_queries.dart';
 import 'enums.dart';
 import 'tables.dart';
 
@@ -22,6 +23,7 @@ part 'app_database.g.dart';
     MusicFolders,
     SongAnalysis,
     LabelFixes,
+    TagFamilyFixes,
     Playlists,
     PlaylistSongs,
     PlayEvents,
@@ -36,6 +38,7 @@ part 'app_database.g.dart';
     PlayEventQueries,
     FavouriteQueries,
     LabelQueries,
+    TagFamilyFixQueries,
   ],
 )
 class AppDatabase extends _$AppDatabase {

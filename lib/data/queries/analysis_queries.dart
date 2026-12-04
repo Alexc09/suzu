@@ -33,12 +33,14 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     final query = selectOnly(songAnalysis)
       ..addColumns([songAnalysis.songId])
       ..where(songAnalysis.source.equalsValue(source));
-    return {for (final row in await query.get()) row.read(songAnalysis.songId)!};
+    return {
+      for (final row in await query.get()) row.read(songAnalysis.songId)!,
+    };
   }
 
-  Future<SongAnalysisRow?> analysisFor(int songId) =>
-      (select(songAnalysis)..where((a) => a.songId.equals(songId)))
-          .getSingleOrNull();
+  Future<SongAnalysisRow?> analysisFor(int songId) => (select(
+    songAnalysis,
+  )..where((a) => a.songId.equals(songId))).getSingleOrNull();
 
   Future<int> analysedSongCount() async {
     final count = songAnalysis.songId.count();
@@ -47,11 +49,15 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _presentOnly(
-      List<Expression<Object>> columns) {
+    List<Expression<Object>> columns,
+  ) {
     return selectOnly(songAnalysis).join([
-      innerJoin(songs, songs.id.equalsExp(songAnalysis.songId),
-          useColumns: false),
-    ])
+        innerJoin(
+          songs,
+          songs.id.equalsExp(songAnalysis.songId),
+          useColumns: false,
+        ),
+      ])
       ..addColumns(columns)
       ..where(songs.isMissing.equals(false))
       ..orderBy([OrderingTerm.asc(songAnalysis.songId)]);
@@ -59,12 +65,16 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   /// Embeddings of all present analysed songs, by song id.
   Future<List<StoredEmbedding>> presentEmbeddings() async {
-    final rows =
-        await _presentOnly([songAnalysis.songId, songAnalysis.embedding]).get();
+    final rows = await _presentOnly([
+      songAnalysis.songId,
+      songAnalysis.embedding,
+    ]).get();
     return [
       for (final row in rows)
         StoredEmbedding(
-            row.read(songAnalysis.songId)!, row.read(songAnalysis.embedding)!),
+          row.read(songAnalysis.songId)!,
+          row.read(songAnalysis.embedding)!,
+        ),
     ];
   }
 
@@ -73,7 +83,8 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     final a = songAnalysis;
     final rows = await _presentOnly([
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
-      a.style3Score, a.hasVocals, a.languageCode, a.languageProbability,
+      a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
+      ..._soundInstrumentColumns,
     ]).get();
     return [
       for (final row in rows)
@@ -87,19 +98,37 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
           hasVocals: row.read(a.hasVocals)!,
           languageCode: row.read(a.languageCode),
           languageProbability: row.read(a.languageProbability),
+          soundInstrument: _soundInstrumentOf(row),
         ),
     ];
   }
 
+  List<Expression<Object>> get _soundInstrumentColumns => [
+    songAnalysis.soundParty,
+    songAnalysis.soundAcoustic,
+    songAnalysis.soundElectronic,
+    songAnalysis.instrumentScoresJson,
+  ];
+
+  SoundInstrumentScores _soundInstrumentOf(TypedResult row) =>
+      SoundInstrumentScores(
+        party: row.read(songAnalysis.soundParty),
+        acoustic: row.read(songAnalysis.soundAcoustic),
+        electronic: row.read(songAnalysis.soundElectronic),
+        instrumentScoresJson: row.read(songAnalysis.instrumentScoresJson),
+      );
+
   /// Label, mood and tempo columns of present analysed songs (all of them,
   /// or only [songIds]), in one query. No embeddings.
-  Future<List<SongTagGuesses>> presentTagGuesses({Iterable<int>? songIds}) async {
+  Future<List<SongTagGuesses>> presentTagGuesses({
+    Iterable<int>? songIds,
+  }) async {
     final a = songAnalysis;
     final query = _presentOnly([
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
       a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
       a.bpm, a.danceability, a.moodHappy, a.moodSad, a.moodRelaxed, //
-      a.moodAggressive,
+      a.moodAggressive, ..._soundInstrumentColumns,
     ]);
     if (songIds != null) query.where(a.songId.isIn(songIds));
     return [
@@ -115,6 +144,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
             hasVocals: row.read(a.hasVocals)!,
             languageCode: row.read(a.languageCode),
             languageProbability: row.read(a.languageProbability),
+            soundInstrument: _soundInstrumentOf(row),
           ),
           bpm: row.read(a.bpm),
           danceability: row.read(a.danceability)!,
@@ -128,16 +158,20 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
 
   /// Which of [songIds] are present and have sound tags (an embedding).
   Future<Set<int>> presentSongIdsWithSoundTags(Iterable<int> songIds) async {
-    final rows = await (_presentOnly([songAnalysis.songId])
-          ..where(songAnalysis.songId.isIn(songIds)))
-        .get();
+    final rows = await (_presentOnly([
+      songAnalysis.songId,
+    ])..where(songAnalysis.songId.isIn(songIds))).get();
     return {for (final row in rows) row.read(songAnalysis.songId)!};
   }
 
-  SongLabelGuesses _labelGuesses(int songId, List<(String?, double?)> guesses,
-      {required bool hasVocals,
-      required String? languageCode,
-      required double? languageProbability}) {
+  SongLabelGuesses _labelGuesses(
+    int songId,
+    List<(String?, double?)> guesses, {
+    required bool hasVocals,
+    required String? languageCode,
+    required double? languageProbability,
+    required SoundInstrumentScores soundInstrument,
+  }) {
     final present = [
       for (final (label, score) in guesses)
         if (label != null && score != null) (label, score),
@@ -149,6 +183,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
       hasVocals: hasVocals,
       languageCode: languageCode,
       languageProbability: languageProbability,
+      soundInstrument: soundInstrument,
     );
   }
 

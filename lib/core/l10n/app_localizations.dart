@@ -4401,6 +4401,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Language code {code}'**
   String languageCodeFallback(String code);
+
+  /// A Sound tag. A song can have none, one or several.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag, select, party{Party} acoustic{Acoustic} other{Electronic}}'**
+  String soundTagName(String tag);
+
+  /// User fix that takes a Sound tag off a song, like 'Not Party'.
+  ///
+  /// In en, this message translates to:
+  /// **'Not {tag}'**
+  String soundNotTag(String tag);
+
+  /// An Instrument tag. Guitar covers every kind of guitar.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag, select, piano{Piano} synth{Synth} drums{Drums} guitar{Guitar} other{Violin}}'**
+  String instrumentTagName(String tag);
+
+  /// An Instrument tag inside a sentence, like 'No violin'.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag, select, piano{piano} synth{synth} drums{drums} guitar{guitar} other{violin}}'**
+  String instrumentTagNameLower(String tag);
+
+  /// User fix that takes an Instrument tag off a song, like 'No violin'.
+  ///
+  /// In en, this message translates to:
+  /// **'No {instrument}'**
+  String instrumentNoTag(String instrument);
+
+  /// What kind of label a search result is, so 'Electronic' the Sound tag is told apart from the Electronic style group.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, style{Style} language{Language} sound{Sound} other{Instrument}}'**
+  String tagKindName(String kind);
 }
 
 class _AppLocalizationsDelegate
