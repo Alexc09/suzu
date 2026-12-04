@@ -55,7 +55,9 @@ class PlayerHarness {
       for (var i = 0; i < songCount; i++)
         scannedSong(
           i + 1,
-          title: harnessTitles[i],
+          title: i < harnessTitles.length
+              ? harnessTitles[i]
+              : 'Made-up Song ${i + 1}',
           artist: harnessArtists[i % harnessArtists.length],
           album: 'Album ${i % harnessArtists.length}',
         ),

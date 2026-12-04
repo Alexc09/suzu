@@ -193,6 +193,36 @@ void main() {
     expect(player.state.currentIndex, 1);
   });
 
+  test(
+    'replaceUpcoming swaps the songs after the current one, which keeps playing',
+    () async {
+      await player.setQueue(threeSongs, startIndex: 1, startPositionMs: 500);
+      await player.replaceUpcoming(2, [queueItem(7), queueItem(8)]);
+      expect(player.state.queueSongIds, [1, 2, 7, 8]);
+      expect(player.state.currentSongId, 2);
+      expect(player.state.positionMs, 500);
+      expect(player.state.isPlaying, isTrue);
+      await pumpEventQueue();
+      expect(playEvents, isEmpty);
+      for (final fromIndex in [0, 1, 5]) {
+        await expectLater(
+          player.replaceUpcoming(fromIndex, [queueItem(9)]),
+          throwsRangeError,
+        );
+      }
+      expect(player.state.queueSongIds, [1, 2, 7, 8]);
+    },
+  );
+
+  test(
+    'replaceUpcoming on an empty queue makes the first song current',
+    () async {
+      await player.replaceUpcoming(0, [queueItem(5), queueItem(6)]);
+      expect(player.state.queueSongIds, [5, 6]);
+      expect(player.state.currentSongId, 5);
+    },
+  );
+
   test('removing an earlier song shifts the current index', () async {
     await player.setQueue(threeSongs, startIndex: 2);
     await player.removeItem(0);

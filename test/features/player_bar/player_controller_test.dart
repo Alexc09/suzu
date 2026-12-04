@@ -352,4 +352,58 @@ void main() {
       expect(h.session.isShuffleOn, isTrue);
     });
   });
+
+  // Each queue command reaches the phone's media notification, so a loop of one command per
+  // song flooded it (~650 songs). These edits must cost the same few calls at any queue size.
+  group('a 600-song queue is edited with a fixed number of calls', () {
+    late PlayerHarness big;
+
+    setUp(() async {
+      big = await PlayerHarness.start(songCount: 600);
+      await big.controller.playSongs(
+        big.songIds,
+        listName: 'Rainy Day Mix',
+        startIndex: 1,
+      );
+    });
+    tearDown(() => big.dispose());
+
+    Future<int> commandsFor(Future<void> Function() edit) async {
+      final before = big.player.commandCount;
+      await edit();
+      return big.player.commandCount - before;
+    }
+
+    test('smart shuffle on and off', () async {
+      final current = big.player.state.currentSongId;
+      expect(await commandsFor(() => big.controller.setShuffle(true)), 2);
+      expect(big.queue.toSet(), big.songIds.toSet());
+      expect(big.queue, isNot(big.songIds));
+      expect(await commandsFor(() => big.controller.setShuffle(false)), 2);
+      expect(big.queue, big.songIds);
+      expect(big.player.state.currentSongId, current);
+      expect(big.player.state.currentIndex, 1);
+    });
+
+    test('shuffle the whole library', () async {
+      final current = big.player.state.currentSongId;
+      expect(
+        await commandsFor(
+          () => big.controller.shuffleWholeLibrary(listName: 'Library'),
+        ),
+        2, // Reads the state, then one replace.
+      );
+      expect(big.queue.first, big.songIds.first, reason: 'history stays');
+      expect(big.player.state.currentSongId, current);
+      expect(big.queue.toSet(), big.songIds.toSet());
+      expect(big.session.listName, 'Library');
+    });
+
+    test('play many songs next', () async {
+      final picks = big.songIds.reversed.take(50).toList();
+      expect(await commandsFor(() => big.controller.playAllNext(picks)), 2);
+      expect(big.queue.sublist(2, 52), picks);
+      expect(big.queue, hasLength(600));
+    });
+  });
 }

@@ -1047,6 +1047,28 @@ class PlayerHostApi {
     );
   }
 
+  /// Replaces every song from [fromIndex] to the end of the queue with
+  /// [items], in one change. [fromIndex] must be after the current song (or
+  /// 0 for an empty queue), so the current song keeps playing without a gap.
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.music_player.PlayerHostApi.replaceUpcoming$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[fromIndex, items],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
   Future<void> setRepeatMode(RepeatMode mode) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.music_player.PlayerHostApi.setRepeatMode$pigeonVar_messageChannelSuffix';

@@ -859,6 +859,12 @@ interface PlayerHostApi {
   suspend fun append(items: List<QueueItem>)
   suspend fun moveItem(from: Long, to: Long)
   suspend fun removeItem(index: Long)
+  /**
+   * Replaces every song from [fromIndex] to the end of the queue with
+   * [items], in one change. [fromIndex] must be after the current song (or
+   * 0 for an empty queue), so the current song keeps playing without a gap.
+   */
+  suspend fun replaceUpcoming(fromIndex: Long, items: List<QueueItem>)
   suspend fun setRepeatMode(mode: RepeatMode)
   suspend fun getState(): PlayerState
 
@@ -1076,6 +1082,27 @@ interface PlayerHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.removeItem(indexArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.replaceUpcoming$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fromIndexArg = args[0] as Long
+            val itemsArg = args[1] as List<QueueItem>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.replaceUpcoming(fromIndexArg, itemsArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

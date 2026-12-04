@@ -38,6 +38,12 @@ abstract interface class PlayerService {
   Future<void> append(List<QueueItem> items);
   Future<void> moveItem(int from, int to);
   Future<void> removeItem(int index);
+
+  /// Replaces every song from [fromIndex] to the end of the queue with [items] in one change.
+  /// [fromIndex] must be after the current song (0 when the queue is empty), so the current
+  /// song keeps playing. Use this instead of a loop of [moveItem] or [removeItem]: each queue
+  /// change re-posts the media notification and sends the whole state back.
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items);
   Future<void> setRepeatMode(RepeatMode mode);
 
   /// Asks the player for its state now (also updates [state]).

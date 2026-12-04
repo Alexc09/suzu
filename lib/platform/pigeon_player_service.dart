@@ -73,6 +73,10 @@ class PigeonPlayerService implements PlayerService {
   Future<void> removeItem(int index) => _hostApi.removeItem(index);
 
   @override
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) => _hostApi
+      .replaceUpcoming(fromIndex, items.map(queueItemToBridge).toList());
+
+  @override
   Future<void> setRepeatMode(RepeatMode mode) =>
       _hostApi.setRepeatMode(repeatModeToBridge(mode));
 

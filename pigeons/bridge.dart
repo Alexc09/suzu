@@ -225,6 +225,12 @@ abstract class PlayerHostApi {
   @async
   void removeItem(int index);
 
+  /// Replaces every song from [fromIndex] to the end of the queue with
+  /// [items], in one change. [fromIndex] must be after the current song (or
+  /// 0 for an empty queue), so the current song keeps playing without a gap.
+  @async
+  void replaceUpcoming(int fromIndex, List<QueueItem> items);
+
   @async
   void setRepeatMode(RepeatMode mode);
 

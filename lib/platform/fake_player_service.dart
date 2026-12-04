@@ -39,6 +39,11 @@ class FakePlayerService implements PlayerService {
   /// The queue as the fake holds it, for test assertions.
   List<QueueItem> get queue => List.unmodifiable(_queue);
 
+  /// How many commands were sent, one per method call like a bridge call, so tests can check
+  /// that a queue edit makes a fixed number of calls however long the queue is.
+  int get commandCount => _commandCount;
+  int _commandCount = 0;
+
   @override
   PlayerState get state => _buildState();
 
@@ -60,6 +65,7 @@ class FakePlayerService implements PlayerService {
     int startPositionMs = 0,
     bool playWhenReady = true,
   }) async {
+    _commandCount++;
     if (items.isNotEmpty) RangeError.checkValidIndex(startIndex, items);
     _reportCurrentSongLeftQueue();
     _queue
@@ -86,12 +92,15 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> pause() async {
+    _commandCount++;
     _playWhenReady = false;
     _changed();
   }
 
   @override
   Future<void> seekTo(int positionMs) async {
+    _commandCount++;
+    _commandCount++;
     final item = _currentItem;
     if (item == null) return;
     _positionMs = positionMs.clamp(0, item.durationMs);
@@ -109,6 +118,7 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> skipToPrevious() async {
+    _commandCount++;
     if (_currentItem == null) return;
     final previous = _previousIndex();
     if (previous == null || _positionMs > restartThresholdMs) {
@@ -122,6 +132,8 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> skipToIndex(int index) async {
+    _commandCount++;
+    _commandCount++;
     RangeError.checkValidIndex(index, _queue);
     if (index == _currentIndex) {
       _positionMs = 0;
@@ -134,6 +146,7 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> insertNext(List<QueueItem> items) async {
+    _commandCount++;
     final insertAt = _queue.isEmpty ? 0 : _currentIndex + 1;
     _queue.insertAll(insertAt, items);
     _startQueueIfItWasEmpty();
@@ -142,6 +155,7 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> append(List<QueueItem> items) async {
+    _commandCount++;
     _queue.addAll(items);
     _startQueueIfItWasEmpty();
     _changed();
@@ -149,6 +163,7 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> moveItem(int from, int to) async {
+    _commandCount++;
     RangeError.checkValidIndex(from, _queue);
     RangeError.checkValidIndex(to, _queue);
     _queue.insert(to, _queue.removeAt(from));
@@ -164,6 +179,7 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> removeItem(int index) async {
+    _commandCount++;
     RangeError.checkValidIndex(index, _queue);
     if (index < _currentIndex) {
       _queue.removeAt(index);
@@ -178,12 +194,33 @@ class FakePlayerService implements PlayerService {
 
   @override
   Future<void> setRepeatMode(RepeatMode mode) async {
+    _commandCount++;
     _repeatMode = mode;
     _changed();
   }
 
   @override
-  Future<PlayerState> getState() async => _buildState();
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {
+    _commandCount++;
+    final firstAllowedIndex = _queue.isEmpty ? 0 : _currentIndex + 1;
+    RangeError.checkValueInInterval(
+      fromIndex,
+      firstAllowedIndex,
+      _queue.length,
+      'fromIndex',
+    );
+    _queue
+      ..removeRange(fromIndex, _queue.length)
+      ..addAll(items);
+    _startQueueIfItWasEmpty();
+    _changed();
+  }
+
+  @override
+  Future<PlayerState> getState() async {
+    _commandCount++;
+    return _buildState();
+  }
 
   @override
   void dispose() {

@@ -37,7 +37,8 @@ Player (Flutter → Kotlin):
 - `setQueue(List<QueueItem>, int startIndex, int startPositionMs, bool playWhenReady)`. `QueueItem` = `songId` (our database id), `mediaStoreId`, `uri`, `title`, `artist`, `album`, `durationMs`.
 - `play()`, `pause()`, `seekTo(int positionMs)`, `skipToNext()`, `skipToPrevious()`, `skipToIndex(int index)`
 - `insertNext(List<QueueItem>)`, `append(List<QueueItem>)`, `moveItem(int from, int to)`, `removeItem(int index)`
-- `setRepeatMode(RepeatMode off|all|one)`. Shuffle order is worked out in Dart (smart shuffle) and sent with `setQueue`.
+- `replaceUpcoming(int fromIndex, List<QueueItem> items)`: replaces every song from `fromIndex` to the end in one change (Media3 `replaceMediaItems`). `fromIndex` must be after the current song (0 for an empty queue), so the current song keeps playing. Use it for any edit of many songs (smart shuffle on/off, shuffle the whole library, play several next): each queue command re-posts the media notification and sends the whole state back, and a loop of ~650 single moves made Android drop notification updates ("Media noti enqueue rate ... Shedding") and lagged the app. The session admits the new items through `onAddMediaItems`, like any add.
+- `setRepeatMode(RepeatMode off|all|one)`. Shuffle order is worked out in Dart (smart shuffle) and sent with `setQueue` or `replaceUpcoming`.
 - `getState() → PlayerState`
 
 Player events (Kotlin → Flutter, `PlayerEvents` Flutter API):

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/database/app_database.dart' show Song;
 import '../../data/logic/smart_shuffle.dart';
 import '../../data/logic/song_grouping.dart';
 import '../../data/providers.dart';
@@ -94,22 +96,27 @@ class PlayerController extends Notifier<PlaybackSession> {
     final upcoming = playerState.queueSongIds.sublist(
       min(firstIndex, playerState.queueSongIds.length),
     );
-    final target = isOn ? await _shuffled(upcoming) : _inListOrder(upcoming);
-    for (final (from, to) in movesToReorder(upcoming, target, firstIndex)) {
-      await _player.moveItem(from, to);
+    final songs = await ref
+        .read(libraryRepositoryProvider)
+        .songsByIds(upcoming.toSet());
+    final target = isOn ? _shuffled(upcoming, songs) : _inListOrder(upcoming);
+    if (!listEquals(target, upcoming)) {
+      await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
     }
     state = state.copyWith(isShuffleOn: isOn);
   }
 
-  Future<List<int>> _shuffled(List<int> songIds) async {
-    final songs = await ref
-        .read(libraryRepositoryProvider)
-        .songsByIds(songIds.toSet());
-    return smartShuffle(songIds, {
-      for (final song in songs)
-        song.id: SongGrouping(artist: song.artist, album: song.album),
-    }, ref.read(playerRandomProvider));
-  }
+  List<int> _shuffled(List<int> songIds, List<Song> songs) =>
+      smartShuffle(songIds, {
+        for (final song in songs)
+          song.id: SongGrouping(artist: song.artist, album: song.album),
+      }, ref.read(playerRandomProvider));
+
+  /// One queue item per id, in order. A queued song whose row is gone from the database can't
+  /// be rebuilt, so it is left out.
+  List<QueueItem> _queueItems(List<int> songIds, List<Song> songs) => [
+    for (final song in songsInOrder(songIds, songs)) queueItemForSong(song),
+  ];
 
   /// Songs from the list in the list's order; songs from elsewhere keep their place after them.
   List<int> _inListOrder(List<int> songIds) {
@@ -157,16 +164,12 @@ class PlayerController extends Notifier<PlaybackSession> {
       for (final song in library)
         if (song.id != current) song,
     ];
-    final order = await _shuffled([for (final song in others) song.id]);
-    final songById = {for (final song in others) song.id: song};
-    final upcoming = playerState.currentIndex + 1;
+    final order = _shuffled([for (final song in others) song.id], others);
     // Songs after the current one are replaced; the songs already played stay as history.
-    for (var i = playerState.queueSongIds.length - 1; i >= upcoming; i--) {
-      await _player.removeItem(i);
-    }
-    await _player.append([
-      for (final id in order) queueItemForSong(songById[id]!),
-    ]);
+    await _player.replaceUpcoming(
+      playerState.currentIndex + 1,
+      _queueItems(order, others),
+    );
     state = PlaybackSession(
       listName: listName,
       isShuffleOn: true,
@@ -222,13 +225,30 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   /// Puts [songIds] right after the current song, in order, as "added by you" (More like this ›
-  /// "Play these next"). Songs already in the queue after the current one are moved.
+  /// "Play these next"). Songs already in the queue after the current one are moved. The
+  /// current song is skipped. One queue change for the whole list, like [playNext] for each.
   Future<void> playAllNext(List<int> songIds) async {
-    for (final songId in songIds.reversed) {
-      final playerState = await _player.getState();
-      if (playerState.currentSongId == songId) continue;
-      await playNext(songId);
+    final playerState = await _player.getState();
+    final added = {...songIds}..remove(playerState.currentSongId);
+    if (added.isEmpty) return;
+    final firstIndex = playerState.hasQueue ? playerState.currentIndex + 1 : 0;
+    final upcoming = playerState.queueSongIds.sublist(firstIndex);
+    final target = [
+      ...added,
+      for (final id in upcoming)
+        if (!added.contains(id)) id,
+    ];
+    final songs = await ref.read(libraryRepositoryProvider).songsByIds({
+      ...target,
+    });
+    final missing = added.difference({for (final song in songs) song.id});
+    if (missing.isNotEmpty) {
+      throw StateError('Songs $missing are not in the library.');
     }
+    await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
+    state = state.copyWith(
+      addedByYouSongIds: {...state.addedByYouSongIds, ...added},
+    );
   }
 
   /// Puts [songId] last in the queue (spec §6.10). Returns its 1-based place and the undo.

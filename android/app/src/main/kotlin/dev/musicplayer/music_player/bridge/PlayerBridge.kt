@@ -133,6 +133,12 @@ class PlayerBridge(
         player.removeMediaItem(index.toInt())
     }
 
+    override suspend fun replaceUpcoming(fromIndex: Long, items: List<QueueItem>) {
+        val player = controller()
+        UpcomingQueue.replace(player, fromIndex, toKnownMediaItems(items))
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+    }
+
     override suspend fun setRepeatMode(mode: RepeatMode) {
         controller().repeatMode = QueueItemMapping.toMedia3RepeatMode(mode)
     }
