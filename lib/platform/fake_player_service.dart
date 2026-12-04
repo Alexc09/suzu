@@ -1,0 +1,316 @@
+import 'dart:async';
+
+import 'models.dart';
+import 'player_service.dart';
+
+/// Starts a repeating timer. Tests pass one they can fire by hand.
+typedef PeriodicTimerFactory =
+    Timer Function(Duration period, void Function(Timer timer) onTick);
+
+/// In-memory [PlayerService] that follows the same rules as the Kotlin side
+/// (Media3's ExoPlayer and the PlayStatsTracker), for widget tests and screen
+/// work: queue moves, skip and previous rules, repeat, end of queue, and play
+/// stats. Position moves forward one [tickInterval] per timer tick while
+/// playing, so tests drive time through [periodicTimer].
+class FakePlayerService implements PlayerService {
+  FakePlayerService({PeriodicTimerFactory? periodicTimer})
+    : _periodicTimer = periodicTimer ?? Timer.periodic;
+
+  /// The Kotlin side sends state every 500 ms while playing.
+  static const Duration tickInterval = Duration(milliseconds: 500);
+
+  /// Like Media3: "previous" restarts the song when it is further in than this.
+  static const int restartThresholdMs = 3000;
+
+  final PeriodicTimerFactory _periodicTimer;
+  final StreamController<PlayerState> _states = StreamController.broadcast();
+  final StreamController<SongPlayEvent> _playEvents =
+      StreamController.broadcast();
+
+  final List<QueueItem> _queue = [];
+  int _currentIndex = PlayerState.noIndex;
+  int _positionMs = 0;
+  int _playedMs = 0;
+  bool _playWhenReady = false;
+  bool _hasEnded = false;
+  RepeatMode _repeatMode = RepeatMode.off;
+  Timer? _ticker;
+
+  /// The queue as the fake holds it, for test assertions.
+  List<QueueItem> get queue => List.unmodifiable(_queue);
+
+  @override
+  PlayerState get state => _buildState();
+
+  @override
+  Stream<PlayerState> get states => _states.stream;
+
+  @override
+  Stream<SongPlayEvent> get playEvents => _playEvents.stream;
+
+  bool get _isPlaying => _playWhenReady && _queue.isNotEmpty && !_hasEnded;
+
+  QueueItem? get _currentItem =>
+      _currentIndex == PlayerState.noIndex ? null : _queue[_currentIndex];
+
+  @override
+  Future<void> setQueue(
+    List<QueueItem> items, {
+    int startIndex = 0,
+    int startPositionMs = 0,
+    bool playWhenReady = true,
+  }) async {
+    if (items.isNotEmpty) RangeError.checkValidIndex(startIndex, items);
+    _reportCurrentSongLeftQueue();
+    _queue
+      ..clear()
+      ..addAll(items);
+    _currentIndex = items.isEmpty ? PlayerState.noIndex : startIndex;
+    _positionMs = items.isEmpty ? 0 : startPositionMs;
+    _playWhenReady = items.isEmpty ? false : playWhenReady;
+    _hasEnded = false;
+    _changed();
+  }
+
+  @override
+  Future<void> play() async {
+    // Media3's session restarts the current song when play is pressed after
+    // the queue ended.
+    if (_hasEnded) {
+      _positionMs = 0;
+      _hasEnded = false;
+    }
+    _playWhenReady = true;
+    _changed();
+  }
+
+  @override
+  Future<void> pause() async {
+    _playWhenReady = false;
+    _changed();
+  }
+
+  @override
+  Future<void> seekTo(int positionMs) async {
+    final item = _currentItem;
+    if (item == null) return;
+    _positionMs = positionMs.clamp(0, item.durationMs);
+    _hasEnded = false;
+    _changed();
+  }
+
+  @override
+  Future<void> skipToNext() async {
+    final next = _nextIndex(wrapsAround: _repeatMode == RepeatMode.all);
+    if (next == null) return;
+    _moveTo(next, SongPlayOutcome.skipped);
+    _changed();
+  }
+
+  @override
+  Future<void> skipToPrevious() async {
+    if (_currentItem == null) return;
+    final previous = _previousIndex();
+    if (previous == null || _positionMs > restartThresholdMs) {
+      _positionMs = 0;
+      _hasEnded = false;
+    } else {
+      _moveTo(previous, SongPlayOutcome.skipped);
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> skipToIndex(int index) async {
+    RangeError.checkValidIndex(index, _queue);
+    if (index == _currentIndex) {
+      _positionMs = 0;
+      _hasEnded = false;
+    } else {
+      _moveTo(index, SongPlayOutcome.skipped);
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> insertNext(List<QueueItem> items) async {
+    final insertAt = _queue.isEmpty ? 0 : _currentIndex + 1;
+    _queue.insertAll(insertAt, items);
+    _startQueueIfItWasEmpty();
+    _changed();
+  }
+
+  @override
+  Future<void> append(List<QueueItem> items) async {
+    _queue.addAll(items);
+    _startQueueIfItWasEmpty();
+    _changed();
+  }
+
+  @override
+  Future<void> moveItem(int from, int to) async {
+    RangeError.checkValidIndex(from, _queue);
+    RangeError.checkValidIndex(to, _queue);
+    _queue.insert(to, _queue.removeAt(from));
+    if (from == _currentIndex) {
+      _currentIndex = to;
+    } else if (from < _currentIndex && to >= _currentIndex) {
+      _currentIndex--;
+    } else if (from > _currentIndex && to <= _currentIndex) {
+      _currentIndex++;
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> removeItem(int index) async {
+    RangeError.checkValidIndex(index, _queue);
+    if (index < _currentIndex) {
+      _queue.removeAt(index);
+      _currentIndex--;
+    } else if (index > _currentIndex) {
+      _queue.removeAt(index);
+    } else {
+      _removeCurrentSong();
+    }
+    _changed();
+  }
+
+  @override
+  Future<void> setRepeatMode(RepeatMode mode) async {
+    _repeatMode = mode;
+    _changed();
+  }
+
+  @override
+  Future<PlayerState> getState() async => _buildState();
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _ticker = null;
+    _states.close();
+    _playEvents.close();
+  }
+
+  void _onTick(Timer timer) {
+    final item = _currentItem;
+    if (!_isPlaying || item == null) return;
+    final stepMs = tickInterval.inMilliseconds;
+    _positionMs += stepMs;
+    _playedMs += stepMs;
+    if (_positionMs >= item.durationMs) _finishCurrentSong(item);
+    _changed();
+  }
+
+  void _finishCurrentSong(QueueItem item) {
+    switch (_repeatMode) {
+      case RepeatMode.one:
+        _moveTo(_currentIndex, SongPlayOutcome.completed);
+      case RepeatMode.all:
+        _moveTo(_nextIndex(wrapsAround: true)!, SongPlayOutcome.completed);
+      case RepeatMode.off:
+        final next = _nextIndex(wrapsAround: false);
+        if (next != null) {
+          _moveTo(next, SongPlayOutcome.completed);
+        } else {
+          _positionMs = item.durationMs;
+          _hasEnded = true;
+          _emitPlayEvent(item.songId, SongPlayOutcome.completed);
+        }
+    }
+  }
+
+  /// Makes [index] the current song and reports how the old one ended.
+  void _moveTo(int index, SongPlayOutcome previousOutcome) {
+    final previous = _currentItem;
+    if (previous != null) _emitPlayEvent(previous.songId, previousOutcome);
+    _currentIndex = index;
+    _positionMs = 0;
+    _hasEnded = false;
+  }
+
+  /// Like the Kotlin tracker: a song that left the queue counts as skipped
+  /// only if it played at all.
+  void _reportCurrentSongLeftQueue() {
+    final current = _currentItem;
+    if (current != null && _playedMs > 0) {
+      _emitPlayEvent(current.songId, SongPlayOutcome.skipped);
+    }
+    _playedMs = 0;
+  }
+
+  void _removeCurrentSong() {
+    _reportCurrentSongLeftQueue();
+    final wasLast = _currentIndex == _queue.length - 1;
+    _queue.removeAt(_currentIndex);
+    _positionMs = 0;
+    if (_queue.isEmpty) {
+      _currentIndex = PlayerState.noIndex;
+    } else if (wasLast) {
+      if (_repeatMode == RepeatMode.all) {
+        _currentIndex = 0;
+      } else {
+        _currentIndex = _queue.length - 1;
+        _hasEnded = true;
+      }
+    }
+  }
+
+  void _startQueueIfItWasEmpty() {
+    if (_currentIndex == PlayerState.noIndex && _queue.isNotEmpty) {
+      _currentIndex = 0;
+      _positionMs = 0;
+      _hasEnded = false;
+    }
+  }
+
+  int? _nextIndex({required bool wrapsAround}) {
+    if (_currentItem == null) return null;
+    if (_currentIndex < _queue.length - 1) return _currentIndex + 1;
+    return wrapsAround ? 0 : null;
+  }
+
+  int? _previousIndex() {
+    if (_currentIndex > 0) return _currentIndex - 1;
+    return _repeatMode == RepeatMode.all ? _queue.length - 1 : null;
+  }
+
+  void _emitPlayEvent(int songId, SongPlayOutcome outcome) {
+    final playedMs = _playedMs;
+    _playedMs = 0;
+    if (_playEvents.isClosed) return;
+    _playEvents.add(
+      SongPlayEvent(songId: songId, playedMs: playedMs, outcome: outcome),
+    );
+  }
+
+  void _changed() {
+    _updateTicker();
+    if (!_states.isClosed) _states.add(_buildState());
+  }
+
+  /// Ticks run only while playing, like the Kotlin side.
+  void _updateTicker() {
+    if (_isPlaying && _ticker == null) {
+      _ticker = _periodicTimer(tickInterval, _onTick);
+    } else if (!_isPlaying && _ticker != null) {
+      _ticker!.cancel();
+      _ticker = null;
+    }
+  }
+
+  PlayerState _buildState() {
+    final item = _currentItem;
+    return PlayerState(
+      isPlaying: _isPlaying,
+      currentIndex: _currentIndex,
+      currentSongId: item?.songId,
+      positionMs: _positionMs,
+      durationMs: item?.durationMs ?? 0,
+      bufferedMs: item?.durationMs ?? 0,
+      repeatMode: _repeatMode,
+      queueSongIds: List.unmodifiable(_queue.map((queued) => queued.songId)),
+    );
+  }
+}

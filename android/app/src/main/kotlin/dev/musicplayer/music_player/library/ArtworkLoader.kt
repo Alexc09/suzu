@@ -1,0 +1,118 @@
+package dev.musicplayer.music_player.library
+
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.os.Build
+import android.provider.MediaStore
+import android.util.Size
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+
+/**
+ * Loads a song's cover: the picture embedded in the file first, then the album art MediaStore
+ * knows. Scaled so the longer side is at most sizePx, returned as JPEG bytes. Blocking.
+ */
+class ArtworkLoader(private val context: Context) {
+
+    fun load(mediaStoreId: Long, sizePx: Int): ByteArray? {
+        require(sizePx > 0) { "Artwork size must be positive, got $sizePx" }
+        val bitmap = embeddedPicture(mediaStoreId, sizePx) ?: albumArt(mediaStoreId, sizePx)
+        return bitmap?.let(::toJpeg)
+    }
+
+    private fun embeddedPicture(mediaStoreId: Long, sizePx: Int): Bitmap? {
+        val songUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+        val retriever = MediaMetadataRetriever()
+        val pictureBytes = try {
+            retriever.setDataSource(context, songUri)
+            retriever.embeddedPicture
+        } catch (e: IllegalArgumentException) {
+            // The file is gone or unreadable: treat it as having no embedded picture.
+            null
+        } finally {
+            retriever.release()
+        }
+        return pictureBytes?.let { decodeScaled(it, sizePx) }
+    }
+
+    private fun albumArt(mediaStoreId: Long, sizePx: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val albumId = albumIdOf(mediaStoreId) ?: return null
+        val albumUri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId)
+        return try {
+            val thumbnail = context.contentResolver.loadThumbnail(albumUri, Size(sizePx, sizePx), null)
+            scaleDown(thumbnail, sizePx)
+        } catch (e: IOException) {
+            // MediaStore throws when the album has no art; that is the normal "no cover" case.
+            null
+        }
+    }
+
+    private fun albumIdOf(mediaStoreId: Long): Long? {
+        val cursor = context.contentResolver.query(
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId),
+            arrayOf(MediaStore.Audio.Media.ALBUM_ID),
+            null,
+            null,
+            null,
+        ) ?: return null
+        return cursor.use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
+    private fun decodeScaled(pictureBytes: ByteArray, sizePx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(pictureBytes, 0, pictureBytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = ArtworkScaling.sampleSize(bounds.outWidth, bounds.outHeight, sizePx)
+        }
+        val decoded = BitmapFactory.decodeByteArray(pictureBytes, 0, pictureBytes.size, options)
+            ?: return null
+        return scaleDown(decoded, sizePx)
+    }
+
+    private fun scaleDown(bitmap: Bitmap, sizePx: Int): Bitmap {
+        val target = ArtworkScaling.fitInside(bitmap.width, bitmap.height, sizePx)
+        if (target.width == bitmap.width && target.height == bitmap.height) return bitmap
+        return Bitmap.createScaledBitmap(bitmap, target.width, target.height, true)
+    }
+
+    private fun toJpeg(bitmap: Bitmap): ByteArray =
+        ByteArrayOutputStream().use { stream ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+            stream.toByteArray()
+        }
+
+    private companion object {
+        const val JPEG_QUALITY = 90
+    }
+}
+
+/** Pure size maths for artwork, kept apart so it can be unit tested without Android. */
+object ArtworkScaling {
+    data class PixelSize(val width: Int, val height: Int)
+
+    /** Largest power of two that keeps both sides at or above maxSidePx after decoding. */
+    fun sampleSize(width: Int, height: Int, maxSidePx: Int): Int {
+        var sample = 1
+        while (width / (sample * 2) >= maxSidePx && height / (sample * 2) >= maxSidePx) {
+            sample *= 2
+        }
+        return sample
+    }
+
+    /** Scales down (never up) so the longer side is at most maxSidePx, keeping the shape. */
+    fun fitInside(width: Int, height: Int, maxSidePx: Int): PixelSize {
+        val longerSide = maxOf(width, height)
+        if (longerSide <= maxSidePx) return PixelSize(width, height)
+        val scale = maxSidePx.toDouble() / longerSide
+        return PixelSize(
+            maxOf(1, Math.round(width * scale).toInt()),
+            maxOf(1, Math.round(height * scale).toInt()),
+        )
+    }
+}

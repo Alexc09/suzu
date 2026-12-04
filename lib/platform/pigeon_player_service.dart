@@ -1,0 +1,130 @@
+import 'dart:async';
+
+import 'bridge/bridge.g.dart' as pg;
+import 'bridge/bridge_converters.dart';
+import 'models.dart';
+import 'player_service.dart';
+
+/// [PlayerService] backed by the Kotlin playback service.
+class PigeonPlayerService implements PlayerService {
+  PigeonPlayerService({pg.PlayerHostApi? hostApi})
+    : _hostApi = hostApi ?? pg.PlayerHostApi() {
+    pg.PlayerEvents.setUp(_PlayerEventsReceiver(this));
+  }
+
+  final pg.PlayerHostApi _hostApi;
+  final StreamController<PlayerState> _states = StreamController.broadcast();
+  final StreamController<SongPlayEvent> _playEvents =
+      StreamController.broadcast();
+  PlayerState _state = PlayerState.empty;
+
+  @override
+  PlayerState get state => _state;
+
+  @override
+  Stream<PlayerState> get states => _states.stream;
+
+  @override
+  Stream<SongPlayEvent> get playEvents => _playEvents.stream;
+
+  @override
+  Future<void> setQueue(
+    List<QueueItem> items, {
+    int startIndex = 0,
+    int startPositionMs = 0,
+    bool playWhenReady = true,
+  }) => _hostApi.setQueue(
+    items.map(queueItemToBridge).toList(),
+    startIndex,
+    startPositionMs,
+    playWhenReady,
+  );
+
+  @override
+  Future<void> play() => _hostApi.play();
+
+  @override
+  Future<void> pause() => _hostApi.pause();
+
+  @override
+  Future<void> seekTo(int positionMs) => _hostApi.seekTo(positionMs);
+
+  @override
+  Future<void> skipToNext() => _hostApi.skipToNext();
+
+  @override
+  Future<void> skipToPrevious() => _hostApi.skipToPrevious();
+
+  @override
+  Future<void> skipToIndex(int index) => _hostApi.skipToIndex(index);
+
+  @override
+  Future<void> insertNext(List<QueueItem> items) =>
+      _hostApi.insertNext(items.map(queueItemToBridge).toList());
+
+  @override
+  Future<void> append(List<QueueItem> items) =>
+      _hostApi.append(items.map(queueItemToBridge).toList());
+
+  @override
+  Future<void> moveItem(int from, int to) => _hostApi.moveItem(from, to);
+
+  @override
+  Future<void> removeItem(int index) => _hostApi.removeItem(index);
+
+  @override
+  Future<void> setRepeatMode(RepeatMode mode) =>
+      _hostApi.setRepeatMode(repeatModeToBridge(mode));
+
+  @override
+  Future<PlayerState> getState() async {
+    _publish(playerStateFromBridge(await _hostApi.getState()));
+    return _state;
+  }
+
+  @override
+  void dispose() {
+    pg.PlayerEvents.setUp(null);
+    _states.close();
+    _playEvents.close();
+  }
+
+  void _publish(PlayerState newState) {
+    _state = newState;
+    if (!_states.isClosed) _states.add(newState);
+  }
+
+  void _publishPlayEvent(SongPlayEvent event) {
+    if (!_playEvents.isClosed) _playEvents.add(event);
+  }
+}
+
+/// Receives Kotlin's events; kept private so the callbacks are not part of
+/// [PlayerService].
+class _PlayerEventsReceiver implements pg.PlayerEvents {
+  _PlayerEventsReceiver(this._service);
+
+  final PigeonPlayerService _service;
+
+  @override
+  void onStateChanged(pg.PlayerState state) =>
+      _service._publish(playerStateFromBridge(state));
+
+  @override
+  void onSongCompleted(int songId, int playedMs) => _service._publishPlayEvent(
+    SongPlayEvent(
+      songId: songId,
+      playedMs: playedMs,
+      outcome: SongPlayOutcome.completed,
+    ),
+  );
+
+  @override
+  void onSongSkipped(int songId, int playedMs) => _service._publishPlayEvent(
+    SongPlayEvent(
+      songId: songId,
+      playedMs: playedMs,
+      outcome: SongPlayOutcome.skipped,
+    ),
+  );
+}
