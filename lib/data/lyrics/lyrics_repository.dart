@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../platform/song_lyrics_service.dart';
 import 'lrc_parser.dart';
 import 'lrclib_client.dart';
@@ -26,6 +28,10 @@ class LyricsRepository {
   final LrclibClient _lrclib;
   final Future<bool> Function() _isOnlineLookupOn;
   final LyricsGapConfig _gaps;
+  final StreamController<void> _savedChanges = StreamController<void>.broadcast(sync: true);
+
+  /// Ticks after an online lookup saved lyrics, so Search can read [allStoredLines] again.
+  Stream<void> get savedChanges => _savedChanges.stream;
 
   /// The song's lyrics from the phone, first found wins:
   /// 1. the `.lrc` file next to the song (LRC, or plain text when it has no times);
@@ -76,6 +82,7 @@ class LyricsRepository {
             : null;
         if (synced != null) {
           await _cache.saveFound(track, text: record.syncedLyrics!, isSynced: true);
+          _savedChanges.add(null);
           return OnlineLyricsFound(synced);
         }
         final plainText = record.plainLyrics;
@@ -84,6 +91,7 @@ class LyricsRepository {
             : parsePlainLyrics(plainText, source: LyricsSource.lrclib);
         if (plain != null) {
           await _cache.saveFound(track, text: plainText!, isSynced: false);
+          _savedChanges.add(null);
           return OnlineLyricsFound(plain);
         }
         await _cache.saveNotFound(track, isInstrumental: false);

@@ -16,6 +16,7 @@ import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
 import 'analysis/analysis_wiring.dart';
 import 'wiring/feature_actions.dart';
+import 'wiring/lyrics_wiring.dart';
 import 'wiring/player_wiring.dart';
 
 /// What `main` loads before `runApp`: the settings file, the saved settings and tuning.json.
@@ -72,4 +73,5 @@ List<Override> appOverrides(StartupValues startup) => [
   ...playerOverrides(),
   ...featureActionOverrides(),
   ...analysisOverrides(),
+  ...lyricsOverrides(),
 ];
