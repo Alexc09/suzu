@@ -21,7 +21,8 @@ import 'search_idle_parts.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
-/// The Search tab (spec §4.9).
+/// The Search tab (spec §4.9): the search field, pinned under the top bar
+/// (which holds the title), then recent searches or results.
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
 
@@ -59,13 +60,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     return TabPageScaffold(
       title: l10n.navSearch,
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(l10n.navSearch)),
-        SliverToBoxAdapter(
-          child: _SearchField(
-            controller: _text,
-            onChanged: viewModel.setQuery,
-            onSubmitted: viewModel.rememberQuery,
-            onClear: () => _setText(''),
+        // The field stays under the top bar while results scroll (design
+        // `.search-top`: sticky, 8 dp below the field).
+        TabPagePinnedHeader(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: _SearchField(
+              controller: _text,
+              onChanged: viewModel.setQuery,
+              onSubmitted: viewModel.rememberQuery,
+              onClear: () => _setText(''),
+            ),
           ),
         ),
         if (state.isAiEnabled && state.languageFilterCounts.isNotEmpty)

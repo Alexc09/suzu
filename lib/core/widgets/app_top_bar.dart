@@ -7,9 +7,14 @@ import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'wordmark_slot.dart';
 
-/// The main shell's top bar (spec §2 "Top app bar"): 64 high under the status bar, a back
-/// button on pushed views, a title that fades in after scrolling, and the Stats and Settings
-/// buttons. It turns `surfaceContainer` once the content has scrolled.
+/// The main shell's top bar (spec §2 "Top app bar"): 64 high under the status bar, a title,
+/// and the Stats and Settings buttons. It turns `surfaceContainer` once the content has
+/// scrolled.
+///
+/// Without a back button it is a main tab's small top bar: the title (or Home's wordmark) is
+/// always shown, at 22 dp, and is the page's heading. Pushed views have a back button and a
+/// 20 dp title that fades in after scrolling, once their large title has moved away (design
+/// change 2026-12-05: the main tabs have no large title).
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
@@ -20,13 +25,16 @@ class AppTopBar extends StatelessWidget {
     this.onBack,
     this.onStats,
     this.onSettings,
+    this.actions = const [],
   });
 
-  /// Shown once [isTitleVisible]. Ignored when [showsWordmark] (Home).
+  /// Shown once [isTitleVisible] on pushed views, always on main tabs. Ignored when [showsWordmark] (Home).
   final String? title;
 
   /// Home: the title slot holds the small wordmark instead of text.
   final bool showsWordmark;
+
+  /// Pushed views only: the title fades in once their large title has scrolled away.
   final bool isTitleVisible;
   final bool isScrolled;
 
@@ -39,7 +47,13 @@ class AppTopBar extends StatelessWidget {
   /// Null hides the Settings button (on Settings).
   final VoidCallback? onSettings;
 
-  static const Duration _tintChange = Duration(milliseconds: 250);
+  /// Page buttons after Settings, such as the Playlists tab's "More options" button.
+  final List<Widget> actions;
+
+  bool get _isMainTab => onBack == null;
+
+  /// The tint fade when the content starts or stops scrolling under the bar.
+  static const Duration tintChange = Duration(milliseconds: 250);
 
   /// The title rises about 6 dp (a quarter of its 24 dp line) as it fades in.
   static const double _titleRiseFraction = 0.25;
@@ -60,11 +74,12 @@ class AppTopBar extends StatelessWidget {
             title ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.appText.topBarTitle.copyWith(color: colors.onSurface),
+            style: (_isMainTab ? context.appText.mainTabTitle : context.appText.topBarTitle)
+                .copyWith(color: colors.onSurface),
           );
 
     return AnimatedContainer(
-      duration: isReduced ? Duration.zero : _tintChange,
+      duration: isReduced ? Duration.zero : tintChange,
       color: isScrolled ? colors.surfaceContainer : colors.surface,
       padding: EdgeInsets.only(
         top: statusBar,
@@ -79,16 +94,18 @@ class AppTopBar extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsetsDirectional.only(start: onBack == null ? 12 : 0),
-              child: AnimatedOpacity(
-                opacity: isTitleVisible ? 1 : 0,
-                duration: AppMotion.reducedMotionFade,
-                child: AnimatedSlide(
-                  offset: Offset(0, isTitleVisible || isReduced ? 0 : _titleRiseFraction),
-                  duration: AppMotion.standard.settleDuration,
-                  curve: AppMotion.standard.curve,
-                  child: ExcludeSemantics(excluding: !isTitleVisible, child: titleContent),
-                ),
-              ),
+              child: _isMainTab
+                  ? Semantics(header: true, child: titleContent)
+                  : AnimatedOpacity(
+                      opacity: isTitleVisible ? 1 : 0,
+                      duration: AppMotion.reducedMotionFade,
+                      child: AnimatedSlide(
+                        offset: Offset(0, isTitleVisible || isReduced ? 0 : _titleRiseFraction),
+                        duration: AppMotion.standard.settleDuration,
+                        curve: AppMotion.standard.curve,
+                        child: ExcludeSemantics(excluding: !isTitleVisible, child: titleContent),
+                      ),
+                    ),
             ),
           ),
           if (onStats != null)
@@ -103,6 +120,7 @@ class AppTopBar extends StatelessWidget {
               tooltip: l10n.topBarSettings,
               icon: const Icon(AppIcons.settings),
             ),
+          ...actions,
         ],
       ),
     );

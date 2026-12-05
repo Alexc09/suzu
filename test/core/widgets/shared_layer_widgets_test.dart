@@ -83,7 +83,7 @@ void main() {
     });
   }
 
-  testWidgets('a pinned header stays under the top bar while the rows scroll', (tester) async {
+  testWidgets('a pinned header stays under the top bar and tints with it', (tester) async {
     usePhoneWindow(tester);
     const fieldKey = Key('search field');
     await tester.pumpWidget(
@@ -92,7 +92,7 @@ void main() {
           title: 'Search',
           slivers: [
             const SliverToBoxAdapter(child: LargePageTitle('Search')),
-            const TabPagePinnedHeader(height: 56, child: SizedBox.expand(key: fieldKey)),
+            const TabPagePinnedHeader(child: SizedBox(key: fieldKey, height: 56)),
             SliverList.builder(
               itemCount: 60,
               itemBuilder: (_, index) => SizedBox(height: 56, child: Text('Song $index')),
@@ -102,6 +102,19 @@ void main() {
       ),
     );
     final topBefore = tester.getTopLeft(find.byKey(fieldKey)).dy;
+    final colors = Theme.of(tester.element(find.byKey(fieldKey))).colorScheme;
+    Color? headerColor() =>
+        (tester
+                    .widget<AnimatedContainer>(
+                      find.ancestor(
+                        of: find.byKey(fieldKey),
+                        matching: find.byType(AnimatedContainer),
+                      ),
+                    )
+                    .decoration
+                as BoxDecoration?)
+            ?.color;
+    expect(headerColor(), colors.surface);
 
     await tester.drag(find.text('Song 3'), const Offset(0, -1500));
     await tester.pumpAndSettle();
@@ -112,6 +125,7 @@ void main() {
     expect(topAfter, lessThan(topBefore), reason: 'it scrolled up with the title first');
     expect(topAfter, topBarBottom, reason: 'then it stopped right under the top bar');
     expect(find.text('Song 0'), findsNothing);
+    expect(headerColor(), colors.surfaceContainer, reason: 'tinted like the scrolled top bar');
   });
 
   test('the AI switch is on unless the app overrides it', () {

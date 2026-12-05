@@ -76,6 +76,7 @@ TextTheme buildAppTextTheme() => TextTheme(
 class AppTextStyles extends ThemeExtension<AppTextStyles> {
   const AppTextStyles({
     required this.topBarTitle,
+    required this.mainTabTitle,
     required this.pageBarTitle,
     required this.rowTitle,
     required this.rowSubtitle,
@@ -94,6 +95,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   factory AppTextStyles.standard() => AppTextStyles(
     topBarTitle: _display(20, 24, AppFontWeights.semiBoldPlus),
+    mainTabTitle: _display(22, 26.4, AppFontWeights.semiBoldPlus),
     pageBarTitle: _display(22, 28, FontWeight.w600),
     rowTitle: _body(15, 20, FontWeight.w500),
     rowSubtitle: _body(13, 18, FontWeight.w400),
@@ -112,6 +114,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
 
   /// Top bar title after scroll: Figtree 650, 20 / 24.
   final TextStyle topBarTitle;
+
+  /// Top bar title on the 4 main tabs, always shown: Figtree 650, 22 / 26.4.
+  final TextStyle mainTabTitle;
 
   /// Page bar title (Queue, Sound, Settings sub-pages): Figtree 600, 22 / 28.
   final TextStyle pageBarTitle;

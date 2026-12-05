@@ -10,7 +10,6 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
-import '../../core/widgets/wordmark_slot.dart';
 import 'home_access_banner.dart';
 import 'home_ai_section.dart';
 import 'home_carousel.dart';
@@ -19,7 +18,8 @@ import 'home_song_strip.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
 
-/// The Home tab (spec §4.1): recent plays, favourites, most played, and up to 3 AI rows.
+/// The Home tab (spec §4.1): recent plays, favourites, most played, and up to 3 AI rows. The
+/// wordmark sits in the top bar; the body has none (design change 2026-12-05).
 class HomePage extends ConsumerWidget {
   const HomePage({super.key, this.scrollController});
 
@@ -34,20 +34,6 @@ class HomePage extends ConsumerWidget {
       showsWordmark: true,
       scrollController: scrollController,
       slivers: [
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
-              4,
-              AppSpacing.textSide,
-              16,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: WordmarkSlot(),
-            ),
-          ),
-        ),
         if (state == null && home.hasError)
           SliverToBoxAdapter(
             child: EmptyState(

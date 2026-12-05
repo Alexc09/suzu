@@ -29,31 +29,23 @@ class PlaylistsPage extends ConsumerWidget {
 
     return TabPageScaffold(
       title: l10n.navPlaylists,
-      slivers: [
-        SliverToBoxAdapter(
-          child: Row(
-            children: [
-              Expanded(child: LargePageTitle(l10n.navPlaylists)),
-              if (exportAll != null && state.canExportAll)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-                  child: Builder(
-                    builder: (buttonContext) => IconButton(
-                      tooltip: l10n.playlistsMoreOptions,
-                      icon: const Icon(AppIcons.moreVert),
-                      onPressed: () => showAnchoredMenu(buttonContext, [
-                        (
-                          icon: AppIcons.fileExport,
-                          label: l10n.playlistsExportAll,
-                          onSelected: () => exportAll(context),
-                        ),
-                      ]),
-                    ),
-                  ),
+      topBarActions: [
+        if (exportAll != null && state.canExportAll)
+          Builder(
+            builder: (buttonContext) => IconButton(
+              tooltip: l10n.playlistsMoreOptions,
+              icon: const Icon(AppIcons.moreVert),
+              onPressed: () => showAnchoredMenu(buttonContext, [
+                (
+                  icon: AppIcons.fileExport,
+                  label: l10n.playlistsExportAll,
+                  onSelected: () => exportAll(context),
                 ),
-            ],
+              ]),
+            ),
           ),
-        ),
+      ],
+      slivers: [
         SliverToBoxAdapter(
           child: _TileRow(
             tile: const IconTile(icon: AppIcons.add),

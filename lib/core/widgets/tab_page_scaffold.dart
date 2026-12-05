@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../navigation/shell_routes.dart';
 import '../theme/app_dimensions.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'app_top_bar.dart';
 
@@ -10,12 +11,14 @@ import 'app_top_bar.dart';
 enum TopBarButtons { statsAndSettings, settingsOnly, none }
 
 /// The layout of a main tab or a pushed view inside the shell: the top bar over a scroll view,
-/// with the bar tinting after 4 dp and the title fading in after 44 dp of scroll. The back
-/// button shows whenever this view can be popped. The last item clears the mini player and
+/// with the bar tinting after 4 dp of scroll. The back button shows whenever this view can be
+/// popped. A main tab (no back button) has the small top bar: its title is always in the bar
+/// and the page has no large title. A pushed view shows a [LargePageTitle] in [slivers], and
+/// the bar title fades in after 44 dp of scroll. The last item clears the mini player and
 /// bottom navigation (the shell reports their height as bottom padding).
 ///
-/// To keep a part (a search field, filter chips) on screen under the top bar while the rest
-/// scrolls, put a [TabPagePinnedHeader] in [slivers].
+/// To keep a part (a search field, the Library tabs) on screen under the top bar while the rest
+/// scrolls, put a [TabPagePinnedHeader] in [slivers]. It tints with the top bar.
 class TabPageScaffold extends StatefulWidget {
   const TabPageScaffold({
     super.key,
@@ -24,14 +27,19 @@ class TabPageScaffold extends StatefulWidget {
     this.showsWordmark = false,
     this.buttons = TopBarButtons.statsAndSettings,
     this.scrollController,
+    this.topBarActions = const [],
   });
 
-  /// Shown in the top bar after scrolling. Pages also show it as a large title in [slivers].
+  /// The top bar title: always shown on a main tab, after scrolling on a pushed view (which
+  /// also shows it as a large title in [slivers]).
   final String? title;
 
-  /// Home: the top bar shows the small wordmark after scrolling.
+  /// Home: the top bar shows the small wordmark in place of a title.
   final bool showsWordmark;
   final TopBarButtons buttons;
+
+  /// Page buttons in the top bar after Settings (Playlists: "More options").
+  final List<Widget> topBarActions;
   final List<Widget> slivers;
 
   /// Lets the shell scroll a tab back to the top when its nav item is tapped again.
@@ -78,23 +86,26 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
             child: MediaQuery.removePadding(
               context: context,
               removeTop: true,
-              child: CustomScrollView(
-                controller: widget.scrollController,
-                slivers: [
-                  // A pinned header pins under the pinned top-bar space instead of behind the
-                  // bar; without one the space scrolls away as before.
-                  if (_hasPinnedHeader)
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _TopBarSpaceDelegate(topBarHeight),
-                    )
-                  else
-                    SliverToBoxAdapter(child: SizedBox(height: topBarHeight)),
-                  ...widget.slivers,
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
-                  ),
-                ],
+              child: _TopBarTintScope(
+                isScrolled: _isScrolled,
+                child: CustomScrollView(
+                  controller: widget.scrollController,
+                  slivers: [
+                    // A pinned header pins under the pinned top-bar space instead of behind the
+                    // bar; without one the space scrolls away as before.
+                    if (_hasPinnedHeader)
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _TopBarSpaceDelegate(topBarHeight),
+                      )
+                    else
+                      SliverToBoxAdapter(child: SizedBox(height: topBarHeight)),
+                    ...widget.slivers,
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -110,6 +121,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
               onBack: navigator.canPop() ? () => navigator.maybePop() : null,
               onStats: showsStats ? () => navigator.pushNamed(ShellRoutes.stats) : null,
               onSettings: showsSettings ? () => navigator.pushNamed(ShellRoutes.settings) : null,
+              actions: widget.topBarActions,
             ),
           ),
         ],
@@ -118,42 +130,40 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
   }
 }
 
-/// A part of a [TabPageScaffold] page that scrolls with the page until it reaches the top bar,
-/// then stays pinned under it. [height] is its fixed height in dp; it paints on the page's
-/// surface colour so rows scroll out of sight behind it.
-class TabPagePinnedHeader extends StatelessWidget {
-  const TabPagePinnedHeader({super.key, required this.height, required this.child});
+/// Tells a [TabPagePinnedHeader] whether the page has scrolled, so it tints with the top bar.
+class _TopBarTintScope extends InheritedWidget {
+  const _TopBarTintScope({required this.isScrolled, required super.child});
 
-  final double height;
-  final Widget child;
+  final bool isScrolled;
+
+  static bool isScrolledOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_TopBarTintScope>()?.isScrolled ?? false;
 
   @override
-  Widget build(BuildContext context) => SliverPersistentHeader(
-    pinned: true,
-    delegate: _PinnedChildDelegate(height: height, color: context.colors.surface, child: child),
-  );
+  bool updateShouldNotify(_TopBarTintScope oldWidget) => isScrolled != oldWidget.isScrolled;
 }
 
-class _PinnedChildDelegate extends SliverPersistentHeaderDelegate {
-  _PinnedChildDelegate({required this.height, required this.color, required this.child});
+/// A part of a [TabPageScaffold] page that scrolls with the page until it reaches the top bar,
+/// then stays pinned under it. It is as tall as its [child] (which grows with the text size).
+/// It paints on the page's surface colour, and on the top bar's tint once the page has
+/// scrolled, so rows scroll out of sight behind it and the bar and this part read as one block.
+class TabPagePinnedHeader extends StatelessWidget {
+  const TabPagePinnedHeader({super.key, required this.child});
 
-  final double height;
-  final Color color;
   final Widget child;
 
   @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      ColoredBox(color: color, child: child);
-
-  @override
-  bool shouldRebuild(_PinnedChildDelegate oldDelegate) =>
-      height != oldDelegate.height || color != oldDelegate.color || child != oldDelegate.child;
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isScrolled = _TopBarTintScope.isScrolledOf(context);
+    return PinnedHeaderSliver(
+      child: AnimatedContainer(
+        duration: AppMotion.isReduced(context) ? Duration.zero : AppTopBar.tintChange,
+        color: isScrolled ? colors.surfaceContainer : colors.surface,
+        child: child,
+      ),
+    );
+  }
 }
 
 /// Empty space the size of the top bar, kept pinned so a [TabPagePinnedHeader] stacks under it.
@@ -176,7 +186,8 @@ class _TopBarSpaceDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_TopBarSpaceDelegate oldDelegate) => height != oldDelegate.height;
 }
 
-/// The large page title under the top bar (Figtree 700 34/39, max 2 lines; spec §1.3).
+/// The large page title of a pushed view, under the top bar (Figtree 700 34/39, max 2 lines;
+/// spec §1.3). Main tabs have none: their title is in the top bar.
 class LargePageTitle extends StatelessWidget {
   const LargePageTitle(this.title, {super.key});
 
