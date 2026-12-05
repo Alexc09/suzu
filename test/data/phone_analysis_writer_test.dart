@@ -135,4 +135,167 @@ void main() {
       'Jazz---Fusion',
     );
   });
+
+  group('loudness', () {
+    late PhoneAnalysisWriter writer;
+
+    setUp(
+      () => writer = PhoneAnalysisWriter(
+        db,
+        FixedClock(DateTime(2026, 12, 5)).asClock,
+      ),
+    );
+
+    test('a full analysis saves the loudness with the meter version', () async {
+      final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+      await writer.write([
+        PhoneAnalysis(
+          mediaStoreId: 1,
+          result: phoneResult('Pop---K-pop'),
+          extras: const SongExtras(loudnessVersion: 1, loudnessLufs: -8.5),
+        ),
+        PhoneAnalysis(mediaStoreId: 2, result: phoneResult('Pop---K-pop')),
+      ]);
+      final measured = (await db.analysisQueries.analysisFor(ids[0]))!;
+      expect(measured.loudnessVersion, 1);
+      expect(measured.loudnessLufs, -8.5);
+      final unmeasured = (await db.analysisQueries.analysisFor(ids[1]))!;
+      expect(unmeasured.loudnessVersion, 0);
+      expect(unmeasured.loudnessLufs, isNull);
+    });
+
+    test(
+      'a loudness fill-in on an imported row saves only the loudness and keeps the tags',
+      () async {
+        final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+        await seedAnalysis(
+          db,
+          ids[0],
+          embedding: axisEmbedding(0, Random(1)),
+          styles: [('Rock---Punk', 0.9)],
+          bpm: 120,
+        );
+        await seedAnalysis(
+          db,
+          ids[1],
+          embedding: axisEmbedding(1, Random(2)),
+          source: AnalysisSource.phone,
+        );
+
+        final report = await writer.write([
+          const PhoneAnalysis(
+            mediaStoreId: 1,
+            result: null,
+            extras: SongExtras(loudnessVersion: 1, loudnessLufs: -12.25),
+          ),
+          const PhoneAnalysis(
+            mediaStoreId: 2,
+            result: null,
+            extras: SongExtras(loudnessVersion: 1, loudnessLufs: -7.0),
+          ),
+        ]);
+
+        expect(report.savedCount, 2);
+        expect(report.keptImportedCount, 0);
+        final imported = (await db.analysisQueries.analysisFor(ids[0]))!;
+        expect(imported.source, AnalysisSource.imported);
+        expect(imported.style1, 'Rock---Punk');
+        expect(imported.bpm, 120);
+        expect(imported.languageCode, 'ko');
+        expect(imported.loudnessVersion, 1);
+        expect(imported.loudnessLufs, -12.25);
+        final phone = (await db.analysisQueries.analysisFor(ids[1]))!;
+        expect(phone.loudnessLufs, -7.0);
+        expect(phone.style1, 'Pop---K-pop');
+      },
+    );
+
+    test(
+      'a full analysis of an imported song keeps its tags but saves the loudness',
+      () async {
+        final ids = await seedSongs(db, [scannedSong(1)]);
+        await seedAnalysis(
+          db,
+          ids[0],
+          embedding: axisEmbedding(0, Random(1)),
+          styles: [('Rock---Punk', 0.9)],
+        );
+
+        final report = await writer.write([
+          PhoneAnalysis(
+            mediaStoreId: 1,
+            result: phoneResult('Pop---K-pop'),
+            extras: const SongExtras(loudnessVersion: 1, loudnessLufs: -10.0),
+          ),
+        ]);
+
+        expect(report.keptImportedCount, 1);
+        final row = (await db.analysisQueries.analysisFor(ids[0]))!;
+        expect(row.source, AnalysisSource.imported);
+        expect(row.style1, 'Rock---Punk');
+        expect(row.loudnessLufs, -10.0);
+      },
+    );
+
+    test(
+      'a silent or failed measurement saves the version with no loudness, and NaN is never saved',
+      () async {
+        final ids = await seedSongs(db, [scannedSong(1), scannedSong(2)]);
+        for (final (i, id) in ids.indexed) {
+          await seedAnalysis(
+            db,
+            id,
+            embedding: axisEmbedding(i, Random(i)),
+            source: AnalysisSource.phone,
+          );
+        }
+
+        await writer.write([
+          const PhoneAnalysis(
+            mediaStoreId: 1,
+            result: null,
+            extras: SongExtras(loudnessVersion: 1),
+          ),
+          const PhoneAnalysis(
+            mediaStoreId: 2,
+            result: null,
+            extras: SongExtras(loudnessVersion: 1, loudnessLufs: double.nan),
+          ),
+        ]);
+
+        for (final id in ids) {
+          final row = (await db.analysisQueries.analysisFor(id))!;
+          expect(row.loudnessVersion, 1);
+          expect(row.loudnessLufs, isNull);
+        }
+      },
+    );
+
+    test('a fill-in of another part leaves the loudness as it is', () async {
+      final ids = await seedSongs(db, [scannedSong(1)]);
+      await seedAnalysis(
+        db,
+        ids[0],
+        embedding: axisEmbedding(0, Random(1)),
+        source: AnalysisSource.phone,
+      );
+      await writer.write([
+        const PhoneAnalysis(
+          mediaStoreId: 1,
+          result: null,
+          extras: SongExtras(loudnessVersion: 1, loudnessLufs: -9.0),
+        ),
+      ]);
+      await writer.write([
+        const PhoneAnalysis(
+          mediaStoreId: 1,
+          result: null,
+          extras: SongExtras(tempoKeyVersion: 1, bpm: 100),
+        ),
+      ]);
+      final row = (await db.analysisQueries.analysisFor(ids[0]))!;
+      expect(row.loudnessLufs, -9.0);
+      expect(row.bpm, 100);
+    });
+  });
 }

@@ -78,6 +78,15 @@ class SongAnalysis extends Table {
 
   /// The same for BPM and key.
   IntColumn get tempoKeyVersion => integer().withDefault(const Constant(0))();
+
+  /// EBU R128 integrated loudness in LUFS, measured on the phone for loudness levelling; null when
+  /// not measured yet or silent. Measured for `imported` rows too (the computer's tagger never
+  /// measured it).
+  RealColumn get loudnessLufs => real().nullable()();
+
+  /// The version of the phone's loudness meter that measured [loudnessLufs] (0 = not measured
+  /// yet), for both sources. A newer meter measures the songs again.
+  IntColumn get loudnessVersion => integer().withDefault(const Constant(0))();
   RealColumn get danceability => real()();
   RealColumn get moodHappy => real()();
   RealColumn get moodSad => real()();

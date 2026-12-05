@@ -29,8 +29,8 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  /// Updates only the given columns of existing rows, in one batch (fill-ins of language and
-  /// BPM/key).
+  /// Updates only the given columns of existing rows, in one batch (fill-ins of language, BPM/key
+  /// and loudness).
   Future<void> updateAll(Map<int, SongAnalysisCompanion> changesBySongId) {
     return batch((b) {
       for (final MapEntry(key: songId, value: changes)
@@ -56,6 +56,13 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
         songAnalysis.tempoKeyVersion.isSmallerThanValue(version),
       );
 
+  /// MediaStore ids of present songs with tags from either source (phone or imported) whose
+  /// loudness was not measured by meter [version] or newer: the loudness fill-ins.
+  Future<List<int>> presentMediaStoreIdsWithLoudnessBefore(int version) =>
+      _presentMediaStoreIds(
+        songAnalysis.loudnessVersion.isSmallerThanValue(version),
+      );
+
   /// Instrumental songs tagged on the phone have no language to work out: marks them as done by
   /// language detector [version] without running it.
   Future<void> markPhoneInstrumentalsLanguageDone(int version) {
@@ -68,7 +75,12 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
         .write(SongAnalysisCompanion(languageVersion: Value(version)));
   }
 
-  Future<List<int>> _presentPhoneMediaStoreIds(Expression<bool> filter) async {
+  Future<List<int>> _presentPhoneMediaStoreIds(Expression<bool> filter) =>
+      _presentMediaStoreIds(
+        songAnalysis.source.equalsValue(AnalysisSource.phone) & filter,
+      );
+
+  Future<List<int>> _presentMediaStoreIds(Expression<bool> filter) async {
     final query =
         selectOnly(songAnalysis).join([
             innerJoin(
@@ -78,11 +90,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
             ),
           ])
           ..addColumns([songs.mediaStoreId])
-          ..where(
-            songs.isMissing.equals(false) &
-                songAnalysis.source.equalsValue(AnalysisSource.phone) &
-                filter,
-          )
+          ..where(songs.isMissing.equals(false) & filter)
           ..orderBy([OrderingTerm.asc(songs.id)]);
     return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
   }

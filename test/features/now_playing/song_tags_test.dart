@@ -51,6 +51,7 @@ SongAnalysisRow analysis({
     analysedAt: DateTime(2026, 1, 1),
     languageVersion: 0,
     tempoKeyVersion: 0,
+    loudnessVersion: 0,
   );
 }
 

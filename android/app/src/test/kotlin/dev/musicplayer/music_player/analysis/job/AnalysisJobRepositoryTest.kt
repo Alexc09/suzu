@@ -73,7 +73,7 @@ class AnalysisJobRepositoryTest {
     fun aFillInWaitsInItsOwnInboxAndDoesNotCountAsAFullAnalysis() {
         val storage = MemoryStorage()
         val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")))
-        repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), emptyList(), emptySet(), true) }
+        repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), emptyList(), emptyList(), emptySet(), true) }
 
         repository.saveResult(21L, SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)), isFillIn = true)
 
@@ -83,7 +83,7 @@ class AnalysisJobRepositoryTest {
         assertEquals(emptyMap<Long, Int>(), storage.saved.fillIn)
     }
 
-    private fun extras() = SongExtras(1, LanguageGuess("ja", 0.93), 2, TempoKey(128.0, 3.1, "Eb major", 0.71))
+    private fun extras() = SongExtras(1, LanguageGuess("ja", 0.93), 2, TempoKey(128.0, 3.1, "Eb major", 0.71), 1, -9.25)
 
     private fun full() = AnalysedSong(analysis(), extras(), extrasMs = 0)
 
@@ -108,7 +108,40 @@ class AnalysisJobRepositoryTest {
         assertEquals(SongExtras(), copy.extras)
     }
 
-    /** Where the tags start in a version 2 file: after the version, the extras and the has-tags flag. */
+    @Test
+    fun theCodecKeepsASilentLoudnessAsMeasuredButEmpty() {
+        val silent = SongExtras(loudnessVersion = 1)
+        val copy = SongAnalysisCodec.decode(SongAnalysisCodec.encode(AnalysedSong(null, silent, 0)))
+        assertEquals(silent, copy.extras)
+    }
+
+    @Test
+    fun theCodecStillReadsFilesFromBeforeLoudness() {
+        // A version 2 file: extras without loudness, then the has-tags flag and the tags.
+        val tags = SongAnalysisCodec.encode(full()).let { it.copyOfRange(tagsStart(), it.size) }
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.writeInt(2)
+            out.writeInt(1)
+            out.writeBoolean(true)
+            out.writeUTF("ja")
+            out.writeDouble(0.93)
+            out.writeInt(2)
+            out.writeBoolean(true)
+            out.writeDouble(128.0)
+            out.writeDouble(3.1)
+            out.writeUTF("Eb major")
+            out.writeDouble(0.71)
+            out.writeBoolean(true)
+            out.write(tags)
+        }
+        val copy = SongAnalysisCodec.decode(bytes.toByteArray())
+        assertEquals(SongExtras(1, LanguageGuess("ja", 0.93), 2, TempoKey(128.0, 3.1, "Eb major", 0.71)), copy.extras)
+        assertEquals(0, copy.extras.loudnessVersion)
+        assertEquals(analysis().styles, copy.tags!!.styles)
+    }
+
+    /** Where the tags start in a version 3 file: after the version, the extras and the has-tags flag. */
     private fun tagsStart(): Int = SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)).size
 
     @Test

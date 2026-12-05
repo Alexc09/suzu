@@ -14,10 +14,11 @@ class PhoneAnalysisWriteReport {
     this.notFiniteMediaStoreIds = const [],
   });
 
-  /// Songs that got their on-phone tags, or a fill-in of language or BPM/key.
+  /// Songs that got their on-phone tags, or a fill-in of language, BPM/key or loudness.
   final int savedCount;
 
-  /// Songs skipped because they have imported tags (imported tags are kept).
+  /// Songs whose on-phone tags were not saved because they have imported tags (imported tags are
+  /// kept; their loudness is still saved).
   final int keptImportedCount;
 
   /// Results for songs no longer in the library (removed or missing since they were queued).
@@ -29,11 +30,11 @@ class PhoneAnalysisWriteReport {
 }
 
 /// Saves songs analysed on the phone as `song_analysis` rows with `source = phone`, in one
-/// batch. The same columns as the saved-tags importer, plus which detector made the language and
-/// BPM/key. A fill-in (no tags) updates only the parts it worked out, on the song's phone row.
-/// Tags with NaN or infinite values are left out, so one broken song never fails the batch.
-/// Songs with imported tags keep them. The user's fixes live in their own tables, so they always
-/// win.
+/// batch. The same columns as the saved-tags importer, plus which detector made the language,
+/// BPM/key and loudness. A fill-in (no tags) updates only the parts it worked out, on the song's
+/// row. Tags with NaN or infinite values are left out, so one broken song never fails the batch.
+/// Songs with imported tags keep them, but get the measured loudness (the computer's tagger never
+/// measured it). The user's fixes live in their own tables, so they always win.
 class PhoneAnalysisWriter {
   PhoneAnalysisWriter(this._db, this._clock);
 
@@ -47,6 +48,7 @@ class PhoneAnalysisWriter {
     final now = _clock();
     var keptImported = 0;
     var unknown = 0;
+    var savedFillIns = 0;
     final rows = <SongAnalysisCompanion>[];
     final fillIns = <int, SongAnalysisCompanion>{};
     final notFinite = <int>[];
@@ -58,11 +60,19 @@ class PhoneAnalysisWriter {
       } else if (match == null) {
         unknown++;
       } else if (match.source == AnalysisSource.imported) {
-        keptImported++;
+        // Imported tags (language, BPM and key too) stay; only the loudness is the phone's.
+        final hasLoudness = song.extras.loudnessVersion > 0;
+        if (hasLoudness) fillIns[match.songId] = _loudness(song.extras);
+        if (result != null || !hasLoudness) {
+          keptImported++;
+        } else {
+          savedFillIns++;
+        }
       } else if (result != null) {
         rows.add(_row(match.songId, result, song.extras, now));
       } else if (match.source == AnalysisSource.phone) {
         fillIns[match.songId] = _extras(song.extras);
+        savedFillIns++;
       } else {
         // A fill-in for a song whose row is gone (removed meanwhile): nothing to fill in.
         unknown++;
@@ -73,7 +83,7 @@ class PhoneAnalysisWriter {
       await _db.analysisQueries.updateAll(fillIns);
     });
     return PhoneAnalysisWriteReport(
-      savedCount: rows.length + fillIns.length,
+      savedCount: rows.length + savedFillIns,
       keptImportedCount: keptImported,
       unknownSongCount: unknown,
       notFiniteMediaStoreIds: notFinite,
@@ -84,6 +94,7 @@ class PhoneAnalysisWriter {
   SongAnalysisCompanion _extras(SongExtras extras) {
     final hasLanguage = extras.languageVersion > 0;
     final hasTempoKey = extras.tempoKeyVersion > 0;
+    final loudness = _loudness(extras);
     return SongAnalysisCompanion(
       languageVersion: hasLanguage
           ? Value(extras.languageVersion)
@@ -105,8 +116,23 @@ class PhoneAnalysisWriter {
       keyStrength: hasTempoKey
           ? Value(extras.keyStrength)
           : const Value.absent(),
+      loudnessVersion: loudness.loudnessVersion,
+      loudnessLufs: loudness.loudnessLufs,
     );
   }
+
+  /// The loudness when the meter measured it (version above 0); absent otherwise.
+  SongAnalysisCompanion _loudness(SongExtras extras) {
+    if (extras.loudnessVersion <= 0) return const SongAnalysisCompanion();
+    return SongAnalysisCompanion(
+      loudnessVersion: Value(extras.loudnessVersion),
+      loudnessLufs: Value(_finiteOrNull(extras.loudnessLufs)),
+    );
+  }
+
+  /// A NaN or infinite loudness is saved as "not measurable", never as a number.
+  double? _finiteOrNull(double? value) =>
+      value != null && value.isFinite ? value : null;
 
   SongAnalysisCompanion _row(
     int songId,
@@ -148,6 +174,10 @@ class PhoneAnalysisWriter {
       bpmConfidence: Value(extras.bpmConfidence),
       musicalKey: Value(extras.musicalKey),
       keyStrength: Value(extras.keyStrength),
+      loudnessVersion: Value(extras.loudnessVersion),
+      loudnessLufs: Value(
+        extras.loudnessVersion > 0 ? _finiteOrNull(extras.loudnessLufs) : null,
+      ),
     );
   }
 }

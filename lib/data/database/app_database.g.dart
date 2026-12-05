@@ -1563,6 +1563,29 @@ class $SongAnalysisTable extends SongAnalysis
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _loudnessLufsMeta = const VerificationMeta(
+    'loudnessLufs',
+  );
+  @override
+  late final GeneratedColumn<double> loudnessLufs = GeneratedColumn<double>(
+    'loudness_lufs',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _loudnessVersionMeta = const VerificationMeta(
+    'loudnessVersion',
+  );
+  @override
+  late final GeneratedColumn<int> loudnessVersion = GeneratedColumn<int>(
+    'loudness_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _danceabilityMeta = const VerificationMeta(
     'danceability',
   );
@@ -1704,6 +1727,8 @@ class $SongAnalysisTable extends SongAnalysis
     keyStrength,
     languageVersion,
     tempoKeyVersion,
+    loudnessLufs,
+    loudnessVersion,
     danceability,
     moodHappy,
     moodSad,
@@ -1861,6 +1886,24 @@ class $SongAnalysisTable extends SongAnalysis
         tempoKeyVersion.isAcceptableOrUnknown(
           data['tempo_key_version']!,
           _tempoKeyVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('loudness_lufs')) {
+      context.handle(
+        _loudnessLufsMeta,
+        loudnessLufs.isAcceptableOrUnknown(
+          data['loudness_lufs']!,
+          _loudnessLufsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('loudness_version')) {
+      context.handle(
+        _loudnessVersionMeta,
+        loudnessVersion.isAcceptableOrUnknown(
+          data['loudness_version']!,
+          _loudnessVersionMeta,
         ),
       );
     }
@@ -2045,6 +2088,14 @@ class $SongAnalysisTable extends SongAnalysis
         DriftSqlType.int,
         data['${effectivePrefix}tempo_key_version'],
       )!,
+      loudnessLufs: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}loudness_lufs'],
+      ),
+      loudnessVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loudness_version'],
+      )!,
       danceability: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}danceability'],
@@ -2132,6 +2183,15 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
 
   /// The same for BPM and key.
   final int tempoKeyVersion;
+
+  /// EBU R128 integrated loudness in LUFS, measured on the phone for loudness levelling; null when
+  /// not measured yet or silent. Measured for `imported` rows too (the computer's tagger never
+  /// measured it).
+  final double? loudnessLufs;
+
+  /// The version of the phone's loudness meter that measured [loudnessLufs] (0 = not measured
+  /// yet), for both sources. A newer meter measures the songs again.
+  final int loudnessVersion;
   final double danceability;
   final double moodHappy;
   final double moodSad;
@@ -2170,6 +2230,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     this.keyStrength,
     required this.languageVersion,
     required this.tempoKeyVersion,
+    this.loudnessLufs,
+    required this.loudnessVersion,
     required this.danceability,
     required this.moodHappy,
     required this.moodSad,
@@ -2231,6 +2293,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     }
     map['language_version'] = Variable<int>(languageVersion);
     map['tempo_key_version'] = Variable<int>(tempoKeyVersion);
+    if (!nullToAbsent || loudnessLufs != null) {
+      map['loudness_lufs'] = Variable<double>(loudnessLufs);
+    }
+    map['loudness_version'] = Variable<int>(loudnessVersion);
     map['danceability'] = Variable<double>(danceability);
     map['mood_happy'] = Variable<double>(moodHappy);
     map['mood_sad'] = Variable<double>(moodSad);
@@ -2295,6 +2361,10 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
           : Value(keyStrength),
       languageVersion: Value(languageVersion),
       tempoKeyVersion: Value(tempoKeyVersion),
+      loudnessLufs: loudnessLufs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(loudnessLufs),
+      loudnessVersion: Value(loudnessVersion),
       danceability: Value(danceability),
       moodHappy: Value(moodHappy),
       moodSad: Value(moodSad),
@@ -2345,6 +2415,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       keyStrength: serializer.fromJson<double?>(json['keyStrength']),
       languageVersion: serializer.fromJson<int>(json['languageVersion']),
       tempoKeyVersion: serializer.fromJson<int>(json['tempoKeyVersion']),
+      loudnessLufs: serializer.fromJson<double?>(json['loudnessLufs']),
+      loudnessVersion: serializer.fromJson<int>(json['loudnessVersion']),
       danceability: serializer.fromJson<double>(json['danceability']),
       moodHappy: serializer.fromJson<double>(json['moodHappy']),
       moodSad: serializer.fromJson<double>(json['moodSad']),
@@ -2384,6 +2456,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       'keyStrength': serializer.toJson<double?>(keyStrength),
       'languageVersion': serializer.toJson<int>(languageVersion),
       'tempoKeyVersion': serializer.toJson<int>(tempoKeyVersion),
+      'loudnessLufs': serializer.toJson<double?>(loudnessLufs),
+      'loudnessVersion': serializer.toJson<int>(loudnessVersion),
       'danceability': serializer.toJson<double>(danceability),
       'moodHappy': serializer.toJson<double>(moodHappy),
       'moodSad': serializer.toJson<double>(moodSad),
@@ -2417,6 +2491,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     Value<double?> keyStrength = const Value.absent(),
     int? languageVersion,
     int? tempoKeyVersion,
+    Value<double?> loudnessLufs = const Value.absent(),
+    int? loudnessVersion,
     double? danceability,
     double? moodHappy,
     double? moodSad,
@@ -2451,6 +2527,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     keyStrength: keyStrength.present ? keyStrength.value : this.keyStrength,
     languageVersion: languageVersion ?? this.languageVersion,
     tempoKeyVersion: tempoKeyVersion ?? this.tempoKeyVersion,
+    loudnessLufs: loudnessLufs.present ? loudnessLufs.value : this.loudnessLufs,
+    loudnessVersion: loudnessVersion ?? this.loudnessVersion,
     danceability: danceability ?? this.danceability,
     moodHappy: moodHappy ?? this.moodHappy,
     moodSad: moodSad ?? this.moodSad,
@@ -2511,6 +2589,12 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
       tempoKeyVersion: data.tempoKeyVersion.present
           ? data.tempoKeyVersion.value
           : this.tempoKeyVersion,
+      loudnessLufs: data.loudnessLufs.present
+          ? data.loudnessLufs.value
+          : this.loudnessLufs,
+      loudnessVersion: data.loudnessVersion.present
+          ? data.loudnessVersion.value
+          : this.loudnessVersion,
       danceability: data.danceability.present
           ? data.danceability.value
           : this.danceability,
@@ -2562,6 +2646,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
           ..write('keyStrength: $keyStrength, ')
           ..write('languageVersion: $languageVersion, ')
           ..write('tempoKeyVersion: $tempoKeyVersion, ')
+          ..write('loudnessLufs: $loudnessLufs, ')
+          ..write('loudnessVersion: $loudnessVersion, ')
           ..write('danceability: $danceability, ')
           ..write('moodHappy: $moodHappy, ')
           ..write('moodSad: $moodSad, ')
@@ -2597,6 +2683,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
     keyStrength,
     languageVersion,
     tempoKeyVersion,
+    loudnessLufs,
+    loudnessVersion,
     danceability,
     moodHappy,
     moodSad,
@@ -2631,6 +2719,8 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
           other.keyStrength == this.keyStrength &&
           other.languageVersion == this.languageVersion &&
           other.tempoKeyVersion == this.tempoKeyVersion &&
+          other.loudnessLufs == this.loudnessLufs &&
+          other.loudnessVersion == this.loudnessVersion &&
           other.danceability == this.danceability &&
           other.moodHappy == this.moodHappy &&
           other.moodSad == this.moodSad &&
@@ -2663,6 +2753,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
   final Value<double?> keyStrength;
   final Value<int> languageVersion;
   final Value<int> tempoKeyVersion;
+  final Value<double?> loudnessLufs;
+  final Value<int> loudnessVersion;
   final Value<double> danceability;
   final Value<double> moodHappy;
   final Value<double> moodSad;
@@ -2693,6 +2785,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     this.keyStrength = const Value.absent(),
     this.languageVersion = const Value.absent(),
     this.tempoKeyVersion = const Value.absent(),
+    this.loudnessLufs = const Value.absent(),
+    this.loudnessVersion = const Value.absent(),
     this.danceability = const Value.absent(),
     this.moodHappy = const Value.absent(),
     this.moodSad = const Value.absent(),
@@ -2724,6 +2818,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     this.keyStrength = const Value.absent(),
     this.languageVersion = const Value.absent(),
     this.tempoKeyVersion = const Value.absent(),
+    this.loudnessLufs = const Value.absent(),
+    this.loudnessVersion = const Value.absent(),
     required double danceability,
     required double moodHappy,
     required double moodSad,
@@ -2764,6 +2860,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     Expression<double>? keyStrength,
     Expression<int>? languageVersion,
     Expression<int>? tempoKeyVersion,
+    Expression<double>? loudnessLufs,
+    Expression<int>? loudnessVersion,
     Expression<double>? danceability,
     Expression<double>? moodHappy,
     Expression<double>? moodSad,
@@ -2796,6 +2894,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
       if (keyStrength != null) 'key_strength': keyStrength,
       if (languageVersion != null) 'language_version': languageVersion,
       if (tempoKeyVersion != null) 'tempo_key_version': tempoKeyVersion,
+      if (loudnessLufs != null) 'loudness_lufs': loudnessLufs,
+      if (loudnessVersion != null) 'loudness_version': loudnessVersion,
       if (danceability != null) 'danceability': danceability,
       if (moodHappy != null) 'mood_happy': moodHappy,
       if (moodSad != null) 'mood_sad': moodSad,
@@ -2830,6 +2930,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     Value<double?>? keyStrength,
     Value<int>? languageVersion,
     Value<int>? tempoKeyVersion,
+    Value<double?>? loudnessLufs,
+    Value<int>? loudnessVersion,
     Value<double>? danceability,
     Value<double>? moodHappy,
     Value<double>? moodSad,
@@ -2861,6 +2963,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
       keyStrength: keyStrength ?? this.keyStrength,
       languageVersion: languageVersion ?? this.languageVersion,
       tempoKeyVersion: tempoKeyVersion ?? this.tempoKeyVersion,
+      loudnessLufs: loudnessLufs ?? this.loudnessLufs,
+      loudnessVersion: loudnessVersion ?? this.loudnessVersion,
       danceability: danceability ?? this.danceability,
       moodHappy: moodHappy ?? this.moodHappy,
       moodSad: moodSad ?? this.moodSad,
@@ -2934,6 +3038,12 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
     if (tempoKeyVersion.present) {
       map['tempo_key_version'] = Variable<int>(tempoKeyVersion.value);
     }
+    if (loudnessLufs.present) {
+      map['loudness_lufs'] = Variable<double>(loudnessLufs.value);
+    }
+    if (loudnessVersion.present) {
+      map['loudness_version'] = Variable<int>(loudnessVersion.value);
+    }
     if (danceability.present) {
       map['danceability'] = Variable<double>(danceability.value);
     }
@@ -2993,6 +3103,8 @@ class SongAnalysisCompanion extends UpdateCompanion<SongAnalysisRow> {
           ..write('keyStrength: $keyStrength, ')
           ..write('languageVersion: $languageVersion, ')
           ..write('tempoKeyVersion: $tempoKeyVersion, ')
+          ..write('loudnessLufs: $loudnessLufs, ')
+          ..write('loudnessVersion: $loudnessVersion, ')
           ..write('danceability: $danceability, ')
           ..write('moodHappy: $moodHappy, ')
           ..write('moodSad: $moodSad, ')
@@ -7092,6 +7204,8 @@ typedef $$SongAnalysisTableCreateCompanionBuilder =
       Value<double?> keyStrength,
       Value<int> languageVersion,
       Value<int> tempoKeyVersion,
+      Value<double?> loudnessLufs,
+      Value<int> loudnessVersion,
       required double danceability,
       required double moodHappy,
       required double moodSad,
@@ -7124,6 +7238,8 @@ typedef $$SongAnalysisTableUpdateCompanionBuilder =
       Value<double?> keyStrength,
       Value<int> languageVersion,
       Value<int> tempoKeyVersion,
+      Value<double?> loudnessLufs,
+      Value<int> loudnessVersion,
       Value<double> danceability,
       Value<double> moodHappy,
       Value<double> moodSad,
@@ -7251,6 +7367,16 @@ class $$SongAnalysisTableFilterComposer
 
   ColumnFilters<int> get tempoKeyVersion => $composableBuilder(
     column: $table.tempoKeyVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get loudnessLufs => $composableBuilder(
+    column: $table.loudnessLufs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get loudnessVersion => $composableBuilder(
+    column: $table.loudnessVersion,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7427,6 +7553,16 @@ class $$SongAnalysisTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get loudnessLufs => $composableBuilder(
+    column: $table.loudnessLufs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get loudnessVersion => $composableBuilder(
+    column: $table.loudnessVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get danceability => $composableBuilder(
     column: $table.danceability,
     builder: (column) => ColumnOrderings(column),
@@ -7588,6 +7724,16 @@ class $$SongAnalysisTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get loudnessLufs => $composableBuilder(
+    column: $table.loudnessLufs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get loudnessVersion => $composableBuilder(
+    column: $table.loudnessVersion,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get danceability => $composableBuilder(
     column: $table.danceability,
     builder: (column) => column,
@@ -7707,6 +7853,8 @@ class $$SongAnalysisTableTableManager
                 Value<double?> keyStrength = const Value.absent(),
                 Value<int> languageVersion = const Value.absent(),
                 Value<int> tempoKeyVersion = const Value.absent(),
+                Value<double?> loudnessLufs = const Value.absent(),
+                Value<int> loudnessVersion = const Value.absent(),
                 Value<double> danceability = const Value.absent(),
                 Value<double> moodHappy = const Value.absent(),
                 Value<double> moodSad = const Value.absent(),
@@ -7737,6 +7885,8 @@ class $$SongAnalysisTableTableManager
                 keyStrength: keyStrength,
                 languageVersion: languageVersion,
                 tempoKeyVersion: tempoKeyVersion,
+                loudnessLufs: loudnessLufs,
+                loudnessVersion: loudnessVersion,
                 danceability: danceability,
                 moodHappy: moodHappy,
                 moodSad: moodSad,
@@ -7769,6 +7919,8 @@ class $$SongAnalysisTableTableManager
                 Value<double?> keyStrength = const Value.absent(),
                 Value<int> languageVersion = const Value.absent(),
                 Value<int> tempoKeyVersion = const Value.absent(),
+                Value<double?> loudnessLufs = const Value.absent(),
+                Value<int> loudnessVersion = const Value.absent(),
                 required double danceability,
                 required double moodHappy,
                 required double moodSad,
@@ -7799,6 +7951,8 @@ class $$SongAnalysisTableTableManager
                 keyStrength: keyStrength,
                 languageVersion: languageVersion,
                 tempoKeyVersion: tempoKeyVersion,
+                loudnessLufs: loudnessLufs,
+                loudnessVersion: loudnessVersion,
                 danceability: danceability,
                 moodHappy: moodHappy,
                 moodSad: moodSad,

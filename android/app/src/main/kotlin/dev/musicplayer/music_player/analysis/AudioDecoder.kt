@@ -14,15 +14,27 @@ class AudioDecodeException(message: String, cause: Throwable? = null) : Exceptio
 /** The decoded audio's rate, and its length in frames when the file declares it. */
 data class DecodedFormat(val sampleRate: Int, val expectedFrames: Long?)
 
+/** One decoded chunk with all its channels: interleaved samples, frame count, channel count. */
+typealias InterleavedChunk = (FloatArray, Int, Int) -> Unit
+
 /**
  * Decodes a song with the platform decoder (MediaExtractor + MediaCodec) to float PCM at the
  * file's own rate, averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
- * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory.
+ * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory. A caller
+ * that needs every channel (the loudness meter) also gets each chunk before mixing, interleaved.
  */
-class AudioDecoder(private val context: Context) {
+open class AudioDecoder(private val context: Context) {
 
-    /** Returns the file's sample rate after the last chunk went to [onMono]. */
-    fun decode(uri: Uri, onFormat: (DecodedFormat) -> Unit, onMono: (FloatArray, Int) -> Unit): Int {
+    /**
+     * Returns the file's sample rate after the last chunk went to [onMono]. [onInterleaved] gets
+     * the same chunk first with all its channels (samples, frames, channel count), as float.
+     */
+    open fun decode(
+        uri: Uri,
+        onFormat: (DecodedFormat) -> Unit,
+        onMono: (FloatArray, Int) -> Unit,
+        onInterleaved: InterleavedChunk? = null,
+    ): Int {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -37,7 +49,7 @@ class AudioDecoder(private val context: Context) {
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
-            return pump(extractor, codec, format, onFormat, onMono)
+            return pump(extractor, codec, format, onFormat, onMono, onInterleaved)
         } catch (e: AudioDecodeException) {
             throw e
         } catch (e: Exception) {
@@ -55,6 +67,7 @@ class AudioDecoder(private val context: Context) {
         inputFormat: MediaFormat,
         onFormat: (DecodedFormat) -> Unit,
         onMono: (FloatArray, Int) -> Unit,
+        onInterleaved: InterleavedChunk?,
     ): Int {
         val info = MediaCodec.BufferInfo()
         var output = OutputLayout.from(codec.outputFormat, inputFormat)
@@ -91,7 +104,9 @@ class AudioDecoder(private val context: Context) {
                         buffer.limit(info.offset + info.size)
                         val frames = info.size / (output.bytesPerSample * output.channels)
                         if (mono.size < frames) mono = FloatArray(frames)
-                        output.mixToMono(buffer, frames, mono)
+                        val interleaved = output.read(buffer, frames)
+                        onInterleaved?.invoke(interleaved, frames, output.channels)
+                        output.mixToMono(interleaved, frames, mono)
                         onMono(mono, frames)
                     }
                     codec.releaseOutputBuffer(outIndex, false)
@@ -116,8 +131,8 @@ class AudioDecoder(private val context: Context) {
         private var shorts = ShortArray(0)
         private var ints = IntArray(0)
 
-        /** Reads the whole buffer in one bulk copy, then averages the channels. */
-        fun mixToMono(buffer: java.nio.ByteBuffer, frames: Int, mono: FloatArray) {
+        /** Reads the whole buffer in one bulk copy, as interleaved float (reused per chunk). */
+        fun read(buffer: java.nio.ByteBuffer, frames: Int): FloatArray {
             val count = frames * channels
             if (floats.size < count) floats = FloatArray(count)
             when (encoding) {
@@ -133,6 +148,11 @@ class AudioDecoder(private val context: Context) {
                 }
                 else -> buffer.asFloatBuffer().get(floats, 0, count)
             }
+            return floats
+        }
+
+        /** Averages the channels of [floats] (from [read]) into [mono]. */
+        fun mixToMono(floats: FloatArray, frames: Int, mono: FloatArray) {
             if (channels == 1) {
                 System.arraycopy(floats, 0, mono, 0, frames)
                 return

@@ -21,6 +21,7 @@ import dev.musicplayer.music_player.analysis.SongTooShortException
 import dev.musicplayer.music_player.analysis.TempoKeyDetectors
 import dev.musicplayer.music_player.analysis.WhisperLanguageDetector
 import dev.musicplayer.music_player.library.AudioPermission
+import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
@@ -34,6 +35,7 @@ import java.util.concurrent.Executors
 class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     private val repository = AnalysisJobRepository.get(context)
     private val notification = AnalysisNotification(context)
+    private val loudnessStore = SongLoudnessStore.inThisProcess(context)
 
     override suspend fun doWork(): Result {
         if (!AudioPermission.isGranted(applicationContext)) {
@@ -81,15 +83,18 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         try {
             val started = System.nanoTime()
             val song = analyser.analyse(uri, parts)
+            // Playback levels songs from this store, also while Flutter is not running.
+            if (song.extras.loudnessVersion > 0) loudnessStore.saveMeasured(mediaStoreId, song.extras.loudnessLufs)
             repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(song), isFillIn)
             val tags = song.tags?.timings
             Log.i(
                 TAG,
                 "Song $mediaStoreId ${if (isFillIn) "filled in" else "analysed"} in ${(System.nanoTime() - started) / NANOS_PER_MS} ms " +
                     "(decode ${tags?.decodeMs}, effnet ${tags?.effnetMs}, language ${song.extrasMs - song.tempoKeyMs}, " +
-                    "tempo/key ${song.tempoKeyMs}; " +
+                    "tempo/key ${song.tempoKeyMs}, loudness ${song.loudnessMs}; " +
                     "language ${song.extras.language?.code} ${song.extras.language?.probability}; " +
-                    "bpm ${song.extras.tempoKey?.bpm} key ${song.extras.tempoKey?.key})",
+                    "bpm ${song.extras.tempoKey?.bpm} key ${song.extras.tempoKey?.key}; " +
+                    "loudness ${song.extras.loudnessLufs} LUFS)",
             )
         } catch (e: ModelsMissingException) {
             throw e
@@ -129,6 +134,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private fun emptyExtras(parts: Set<SongPart>) = SongExtras(
         languageVersion = if (SongPart.LANGUAGE in parts) AnalysisPartVersions.language(applicationContext.assets) else 0,
         tempoKeyVersion = if (SongPart.TEMPO_KEY in parts) AnalysisPartVersions.tempoKey() else 0,
+        loudnessVersion = if (SongPart.LOUDNESS in parts) AnalysisPartVersions.loudness() else 0,
     )
 
     private fun remaining(): Int = repository.state.value.pending.size

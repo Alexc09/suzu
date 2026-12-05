@@ -13,7 +13,8 @@ class FakeAnalysisJobService implements AnalysisJobService {
   /// What each MediaStore id analyses to; ids without one fail.
   final Map<int, SongAnalysisResult> results = {};
 
-  /// Language, BPM and key each id gets (with the parts it was asked for); none by default.
+  /// Language, BPM, key and loudness each id gets (with the parts it was asked for); none by
+  /// default.
   final Map<int, SongExtras> extras = {};
 
   /// What [partVersions] answers.
@@ -21,7 +22,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
 
   final List<int> pending = [];
 
-  /// Pending songs that only need language ([FillInPart.language]) or BPM/key filled in.
+  /// Pending songs that only need language ([FillInPart.language]), BPM/key or loudness filled in.
   final Map<int, Set<FillInPart>> fillIns = {};
   final Set<int> failed = {};
   final Map<int, PhoneAnalysis> waitingResults = {};
@@ -77,6 +78,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
           id,
           language: parts.contains(FillInPart.language),
           tempoKey: parts.contains(FillInPart.tempoKey),
+          loudness: parts.contains(FillInPart.loudness),
         ),
       );
       _emit();
@@ -90,7 +92,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
       waitingResults[id] = PhoneAnalysis(
         mediaStoreId: id,
         result: result,
-        extras: _extrasFor(id, language: true, tempoKey: true),
+        extras: _extrasFor(id, language: true, tempoKey: true, loudness: true),
       );
     }
     _emit();
@@ -103,10 +105,12 @@ class FakeAnalysisJobService implements AnalysisJobService {
     int id, {
     required bool language,
     required bool tempoKey,
+    required bool loudness,
   }) {
     final made = extras[id] ?? SongExtras.none;
     final hasLanguage = language && versions.language > 0;
     final hasTempoKey = tempoKey && versions.tempoKey > 0;
+    final hasLoudness = loudness && versions.loudness > 0;
     return SongExtras(
       languageVersion: hasLanguage ? versions.language : 0,
       languageCode: hasLanguage ? made.languageCode : null,
@@ -116,6 +120,8 @@ class FakeAnalysisJobService implements AnalysisJobService {
       bpmConfidence: hasTempoKey ? made.bpmConfidence : null,
       musicalKey: hasTempoKey ? made.musicalKey : null,
       keyStrength: hasTempoKey ? made.keyStrength : null,
+      loudnessVersion: hasLoudness ? versions.loudness : 0,
+      loudnessLufs: hasLoudness ? made.loudnessLufs : null,
     );
   }
 
@@ -143,6 +149,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
   Future<void> startFillIn({
     required List<int> languageIds,
     required List<int> tempoKeyIds,
+    required List<int> loudnessIds,
     required bool onlyWhileCharging,
   }) async {
     final known = {...pending, ...failed, ...waitingResults.keys};
@@ -153,6 +160,11 @@ class FakeAnalysisJobService implements AnalysisJobService {
     for (final id in tempoKeyIds) {
       if (!known.contains(id)) {
         (added[id] ??= <FillInPart>{}).add(FillInPart.tempoKey);
+      }
+    }
+    for (final id in loudnessIds) {
+      if (!known.contains(id)) {
+        (added[id] ??= <FillInPart>{}).add(FillInPart.loudness);
       }
     }
     pending.addAll(added.keys);
@@ -215,4 +227,4 @@ class FakeAnalysisJobService implements AnalysisJobService {
 }
 
 /// What a fake fill-in asks for.
-enum FillInPart { language, tempoKey }
+enum FillInPart { language, tempoKey, loudness }

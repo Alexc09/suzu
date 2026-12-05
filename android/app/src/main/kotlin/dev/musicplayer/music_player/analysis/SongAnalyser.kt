@@ -56,7 +56,9 @@ class SongAnalysis(
  * log-mel → EffNet per patch → heads averaged over patches (the reference is music-lora
  * research/on-phone-tagging/run_effnet.py, which matched the computer's tags on 20 of 20 songs).
  * Then, as tag.py does, the sung language (Whisper on the middle 30 s, only for songs the voice head
- * calls sung) and BPM and key. A fill-in works out only some parts, decoding the song once.
+ * calls sung) and BPM and key, and the EBU R128 loudness of all channels (measured while decoding,
+ * so it costs no second decode). A fill-in works out only some parts, decoding the song once; one
+ * that needs only loudness or BPM/key never loads EffNet or Whisper.
  */
 class SongAnalyser(
     private val decoder: AudioDecoder,
@@ -76,15 +78,23 @@ class SongAnalyser(
         val wantsTags = SongPart.TAGS in parts
         val wantsLanguage = SongPart.LANGUAGE in parts && languageDetector.version > 0
         val wantsTempoKey = SongPart.TEMPO_KEY in parts && tempoKeyDetector.version > 0
-        if (!wantsTags && !wantsLanguage && !wantsTempoKey) return AnalysedSong(null, SongExtras(), extrasMs = 0)
+        val wantsLoudness = SongPart.LOUDNESS in parts
+        if (!wantsTags && !wantsLanguage && !wantsTempoKey && !wantsLoudness) {
+            return AnalysedSong(null, SongExtras(), extrasMs = 0)
+        }
 
         val clock = Stopwatch()
         var resampler: LinearResampler? = null
         var window: MiddleWindow? = null
         var resampleNs = 0L
+        var meter: R128Loudness? = null
+        var meterChannels = 0
+        var decodedRate = 0
+        var loudnessNs = 0L
         val sampleRate = decoder.decode(
             uri,
             onFormat = { format ->
+                decodedRate = format.sampleRate
                 if (wantsTags || wantsLanguage) resampler = LinearResampler(format.sampleRate)
                 if (wantsTempoKey) window = MiddleWindow(format.sampleRate, format.expectedFrames)
             },
@@ -94,8 +104,21 @@ class SongAnalyser(
                 resampleNs += System.nanoTime() - start
                 window?.push(chunk, count)
             },
+            onInterleaved = if (!wantsLoudness) null else { samples, frames, channels ->
+                val start = System.nanoTime()
+                val current = meter ?: R128Loudness(decodedRate, channels).also {
+                    meter = it
+                    meterChannels = channels
+                }
+                // A decoder that changes its channel count mid-song: the measurement can't be trusted.
+                if (channels != meterChannels) current.markBroken() else current.push(samples, frames)
+                loudnessNs += System.nanoTime() - start
+            },
         )
-        val decodeMs = clock.lapMs() - resampleNs / NANOS_PER_MS
+        val loudnessStart = System.nanoTime()
+        val loudnessLufs = meter?.integratedLufs()
+        loudnessNs += System.nanoTime() - loudnessStart
+        val decodeMs = clock.lapMs() - (resampleNs + loudnessNs) / NANOS_PER_MS
         val audio = resampler?.output()
         val tags = if (wantsTags) tagsOf(audio!!, sampleRate, decodeMs, resampleNs, clock) else null
         clock.lapMs()
@@ -110,8 +133,16 @@ class SongAnalyser(
             language = language,
             tempoKeyVersion = if (wantsTempoKey) tempoKeyDetector.version else 0,
             tempoKey = tempoKey,
+            loudnessVersion = if (wantsLoudness) R128Loudness.VERSION else 0,
+            loudnessLufs = loudnessLufs,
         )
-        return AnalysedSong(tags, extras, extrasMs = languageMs + tempoKeyMs, tempoKeyMs = tempoKeyMs)
+        return AnalysedSong(
+            tags,
+            extras,
+            extrasMs = languageMs + tempoKeyMs,
+            tempoKeyMs = tempoKeyMs,
+            loudnessMs = loudnessNs / NANOS_PER_MS,
+        )
     }
 
     private fun tagsOf(audio: FloatArray, sampleRate: Int, decodeMs: Long, resampleNs: Long, clock: Stopwatch): SongAnalysis {

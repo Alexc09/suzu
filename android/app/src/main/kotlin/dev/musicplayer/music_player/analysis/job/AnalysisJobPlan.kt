@@ -68,8 +68,9 @@ object AnalysisJobPlan {
     }
 
     /**
-     * Adds fill-ins: songs that have their tags but miss [SongPart.LANGUAGE] ([languageIds]) or
-     * [SongPart.TEMPO_KEY] ([tempoKeyIds]). They do not count in the run's done/total counts. Songs
+     * Adds fill-ins: songs that have their tags but miss [SongPart.LANGUAGE] ([languageIds]),
+     * [SongPart.TEMPO_KEY] ([tempoKeyIds]) or [SongPart.LOUDNESS] ([loudnessIds]; also songs with
+     * imported tags). They do not count in the run's done/total counts. Songs
      * already waiting for a full analysis, analysed but not yet taken, or known to fail are skipped.
      * A song already waiting for a fill-in gets the new parts added, so a new detector version does
      * not wait for the old fill-in queue to finish (it would save the song without the new part).
@@ -78,6 +79,7 @@ object AnalysisJobPlan {
         state: AnalysisJobState,
         languageIds: List<Long>,
         tempoKeyIds: List<Long>,
+        loudnessIds: List<Long>,
         waitingResults: Set<Long>,
         onlyWhileCharging: Boolean,
     ): AnalysisJobState {
@@ -86,6 +88,7 @@ object AnalysisJobPlan {
         val masks = LinkedHashMap<Long, Int>(state.fillIn)
         languageIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.LANGUAGE.mask }
         tempoKeyIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.TEMPO_KEY.mask }
+        loudnessIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.LOUDNESS.mask }
         return state.copy(
             pending = state.pending + masks.keys.filterNot { it in state.fillIn },
             fillIn = masks,

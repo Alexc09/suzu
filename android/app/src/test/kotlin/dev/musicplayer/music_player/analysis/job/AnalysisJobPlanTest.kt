@@ -104,6 +104,7 @@ class AnalysisJobPlanTest {
             running,
             languageIds = listOf(5L, 6L, 1L),
             tempoKeyIds = listOf(6L, 7L, 8L),
+            loudnessIds = emptyList(),
             waitingResults = setOf(8L),
             onlyWhileCharging = false,
         )
@@ -125,7 +126,7 @@ class AnalysisJobPlanTest {
     @Test
     fun addingFullSongsWhileOnlyFillInsWaitStartsANewRun() {
         val previousRun = empty.copy(doneCount = 9, totalCount = 9)
-        val fillIns = AnalysisJobPlan.addFillIn(previousRun, listOf(5L), emptyList(), emptySet(), true)
+        val fillIns = AnalysisJobPlan.addFillIn(previousRun, listOf(5L), emptyList(), emptyList(), emptySet(), true)
         val state = AnalysisJobPlan.add(fillIns, listOf(1L, 5L), emptySet(), true)
         assertEquals(listOf(5L, 1L), state.pending)
         assertEquals(0, state.doneCount)
@@ -135,8 +136,8 @@ class AnalysisJobPlanTest {
     @Test
     fun aNewPartJoinsAFillInThatIsAlreadyWaiting() {
         // Songs 5 and 6 wait for their language; then a BPM/key detector arrives.
-        val languageOnly = AnalysisJobPlan.addFillIn(empty, listOf(5L, 6L), emptyList(), emptySet(), true)
-        val state = AnalysisJobPlan.addFillIn(languageOnly, emptyList(), listOf(6L, 7L), emptySet(), true)
+        val languageOnly = AnalysisJobPlan.addFillIn(empty, listOf(5L, 6L), emptyList(), emptyList(), emptySet(), true)
+        val state = AnalysisJobPlan.addFillIn(languageOnly, emptyList(), listOf(6L, 7L), emptyList(), emptySet(), true)
         assertEquals(listOf(5L, 6L, 7L), state.pending)
         assertEquals(setOf(SongPart.LANGUAGE), AnalysisJobPlan.partsOf(state, 5L))
         assertEquals(setOf(SongPart.LANGUAGE, SongPart.TEMPO_KEY), AnalysisJobPlan.partsOf(state, 6L))
@@ -146,9 +147,28 @@ class AnalysisJobPlanTest {
 
     @Test
     fun cancelForgetsFillInsToo() {
-        val state = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(6L), emptySet(), true)
+        val state = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(6L), emptyList(), emptySet(), true)
         val cancelled = AnalysisJobPlan.cancel(state)
         assertEquals(emptyList<Long>(), cancelled.pending)
         assertEquals(0, AnalysisJobPlan.fillInCount(cancelled))
+    }
+
+    @Test
+    fun loudnessFillInsJoinTheOtherPartsAndSkipSongsWaitingForAFullAnalysis() {
+        val running = AnalysisJobPlan.add(empty, listOf(1L), emptySet(), onlyWhileCharging = true)
+        val state = AnalysisJobPlan.addFillIn(
+            running,
+            languageIds = emptyList(),
+            tempoKeyIds = listOf(6L),
+            loudnessIds = listOf(1L, 5L, 6L, 8L),
+            waitingResults = setOf(8L),
+            onlyWhileCharging = true,
+        )
+        assertEquals(listOf(1L, 6L, 5L), state.pending)
+        assertEquals(SongPart.ALL, AnalysisJobPlan.partsOf(state, 1L))
+        assertEquals(setOf(SongPart.LOUDNESS), AnalysisJobPlan.partsOf(state, 5L))
+        assertEquals(setOf(SongPart.TEMPO_KEY, SongPart.LOUDNESS), AnalysisJobPlan.partsOf(state, 6L))
+        assertEquals(1, state.totalCount)
+        assertEquals(2, AnalysisJobPlan.fillInCount(state))
     }
 }

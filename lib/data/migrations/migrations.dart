@@ -12,7 +12,8 @@ import '../database/app_database.dart';
 /// - 3: `song_analysis.language_version` and `tempo_key_version` (which
 ///   phone detector made the language and BPM/key).
 /// - 4: `play_events.play_key` and its unique index (plays recorded by the playback service).
-const int currentSchemaVersion = 4;
+/// - 5: `song_analysis.loudness_lufs` and `loudness_version` (loudness measured on the phone).
+const int currentSchemaVersion = 5;
 
 /// Builds the migration strategy for [db].
 ///
@@ -28,6 +29,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 2) await _addSoundAndInstruments(db, migrator);
       if (from < 3) await _addPartVersions(db, migrator);
       if (from < 4) await _addPlayKeys(db, migrator);
+      if (from < 5) await _addLoudness(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -82,6 +84,18 @@ Future<void> _addPlayKeys(AppDatabase db, Migrator migrator) async {
   final index = db.playEventsPlayKey;
   if (!await _indexExists(db, index.entityName)) {
     await migrator.createIndex(index);
+  }
+}
+
+/// Version 5. Existing rows (phone and imported) get version 0 and no loudness, so every song gets
+/// a loudness fill-in pass.
+Future<void> _addLoudness(AppDatabase db, Migrator migrator) async {
+  final analysis = db.songAnalysis;
+  final existing = await _columnNames(db, analysis.actualTableName);
+  for (final column in [analysis.loudnessLufs, analysis.loudnessVersion]) {
+    if (!existing.contains(column.name)) {
+      await migrator.addColumn(analysis, column);
+    }
   }
 }
 
