@@ -16,12 +16,13 @@ import 'battery_helper/battery_helper_page.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
 import 'look_section.dart';
+import 'lyrics_section.dart';
 import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// Settings (spec §4.20), milestone 1 parts only: Library, AI features, Look and About.
-/// Backup, Playback, Sound, Lyrics, Car and Bluetooth come in later milestones (spec §0).
+/// Settings (spec §4.20): Library, Playback, AI features, Lyrics, Look and About.
+/// Backup, Sound, Car and Bluetooth come in later milestones (spec §0).
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -40,6 +41,7 @@ class SettingsPage extends ConsumerWidget {
         const SliverToBoxAdapter(child: _LibraryGroup()),
         const SliverToBoxAdapter(child: _PlaybackGroup()),
         const SliverToBoxAdapter(child: _AiGroup()),
+        const SliverToBoxAdapter(child: LyricsSection()),
         const SliverToBoxAdapter(child: LookSection()),
         SliverToBoxAdapter(
           child: SettingsGroup(

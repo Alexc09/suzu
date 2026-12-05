@@ -9,8 +9,10 @@ import 'pigeon_analysis_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
+import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_system_service.dart';
 import 'player_service.dart';
+import 'song_lyrics_service.dart';
 import 'system_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
@@ -47,4 +49,10 @@ final analysisJobServiceProvider = Provider<AnalysisJobService>((ref) {
 /// `FakeBatteryService`.
 final batteryServiceProvider = Provider<BatteryService>(
   (ref) => PigeonBatteryService(),
+);
+
+/// The lyrics on the phone: `.lrc` files next to songs and lyrics in their tags. Tests override
+/// it with a `FakeSongLyricsService`.
+final songLyricsServiceProvider = Provider<SongLyricsService>(
+  (ref) => PigeonSongLyricsService(),
 );

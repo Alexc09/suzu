@@ -74,6 +74,24 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `stats.listeningWeekCount` | 4 | 1–52 | Stats › Listening covers this many 7-day spans back from now ("Last 4 weeks"); one bar each. |
 | `stats.mostPlayedSongCount` | 5 | 1–100 | Songs in Stats' "Most played songs". |
 | `stats.topArtistCount` | 4 | 1–100 | Artists in Stats' "Top artists". |
+| `search.typoMaxEdits` | 1 | 0–2 | Search forgives this many typos per word: a wrong, missing, extra or swapped-neighbour letter ("lantren" finds "Lantern"). 0 turns it off. |
+| `search.typoMinWordLength` | 4 | 2–20 | Only typed words at least this long forgive typos, so short words don't match everything. |
+| `search.typoMinPrefixLength` | 3 | 1–20 | A typo match on the start of a longer word ("paepr" → "Papers") covers at least this many letters. |
+| `search.scoreFieldStart` | 4 | 0–100 | Score of a typed word when the title, artist, album or folder name starts with it. Results with every word at a word start come first, then words inside a word, then typo matches; the score orders results within those steps. |
+| `search.scoreWordStart` | 3 | 0–100 | …when a word inside the field starts with it. |
+| `search.scoreInsideWord` | 2 | 0–100 | …when it is inside a word. |
+| `search.scoreTypoWord` | 1 | 0–100 | …when a whole word is a typo away. |
+| `search.scoreTypoWordStart` | 0.8 | 0–100 | …when the start of a word is a typo away. |
+| `search.titleBonus` | 0.5 | 0–10 | Added when the match is in the title (or the name of an artist, album, playlist, style or lyric line). |
+| `search.folderWeight` | 0.5 | 0–1 | A match in a song's folder name scores this share of a title, artist or album match. |
+| `search.songsShown` | 4 | 1–100 | Search › Songs shows this many results before "See all". |
+| `search.artistsShown` | 3 | 1–100 | …Artists. |
+| `search.albumsShown` | 3 | 1–100 | …Albums. |
+| `search.playlistsShown` | 3 | 1–100 | …Playlists. |
+| `search.labelsShown` | 3 | 1–100 | …Styles and languages. |
+| `search.lyricsShown` | 3 | 1–100 | …Lyrics. |
+| `search.lyricsDelayMs` | 600 | 0–5000 | Lyrics are searched this many milliseconds after the last key press; "Searching lyrics…" shows meanwhile. |
+| `search.maxLyricResults` | 200 | 1–10000 | Search › Lyrics lists at most this many lines. |
 
 ## not_music_folders.json
 
@@ -94,3 +112,33 @@ The open-source libraries About › "Libraries" lists, with their licences. Read
 - A bad entry is skipped; a broken file shows no library rows (the app still starts).
 - `test/features/settings/credits_test.dart` fails if an entry is bad, if a dependency in `pubspec.yaml`, `build.gradle.kts` or `CMakeLists.txt` is not covered, if a native-library entry under a BSD, MPL or AGPL licence has no `licenceFile`, or if a `licenceFile` is missing or not listed in `pubspec.yaml`.
 - When you add a dependency, add it here with its licence (from its LICENSE file or Maven POM).
+## lyrics.json
+
+Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing. Read by `lib/data/lyrics/lyrics_config.dart`.
+
+- A missing, wrong-type or out-of-range value falls back to its built-in default (the same values as below). The app still starts; the problems are listed in debug builds.
+- A different `version` than 1 makes the app use all defaults.
+- `test/data/lyrics/lyrics_config_test.dart` fails if this file has any problem. Run `flutter test test/data/lyrics/lyrics_config_test.dart` after editing.
+- LRCLIB's rules (https://lrclib.net/docs): name the app in the User-Agent, send requests one at a time with 200–500 ms between them, and honour `Retry-After` on 429.
+
+| Key | Default | Allowed | What it does |
+|---|---|---|---|
+| `version` | 1 | 1 | File format version. |
+| `lrclib.baseUrl` | `https://lrclib.net` | an `https://` URL | LRCLIB's address. Plain `http://` is refused. |
+| `lrclib.getPath` | `/api/get` | a path starting with `/` | Exact lookup by title, artist, album and length. |
+| `lrclib.searchPath` | `/api/search` | a path starting with `/` | Search, used when the exact lookup finds nothing. |
+| `lrclib.userAgent` | `music_player 1.0.0 (open-source Android music player)` | non-empty text | Names the app to LRCLIB. App name only: never a person's name or email. |
+| `lrclib.connectTimeoutMs` | 8000 | 500–120000 | Give up connecting after this long ("Couldn't reach LRCLIB"). |
+| `lrclib.requestTimeoutMs` | 15000 | 500–300000 | Give up on the whole request after this long. |
+| `lrclib.minGapBetweenRequestsMs` | 500 | 0–60000 | Wait at least this long between two requests. |
+| `lrclib.retryAfterJitter` | 0.3 | 0–1 | Extra random wait on top of `Retry-After`, as a fraction of it. |
+| `lrclib.longestRetryWaitSec` | 10 | 0–600 | A `Retry-After` up to this long is waited out and the request sent once more; a longer one ends the lookup and no request is sent until it has passed. |
+| `lrclib.maxDurationSec` | 3600 | ≥ 1 | LRCLIB's longest allowed `duration`; longer songs are looked up without a length. |
+| `lrclib.searchMaxDurationDifferenceSec` | 3 | 0–600 | A search result whose length differs from the song's by more than this is not used. |
+| `cache.notFoundRememberDays` | 14 | 0–3650 | After LRCLIB had nothing, "Find lyrics online" answers "not found" without asking again for this many days. "Search again" always asks. |
+| `karaoke.seekLeadMs` | 50 | 0–2000 | Tapping a line seeks to this long before its start. |
+| `karaoke.currentLineToleranceMs` | 60 | 0–2000 | A line counts as current this long before it starts. Keep it above `seekLeadMs`, so a tapped line is current while paused. |
+| `karaoke.followPauseMs` | 3500 | 0–60000 | After the user scrolls the lyrics, they stop following the song for this long. |
+| `karaoke.currentLinePosition` | 0.42 | 0–1 | The current line's centre sits at this fraction of the lyrics view's height. |
+| `gaps.minGapMs` | 4000 | 0–600000 | An empty LRC line, or a silence after a line whose end is known, shows as an instrumental gap (three dots) when it lasts at least this long. |
+| `gaps.introMinMs` | 4000 | 0–600000 | When the first line starts at least this late, the song's start shows as a gap. |

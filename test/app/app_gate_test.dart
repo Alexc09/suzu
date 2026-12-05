@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/app.dart';
@@ -9,6 +11,7 @@ import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/lyrics/lyrics_providers.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_page.dart';
@@ -27,6 +30,7 @@ import 'package:music_player/platform/providers.dart';
 import '../core/ui_test_kit.dart';
 import '../data/test_kit.dart';
 import '../features/library_scan/scan_test_kit.dart';
+import '../features/search/search_test_kit.dart';
 import '../platform/platform_test_kit.dart' show ManualTimers;
 
 /// The whole app as `main` builds it ([MusicPlayerApp] with [appOverrides]), with the phone
@@ -40,6 +44,9 @@ class _App {
       settings = AppSettings(isOnboardingFinished: isOnboardingFinished);
 
   final AppDatabase db = inMemoryDatabase();
+  final Directory lyricsCacheFolder = Directory.systemTemp.createTempSync(
+    'lyrics_cache',
+  );
   final InMemorySettingsStore store;
   final AppSettings settings;
   final FakePlayerService player = FakePlayerService(
@@ -59,6 +66,7 @@ class _App {
       await tester.pumpWidget(const SizedBox.shrink());
       player.dispose();
       await tester.runAsync(db.close);
+      lyricsCacheFolder.deleteSync(recursive: true);
     });
     await tester.pumpWidget(
       ProviderScope(
@@ -77,6 +85,10 @@ class _App {
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(
             FakeAnalysisJobService(),
+          ),
+          searchOnTestThread,
+          lyricsCacheFolderProvider.overrideWithValue(
+            () async => lyricsCacheFolder,
           ),
         ],
         child: const MusicPlayerApp(),
@@ -113,6 +125,10 @@ Finder _navButton(String label) =>
 
 void main() {
   setUpAll(loadAppFonts);
+  // rootBundle keeps each loaded file's future. A load started in one test (lyrics.json, read
+  // when the app starts) never finishes once that test's fake clock is gone, so the next test
+  // would wait on it forever: Search would stay on its loading shimmer and never settle.
+  setUp(rootBundle.clear);
 
   group('onboarding gate', () {
     testWidgets('a fresh install shows onboarding, not the main screens', (

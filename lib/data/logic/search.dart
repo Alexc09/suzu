@@ -1,6 +1,6 @@
 import 'text_fold.dart';
 
-enum SearchKind { song, artist, album, playlist, label }
+enum SearchKind { song, artist, album, playlist, label, lyric }
 
 /// One thing the search box can find.
 class SearchItem {

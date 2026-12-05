@@ -173,3 +173,28 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   @override
   AppTextStyles lerp(AppTextStyles? other, double t) => t < 0.5 || other == null ? this : other;
 }
+
+/// Now playing's lyrics mode (spec §4.10, design `.ll`, `.ll-tr`, `.ll.still`, `.lyr-none`).
+abstract final class AppLyricsText {
+  /// A synced lyric line.
+  static final TextStyle line = _display(24, 31, FontWeight.w700, letterSpacing: -0.12);
+
+  /// The translation under a line.
+  static final TextStyle translation = _body(15, 21, FontWeight.w500);
+
+  /// A line of lyrics without timing (a still list).
+  static final TextStyle plainLine = _display(22, 29, FontWeight.w700, letterSpacing: -0.11);
+
+  /// "No lyrics for this song".
+  static final TextStyle noneTitle = _display(20, 26, AppFontWeights.semiBoldPlus);
+
+  /// The notes and status lines of "No lyrics for this song".
+  static final TextStyle note = _body(14, 20, FontWeight.w400);
+
+  /// The title and artist beside the small cover in lyrics mode.
+  static final TextStyle compactTitle = _display(18, 23, FontWeight.w700);
+  static final TextStyle compactArtist = _body(13, 18, FontWeight.w400);
+
+  /// The source line under the lyrics ("Lyrics from LRCLIB").
+  static final TextStyle sourceLine = _body(12, 16, FontWeight.w400);
+}

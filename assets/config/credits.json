@@ -15,7 +15,7 @@
     { "name": "libsamplerate", "licence": "bsd-2-clause", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/libsamplerate/COPYING" },
     { "name": "Eigen", "licence": "mpl-2.0", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/eigen/COPYING.MPL2" },
     { "name": "ONNX Runtime", "licence": "mit", "androidLibraries": ["com.microsoft.onnxruntime:onnxruntime-android"] },
-    { "name": "Media3 (ExoPlayer, media session)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session"] },
+    { "name": "Media3 (ExoPlayer, media session, metadata reader)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session", "androidx.media3:media3-inspector"] },
     { "name": "WorkManager", "licence": "apache-2.0", "androidLibraries": ["androidx.work:work-runtime-ktx"] },
     { "name": "AndroidX Core", "licence": "apache-2.0", "androidLibraries": ["androidx.core:core"] },
     { "name": "Kotlin coroutines", "licence": "apache-2.0", "androidLibraries": ["org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-guava"] }

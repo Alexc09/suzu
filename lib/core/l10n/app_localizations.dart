@@ -2731,13 +2731,13 @@ abstract class AppLocalizations {
   /// No description provided for @searchFieldLabel.
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists, albums, playlists and labels'**
+  /// **'Search songs, artists, albums, playlists, labels and lyrics'**
   String get searchFieldLabel;
 
   /// No description provided for @searchFieldHint.
   ///
   /// In en, this message translates to:
-  /// **'Songs, artists, albums — 日本語, 한국어'**
+  /// **'Songs, artists, lyrics — 日本語, 한국어, romaji'**
   String get searchFieldHint;
 
   /// No description provided for @searchClearField.
@@ -2821,7 +2821,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchTip.
   ///
   /// In en, this message translates to:
-  /// **'One box finds songs, artists, albums, playlists, styles and languages.'**
+  /// **'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.'**
   String get searchTip;
 
   /// No description provided for @searchGroupSongs.
@@ -2905,13 +2905,13 @@ abstract class AppLocalizations {
   /// No description provided for @searchNoResultsHint.
   ///
   /// In en, this message translates to:
-  /// **'Check the spelling, or try fewer words or an artist name.'**
+  /// **'Check the spelling, or try fewer words, an artist name or one line of the lyrics.'**
   String get searchNoResultsHint;
 
   /// No description provided for @searchNoResultsWithFilters.
   ///
   /// In en, this message translates to:
-  /// **'Filters on: {filters}. Try clearing them, or check the spelling.'**
+  /// **'Filters on: {filters}. Try clearing them, or try fewer words, an artist name or one line of the lyrics.'**
   String searchNoResultsWithFilters(String filters);
 
   /// No description provided for @searchClearFilters.
@@ -5550,6 +5550,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your listening stats'**
   String get statsLoadError;
+
+  /// Shown when the best result needed a typo fix. {words} is the typed text with the fixes, shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing results for {words}'**
+  String searchShowingResultsFor(String words);
+
+  /// No description provided for @searchGroupLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get searchGroupLyrics;
+
+  /// No description provided for @searchLyricsSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching lyrics…'**
+  String get searchLyricsSearching;
+
+  /// No description provided for @searchLyricsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics on this phone match'**
+  String get searchLyricsNone;
+
+  /// A lyric line found by Search, in quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“{line}”'**
+  String searchLyricLine(String line);
+
+  /// Under a lyric line: its song and where the line starts.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {time}'**
+  String searchLyricSongAndTime(String title, String time);
+
+  /// Now playing quick action that shows or hides the lyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get nowPlayingLyrics;
+
+  /// Toggle chip above the lyrics: words fill as they are sung.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke'**
+  String get lyricsKaraoke;
+
+  /// Toggle chip above the lyrics: shows the translation line under each line.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get lyricsTranslation;
+
+  /// No description provided for @lyricsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics for this song'**
+  String get lyricsNone;
+
+  /// Explains online lyrics, under the no-lyrics title while they are off, and under the Settings switch while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks up lyrics on LRCLIB when a song has none. This is the only feature that uses the internet.'**
+  String get lyricsOnlineNote;
+
+  /// No description provided for @lyricsTurnOnOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on online lyrics'**
+  String get lyricsTurnOnOnline;
+
+  /// No description provided for @lyricsOnlineOnSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Online lyrics on. Only lyrics lookups use the internet.'**
+  String get lyricsOnlineOnSnack;
+
+  /// No description provided for @lyricsSearchesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches LRCLIB for this title and artist.'**
+  String get lyricsSearchesNote;
+
+  /// No description provided for @lyricsFindOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Find lyrics online'**
+  String get lyricsFindOnline;
+
+  /// No description provided for @lyricsSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching LRCLIB…'**
+  String get lyricsSearching;
+
+  /// No description provided for @lyricsNotOnLrclib.
+  ///
+  /// In en, this message translates to:
+  /// **'LRCLIB has no lyrics for this song'**
+  String get lyricsNotOnLrclib;
+
+  /// Placeholder (waiting on design): LRCLIB answered that the song has no singing.
+  ///
+  /// In en, this message translates to:
+  /// **'LRCLIB lists this song as instrumental'**
+  String get lyricsInstrumentalOnLrclib;
+
+  /// No description provided for @lyricsSearchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Search again'**
+  String get lyricsSearchAgain;
+
+  /// No description provided for @lyricsNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Lyrics lookups need it'**
+  String get lyricsNoInternet;
+
+  /// No description provided for @lyricsUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach LRCLIB. Try again later'**
+  String get lyricsUnreachable;
+
+  /// No description provided for @lyricsTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get lyricsTryAgain;
+
+  /// No description provided for @lyricsFromLrclib.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics from LRCLIB'**
+  String get lyricsFromLrclib;
+
+  /// Source line under lyrics found online as plain text with no times.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics from LRCLIB · without timing'**
+  String get lyricsFromLrclibUntimed;
+
+  /// Screen reader label of an instrumental gap in the lyrics (three dots). {time} is where it starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental, {time}'**
+  String lyricsInstrumentalGap(String time);
+
+  /// No description provided for @settingsGroupLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get settingsGroupLyrics;
+
+  /// No description provided for @settingsLyricsOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Find lyrics online'**
+  String get settingsLyricsOnline;
+
+  /// No description provided for @settingsLyricsOnlineOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsLyricsOnlineOff;
+
+  /// No description provided for @settingsLyricsTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show translation'**
+  String get settingsLyricsTranslation;
+
+  /// No description provided for @settingsLyricsTranslationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A second line under each lyric line, when the lyrics file has one'**
+  String get settingsLyricsTranslationSubtitle;
+
+  /// No description provided for @settingsLyricsKaraoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke (word by word)'**
+  String get settingsLyricsKaraoke;
+
+  /// No description provided for @settingsLyricsKaraokeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lights each word as it is sung, when the lyrics file has word timing'**
+  String get settingsLyricsKaraokeSubtitle;
+
+  /// Placeholder row (waiting on design), Android 10 only: pick the music folder so .lrc files can be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Read lyrics files'**
+  String get settingsLyricsFiles;
+
+  /// No description provided for @settingsLyricsFilesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your music folder once so the .lrc files next to your songs can be read'**
+  String get settingsLyricsFilesSubtitle;
+
+  /// No description provided for @settingsCreditLrclib.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics from LRCLIB'**
+  String get settingsCreditLrclib;
+
+  /// No description provided for @settingsCreditLrclibText.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when “Find lyrics online” is on'**
+  String get settingsCreditLrclibText;
 }
 
 class _AppLocalizationsDelegate

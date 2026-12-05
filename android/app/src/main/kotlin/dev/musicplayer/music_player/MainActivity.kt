@@ -7,6 +7,8 @@ import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
+import dev.musicplayer.music_player.bridge.LyricsBridge
+import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
@@ -17,17 +19,26 @@ import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
+import dev.musicplayer.music_player.lyrics.DirectLrcFileSource
+import dev.musicplayer.music_player.lyrics.LyricsFolderGrants
+import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
+import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
+import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
+import dev.musicplayer.music_player.lyrics.SongLyricsReader
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
 import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import kotlinx.coroutines.Dispatchers
 
 /** Wires the Pigeon bridge to the Kotlin library and playback code. */
 class MainActivity : FlutterActivity() {
     private val audioPermission by lazy { AudioPermission(this) }
     private val exportFolderPicker by lazy { ExportFolderPicker(this) }
+    private val lyricsFolderGrants by lazy { LyricsFolderGrants(applicationContext) }
+    private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
 
@@ -62,6 +73,20 @@ class MainActivity : FlutterActivity() {
             messenger,
             BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
         )
+        // Lyrics on the phone (milestone 5). The path is tried first; a folder the user picked
+        // covers phones where the music permission cannot see `.lrc` files (Android 10).
+        val lyricsReader = SongLyricsReader(
+            Media3EmbeddedLyricsReader(applicationContext),
+            listOf(
+                DirectLrcFileSource(),
+                PickedFolderLrcFileSource(applicationContext.contentResolver, lyricsFolderGrants),
+            ),
+            Dispatchers.IO,
+        )
+        LyricsHostApi.setUp(
+            messenger,
+            LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -71,6 +96,7 @@ class MainActivity : FlutterActivity() {
         SystemHostApi.setUp(messenger, null)
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
+        LyricsHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.
@@ -91,7 +117,9 @@ class MainActivity : FlutterActivity() {
 
     // FlutterActivity is a plain Activity, so the ActivityResult API is not available.
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!exportFolderPicker.onActivityResult(requestCode, resultCode, data)) {
+        val handled = exportFolderPicker.onActivityResult(requestCode, resultCode, data) ||
+            lyricsFolderPicker.onActivityResult(requestCode, resultCode, data)
+        if (!handled) {
             super.onActivityResult(requestCode, resultCode, data)
         }
     }
