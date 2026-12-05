@@ -11,6 +11,7 @@ class PhoneAnalysisWriteReport {
     required this.savedCount,
     required this.keptImportedCount,
     required this.unknownSongCount,
+    this.notFiniteMediaStoreIds = const [],
   });
 
   /// Songs that got their on-phone tags, or a fill-in of language or BPM/key.
@@ -21,11 +22,16 @@ class PhoneAnalysisWriteReport {
 
   /// Results for songs no longer in the library (removed or missing since they were queued).
   final int unknownSongCount;
+
+  /// Songs whose tags hold NaN or infinite values (a broken decode). Not saved, so the song
+  /// keeps no tags and is analysed again; the rest of the batch is saved.
+  final List<int> notFiniteMediaStoreIds;
 }
 
 /// Saves songs analysed on the phone as `song_analysis` rows with `source = phone`, in one
 /// batch. The same columns as the saved-tags importer, plus which detector made the language and
 /// BPM/key. A fill-in (no tags) updates only the parts it worked out, on the song's phone row.
+/// Tags with NaN or infinite values are left out, so one broken song never fails the batch.
 /// Songs with imported tags keep them. The user's fixes live in their own tables, so they always
 /// win.
 class PhoneAnalysisWriter {
@@ -43,10 +49,13 @@ class PhoneAnalysisWriter {
     var unknown = 0;
     final rows = <SongAnalysisCompanion>[];
     final fillIns = <int, SongAnalysisCompanion>{};
+    final notFinite = <int>[];
     for (final song in analysed) {
       final match = songs[song.mediaStoreId];
       final result = song.result;
-      if (match == null) {
+      if (result != null && !result.hasOnlyFiniteValues) {
+        notFinite.add(song.mediaStoreId);
+      } else if (match == null) {
         unknown++;
       } else if (match.source == AnalysisSource.imported) {
         keptImported++;
@@ -67,6 +76,7 @@ class PhoneAnalysisWriter {
       savedCount: rows.length + fillIns.length,
       keptImportedCount: keptImported,
       unknownSongCount: unknown,
+      notFiniteMediaStoreIds: notFinite,
     );
   }
 

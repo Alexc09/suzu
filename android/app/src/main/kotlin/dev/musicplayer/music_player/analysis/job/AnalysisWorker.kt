@@ -14,6 +14,7 @@ import dev.musicplayer.music_player.analysis.SongExtras
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
+import dev.musicplayer.music_player.analysis.NonFiniteAnalysisException
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
@@ -93,6 +94,9 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         } catch (e: AudioDecodeException) {
             markFailed(mediaStoreId, e)
         } catch (e: SongTooShortException) {
+            markFailed(mediaStoreId, e)
+        } catch (e: NonFiniteAnalysisException) {
+            // Never handed to Flutter: NaN tags can't be saved, and one would block its whole batch.
             markFailed(mediaStoreId, e)
         } catch (e: OutOfMemoryError) {
             // A very long song (an hour-long mix) does not fit in the app's memory at 16 kHz. Its

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../data/analysis/analysis_running.dart';
 import '../../data/analysis/phone_analysis_writer.dart';
 import '../../data/queries/analysis_queries.dart';
@@ -139,10 +141,26 @@ class AnalysisJobController implements AnalysisProgressSource {
         _isDrainWanted = isEverythingWanted;
         final taken = await _service.takeResults(_batchSize);
         if (taken.isEmpty || _isDisposed) break;
-        await _writer.write(taken);
+        final PhoneAnalysisWriteReport report;
+        try {
+          report = await _writer.write(taken);
+        } on Object catch (error, stack) {
+          // Nothing was saved or confirmed: the results stay with the job and the next drain
+          // tries them again.
+          debugPrint(
+            'Analysis: could not save ${taken.length} songs: $error\n$stack',
+          );
+          break;
+        }
         await _service.confirmResults([
           for (final song in taken) song.mediaStoreId,
         ]);
+        final notFinite = report.notFiniteMediaStoreIds;
+        debugPrint(
+          'Analysis: saved ${report.savedCount} of ${taken.length} songs'
+          '${notFinite.isEmpty ? '' : '; NaN tags, analysing again: $notFinite'}',
+        );
+        await _requeue(notFinite);
         await _refreshCounts();
         _onResultsSaved();
         _publish();
@@ -150,6 +168,20 @@ class AnalysisJobController implements AnalysisProgressSource {
     } finally {
       _isDraining = false;
     }
+  }
+
+  /// Songs whose results could not be saved get analysed again (they have no tags), if the
+  /// user wants analysis now. The job reports a song whose tags still come out NaN as failed.
+  Future<void> _requeue(List<int> mediaStoreIds) async {
+    if (mediaStoreIds.isEmpty) return;
+    await _serial(() async {
+      if (_wish case AnalysisWish.now || AnalysisWish.onlyWhileCharging) {
+        await _service.start(
+          mediaStoreIds,
+          onlyWhileCharging: _wish == AnalysisWish.onlyWhileCharging,
+        );
+      }
+    });
   }
 
   Future<void> _refreshCounts() async {

@@ -33,8 +33,7 @@ class AudioDecoder(private val context: Context) {
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             val mime = format.getString(MediaFormat.KEY_MIME)!!
-            // Ask for float output (as ffmpeg gives Essentia); a decoder that ignores it sends 16-bit.
-            format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            if (asksForFloat(mime)) format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
@@ -165,12 +164,23 @@ class AudioDecoder(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val AUDIO_MIME_PREFIX = "audio/"
+    companion object {
+        /**
+         * Whether to ask the decoder for float output (as ffmpeg gives Essentia). Only for the lossy
+         * formats whose decoders really send float. Others (seen on a Galaxy S23, Android 16: WAV
+         * through c2.android.raw.decoder, FLAC through c2.sec.flac.decoder) report float in their
+         * output format but still send 16-bit samples, which read as float are half the song's
+         * length and full of NaN. Without the request they report 16-bit honestly; 16-bit loses
+         * nothing for 16-bit sources.
+         */
+        fun asksForFloat(mime: String): Boolean = mime in FLOAT_OUTPUT_MIMES
+
+        private val FLOAT_OUTPUT_MIMES = setOf("audio/mpeg", "audio/mp4a-latm")
+        private const val AUDIO_MIME_PREFIX = "audio/"
         /** How long to wait for decoded audio; input buffers are only polled. */
-        const val TIMEOUT_US = 10_000L
-        const val MICROS_PER_SECOND = 1_000_000L
-        const val SHORT_SCALE = 32768f
-        const val INT_SCALE = 2147483648.0
+        private const val TIMEOUT_US = 10_000L
+        private const val MICROS_PER_SECOND = 1_000_000L
+        private const val SHORT_SCALE = 32768f
+        private const val INT_SCALE = 2147483648.0
     }
 }

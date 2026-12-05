@@ -40,6 +40,45 @@ SongAnalysisResult phoneResult(String topStyle) => SongAnalysisResult(
   ),
 );
 
+/// Tags from a broken decode: every embedding value and score is NaN.
+SongAnalysisResult nanResult() {
+  final good = phoneResult('Blues---Boogie Woogie');
+  return SongAnalysisResult(
+    embeddingBytes: Float32List.fromList(
+      List.filled(1280, double.nan),
+    ).buffer.asUint8List(),
+    styles: const [AnalysedStyle('Blues---Boogie Woogie', double.nan)],
+    hasVocals: false,
+    voiceProbability: double.nan,
+    danceability: double.nan,
+    moodHappy: double.nan,
+    moodSad: double.nan,
+    moodRelaxed: double.nan,
+    moodAggressive: double.nan,
+    party: double.nan,
+    acoustic: double.nan,
+    electronic: double.nan,
+    instrumentScores: const {'piano': double.nan},
+    timings: good.timings,
+  );
+}
+
+/// Throws on its first [failures] writes, like a database error.
+class _FailingWriter extends PhoneAnalysisWriter {
+  _FailingWriter(super.db, super.clock, {required this.failures});
+
+  int failures;
+
+  @override
+  Future<PhoneAnalysisWriteReport> write(List<PhoneAnalysis> analysed) {
+    if (failures > 0) {
+      failures--;
+      throw StateError('disk full');
+    }
+    return super.write(analysed);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeAnalysisJobService job;
@@ -248,6 +287,72 @@ void main() {
       ], reason: 'nothing queued twice');
       expect(second.current.analysedCount, 2);
       await second.dispose();
+    },
+  );
+
+  test(
+    'a song with NaN tags never blocks its batch: the rest are saved and it is analysed again',
+    () async {
+      // Results that waited while the app was closed, one from a broken decode.
+      job.results[102] = nanResult();
+      final first = controller();
+      await first.start();
+      await first.apply(AnalysisWish.now);
+      job.finishNext();
+      job.finishNext();
+      await first.dispose();
+      job.finishNext();
+
+      final second = controller();
+      await second.start();
+      await second.apply(AnalysisWish.now);
+      await settle();
+
+      expect(await phoneRows(), 2, reason: '101 and 103 are saved');
+      expect(
+        await db.analysisQueries.analysisFor(songIds[1]),
+        isNull,
+        reason: 'no NaN row',
+      );
+      expect(job.waitingResults, isEmpty, reason: 'the whole batch is taken');
+      expect(job.pending, contains(102), reason: '102 is analysed again');
+      expect(job.failed, isEmpty);
+      await second.dispose();
+    },
+  );
+
+  test(
+    'a batch that cannot be saved stays with the job and is saved next time',
+    () async {
+      final failing = _FailingWriter(
+        db,
+        FixedClock(DateTime(2026, 12, 5)).asClock,
+        failures: 1,
+      );
+      final c = AnalysisJobController(
+        service: job,
+        writer: failing,
+        queries: db.analysisQueries,
+        presentSongCount: db.songQueries.presentSongCount,
+        saveBatchSongCount: batchSize,
+        onResultsSaved: () => savedBatches++,
+      );
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      for (var i = 0; i < batchSize; i++) {
+        job.finishNext();
+      }
+      await settle();
+      expect(await phoneRows(), 0);
+      expect(job.waitingResults.keys, [101, 102, 103], reason: 'not confirmed');
+      expect(savedBatches, 0);
+
+      job.finishNext();
+      await settle();
+      expect(await phoneRows(), 3, reason: 'the next status change saves them');
+      expect(job.waitingResults.keys, [104], reason: 'less than a batch');
+      expect(savedBatches, 1);
+      await c.dispose();
     },
   );
 

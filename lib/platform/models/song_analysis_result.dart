@@ -95,4 +95,26 @@ class SongAnalysisResult {
   /// All 40 Jamendo instrument scores by label (`piano` → 0.97).
   final Map<String, double> instrumentScores;
   final AnalysisTimings timings;
+
+  /// Every embedding value and score is a finite number (no NaN or infinity),
+  /// so the tags can be saved and the embedding compared.
+  bool get hasOnlyFiniteValues {
+    final embedding = ByteData.sublistView(embeddingBytes);
+    for (var i = 0; i + 4 <= embedding.lengthInBytes; i += 4) {
+      if (!embedding.getFloat32(i, Endian.little).isFinite) return false;
+    }
+    return [
+      for (final style in styles) style.score,
+      voiceProbability,
+      danceability,
+      moodHappy,
+      moodSad,
+      moodRelaxed,
+      moodAggressive,
+      party,
+      acoustic,
+      electronic,
+      ...instrumentScores.values,
+    ].every((value) => value.isFinite);
+  }
 }

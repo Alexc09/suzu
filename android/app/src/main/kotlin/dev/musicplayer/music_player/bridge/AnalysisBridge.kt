@@ -7,6 +7,7 @@ import dev.musicplayer.music_player.analysis.AudioDecodeException
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
+import dev.musicplayer.music_player.analysis.NonFiniteAnalysisException
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongAnalysis
 import dev.musicplayer.music_player.analysis.SongTooShortException
@@ -201,6 +202,8 @@ class AnalysisBridge(
             throw BridgeError(DECODE_FAILED_CODE, e.message, null)
         } catch (e: SongTooShortException) {
             throw BridgeError(TOO_SHORT_CODE, e.message, null)
+        } catch (e: NonFiniteAnalysisException) {
+            throw BridgeError(DECODE_FAILED_CODE, e.message, null)
         }
 
     private fun toBridge(analysis: SongAnalysis, modelLoadMs: Long): SongAnalysisResult {

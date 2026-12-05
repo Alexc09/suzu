@@ -5,6 +5,9 @@ import android.net.Uri
 /** The song is too short for one EffNet patch (128 frames, about 2 s). */
 class SongTooShortException(message: String) : Exception(message)
 
+/** The models gave a value that is not a finite number (NaN or infinity), so the tags would be wrong. */
+class NonFiniteAnalysisException(message: String) : Exception(message)
+
 /** Where the time for one song went, in milliseconds. */
 data class AnalysisTimings(
     val decodeMs: Long,
@@ -36,7 +39,17 @@ class SongAnalysis(
     val audioDurationMs: Long,
     val patchCount: Int,
     val timings: AnalysisTimings,
-)
+) {
+    /** Every embedding value and score is a finite number. */
+    fun hasOnlyFiniteValues(): Boolean =
+        embedding.all { it.isFinite() } &&
+            styles.all { it.second.isFinite() } &&
+            instrumentScores.values.all { it.isFinite() } &&
+            listOf(
+                voiceProbability, danceability, moodHappy, moodSad, moodRelaxed, moodAggressive,
+                party, acoustic, electronic,
+            ).all { it.isFinite() }
+}
 
 /**
  * Turns one song into its AI tags: platform decode → mono → Essentia's linear resample to 16 kHz →
@@ -109,7 +122,7 @@ class SongAnalyser(
         val effnetMs = clock.lapMs()
         val scores = essentia.classify(patchEmbeddings, patchStarts.size)
         val headsMs = clock.lapMs()
-        return toAnalysis(
+        val analysis = toAnalysis(
             essentia,
             meanEmbedding(patchEmbeddings, patchStarts.size),
             scores,
@@ -118,6 +131,8 @@ class SongAnalyser(
             patchStarts.size,
             AnalysisTimings(decodeMs, resampleMelMs, effnetMs, headsMs),
         )
+        if (!analysis.hasOnlyFiniteValues()) throw NonFiniteAnalysisException("The models gave NaN or infinite values")
+        return analysis
     }
 
     private fun toAnalysis(
