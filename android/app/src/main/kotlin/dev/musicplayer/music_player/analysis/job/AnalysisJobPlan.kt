@@ -37,9 +37,16 @@ enum class EnqueuePolicy {
     /** Keep the scheduled work (a running worker goes on with the next song). */
     KEEP,
 
-    /** Replace it: the charging rule changed. */
+    /** Replace it: the charging rule changed, or the waiting work is held back by a backoff. */
     REPLACE,
 }
+
+/**
+ * The song-analysis work WorkManager has waiting or running. [startCount] is how often WorkManager
+ * has started it: each start that Android stops early (time limit, charger unplugged, app update)
+ * adds one, and WorkManager then holds the next start back by a backoff that grows with it.
+ */
+data class ScheduledWork(val isRunning: Boolean, val startCount: Int)
 
 /** The job's rules, free of Android so they can be unit tested. */
 object AnalysisJobPlan {
@@ -122,10 +129,20 @@ object AnalysisJobPlan {
 
     /**
      * Whether to keep or replace scheduled work. [scheduledWithCharging] is the charging rule the
-     * scheduled work was given, or null when nothing is scheduled.
+     * scheduled work was given, or null when nothing is scheduled; [scheduled] is the unfinished
+     * work WorkManager holds, or null. Waiting work that was started before is replaced with a fresh
+     * request, so the job goes on now instead of after the backoff (up to 5 hours). Running work is
+     * kept, so the worker is not stopped mid-song.
      */
-    fun enqueuePolicy(scheduledWithCharging: Boolean?, run: AnalysisSchedule.Run): EnqueuePolicy =
-        if (scheduledWithCharging == run.requiresCharging) EnqueuePolicy.KEEP else EnqueuePolicy.REPLACE
+    fun enqueuePolicy(
+        scheduledWithCharging: Boolean?,
+        run: AnalysisSchedule.Run,
+        scheduled: ScheduledWork?,
+    ): EnqueuePolicy = when {
+        scheduledWithCharging != run.requiresCharging -> EnqueuePolicy.REPLACE
+        scheduled != null && !scheduled.isRunning && scheduled.startCount > 0 -> EnqueuePolicy.REPLACE
+        else -> EnqueuePolicy.KEEP
+    }
 
     /** [isWorkRunning]: WorkManager is running the worker now (its constraints are met). */
     fun activity(state: AnalysisJobState, isWorkRunning: Boolean): JobActivity = when {

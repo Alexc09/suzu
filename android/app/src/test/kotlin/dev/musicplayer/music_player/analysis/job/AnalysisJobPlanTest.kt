@@ -70,9 +70,21 @@ class AnalysisJobPlanTest {
     @Test
     fun scheduledWorkIsKeptUnlessTheChargingRuleChanged() {
         val run = AnalysisSchedule.Run(requiresCharging = true)
-        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(true, run))
-        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(false, run))
-        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(null, run))
+        val waiting = ScheduledWork(isRunning = false, startCount = 0)
+        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(true, run, waiting))
+        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(true, run, null))
+        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(false, run, waiting))
+        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(null, run, null))
+    }
+
+    @Test
+    fun waitingWorkHeldBackByABackoffIsReplacedButRunningWorkIsKept() {
+        // As seen on a Galaxy S23: work started 9 times, each start stopped early, so WorkManager
+        // held the next start back by 30 s x 2^8 (over 2 hours) and opening the app kept it so.
+        val run = AnalysisSchedule.Run(requiresCharging = false)
+        val backedOff = ScheduledWork(isRunning = false, startCount = 9)
+        assertEquals(EnqueuePolicy.REPLACE, AnalysisJobPlan.enqueuePolicy(false, run, backedOff))
+        assertEquals(EnqueuePolicy.KEEP, AnalysisJobPlan.enqueuePolicy(false, run, backedOff.copy(isRunning = true)))
     }
 
     @Test

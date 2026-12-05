@@ -1,13 +1,16 @@
 package dev.musicplayer.music_player.analysis.job
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.concurrent.TimeUnit
 
 /**
  * Keeps WorkManager's unique work in step with the job state. WorkManager keeps the work across
@@ -24,9 +27,12 @@ class AnalysisJobScheduler(context: Context, private val repository: AnalysisJob
                 repository.scheduledWithCharging = null
             }
             is AnalysisSchedule.Run -> {
-                val policy = AnalysisJobPlan.enqueuePolicy(repository.scheduledWithCharging, schedule)
+                val policy = AnalysisJobPlan.enqueuePolicy(repository.scheduledWithCharging, schedule, scheduledWork())
                 val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
                     .setConstraints(Constraints.Builder().setRequiresCharging(schedule.requiresCharging).build())
+                    // Android stops long background runs often; each stop adds to the backoff. The
+                    // default (30 s doubling, up to 5 hours) would leave the job idle for hours.
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
                     .build()
                 workManager.enqueueUniqueWork(
                     WORK_NAME,
@@ -40,6 +46,12 @@ class AnalysisJobScheduler(context: Context, private val repository: AnalysisJob
             }
         }
     }
+
+    /** The unfinished work WorkManager holds, or null. Blocks briefly: call it off the main thread. */
+    private fun scheduledWork(): ScheduledWork? =
+        workManager.getWorkInfosForUniqueWork(WORK_NAME).get()
+            .firstOrNull { !it.state.isFinished }
+            ?.let { ScheduledWork(isRunning = it.state == WorkInfo.State.RUNNING, startCount = it.runAttemptCount) }
 
     /** True while WorkManager runs the worker (its constraints are met). */
     fun isRunning(): Flow<Boolean> =
