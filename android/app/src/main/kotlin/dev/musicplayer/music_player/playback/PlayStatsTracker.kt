@@ -1,4 +1,4 @@
-package dev.musicplayer.music_player.bridge
+package dev.musicplayer.music_player.playback
 
 /** Why the current song changed. */
 enum class SongChangeReason {

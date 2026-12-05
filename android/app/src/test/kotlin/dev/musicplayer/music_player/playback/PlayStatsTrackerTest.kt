@@ -1,4 +1,4 @@
-package dev.musicplayer.music_player.bridge
+package dev.musicplayer.music_player.playback
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
