@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,10 +9,13 @@ import 'app/app_version.dart';
 import 'data/config/tuning_loader.dart';
 import 'data/settings/settings_store.dart';
 import 'features/library_scan/not_music_folder_hints.dart';
+import 'features/settings/credits.dart';
 import 'features/settings/app_settings_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Native libraries' licence texts (credits.json `licenceFile`); read only when the page opens.
+  LicenseRegistry.addLicense(() => libraryLicenceEntries(rootBundle));
   // Settings, tuning and the folder hints are read once, before the first frame (wiring note 1).
   final store = JsonFileSettingsStore();
   final startup = StartupValues(

@@ -5,3 +5,10 @@
 # whisper.cpp language detection (src/main/cpp): the JNI functions are looked up by class and
 # method name (Java_dev_musicplayer_music_1player_analysis_WhisperNative_*), so keep both.
 -keep class dev.musicplayer.music_player.analysis.WhisperNative { *; }
+
+# Essentia BPM and key (src/main/cpp/tempokey): libtempokey.so looks up the native method of
+# EssentiaTempoKeyDetector by class and method name, so keep both.
+-keepclasseswithmembernames class dev.musicplayer.music_player.analysis.EssentiaTempoKeyDetector {
+    native <methods>;
+}
+-keep class dev.musicplayer.music_player.analysis.EssentiaTempoKeyDetector { *; }

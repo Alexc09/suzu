@@ -34,6 +34,6 @@ data class SongExtras(
 
 /**
  * What the job made for one song: all tags ([tags] set), or only a fill-in of [extras].
- * [extrasMs] is the time language and BPM/key took (for the log).
+ * [extrasMs] is the time language and BPM/key took, [tempoKeyMs] the BPM/key part of it (for the log).
  */
-class AnalysedSong(val tags: SongAnalysis?, val extras: SongExtras, val extrasMs: Long)
+class AnalysedSong(val tags: SongAnalysis?, val extras: SongExtras, val extrasMs: Long, val tempoKeyMs: Long = 0)

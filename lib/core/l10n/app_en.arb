@@ -436,6 +436,9 @@
   "settingsLicenceMit": "MIT License",
   "settingsLicenceBsd3": "BSD 3-Clause License",
   "settingsLicencePublicDomain": "Public domain",
+  "settingsLicenceAgpl3": "GNU Affero General Public License 3.0",
+  "settingsLicenceBsd2": "BSD 2-Clause License",
+  "settingsLicenceMpl2": "Mozilla Public License 2.0",
 
   "@_m1PolishStandards": {},
   "sentencesJoined": "{first} {second}",

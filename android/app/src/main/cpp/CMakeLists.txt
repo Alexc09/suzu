@@ -1,5 +1,7 @@
-# Language detection on the phone: whisper.cpp (MIT) plus our small LanguageDetector and its JNI glue.
-# whisper.cpp is fetched at build time from its tagged release (pinned by hash), not kept in git.
+# Native code of the song analysis (Gradle allows one CMake entry point, so both libraries are here):
+# - language detection: whisper.cpp (MIT) plus our small LanguageDetector and its JNI glue. whisper.cpp
+#   is fetched at build time from its tagged release (pinned by hash), not kept in git.
+# - BPM and key: libtempokey, a minimal Essentia build (AGPL-3.0) kept as source in tempokey/ (README there).
 cmake_minimum_required(VERSION 3.22.1)
 project(language_detector C CXX)
 set(CMAKE_CXX_STANDARD 17)
@@ -37,3 +39,9 @@ if (ANDROID_ABI STREQUAL "arm64-v8a")
 endif ()
 # 16 KB page alignment (required for apps targeting Android 15+ on 16 KB devices).
 target_link_options(language_detector PRIVATE "-Wl,-z,max-page-size=16384")
+
+# BPM and key (EssentiaTempoKeyDetector). The source is in the repo, not fetched, because the
+# app ships Essentia (AGPL-3.0) and must carry its full source.
+set(TEMPOKEY_JNI ON CACHE BOOL "" FORCE)
+set(TEMPOKEY_CLI OFF CACHE BOOL "" FORCE)
+add_subdirectory(tempokey)

@@ -102,14 +102,16 @@ class SongAnalyser(
 
         val isSung = tags?.hasVocals ?: true
         val language = if (wantsLanguage && isSung) languageDetector.detect(LanguageClip.middle(audio!!)) else null
+        val languageMs = clock.lapMs()
         val tempoKey = window?.let { tempoKeyDetector.detect(it.samples(), sampleRate) }
+        val tempoKeyMs = clock.lapMs()
         val extras = SongExtras(
             languageVersion = if (wantsLanguage) languageDetector.version else 0,
             language = language,
             tempoKeyVersion = if (wantsTempoKey) tempoKeyDetector.version else 0,
             tempoKey = tempoKey,
         )
-        return AnalysedSong(tags, extras, extrasMs = clock.lapMs())
+        return AnalysedSong(tags, extras, extrasMs = languageMs + tempoKeyMs, tempoKeyMs = tempoKeyMs)
     }
 
     private fun tagsOf(audio: FloatArray, sampleRate: Int, decodeMs: Long, resampleNs: Long, clock: Stopwatch): SongAnalysis {

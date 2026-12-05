@@ -10,9 +10,8 @@ data class TempoKey(
 )
 
 /**
- * Works out BPM and key. The seam where the native Essentia-based detector plugs in: return it from
- * [TempoKeyDetectors.create] and the job saves and shows BPM and key, and fills them in for songs
- * the phone analysed before.
+ * Works out BPM and key. [TempoKeyDetectors.create] gives the detector the job uses; the job saves
+ * BPM and key, and fills them in for songs analysed with an older detector version.
  */
 interface TempoKeyDetector {
     /**
@@ -34,13 +33,13 @@ interface TempoKeyDetector {
     }
 }
 
-/** No BPM/key detector yet: BPM and key stay empty ("not known"). */
+/** No BPM/key detector: BPM and key stay empty ("not known"). The default in [SongAnalyser]. */
 object NoTempoKeyDetector : TempoKeyDetector {
     override val version = 0
     override fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey? = null
 }
 
-/** The detector the app uses. */
+/** The detector the app uses: Essentia, built from src/main/cpp/tempokey/. */
 object TempoKeyDetectors {
-    fun create(): TempoKeyDetector = NoTempoKeyDetector
+    fun create(): TempoKeyDetector = EssentiaTempoKeyDetector()
 }

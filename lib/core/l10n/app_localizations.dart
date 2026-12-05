@@ -2044,6 +2044,24 @@ abstract class AppLocalizations {
   /// **'Public domain'**
   String get settingsLicencePublicDomain;
 
+  /// No description provided for @settingsLicenceAgpl3.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU Affero General Public License 3.0'**
+  String get settingsLicenceAgpl3;
+
+  /// No description provided for @settingsLicenceBsd2.
+  ///
+  /// In en, this message translates to:
+  /// **'BSD 2-Clause License'**
+  String get settingsLicenceBsd2;
+
+  /// No description provided for @settingsLicenceMpl2.
+  ///
+  /// In en, this message translates to:
+  /// **'Mozilla Public License 2.0'**
+  String get settingsLicenceMpl2;
+
   /// Two sentences shown as one paragraph, such as an info line and the note added to it. Languages written without spaces can drop the space.
   ///
   /// In en, this message translates to:

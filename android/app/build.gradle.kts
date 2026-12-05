@@ -25,7 +25,8 @@ android {
         versionName = flutter.versionName
     }
 
-    // whisper.cpp language detection (src/main/cpp): see its CMakeLists.txt.
+    // Native song analysis (src/main/cpp): whisper.cpp language detection and Essentia BPM/key;
+    // see its CMakeLists.txt.
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

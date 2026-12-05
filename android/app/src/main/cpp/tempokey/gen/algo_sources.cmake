@@ -1,0 +1,34 @@
+set(ESSENTIA_ALGO_SOURCES
+  ${ESSENTIA_SRC}/algorithms/standard/autocorrelation.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/beattrackerdegara.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/beattrackermultifeature.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/bpmrubato.cpp
+  ${ESSENTIA_SRC}/algorithms/complex/cartesiantopolar.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/erbbands.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/flux.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/framecutter.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/hfc.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/hpcp.cpp
+  ${ESSENTIA_SRC}/algorithms/filters/iir.cpp
+  ${ESSENTIA_SRC}/algorithms/tonal/key.cpp
+  ${ESSENTIA_SRC}/algorithms/extractor/keyextractor.cpp
+  ${ESSENTIA_SRC}/algorithms/complex/magnitude.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/melbands.cpp
+  ${ESSENTIA_SRC}/algorithms/filters/movingaverage.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/noiseadder.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/onsetdetection.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/onsetdetectionglobal.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/peakdetection.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/resample.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/rhythmextractor2013.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/scale.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/spectralpeaks.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/spectralwhitening.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/spectrum.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/tempotapdegara.cpp
+  ${ESSENTIA_SRC}/algorithms/rhythm/tempotapmaxagreement.cpp
+  ${ESSENTIA_SRC}/algorithms/spectral/triangularbands.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/windowing.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/fftk.cpp
+  ${ESSENTIA_SRC}/algorithms/standard/ifftk.cpp
+)

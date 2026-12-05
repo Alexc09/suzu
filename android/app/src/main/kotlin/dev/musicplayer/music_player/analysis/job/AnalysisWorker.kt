@@ -86,8 +86,10 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             Log.i(
                 TAG,
                 "Song $mediaStoreId ${if (isFillIn) "filled in" else "analysed"} in ${(System.nanoTime() - started) / NANOS_PER_MS} ms " +
-                    "(decode ${tags?.decodeMs}, effnet ${tags?.effnetMs}, language+tempo/key ${song.extrasMs}; " +
-                    "language ${song.extras.language?.code} ${song.extras.language?.probability})",
+                    "(decode ${tags?.decodeMs}, effnet ${tags?.effnetMs}, language ${song.extrasMs - song.tempoKeyMs}, " +
+                    "tempo/key ${song.tempoKeyMs}; " +
+                    "language ${song.extras.language?.code} ${song.extras.language?.probability}; " +
+                    "bpm ${song.extras.tempoKey?.bpm} key ${song.extras.tempoKey?.key})",
             )
         } catch (e: ModelsMissingException) {
             throw e

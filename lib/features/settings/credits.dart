@@ -9,7 +9,10 @@ enum CreditLicence {
   mit('mit'),
   apache2('apache-2.0'),
   bsd3('bsd-3-clause'),
-  publicDomain('public-domain');
+  publicDomain('public-domain'),
+  agpl3('agpl-3.0'),
+  bsd2('bsd-2-clause'),
+  mpl2('mpl-2.0');
 
   const CreditLicence(this.id);
 
@@ -26,6 +29,7 @@ class LibraryCredit {
     this.flutterPackages = const [],
     this.androidLibraries = const [],
     this.nativeLibraries = const [],
+    this.licenceFile,
   });
 
   final String name;
@@ -37,9 +41,14 @@ class LibraryCredit {
   /// The build.gradle.kts `group:artifact`s this row covers.
   final List<String> androidLibraries;
 
-  /// The native (C/C++) libraries this row covers: `FetchContent_Declare` names in
-  /// android/app/src/main/cpp/CMakeLists.txt.
+  /// The native (C/C++) libraries this row covers: `FetchContent_Declare` names and
+  /// `add_subdirectory` folders in android/app/src/main/cpp/CMakeLists.txt.
   final List<String> nativeLibraries;
+
+  /// The asset holding the library's licence text, shown on About › "All open-source licences".
+  /// Needed for libraries whose licence asks for its notice to ship with the app and that Flutter
+  /// does not list by itself (native code).
+  final String? licenceFile;
 }
 
 /// The libraries from `assets/config/credits.json` (README next to it).
@@ -87,6 +96,7 @@ abstract final class Credits {
           flutterPackages: _strings(entry['flutterPackages']) ?? const [],
           androidLibraries: _strings(entry['androidLibraries']) ?? const [],
           nativeLibraries: _strings(entry['nativeLibraries']) ?? const [],
+          licenceFile: entry['licenceFile'] as String?,
         ),
       );
     }
@@ -110,6 +120,11 @@ abstract final class Credits {
       if (raw.containsKey(key) && _strings(raw[key]) == null) {
         return '$key is not a list of strings';
       }
+    }
+    final licenceFile = raw['licenceFile'];
+    if (raw.containsKey('licenceFile') &&
+        (licenceFile is! String || licenceFile.trim().isEmpty)) {
+      return 'licenceFile is not a non-empty string';
     }
     return null;
   }
@@ -135,6 +150,22 @@ Future<List<LibraryCredit>> loadLibraryCredits(AssetBundle bundle) async {
     // The asset is missing from the build: About still shows the model credits.
     debugPrint('${Credits.assetPath}: ${error.message}');
     return const [];
+  }
+}
+
+/// The licence texts of the libraries with a `licenceFile`, for Flutter's licence page
+/// (registered with `LicenseRegistry` at app start). A text that can't be read is left out.
+Stream<LicenseEntry> libraryLicenceEntries(AssetBundle bundle) async* {
+  for (final library in await loadLibraryCredits(bundle)) {
+    final licenceFile = library.licenceFile;
+    if (licenceFile == null) continue;
+    try {
+      final text = await bundle.loadString(licenceFile, cache: false);
+      yield LicenseEntryWithLineBreaks([library.name], text);
+    } on FlutterError catch (error) {
+      // The asset is missing from the build: the other licences still show.
+      debugPrint('$licenceFile: ${error.message}');
+    }
   }
 }
 

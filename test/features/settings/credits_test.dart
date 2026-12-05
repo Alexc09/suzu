@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/features/settings/credits.dart';
@@ -26,13 +30,34 @@ List<String> _gradleLibraries() => [
     match.group(1)!,
 ];
 
-/// The `FetchContent_Declare` names in the native build (whisper.cpp, later Essentia).
+/// The `FetchContent_Declare` names (whisper.cpp) and `add_subdirectory` folders (the Essentia
+/// build) in the native build.
 List<String> _nativeLibraries() => [
-  for (final match in RegExp(r'FetchContent_Declare\(\s*(\w+)').allMatches(
-    File('android/app/src/main/cpp/CMakeLists.txt').readAsStringSync(),
-  ))
+  for (final match
+      in RegExp(
+        r'(?:FetchContent_Declare|add_subdirectory)\(\s*(\w+)',
+      ).allMatches(
+        File('android/app/src/main/cpp/CMakeLists.txt').readAsStringSync(),
+      ))
     match.group(1)!,
 ];
+
+/// The `flutter: assets:` entries of pubspec.yaml.
+List<String> _pubspecAssets() => [
+  for (final match in RegExp(
+    r'^    - (\S+)$',
+    multiLine: true,
+  ).allMatches(File('pubspec.yaml').readAsStringSync()))
+    match.group(1)!,
+];
+
+/// Licences whose notice must ship with the app (third_party LICENCES.md of the Essentia build).
+const _noticeLicences = {
+  CreditLicence.bsd2,
+  CreditLicence.bsd3,
+  CreditLicence.mpl2,
+  CreditLicence.agpl3,
+};
 
 void main() {
   group('content of assets/config/credits.json', () {
@@ -63,9 +88,70 @@ void main() {
     test('names every native library the app builds', () {
       final covered = {for (final l in result.libraries) ...l.nativeLibraries};
       final libraries = _nativeLibraries();
-      expect(libraries, contains('whisper_cpp'));
+      expect(libraries, containsAll(['whisper_cpp', 'tempokey']));
       expect(libraries.where((name) => !covered.contains(name)), isEmpty);
     });
+
+    test('ships the licence text of native code under BSD, MPL or AGPL', () {
+      final missing = [
+        for (final l in result.libraries)
+          if (l.nativeLibraries.isNotEmpty &&
+              _noticeLicences.contains(l.licence) &&
+              l.licenceFile == null)
+            l.name,
+      ];
+      expect(missing, isEmpty);
+      expect([
+        for (final l in result.libraries) l.name,
+      ], containsAll(['Essentia', 'KissFFT', 'libsamplerate', 'Eigen']));
+    });
+
+    test('every licence file exists and is bundled', () {
+      final assets = _pubspecAssets();
+      expect(assets, contains('assets/config/')); // the reader found the list
+      for (final library in result.libraries) {
+        final path = library.licenceFile;
+        if (path == null) continue;
+        expect(File(path).readAsStringSync().trim(), isNotEmpty, reason: path);
+        final isBundled = assets.any(
+          (asset) =>
+              asset == path || (asset.endsWith('/') && path.startsWith(asset)),
+        );
+        expect(isBundled, isTrue, reason: '$path is not in pubspec.yaml');
+      }
+    });
+  });
+
+  test(
+    'licence entries come from each licenceFile; a missing one is left out',
+    () async {
+      final bundle = _MapBundle({
+        Credits.assetPath: '''
+        {"version": 1, "libraries": [
+          {"name": "Shown", "licence": "bsd-2-clause", "licenceFile": "a.txt"},
+          {"name": "No text", "licence": "mit"},
+          {"name": "Missing", "licence": "mpl-2.0", "licenceFile": "gone.txt"}
+        ]}''',
+        'a.txt': 'Copyright (c) Someone\n\nRedistribution is permitted.',
+      });
+      final entries = await libraryLicenceEntries(bundle).toList();
+      expect(entries, hasLength(1));
+      expect(entries.single.packages, ['Shown']);
+      expect(
+        [for (final p in entries.single.paragraphs) p.text],
+        ['Copyright (c) Someone', 'Redistribution is permitted.'],
+      );
+    },
+  );
+
+  test('a licenceFile that is not a non-empty string is a bad entry', () {
+    final result = Credits.parse('''
+      {"version": 1, "libraries": [
+        {"name": "Empty", "licence": "mit", "licenceFile": " "},
+        {"name": "Number", "licence": "mit", "licenceFile": 3}
+      ]}''');
+    expect(result.libraries, isEmpty);
+    expect(result.problems, hasLength(2));
   });
 
   test('a bad entry is skipped and listed; good ones stay', () {
@@ -88,4 +174,18 @@ void main() {
       isNotEmpty,
     );
   });
+}
+
+/// An asset bundle holding [files]; any other key is a missing asset.
+class _MapBundle extends CachingAssetBundle {
+  _MapBundle(this.files);
+
+  final Map<String, String> files;
+
+  @override
+  Future<ByteData> load(String key) async {
+    final text = files[key];
+    if (text == null) throw FlutterError('Unable to load asset: $key');
+    return ByteData.sublistView(Uint8List.fromList(utf8.encode(text)));
+  }
 }
