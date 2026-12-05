@@ -73,5 +73,25 @@
     "samsungMakers": ["samsung"],
     "xiaomiMakers": ["xiaomi", "redmi", "poco"],
     "pixelMakers": ["google"]
+  },
+  "search": {
+    "typoMaxEdits": 1,
+    "typoMinWordLength": 4,
+    "typoMinPrefixLength": 3,
+    "scoreFieldStart": 4,
+    "scoreWordStart": 3,
+    "scoreInsideWord": 2,
+    "scoreTypoWord": 1,
+    "scoreTypoWordStart": 0.8,
+    "titleBonus": 0.5,
+    "folderWeight": 0.5,
+    "songsShown": 4,
+    "artistsShown": 3,
+    "albumsShown": 3,
+    "playlistsShown": 3,
+    "labelsShown": 3,
+    "lyricsShown": 3,
+    "lyricsDelayMs": 600,
+    "maxLyricResults": 200
   }
 }

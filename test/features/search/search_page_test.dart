@@ -1,30 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/features/search/search_actions.dart';
+import 'package:music_player/features/search/search_engine.dart';
+import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
-import 'package:music_player/features/search/search_view_model.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
+
+/// The results list (the filter chips scroll sideways too).
+final _results = find.byType(Scrollable).first;
 
 void main() {
   setUpAll(loadAppFonts);
 
   for (final variant in themeVariants) {
     testWidgets(
-      'Search before typing, results, and no results (${variant.name})',
+      'Search before typing, results, typo line, lyrics, no results (${variant.name})',
       (tester) async {
         usePhoneWindow(tester);
         final (db, songIds) =
             await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
         await tester.runAsync(() => seedLabels(db, songIds));
+        final lyricPlays = <(int, int?)>[];
         await tester.pumpWidget(
           pageApp(
             db,
             const SearchPage(),
             overrides: [
-              searchIndexBuilderProvider.overrideWithValue(buildIndexNow),
+              searchOnTestThread,
+              searchLyricsSourceProvider.overrideWithValue(
+                FixedSearchLyrics([
+                  SearchLyricLine(
+                    songId: songIds[0],
+                    text: 'Lanterns on the water',
+                    startMs: 40000,
+                  ),
+                ]),
+              ),
+              searchActionsProvider.overrideWithValue(
+                SearchActions(
+                  onPlayFromLyricLine: (songId, startMs) =>
+                      lyricPlays.add((songId, startMs)),
+                ),
+              ),
             ],
             brightness: variant.brightness,
             textScale: variant.textScale,
@@ -43,14 +64,54 @@ void main() {
         );
         await expectAccessibleTapTargets(tester);
 
+        expect(
+          find.text('Songs, artists, lyrics — 日本語, 한국어, romaji'),
+          findsOneWidget,
+        );
+
         await tester.enterText(find.byType(TextField), 'lantern');
         await settle(tester);
         expect(find.text('Songs'), findsOneWidget);
         expect(find.text('Albums'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Lyrics'),
+          100,
+          scrollable: _results,
+        );
+        expect(find.text('Searching lyrics…'), findsOneWidget);
+        await settle(tester);
+        expect(find.text('Searching lyrics…'), findsNothing);
+        final line = find.text('“Lanterns on the water”', findRichText: true);
+        await tester.scrollUntilVisible(line, 100, scrollable: _results);
+        expect(
+          find.text('Paper Lanterns · 0:40', findRichText: true),
+          findsOneWidget,
+        );
+        await expectAccessibleTapTargets(tester);
+        await tester.tap(line);
+        expect(lyricPlays.single, (songIds[0], 40000));
+
+        await tester.enterText(find.byType(TextField), 'lantrens');
+        await settle(tester);
+        await tester.scrollUntilVisible(
+          find.text('Showing results for lanterns', findRichText: true),
+          -100,
+          scrollable: _results,
+        );
+        expect(
+          find.text('Showing results for lanterns', findRichText: true),
+          findsOneWidget,
+        );
 
         await tester.enterText(find.byType(TextField), 'zzzz');
         await settle(tester);
         expect(find.text("No results for 'zzzz'"), findsOneWidget);
+        await settle(tester);
+        await tester.scrollUntilVisible(
+          find.text('No lyrics on this phone match'),
+          100,
+          scrollable: _results,
+        );
         await expectAccessibleTapTargets(tester);
         expect(tester.takeException(), isNull);
         await closeDatabase(tester, db);

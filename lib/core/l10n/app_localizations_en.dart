@@ -1766,10 +1766,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchFieldLabel =>
-      'Search songs, artists, albums, playlists and labels';
+      'Search songs, artists, albums, playlists, labels and lyrics';
 
   @override
-  String get searchFieldHint => 'Songs, artists, albums — 日本語, 한국어';
+  String get searchFieldHint => 'Songs, artists, lyrics — 日本語, 한국어, romaji';
 
   @override
   String get searchClearField => 'Clear search';
@@ -1827,7 +1827,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchTip =>
-      'One box finds songs, artists, albums, playlists, styles and languages.';
+      'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.';
 
   @override
   String get searchGroupSongs => 'Songs';
@@ -1898,11 +1898,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchNoResultsHint =>
-      'Check the spelling, or try fewer words or an artist name.';
+      'Check the spelling, or try fewer words, an artist name or one line of the lyrics.';
 
   @override
   String searchNoResultsWithFilters(String filters) {
-    return 'Filters on: $filters. Try clearing them, or check the spelling.';
+    return 'Filters on: $filters. Try clearing them, or try fewer words, an artist name or one line of the lyrics.';
   }
 
   @override
@@ -3731,4 +3731,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get batteryCredit =>
       'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.';
+
+  @override
+  String searchShowingResultsFor(String words) {
+    return 'Showing results for $words';
+  }
+
+  @override
+  String get searchGroupLyrics => 'Lyrics';
+
+  @override
+  String get searchLyricsSearching => 'Searching lyrics…';
+
+  @override
+  String get searchLyricsNone => 'No lyrics on this phone match';
+
+  @override
+  String searchLyricLine(String line) {
+    return '“$line”';
+  }
+
+  @override
+  String searchLyricSongAndTime(String title, String time) {
+    return '$title · $time';
+  }
 }

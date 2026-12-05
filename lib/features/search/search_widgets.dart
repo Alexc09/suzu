@@ -3,23 +3,24 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
-import 'search_engine.dart';
 
 /// Opacity of the matched-letters highlight (`primary` at 20%, spec §4.9).
 const double _highlightOpacity = 0.2;
 
-/// [text] with the letters that match [query] highlighted.
+/// [text] with the matched letters highlighted.
 class HighlightedText extends StatelessWidget {
   const HighlightedText({
     super.key,
     required this.text,
-    required this.query,
+    required this.ranges,
     required this.style,
     this.maxLines = 1,
   });
 
   final String text;
-  final String query;
+
+  /// Sorted, non-overlapping `(start, end)` UTF-16 ranges of [text] to highlight.
+  final List<(int, int)> ranges;
   final TextStyle style;
   final int maxLines;
 
@@ -32,7 +33,7 @@ class HighlightedText extends StatelessWidget {
     );
     final spans = <TextSpan>[];
     var at = 0;
-    for (final (start, end) in matchRanges(text, query)) {
+    for (final (start, end) in ranges) {
       if (start > at) spans.add(TextSpan(text: text.substring(at, start)));
       spans.add(TextSpan(text: text.substring(start, end), style: highlight));
       at = end;
@@ -46,26 +47,33 @@ class HighlightedText extends StatelessWidget {
   }
 }
 
-/// A result row: a leading cover or tile, a highlighted title, a muted line, and an optional
-/// trailing text (a song's length). Not tappable when [onTap] is null.
+/// A result row: a leading cover or tile, a highlighted title, a muted line (highlighted too
+/// when it holds matched words), and an optional trailing text (a song's length) or icon. Not
+/// tappable when [onTap] is null.
 class SearchResultRow extends StatelessWidget {
   const SearchResultRow({
     super.key,
     required this.leading,
     required this.title,
     required this.subtitle,
-    required this.query,
-    this.highlightsSubtitle = false,
+    this.titleRanges = const [],
+    this.subtitleRanges = const [],
+    this.isTitleItalic = false,
     this.trailing,
+    this.trailingIcon,
     this.onTap,
   });
 
   final Widget leading;
   final String title;
   final String subtitle;
-  final String query;
-  final bool highlightsSubtitle;
+  final List<(int, int)> titleRanges;
+  final List<(int, int)> subtitleRanges;
+
+  /// Lyric lines show in italics (design `.ss-line`).
+  final bool isTitleItalic;
   final String? trailing;
+  final IconData? trailingIcon;
   final VoidCallback? onTap;
 
   @override
@@ -95,23 +103,18 @@ class SearchResultRow extends StatelessWidget {
                   children: [
                     HighlightedText(
                       text: title,
-                      query: query,
+                      ranges: titleRanges,
                       maxLines: 2,
-                      style: text.rowTitle.copyWith(color: colors.onSurface),
-                    ),
-                    if (highlightsSubtitle)
-                      HighlightedText(
-                        text: subtitle,
-                        query: query,
-                        style: subtitleStyle,
-                      )
-                    else
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: subtitleStyle,
+                      style: text.rowTitle.copyWith(
+                        color: colors.onSurface,
+                        fontStyle: isTitleItalic ? FontStyle.italic : null,
                       ),
+                    ),
+                    HighlightedText(
+                      text: subtitle,
+                      ranges: subtitleRanges,
+                      style: subtitleStyle,
+                    ),
                   ],
                 ),
               ),
@@ -123,6 +126,10 @@ class SearchResultRow extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+              ],
+              if (trailingIcon != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Icon(trailingIcon, color: colors.onSurfaceVariant),
               ],
             ],
           ),
@@ -177,18 +184,19 @@ class SearchTile extends StatelessWidget {
   }
 }
 
-/// A group heading with its count in a small pill, and "See all" / "Show less".
+/// A group heading with its count in a small pill (none while the count is not known yet), and
+/// "See all" / "Show less".
 class SearchGroupHeader extends StatelessWidget {
   const SearchGroupHeader({
     super.key,
     required this.title,
-    required this.count,
+    this.count,
     required this.isExpanded,
     required this.onToggle,
   });
 
   final String title;
-  final int count;
+  final int? count;
   final bool isExpanded;
 
   /// Null when everything already shows.
@@ -216,23 +224,25 @@ class SearchGroupHeader extends StatelessWidget {
               ).textTheme.titleMedium?.copyWith(color: colors.onSurface),
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: 2,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHigh,
-              borderRadius: AppRadii.pillRadius,
-            ),
-            child: Text(
-              '$count',
-              style: context.appText.note.copyWith(
-                color: colors.onSurfaceVariant,
+          if (count != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHigh,
+                borderRadius: AppRadii.pillRadius,
+              ),
+              child: Text(
+                '${count!}',
+                style: context.appText.note.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
+          ],
           const Spacer(),
           if (onToggle != null)
             TextButton(

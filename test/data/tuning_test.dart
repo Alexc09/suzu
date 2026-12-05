@@ -72,6 +72,29 @@ void main() {
       expect(t.labels.instrumentMinScore, d.labels.instrumentMinScore);
     });
 
+    test('the search block matches the spec and the built-in defaults', () {
+      final t = Tuning.parse(text).tuning.search;
+      const d = SearchTuning();
+      expect(t.typoMaxEdits, 1);
+      expect(t.typoMinWordLength, 4);
+      expect(t.scoreFieldStart, 4);
+      expect(t.scoreWordStart, 3);
+      expect(t.scoreInsideWord, 2);
+      expect(t.scoreTypoWord, 1);
+      expect(t.scoreTypoWordStart, 0.8);
+      expect(t.titleBonus, 0.5);
+      expect(t.lyricsDelayMs, 600);
+      expect(
+        [t.songsShown, t.artistsShown, t.albumsShown, t.playlistsShown],
+        [4, 3, 3, 3],
+      );
+      expect(t.lyricsShown, 3);
+      expect(t.typoMinPrefixLength, d.typoMinPrefixLength);
+      expect(t.folderWeight, d.folderWeight);
+      expect(t.labelsShown, d.labelsShown);
+      expect(t.maxLyricResults, d.maxLyricResults);
+    });
+
     test('every key in the README table exists in the file', () {
       final readme = File('assets/config/README.md').readAsStringSync();
       final keys = RegExp(
@@ -131,6 +154,18 @@ void main() {
       expect(
         result.problems,
         contains(startsWith('labels.instrumentTopRank = 41 is not valid')),
+      );
+    });
+
+    test('a bad search value falls back alone and is reported', () {
+      final result = Tuning.parse(
+        '{"version": 1, "search": {"typoMaxEdits": 5, "lyricsDelayMs": 250}}',
+      );
+      expect(result.tuning.search.typoMaxEdits, 1);
+      expect(result.tuning.search.lyricsDelayMs, 250);
+      expect(
+        result.problems,
+        contains(startsWith('search.typoMaxEdits = 5 is not valid')),
       );
     });
 
