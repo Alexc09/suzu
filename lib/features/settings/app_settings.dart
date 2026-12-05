@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 
 /// When on-phone song analysis runs: asked in onboarding, changed in Settings › AI features
 /// ("Start song analysis", "Analyse only while charging") and by Home's "Start now". lib/app
@@ -10,14 +11,16 @@ enum AnalysisStart { now, onlyWhileCharging, notNow }
 @immutable
 class AppSettings {
   const AppSettings({
-    this.themeMode = ThemeMode.system,
+    this.theme = AppThemeChoice.system,
     this.colorTheme = AppColorTheme.tonal,
     this.isAiEnabled = true,
     this.isOnboardingFinished = false,
     this.analysisStart = AnalysisStart.onlyWhileCharging,
+    this.appLanguage,
   });
 
-  final ThemeMode themeMode;
+  /// Light, Dark, AMOLED black or Follow system.
+  final AppThemeChoice theme;
   final AppColorTheme colorTheme;
 
   /// The AI master switch (spec §6.1).
@@ -25,11 +28,17 @@ class AppSettings {
   final bool isOnboardingFinished;
   final AnalysisStart analysisStart;
 
-  static const _themeModeKey = 'themeMode';
+  /// The language tag picked in Settings › Look › App language (such as `en`); null follows
+  /// the phone's language.
+  final String? appLanguage;
+
+  // The key is older than AMOLED black: saved "light", "dark" and "system" still read.
+  static const _themeKey = 'themeMode';
   static const _colorThemeKey = 'colorTheme';
   static const _aiKey = 'aiEnabled';
   static const _onboardingKey = 'onboardingFinished';
   static const _analysisKey = 'analysisStart';
+  static const _appLanguageKey = 'appLanguage';
 
   /// Reads saved settings; a missing key or a value of the wrong type keeps the default.
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -38,9 +47,9 @@ class AppSettings {
         values.where((value) => value.name == name).firstOrNull;
     final ai = json[_aiKey];
     final onboarding = json[_onboardingKey];
+    final appLanguage = json[_appLanguageKey];
     return AppSettings(
-      themeMode:
-          named(ThemeMode.values, json[_themeModeKey]) ?? defaults.themeMode,
+      theme: named(AppThemeChoice.values, json[_themeKey]) ?? defaults.theme,
       colorTheme:
           named(AppColorTheme.values, json[_colorThemeKey]) ??
           defaults.colorTheme,
@@ -51,46 +60,52 @@ class AppSettings {
       analysisStart:
           named(AnalysisStart.values, json[_analysisKey]) ??
           defaults.analysisStart,
+      appLanguage: appLanguage is String ? appLanguage : defaults.appLanguage,
     );
   }
 
   Map<String, Object?> toJson() => {
-    _themeModeKey: themeMode.name,
+    _themeKey: theme.name,
     _colorThemeKey: colorTheme.name,
     _aiKey: isAiEnabled,
     _onboardingKey: isOnboardingFinished,
     _analysisKey: analysisStart.name,
+    _appLanguageKey: appLanguage,
   };
 
   AppSettings copyWith({
-    ThemeMode? themeMode,
+    AppThemeChoice? theme,
     AppColorTheme? colorTheme,
     bool? isAiEnabled,
     bool? isOnboardingFinished,
     AnalysisStart? analysisStart,
+    String? Function()? appLanguage,
   }) => AppSettings(
-    themeMode: themeMode ?? this.themeMode,
+    theme: theme ?? this.theme,
     colorTheme: colorTheme ?? this.colorTheme,
     isAiEnabled: isAiEnabled ?? this.isAiEnabled,
     isOnboardingFinished: isOnboardingFinished ?? this.isOnboardingFinished,
     analysisStart: analysisStart ?? this.analysisStart,
+    appLanguage: appLanguage == null ? this.appLanguage : appLanguage(),
   );
 
   @override
   bool operator ==(Object other) =>
       other is AppSettings &&
-      other.themeMode == themeMode &&
+      other.theme == theme &&
       other.colorTheme == colorTheme &&
       other.isAiEnabled == isAiEnabled &&
       other.isOnboardingFinished == isOnboardingFinished &&
-      other.analysisStart == analysisStart;
+      other.analysisStart == analysisStart &&
+      other.appLanguage == appLanguage;
 
   @override
   int get hashCode => Object.hash(
-    themeMode,
+    theme,
     colorTheme,
     isAiEnabled,
     isOnboardingFinished,
     analysisStart,
+    appLanguage,
   );
 }

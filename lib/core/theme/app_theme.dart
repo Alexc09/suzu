@@ -68,11 +68,18 @@ ColorScheme buildAppColorScheme(AppPalette palette) {
 }
 
 /// The app's [ThemeData] for one colour theme and brightness.
+/// [isAmoledBlack] gives the dark theme pure black surfaces; it is ignored for light.
 ThemeData buildAppTheme(
   AppColorTheme colorTheme,
   Brightness brightness, {
   double tonalHue = tonalDefaultHue,
-}) => buildAppThemeFromPalette(colorTheme.palette(brightness, tonalHue: tonalHue));
+  bool isAmoledBlack = false,
+}) {
+  final palette = colorTheme.palette(brightness, tonalHue: tonalHue);
+  return buildAppThemeFromPalette(
+    isAmoledBlack && palette.isDark ? palette.toAmoledBlack() : palette,
+  );
+}
 
 ThemeData buildAppThemeFromPalette(AppPalette palette) {
   final scheme = buildAppColorScheme(palette);

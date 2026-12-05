@@ -30,6 +30,23 @@ Color oklch(double lightness, double chroma, double hueDegrees, [double opacity 
   );
 }
 
+/// CSS `color-mix(in oklch, [color] [share], black)`: black has no hue, so the mix keeps
+/// [color]'s hue and scales its lightness and chroma by [share]. In OKLab that scales the
+/// cone responses' cube roots, so linear sRGB scales by [share]³.
+Color mixWithBlack(Color color, double share) {
+  final linearScale = share * share * share;
+  return Color.from(
+    alpha: color.a,
+    red: _encodeSrgb(_decodeSrgb(color.r) * linearScale),
+    green: _encodeSrgb(_decodeSrgb(color.g) * linearScale),
+    blue: _encodeSrgb(_decodeSrgb(color.b) * linearScale),
+  );
+}
+
+double _decodeSrgb(double encoded) => encoded <= 0.04045
+    ? encoded / 12.92
+    : math.pow((encoded + 0.055) / 1.055, 2.4).toDouble();
+
 double _encodeSrgb(double linear) {
   final clipped = linear.clamp(0.0, 1.0);
   final encoded = clipped <= 0.0031308

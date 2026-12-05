@@ -3,28 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_color_theme.dart';
 import '../core/theme/app_palette.dart';
+import '../core/theme/app_theme_choice.dart';
 import '../features/settings/app_settings_view_model.dart';
 
-/// The look the user picked: light, dark or follow the system; the colour theme; and the hue
-/// the Tonal theme uses (the playing song's cover hue, or the default blue).
+/// The look the user picked: light, dark, AMOLED black or follow the system; the colour theme;
+/// and the hue the Tonal theme uses (the playing song's cover hue, or the default blue).
 @immutable
 class ThemeSettings {
   const ThemeSettings({
-    this.themeMode = ThemeMode.system,
+    this.theme = AppThemeChoice.system,
     this.colorTheme = AppColorTheme.tonal,
     this.tonalHue = tonalDefaultHue,
   });
 
-  final ThemeMode themeMode;
+  final AppThemeChoice theme;
   final AppColorTheme colorTheme;
   final double tonalHue;
 
   ThemeSettings copyWith({
-    ThemeMode? themeMode,
+    AppThemeChoice? theme,
     AppColorTheme? colorTheme,
     double? tonalHue,
   }) => ThemeSettings(
-    themeMode: themeMode ?? this.themeMode,
+    theme: theme ?? this.theme,
     colorTheme: colorTheme ?? this.colorTheme,
     tonalHue: tonalHue ?? this.tonalHue,
   );
@@ -32,12 +33,12 @@ class ThemeSettings {
   @override
   bool operator ==(Object other) =>
       other is ThemeSettings &&
-      other.themeMode == themeMode &&
+      other.theme == theme &&
       other.colorTheme == colorTheme &&
       other.tonalHue == tonalHue;
 
   @override
-  int get hashCode => Object.hash(themeMode, colorTheme, tonalHue);
+  int get hashCode => Object.hash(theme, colorTheme, tonalHue);
 }
 
 /// The look from the saved app settings (Settings › Look), plus the Tonal hue. Change the
@@ -49,11 +50,11 @@ class ThemeSettingsNotifier extends Notifier<ThemeSettings> {
   ThemeSettings build() {
     final look = ref.watch(
       appSettingsProvider.select(
-        (settings) => (settings.themeMode, settings.colorTheme),
+        (settings) => (settings.theme, settings.colorTheme),
       ),
     );
     return ThemeSettings(
-      themeMode: look.$1,
+      theme: look.$1,
       colorTheme: look.$2,
       tonalHue: _tonalHue,
     );

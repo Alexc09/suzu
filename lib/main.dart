@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/app_overrides.dart';
+import 'app/app_version.dart';
 import 'data/config/tuning_loader.dart';
 import 'data/settings/settings_store.dart';
 import 'features/settings/app_settings_view_model.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
     store: store,
     settings: await loadAppSettings(store),
     tuning: await loadTuning(rootBundle),
+    appVersion: await loadAppVersion(),
   );
   runApp(
     ProviderScope(

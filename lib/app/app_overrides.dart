@@ -18,17 +18,22 @@ import 'analysis/analysis_wiring.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/player_wiring.dart';
 
-/// What `main` loads before `runApp`: the settings file, the saved settings and tuning.json.
+/// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json and
+/// the app version.
 class StartupValues {
   const StartupValues({
     required this.store,
     required this.settings,
     required this.tuning,
+    this.appVersion,
   });
 
   final SettingsStore store;
   final AppSettings settings;
   final Tuning tuning;
+
+  /// Such as "1.0.0 (1)"; null when the platform could not say.
+  final String? appVersion;
 }
 
 SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
@@ -51,6 +56,7 @@ List<Override> appOverrides(StartupValues startup) => [
   sharedSettingsStoreProvider.overrideWithValue(startup.store),
   initialAppSettingsProvider.overrideWithValue(startup.settings),
   data.tuningProvider.overrideWithValue(startup.tuning),
+  appVersionProvider.overrideWithValue(startup.appVersion),
   // One clock: the data layer's function clock reads the core one.
   data.clockProvider.overrideWith((ref) => ref.watch(core.clockProvider).now),
   aiEnabledProvider.overrideWith(

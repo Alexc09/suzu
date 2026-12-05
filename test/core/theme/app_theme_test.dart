@@ -81,4 +81,21 @@ void main() {
     // Spec §1.7: Bouncy damping (Flutter) 28.3.
     expect(AppMotion.bouncy.description.damping, closeTo(28.3, 0.1));
   });
+
+  test('AMOLED black: pure black page, primary-tinted near-black cards, dark colours kept', () {
+    for (final colorTheme in AppColorTheme.values) {
+      final dark = colorTheme.palette(Brightness.dark);
+      final theme = buildAppTheme(colorTheme, Brightness.dark, isAmoledBlack: true);
+      expect(theme.scaffoldBackgroundColor, const Color(0xFF000000));
+      expect(theme.colorScheme.primary, dark.primary);
+      final card = theme.colorScheme.surfaceContainer;
+      expect(card, isNot(const Color(0xFF000000)));
+      expect(card.computeLuminance(), lessThan(dark.surface.computeLuminance()));
+    }
+    // Light ignores it.
+    expect(
+      buildAppTheme(AppColorTheme.tonal, Brightness.light, isAmoledBlack: true).scaffoldBackgroundColor,
+      buildAppTheme(AppColorTheme.tonal, Brightness.light).scaffoldBackgroundColor,
+    );
+  });
 }

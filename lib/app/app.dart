@@ -5,12 +5,14 @@ import '../core/l10n/app_localizations.dart';
 import '../core/settings/ai_enabled.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_theme.dart';
+import '../features/settings/app_languages.dart';
+import '../features/settings/app_settings_view_model.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/shuffle_wiring.dart';
 
-/// The app root: themes from [themeSettingsProvider], English wording, and onboarding or the
+/// The app root: themes from [themeSettingsProvider], the app language, and onboarding or the
 /// main shell ([AppGate]).
 class MusicPlayerApp extends ConsumerWidget {
   const MusicPlayerApp({super.key});
@@ -18,6 +20,9 @@ class MusicPlayerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(themeSettingsProvider);
+    final appLanguage = ref.watch(
+      appSettingsProvider.select((settings) => settings.appLanguage),
+    );
     ref.listen<bool>(aiEnabledProvider, (wasOn, isOn) {
       if (wasOn == true && !isOn) ref.read(shuffleFlowProvider).onAiTurnedOff();
     });
@@ -34,13 +39,16 @@ class MusicPlayerApp extends ConsumerWidget {
         settings.colorTheme,
         Brightness.dark,
         tonalHue: settings.tonalHue,
+        isAmoledBlack: settings.theme.isAmoledBlack,
       ),
-      themeMode: settings.themeMode,
+      themeMode: settings.theme.themeMode,
       // A new cover hue blends over 420 ms like the prototype (spec §1.1).
       themeAnimationDuration: AppMotion.hueChange,
       themeAnimationCurve: AppMotion.hueChangeCurve,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // Null follows the phone's language (Settings › Look › App language).
+      locale: pickedAppLanguage(appLanguage),
       home: const AppGate(),
     );
   }

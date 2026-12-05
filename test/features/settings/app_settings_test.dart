@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/data/settings/home_rows_store.dart';
@@ -13,7 +13,8 @@ import 'package:music_player/data/settings/settings_store.dart';
 void main() {
   test('settings survive a round trip through JSON', () {
     const settings = AppSettings(
-      themeMode: ThemeMode.dark,
+      theme: AppThemeChoice.amoledBlack,
+      appLanguage: 'en',
       colorTheme: AppColorTheme.candy,
       isAiEnabled: false,
       isOnboardingFinished: true,
@@ -22,11 +23,37 @@ void main() {
     expect(AppSettings.fromJson(settings.toJson()), settings);
   });
 
+  test('a theme saved before AMOLED black still reads', () {
+    expect(
+      AppSettings.fromJson({'themeMode': 'dark'}).theme,
+      AppThemeChoice.dark,
+    );
+    expect(
+      AppSettings.fromJson({'themeMode': 'system'}).theme,
+      AppThemeChoice.system,
+    );
+  });
+
+  test('following the phone language removes the saved key', () async {
+    final store = InMemorySettingsStore();
+    final container = ProviderContainer(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final settings = container.read(appSettingsProvider.notifier);
+    await settings.setAppLanguage('en');
+    expect(store.saved['appLanguage'], 'en');
+    await settings.setAppLanguage(null);
+    expect(store.saved.containsKey('appLanguage'), isFalse);
+    expect(container.read(appSettingsProvider).appLanguage, isNull);
+  });
+
   test('missing keys and values of the wrong type keep the defaults', () {
     final settings = AppSettings.fromJson({
       'themeMode': 'purple',
       'colorTheme': 3,
       'aiEnabled': 'yes',
+      'appLanguage': 7,
     });
     expect(settings, const AppSettings());
   });
@@ -44,11 +71,11 @@ void main() {
     addTearDown(container.dispose);
     final settings = container.read(appSettingsProvider.notifier);
 
-    settings.setThemeMode(ThemeMode.light);
+    settings.setTheme(AppThemeChoice.light);
     await settings.setAiEnabled(false);
 
     expect(store.writeCount, 2);
-    expect(AppSettings.fromJson(store.saved).themeMode, ThemeMode.light);
+    expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.light);
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
 
     await settings.finishOnboarding(AnalysisStart.now);
@@ -67,10 +94,10 @@ void main() {
 
     await container
         .read(appSettingsProvider.notifier)
-        .setThemeMode(ThemeMode.dark);
+        .setTheme(AppThemeChoice.dark);
 
     expect(store.saved[HomeRowsStore.hiddenRowsKey], ['more-like']);
-    expect(AppSettings.fromJson(store.saved).themeMode, ThemeMode.dark);
+    expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.dark);
   });
 
   group('JSON file store', () {

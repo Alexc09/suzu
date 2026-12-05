@@ -86,6 +86,36 @@ class AppPalette {
 
   bool get isDark => brightness == Brightness.dark;
 
+  /// AMOLED black (Settings › Look › Theme): this dark palette with a pure black page and
+  /// near-black cards tinted by its own [primary] (tonal-app.css `[data-amoled]`).
+  AppPalette toAmoledBlack() {
+    assert(isDark, 'AMOLED black is a variant of the dark palette.');
+    return AppPalette(
+      brightness: brightness,
+      surface: _black,
+      surfaceContainer: mixWithBlack(primary, _amoledContainerShare),
+      surfaceContainerHigh: mixWithBlack(primary, _amoledContainerHighShare),
+      primary: primary,
+      onPrimary: onPrimary,
+      secondaryContainer: secondaryContainer,
+      onSecondaryContainer: onSecondaryContainer,
+      onSurface: onSurface,
+      onSurfaceVariant: onSurfaceVariant,
+      outlineVariant: outlineVariant,
+      inverseSurface: inverseSurface,
+      onInverseSurface: onInverseSurface,
+      inversePrimary: inversePrimary,
+      scrim: scrim,
+      miniPlayerBackground: mixWithBlack(primary, _amoledMiniPlayerShare),
+      shadows: shadows,
+    );
+  }
+
+  static const Color _black = Color(0xFF000000);
+  static const double _amoledContainerShare = 0.09;
+  static const double _amoledContainerHighShare = 0.15;
+  static const double _amoledMiniPlayerShare = 0.14;
+
   @override
   bool operator ==(Object other) =>
       other is AppPalette &&

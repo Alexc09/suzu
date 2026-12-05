@@ -1240,7 +1240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreditEssentiaModelsText =>
-      'Style, singing, mood and danceability. CC BY-NC-SA 4.0';
+      'Style, singing, mood, danceability, sound (party, acoustic, electronic) and instruments. CC BY-NC-SA 4.0';
 
   @override
   String get settingsCreditEssentiaLibrary => 'Essentia library';
@@ -1275,6 +1275,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAllLicences => 'All open-source licences';
+
+  @override
+  String get settingsThemeAmoled => 'AMOLED black';
+
+  @override
+  String get settingsThemeSheetSubtitle =>
+      'How light or dark the app is. The colour theme stays as it is.';
+
+  @override
+  String get settingsThemeAmoledNote =>
+      'Pure black background. Saves battery on phones with AMOLED screens.';
+
+  @override
+  String get settingsThemeSystemNoteNowDark =>
+      'Light or dark, the same as your phone. Now: dark.';
+
+  @override
+  String get settingsThemeSystemNoteNowLight =>
+      'Light or dark, the same as your phone. Now: light.';
+
+  @override
+  String get settingsThemeSystemNowDark => 'Follow system · now dark';
+
+  @override
+  String get settingsThemeSystemNowLight => 'Follow system · now light';
+
+  @override
+  String get settingsAppLanguage => 'App language';
+
+  @override
+  String settingsAppLanguagePhone(String language) {
+    return 'Phone’s language ($language)';
+  }
+
+  @override
+  String get appLanguageOwnName => 'English';
+
+  @override
+  String get appLanguagePhoneTitle => 'Phone’s language';
+
+  @override
+  String appLanguagePhoneNote(String language) {
+    return '$language, from your phone’s settings';
+  }
+
+  @override
+  String get appLanguageSearchHint => 'Find a language';
+
+  @override
+  String appLanguageNoMatch(String query) {
+    return 'No language matches “$query”';
+  }
+
+  @override
+  String get appLanguageNoMatchHint => 'Try its name in English, like German.';
+
+  @override
+  String get settingsCreditInstruments => 'Instruments model';
+
+  @override
+  String get settingsCreditInstrumentsText =>
+      'Trained on the MTG-Jamendo dataset by Pablo Alonso (MTG). CC BY-NC-SA 4.0';
+
+  @override
+  String get settingsLibrariesHeader => 'Libraries';
+
+  @override
+  String get settingsLicenceMit => 'MIT License';
+
+  @override
+  String get settingsLicenceBsd3 => 'BSD 3-Clause License';
+
+  @override
+  String get settingsLicencePublicDomain => 'Public domain';
 
   @override
   String get homeRecentlyPlayed => 'Recently played';

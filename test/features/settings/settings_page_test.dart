@@ -1,9 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/features/settings/credits.dart';
 import 'package:music_player/features/settings/settings_page.dart';
 import 'package:music_player/features/settings/settings_ports.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
@@ -38,6 +42,10 @@ void main() {
         (_) => const Text('Folders page stand-in'),
       ),
       appVersionProvider.overrideWithValue('1.0.0 (1)'),
+      libraryCreditsProvider.overrideWith(
+        (ref) =>
+            Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
+      ),
     ],
     child: themedApp(page, brightness: brightness, textScale: textScale),
   );
@@ -73,6 +81,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      await tester.scrollUntilVisible(find.text('ONNX Runtime'), 300);
+      expect(find.text('MIT License'), findsWidgets);
       await expectAccessibleTapTargets(tester);
     });
   }
@@ -133,10 +144,71 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Candy colours on'), findsOneWidget);
 
-    await tester.tap(find.text('Dark'));
+    await tester.scrollUntilVisible(find.text('Theme'), -300);
+    await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
+    expect(find.text('AMOLED black'), findsOneWidget);
+    await tester.tap(find.text('AMOLED black'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Pure black background. Saves battery on phones with AMOLED screens.',
+      ),
+      findsNothing,
+    ); // sheet closed
     final saved = AppSettings.fromJson(store.saved);
     expect(saved.colorTheme, AppColorTheme.candy);
-    expect(saved.themeMode, ThemeMode.dark);
+    expect(saved.theme, AppThemeChoice.amoledBlack);
+    expect(find.text('AMOLED black'), findsOneWidget); // the row's subtitle
+  });
+
+  testWidgets('the Theme row says what Follow system is now', (tester) async {
+    usePhoneWindow(tester);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(app(const SettingsPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Theme'), 300);
+    expect(find.text('Follow system · now dark'), findsOneWidget);
+    await tester.tap(find.text('Theme'));
+    await tester.pumpAndSettle();
+    for (final choice in ['Light', 'Dark', 'AMOLED black', 'Follow system']) {
+      expect(find.text(choice), findsOneWidget);
+    }
+    expect(
+      find.text('Light or dark, the same as your phone. Now: dark.'),
+      findsOneWidget,
+    );
+    await expectAccessibleTapTargets(tester);
+  });
+
+  testWidgets('App language lists the app languages; picking one saves it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const SettingsPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('App language'), 300);
+    expect(find.text('Phone’s language (English)'), findsOneWidget);
+    await tester.tap(find.text('App language'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Phone’s language'), findsOneWidget);
+    expect(find.text('English, from your phone’s settings'), findsOneWidget);
+    // One row per ARB file: only English so far.
+    expect(find.text('English'), findsNWidgets(2)); // own name and shown name
+    await expectAccessibleTapTargets(tester);
+
+    await tester.tap(find.text('English').first);
+    await tester.pumpAndSettle();
+    expect(AppSettings.fromJson(store.saved).appLanguage, 'en');
+
+    await tester.enterText(find.byType(TextField), 'Klingon');
+    await tester.pumpAndSettle();
+    expect(find.text('No language matches “Klingon”'), findsOneWidget);
+
+    await tester.tap(find.text('Phone’s language'));
+    await tester.pumpAndSettle();
+    expect(AppSettings.fromJson(store.saved).appLanguage, isNull);
   });
 }

@@ -1861,7 +1861,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCreditEssentiaModelsText.
   ///
   /// In en, this message translates to:
-  /// **'Style, singing, mood and danceability. CC BY-NC-SA 4.0'**
+  /// **'Style, singing, mood, danceability, sound (party, acoustic, electronic) and instruments. CC BY-NC-SA 4.0'**
   String get settingsCreditEssentiaModelsText;
 
   /// No description provided for @settingsCreditEssentiaLibrary.
@@ -1929,6 +1929,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All open-source licences'**
   String get settingsAllLicences;
+
+  /// No description provided for @settingsThemeAmoled.
+  ///
+  /// In en, this message translates to:
+  /// **'AMOLED black'**
+  String get settingsThemeAmoled;
+
+  /// No description provided for @settingsThemeSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How light or dark the app is. The colour theme stays as it is.'**
+  String get settingsThemeSheetSubtitle;
+
+  /// No description provided for @settingsThemeAmoledNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure black background. Saves battery on phones with AMOLED screens.'**
+  String get settingsThemeAmoledNote;
+
+  /// No description provided for @settingsThemeSystemNoteNowDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Light or dark, the same as your phone. Now: dark.'**
+  String get settingsThemeSystemNoteNowDark;
+
+  /// No description provided for @settingsThemeSystemNoteNowLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light or dark, the same as your phone. Now: light.'**
+  String get settingsThemeSystemNoteNowLight;
+
+  /// No description provided for @settingsThemeSystemNowDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system · now dark'**
+  String get settingsThemeSystemNowDark;
+
+  /// No description provided for @settingsThemeSystemNowLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system · now light'**
+  String get settingsThemeSystemNowLight;
+
+  /// No description provided for @settingsAppLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get settingsAppLanguage;
+
+  /// No description provided for @settingsAppLanguagePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone’s language ({language})'**
+  String settingsAppLanguagePhone(String language);
+
+  /// This language's name in itself, such as Deutsch or 日本語. Each translation sets its own.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get appLanguageOwnName;
+
+  /// No description provided for @appLanguagePhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone’s language'**
+  String get appLanguagePhoneTitle;
+
+  /// No description provided for @appLanguagePhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{language}, from your phone’s settings'**
+  String appLanguagePhoneNote(String language);
+
+  /// No description provided for @appLanguageSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a language'**
+  String get appLanguageSearchHint;
+
+  /// No description provided for @appLanguageNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No language matches “{query}”'**
+  String appLanguageNoMatch(String query);
+
+  /// No description provided for @appLanguageNoMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try its name in English, like German.'**
+  String get appLanguageNoMatchHint;
+
+  /// No description provided for @settingsCreditInstruments.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruments model'**
+  String get settingsCreditInstruments;
+
+  /// No description provided for @settingsCreditInstrumentsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Trained on the MTG-Jamendo dataset by Pablo Alonso (MTG). CC BY-NC-SA 4.0'**
+  String get settingsCreditInstrumentsText;
+
+  /// No description provided for @settingsLibrariesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries'**
+  String get settingsLibrariesHeader;
+
+  /// No description provided for @settingsLicenceMit.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT License'**
+  String get settingsLicenceMit;
+
+  /// No description provided for @settingsLicenceBsd3.
+  ///
+  /// In en, this message translates to:
+  /// **'BSD 3-Clause License'**
+  String get settingsLicenceBsd3;
+
+  /// No description provided for @settingsLicencePublicDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Public domain'**
+  String get settingsLicencePublicDomain;
 
   /// No description provided for @homeRecentlyPlayed.
   ///
