@@ -15,6 +15,7 @@ import '../../features/playlists/favourites_page.dart';
 import '../../features/playlists/playlists_actions.dart';
 import '../../features/playlists/playlists_page.dart';
 import '../../features/search/search_actions.dart';
+import '../../features/stats/stats_seams.dart';
 import '../../features/styles/label_page.dart';
 import '../../features/styles/styles_providers.dart';
 import '../../features/styles/styles_state.dart';
@@ -97,6 +98,12 @@ Future<void> _goToSongGroup(
 
 /// Fills the Library, Styles, Playlists and Search seams.
 List<Override> featureActionOverrides() => [
+  statsPlaySongsProvider.overrideWith(
+    (ref) =>
+        (songIds, {required listName, startIndex = 0}) => ref
+            .read(playerControllerProvider.notifier)
+            .playSongs(songIds, listName: listName, startIndex: startIndex),
+  ),
   librarySongActionsProvider.overrideWith(
     (ref) => LibrarySongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),

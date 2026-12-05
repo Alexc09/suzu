@@ -1139,5 +1139,24 @@
   "onboardingDoneAnalysingNow": "{count, plural, =1{All set. Analysing 1 song in the background.} other{All set. Analysing {count} songs in the background.}}",
   "@onboardingDoneAnalysingNow": { "placeholders": { "count": { "type": "int" } } },
   "onboardingDoneWhenCharging": "All set. Analysis starts when the phone charges.",
-  "onboardingDoneNotNow": "All set. Start song analysis any time in Settings."
+  "onboardingDoneNotNow": "All set. Start song analysis any time in Settings.",
+
+  "statsListening": "Listening",
+  "@statsListening": { "description": "Section heading on the Your stats page." },
+  "statsListeningTime": "Listening time",
+  "statsLastWeeks": "{count, plural, =1{Last 7 days} other{Last {count} weeks}}",
+  "@statsLastWeeks": { "description": "Small text beside 'Listening time': the span it covers.", "placeholders": { "count": { "type": "int" } } },
+  "statsWeekAgo": "{weeks, plural, =0{This week} =1{Last week} other{{weeks} weeks ago}}",
+  "@statsWeekAgo": { "description": "Label under one bar of the Listening time chart; each bar is a 7-day span back from now.", "placeholders": { "weeks": { "type": "int" } } },
+  "statsHoursMinutes": "{hours} h {minutes} min",
+  "@statsHoursMinutes": { "description": "Listening time of an hour or more, e.g. 4 h 12 min.", "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
+  "statsMinutes": "{minutes} min",
+  "@statsMinutes": { "description": "Listening time under an hour, e.g. 45 min.", "placeholders": { "minutes": { "type": "int" } } },
+  "statsWeekBar": "{week}: {time}",
+  "@statsWeekBar": { "description": "Screen-reader text for one bar of the Listening time chart.", "placeholders": { "week": { "type": "String", "example": "Last week" }, "time": { "type": "String", "example": "1 h 5 min" } } },
+  "statsMostPlayedSongs": "Most played songs",
+  "statsTopArtists": "Top artists",
+  "statsListeningEmptyTitle": "Most played, top artists, time per week",
+  "statsListeningEmptyText": "Starts counting from your first play.",
+  "statsLoadError": "Couldn't load your listening stats"
 }

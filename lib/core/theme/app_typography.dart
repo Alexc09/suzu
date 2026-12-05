@@ -91,6 +91,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.emptyStateTitle,
     required this.wordmark,
     required this.wordmarkSmall,
+    required this.statsSection,
+    required this.statsCardTitle,
+    required this.statsBigNumber,
   });
 
   factory AppTextStyles.standard() => AppTextStyles(
@@ -110,6 +113,9 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     emptyStateTitle: _display(18, 23, AppFontWeights.semiBoldPlus),
     wordmark: _display(18, 18, AppFontWeights.semiBoldPlus, letterSpacing: 0.36),
     wordmarkSmall: _display(14, 14, AppFontWeights.semiBoldPlus),
+    statsSection: _display(20, 25, FontWeight.w700),
+    statsCardTitle: _display(16, 22, AppFontWeights.semiBoldPlus),
+    statsBigNumber: _display(34, 37.4, FontWeight.w700),
   );
 
   /// Top bar title after scroll: Figtree 650, 20 / 24.
@@ -151,6 +157,15 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   final TextStyle emptyStateTitle;
   final TextStyle wordmark;
   final TextStyle wordmarkSmall;
+
+  /// Stats section heading ("Listening"): Figtree 700, 20 / 25.
+  final TextStyle statsSection;
+
+  /// Stats card title ("Top artists"): Figtree 650, 16 / 22.
+  final TextStyle statsCardTitle;
+
+  /// Stats big number ("4 h 12 min"): Figtree 700, 34 / 37.4.
+  final TextStyle statsBigNumber;
 
   @override
   AppTextStyles copyWith() => this;
