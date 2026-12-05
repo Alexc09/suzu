@@ -78,3 +78,34 @@ Folder names that look like audiobooks, podcasts, ringtones or voice notes. On t
 - `folderNamePatterns`: a list of regular expressions (Dart syntax), matched without regard to case against each folder's path from the storage root (for example `Music/Audiobooks/`). The matched text is shown in the row: a folder `Ringtones` reads "looks like ringtones".
 - A pattern that is not a valid regular expression is skipped. A broken file, or a different `version` than 1, means no folder starts unticked; the app still starts.
 - `test/features/library_scan/not_music_folder_hints_test.dart` fails if this file has any problem.
+
+## lyrics.json
+
+Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing. Read by `lib/data/lyrics/lyrics_config.dart`.
+
+- A missing, wrong-type or out-of-range value falls back to its built-in default (the same values as below). The app still starts; the problems are listed in debug builds.
+- A different `version` than 1 makes the app use all defaults.
+- `test/data/lyrics/lyrics_config_test.dart` fails if this file has any problem. Run `flutter test test/data/lyrics/lyrics_config_test.dart` after editing.
+- LRCLIB's rules (https://lrclib.net/docs): name the app in the User-Agent, send requests one at a time with 200–500 ms between them, and honour `Retry-After` on 429.
+
+| Key | Default | Allowed | What it does |
+|---|---|---|---|
+| `version` | 1 | 1 | File format version. |
+| `lrclib.baseUrl` | `https://lrclib.net` | an `https://` URL | LRCLIB's address. Plain `http://` is refused. |
+| `lrclib.getPath` | `/api/get` | a path starting with `/` | Exact lookup by title, artist, album and length. |
+| `lrclib.searchPath` | `/api/search` | a path starting with `/` | Search, used when the exact lookup finds nothing. |
+| `lrclib.userAgent` | `music_player 1.0.0 (open-source Android music player)` | non-empty text | Names the app to LRCLIB. App name only: never a person's name or email. |
+| `lrclib.connectTimeoutMs` | 8000 | 500–120000 | Give up connecting after this long ("Couldn't reach LRCLIB"). |
+| `lrclib.requestTimeoutMs` | 15000 | 500–300000 | Give up on the whole request after this long. |
+| `lrclib.minGapBetweenRequestsMs` | 500 | 0–60000 | Wait at least this long between two requests. |
+| `lrclib.retryAfterJitter` | 0.3 | 0–1 | Extra random wait on top of `Retry-After`, as a fraction of it. |
+| `lrclib.longestRetryWaitSec` | 10 | 0–600 | A `Retry-After` up to this long is waited out and the request sent once more; a longer one ends the lookup and no request is sent until it has passed. |
+| `lrclib.maxDurationSec` | 3600 | ≥ 1 | LRCLIB's longest allowed `duration`; longer songs are looked up without a length. |
+| `lrclib.searchMaxDurationDifferenceSec` | 3 | 0–600 | A search result whose length differs from the song's by more than this is not used. |
+| `cache.notFoundRememberDays` | 14 | 0–3650 | After LRCLIB had nothing, "Find lyrics online" answers "not found" without asking again for this many days. "Search again" always asks. |
+| `karaoke.seekLeadMs` | 50 | 0–2000 | Tapping a line seeks to this long before its start. |
+| `karaoke.currentLineToleranceMs` | 60 | 0–2000 | A line counts as current this long before it starts. Keep it above `seekLeadMs`, so a tapped line is current while paused. |
+| `karaoke.followPauseMs` | 3500 | 0–60000 | After the user scrolls the lyrics, they stop following the song for this long. |
+| `karaoke.currentLinePosition` | 0.42 | 0–1 | The current line's centre sits at this fraction of the lyrics view's height. |
+| `gaps.minGapMs` | 4000 | 0–600000 | An empty LRC line, or a silence after a line whose end is known, shows as an instrumental gap (three dots) when it lasts at least this long. |
+| `gaps.introMinMs` | 4000 | 0–600000 | When the first line starts at least this late, the song's start shows as a gap. |
