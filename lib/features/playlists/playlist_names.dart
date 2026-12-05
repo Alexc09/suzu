@@ -5,12 +5,17 @@ library;
 const int maxPlaylistNameLength = 60;
 
 /// "New playlist", or "New playlist 2", "New playlist 3" … when the name is taken (names
-/// compare without case and outer spaces).
-String suggestPlaylistName(String baseName, Iterable<String> existingNames) {
+/// compare without case and outer spaces). [numberedName] words a number into a name
+/// (`AppLocalizations.playlistsNewNumbered`).
+String suggestPlaylistName(
+  String baseName,
+  String Function(int number) numberedName,
+  Iterable<String> existingNames,
+) {
   final taken = {for (final name in existingNames) name.trim().toLowerCase()};
   if (!taken.contains(baseName.toLowerCase())) return baseName;
   for (var n = 2; ; n++) {
-    final candidate = '$baseName $n';
+    final candidate = numberedName(n);
     if (!taken.contains(candidate.toLowerCase())) return candidate;
   }
 }

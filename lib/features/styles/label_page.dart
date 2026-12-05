@@ -241,7 +241,7 @@ class LabelPage extends ConsumerWidget {
         );
         // "Electronic" is also a style group (user decision, 2026-12-04).
         return labelKey.soundTag == SoundTag.electronic
-            ? '$info ${l10n.stylesSoundNotStyleGroup}'
+            ? l10n.sentencesJoined(info, l10n.stylesSoundNotStyleGroup)
             : info;
       case LabelKind.instrument:
         return l10n.stylesInstrumentInfo(

@@ -11,6 +11,8 @@ import 'package:music_player/features/playlists/playlists_view_model.dart';
 
 import 'playlist_test_kit.dart';
 
+String _numbered(int number) => 'New playlist $number';
+
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 30));
 
@@ -18,11 +20,11 @@ void main() {
   group('playlist names', () {
     test('suggests the base name, then numbers it when taken', () {
       expect(
-        suggestPlaylistName('New playlist', ['Road trip']),
+        suggestPlaylistName('New playlist', _numbered, ['Road trip']),
         'New playlist',
       );
       expect(
-        suggestPlaylistName('New playlist', [
+        suggestPlaylistName('New playlist', _numbered, [
           ' new playlist ',
           'New playlist 2',
         ]),
@@ -83,7 +85,7 @@ void main() {
     expect(
       container
           .read(playlistsViewModelProvider.notifier)
-          .suggestName('New playlist'),
+          .suggestName('New playlist', _numbered),
       'New playlist',
     );
   });

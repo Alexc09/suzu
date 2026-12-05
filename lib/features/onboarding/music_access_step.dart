@@ -129,6 +129,7 @@ class _NumberedSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final style = Theme.of(
       context,
@@ -156,7 +157,7 @@ class _NumberedSteps extends StatelessWidget {
                     SizedBox(
                       width: _numberWidth,
                       child: Text(
-                        '${index + 1}.',
+                        l10n.onboardingStepNumber(index + 1),
                         style: style?.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w700,

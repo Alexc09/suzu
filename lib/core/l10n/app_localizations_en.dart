@@ -1345,6 +1345,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicencePublicDomain => 'Public domain';
 
   @override
+  String sentencesJoined(String first, String second) {
+    return '$first $second';
+  }
+
+  @override
+  String get searchFilterNamesSeparator => ', ';
+
+  @override
+  String onboardingStepNumber(int number) {
+    return '$number.';
+  }
+
+  @override
+  String playlistsNewNumbered(int number) {
+    return 'New playlist $number';
+  }
+
+  @override
   String get homeRecentlyPlayed => 'Recently played';
 
   @override

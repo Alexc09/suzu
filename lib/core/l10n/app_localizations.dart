@@ -2044,6 +2044,30 @@ abstract class AppLocalizations {
   /// **'Public domain'**
   String get settingsLicencePublicDomain;
 
+  /// Two sentences shown as one paragraph, such as an info line and the note added to it. Languages written without spaces can drop the space.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} {second}'**
+  String sentencesJoined(String first, String second);
+
+  /// Between filter names in Search's no-results hint: 'Filters on: J-pop, Piano.'
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get searchFilterNamesSeparator;
+
+  /// The number before each step on the music access page: '1.'
+  ///
+  /// In en, this message translates to:
+  /// **'{number}.'**
+  String onboardingStepNumber(int number);
+
+  /// Default name of a new playlist when "New playlist" is taken: 'New playlist 2'.
+  ///
+  /// In en, this message translates to:
+  /// **'New playlist {number}'**
+  String playlistsNewNumbered(int number);
+
   /// No description provided for @homeRecentlyPlayed.
   ///
   /// In en, this message translates to:

@@ -137,8 +137,12 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
       state = state.copyWith(isLoading: false, loadError: error);
 
   /// The name the New playlist sheet starts with ("New playlist", or "New playlist 2" if taken).
-  String suggestName(String baseName) =>
-      suggestPlaylistName(baseName, [for (final p in state.playlists) p.name]);
+  String suggestName(
+    String baseName,
+    String Function(int number) numberedName,
+  ) => suggestPlaylistName(baseName, numberedName, [
+    for (final p in state.playlists) p.name,
+  ]);
 
   Future<int> create(String name) => _editor.create(name);
 

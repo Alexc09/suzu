@@ -406,7 +406,9 @@ class _NoResults extends StatelessWidget {
           : l10n.searchNoResults(trimmed),
       message: filterNames.isEmpty
           ? l10n.searchNoResultsHint
-          : l10n.searchNoResultsWithFilters(filterNames.join(', ')),
+          : l10n.searchNoResultsWithFilters(
+              filterNames.join(l10n.searchFilterNamesSeparator),
+            ),
       actions: [
         if (filterNames.isNotEmpty)
           PillButton(

@@ -166,18 +166,17 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
 
 /// The "Shuffle by similarity" row's subtitle: what it does (and how many songs are analysed so
 /// far), or why it can't be picked.
-String similarityDetail(
-  AppLocalizations l10n,
-  SimilarityCheck check,
-) => switch (check.block) {
-  SimilarityBlock.aiOff => l10n.shuffleSimilarityAiOff,
-  SimilarityBlock.noSongsAnalysed => l10n.shuffleSimilarityNoSongsAnalysed,
-  SimilarityBlock.noneOfTheseAnalysed => l10n.shuffleSimilarityNoneInList,
-  null when check.isPartial =>
-    '${l10n.shuffleKindSimilarityDetail} '
-        '${l10n.shuffleSimilarityPartial(check.analysedCount, check.songCount)}',
-  null => l10n.shuffleKindSimilarityDetail,
-};
+String similarityDetail(AppLocalizations l10n, SimilarityCheck check) =>
+    switch (check.block) {
+      SimilarityBlock.aiOff => l10n.shuffleSimilarityAiOff,
+      SimilarityBlock.noSongsAnalysed => l10n.shuffleSimilarityNoSongsAnalysed,
+      SimilarityBlock.noneOfTheseAnalysed => l10n.shuffleSimilarityNoneInList,
+      null when check.isPartial => l10n.sentencesJoined(
+        l10n.shuffleKindSimilarityDetail,
+        l10n.shuffleSimilarityPartial(check.analysedCount, check.songCount),
+      ),
+      null => l10n.shuffleKindSimilarityDetail,
+    };
 
 /// One radio row: kind icon, title and subtitle, radio on the right. A row that can't be
 /// picked shows its title and icon at half strength and the reason as its subtitle.
