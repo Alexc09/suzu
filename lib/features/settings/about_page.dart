@@ -99,6 +99,11 @@ class AboutPage extends ConsumerWidget {
                 title: l10n.settingsCreditWhisper,
                 subtitle: l10n.settingsCreditWhisperText,
               ),
+              SettingsRow(
+                icon: AppIcons.lyrics,
+                title: l10n.settingsCreditLrclib,
+                subtitle: l10n.settingsCreditLrclibText,
+              ),
             ],
           ),
           SettingsGroup(
