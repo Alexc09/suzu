@@ -8,15 +8,21 @@ typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex});
 
 void _playNothing(List<int> songIds, {int startIndex = 0}) {}
 
+/// Plays [songId] from [startMs] (from the start when null) and opens its lyrics.
+typedef SearchPlayFromLyricLine = void Function(int songId, int? startMs);
+
+void _playNoLine(int songId, int? startMs) {}
+
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].
 ///
-/// [onPlaySongs] has a no-op default. The open callbacks are null until wired; a result whose
-/// callback is null is shown but not tappable.
+/// [onPlaySongs] and [onPlayFromLyricLine] have no-op defaults. The open callbacks are null
+/// until wired; a result whose callback is null is shown but not tappable.
 @immutable
 class SearchActions {
   const SearchActions({
     this.onPlaySongs = _playNothing,
+    this.onPlayFromLyricLine = _playNoLine,
     this.onOpenArtist,
     this.onOpenAlbum,
     this.onOpenPlaylist,
@@ -26,6 +32,10 @@ class SearchActions {
 
   /// The player (`PlayerController` in features/player_bar).
   final SearchPlaySongs onPlaySongs;
+
+  /// A Lyrics result: play the song from that line and open its lyrics (spec §4.9). Wired when
+  /// the lyrics feature lands.
+  final SearchPlayFromLyricLine onPlayFromLyricLine;
 
   /// Library's artist and album song lists.
   final void Function(BuildContext context, String artist)? onOpenArtist;

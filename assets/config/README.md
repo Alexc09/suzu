@@ -69,6 +69,24 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `batteryHelper.samsungMakers` | `["samsung"]` | non-empty strings | Settings › Battery helper: phones whose maker (Android's `Build.MANUFACTURER`, any case) is one of these open on the Samsung steps. |
 | `batteryHelper.xiaomiMakers` | `["xiaomi", "redmi", "poco"]` | non-empty strings | …the Xiaomi steps. |
 | `batteryHelper.pixelMakers` | `["google"]` | non-empty strings | …the Pixel steps. Any other maker opens on "Other". |
+| `search.typoMaxEdits` | 1 | 0–2 | Search forgives this many typos per word: a wrong, missing, extra or swapped-neighbour letter ("lantren" finds "Lantern"). 0 turns it off. |
+| `search.typoMinWordLength` | 4 | 2–20 | Only typed words at least this long forgive typos, so short words don't match everything. |
+| `search.typoMinPrefixLength` | 3 | 1–20 | A typo match on the start of a longer word ("paepr" → "Papers") covers at least this many letters. |
+| `search.scoreFieldStart` | 4 | 0–100 | Score of a typed word when the title, artist, album or folder name starts with it. Results with every word at a word start come first, then words inside a word, then typo matches; the score orders results within those steps. |
+| `search.scoreWordStart` | 3 | 0–100 | …when a word inside the field starts with it. |
+| `search.scoreInsideWord` | 2 | 0–100 | …when it is inside a word. |
+| `search.scoreTypoWord` | 1 | 0–100 | …when a whole word is a typo away. |
+| `search.scoreTypoWordStart` | 0.8 | 0–100 | …when the start of a word is a typo away. |
+| `search.titleBonus` | 0.5 | 0–10 | Added when the match is in the title (or the name of an artist, album, playlist, style or lyric line). |
+| `search.folderWeight` | 0.5 | 0–1 | A match in a song's folder name scores this share of a title, artist or album match. |
+| `search.songsShown` | 4 | 1–100 | Search › Songs shows this many results before "See all". |
+| `search.artistsShown` | 3 | 1–100 | …Artists. |
+| `search.albumsShown` | 3 | 1–100 | …Albums. |
+| `search.playlistsShown` | 3 | 1–100 | …Playlists. |
+| `search.labelsShown` | 3 | 1–100 | …Styles and languages. |
+| `search.lyricsShown` | 3 | 1–100 | …Lyrics. |
+| `search.lyricsDelayMs` | 600 | 0–5000 | Lyrics are searched this many milliseconds after the last key press; "Searching lyrics…" shows meanwhile. |
+| `search.maxLyricResults` | 200 | 1–10000 | Search › Lyrics lists at most this many lines. |
 
 ## not_music_folders.json
 

@@ -2575,13 +2575,13 @@ abstract class AppLocalizations {
   /// No description provided for @searchFieldLabel.
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists, albums, playlists and labels'**
+  /// **'Search songs, artists, albums, playlists, labels and lyrics'**
   String get searchFieldLabel;
 
   /// No description provided for @searchFieldHint.
   ///
   /// In en, this message translates to:
-  /// **'Songs, artists, albums — 日本語, 한국어'**
+  /// **'Songs, artists, lyrics — 日本語, 한국어, romaji'**
   String get searchFieldHint;
 
   /// No description provided for @searchClearField.
@@ -2665,7 +2665,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchTip.
   ///
   /// In en, this message translates to:
-  /// **'One box finds songs, artists, albums, playlists, styles and languages.'**
+  /// **'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.'**
   String get searchTip;
 
   /// No description provided for @searchGroupSongs.
@@ -2749,13 +2749,13 @@ abstract class AppLocalizations {
   /// No description provided for @searchNoResultsHint.
   ///
   /// In en, this message translates to:
-  /// **'Check the spelling, or try fewer words or an artist name.'**
+  /// **'Check the spelling, or try fewer words, an artist name or one line of the lyrics.'**
   String get searchNoResultsHint;
 
   /// No description provided for @searchNoResultsWithFilters.
   ///
   /// In en, this message translates to:
-  /// **'Filters on: {filters}. Try clearing them, or check the spelling.'**
+  /// **'Filters on: {filters}. Try clearing them, or try fewer words, an artist name or one line of the lyrics.'**
   String searchNoResultsWithFilters(String filters);
 
   /// No description provided for @searchClearFilters.
@@ -5322,6 +5322,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.'**
   String get batteryCredit;
+
+  /// Shown when the best result needed a typo fix. {words} is the typed text with the fixes, shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing results for {words}'**
+  String searchShowingResultsFor(String words);
+
+  /// No description provided for @searchGroupLyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get searchGroupLyrics;
+
+  /// No description provided for @searchLyricsSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching lyrics…'**
+  String get searchLyricsSearching;
+
+  /// No description provided for @searchLyricsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics on this phone match'**
+  String get searchLyricsNone;
+
+  /// A lyric line found by Search, in quotes.
+  ///
+  /// In en, this message translates to:
+  /// **'“{line}”'**
+  String searchLyricLine(String line);
+
+  /// Under a lyric line: its song and where the line starts.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {time}'**
+  String searchLyricSongAndTime(String title, String time);
 }
 
 class _AppLocalizationsDelegate
