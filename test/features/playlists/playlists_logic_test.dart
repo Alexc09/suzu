@@ -11,6 +11,8 @@ import 'package:music_player/features/playlists/playlists_view_model.dart';
 
 import 'playlist_test_kit.dart';
 
+String _numbered(int number) => 'New playlist $number';
+
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 30));
 
@@ -18,11 +20,11 @@ void main() {
   group('playlist names', () {
     test('suggests the base name, then numbers it when taken', () {
       expect(
-        suggestPlaylistName('New playlist', ['Road trip']),
+        suggestPlaylistName('New playlist', _numbered, ['Road trip']),
         'New playlist',
       );
       expect(
-        suggestPlaylistName('New playlist', [
+        suggestPlaylistName('New playlist', _numbered, [
           ' new playlist ',
           'New playlist 2',
         ]),
@@ -40,17 +42,21 @@ void main() {
   late List<int> songIds;
   late ProviderContainer container;
   final played = <(List<int>, int, bool)>[];
+  final playedFrom = <String?>[];
 
   setUp(() async {
     (db, songIds) = await seededDatabase();
     played.clear();
+    playedFrom.clear();
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
         playlistsActionsProvider.overrideWithValue(
           PlaylistsActions(
-            onPlaySongs: (ids, {startIndex = 0, shuffle = false}) =>
-                played.add((ids, startIndex, shuffle)),
+            onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) {
+              played.add((ids, startIndex, shuffle));
+              playedFrom.add(listName);
+            },
           ),
         ),
       ],
@@ -79,7 +85,7 @@ void main() {
     expect(
       container
           .read(playlistsViewModelProvider.notifier)
-          .suggestName('New playlist'),
+          .suggestName('New playlist', _numbered),
       'New playlist',
     );
   });
@@ -132,6 +138,7 @@ void main() {
       final (ids, startIndex, shuffle) = played.single;
       expect(ids, [songIds[0], songIds[1], songIds[2]]);
       expect((startIndex, shuffle), (1, false));
+      expect(playedFrom.single, 'Road trip'); // "Playing from Road trip"
 
       await viewModel.moveDown(0);
       await _settle();

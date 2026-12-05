@@ -78,3 +78,13 @@ Folder names that look like audiobooks, podcasts, ringtones or voice notes. On t
 - `folderNamePatterns`: a list of regular expressions (Dart syntax), matched without regard to case against each folder's path from the storage root (for example `Music/Audiobooks/`). The matched text is shown in the row: a folder `Ringtones` reads "looks like ringtones".
 - A pattern that is not a valid regular expression is skipped. A broken file, or a different `version` than 1, means no folder starts unticked; the app still starts.
 - `test/features/library_scan/not_music_folder_hints_test.dart` fails if this file has any problem.
+
+## credits.json
+
+The open-source libraries About › "Libraries" lists, with their licences. Read by `lib/features/settings/credits.dart`. The full licence texts of every Flutter package are on About › "All open-source licences" (Flutter collects them itself).
+
+- `version`: 1.
+- `libraries`: in the order shown. Each entry has `name` (shown as written: library names are not translated), `licence` (one of `mit`, `apache-2.0`, `bsd-3-clause`, `public-domain`; the shown words are in the ARB file) and the dependencies it covers: `flutterPackages` (names from `pubspec.yaml` › dependencies) `androidLibraries` (`group:artifact` from `android/app/build.gradle.kts`) and/or `nativeLibraries` (`FetchContent_Declare` names in `android/app/src/main/cpp/CMakeLists.txt`).
+- A bad entry is skipped; a broken file shows no library rows (the app still starts).
+- `test/features/settings/credits_test.dart` fails if an entry is bad, or if a dependency in `pubspec.yaml`, `build.gradle.kts` or `CMakeLists.txt` is not covered.
+- Coming: the Essentia C++ library for tempo and key (AGPL-3.0). When it is added to `CMakeLists.txt`, add its row here (add `agpl-3.0` to `CreditLicence` in `lib/features/settings/credits.dart` and its shown name to the ARB file), and show the "Essentia library" credit again in `about_page.dart`. When you add a dependency, add it here with its licence (from its LICENSE file or Maven POM).

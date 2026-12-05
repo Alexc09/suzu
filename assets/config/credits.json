@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "libraries": [
+    { "name": "Flutter", "licence": "bsd-3-clause", "flutterPackages": ["flutter", "flutter_localizations"] },
+    { "name": "Riverpod", "licence": "mit", "flutterPackages": ["flutter_riverpod"] },
+    { "name": "drift", "licence": "mit", "flutterPackages": ["drift", "drift_flutter"] },
+    { "name": "SQLite", "licence": "public-domain", "flutterPackages": [] },
+    { "name": "file_picker", "licence": "mit", "flutterPackages": ["file_picker"] },
+    { "name": "package_info_plus", "licence": "bsd-3-clause", "flutterPackages": ["package_info_plus"] },
+    { "name": "path, path_provider, collection, intl", "licence": "bsd-3-clause", "flutterPackages": ["path", "path_provider", "collection", "intl"] },
+    { "name": "whisper.cpp (ggml)", "licence": "mit", "nativeLibraries": ["whisper_cpp"] },
+    { "name": "ONNX Runtime", "licence": "mit", "androidLibraries": ["com.microsoft.onnxruntime:onnxruntime-android"] },
+    { "name": "Media3 (ExoPlayer, media session)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session"] },
+    { "name": "WorkManager", "licence": "apache-2.0", "androidLibraries": ["androidx.work:work-runtime-ktx"] },
+    { "name": "AndroidX Core", "licence": "apache-2.0", "androidLibraries": ["androidx.core:core"] },
+    { "name": "Kotlin coroutines", "licence": "apache-2.0", "androidLibraries": ["org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-guava"] }
+  ]
+}

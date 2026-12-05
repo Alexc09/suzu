@@ -6,13 +6,14 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/wordmark_slot.dart';
 
+import 'credits.dart';
 import 'settings_page.dart';
 import 'settings_ports.dart';
 import '../../core/widgets/settings_group.dart';
 
 /// About and credits (spec §4.26), milestone 1: the app, its version, GPL-3.0, the credits the
-/// model licences require, and the bundled fonts' licences. "What's new" and the promise card
-/// come later.
+/// model licences require, the libraries (assets/config/credits.json) and the bundled fonts'
+/// licences. "What's new" and the promise card come later.
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
@@ -26,6 +27,7 @@ class AboutPage extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final version = ref.watch(appVersionProvider);
+    final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
@@ -90,10 +92,12 @@ class AboutPage extends ConsumerWidget {
                 subtitle: l10n.settingsCreditEssentiaModelsText,
               ),
               SettingsRow(
-                icon: AppIcons.speed,
-                title: l10n.settingsCreditEssentiaLibrary,
-                subtitle: l10n.settingsCreditEssentiaLibraryText,
+                icon: AppIcons.piano,
+                title: l10n.settingsCreditInstruments,
+                subtitle: l10n.settingsCreditInstrumentsText,
               ),
+              // The Essentia library row (settingsCreditEssentiaLibrary, "Tempo and key.
+              // AGPL-3.0") goes here once the tempo and key detector ships with it.
               SettingsRow(
                 icon: AppIcons.translate,
                 title: l10n.settingsCreditWhisper,
@@ -101,6 +105,18 @@ class AboutPage extends ConsumerWidget {
               ),
             ],
           ),
+          if (libraries.isNotEmpty)
+            SettingsGroup(
+              label: l10n.settingsLibrariesHeader,
+              children: [
+                for (final library in libraries)
+                  SettingsRow(
+                    icon: AppIcons.codeIcon,
+                    title: library.name,
+                    subtitle: licenceName(l10n, library.licence),
+                  ),
+              ],
+            ),
           SettingsGroup(
             label: l10n.settingsFontsHeader,
             children: [
@@ -136,3 +152,12 @@ class AboutPage extends ConsumerWidget {
     );
   }
 }
+
+/// A licence's shown name.
+String licenceName(AppLocalizations l10n, CreditLicence licence) =>
+    switch (licence) {
+      CreditLicence.mit => l10n.settingsLicenceMit,
+      CreditLicence.apache2 => l10n.settingsLicenceApache,
+      CreditLicence.bsd3 => l10n.settingsLicenceBsd3,
+      CreditLicence.publicDomain => l10n.settingsLicencePublicDomain,
+    };

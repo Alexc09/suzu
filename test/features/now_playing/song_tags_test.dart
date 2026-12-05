@@ -166,6 +166,18 @@ void main() {
       expect(at(danceability: 0.78), EnergyWord.energetic); // energy 0.26
     });
 
+    test('the scale spreads the whole range −1/3 to 1, so calm songs differ', () {
+      expect(tagsOf(analysis(relaxed: 1)).energyPosition, closeTo(0, 1e-9));
+      expect(tagsOf(analysis()).energyPosition, closeTo(0.25, 1e-9));
+      expect(tagsOf(analysis(relaxed: 0.5)).energyPosition, closeTo(0.125, 1e-9));
+      expect(
+        tagsOf(
+          analysis(danceability: 1, happy: 1, aggressive: 1),
+        ).energyPosition,
+        closeTo(1, 1e-9),
+      );
+    });
+
     test('words Calm, Steady and Energetic', () {
       expect(tagsOf(analysis(relaxed: 0.9)).energyValue(l10n), 'Calm');
       expect(tagsOf(analysis()).energyValue(l10n), 'Steady');

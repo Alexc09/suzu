@@ -22,6 +22,18 @@ double songEnergy({
   required double moodRelaxed,
 }) => (danceability + moodHappy + moodAggressive) / 3 - moodRelaxed / 3;
 
+/// The lowest and highest energy the formula can give (every score is 0–1):
+/// all relaxed → −1/3; danceable, happy and aggressive, not relaxed → 1.
+const double songEnergyLowest = -1 / 3;
+const double songEnergyHighest = 1;
+
+/// Where a song sits on the Calm–Energetic scale, 0–1. Spreads the formula's
+/// whole range over the scale, so calm songs (energy below 0) do not all sit
+/// at the left end (design change 24, 2026-12-05).
+double songEnergyScalePosition(double energy) =>
+    ((energy - songEnergyLowest) / (songEnergyHighest - songEnergyLowest))
+        .clamp(0.0, 1.0);
+
 /// Every AI tag of one present analysed song that the facts need (no
 /// embedding).
 class SongTagGuesses {

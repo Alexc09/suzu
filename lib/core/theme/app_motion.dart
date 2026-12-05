@@ -101,6 +101,10 @@ abstract final class AppMotion {
   /// Playing indicator bars bounce with this period (alternate).
   static const Duration playingIndicator = Duration(milliseconds: 900);
 
+  /// …and move one step this often (about 30 steps a second), so a playing song does not
+  /// make the app draw a new frame on every screen refresh.
+  static const Duration playingIndicatorFrame = Duration(milliseconds: 33);
+
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
 

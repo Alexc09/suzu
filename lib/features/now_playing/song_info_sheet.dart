@@ -94,7 +94,10 @@ class SongInfoSheet extends ConsumerWidget {
                     0,
                   ),
                   child: Text(
-                    '${l10n.nowPlayingTagsNote} ${l10n.appSongInfoFixTip}',
+                    l10n.sentencesJoined(
+                      l10n.nowPlayingTagsNote,
+                      l10n.appSongInfoFixTip,
+                    ),
                     style: note,
                   ),
                 ),

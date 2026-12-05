@@ -21,13 +21,11 @@ class AiTagChip extends StatelessWidget {
   final List<String> styleNames;
   final VoidCallback? onTap;
 
-  static const String _styleSeparator = ' · ';
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final styles = styleNames.join(_styleSeparator);
+    final styles = styleNames.join(l10n.nowPlayingStyleSeparator);
     final isFilled = confidence == AiTagConfidence.sure || confidence == AiTagConfidence.fixedByYou;
 
     final (icon, label) = switch (confidence) {

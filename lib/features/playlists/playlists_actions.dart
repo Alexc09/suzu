@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 
 /// Plays [songIds] from [startIndex].
-typedef PlaySongsCallback = void Function(List<int> songIds, {int startIndex});
+/// [listName] is what "Playing from" says (the playlist's name).
+typedef PlaySongsCallback =
+    void Function(List<int> songIds, {int startIndex, String? listName});
 
 /// Queues songs (Play next, Add to end of queue; spec §6.10).
 typedef QueueSongsCallback = void Function(List<int> songIds);
@@ -12,7 +14,11 @@ typedef QueueSongsCallback = void Function(List<int> songIds);
 /// Opens a page or sheet that belongs to another feature, from [context].
 typedef OpenFromContext = void Function(BuildContext context);
 
-void _playNothing(List<int> songIds, {int startIndex = 0}) {}
+void _playNothing(
+  List<int> songIds, {
+  int startIndex = 0,
+  String? listName,
+}) {}
 
 /// What the Playlists screens need from other features. Features never import each other, so
 /// the app fills this in at start (the wiring agent overrides [playlistsActionsProvider]).

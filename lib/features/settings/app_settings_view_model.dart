@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_color_theme.dart';
+import '../../core/theme/app_theme_choice.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/settings/settings_store.dart';
 import 'app_settings.dart';
@@ -25,8 +25,12 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.watch(initialAppSettingsProvider);
 
-  Future<void> setThemeMode(ThemeMode mode) =>
-      _update(state.copyWith(themeMode: mode));
+  Future<void> setTheme(AppThemeChoice theme) =>
+      _update(state.copyWith(theme: theme));
+
+  /// [languageTag] null follows the phone's language.
+  Future<void> setAppLanguage(String? languageTag) =>
+      _update(state.copyWith(appLanguage: () => languageTag));
 
   Future<void> setColorTheme(AppColorTheme colorTheme) =>
       _update(state.copyWith(colorTheme: colorTheme));

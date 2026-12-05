@@ -90,4 +90,13 @@ void main() {
   test('the hue changes the colour, so the theme follows the cover', () {
     expect(TonalPalette.light(30).primary, isNot(TonalPalette.light(250).primary));
   });
+
+  test('mixing with black scales OKLCH lightness and chroma, as CSS color-mix does', () {
+    for (final hue in [30.0, 140.0, 250.0]) {
+      final mixed = mixWithBlack(oklch(0.82, 0.10, hue), 0.15);
+      final expected = oklch(0.82 * 0.15, 0.10 * 0.15, hue);
+      expect(_hex(mixed), _hex(expected), reason: 'hue $hue');
+    }
+    expect(_hex(mixWithBlack(oklch(0.5, 0.1, 30), 0)), '#000000');
+  });
 }

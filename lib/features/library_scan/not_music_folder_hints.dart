@@ -89,7 +89,8 @@ Future<NotMusicFolderHints> loadNotMusicFolderHints(AssetBundle bundle) async {
   }
 }
 
-/// The hints, read once per app run. Tests override it.
+/// The hints. lib/app reads the file before the first frame and overrides this; the default
+/// reads it on first use (tests).
 final notMusicFolderHintsProvider = FutureProvider<NotMusicFolderHints>(
   (ref) => loadNotMusicFolderHints(rootBundle),
 );

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../core/clock.dart' as core;
 import '../core/settings/ai_enabled.dart';
 import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
@@ -11,6 +10,7 @@ import '../data/settings/settings_store.dart';
 import '../features/library_scan/library_scan_state.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folders_page.dart';
+import '../features/library_scan/not_music_folder_hints.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
@@ -18,17 +18,26 @@ import 'analysis/analysis_wiring.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/player_wiring.dart';
 
-/// What `main` loads before `runApp`: the settings file, the saved settings and tuning.json.
+/// What `main` loads before `runApp`: the settings file, the saved settings, tuning.json, the
+/// app version and the not-music folder hints.
 class StartupValues {
   const StartupValues({
     required this.store,
     required this.settings,
     required this.tuning,
+    this.appVersion,
+    this.notMusicFolderHints = NotMusicFolderHints.none,
   });
 
   final SettingsStore store;
   final AppSettings settings;
   final Tuning tuning;
+
+  /// Such as "1.0.0 (1)"; null when the platform could not say.
+  final String? appVersion;
+
+  /// Folder names "Pick music folders" leaves unticked (not_music_folders.json).
+  final NotMusicFolderHints notMusicFolderHints;
 }
 
 SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
@@ -45,14 +54,16 @@ SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
   },
 );
 
-/// Every override the real app runs with: the loaded start-up values, one clock, the AI
+/// Every override the real app runs with: the loaded start-up values, the AI
 /// switch, and each feature seam filled with the real implementation.
 List<Override> appOverrides(StartupValues startup) => [
   sharedSettingsStoreProvider.overrideWithValue(startup.store),
   initialAppSettingsProvider.overrideWithValue(startup.settings),
   data.tuningProvider.overrideWithValue(startup.tuning),
-  // One clock: the data layer's function clock reads the core one.
-  data.clockProvider.overrideWith((ref) => ref.watch(core.clockProvider).now),
+  appVersionProvider.overrideWithValue(startup.appVersion),
+  notMusicFolderHintsProvider.overrideWith(
+    (ref) async => startup.notMusicFolderHints,
+  ),
   aiEnabledProvider.overrideWith(
     (ref) => ref.watch(
       appSettingsProvider.select((settings) => settings.isAiEnabled),

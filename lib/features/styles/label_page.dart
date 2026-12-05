@@ -146,7 +146,11 @@ class LabelPage extends ConsumerWidget {
                 void openMenu() => _showSongMenu(rowContext, ref, song);
                 return StyleSongRow(
                   song: song,
-                  onTap: () => actions.playSongs(shownIds, startIndex: index),
+                  onTap: () => actions.playSongs(
+                    shownIds,
+                    startIndex: index,
+                    listName: labelName(l10n, labelKey),
+                  ),
                   onMore: openMenu,
                   onLongPress: openMenu,
                 );
@@ -237,7 +241,7 @@ class LabelPage extends ConsumerWidget {
         );
         // "Electronic" is also a style group (user decision, 2026-12-04).
         return labelKey.soundTag == SoundTag.electronic
-            ? '$info ${l10n.stylesSoundNotStyleGroup}'
+            ? l10n.sentencesJoined(info, l10n.stylesSoundNotStyleGroup)
             : info;
       case LabelKind.instrument:
         return l10n.stylesInstrumentInfo(
@@ -369,7 +373,9 @@ class _ActionsRow extends ConsumerWidget {
             icon: AppIcons.playArrow,
             onPressed: songIds.isEmpty
                 ? null
-                : () => ref.read(stylesSongActionsProvider).playSongs(songIds),
+                : () => ref
+                      .read(stylesSongActionsProvider)
+                      .playSongs(songIds, listName: labelName(l10n, labelKey)),
           ),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(

@@ -7,10 +7,14 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
+import 'app_language_page.dart';
+import 'app_languages.dart';
 import 'app_settings_view_model.dart';
+import 'theme_sheet.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// Settings › Look: theme (Light / Dark / Follow system) and the colour theme tiles.
+/// Settings › Look: the Theme row (opens the Theme sheet), the colour theme tiles and the App
+/// language row.
 class LookSection extends ConsumerWidget {
   const LookSection({super.key});
 
@@ -22,47 +26,34 @@ class LookSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final themeMode = ref.watch(appSettingsProvider.select((s) => s.themeMode));
+    final theme = ref.watch(appSettingsProvider.select((s) => s.theme));
     final colorTheme = ref.watch(
       appSettingsProvider.select((s) => s.colorTheme),
     );
+    final appLanguage = pickedAppLanguage(
+      ref.watch(appSettingsProvider.select((s) => s.appLanguage)),
+    );
     final settings = ref.read(appSettingsProvider.notifier);
-    final isStacked =
-        MediaQuery.textScalerOf(context).scale(_labelSize) >
-        _maxSideBySideLabelSize;
     return SettingsGroup(
       label: l10n.settingsGroupLook,
       children: [
         SettingsRow(
-          icon: AppIcons.lightbulb,
+          icon: AppIcons.contrast,
           title: l10n.settingsTheme,
-          below: SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            // At large text sizes the three labels don't fit side by side.
-            direction: isStacked ? Axis.vertical : Axis.horizontal,
-            // A stacked group can't keep the pill shape: its corners would clip the labels.
-            style: isStacked
-                ? const ButtonStyle(
-                    shape: WidgetStatePropertyAll(
-                      RoundedRectangleBorder(borderRadius: AppRadii.cardRadius),
-                    ),
-                  )
-                : null,
-            segments: [
-              for (final (mode, label) in [
-                (ThemeMode.light, l10n.settingsThemeLight),
-                (ThemeMode.dark, l10n.settingsThemeDark),
-                (ThemeMode.system, l10n.settingsThemeSystem),
-              ])
-                ButtonSegment(
-                  value: mode,
-                  label: Text(label, textAlign: TextAlign.center),
-                ),
-            ],
-            selected: {themeMode},
-            onSelectionChanged: (selected) =>
-                settings.setThemeMode(selected.single),
+          subtitle: themeChoiceSummary(
+            l10n,
+            theme,
+            MediaQuery.platformBrightnessOf(context),
           ),
+          trailing: _chevron(context),
+          onTap: () async {
+            final picked = await showThemeSheet(
+              context,
+              current: theme,
+              colorTheme: colorTheme,
+            );
+            if (picked != null) settings.setTheme(picked);
+          },
         ),
         SettingsRow(
           icon: AppIcons.palette,
@@ -100,9 +91,29 @@ class LookSection extends ConsumerWidget {
             },
           ),
         ),
+        SettingsRow(
+          icon: AppIcons.translate,
+          title: l10n.settingsAppLanguage,
+          subtitle: appLanguage == null
+              ? l10n.settingsAppLanguagePhone(
+                  ownLanguageName(
+                    phoneAppLanguage(
+                      View.of(context).platformDispatcher.locales,
+                    ),
+                  ),
+                )
+              : ownLanguageName(appLanguage),
+          trailing: _chevron(context),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const AppLanguagePage()),
+          ),
+        ),
       ],
     );
   }
+
+  Widget _chevron(BuildContext context) =>
+      Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant);
 
   void _pickColourTheme(
     BuildContext context,

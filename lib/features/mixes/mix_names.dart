@@ -39,7 +39,8 @@ final _sentenceStop = RegExp(r'\p{L}{4,}\. ', unicode: true);
 ({String name, bool wasCut}) shortMixName(String title) {
   var name = title.trim().replaceFirst(_leadingTrackNumber, '');
   final quoted = _quoted.firstMatch(name);
-  if (quoted != null) return _limited(quoted.group(1)!.trim());
+  final quotedName = quoted?.group(1)!.trim() ?? '';
+  if (quotedName.isNotEmpty) return _limited(quotedName);
   var cutAt = name.length;
   for (final separator in [..._separators, ..._openingBrackets]) {
     final at = name.indexOf(separator);
@@ -70,7 +71,7 @@ List<String> mixExampleNames(List<String> exampleTitles) {
     for (var i = 0; i < shortNames.length; i++) {
       final short = shortNames[i];
       if (pickedIndexes.length == namesPerMix) break;
-      if (short.wasCut == wantsUncut || short.name.isEmpty) continue;
+      if (short.wasCut == wantsUncut || short.name.trim().isEmpty) continue;
       if (seen.add(short.name.toLowerCase())) pickedIndexes.add(i);
     }
   }

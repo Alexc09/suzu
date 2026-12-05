@@ -47,6 +47,6 @@ final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>(
   (ref) => null,
 );
 
-/// The app version, such as "1.0.0 (1)". Null until lib/app provides it (needs
-/// package_info_plus or a build define); About then leaves the line out.
+/// The app version, such as "1.0.0 (1)", read at start by lib/app. Null when the platform
+/// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);

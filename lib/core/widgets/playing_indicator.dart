@@ -1,13 +1,19 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_motion.dart';
 
 /// Three bars that bounce in the row of the song that plays (spec §1.7). Static under
-/// "Remove animations"; the ticker stops when the row is off-screen (TickerMode).
+/// "Remove animations"; they stop when the row is off-screen (TickerMode).
 class PlayingIndicator extends StatefulWidget {
-  const PlayingIndicator({super.key, required this.color, this.isAnimating = true});
+  const PlayingIndicator({
+    super.key,
+    required this.color,
+    this.isAnimating = true,
+  });
 
   final Color color;
 
@@ -20,11 +26,13 @@ class PlayingIndicator extends StatefulWidget {
   State<PlayingIndicator> createState() => _PlayingIndicatorState();
 }
 
-class _PlayingIndicatorState extends State<PlayingIndicator> with SingleTickerProviderStateMixin {
-  late final AnimationController _bounce = AnimationController(
-    vsync: this,
-    duration: AppMotion.playingIndicator,
-  );
+class _PlayingIndicatorState extends State<PlayingIndicator> {
+  // A timer, not a Ticker: a Ticker asks for a frame on every screen refresh (120 a second on
+  // many phones), which kept the Queue page busy while music played. The timer repaints only
+  // these bars, a few dozen times a second.
+  final ValueNotifier<double> _bounce = ValueNotifier(0);
+  final Stopwatch _clock = Stopwatch();
+  Timer? _timer;
 
   @override
   void didChangeDependencies() {
@@ -39,16 +47,31 @@ class _PlayingIndicatorState extends State<PlayingIndicator> with SingleTickerPr
   }
 
   void _syncAnimation() {
-    final shouldRun = widget.isAnimating && !AppMotion.isReduced(context);
-    if (shouldRun && !_bounce.isAnimating) {
-      _bounce.repeat(reverse: true);
-    } else if (!shouldRun && _bounce.isAnimating) {
-      _bounce.stop();
+    // TickerMode is off when the page is covered by another, so hidden bars stop too.
+    final shouldRun =
+        widget.isAnimating &&
+        !AppMotion.isReduced(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (shouldRun && _timer == null) {
+      _clock.start();
+      _timer = Timer.periodic(AppMotion.playingIndicatorFrame, (_) => _step());
+    } else if (!shouldRun && _timer != null) {
+      _timer!.cancel();
+      _timer = null;
+      _clock.stop();
     }
+  }
+
+  /// Up over one period, then back down, like `repeat(reverse: true)`.
+  void _step() {
+    final periodMs = AppMotion.playingIndicator.inMilliseconds;
+    final phase = (_clock.elapsedMilliseconds % (2 * periodMs)) / periodMs;
+    _bounce.value = phase <= 1 ? phase : 2 - phase;
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _bounce.dispose();
     super.dispose();
   }
@@ -65,9 +88,10 @@ class _PlayingIndicatorState extends State<PlayingIndicator> with SingleTickerPr
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter({required this.progress, required this.color}) : super(repaint: progress);
+  _BarsPainter({required this.progress, required this.color})
+    : super(repaint: progress);
 
-  final Animation<double> progress;
+  final ValueListenable<double> progress;
   final Color color;
 
   static const _barCount = 3;
@@ -79,8 +103,10 @@ class _BarsPainter extends CustomPainter {
     final paint = Paint()..color = color;
     final barWidth = size.width / (_barCount * 2 - 1);
     for (var i = 0; i < _barCount; i++) {
-      final wave = (math.sin((progress.value + _phaseOffsets[i]) * math.pi) + 1) / 2;
-      final height = size.height * (_minHeightFraction + (1 - _minHeightFraction) * wave);
+      final wave =
+          (math.sin((progress.value + _phaseOffsets[i]) * math.pi) + 1) / 2;
+      final height =
+          size.height * (_minHeightFraction + (1 - _minHeightFraction) * wave);
       final left = i * barWidth * 2;
       canvas.drawRRect(
         RRect.fromLTRBR(

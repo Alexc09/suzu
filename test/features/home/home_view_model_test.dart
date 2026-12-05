@@ -388,6 +388,30 @@ void main() {
     expect([for (final s in state.favourites) s.id], [groups[1][4]]);
     expect(state.favouriteCount, 1);
   });
+  group('mix title names', () {
+    List<String> names(List<String> titles) => [
+      for (final title in titles)
+        if (title.trim().isNotEmpty) title,
+    ];
+
+    test('come from the examples', () {
+      expect(
+        mixRowNames(
+          names,
+          exampleTitles: ['Silver Kite', 'Amber Road'],
+          otherTitles: ['Glass Rivers'],
+        ),
+        ['Silver Kite', 'Amber Road'],
+      );
+    });
+
+    test('come from the other strip songs when no example gives a name', () {
+      expect(
+        mixRowNames(names, exampleTitles: ['', ' '], otherTitles: ['Glass Rivers']),
+        ['Glass Rivers'],
+      );
+    });
+  });
 }
 
 /// The core clock reading the test's [FixedClock], so changing `clock.now` moves both clocks.

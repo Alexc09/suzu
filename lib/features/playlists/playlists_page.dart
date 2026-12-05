@@ -110,7 +110,10 @@ class PlaylistsPage extends ConsumerWidget {
       context,
       title: l10n.playlistsNameNewTitle,
       subtitle: l10n.playlistsNameNewSubtitle,
-      initialName: viewModel.suggestName(l10n.playlistsNew),
+      initialName: viewModel.suggestName(
+        l10n.playlistsNew,
+        l10n.playlistsNewNumbered,
+      ),
       confirmLabel: l10n.playlistsCreate,
     );
     if (name == null) return;

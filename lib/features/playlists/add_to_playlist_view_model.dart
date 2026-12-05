@@ -162,8 +162,12 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
   void _onError(Object error) =>
       state = state.copyWith(isLoading: false, loadError: error);
 
-  String suggestName(String baseName) =>
-      suggestPlaylistName(baseName, [for (final p in state.playlists) p.name]);
+  String suggestName(
+    String baseName,
+    String Function(int number) numberedName,
+  ) => suggestPlaylistName(baseName, numberedName, [
+    for (final p in state.playlists) p.name,
+  ]);
 
   /// Adds the song, or takes it out when the playlist already holds it.
   Future<PlaylistToggle> togglePlaylist(PlaylistRowItem playlist) async {

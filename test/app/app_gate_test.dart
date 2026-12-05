@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/app.dart';
+import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/app/shell/app_shell.dart';
+import 'package:music_player/app/shell/main_tab.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/home/home_page.dart';
+import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/onboarding/onboarding_flow.dart';
+import 'package:music_player/features/playlists/playlists_page.dart';
+import 'package:music_player/features/search/search_page.dart';
+import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/platform/fake_analysis_job_service.dart';
+import 'package:music_player/platform/fake_analysis_service.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../core/ui_test_kit.dart';
+import '../data/test_kit.dart';
+import '../features/library_scan/scan_test_kit.dart';
+import '../platform/platform_test_kit.dart' show ManualTimers;
+
+/// The whole app as `main` builds it ([MusicPlayerApp] with [appOverrides]), with the phone
+/// behind fakes: an in-memory database and settings file, and a fake library, player and
+/// analysis job.
+class _App {
+  _App({required bool isOnboardingFinished})
+    : store = InMemorySettingsStore({
+        'onboardingFinished': isOnboardingFinished,
+      }),
+      settings = AppSettings(isOnboardingFinished: isOnboardingFinished);
+
+  final AppDatabase db = inMemoryDatabase();
+  final InMemorySettingsStore store;
+  final AppSettings settings;
+  final FakePlayerService player = FakePlayerService(
+    periodicTimer: ManualTimers().create,
+  );
+
+  /// Two made-up songs in one folder, with music access already on.
+  final FakeLibraryService library = FakeLibraryService(
+    songs: [songRecord(1), songRecord(2)],
+    isPermissionGranted: true,
+  );
+
+  Future<void> pump(WidgetTester tester) async {
+    usePhoneWindow(tester);
+    addTearDown(() async {
+      // Unmounts the app first, so no page still reads the database while it closes.
+      await tester.pumpWidget(const SizedBox.shrink());
+      player.dispose();
+      await tester.runAsync(db.close);
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...appOverrides(
+            StartupValues(
+              store: store,
+              settings: settings,
+              tuning: const Tuning(),
+            ),
+          ),
+          databaseProvider.overrideWithValue(db),
+          libraryServiceProvider.overrideWithValue(library),
+          playerServiceProvider.overrideWithValue(player),
+          systemServiceProvider.overrideWithValue(FakeSystemService()),
+          analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
+          analysisJobServiceProvider.overrideWithValue(
+            FakeAnalysisJobService(),
+          ),
+        ],
+        child: const MusicPlayerApp(),
+      ),
+    );
+    await settle(tester);
+  }
+
+  /// Lets drift, the scan and the settings writes finish in real time, then settles frames.
+  /// Frames are pumped one by one meanwhile: a scan's spinner never settles while it runs.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.tap(finder);
+    await settle(tester);
+  }
+}
+
+final _onboarding = find.byType(OnboardingFlow);
+final _shell = find.byType(AppShell);
+final _nav = find.byType(AppBottomNav);
+
+/// The bottom navigation's button for [label]; the page's own title has the same words.
+Finder _navButton(String label) =>
+    find.descendant(of: _nav, matching: find.text(label));
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  group('onboarding gate', () {
+    testWidgets('a fresh install shows onboarding, not the main screens', (
+      tester,
+    ) async {
+      await _App(isOnboardingFinished: false).pump(tester);
+      expect(_onboarding, findsOneWidget);
+      expect(find.text('Your music, on your phone'), findsOneWidget);
+      expect(_shell, findsNothing);
+      expect(_nav, findsNothing);
+    });
+
+    testWidgets('after onboarding, the app opens on Home in the main shell', (
+      tester,
+    ) async {
+      await _App(isOnboardingFinished: true).pump(tester);
+      expect(_onboarding, findsNothing);
+      expect(_shell, findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'finishing onboarding opens the main shell and saves that it is done',
+      (tester) async {
+        final app = _App(isOnboardingFinished: false);
+        await app.pump(tester);
+
+        await app.tap(tester, find.text('Get started'));
+        expect(
+          find.text('Pick music folders'),
+          findsOneWidget,
+          reason: 'music access is on, so the access step is skipped',
+        );
+        await app.tap(tester, find.text('Continue'));
+        expect(find.text('Song analysis'), findsOneWidget);
+        await app.tap(tester, find.text('Not now'));
+        expect(_shell, findsNothing, reason: 'only Done finishes onboarding');
+
+        await app.tap(tester, find.text('Done'));
+        expect(_onboarding, findsNothing);
+        expect(_shell, findsOneWidget);
+        expect(find.byType(HomePage), findsOneWidget);
+        final saved = await tester.runAsync(app.store.read);
+        expect(saved!['onboardingFinished'], isTrue);
+        expect(saved['analysisStart'], AnalysisStart.notNow.name);
+      },
+    );
+  });
+
+  group('main shell tabs', () {
+    const tabs = [
+      (label: 'Home', tab: MainTab.home, page: HomePage),
+      (label: 'Library', tab: MainTab.library, page: LibraryPage),
+      (label: 'Playlists', tab: MainTab.playlists, page: PlaylistsPage),
+      (label: 'Search', tab: MainTab.search, page: SearchPage),
+    ];
+
+    testWidgets('the bottom navigation has the 4 tabs, left to right', (
+      tester,
+    ) async {
+      await _App(isOnboardingFinished: true).pump(tester);
+      final navButtons = find.descendant(
+        of: _nav,
+        matching: find.byType(InkWell),
+      );
+      expect(navButtons, findsNWidgets(4));
+      final lefts = [
+        for (final tab in tabs) tester.getCenter(_navButton(tab.label)).dx,
+      ];
+      expect(lefts, orderedEquals([...lefts]..sort()));
+    });
+
+    testWidgets('each tab shows its own page and marks itself selected', (
+      tester,
+    ) async {
+      final app = _App(isOnboardingFinished: true);
+      await app.pump(tester);
+      final semantics = tester.ensureSemantics();
+      final container = ProviderScope.containerOf(tester.element(_shell));
+
+      // Home is first; then every other tab, then back to Home.
+      for (final tapped in [...tabs.skip(1), tabs.first]) {
+        await app.tap(tester, _navButton(tapped.label));
+        expect(container.read(currentTabProvider), tapped.tab);
+        for (final tab in tabs) {
+          final isTapped = tab == tapped;
+          expect(
+            find.byType(tab.page),
+            isTapped ? findsOneWidget : findsNothing,
+            reason: 'on ${tapped.label}, only its page is on screen',
+          );
+          expect(
+            tester.getSemantics(_navButton(tab.label)),
+            isSemantics(label: tab.label, isButton: true, isSelected: isTapped),
+            reason: 'only ${tapped.label} is marked selected',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+      semantics.dispose();
+    });
+  });
+}

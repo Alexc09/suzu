@@ -165,7 +165,10 @@ class AddToPlaylistSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final editor = ref.read(playlistEditorProvider);
     final favourites = ref.read(favouritesRepositoryProvider);
-    final suggested = viewModel.suggestName(l10n.playlistsNew);
+    final suggested = viewModel.suggestName(
+      l10n.playlistsNew,
+      l10n.playlistsNewNumbered,
+    );
     Navigator.of(context).pop();
     if (!pageContext.mounted) return;
     final name = await showPlaylistNameSheet(

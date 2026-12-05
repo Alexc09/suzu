@@ -40,6 +40,10 @@ KMeansResult kMeans(EmbeddingMatrix matrix,
   return KMeansResult(List.unmodifiable(groupOfRow), centres);
 }
 
+/// The squared distance between opposite unit vectors (cosine −1): no row
+/// can be further than this from a centre.
+const double _largestSquaredDistance = 4;
+
 /// k-means++ start: the first centre is a random row; each next one is a
 /// row picked with chance proportional to its squared distance from the
 /// nearest centre so far. Plain random starts (the Python reference) can put
@@ -48,7 +52,8 @@ List<Float32List> _spreadOutStartCentres(
     EmbeddingMatrix matrix, int groupCount, Random random) {
   final chosenRows = [random.nextInt(matrix.songCount)];
   // For unit vectors, squared distance = 2 − 2 × cosine.
-  final nearestSquaredDistance = List<double>.filled(matrix.songCount, 4);
+  final nearestSquaredDistance =
+      List<double>.filled(matrix.songCount, _largestSquaredDistance);
   while (chosenRows.length < groupCount) {
     final newest = matrix.similaritiesTo(matrix.row(chosenRows.last));
     var total = 0.0;
