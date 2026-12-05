@@ -162,18 +162,22 @@ Future<void> markMissing(AppDatabase db, List<int> songIds) =>
     );
 
 /// Records a play of [songId] that started at [startedAt].
+/// Long enough to count under the play rule (`plays` in tuning.json) for any song.
+const int seedPlayedMs = 180000;
+
 Future<void> seedPlay(
   AppDatabase db,
   int songId,
   DateTime startedAt, {
   PlayOutcome outcome = PlayOutcome.completed,
+  int playedMs = seedPlayedMs,
 }) => db
     .into(db.playEvents)
     .insert(
       PlayEventsCompanion.insert(
         songId: songId,
         startedAt: startedAt,
-        playedMs: 1000,
+        playedMs: playedMs,
         outcome: outcome,
       ),
     );

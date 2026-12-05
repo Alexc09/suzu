@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
@@ -70,12 +71,12 @@ void main() {
 
   group('play history', () {
     late PlayHistoryRepository repo;
-    setUp(() => repo = PlayHistoryRepository(db, clock.asClock));
+    setUp(() => repo = PlayHistoryRepository(db, clock.asClock, const PlayTuning()));
 
     Future<void> play(int songId, DateTime at,
             [PlayOutcome outcome = PlayOutcome.completed]) =>
         repo.recordPlay(
-            songId: songId, playedMs: 1000, outcome: outcome, startedAt: at);
+            songId: songId, playedMs: 60000, outcome: outcome, startedAt: at);
 
     test('recently played lists each song once, newest first', () async {
       await play(songIds[0], DateTime(2026, 3, 10));
@@ -86,19 +87,26 @@ void main() {
           [songIds[0], songIds[1], songIds[0]]);
     });
 
-    test('most played this month counts completed plays since the 1st',
+    test('most played this month counts plays by the play rule since the 1st',
         () async {
       await play(songIds[0], DateTime(2026, 2, 28, 23)); // last month
       await play(songIds[0], DateTime(2026, 2, 27));
       await play(songIds[1], DateTime(2026, 3, 1));
       await play(songIds[1], DateTime(2026, 3, 2));
       await play(songIds[2], DateTime(2026, 3, 3));
+      // Skipped after a minute: still a play (30 s or more).
       await play(songIds[2], DateTime(2026, 3, 4), PlayOutcome.skipped);
       await play(songIds[3], DateTime(2026, 3, 5));
+      // Skipped after 5 s: not a play.
+      await repo.recordPlay(
+          songId: songIds[3],
+          playedMs: 5000,
+          outcome: PlayOutcome.skipped,
+          startedAt: DateTime(2026, 3, 6));
 
       expect(await repo.mostPlayedThisMonth(10), [
         SongPlayCount(songIds[1], 2),
-        SongPlayCount(songIds[2], 1),
+        SongPlayCount(songIds[2], 2),
         SongPlayCount(songIds[3], 1),
       ]);
     });

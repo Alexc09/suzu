@@ -59,5 +59,14 @@
   },
   "analysis": {
     "saveBatchSongCount": 20
+  },
+  "plays": {
+    "countMinSeconds": 30,
+    "countMinPercent": 50
+  },
+  "stats": {
+    "listeningWeekCount": 4,
+    "mostPlayedSongCount": 5,
+    "topArtistCount": 4
   }
 }

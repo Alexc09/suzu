@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:drift/drift.dart' show Value;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -116,7 +117,7 @@ void main() {
 
   group('play history and Row 1', () {
     test('recently played is live', () async {
-      final history = PlayHistoryRepository(db, clock.asClock);
+      final history = PlayHistoryRepository(db, clock.asClock, const PlayTuning());
       final recent = history.watchRecentlyPlayedSongIds(3);
       expect(await recent.first, isEmpty);
       final later = expectLater(recent, emitsThrough([ids[1], ids[0]]));

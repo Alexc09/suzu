@@ -11,10 +11,14 @@ typedef PeriodicTimerFactory =
 /// (Media3's ExoPlayer and the PlayStatsTracker), for widget tests and screen
 /// work: queue moves, skip and previous rules, repeat, end of queue, and play
 /// stats. Position moves forward one [tickInterval] per timer tick while
-/// playing, so tests drive time through [periodicTimer].
+/// playing, so tests drive time through [periodicTimer]. Finished songs wait in an inbox
+/// until confirmed, like the playback service's; [now] stamps their start time.
 class FakePlayerService implements PlayerService {
-  FakePlayerService({PeriodicTimerFactory? periodicTimer})
-    : _periodicTimer = periodicTimer ?? Timer.periodic;
+  FakePlayerService({
+    PeriodicTimerFactory? periodicTimer,
+    DateTime Function()? now,
+  }) : _periodicTimer = periodicTimer ?? Timer.periodic,
+       _now = now ?? DateTime.now;
 
   /// The Kotlin side sends state every 500 ms while playing.
   static const Duration tickInterval = Duration(milliseconds: 500);
@@ -23,6 +27,9 @@ class FakePlayerService implements PlayerService {
   static const int restartThresholdMs = 3000;
 
   final PeriodicTimerFactory _periodicTimer;
+  final DateTime Function() _now;
+  final List<FinishedPlay> _finishedPlays = [];
+  int _playKeyCount = 0;
   final StreamController<PlayerState> _states = StreamController.broadcast();
   final StreamController<SongPlayEvent> _playEvents =
       StreamController.broadcast();
@@ -313,9 +320,47 @@ class FakePlayerService implements PlayerService {
     return _repeatMode == RepeatMode.all ? _queue.length - 1 : null;
   }
 
+  /// Puts a finished song in the inbox as if the playback service recorded it, for tests.
+  void addFinishedPlay({
+    required int songId,
+    required int playedMs,
+    required SongPlayOutcome outcome,
+    DateTime? startedAt,
+  }) {
+    _finishedPlays.add(
+      FinishedPlay(
+        playKey: 'fake-${++_playKeyCount}',
+        songId: songId,
+        startedAt: startedAt ?? _now().subtract(Duration(milliseconds: playedMs)),
+        playedMs: playedMs,
+        outcome: outcome,
+      ),
+    );
+  }
+
+  /// Plays not yet confirmed, for test assertions.
+  List<FinishedPlay> get waitingPlays => List.unmodifiable(_finishedPlays);
+
+  @override
+  Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {
+    _commandCount++;
+    if (maxCount <= 0) throw ArgumentError.value(maxCount, 'maxCount');
+    final oldestFirst = [..._finishedPlays]
+      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    return oldestFirst.take(maxCount).toList();
+  }
+
+  @override
+  Future<void> confirmFinishedPlays(List<String> playKeys) async {
+    _commandCount++;
+    final confirmed = playKeys.toSet();
+    _finishedPlays.removeWhere((play) => confirmed.contains(play.playKey));
+  }
+
   void _emitPlayEvent(int songId, SongPlayOutcome outcome) {
     final playedMs = _playedMs;
     _playedMs = 0;
+    addFinishedPlay(songId: songId, playedMs: playedMs, outcome: outcome);
     if (_playEvents.isClosed) return;
     _playEvents.add(
       SongPlayEvent(songId: songId, playedMs: playedMs, outcome: outcome),

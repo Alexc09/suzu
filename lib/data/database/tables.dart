@@ -162,8 +162,11 @@ class PlaylistSongs extends Table {
   IntColumn get position => integer()();
 }
 
+/// Every song that finished or was skipped. Whether it counts as a play is decided when read
+/// (`plays` in tuning.json), so changing the rule changes the stats of past listening too.
 @TableIndex(name: 'play_events_started', columns: {#startedAt})
 @TableIndex(name: 'play_events_song', columns: {#songId})
+@TableIndex(name: 'play_events_play_key', columns: {#playKey}, unique: true)
 class PlayEvents extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get songId =>
@@ -171,6 +174,10 @@ class PlayEvents extends Table {
   DateTimeColumn get startedAt => dateTime()();
   IntColumn get playedMs => integer()();
   TextColumn get outcome => textEnum<PlayOutcome>()();
+
+  /// The playback service's key for this play (schema v4), so a play taken twice from its
+  /// inbox is saved once. Null for rows from before v4.
+  TextColumn get playKey => text().nullable()();
 }
 
 @DataClassName('Favourite')

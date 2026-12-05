@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
@@ -17,8 +18,8 @@ import 'home_host.dart';
 import 'home_state.dart';
 
 /// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
-/// (spec §4.1, §6.13). Reloads when favourites change, when a song finishes or is
-/// skipped, and when the AI switch changes.
+/// (spec §4.1, §6.13). Reloads when favourites change, when a finished song is saved, and when
+/// the AI switch changes.
 class HomeViewModel extends AsyncNotifier<HomeState> {
   @override
   Future<HomeState> build() async {
@@ -81,9 +82,10 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
         .watchFavouriteSongIds()
         .skip(1)
         .listen((_) => ref.invalidateSelf());
-    final plays = ref
-        .read(playerServiceProvider)
-        .playEvents
+    // After the play is saved, not on the player's event, so the rows already include it.
+    final db = ref.read(databaseProvider);
+    final plays = db
+        .tableUpdates(TableUpdateQuery.onTable(db.playEvents))
         .listen((_) => ref.invalidateSelf());
     ref.onDispose(() {
       favourites.cancel();

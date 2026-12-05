@@ -2,17 +2,16 @@ package dev.musicplayer.music_player.bridge
 
 import android.content.ComponentName
 import android.content.Context
-import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dev.musicplayer.music_player.playback.KnownSongs
-import dev.musicplayer.music_player.playback.PlayStatsTracker
-import dev.musicplayer.music_player.playback.SongChangeReason
+import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -20,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Flutter's player commands, sent to [PlaybackService] through a MediaController, and player
@@ -35,34 +35,32 @@ class PlayerBridge(
         SessionToken(context, ComponentName(context, PlaybackService::class.java)),
     ).buildAsync()
     private var positionTicks: Job? = null
-    private val playStats = PlayStatsTracker(
-        nowMs = SystemClock::elapsedRealtime,
-        onCompleted = { songId, playedMs -> send { events.onSongCompleted(songId, playedMs) } },
-        onSkipped = { songId, playedMs -> send { events.onSongSkipped(songId, playedMs) } },
-    )
+    private val playInbox = PlayHistoryInbox.inThisProcess(context)
+
+    /** The service records plays; this only tells Flutter that one is waiting. */
+    private val playRecorded = PlayHistoryInbox.Listener { play ->
+        send {
+            if (play.isCompleted) {
+                events.onSongCompleted(play.songId, play.playedMs)
+            } else {
+                events.onSongSkipped(play.songId, play.playedMs)
+            }
+        }
+    }
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, changes: Player.Events) = pushState(player)
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            playStats.onPlayingChanged(isPlaying)
             if (isPlaying) startPositionTicks() else stopPositionTicks()
-        }
-
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            playStats.onSongChanged(mediaItem?.let(QueueItemMapping::songIdOf), songChangeReason(reason))
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) playStats.onQueueEnded()
         }
     }
 
     init {
+        playInbox.addListener(playRecorded)
         scope.launch {
             val player = controller()
             player.addListener(listener)
-            playStats.start(player.currentMediaItem?.let(QueueItemMapping::songIdOf), player.isPlaying)
             if (player.isPlaying) startPositionTicks()
             pushState(player)
         }
@@ -147,7 +145,20 @@ class PlayerBridge(
 
     override suspend fun getState(): PlayerState = QueueItemMapping.toPlayerState(controller())
 
+    override suspend fun takeFinishedPlays(maxCount: Long): List<FinishedPlay> {
+        require(maxCount > 0) { "maxCount must be positive, not $maxCount" }
+        return withContext(Dispatchers.IO) {
+            playInbox.waiting(maxCount.toInt()).map { play ->
+                FinishedPlay(play.key, play.songId, play.startedAtMs, play.playedMs, play.isCompleted)
+            }
+        }
+    }
+
+    override suspend fun confirmFinishedPlays(playKeys: List<String>) =
+        withContext(Dispatchers.IO) { playInbox.confirm(playKeys) }
+
     fun release() {
+        playInbox.removeListener(playRecorded)
         stopPositionTicks()
         if (controllerFuture.isDone && !controllerFuture.isCancelled) {
             controllerFuture.get().removeListener(listener)
@@ -201,14 +212,6 @@ class PlayerBridge(
         require(index in 0 until player.mediaItemCount) {
             "Index $index is outside the queue of ${player.mediaItemCount} songs"
         }
-    }
-
-    private fun songChangeReason(media3Reason: Int): SongChangeReason = when (media3Reason) {
-        Player.MEDIA_ITEM_TRANSITION_REASON_AUTO -> SongChangeReason.AUTO_ADVANCE
-        Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT -> SongChangeReason.REPEAT
-        Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> SongChangeReason.USER_SKIP
-        Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> SongChangeReason.QUEUE_CHANGED
-        else -> error("Unknown Media3 transition reason $media3Reason")
     }
 
     private companion object {

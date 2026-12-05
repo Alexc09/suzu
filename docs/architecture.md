@@ -44,17 +44,19 @@ Player (Flutter → Kotlin):
 - `replaceUpcoming(int fromIndex, List<QueueItem> items)`: replaces every song from `fromIndex` to the end in one change (Media3 `replaceMediaItems`). `fromIndex` must be after the current song (0 for an empty queue), so the current song keeps playing. Use it for any edit of many songs (shuffle on/off, shuffle the whole library, play several next): each queue command re-posts the media notification and sends the whole state back, and a loop of ~650 single moves made Android drop notification updates ("Media noti enqueue rate ... Shedding") and lagged the app. The session admits the new items through `onAddMediaItems`, like any add.
 - `setRepeatMode(RepeatMode off|all|one)`. Shuffle order is worked out in Dart and sent with one `setQueue` or `replaceUpcoming`: "Shuffle" is plain random; "Shuffle by similarity" picks each next song among the `queue.similarityShuffleTopCount` most similar to the last one (embedding matrix, background isolate), untagged songs last. Each covers the list it was started from; only Library › Songs with no filter (and the empty Queue's "Shuffle whole library") is the whole library (`PlaybackSession.shuffleKind` and `isWholeLibrary`). Every way into shuffle goes through `lib/app/wiring/shuffle_wiring.dart`.
 - `getState() → PlayerState`
+- `takeFinishedPlays(maxCount) → List<FinishedPlay{playKey, songId, startedAtMs, playedMs, isCompleted}>` (oldest first) and `confirmFinishedPlays(playKeys)`: the play stats inbox (below).
 
 Player events (Kotlin → Flutter, `PlayerEvents` Flutter API):
 - `onStateChanged(PlayerState)`: `isPlaying`, `currentIndex`, `currentSongId?`, `positionMs`, `durationMs`, `bufferedMs`, `repeatMode`, `queueSongIds`, `errorMessage?`. Sent on every change, and every 500 ms while playing.
-- `onSongCompleted(int songId, int playedMs)` and `onSongSkipped(int songId, int playedMs)`, for play stats.
+- `onSongCompleted(int songId, int playedMs)` and `onSongSkipped(int songId, int playedMs)`: a finished song was just put in the play stats inbox.
 
 As built (Media3 1.11.1, Pigeon 30):
 - Pigeon API names: `LibraryHostApi`, `PlayerHostApi` (host) and `PlayerEvents` (Flutter). Every host method except `hasAudioPermission` is async.
 - Library calls without the permission throw `AudioPermissionDeniedException` (Kotlin error code `permission-denied`); they never return an empty list instead.
 - `listMusicFolders` lists folders that hold songs directly, and `songCount` counts only those. `scanSongs` includes subfolders; an empty folder list finds nothing.
 - MediaStore's `<unknown>` artist, album and album artist become an empty string.
-- Play stats: when the queue is replaced or the current song is removed, that song counts as skipped only if it played for more than 0 ms.
+- Play stats are recorded on the Kotlin side, in `PlaybackService` (`playback/PlayStatsTracker` listening to its ExoPlayer), because the service runs as long as music plays, also with the app's screen closed or swiped away, when Flutter may not run. Each finished song is written at once to `PlayHistoryInbox` (one small file per play in `noBackupFilesDir/play-inbox/`, written then renamed); the bridge then sends `onSongCompleted`/`onSongSkipped`. Dart's `PlayRecorder` (`lib/app/wiring/play_recorder.dart`) takes the waiting plays at app start, when the app comes back to the front and after each event, saves them in `play_events` in one batch, then confirms them. A play's `playKey` is unique in `play_events`, so a play taken twice (the app died between save and confirm) is saved once. No per-song bridge calls: one take and one confirm per 200 plays.
+- When the queue is replaced, the current song is removed or the service stops, that song counts as skipped only if it played for more than 0 ms. Its start time is the wall-clock time it first started playing.
 - Dart `PlayerService.setQueue` has named options (`startIndex = 0`, `startPositionMs = 0`, `playWhenReady = true`) and adds `state`, `states`, `playEvents` (`SongPlayEvent`, completed or skipped) and `dispose()`. `QueueItem.fromSong(...)` builds the uri `content://media/external/audio/media/<id>`.
 - Bluetooth: no MediaButtonReceiver in the manifest, so a headset can't start a closed app; while the service runs, a play key within 5 s of a Bluetooth output connecting is ignored.
 
@@ -67,7 +69,7 @@ Tables (first version):
 - `song_analysis`: one row per analysed song. `source` column (`imported` = saved tags from the computer, `phone` = tagged on the phone). Schema v2 added the raw Sound scores (`soundParty`, `soundAcoustic`, `soundElectronic`) and the 40 instrument scores (`instrumentScoresJson`), all nullable. Style guesses (top 3 with scores), vocal or instrumental with its probability, language with its probability, BPM with confidence, key with strength, danceability, mood happy/sad/relaxed/aggressive, and the embedding (1,280 float32 numbers as a blob).
 - `label_fixes`: the user's own corrections ("Not K-pop", "Instrumental", hidden labels). User fixes always win over the AI and are never overwritten by a new analysis.
 - `playlists`, `playlist_songs` (ordered).
-- `play_events`: song id, started at, played ms, completed or skipped. Feeds Recently played, Most played and Stats.
+- `play_events`: song id, started at, played ms, completed or skipped, and (schema v4) the playback service's `playKey`. Every finished or skipped song is kept; whether it counts as a play is decided when read: played at least `plays.countMinSeconds` (30) or `plays.countMinPercent` (50 %) of the song (tuning.json), whether completed or skipped. Feeds Recently played, Most played, Stats › Listening and the AI rows. Listening time adds up every second played.
 - `favourites` (song id, added at) and `ratings` (song id, 1–5).
 - `pinned_labels`: the labels the user pinned to the Styles tab, in order.
 

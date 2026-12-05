@@ -4499,6 +4499,17 @@ class $PlayEventsTable extends PlayEvents
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<PlayOutcome>($PlayEventsTable.$converteroutcome);
+  static const VerificationMeta _playKeyMeta = const VerificationMeta(
+    'playKey',
+  );
+  @override
+  late final GeneratedColumn<String> playKey = GeneratedColumn<String>(
+    'play_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4506,6 +4517,7 @@ class $PlayEventsTable extends PlayEvents
     startedAt,
     playedMs,
     outcome,
+    playKey,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4546,6 +4558,12 @@ class $PlayEventsTable extends PlayEvents
     } else if (isInserting) {
       context.missing(_playedMsMeta);
     }
+    if (data.containsKey('play_key')) {
+      context.handle(
+        _playKeyMeta,
+        playKey.isAcceptableOrUnknown(data['play_key']!, _playKeyMeta),
+      );
+    }
     return context;
   }
 
@@ -4577,6 +4595,10 @@ class $PlayEventsTable extends PlayEvents
           data['${effectivePrefix}outcome'],
         )!,
       ),
+      playKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}play_key'],
+      ),
     );
   }
 
@@ -4595,12 +4617,17 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
   final DateTime startedAt;
   final int playedMs;
   final PlayOutcome outcome;
+
+  /// The playback service's key for this play (schema v4), so a play taken twice from its
+  /// inbox is saved once. Null for rows from before v4.
+  final String? playKey;
   const PlayEvent({
     required this.id,
     required this.songId,
     required this.startedAt,
     required this.playedMs,
     required this.outcome,
+    this.playKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4614,6 +4641,9 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
         $PlayEventsTable.$converteroutcome.toSql(outcome),
       );
     }
+    if (!nullToAbsent || playKey != null) {
+      map['play_key'] = Variable<String>(playKey);
+    }
     return map;
   }
 
@@ -4624,6 +4654,9 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
       startedAt: Value(startedAt),
       playedMs: Value(playedMs),
       outcome: Value(outcome),
+      playKey: playKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(playKey),
     );
   }
 
@@ -4640,6 +4673,7 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
       outcome: $PlayEventsTable.$converteroutcome.fromJson(
         serializer.fromJson<String>(json['outcome']),
       ),
+      playKey: serializer.fromJson<String?>(json['playKey']),
     );
   }
   @override
@@ -4653,6 +4687,7 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
       'outcome': serializer.toJson<String>(
         $PlayEventsTable.$converteroutcome.toJson(outcome),
       ),
+      'playKey': serializer.toJson<String?>(playKey),
     };
   }
 
@@ -4662,12 +4697,14 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
     DateTime? startedAt,
     int? playedMs,
     PlayOutcome? outcome,
+    Value<String?> playKey = const Value.absent(),
   }) => PlayEvent(
     id: id ?? this.id,
     songId: songId ?? this.songId,
     startedAt: startedAt ?? this.startedAt,
     playedMs: playedMs ?? this.playedMs,
     outcome: outcome ?? this.outcome,
+    playKey: playKey.present ? playKey.value : this.playKey,
   );
   PlayEvent copyWithCompanion(PlayEventsCompanion data) {
     return PlayEvent(
@@ -4676,6 +4713,7 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       playedMs: data.playedMs.present ? data.playedMs.value : this.playedMs,
       outcome: data.outcome.present ? data.outcome.value : this.outcome,
+      playKey: data.playKey.present ? data.playKey.value : this.playKey,
     );
   }
 
@@ -4686,13 +4724,15 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
           ..write('songId: $songId, ')
           ..write('startedAt: $startedAt, ')
           ..write('playedMs: $playedMs, ')
-          ..write('outcome: $outcome')
+          ..write('outcome: $outcome, ')
+          ..write('playKey: $playKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, songId, startedAt, playedMs, outcome);
+  int get hashCode =>
+      Object.hash(id, songId, startedAt, playedMs, outcome, playKey);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4701,7 +4741,8 @@ class PlayEvent extends DataClass implements Insertable<PlayEvent> {
           other.songId == this.songId &&
           other.startedAt == this.startedAt &&
           other.playedMs == this.playedMs &&
-          other.outcome == this.outcome);
+          other.outcome == this.outcome &&
+          other.playKey == this.playKey);
 }
 
 class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
@@ -4710,12 +4751,14 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
   final Value<DateTime> startedAt;
   final Value<int> playedMs;
   final Value<PlayOutcome> outcome;
+  final Value<String?> playKey;
   const PlayEventsCompanion({
     this.id = const Value.absent(),
     this.songId = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.playedMs = const Value.absent(),
     this.outcome = const Value.absent(),
+    this.playKey = const Value.absent(),
   });
   PlayEventsCompanion.insert({
     this.id = const Value.absent(),
@@ -4723,6 +4766,7 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
     required DateTime startedAt,
     required int playedMs,
     required PlayOutcome outcome,
+    this.playKey = const Value.absent(),
   }) : songId = Value(songId),
        startedAt = Value(startedAt),
        playedMs = Value(playedMs),
@@ -4733,6 +4777,7 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
     Expression<DateTime>? startedAt,
     Expression<int>? playedMs,
     Expression<String>? outcome,
+    Expression<String>? playKey,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4740,6 +4785,7 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
       if (startedAt != null) 'started_at': startedAt,
       if (playedMs != null) 'played_ms': playedMs,
       if (outcome != null) 'outcome': outcome,
+      if (playKey != null) 'play_key': playKey,
     });
   }
 
@@ -4749,6 +4795,7 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
     Value<DateTime>? startedAt,
     Value<int>? playedMs,
     Value<PlayOutcome>? outcome,
+    Value<String?>? playKey,
   }) {
     return PlayEventsCompanion(
       id: id ?? this.id,
@@ -4756,6 +4803,7 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
       startedAt: startedAt ?? this.startedAt,
       playedMs: playedMs ?? this.playedMs,
       outcome: outcome ?? this.outcome,
+      playKey: playKey ?? this.playKey,
     );
   }
 
@@ -4779,6 +4827,9 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
         $PlayEventsTable.$converteroutcome.toSql(outcome.value),
       );
     }
+    if (playKey.present) {
+      map['play_key'] = Variable<String>(playKey.value);
+    }
     return map;
   }
 
@@ -4789,7 +4840,8 @@ class PlayEventsCompanion extends UpdateCompanion<PlayEvent> {
           ..write('songId: $songId, ')
           ..write('startedAt: $startedAt, ')
           ..write('playedMs: $playedMs, ')
-          ..write('outcome: $outcome')
+          ..write('outcome: $outcome, ')
+          ..write('playKey: $playKey')
           ..write(')'))
         .toString();
   }
@@ -5594,6 +5646,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'play_events_song',
     'CREATE INDEX play_events_song ON play_events (song_id)',
   );
+  late final Index playEventsPlayKey = Index(
+    'play_events_play_key',
+    'CREATE UNIQUE INDEX play_events_play_key ON play_events (play_key)',
+  );
   late final SongQueries songQueries = SongQueries(this as AppDatabase);
   late final AnalysisQueries analysisQueries = AnalysisQueries(
     this as AppDatabase,
@@ -5634,6 +5690,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     playlistSongsOrder,
     playEventsStarted,
     playEventsSong,
+    playEventsPlayKey,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9161,6 +9218,7 @@ typedef $$PlayEventsTableCreateCompanionBuilder =
       required DateTime startedAt,
       required int playedMs,
       required PlayOutcome outcome,
+      Value<String?> playKey,
     });
 typedef $$PlayEventsTableUpdateCompanionBuilder =
     PlayEventsCompanion Function({
@@ -9169,6 +9227,7 @@ typedef $$PlayEventsTableUpdateCompanionBuilder =
       Value<DateTime> startedAt,
       Value<int> playedMs,
       Value<PlayOutcome> outcome,
+      Value<String?> playKey,
     });
 
 final class $$PlayEventsTableReferences
@@ -9221,6 +9280,11 @@ class $$PlayEventsTableFilterComposer
   get outcome => $composableBuilder(
     column: $table.outcome,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get playKey => $composableBuilder(
+    column: $table.playKey,
+    builder: (column) => ColumnFilters(column),
   );
 
   $$SongsTableFilterComposer get songId {
@@ -9276,6 +9340,11 @@ class $$PlayEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get playKey => $composableBuilder(
+    column: $table.playKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SongsTableOrderingComposer get songId {
     final $$SongsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9320,6 +9389,9 @@ class $$PlayEventsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<PlayOutcome, String> get outcome =>
       $composableBuilder(column: $table.outcome, builder: (column) => column);
+
+  GeneratedColumn<String> get playKey =>
+      $composableBuilder(column: $table.playKey, builder: (column) => column);
 
   $$SongsTableAnnotationComposer get songId {
     final $$SongsTableAnnotationComposer composer = $composerBuilder(
@@ -9378,12 +9450,14 @@ class $$PlayEventsTableTableManager
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<int> playedMs = const Value.absent(),
                 Value<PlayOutcome> outcome = const Value.absent(),
+                Value<String?> playKey = const Value.absent(),
               }) => PlayEventsCompanion(
                 id: id,
                 songId: songId,
                 startedAt: startedAt,
                 playedMs: playedMs,
                 outcome: outcome,
+                playKey: playKey,
               ),
           createCompanionCallback:
               ({
@@ -9392,12 +9466,14 @@ class $$PlayEventsTableTableManager
                 required DateTime startedAt,
                 required int playedMs,
                 required PlayOutcome outcome,
+                Value<String?> playKey = const Value.absent(),
               }) => PlayEventsCompanion.insert(
                 id: id,
                 songId: songId,
                 startedAt: startedAt,
                 playedMs: playedMs,
                 outcome: outcome,
+                playKey: playKey,
               ),
           withReferenceMapper: (p0) => p0
               .map(

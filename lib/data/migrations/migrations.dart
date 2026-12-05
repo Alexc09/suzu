@@ -11,7 +11,8 @@ import '../database/app_database.dart';
 ///   `tag_family_fixes` table.
 /// - 3: `song_analysis.language_version` and `tempo_key_version` (which
 ///   phone detector made the language and BPM/key).
-const int currentSchemaVersion = 3;
+/// - 4: `play_events.play_key` and its unique index (plays recorded by the playback service).
+const int currentSchemaVersion = 4;
 
 /// Builds the migration strategy for [db].
 ///
@@ -26,6 +27,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       }
       if (from < 2) await _addSoundAndInstruments(db, migrator);
       if (from < 3) await _addPartVersions(db, migrator);
+      if (from < 4) await _addPlayKeys(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -66,6 +68,20 @@ Future<void> _addPartVersions(AppDatabase db, Migrator migrator) async {
     if (!existing.contains(column.name)) {
       await migrator.addColumn(analysis, column);
     }
+  }
+}
+
+/// Version 4. Old plays keep a null key: they were saved once, straight from the player
+/// events, so there is nothing to de-duplicate. SQLite allows many nulls in a unique index.
+Future<void> _addPlayKeys(AppDatabase db, Migrator migrator) async {
+  final plays = db.playEvents;
+  final existing = await _columnNames(db, plays.actualTableName);
+  if (!existing.contains(plays.playKey.name)) {
+    await migrator.addColumn(plays, plays.playKey);
+  }
+  final index = db.playEventsPlayKey;
+  if (!await _indexExists(db, index.entityName)) {
+    await migrator.createIndex(index);
   }
 }
 

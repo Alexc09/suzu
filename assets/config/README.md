@@ -59,6 +59,11 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
 | `analysis.saveBatchSongCount` | 20 | 1–1000 | On-phone song analysis saves its results this many songs at a time, so labels, mixes and Home update in steps (about every 3 minutes at 8 s a song) instead of redrawing for every song. |
+| `plays.countMinSeconds` | 30 | 1–3600 | A finished or skipped song counts as a play (Recently played, Most played, Stats, the AI rows) when it played at least this long (Spotify's rule)… |
+| `plays.countMinPercent` | 50 | 1–100 | …or at least this share of its length, so short songs count too. Pauses and seeks are left out. Applied when the stats are read, so a change also re-counts past listening. Listening time adds up every second played. |
+| `stats.listeningWeekCount` | 4 | 1–52 | Stats › Listening covers this many 7-day spans back from now ("Last 4 weeks"); one bar each. |
+| `stats.mostPlayedSongCount` | 5 | 1–100 | Songs in Stats' "Most played songs". |
+| `stats.topArtistCount` | 4 | 1–100 | Artists in Stats' "Top artists". |
 
 ## not_music_folders.json
 

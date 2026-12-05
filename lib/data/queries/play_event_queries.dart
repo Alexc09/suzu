@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
 
@@ -24,7 +25,28 @@ class SongPlayCount {
   String toString() => 'SongPlayCount($songId, $playCount)';
 }
 
-@DriftAccessor(tables: [PlayEvents])
+/// An artist and how many plays their songs had in a period.
+class ArtistPlayCount {
+  const ArtistPlayCount(this.artist, this.playCount);
+  final String artist;
+  final int playCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ArtistPlayCount &&
+      other.artist == artist &&
+      other.playCount == playCount;
+
+  @override
+  int get hashCode => Object.hash(artist, playCount);
+
+  @override
+  String toString() => 'ArtistPlayCount($artist, $playCount)';
+}
+
+/// Play events. Every read that talks about "played" songs applies the play rule
+/// ([PlayTuning]): a song skipped after a few seconds was not played.
+@DriftAccessor(tables: [PlayEvents, Songs])
 class PlayEventQueries extends DatabaseAccessor<AppDatabase>
     with _$PlayEventQueriesMixin {
   PlayEventQueries(super.attachedDatabase);
@@ -32,17 +54,42 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
   Future<int> insertEvent(PlayEventsCompanion event) =>
       into(playEvents).insert(event);
 
-  /// Distinct song ids, the most recently started first.
-  Future<List<int>> recentlyPlayedSongIds(int limit) async =>
-      _songIds(await _recentlyPlayed(limit).get());
+  /// Saves [events] in one batch. A play whose `playKey` is already saved is skipped, so the
+  /// playback service's inbox can hand over the same play twice.
+  Future<void> insertEvents(List<PlayEventsCompanion> events) => batch(
+    (batch) =>
+        batch.insertAll(playEvents, events, mode: InsertMode.insertOrIgnore),
+  );
+
+  Expression<bool> _counts(PlayTuning rule) =>
+      playEvents.playedMs.isBiggerOrEqualValue(rule.countMinMs) |
+      (playEvents.playedMs * const Constant(100)).isBiggerOrEqual(
+        songs.durationMs * Constant(rule.countMinPercent),
+      );
+
+  JoinedSelectStatement<HasResultSet, dynamic> _countedPlays(PlayTuning rule) =>
+      selectOnly(playEvents).join([
+        innerJoin(
+          songs,
+          songs.id.equalsExp(playEvents.songId),
+          useColumns: false,
+        ),
+      ])..where(_counts(rule));
+
+  /// Distinct played song ids, the most recently started first.
+  Future<List<int>> recentlyPlayedSongIds(PlayTuning rule, int limit) async =>
+      _songIds(await _recentlyPlayed(rule, limit).get());
 
   /// [recentlyPlayedSongIds], re-emitted after every recorded play.
-  Stream<List<int>> watchRecentlyPlayedSongIds(int limit) =>
-      _recentlyPlayed(limit).watch().map(_songIds);
+  Stream<List<int>> watchRecentlyPlayedSongIds(PlayTuning rule, int limit) =>
+      _recentlyPlayed(rule, limit).watch().map(_songIds);
 
-  JoinedSelectStatement<HasResultSet, dynamic> _recentlyPlayed(int limit) {
+  JoinedSelectStatement<HasResultSet, dynamic> _recentlyPlayed(
+    PlayTuning rule,
+    int limit,
+  ) {
     final lastStarted = playEvents.startedAt.max();
-    return selectOnly(playEvents)
+    return _countedPlays(rule)
       ..addColumns([playEvents.songId, lastStarted])
       ..groupBy([playEvents.songId])
       ..orderBy([
@@ -52,29 +99,32 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
       ..limit(limit);
   }
 
-  List<int> _songIds(List<TypedResult> rows) =>
-      [for (final row in rows) row.read(playEvents.songId)!];
+  List<int> _songIds(List<TypedResult> rows) => [
+    for (final row in rows) row.read(playEvents.songId)!,
+  ];
 
   /// Song ids of the last [limit] plays, newest first (a song may repeat).
-  Future<List<int>> lastPlayedSongIds(int limit) async {
-    final query = selectOnly(playEvents)
+  Future<List<int>> lastPlayedSongIds(PlayTuning rule, int limit) async {
+    final query = _countedPlays(rule)
       ..addColumns([playEvents.songId])
       ..orderBy([
         OrderingTerm.desc(playEvents.startedAt),
         OrderingTerm.desc(playEvents.id),
       ])
       ..limit(limit);
-    return [for (final row in await query.get()) row.read(playEvents.songId)!];
+    return _songIds(await query.get());
   }
 
-  /// Completed plays per song since [since], most first (ties by song id).
-  Future<List<SongPlayCount>> completedPlayCountsSince(
-      DateTime since, int limit) async {
+  /// Plays per song since [since], most first (ties by song id).
+  Future<List<SongPlayCount>> playCountsSince(
+    PlayTuning rule,
+    DateTime since,
+    int limit,
+  ) async {
     final count = playEvents.id.count();
-    final query = selectOnly(playEvents)
+    final query = _countedPlays(rule)
       ..addColumns([playEvents.songId, count])
-      ..where(playEvents.startedAt.isBiggerOrEqualValue(since) &
-          playEvents.outcome.equalsValue(PlayOutcome.completed))
+      ..where(playEvents.startedAt.isBiggerOrEqualValue(since))
       ..groupBy([playEvents.songId])
       ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)])
       ..limit(limit);
@@ -82,5 +132,55 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
       for (final row in await query.get())
         SongPlayCount(row.read(playEvents.songId)!, row.read(count)!),
     ];
+  }
+
+  /// Plays per artist since [since], most first (ties by name). Songs with no artist are
+  /// left out.
+  Future<List<ArtistPlayCount>> artistPlayCountsSince(
+    PlayTuning rule,
+    DateTime since,
+    int limit,
+  ) async {
+    final count = playEvents.id.count();
+    final query = _countedPlays(rule)
+      ..addColumns([songs.artist, count])
+      ..where(
+        playEvents.startedAt.isBiggerOrEqualValue(since) &
+            songs.artist.equals('').not(),
+      )
+      ..groupBy([songs.artist])
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)])
+      ..limit(limit);
+    return [
+      for (final row in await query.get())
+        ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
+    ];
+  }
+
+  /// Time played (every second counts, skips too) per 7-day span back from [now]: index 0 is
+  /// the latest 7 days. Always [weekCount] entries.
+  Future<List<int>> playedMsPerWeek(DateTime now, int weekCount) async {
+    final since = now.subtract(
+      Duration(days: DateTime.daysPerWeek * weekCount),
+    );
+    final nowSec = now.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
+    // Both sides are integers, so SQLite's `/` drops the remainder: whole weeks ago.
+    final week =
+        (Constant(nowSec) - playEvents.startedAt.unixepoch) /
+        const Constant(Duration.secondsPerDay * DateTime.daysPerWeek);
+    final playedMs = playEvents.playedMs.sum();
+    final query = selectOnly(playEvents)
+      ..addColumns([week, playedMs])
+      ..where(
+        playEvents.startedAt.isBiggerThanValue(since) &
+            playEvents.startedAt.isSmallerOrEqualValue(now),
+      )
+      ..groupBy([week]);
+    final totals = List.filled(weekCount, 0);
+    for (final row in await query.get()) {
+      final index = row.read(week)!;
+      if (index >= 0 && index < weekCount) totals[index] += row.read(playedMs)!;
+    }
+    return totals;
   }
 }

@@ -13,6 +13,7 @@ import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import 'analysis/analysis_wiring.dart';
 import 'shell/app_shell.dart';
+import 'wiring/play_recorder.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) =>
     switch (choice) {
@@ -70,6 +71,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // On-phone song analysis: saves what the background job analysed while the app was closed
     // and follows the user's choice from now on.
     ref.read(analysisJobRunnerProvider);
+    // Play stats: saves the songs the playback service recorded, also while the app was closed.
+    ref.read(playRecorderRunnerProvider);
   }
 
   @override

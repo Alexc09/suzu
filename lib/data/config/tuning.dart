@@ -15,6 +15,8 @@ class Tuning {
     this.songTags = const SongTagTuning(),
     this.queue = const QueueTuning(),
     this.analysis = const AnalysisTuning(),
+    this.plays = const PlayTuning(),
+    this.stats = const StatsTuning(),
   });
 
   /// The asset path of the editable file.
@@ -30,6 +32,8 @@ class Tuning {
   final SongTagTuning songTags;
   final QueueTuning queue;
   final AnalysisTuning analysis;
+  final PlayTuning plays;
+  final StatsTuning stats;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -57,6 +61,8 @@ class Tuning {
       songTags: SongTagTuning._read(reader.section('songTags')),
       queue: QueueTuning._read(reader.section('queue')),
       analysis: AnalysisTuning._read(reader.section('analysis')),
+      plays: PlayTuning._read(reader.section('plays')),
+      stats: StatsTuning._read(reader.section('stats')),
     );
     return TuningLoadResult(tuning, problems);
   }
@@ -540,6 +546,79 @@ class AnalysisTuning {
 
   /// Analysed songs are saved (and screens redraw) this many at a time.
   final int saveBatchSongCount;
+}
+
+/// What counts as "a play" for Recently played, Most played, Stats and the AI rows: the song
+/// played for at least [countMinSeconds], or for at least [countMinPercent] of its length
+/// (so a 40-second song counts after 20 s). Pauses and seeks are left out.
+class PlayTuning {
+  const PlayTuning({this.countMinSeconds = 30, this.countMinPercent = 50});
+
+  factory PlayTuning._read(_Reader r) {
+    const d = PlayTuning();
+    return PlayTuning(
+      countMinSeconds: r.integer(
+        'countMinSeconds',
+        d.countMinSeconds,
+        min: 1,
+        max: 3600,
+      ),
+      countMinPercent: r.integer(
+        'countMinPercent',
+        d.countMinPercent,
+        min: 1,
+        max: 100,
+      ),
+    );
+  }
+
+  final int countMinSeconds;
+  final int countMinPercent;
+
+  int get countMinMs => countMinSeconds * Duration.millisecondsPerSecond;
+
+  /// The rule for one play of a song [durationMs] long.
+  bool counts({required int playedMs, required int durationMs}) =>
+      playedMs >= countMinMs || playedMs * 100 >= durationMs * countMinPercent;
+}
+
+/// Stats › Listening.
+class StatsTuning {
+  const StatsTuning({
+    this.listeningWeekCount = 4,
+    this.mostPlayedSongCount = 5,
+    this.topArtistCount = 4,
+  });
+
+  factory StatsTuning._read(_Reader r) {
+    const d = StatsTuning();
+    return StatsTuning(
+      listeningWeekCount: r.integer(
+        'listeningWeekCount',
+        d.listeningWeekCount,
+        min: 1,
+        max: 52,
+      ),
+      mostPlayedSongCount: r.integer(
+        'mostPlayedSongCount',
+        d.mostPlayedSongCount,
+        min: 1,
+        max: 100,
+      ),
+      topArtistCount: r.integer(
+        'topArtistCount',
+        d.topArtistCount,
+        min: 1,
+        max: 100,
+      ),
+    );
+  }
+
+  /// Weeks (7-day spans back from now) in "Listening time"; the songs and artists cover the
+  /// same span.
+  final int listeningWeekCount;
+  final int mostPlayedSongCount;
+  final int topArtistCount;
 }
 
 /// Reads typed values from one JSON object, noting every fallback.
