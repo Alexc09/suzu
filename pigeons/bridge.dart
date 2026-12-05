@@ -549,3 +549,52 @@ abstract class BatteryHostApi {
   @async
   void openBatterySettings();
 }
+
+// --- Lyrics (milestone 5) ---
+
+/// One line of synced lyrics from a tag (ID3 SYLT).
+class LyricsTimedLine {
+  LyricsTimedLine({required this.startMs, required this.text});
+
+  int startMs;
+
+  /// As stored: taggers often start a line with "\n" to mark a new line.
+  String text;
+}
+
+/// The lyrics the phone holds for one song, raw. Each field is null when that source has none.
+class SongLyricsFound {
+  SongLyricsFound({
+    this.lrcFileText,
+    this.embeddedText,
+    this.embeddedTimedLines,
+  });
+
+  /// The text of the `.lrc` file next to the song (same base name, `.lrc` ending in any case).
+  String? lrcFileText;
+
+  /// Unsynced lyrics from the tags: ID3 USLT, MP4 `©lyr`, Vorbis/FLAC LYRICS or UNSYNCEDLYRICS.
+  String? embeddedText;
+
+  /// Synced lyrics from the tags (ID3 SYLT, millisecond timing), in file order.
+  List<LyricsTimedLine>? embeddedTimedLines;
+}
+
+@HostApi()
+abstract class LyricsHostApi {
+  /// Reads the song's `.lrc` file and tag lyrics. A missing or unreadable source is null,
+  /// never an error.
+  @async
+  SongLyricsFound readLyrics(int mediaStoreId, String path);
+
+  /// Whether `.lrc` files can be read: Android 9 and older with the music permission, or a
+  /// folder the user picked for lyrics that still has its grant.
+  @async
+  bool canReadLyricsFiles();
+
+  /// Opens the system folder picker in the Music folder and keeps read access to the folder
+  /// the user picks. Returns whether a folder was picked. Error `picker-busy` when the picker
+  /// is already showing.
+  @async
+  bool requestLyricsFilesAccess();
+}
