@@ -10,6 +10,9 @@ import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
+import dev.musicplayer.music_player.bridge.SoundBridge
+import dev.musicplayer.music_player.bridge.SoundEvents
+import dev.musicplayer.music_player.bridge.SoundHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
@@ -17,6 +20,7 @@ import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
+import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
@@ -30,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private val exportFolderPicker by lazy { ExportFolderPicker(this) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
+    private var soundBridge: SoundBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -62,6 +67,10 @@ class MainActivity : FlutterActivity() {
             messenger,
             BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
         )
+        // Sound engine (milestone 3).
+        val sound = SoundBridge(SoundEngine.inThisProcess(applicationContext), SoundEvents(messenger))
+        SoundHostApi.setUp(messenger, sound)
+        soundBridge = sound
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -71,6 +80,9 @@ class MainActivity : FlutterActivity() {
         SystemHostApi.setUp(messenger, null)
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
+        SoundHostApi.setUp(messenger, null)
+        soundBridge?.release()
+        soundBridge = null
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.
