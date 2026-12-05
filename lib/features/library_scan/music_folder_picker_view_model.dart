@@ -8,6 +8,7 @@ import 'package:music_player/platform/providers.dart';
 
 import 'library_scan_view_model.dart';
 import 'music_folder_picker_state.dart';
+import 'not_music_folder_hints.dart';
 
 /// The folder checklist. Page state: freed when the onboarding step or the Music folders page
 /// closes.
@@ -24,7 +25,8 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     return const MusicFolderPickerLoading();
   }
 
-  /// Lists the folders. With nothing saved yet (first start), every folder starts ticked.
+  /// Lists the folders. With nothing saved yet (first start), every folder starts ticked except
+  /// those that look like audiobooks, podcasts, ringtones or voice notes.
   Future<void> load() async {
     state = const MusicFolderPickerLoading();
     try {
@@ -34,12 +36,23 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
             in await ref.read(libraryRepositoryProvider).pickedFolders())
           folder.path,
       };
+      final isFirstStart = saved.isEmpty;
+      final hints = isFirstStart
+          ? await ref.read(notMusicFolderHintsProvider.future)
+          : NotMusicFolderHints.none;
       if (!ref.mounted) return;
+      final notMusicKinds = {
+        for (final folder in folders)
+          folder.path: ?hints.matchIn(folder.relativePath),
+      };
       final listed = {for (final folder in folders) folder.path};
       state = MusicFolderPickerLoaded(
         folders: folders,
-        tickedPaths: saved.isEmpty ? listed : saved.intersection(listed),
+        tickedPaths: isFirstStart
+            ? listed.difference(notMusicKinds.keys.toSet())
+            : saved.intersection(listed),
         savedPaths: saved,
+        notMusicKinds: notMusicKinds,
       );
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = const MusicFolderPickerAccessLost();

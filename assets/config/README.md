@@ -58,3 +58,12 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `songTags.matchCloseFrom` | 0.70 | 0–1 | "Close match" from this similarity, "Loosely similar" below it. |
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
+
+## not_music_folders.json
+
+Folder names that look like audiobooks, podcasts, ringtones or voice notes. On the first start, "Pick music folders" shows these folders unticked, with "looks like …" under them. Read by `lib/features/library_scan/not_music_folder_hints.dart`.
+
+- `version`: file format version; must be 1.
+- `folderNamePatterns`: a list of regular expressions (Dart syntax), matched without regard to case against each folder's path from the storage root (for example `Music/Audiobooks/`). The matched text is shown in the row: a folder `Ringtones` reads "looks like ringtones".
+- A pattern that is not a valid regular expression is skipped. A broken file, or a different `version` than 1, means no folder starts unticked; the app still starts.
+- `test/features/library_scan/not_music_folder_hints_test.dart` fails if this file has any problem.

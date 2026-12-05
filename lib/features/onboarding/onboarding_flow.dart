@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
+import 'analysis_step.dart';
+import 'music_access_step.dart';
 import 'onboarding_state.dart';
-import 'onboarding_steps.dart';
+import 'onboarding_step_layout.dart';
 import 'onboarding_view_model.dart';
+import 'welcome_step.dart';
 
 /// Builds the "Pick music folders" step body (library_scan's `MusicFolderPickerStep`): [header]
 /// on top, a [continueLabel] button that saves the folders, starts the scan and calls [onSaved].
@@ -19,8 +24,9 @@ typedef OnboardingFolderStepBuilder =
       required VoidCallback onSaved,
     });
 
-/// First start (brief §4A): welcome, music permission (with a denied state), music folders and
-/// the analysis choice. lib/app shows it until onboarding is finished and saves the result in
+/// First start (brief §4A, design items 14–18): welcome, music access (with its denied and
+/// blocked states), music folders and song analysis. With the AI features off the folders step
+/// is the last one. lib/app shows it until onboarding is finished and saves the result in
 /// [onFinished].
 class OnboardingFlow extends ConsumerStatefulWidget {
   const OnboardingFlow({
@@ -58,22 +64,28 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingProvider);
     final onboarding = ref.read(onboardingProvider.notifier);
+    final isAiEnabled = ref.watch(aiEnabledProvider);
+    final steps = onboardingSteps(isAiEnabled: isAiEnabled);
     final l10n = AppLocalizations.of(context);
     final Widget body = switch (state.step) {
       OnboardingStep.welcome => WelcomeStep(onStart: onboarding.start),
-      OnboardingStep.permission => PermissionStep(state: state),
+      OnboardingStep.permission => MusicAccessStep(state: state),
       OnboardingStep.folders => widget.folderStep(
         context,
-        header: StepHeader(
+        header: OnboardingStepHeader(
+          icon: AppIcons.folderOpen,
           title: l10n.onboardingFoldersTitle,
-          message: l10n.onboardingFoldersMessage,
+          message: l10n.onboardingFoldersBody,
         ),
-        continueLabel: l10n.onboardingContinue,
-        onSaved: onboarding.foldersSaved,
+        // With the AI features off there is no analysis step: the folders finish onboarding.
+        continueLabel: isAiEnabled
+            ? l10n.onboardingContinue
+            : l10n.onboardingDone,
+        onSaved: isAiEnabled
+            ? onboarding.foldersSaved
+            : () => widget.onFinished(OnboardingAnalysisChoice.notNow),
       ),
       OnboardingStep.analysis => AnalysisStep(
-        choice: state.analysisChoice,
-        onChoose: onboarding.chooseAnalysis,
         onDone: () => widget.onFinished(state.analysisChoice),
       ),
     };
@@ -87,7 +99,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _StepBar(step: state.step, onBack: onboarding.back),
+              _StepBar(
+                stepNumber: steps.indexOf(state.step) + 1,
+                stepCount: steps.length,
+                showsBack: state.step != OnboardingStep.welcome,
+                onBack: onboarding.back,
+              ),
               Expanded(child: body),
             ],
           ),
@@ -97,43 +114,105 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   }
 }
 
-/// Back button and "Step 2 of 4" above every step after the welcome.
+/// Back button and progress dots above every step (prototype `.ob-bar`). Screen readers hear
+/// "Step 2 of 4".
 class _StepBar extends StatelessWidget {
-  const _StepBar({required this.step, required this.onBack});
+  const _StepBar({
+    required this.stepNumber,
+    required this.stepCount,
+    required this.showsBack,
+    required this.onBack,
+  });
 
-  final OnboardingStep step;
+  final int stepNumber;
+  final int stepCount;
+  final bool showsBack;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final stepCount = OnboardingStep.values.length;
-    final isFirst = step == OnboardingStep.welcome;
     return SizedBox(
       height: AppSizes.topBarHeight,
-      child: Row(
-        children: [
-          const SizedBox(width: AppSizes.topBarSidePadding),
-          if (!isFirst)
-            IconButton(
-              onPressed: onBack,
-              tooltip: l10n.back,
-              icon: const Icon(AppIcons.arrowBack),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSizes.topBarSidePadding,
+        ),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: AppSizes.iconButton,
+              child: showsBack
+                  ? IconButton(
+                      onPressed: onBack,
+                      tooltip: l10n.back,
+                      icon: const Icon(AppIcons.arrowBack),
+                    )
+                  : null,
             ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.textSide,
-            ),
-            child: Text(
-              l10n.onboardingStepOf(step.index + 1, stepCount),
-              style: context.appText.note.copyWith(
-                color: context.colors.onSurfaceVariant,
+            Expanded(
+              child: Center(
+                child: Semantics(
+                  label: l10n.onboardingStepOf(stepNumber, stepCount),
+                  child: ExcludeSemantics(
+                    child: _ProgressDots(
+                      stepNumber: stepNumber,
+                      stepCount: stepCount,
+                    ),
+                  ),
+                ),
               ),
+            ),
+            const SizedBox(width: AppSizes.iconButton),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One dot per step: the current one is a wide pill, done ones are tinted (prototype `.ob-dots`).
+class _ProgressDots extends StatelessWidget {
+  const _ProgressDots({required this.stepNumber, required this.stepCount});
+
+  final int stepNumber;
+  final int stepCount;
+
+  static const double _dotSize = 8;
+  static const double _currentWidth = 24;
+  static const double _doneTint = 0.55;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final doneColor = Color.lerp(
+      colors.outlineVariant,
+      colors.primary,
+      _doneTint,
+    );
+    final spring = AppMotion.standard;
+    final isReducedMotion = MediaQuery.disableAnimationsOf(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var number = 1; number <= stepCount; number++) ...[
+          if (number > 1) const SizedBox(width: AppSpacing.sm),
+          AnimatedContainer(
+            duration: isReducedMotion ? Duration.zero : spring.settleDuration,
+            curve: spring.curve,
+            width: number == stepNumber ? _currentWidth : _dotSize,
+            height: _dotSize,
+            decoration: BoxDecoration(
+              color: number == stepNumber
+                  ? colors.primary
+                  : number < stepNumber
+                  ? doneColor
+                  : colors.outlineVariant,
+              borderRadius: BorderRadius.circular(_dotSize / 2),
             ),
           ),
         ],
-      ),
+      ],
     );
   }
 }

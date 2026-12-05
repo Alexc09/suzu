@@ -7,6 +7,7 @@ import 'package:music_player/features/library_scan/library_scan_view_model.dart'
 import 'package:music_player/features/library_scan/music_access_lost_banner.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
 import 'package:music_player/features/library_scan/music_folders_page.dart';
+import 'package:music_player/features/library_scan/not_music_folder_hints.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -41,6 +42,10 @@ void main() {
     overrides: [
       databaseProvider.overrideWithValue(db),
       libraryServiceProvider.overrideWithValue(library),
+      // The real file is read from the asset bundle, which never finishes under the test clock.
+      notMusicFolderHintsProvider.overrideWithValue(
+        const AsyncData(NotMusicFolderHints.none),
+      ),
     ],
     child: themedApp(page, brightness: brightness, textScale: textScale),
   );

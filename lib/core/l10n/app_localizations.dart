@@ -4491,6 +4491,201 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shuffle fills the queue from your whole library.'**
   String get queueShuffleLibraryHint;
+
+  /// No description provided for @onboardingWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A free player for the songs you own. It works offline and understands your music.'**
+  String get onboardingWelcomeBody;
+
+  /// No description provided for @onboardingAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will ask for “Music and audio”, so the app can find and play the songs on this phone.'**
+  String get onboardingAccessBody;
+
+  /// No description provided for @onboardingAccessFactOnlyAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Only music and audio files'**
+  String get onboardingAccessFactOnlyAudio;
+
+  /// No description provided for @onboardingAccessFactOnlyAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not your photos, videos or other files.'**
+  String get onboardingAccessFactOnlyAudioHint;
+
+  /// No description provided for @onboardingAccessFactFilesKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files stay as they are'**
+  String get onboardingAccessFactFilesKept;
+
+  /// No description provided for @onboardingAccessFactFilesKeptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app never changes or deletes them.'**
+  String get onboardingAccessFactFilesKeptHint;
+
+  /// No description provided for @onboardingAccessFactNothingSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is sent anywhere'**
+  String get onboardingAccessFactNothingSent;
+
+  /// No description provided for @onboardingAccessFactNothingSentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music stays on this phone.'**
+  String get onboardingAccessFactNothingSentHint;
+
+  /// After the first 'Don't allow' in Android's permission dialog. 'Try again' is the button below, 'Allow' Android's own button.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it, the app can\'t find any songs. Tap Try again and choose Allow.'**
+  String get onboardingDeniedBody;
+
+  /// No description provided for @onboardingDeniedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Android asks twice at most. After that, music access can only be turned on in the phone\'s settings.'**
+  String get onboardingDeniedNote;
+
+  /// After the second 'Don't allow': Android won't show its permission dialog again.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on music access in settings'**
+  String get onboardingBlockedTitle;
+
+  /// No description provided for @onboardingBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android won\'t ask again. You can still turn it on in the phone\'s settings for this app.'**
+  String get onboardingBlockedBody;
+
+  /// Step 1 of turning on music access; the button name is shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap {button}.'**
+  String onboardingBlockedStepOpen(String button);
+
+  /// Step 2; the names are Android's own labels, shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap {permissions}, then {musicAndAudio}.'**
+  String onboardingBlockedStepPermissions(
+    String permissions,
+    String musicAndAudio,
+  );
+
+  /// Step 3; the name is Android's own label, shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {allow}, then come back. The app moves on by itself.'**
+  String onboardingBlockedStepAllow(String allow);
+
+  /// Android's label in the app info page. Use the phone's own wording for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get onboardingAndroidPermissions;
+
+  /// Android's name for the audio permission. Use the phone's own wording for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Music and audio'**
+  String get onboardingAndroidMusicAndAudio;
+
+  /// Android's option on the permission page. Use the phone's own wording for the language.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get onboardingAndroidAllow;
+
+  /// No description provided for @onboardingFoldersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Untick folders you don\'t want in your library, such as audiobooks or ringtones. This keeps them out of your songs and mixes.'**
+  String get onboardingFoldersBody;
+
+  /// Summary card on Pick music folders; the song count is shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} in {folders}'**
+  String onboardingFoldersSummary(String songs, String folders);
+
+  /// No description provided for @onboardingFolderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
+  String onboardingFolderCount(int count);
+
+  /// Under the summary when some folders are unticked; count is the number of unticked folders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} skipped. Their songs stay out of the app, but are not deleted.'**
+  String onboardingFoldersSummarySkipped(int count);
+
+  /// No description provided for @onboardingFoldersSummaryAllTicked.
+  ///
+  /// In en, this message translates to:
+  /// **'All ticked'**
+  String get onboardingFoldersSummaryAllTicked;
+
+  /// No description provided for @onboardingFoldersLookLikeNotMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 folder looked like audiobooks or ringtones, so it starts unticked.} other{{count} folders looked like audiobooks or ringtones, so they start unticked.}}'**
+  String onboardingFoldersLookLikeNotMusic(int count);
+
+  /// No description provided for @onboardingFoldersNoneLookLikeNotMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'None of your folders look like audiobooks or ringtones.'**
+  String get onboardingFoldersNoneLookLikeNotMusic;
+
+  /// After a folder's song count; kind is the matching part of the folder's own name, lower-cased.
+  ///
+  /// In en, this message translates to:
+  /// **'looks like {kind}'**
+  String onboardingFolderLooksLike(String kind);
+
+  /// A folder row's second line when the folder looks like audiobooks or ringtones.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · {looksLike}'**
+  String onboardingFolderRowHint(String songs, String looksLike);
+
+  /// No description provided for @onboardingAnalysisBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app listens to each song once to tag its style, mood and tempo. This powers “More like this” and the mixes on Home.'**
+  String get onboardingAnalysisBody;
+
+  /// No description provided for @onboardingAnalysisFactOnPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get onboardingAnalysisFactOnPhone;
+
+  /// No description provided for @onboardingAnalysisFactOnPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing leaves the phone, and it works offline.'**
+  String get onboardingAnalysisFactOnPhoneHint;
+
+  /// No description provided for @onboardingAnalysisFactBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'In the background'**
+  String get onboardingAnalysisFactBackground;
+
+  /// No description provided for @onboardingAnalysisFactCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest while charging'**
+  String get onboardingAnalysisFactCharging;
 }
 
 class _AppLocalizationsDelegate

@@ -43,33 +43,53 @@ void main() {
   });
 
   test(
-    'saying no shows the denied state; turning it on in app settings moves on',
+    'the first no shows the denied state, the second the blocked state',
     () async {
       library.grantsPermissionOnRequest = false;
       await onboarding().start();
       await onboarding().askPermission();
-      expect(state().isPermissionDenied, isTrue);
+      expect(state().musicAccess, MusicAccessState.denied);
       expect(state().step, OnboardingStep.permission);
 
-      library.isPermissionGranted =
-          true; // the user turned it on in Android's app settings
-      await onboarding().recheckPermission();
-
-      expect(state().step, OnboardingStep.folders);
-      expect(state().isPermissionDenied, isFalse);
+      await onboarding().askPermission();
+      expect(state().musicAccess, MusicAccessState.blocked);
+      expect(state().step, OnboardingStep.permission);
+      expect(library.permissionRequestCount, 2);
     },
   );
 
+  test('saying yes after one no moves on to the folders', () async {
+    library.grantsPermissionOnRequest = false;
+    await onboarding().start();
+    await onboarding().askPermission();
+    library.grantsPermissionOnRequest = true;
+    await onboarding().askPermission();
+    expect(state().step, OnboardingStep.folders);
+    expect(state().musicAccess, MusicAccessState.ask);
+  });
+
+  test('turning access on in app settings moves on from blocked', () async {
+    library.grantsPermissionOnRequest = false;
+    await onboarding().start();
+    await onboarding().askPermission();
+    await onboarding().askPermission();
+
+    await onboarding().recheckPermission();
+    expect(state().step, OnboardingStep.permission);
+
+    library.isPermissionGranted = true; // turned on in Android's app settings
+    await onboarding().recheckPermission();
+    expect(state().step, OnboardingStep.folders);
+    expect(state().musicAccess, MusicAccessState.ask);
+  });
+
   test(
-    'folders saved leads to the analysis choice; back returns to the folders',
+    'folders saved leads to song analysis; back goes to the folders, then Welcome',
     () async {
       library.isPermissionGranted = true;
       await onboarding().start();
       onboarding().foldersSaved();
       expect(state().step, OnboardingStep.analysis);
-
-      onboarding().chooseAnalysis(OnboardingAnalysisChoice.notNow);
-      expect(state().analysisChoice, OnboardingAnalysisChoice.notNow);
 
       onboarding().back();
       expect(state().step, OnboardingStep.folders);
@@ -77,4 +97,13 @@ void main() {
       expect(state().step, OnboardingStep.welcome);
     },
   );
+
+  test('with the AI features off there is no analysis step', () {
+    expect(onboardingSteps(isAiEnabled: true), OnboardingStep.values);
+    expect(onboardingSteps(isAiEnabled: false), [
+      OnboardingStep.welcome,
+      OnboardingStep.permission,
+      OnboardingStep.folders,
+    ]);
+  });
 }

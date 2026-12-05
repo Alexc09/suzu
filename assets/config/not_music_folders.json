@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "folderNamePatterns": [
+    "audio ?books?",
+    "hörb[uü]ch(er)?",
+    "podcasts?",
+    "ringtones?",
+    "notifications",
+    "alarms",
+    "recordings",
+    "voice ?(notes|recorder)"
+  ]
+}

@@ -28,6 +28,7 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     required this.folders,
     required this.tickedPaths,
     required this.savedPaths,
+    this.notMusicKinds = const {},
   });
 
   /// Every folder that directly holds songs, sorted by path.
@@ -38,6 +39,10 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
 
   /// The folders saved in the database, to tell whether the ticks changed.
   final Set<String> savedPaths;
+
+  /// On the first start: [MusicFolder.path] → what the folder looks like instead of music
+  /// ("ringtones"). These folders start unticked. Empty once folders are saved.
+  final Map<String, String> notMusicKinds;
 
   bool get hasUnsavedChanges =>
       !const SetEquality<String>().equals(tickedPaths, savedPaths);
@@ -62,6 +67,7 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     folders: folders,
     tickedPaths: tickedPaths ?? this.tickedPaths,
     savedPaths: savedPaths ?? this.savedPaths,
+    notMusicKinds: notMusicKinds,
   );
 
   @override
@@ -69,12 +75,17 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
       other is MusicFolderPickerLoaded &&
       const ListEquality<MusicFolder>().equals(other.folders, folders) &&
       const SetEquality<String>().equals(other.tickedPaths, tickedPaths) &&
-      const SetEquality<String>().equals(other.savedPaths, savedPaths);
+      const SetEquality<String>().equals(other.savedPaths, savedPaths) &&
+      const MapEquality<String, String>().equals(
+        other.notMusicKinds,
+        notMusicKinds,
+      );
 
   @override
   int get hashCode => Object.hash(
     const ListEquality<MusicFolder>().hash(folders),
     const SetEquality<String>().hash(tickedPaths),
     const SetEquality<String>().hash(savedPaths),
+    const MapEquality<String, String>().hash(notMusicKinds),
   );
 }

@@ -6,6 +6,7 @@ import 'package:music_player/features/library_scan/library_scan_state.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_state.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_view_model.dart';
+import 'package:music_player/features/library_scan/not_music_folder_hints.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -31,6 +32,10 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         libraryServiceProvider.overrideWithValue(library),
+        notMusicFolderHintsProvider.overrideWith(
+          (ref) =>
+              NotMusicFolderHints([RegExp('ringtones?', caseSensitive: false)]),
+        ),
       ],
     );
   });
@@ -46,21 +51,24 @@ void main() {
     return container.read(musicFolderPickerProvider) as MusicFolderPickerLoaded;
   }
 
-  test('on first start every folder is ticked', () async {
-    final state = await loaded();
-    expect(state.folders, hasLength(2));
-    expect(state.tickedPaths, {musicRoot, '$musicRoot/Ringtones'});
-    expect(state.tickedSongCount, 3);
-    expect(state.hasUnsavedChanges, isTrue);
-  });
+  test(
+    'on first start every folder is ticked except ones that look like ringtones',
+    () async {
+      final state = await loaded();
+      expect(state.folders, hasLength(2));
+      expect(state.tickedPaths, {musicRoot});
+      expect(state.notMusicKinds, {'$musicRoot/Ringtones': 'ringtones'});
+      expect(state.tickedSongCount, 2);
+      expect(state.hasUnsavedChanges, isTrue);
+    },
+  );
 
   test(
-    'unticking a folder counts its songs as skipped; saving stores it and scans',
+    'an unticked folder counts its songs as skipped; saving leaves it out and scans',
     () async {
       await loaded();
       final picker = container.read(musicFolderPickerProvider.notifier);
 
-      picker.toggle('$musicRoot/Ringtones');
       final state =
           container.read(musicFolderPickerProvider) as MusicFolderPickerLoaded;
       expect(state.skippedFolderCount, 1);
@@ -99,6 +107,7 @@ void main() {
     final state = await loaded();
     expect(state.tickedPaths, {musicRoot});
     expect(state.hasUnsavedChanges, isFalse);
+    expect(state.notMusicKinds, isEmpty);
 
     container.read(musicFolderPickerProvider.notifier).tickAll();
     expect(
@@ -116,5 +125,16 @@ void main() {
       container.read(musicFolderPickerProvider),
       isA<MusicFolderPickerAccessLost>(),
     );
+  });
+
+  test('a folder that looks like ringtones can be ticked again', () async {
+    await loaded();
+    container
+        .read(musicFolderPickerProvider.notifier)
+        .toggle('$musicRoot/Ringtones');
+    final state =
+        container.read(musicFolderPickerProvider) as MusicFolderPickerLoaded;
+    expect(state.tickedPaths, {musicRoot, '$musicRoot/Ringtones'});
+    expect(state.skippedFolderCount, 0);
   });
 }

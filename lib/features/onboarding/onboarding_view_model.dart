@@ -15,6 +15,17 @@ final onboardingProvider =
       OnboardingViewModel.new,
     );
 
+/// Android (11 and later) shows its permission dialog at most this many times; after that a
+/// request returns "no" without asking. The bridge can't tell the two apart yet, so the denials
+/// are counted here.
+const int androidPermissionAskLimit = 2;
+
+/// The steps shown, in order: no analysis step with the AI features off (design item 17).
+List<OnboardingStep> onboardingSteps({required bool isAiEnabled}) => [
+  for (final step in OnboardingStep.values)
+    if (isAiEnabled || step != OnboardingStep.analysis) step,
+];
+
 class OnboardingViewModel extends Notifier<OnboardingState> {
   @override
   OnboardingState build() => const OnboardingState();
@@ -30,7 +41,8 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
     );
   }
 
-  /// Shows Android's permission dialog.
+  /// Shows Android's permission dialog. A "no" shows the denied state the first time and the
+  /// blocked state after Android's last ask.
   Future<void> askPermission() async {
     if (state.isAskingPermission) return;
     state = state.copyWith(isAskingPermission: true);
@@ -38,10 +50,21 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
         .read(libraryServiceProvider)
         .requestAudioPermission();
     if (!ref.mounted) return;
+    if (isGranted) {
+      state = state.copyWith(
+        isAskingPermission: false,
+        musicAccess: MusicAccessState.ask,
+        step: OnboardingStep.folders,
+      );
+      return;
+    }
+    final denialCount = state.denialCount + 1;
     state = state.copyWith(
       isAskingPermission: false,
-      isPermissionDenied: !isGranted,
-      step: isGranted ? OnboardingStep.folders : OnboardingStep.permission,
+      denialCount: denialCount,
+      musicAccess: denialCount >= androidPermissionAskLimit
+          ? MusicAccessState.blocked
+          : MusicAccessState.denied,
     );
   }
 
@@ -54,15 +77,12 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
     if (!ref.mounted || !hasAccess) return;
     state = state.copyWith(
       step: OnboardingStep.folders,
-      isPermissionDenied: false,
+      musicAccess: MusicAccessState.ask,
     );
   }
 
   /// The folders are saved and the first scan started.
   void foldersSaved() => state = state.copyWith(step: OnboardingStep.analysis);
-
-  void chooseAnalysis(OnboardingAnalysisChoice choice) =>
-      state = state.copyWith(analysisChoice: choice);
 
   /// One step back; the permission step is skipped once access is on.
   void back() {

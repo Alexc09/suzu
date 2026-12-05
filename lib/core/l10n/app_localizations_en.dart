@@ -3092,4 +3092,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get queueShuffleLibraryHint =>
       'Shuffle fills the queue from your whole library.';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'A free player for the songs you own. It works offline and understands your music.';
+
+  @override
+  String get onboardingAccessBody =>
+      'Android will ask for “Music and audio”, so the app can find and play the songs on this phone.';
+
+  @override
+  String get onboardingAccessFactOnlyAudio => 'Only music and audio files';
+
+  @override
+  String get onboardingAccessFactOnlyAudioHint =>
+      'Not your photos, videos or other files.';
+
+  @override
+  String get onboardingAccessFactFilesKept => 'Your files stay as they are';
+
+  @override
+  String get onboardingAccessFactFilesKeptHint =>
+      'The app never changes or deletes them.';
+
+  @override
+  String get onboardingAccessFactNothingSent => 'Nothing is sent anywhere';
+
+  @override
+  String get onboardingAccessFactNothingSentHint =>
+      'Your music stays on this phone.';
+
+  @override
+  String get onboardingDeniedBody =>
+      'Without it, the app can\'t find any songs. Tap Try again and choose Allow.';
+
+  @override
+  String get onboardingDeniedNote =>
+      'Android asks twice at most. After that, music access can only be turned on in the phone\'s settings.';
+
+  @override
+  String get onboardingBlockedTitle => 'Turn on music access in settings';
+
+  @override
+  String get onboardingBlockedBody =>
+      'Android won\'t ask again. You can still turn it on in the phone\'s settings for this app.';
+
+  @override
+  String onboardingBlockedStepOpen(String button) {
+    return 'Tap $button.';
+  }
+
+  @override
+  String onboardingBlockedStepPermissions(
+    String permissions,
+    String musicAndAudio,
+  ) {
+    return 'Tap $permissions, then $musicAndAudio.';
+  }
+
+  @override
+  String onboardingBlockedStepAllow(String allow) {
+    return 'Choose $allow, then come back. The app moves on by itself.';
+  }
+
+  @override
+  String get onboardingAndroidPermissions => 'Permissions';
+
+  @override
+  String get onboardingAndroidMusicAndAudio => 'Music and audio';
+
+  @override
+  String get onboardingAndroidAllow => 'Allow';
+
+  @override
+  String get onboardingFoldersBody =>
+      'Untick folders you don\'t want in your library, such as audiobooks or ringtones. This keeps them out of your songs and mixes.';
+
+  @override
+  String onboardingFoldersSummary(String songs, String folders) {
+    return '$songs in $folders';
+  }
+
+  @override
+  String onboardingFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders',
+      one: '1 folder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String onboardingFoldersSummarySkipped(int count) {
+    return '$count skipped. Their songs stay out of the app, but are not deleted.';
+  }
+
+  @override
+  String get onboardingFoldersSummaryAllTicked => 'All ticked';
+
+  @override
+  String onboardingFoldersLookLikeNotMusic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count folders looked like audiobooks or ringtones, so they start unticked.',
+      one:
+          '1 folder looked like audiobooks or ringtones, so it starts unticked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingFoldersNoneLookLikeNotMusic =>
+      'None of your folders look like audiobooks or ringtones.';
+
+  @override
+  String onboardingFolderLooksLike(String kind) {
+    return 'looks like $kind';
+  }
+
+  @override
+  String onboardingFolderRowHint(String songs, String looksLike) {
+    return '$songs · $looksLike';
+  }
+
+  @override
+  String get onboardingAnalysisBody =>
+      'The app listens to each song once to tag its style, mood and tempo. This powers “More like this” and the mixes on Home.';
+
+  @override
+  String get onboardingAnalysisFactOnPhone => 'On this phone';
+
+  @override
+  String get onboardingAnalysisFactOnPhoneHint =>
+      'Nothing leaves the phone, and it works offline.';
+
+  @override
+  String get onboardingAnalysisFactBackground => 'In the background';
+
+  @override
+  String get onboardingAnalysisFactCharging => 'Fastest while charging';
 }

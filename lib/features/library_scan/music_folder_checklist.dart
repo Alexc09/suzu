@@ -15,11 +15,17 @@ import 'music_folder_picker_view_model.dart';
 
 /// The folder checklist as one sliver: a checkbox row per folder with its song count (spec §2
 /// "Checkbox row"), plus the loading, empty, access-off and error states. With
-/// [collapsedCount], only that many rows show until "Show all N folders" is tapped.
+/// [collapsedCount], only that many rows show until "Show all N folders" is tapped. With
+/// [showsNotMusicHints] (onboarding), a folder that looks like audiobooks or ringtones says so.
 class MusicFolderChecklist extends ConsumerStatefulWidget {
-  const MusicFolderChecklist({super.key, this.collapsedCount});
+  const MusicFolderChecklist({
+    super.key,
+    this.collapsedCount,
+    this.showsNotMusicHints = false,
+  });
 
   final int? collapsedCount;
+  final bool showsNotMusicHints;
 
   @override
   ConsumerState<MusicFolderChecklist> createState() =>
@@ -109,6 +115,9 @@ class _MusicFolderChecklistState extends ConsumerState<MusicFolderChecklist> {
         return _FolderRow(
           folder: folder,
           isTicked: loaded.tickedPaths.contains(folder.path),
+          notMusicKind: widget.showsNotMusicHints
+              ? loaded.notMusicKinds[folder.path]
+              : null,
           onToggle: () => picker.toggle(folder.path),
         );
       },
@@ -120,11 +129,15 @@ class _FolderRow extends StatelessWidget {
   const _FolderRow({
     required this.folder,
     required this.isTicked,
+    required this.notMusicKind,
     required this.onToggle,
   });
 
   final MusicFolder folder;
   final bool isTicked;
+
+  /// What the folder looks like instead of music ("ringtones"), shown after the song count.
+  final String? notMusicKind;
   final VoidCallback onToggle;
 
   static const double _checkboxRadius = 6;
@@ -156,15 +169,40 @@ class _FolderRow extends StatelessWidget {
             color: isTicked ? colors.onSurface : colors.onSurfaceVariant,
           ),
         ),
-        subtitle: Text(
-          isTicked
-              ? l10n.libraryScanFolderSongs(folder.songCount)
-              : l10n.libraryScanFolderSkipped(folder.songCount),
-          style: context.appText.rowSubtitle.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
+        subtitle: _subtitle(context),
       ),
+    );
+  }
+
+  Widget _subtitle(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final style = context.appText.rowSubtitle.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final songs = isTicked
+        ? l10n.libraryScanFolderSongs(folder.songCount)
+        : l10n.libraryScanFolderSkipped(folder.songCount);
+    final kind = notMusicKind;
+    if (kind == null) return Text(songs, style: style);
+    final looksLike = l10n.onboardingFolderLooksLike(kind);
+    final text = l10n.onboardingFolderRowHint(songs, looksLike);
+    final start = text.indexOf(looksLike);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: text.substring(0, start)),
+          TextSpan(
+            text: looksLike,
+            style: TextStyle(
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          TextSpan(text: text.substring(start + looksLike.length)),
+        ],
+      ),
+      style: style,
     );
   }
 }
