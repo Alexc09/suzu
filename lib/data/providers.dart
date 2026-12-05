@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/clock.dart' as core;
 import 'clock.dart';
 import 'config/tuning.dart';
 import 'database/app_database.dart';
@@ -21,11 +22,16 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-/// "Now". Tests override it with a fixed time.
-final clockProvider = Provider<Clock>((ref) => systemClock);
+/// "Now" for the data layer, as a function. It reads the app's one clock
+/// (`lib/core/clock.dart`), so overriding that one moves both. Tests may also
+/// override this one alone with a fixed time.
+final clockProvider =
+    Provider<Clock>((ref) => ref.watch(core.clockProvider).now);
 
-/// Tuning numbers. The app overrides this at start with the result of
-/// `loadTuning(rootBundle)`; until then the built-in defaults apply.
+/// Tuning numbers. The app overrides this before the first frame with
+/// tuning.json as `main` loaded it (`appOverrides` in
+/// lib/app/app_overrides.dart). The built-in defaults apply only where nothing
+/// overrides it, as in most tests.
 final tuningProvider = Provider<Tuning>((ref) => const Tuning());
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) =>

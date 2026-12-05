@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../core/clock.dart' as core;
 import '../core/settings/ai_enabled.dart';
 import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
@@ -55,7 +54,7 @@ SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
   },
 );
 
-/// Every override the real app runs with: the loaded start-up values, one clock, the AI
+/// Every override the real app runs with: the loaded start-up values, the AI
 /// switch, and each feature seam filled with the real implementation.
 List<Override> appOverrides(StartupValues startup) => [
   sharedSettingsStoreProvider.overrideWithValue(startup.store),
@@ -65,8 +64,6 @@ List<Override> appOverrides(StartupValues startup) => [
   notMusicFolderHintsProvider.overrideWith(
     (ref) async => startup.notMusicFolderHints,
   ),
-  // One clock: the data layer's function clock reads the core one.
-  data.clockProvider.overrideWith((ref) => ref.watch(core.clockProvider).now),
   aiEnabledProvider.overrideWith(
     (ref) => ref.watch(
       appSettingsProvider.select((settings) => settings.isAiEnabled),
