@@ -14,7 +14,8 @@ enum TopBarButtons { statsAndSettings, settingsOnly, none }
 /// with the bar tinting after 4 dp of scroll. The back button shows whenever this view can be
 /// popped. A main tab (no back button) has the small top bar: its title is always in the bar
 /// and the page has no large title. A pushed view shows a [LargePageTitle] in [slivers], and
-/// the bar title fades in after 44 dp of scroll. The last item clears the mini player and
+/// the bar title fades in after 44 dp of scroll, unless [hasLargeTitle] is false (Stats): then
+/// its title is always in the bar, as on a main tab. The last item clears the mini player and
 /// bottom navigation (the shell reports their height as bottom padding).
 ///
 /// To keep a part (a search field, the Library tabs) on screen under the top bar while the rest
@@ -25,6 +26,7 @@ class TabPageScaffold extends StatefulWidget {
     required this.slivers,
     this.title,
     this.showsWordmark = false,
+    this.hasLargeTitle = true,
     this.buttons = TopBarButtons.statsAndSettings,
     this.scrollController,
     this.topBarActions = const [],
@@ -36,6 +38,10 @@ class TabPageScaffold extends StatefulWidget {
 
   /// Home: the top bar shows the small wordmark in place of a title.
   final bool showsWordmark;
+
+  /// Pushed views only. False: [slivers] hold no [LargePageTitle] and the top bar always shows
+  /// [title] (the user did not want a page's title shown twice).
+  final bool hasLargeTitle;
   final TopBarButtons buttons;
 
   /// Page buttons in the top bar after Settings (Playlists: "More options").
@@ -118,6 +124,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
               showsWordmark: widget.showsWordmark,
               isScrolled: _isScrolled,
               isTitleVisible: _isTitleVisible,
+              hasFixedTitle: !widget.hasLargeTitle,
               onBack: navigator.canPop() ? () => navigator.maybePop() : null,
               onStats: showsStats ? () => navigator.pushNamed(ShellRoutes.stats) : null,
               onSettings: showsSettings ? () => navigator.pushNamed(ShellRoutes.settings) : null,

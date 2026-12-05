@@ -22,9 +22,9 @@ class StatsPage extends ConsumerWidget {
     final listening = ref.watch(statsListeningProvider);
     return TabPageScaffold(
       title: l10n.pageStats,
+      hasLargeTitle: false,
       buttons: TopBarButtons.settingsOnly,
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(l10n.pageStats)),
         SliverToBoxAdapter(child: _SectionHeading(l10n.statsListening)),
         // `value` stays while a new play reloads the numbers, so the page does not flash.
         ...switch ((listening.value, listening.hasError)) {

@@ -14,13 +14,15 @@ import 'wordmark_slot.dart';
 /// Without a back button it is a main tab's small top bar: the title (or Home's wordmark) is
 /// always shown, at 22 dp, and is the page's heading. Pushed views have a back button and a
 /// 20 dp title that fades in after scrolling, once their large title has moved away (design
-/// change 2026-12-05: the main tabs have no large title).
+/// change 2026-12-05: the main tabs have no large title). A pushed view without a large title
+/// (Stats) sets [hasFixedTitle] and shows its title like a main tab, next to the back button.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
     this.title,
     this.showsWordmark = false,
     this.isTitleVisible = false,
+    this.hasFixedTitle = false,
     this.isScrolled = false,
     this.onBack,
     this.onStats,
@@ -36,6 +38,9 @@ class AppTopBar extends StatelessWidget {
 
   /// Pushed views only: the title fades in once their large title has scrolled away.
   final bool isTitleVisible;
+
+  /// A pushed view with no large title: its title is always shown, as on a main tab.
+  final bool hasFixedTitle;
   final bool isScrolled;
 
   /// Null hides the back button (main tabs).
@@ -50,7 +55,8 @@ class AppTopBar extends StatelessWidget {
   /// Page buttons after Settings, such as the Playlists tab's "More options" button.
   final List<Widget> actions;
 
-  bool get _isMainTab => onBack == null;
+  /// Main tabs, and pushed views without a large title: the title is always shown.
+  bool get _isTitleFixed => onBack == null || hasFixedTitle;
 
   /// The tint fade when the content starts or stops scrolling under the bar.
   static const Duration tintChange = Duration(milliseconds: 250);
@@ -74,7 +80,7 @@ class AppTopBar extends StatelessWidget {
             title ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: (_isMainTab ? context.appText.mainTabTitle : context.appText.topBarTitle)
+            style: (_isTitleFixed ? context.appText.mainTabTitle : context.appText.topBarTitle)
                 .copyWith(color: colors.onSurface),
           );
 
@@ -94,7 +100,7 @@ class AppTopBar extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsetsDirectional.only(start: onBack == null ? 12 : 0),
-              child: _isMainTab
+              child: _isTitleFixed
                   ? Semantics(header: true, child: titleContent)
                   : AnimatedOpacity(
                       opacity: isTitleVisible ? 1 : 0,

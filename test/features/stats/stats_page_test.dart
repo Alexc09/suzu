@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
 import 'package:music_player/features/stats/stats_listening_cards.dart';
@@ -91,7 +92,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Your stats'), findsWidgets);
+      // Only the bar title: the page has no big heading under it.
+      expect(find.text('Your stats'), findsOneWidget);
+      expect(find.byType(LargePageTitle), findsNothing);
       expect(find.text('Listening'), findsOneWidget);
       expect(find.text('Listening time'), findsOneWidget);
       expect(find.text('Last 4 weeks'), findsOneWidget);

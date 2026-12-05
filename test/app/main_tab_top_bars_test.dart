@@ -263,4 +263,30 @@ void main() {
     expect(tester.widget<Text>(_inTopBar(find.text('Night Market'))).style?.fontSize, 20);
     expect(_inTopBar(find.byTooltip('Back')), findsOneWidget);
   });
+
+  testWidgets('Stats (pushed, no large title) shows its title in the bar from the start', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(themedApp(const SizedBox()));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => const TabPageScaffold(
+          title: 'Your stats',
+          hasLargeTitle: false,
+          slivers: [SliverToBoxAdapter(child: SizedBox(height: 2000))],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LargePageTitle), findsNothing);
+    final title = _inTopBar(find.text('Your stats'));
+    expect(tester.widget<Text>(title).style?.fontSize, 22);
+    expect(
+      find.ancestor(of: title, matching: find.byType(AnimatedOpacity)),
+      findsNothing,
+      reason: 'the title does not wait for a scroll to fade in',
+    );
+    expect(find.bySemanticsLabel('Your stats'), findsOneWidget);
+    expect(_inTopBar(find.byTooltip('Back')), findsOneWidget);
+  });
 }
