@@ -1225,6 +1225,117 @@ class BatteryHelperInfo {
   }
 }
 
+/// One line of synced lyrics from a tag (ID3 SYLT).
+class LyricsTimedLine {
+  LyricsTimedLine({
+    required this.startMs,
+    required this.text,
+  });
+
+  int startMs;
+
+  /// As stored: taggers often start a line with "\n" to mark a new line.
+  String text;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      startMs,
+      text,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static LyricsTimedLine decode(Object result) {
+    result as List<Object?>;
+    return LyricsTimedLine(
+      startMs: result[0]! as int,
+      text: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! LyricsTimedLine || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(startMs, other.startMs) && _deepEquals(text, other.text);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'LyricsTimedLine(startMs: $startMs, text: $text)';
+  }
+}
+
+/// The lyrics the phone holds for one song, raw. Each field is null when that source has none.
+class SongLyricsFound {
+  SongLyricsFound({
+    this.lrcFileText,
+    this.embeddedText,
+    this.embeddedTimedLines,
+  });
+
+  /// The text of the `.lrc` file next to the song (same base name, `.lrc` ending in any case).
+  String? lrcFileText;
+
+  /// Unsynced lyrics from the tags: ID3 USLT, MP4 `©lyr`, Vorbis/FLAC LYRICS or UNSYNCEDLYRICS.
+  String? embeddedText;
+
+  /// Synced lyrics from the tags (ID3 SYLT, millisecond timing), in file order.
+  List<LyricsTimedLine>? embeddedTimedLines;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      lrcFileText,
+      embeddedText,
+      embeddedTimedLines,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongLyricsFound decode(Object result) {
+    result as List<Object?>;
+    return SongLyricsFound(
+      lrcFileText: result[0] as String?,
+      embeddedText: result[1] as String?,
+      embeddedTimedLines: (result[2] as List<Object?>?)?.cast<LyricsTimedLine>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongLyricsFound || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(lrcFileText, other.lrcFileText) && _deepEquals(embeddedText, other.embeddedText) && _deepEquals(embeddedTimedLines, other.embeddedTimedLines);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongLyricsFound(lrcFileText: $lrcFileText, embeddedText: $embeddedText, embeddedTimedLines: $embeddedTimedLines)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1287,6 +1398,12 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is BatteryHelperInfo) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
+    }    else if (value is LyricsTimedLine) {
+      buffer.putUint8(147);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongLyricsFound) {
+      buffer.putUint8(148);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1334,6 +1451,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return AnalysisPartVersions.decode(readValue(buffer)!);
       case 146:
         return BatteryHelperInfo.decode(readValue(buffer)!);
+      case 147:
+        return LyricsTimedLine.decode(readValue(buffer)!);
+      case 148:
+        return SongLyricsFound.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2215,5 +2336,84 @@ class BatteryHostApi {
         isNullValid: true,
     )
     ;
+  }
+}
+
+class LyricsHostApi {
+  /// Constructor for [LyricsHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  LyricsHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Reads the song's `.lrc` file and tag lyrics. A missing or unreadable source is null,
+  /// never an error.
+  Future<SongLyricsFound> readLyrics(int mediaStoreId, String path) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LyricsHostApi.readLyrics$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, path]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SongLyricsFound;
+  }
+
+  /// Whether `.lrc` files can be read: Android 9 and older with the music permission, or a
+  /// folder the user picked for lyrics that still has its grant.
+  Future<bool> canReadLyricsFiles() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LyricsHostApi.canReadLyricsFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Opens the system folder picker in the Music folder and keeps read access to the folder
+  /// the user picks. Returns whether a folder was picked. Error `picker-busy` when the picker
+  /// is already showing.
+  Future<bool> requestLyricsFilesAccess() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LyricsHostApi.requestLyricsFilesAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
   }
 }
