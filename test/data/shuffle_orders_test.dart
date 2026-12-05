@@ -47,8 +47,20 @@ void main() {
         random: Random(1),
       );
       expect(order, unorderedEquals(songIds));
-      expect(order.first, 1, reason: 'starts from the first song of the list');
       expect(_clusterChanges(order), 2);
+    });
+
+    test('without a start song, the first song is random', () {
+      final firsts = {
+        for (var seed = 0; seed < 20; seed++)
+          similarityOrder(
+            matrix: _clusters(),
+            songIds: songIds,
+            pickFromTop: 1,
+            random: Random(seed),
+          ).first,
+      };
+      expect(firsts.length, greaterThan(3));
     });
 
     // A plain random order of these 15 songs changes cluster about 10 times out of 14.

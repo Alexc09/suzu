@@ -12,7 +12,7 @@ List<int> randomOrder(List<int> songIds, Random random) =>
 ///
 /// The order starts from [startSongId]: when it is in [songIds] and has AI tags it plays first;
 /// when it is not in the list but has tags (the song playing now), the first pick is similar to
-/// it. Otherwise the first song of the list with tags starts. Each next song is picked at random
+/// it. Otherwise a random song of the list with tags starts. Each next song is picked at random
 /// among the [pickFromTop] remaining songs most similar to the last one. Songs without AI tags
 /// go at the end, in random order. Each entry of [songIds] is used once.
 List<int> similarityOrder({
@@ -48,7 +48,9 @@ List<int> similarityOrder({
       lastRow = matrix.rowOf(startSongId);
     }
   }
-  if (lastRow == null && remaining.isNotEmpty) take(0);
+  if (lastRow == null && remaining.isNotEmpty) {
+    take(random.nextInt(remaining.length));
+  }
 
   while (remaining.isNotEmpty) {
     final from = lastRow!;

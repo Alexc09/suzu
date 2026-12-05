@@ -214,11 +214,6 @@ void main() {
         );
         final queue = s.queue;
         expect(queue, unorderedEquals(s.songIds));
-        expect(
-          queue.first,
-          s.songIds.first,
-          reason: 'starts from the first song',
-        );
         expect(queue.sublist(10).toSet(), {
           s.songIds[4],
           s.songIds[10],

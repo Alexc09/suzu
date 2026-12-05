@@ -71,11 +71,7 @@ class PlayerController extends Notifier<PlaybackSession> {
   }) async {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
-    final order = await _shuffledOrder(
-      listIds,
-      kind,
-      startSongId: listIds.first,
-    );
+    final order = await _shuffledOrder(listIds, kind);
     await _player.setQueue(_queueItems(order, songs));
     state = PlaybackSession(
       listName: listName,
