@@ -19,7 +19,11 @@ abstract final class AppIcons {
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
+  static const IconData batteryAlert = IconData(0xe19c, fontFamily: fontFamily); // battery_alert
   static const IconData batteryChargingFull = IconData(0xe1a3, fontFamily: fontFamily); // battery_charging_full
+  static const IconData batteryFull = IconData(0xe1a5, fontFamily: fontFamily); // battery_full
+  static const IconData batterySaver = IconData(0xefde, fontFamily: fontFamily); // battery_saver
+  static const IconData batteryUnknown = IconData(0xe1a6, fontFamily: fontFamily); // battery_unknown
   static const IconData bedtime = IconData(0xf159, fontFamily: fontFamily); // bedtime
   static const IconData block = IconData(0xf08c, fontFamily: fontFamily); // block
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth

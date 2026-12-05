@@ -12,6 +12,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 
 import 'about_page.dart';
 import 'analysis_settings_rows.dart';
+import 'battery_helper/battery_helper_page.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
 import 'look_section.dart';
@@ -37,6 +38,7 @@ class SettingsPage extends ConsumerWidget {
       slivers: [
         SliverToBoxAdapter(child: LargePageTitle(l10n.pageSettings)),
         const SliverToBoxAdapter(child: _LibraryGroup()),
+        const SliverToBoxAdapter(child: _PlaybackGroup()),
         const SliverToBoxAdapter(child: _AiGroup()),
         const SliverToBoxAdapter(child: LookSection()),
         SliverToBoxAdapter(
@@ -204,6 +206,30 @@ class _AiGroup extends ConsumerWidget {
       context,
       message: isOn ? l10n.settingsAiOnSnack : l10n.settingsAiOffSnack,
       onUndo: () => settings.setAiEnabled(!isOn),
+    );
+  }
+}
+
+/// Playback (milestone 2): for now only the battery helper row (design `set-battery`).
+class _PlaybackGroup extends StatelessWidget {
+  const _PlaybackGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SettingsGroup(
+      label: l10n.settingsGroupPlayback,
+      children: [
+        SettingsRow(
+          icon: AppIcons.batteryAlert,
+          title: l10n.settingsBatteryHelper,
+          subtitle: l10n.settingsBatteryHelperSubtitle,
+          trailing: const _Chevron(),
+          onTap: () => Navigator.of(context, rootNavigator: true).push(
+            MaterialPageRoute<void>(builder: (_) => const BatteryHelperPage()),
+          ),
+        ),
+      ],
     );
   }
 }

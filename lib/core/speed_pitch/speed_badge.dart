@@ -1,0 +1,102 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_motion.dart';
+import '../theme/app_theme.dart';
+import '../theme/app_typography.dart';
+
+/// The two sizes of the speed badge (spec §2 "Speed badge").
+enum SpeedBadgeSize {
+  /// Now playing head: 28 high, with the `speed` icon.
+  regular,
+
+  /// Mini player, before the artist: 18 high, text only.
+  small,
+}
+
+/// A `primary` pill with the changed speed and pitch ("1.25× · +2 st"). Tap opens Speed and
+/// pitch. Pops in (scale 0.4 → 1) when it appears, unless animations are off.
+class SpeedBadge extends StatelessWidget {
+  const SpeedBadge({
+    super.key,
+    required this.text,
+    required this.onTap,
+    this.size = SpeedBadgeSize.regular,
+  });
+
+  final String text;
+  final VoidCallback onTap;
+  final SpeedBadgeSize size;
+
+  static const double _regularHeight = 28;
+  static const double _smallHeight = 18;
+  static const double _regularIconSize = 16;
+  static const double _smallFontSize = 11;
+  static const double _popInFromScale = 0.4;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isSmall = size == SpeedBadgeSize.small;
+    final baseStyle = Theme.of(context).textTheme.labelMedium!;
+    final style = baseStyle.copyWith(
+      color: colors.onPrimary,
+      fontWeight: AppFontWeights.semiBoldPlus,
+      fontSize: isSmall ? _smallFontSize : null,
+      fontFeatures: AppFonts.tabularFigures,
+      height: 1,
+    );
+    final pill = Container(
+      height: isSmall ? _smallHeight : _regularHeight,
+      padding: EdgeInsetsDirectional.only(
+        start: isSmall ? 6 : 8,
+        end: isSmall ? 6 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: BorderRadius.circular(_regularHeight),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!isSmall) ...[
+            Icon(
+              AppIcons.speed,
+              size: _regularIconSize,
+              color: colors.onPrimary,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Text(text, maxLines: 1, style: style),
+        ],
+      ),
+    );
+    final badge = Semantics(
+      button: true,
+      label: AppLocalizations.of(context).speedPitchBadgeLabel(text),
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        // The pill is smaller than a finger; the padding widens the tap area (design `::after`).
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: isSmall ? 6 : 10,
+            horizontal: 4,
+          ),
+          child: Center(widthFactor: 1, heightFactor: 1, child: pill),
+        ),
+      ),
+    );
+    if (AppMotion.isReduced(context)) return badge;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: _popInFromScale, end: 1),
+      duration: AppMotion.bouncy.settleDuration,
+      curve: AppMotion.bouncy.curve,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: badge,
+    );
+  }
+}

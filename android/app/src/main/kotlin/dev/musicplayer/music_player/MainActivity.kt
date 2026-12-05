@@ -3,6 +3,8 @@ package dev.musicplayer.music_player
 import dev.musicplayer.music_player.bridge.AnalysisBridge
 import dev.musicplayer.music_player.bridge.AnalysisEvents
 import dev.musicplayer.music_player.bridge.AnalysisHostApi
+import dev.musicplayer.music_player.bridge.BatteryBridge
+import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
@@ -10,6 +12,8 @@ import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
+import dev.musicplayer.music_player.battery.BatterySettingsOpener
+import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
@@ -53,6 +57,11 @@ class MainActivity : FlutterActivity() {
         val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
         AnalysisHostApi.setUp(messenger, analysis)
         analysisBridge = analysis
+        // Battery helper (milestone 2).
+        BatteryHostApi.setUp(
+            messenger,
+            BatteryBridge(BatteryUseReader(applicationContext), BatterySettingsOpener(this)),
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -61,6 +70,7 @@ class MainActivity : FlutterActivity() {
         PlayerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
         AnalysisHostApi.setUp(messenger, null)
+        BatteryHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.

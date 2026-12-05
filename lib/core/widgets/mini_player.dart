@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../l10n/app_localizations.dart';
+import '../speed_pitch/speed_badge.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
@@ -61,6 +62,8 @@ class MiniPlayer extends StatefulWidget {
     required this.onPlayPause,
     required this.onSkipNext,
     required this.onSkipPrevious,
+    this.speedBadge,
+    this.onSpeedBadgeTap,
   });
 
   final MiniPlayerViewState state;
@@ -68,6 +71,12 @@ class MiniPlayer extends StatefulWidget {
   final VoidCallback onPlayPause;
   final VoidCallback onSkipNext;
   final VoidCallback onSkipPrevious;
+
+  /// The changed speed and pitch ("1.25× · +2 st"), shown before the artist; null hides it.
+  final String? speedBadge;
+
+  /// Opens Speed and pitch (spec §2 "Speed badge").
+  final VoidCallback? onSpeedBadgeTap;
 
   @override
   State<MiniPlayer> createState() => _MiniPlayerState();
@@ -176,13 +185,13 @@ class _MiniPlayerState extends State<MiniPlayer> {
                                     overflow: TextOverflow.ellipsis,
                                     style: text.miniPlayerTitle.copyWith(color: colors.onSurface),
                                   ),
-                                  Text(
-                                    artist,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  _ArtistLine(
+                                    artist: artist,
                                     style: text.miniPlayerArtist.copyWith(
                                       color: colors.onSurfaceVariant,
                                     ),
+                                    speedBadge: widget.speedBadge,
+                                    onSpeedBadgeTap: widget.onSpeedBadgeTap,
                                   ),
                                 ],
                               ),
@@ -223,6 +232,36 @@ class _MiniPlayerState extends State<MiniPlayer> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The artist, after the small speed badge when speed or pitch is not normal.
+class _ArtistLine extends StatelessWidget {
+  const _ArtistLine({
+    required this.artist,
+    required this.style,
+    required this.speedBadge,
+    required this.onSpeedBadgeTap,
+  });
+
+  final String artist;
+  final TextStyle style;
+  final String? speedBadge;
+  final VoidCallback? onSpeedBadgeTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final artistText = Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    final badge = speedBadge;
+    final onTap = onSpeedBadgeTap;
+    if (badge == null || onTap == null) return artistText;
+    return Row(
+      children: [
+        SpeedBadge(text: badge, onTap: onTap, size: SpeedBadgeSize.small),
+        const SizedBox(width: 2),
+        Flexible(child: artistText),
+      ],
     );
   }
 }

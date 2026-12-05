@@ -59,5 +59,19 @@
   },
   "analysis": {
     "saveBatchSongCount": 20
+  },
+  "speedPitch": {
+    "minSpeed": 0.5,
+    "maxSpeed": 2.0,
+    "speedStep": 0.05,
+    "speedMarks": [0.5, 0.75, 1.0, 1.25, 1.5, 2.0],
+    "minPitchSemitones": -6,
+    "maxPitchSemitones": 6,
+    "pitchMarks": [-6, -3, 0, 3, 6]
+  },
+  "batteryHelper": {
+    "samsungMakers": ["samsung"],
+    "xiaomiMakers": ["xiaomi", "redmi", "poco"],
+    "pixelMakers": ["google"]
   }
 }

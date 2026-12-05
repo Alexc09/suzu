@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/playback/speed_pitch_controller.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/now_playing/now_playing_page.dart';
+import '../features/now_playing/speed_pitch_sheet.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/onboarding_state.dart';
 import '../features/player_bar/player_bar.dart';
@@ -70,6 +72,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // On-phone song analysis: saves what the background job analysed while the app was closed
     // and follows the user's choice from now on.
     ref.read(analysisJobRunnerProvider);
+    // Speed and pitch stay until reset (design): read the saved value and send it to the player.
+    ref.read(speedPitchProvider);
   }
 
   @override
@@ -81,6 +85,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
       miniPlayer: hasSong
           ? PlayerBar(
               onOpen: () => Navigator.of(context).push(NowPlayingPage.route()),
+              onOpenSpeedPitch: () => showSpeedPitchSheet(context),
             )
           : null,
     );

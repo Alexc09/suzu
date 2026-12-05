@@ -216,6 +216,28 @@ class FakePlayerService implements PlayerService {
     _changed();
   }
 
+  /// The last speed and pitch sent (1.0 and 0 until then), like ExoPlayer's playback
+  /// parameters: they stay for every song until changed.
+  double get speed => _speed;
+  int get pitchSemitones => _pitchSemitones;
+  double _speed = 1;
+  int _pitchSemitones = 0;
+
+  /// How many speed and pitch calls were sent.
+  int get speedAndPitchCallCount => _speedAndPitchCallCount;
+  int _speedAndPitchCallCount = 0;
+
+  @override
+  Future<void> setSpeedAndPitch(double speed, int pitchSemitones) async {
+    if (speed <= 0) {
+      throw ArgumentError.value(speed, 'speed', 'must be above 0');
+    }
+    _commandCount++;
+    _speedAndPitchCallCount++;
+    _speed = speed;
+    _pitchSemitones = pitchSemitones;
+  }
+
   @override
   Future<PlayerState> getState() async {
     _commandCount++;

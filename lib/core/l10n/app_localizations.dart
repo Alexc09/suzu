@@ -5052,6 +5052,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All set. Start song analysis any time in Settings.'**
   String get onboardingDoneNotNow;
+
+  /// No description provided for @speedPitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and pitch'**
+  String get speedPitchTitle;
+
+  /// No description provided for @speedPitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For this song and the ones after it, until you reset.'**
+  String get speedPitchSubtitle;
+
+  /// Speed slider's name in the Speed and pitch sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speedPitchSpeed;
+
+  /// Pitch slider's name in the Speed and pitch sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch'**
+  String get speedPitchPitch;
+
+  /// No description provided for @speedPitchReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get speedPitchReset;
+
+  /// Screen-reader label of the speed slider's Reset button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset speed'**
+  String get speedPitchResetSpeed;
+
+  /// Screen-reader label of the pitch slider's Reset button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset pitch'**
+  String get speedPitchResetPitch;
+
+  /// No description provided for @speedPitchFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitch moves the key up or down without changing the speed.'**
+  String get speedPitchFooter;
+
+  /// A speed, e.g. 1.25×. The number is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed}×'**
+  String speedPitchSpeedValue(String speed);
+
+  /// A pitch in semitones (st), e.g. +2 st, −3 st, 0 st. The signed number is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{semitones} st'**
+  String speedPitchPitchValue(String semitones);
+
+  /// Screen-reader label of the speed badge on the mini player and Now playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed and pitch changed: {value}. Open speed and pitch'**
+  String speedPitchBadgeLabel(String value);
+
+  /// Now playing quick action that opens Speed and pitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get nowPlayingSpeed;
+
+  /// No description provided for @settingsGroupPlayback.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get settingsGroupPlayback;
+
+  /// No description provided for @settingsBatteryHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Music stops in the background?'**
+  String get settingsBatteryHelper;
+
+  /// No description provided for @settingsBatteryHelperSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery helper: steps for Samsung, Xiaomi, Pixel'**
+  String get settingsBatteryHelperSubtitle;
+
+  /// No description provided for @batteryHelperTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery helper'**
+  String get batteryHelperTitle;
+
+  /// No description provided for @batteryHelperIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones close apps in the background to save battery, so music stops when the screen is off. These steps let the app keep playing.'**
+  String get batteryHelperIntro;
+
+  /// No description provided for @batteryUseOptimisedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery use: Optimised'**
+  String get batteryUseOptimisedTitle;
+
+  /// No description provided for @batteryUseOptimisedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android may stop the music after a while.'**
+  String get batteryUseOptimisedBody;
+
+  /// No description provided for @batteryUseUnrestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery use: Unrestricted'**
+  String get batteryUseUnrestrictedTitle;
+
+  /// No description provided for @batteryUseUnrestrictedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android won’t stop the music.'**
+  String get batteryUseUnrestrictedBody;
+
+  /// No description provided for @batteryUseRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery use: Restricted'**
+  String get batteryUseRestrictedTitle;
+
+  /// No description provided for @batteryUseRestrictedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android stops the music when the app is in the background. Choose “Unrestricted”.'**
+  String get batteryUseRestrictedBody;
+
+  /// No description provided for @batteryUseUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery use: unknown'**
+  String get batteryUseUnknownTitle;
+
+  /// No description provided for @batteryUseUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not check this phone’s battery setting.'**
+  String get batteryUseUnknownBody;
+
+  /// No description provided for @batteryOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open battery settings'**
+  String get batteryOpenSettings;
+
+  /// No description provided for @batteryOpenSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the battery settings. Open the Settings app, then Apps.'**
+  String get batteryOpenSettingsFailed;
+
+  /// No description provided for @batteryStepsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps for your phone'**
+  String get batteryStepsHeader;
+
+  /// Screen-reader name of the brand buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone brand'**
+  String get batteryPhoneBrand;
+
+  /// No description provided for @batteryBrandSamsung.
+  ///
+  /// In en, this message translates to:
+  /// **'Samsung'**
+  String get batteryBrandSamsung;
+
+  /// No description provided for @batteryBrandXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'Xiaomi'**
+  String get batteryBrandXiaomi;
+
+  /// No description provided for @batteryBrandPixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel'**
+  String get batteryBrandPixel;
+
+  /// No description provided for @batteryBrandOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get batteryBrandOther;
+
+  /// Samsung steps, one per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings › Apps › {app} › Battery.\nChoose “Unrestricted”.\nOpen Settings › Battery › Background usage limits.\nCheck that {app} is not under “Sleeping apps” or “Deep sleeping apps”. You can add it to “Never sleeping apps”.'**
+  String batteryStepsSamsung(String app);
+
+  /// Xiaomi steps, one per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings › Apps › Manage apps › {app}.\nTurn on “Autostart”.\nTap “Battery saver” and choose “No restrictions”.\nOpen Recent apps, press and hold {app}, and tap the lock. Clearing recent apps then leaves it running.'**
+  String batteryStepsXiaomi(String app);
+
+  /// Pixel steps, one per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings › Apps › {app} › App battery usage.\nChoose “Unrestricted”.'**
+  String batteryStepsPixel(String app);
+
+  /// Steps for other brands, one per line.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings › Apps › {app}.\nFind “Battery” and choose “Unrestricted”, “No restrictions” or “Don’t optimise”.'**
+  String batteryStepsOther(String app);
+
+  /// No description provided for @batteryNotePixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel phones rarely stop music. Do this only if it happens.'**
+  String get batteryNotePixel;
+
+  /// No description provided for @batteryNoteOther.
+  ///
+  /// In en, this message translates to:
+  /// **'dontkillmyapp.com has steps for most brands.'**
+  String get batteryNoteOther;
+
+  /// No description provided for @batteryCheckHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that it works'**
+  String get batteryCheckHeader;
+
+  /// No description provided for @batteryCheckLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a song and lock the phone'**
+  String get batteryCheckLockTitle;
+
+  /// No description provided for @batteryCheckLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it for 10 minutes. If the music still plays, you are done.'**
+  String get batteryCheckLockBody;
+
+  /// No description provided for @batteryCheckSaverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver can still stop it'**
+  String get batteryCheckSaverTitle;
+
+  /// No description provided for @batteryCheckSaverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When Battery saver is on, some phones stop all background apps.'**
+  String get batteryCheckSaverBody;
+
+  /// No description provided for @batteryCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.'**
+  String get batteryCredit;
 }
 
 class _AppLocalizationsDelegate

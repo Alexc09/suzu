@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+// Milestone 2 sections, each in its own part file.
+part 'battery_helper_tuning.dart';
+part 'speed_pitch_tuning.dart';
+
 /// Tunable numbers for the AI features, read once at start from
 /// `assets/config/tuning.json` (README next to it).
 ///
@@ -15,6 +19,8 @@ class Tuning {
     this.songTags = const SongTagTuning(),
     this.queue = const QueueTuning(),
     this.analysis = const AnalysisTuning(),
+    this.speedPitch = const SpeedPitchTuning(),
+    this.batteryHelper = const BatteryHelperTuning(),
   });
 
   /// The asset path of the editable file.
@@ -30,6 +36,8 @@ class Tuning {
   final SongTagTuning songTags;
   final QueueTuning queue;
   final AnalysisTuning analysis;
+  final SpeedPitchTuning speedPitch;
+  final BatteryHelperTuning batteryHelper;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -57,6 +65,8 @@ class Tuning {
       songTags: SongTagTuning._read(reader.section('songTags')),
       queue: QueueTuning._read(reader.section('queue')),
       analysis: AnalysisTuning._read(reader.section('analysis')),
+      speedPitch: SpeedPitchTuning._read(reader.section('speedPitch')),
+      batteryHelper: BatteryHelperTuning._read(reader.section('batteryHelper')),
     );
     return TuningLoadResult(tuning, problems);
   }

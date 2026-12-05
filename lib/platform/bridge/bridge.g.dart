@@ -125,6 +125,18 @@ enum AnalysisJobActivity {
   paused;
 }
 
+/// Whether Android may limit this app in the background to save battery.
+enum BatteryUse {
+  /// Battery optimisation is on (Android's default): Android may stop the music after a while.
+  optimised,
+  /// The app is exempt from battery optimisation ("Unrestricted" / "Don't optimise").
+  unrestricted,
+  /// The user restricted the app's background use: Android stops it in the background.
+  restricted,
+  /// The app could not check.
+  unknown;
+}
+
 /// A folder that holds audio, for the folder picker.
 class MusicFolder {
   MusicFolder({
@@ -1162,6 +1174,57 @@ class AnalysisPartVersions {
   }
 }
 
+class BatteryHelperInfo {
+  BatteryHelperInfo({
+    required this.batteryUse,
+    required this.manufacturer,
+  });
+
+  BatteryUse batteryUse;
+
+  /// `Build.MANUFACTURER` as the phone reports it, e.g. `samsung`, `Xiaomi`, `Google`.
+  String manufacturer;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      batteryUse,
+      manufacturer,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BatteryHelperInfo decode(Object result) {
+    result as List<Object?>;
+    return BatteryHelperInfo(
+      batteryUse: result[0]! as BatteryUse,
+      manufacturer: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BatteryHelperInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(batteryUse, other.batteryUse) && _deepEquals(manufacturer, other.manufacturer);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BatteryHelperInfo(batteryUse: $batteryUse, manufacturer: $manufacturer)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1176,47 +1239,53 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is AnalysisJobActivity) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is MusicFolder) {
+    }    else if (value is BatteryUse) {
       buffer.putUint8(131);
-      writeValue(buffer, value.encode());
-    }    else if (value is SongRecord) {
+      writeValue(buffer, value.index);
+    }    else if (value is MusicFolder) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is QueueItem) {
+    }    else if (value is SongRecord) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is PlayerState) {
+    }    else if (value is QueueItem) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is ExportFolder) {
+    }    else if (value is PlayerState) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is TextFile) {
+    }    else if (value is ExportFolder) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is SaveTextFilesResult) {
+    }    else if (value is TextFile) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysedStyle) {
+    }    else if (value is SaveTextFilesResult) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisTimings) {
+    }    else if (value is AnalysedStyle) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is SongAnalysisResult) {
+    }    else if (value is AnalysisTimings) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisJobStatus) {
+    }    else if (value is SongAnalysisResult) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is PhoneAnalysisResult) {
+    }    else if (value is AnalysisJobStatus) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is SongExtras) {
+    }    else if (value is PhoneAnalysisResult) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisPartVersions) {
+    }    else if (value is SongExtras) {
       buffer.putUint8(144);
+      writeValue(buffer, value.encode());
+    }    else if (value is AnalysisPartVersions) {
+      buffer.putUint8(145);
+      writeValue(buffer, value.encode());
+    }    else if (value is BatteryHelperInfo) {
+      buffer.putUint8(146);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1233,33 +1302,38 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : AnalysisJobActivity.values[value];
       case 131:
-        return MusicFolder.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : BatteryUse.values[value];
       case 132:
-        return SongRecord.decode(readValue(buffer)!);
+        return MusicFolder.decode(readValue(buffer)!);
       case 133:
-        return QueueItem.decode(readValue(buffer)!);
+        return SongRecord.decode(readValue(buffer)!);
       case 134:
-        return PlayerState.decode(readValue(buffer)!);
+        return QueueItem.decode(readValue(buffer)!);
       case 135:
-        return ExportFolder.decode(readValue(buffer)!);
+        return PlayerState.decode(readValue(buffer)!);
       case 136:
-        return TextFile.decode(readValue(buffer)!);
+        return ExportFolder.decode(readValue(buffer)!);
       case 137:
-        return SaveTextFilesResult.decode(readValue(buffer)!);
+        return TextFile.decode(readValue(buffer)!);
       case 138:
-        return AnalysedStyle.decode(readValue(buffer)!);
+        return SaveTextFilesResult.decode(readValue(buffer)!);
       case 139:
-        return AnalysisTimings.decode(readValue(buffer)!);
+        return AnalysedStyle.decode(readValue(buffer)!);
       case 140:
-        return SongAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisTimings.decode(readValue(buffer)!);
       case 141:
-        return AnalysisJobStatus.decode(readValue(buffer)!);
+        return SongAnalysisResult.decode(readValue(buffer)!);
       case 142:
-        return PhoneAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisJobStatus.decode(readValue(buffer)!);
       case 143:
-        return SongExtras.decode(readValue(buffer)!);
+        return PhoneAnalysisResult.decode(readValue(buffer)!);
       case 144:
+        return SongExtras.decode(readValue(buffer)!);
+      case 145:
         return AnalysisPartVersions.decode(readValue(buffer)!);
+      case 146:
+        return BatteryHelperInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1631,6 +1705,26 @@ class PlayerHostApi {
     )
     ;
     return pigeonVar_replyValue! as PlayerState;
+  }
+
+  /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
+  /// session: the current song and every song after it, until changed again. Pitch does not
+  /// change the speed. One call per change.
+  Future<void> setSpeedAndPitch(double speed, int pitchSemitones) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setSpeedAndPitch$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[speed, pitchSemitones]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -2065,5 +2159,61 @@ abstract class AnalysisEvents {
         });
       }
     }
+  }
+}
+
+class BatteryHostApi {
+  /// Constructor for [BatteryHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  BatteryHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Reads the battery state now; call again when the user comes back to the app.
+  Future<BatteryHelperInfo> getBatteryHelperInfo() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BatteryHostApi.getBatteryHelperInfo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as BatteryHelperInfo;
+  }
+
+  /// Opens this app's page in the system Settings app, where "Battery" / "App battery usage"
+  /// is; falls back to Android's battery optimisation list, then to the Settings app.
+  Future<void> openBatterySettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BatteryHostApi.openBatterySettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
