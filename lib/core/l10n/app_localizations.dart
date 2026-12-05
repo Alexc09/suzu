@@ -5766,6 +5766,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only when “Find lyrics online” is on'**
   String get settingsCreditLrclibText;
+
+  /// Playlists ⋮ menu item: pick an .m3u or .m3u8 file with Android's file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Import playlist'**
+  String get playlistImportMenu;
+
+  /// Import result sheet title when a playlist was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported “{name}”'**
+  String playlistImportedTitle(String name);
+
+  /// Under the title: some songs of the file were found. A song listed twice counts twice.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. {missing, plural, =1{1 song} other{{missing} songs}} not on this phone.'**
+  String playlistImportSummaryMissing(int found, int total, int missing);
+
+  /// No description provided for @playlistImportSummaryAllFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. All of them are on this phone.'**
+  String playlistImportSummaryAllFound(int found, int total);
+
+  /// Note when the file's name was taken and the new playlist got a number.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a playlist called “{baseName}”, so this one is “{name}”.'**
+  String playlistImportNameClash(String baseName, String name);
+
+  /// No description provided for @playlistImportRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get playlistImportRename;
+
+  /// No description provided for @playlistImportMissingHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this phone'**
+  String get playlistImportMissingHeader;
+
+  /// No description provided for @playlistImportMissingNoteMade.
+  ///
+  /// In en, this message translates to:
+  /// **'They are left out of the playlist. Copy them into your Music folder, then import the file again.'**
+  String get playlistImportMissingNoteMade;
+
+  /// No description provided for @playlistImportMissingNoteNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy them into your Music folder, then import the file again.'**
+  String get playlistImportMissingNoteNothing;
+
+  /// No description provided for @playlistImportNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported'**
+  String get playlistImportNothingTitle;
+
+  /// No description provided for @playlistImportNothingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the {total, plural, =1{1 song} other{{total} songs}} in “{name}” are on this phone.'**
+  String playlistImportNothingSummary(int total, String name);
+
+  /// The picked file has no song lines (damaged, empty or not a playlist) or could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read “{fileName}”'**
+  String playlistImportUnreadableTitle(String fileName);
+
+  /// No description provided for @playlistImportUnreadableSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'The file may be damaged or empty. No playlist was made.'**
+  String get playlistImportUnreadableSummary;
+
+  /// No description provided for @playlistImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get playlistImportDone;
+
+  /// No description provided for @playlistImportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open playlist'**
+  String get playlistImportOpen;
+
+  /// No description provided for @playlistImportOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get playlistImportOk;
+
+  /// Name of an imported playlist when its file's name is taken already.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {number}'**
+  String playlistImportNumberedName(String name, int number);
+
+  /// Name of an imported playlist whose file name is only “.m3u” or “.m3u8”.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get playlistImportFallbackName;
+
+  /// Snackbar (not in the design): saving the new playlist failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import the playlist. Try again.'**
+  String get playlistImportFailed;
 }
 
 class _AppLocalizationsDelegate

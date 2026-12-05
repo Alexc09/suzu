@@ -10,6 +10,8 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'favourites_page.dart';
+import 'import/playlist_import_flow.dart';
+import 'import/playlist_import_view_model.dart';
 import 'playlist_name_sheet.dart';
 import 'playlist_page.dart';
 import 'playlist_widgets.dart';
@@ -26,24 +28,35 @@ class PlaylistsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(playlistsViewModelProvider);
     final exportAll = ref.watch(playlistsActionsProvider).onExportAllPlaylists;
+    // Watched so the import's state lives as long as the page (its sheet outlives the menu).
+    ref.watch(playlistImportViewModelProvider);
 
     return TabPageScaffold(
       title: l10n.navPlaylists,
       topBarActions: [
-        if (exportAll != null && state.canExportAll)
-          Builder(
-            builder: (buttonContext) => IconButton(
-              tooltip: l10n.playlistsMoreOptions,
-              icon: const Icon(AppIcons.moreVert),
-              onPressed: () => showAnchoredMenu(buttonContext, [
+        Builder(
+          builder: (buttonContext) => IconButton(
+            tooltip: l10n.playlistsMoreOptions,
+            icon: const Icon(AppIcons.moreVert),
+            onPressed: () => showAnchoredMenu(buttonContext, [
+              (
+                icon: AppIcons.fileOpen,
+                label: l10n.playlistImportMenu,
+                onSelected: () => importPlaylist(
+                  context,
+                  ref,
+                  openPlaylist: (id) => openPlaylistPage(context, id),
+                ),
+              ),
+              if (exportAll != null && state.canExportAll)
                 (
                   icon: AppIcons.fileExport,
                   label: l10n.playlistsExportAll,
                   onSelected: () => exportAll(context),
                 ),
-              ]),
-            ),
+            ]),
           ),
+        ),
       ],
       slivers: [
         SliverToBoxAdapter(

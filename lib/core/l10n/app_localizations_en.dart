@@ -4009,4 +4009,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreditLrclibText => 'Only when “Find lyrics online” is on';
+
+  @override
+  String get playlistImportMenu => 'Import playlist';
+
+  @override
+  String playlistImportedTitle(String name) {
+    return 'Imported “$name”';
+  }
+
+  @override
+  String playlistImportSummaryMissing(int found, int total, int missing) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      missing,
+      locale: localeName,
+      other: '$missing songs',
+      one: '1 song',
+    );
+    return '$found of $_temp0 found. $_temp1 not on this phone.';
+  }
+
+  @override
+  String playlistImportSummaryAllFound(int found, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return '$found of $_temp0 found. All of them are on this phone.';
+  }
+
+  @override
+  String playlistImportNameClash(String baseName, String name) {
+    return 'You already have a playlist called “$baseName”, so this one is “$name”.';
+  }
+
+  @override
+  String get playlistImportRename => 'Rename';
+
+  @override
+  String get playlistImportMissingHeader => 'Not on this phone';
+
+  @override
+  String get playlistImportMissingNoteMade =>
+      'They are left out of the playlist. Copy them into your Music folder, then import the file again.';
+
+  @override
+  String get playlistImportMissingNoteNothing =>
+      'Copy them into your Music folder, then import the file again.';
+
+  @override
+  String get playlistImportNothingTitle => 'Nothing imported';
+
+  @override
+  String playlistImportNothingSummary(int total, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return 'None of the $_temp0 in “$name” are on this phone.';
+  }
+
+  @override
+  String playlistImportUnreadableTitle(String fileName) {
+    return 'Couldn’t read “$fileName”';
+  }
+
+  @override
+  String get playlistImportUnreadableSummary =>
+      'The file may be damaged or empty. No playlist was made.';
+
+  @override
+  String get playlistImportDone => 'Done';
+
+  @override
+  String get playlistImportOpen => 'Open playlist';
+
+  @override
+  String get playlistImportOk => 'OK';
+
+  @override
+  String playlistImportNumberedName(String name, int number) {
+    return '$name $number';
+  }
+
+  @override
+  String get playlistImportFallbackName => 'Playlist';
+
+  @override
+  String get playlistImportFailed => 'Couldn’t import the playlist. Try again.';
 }

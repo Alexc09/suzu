@@ -92,6 +92,7 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `search.lyricsShown` | 3 | 1–100 | …Lyrics. |
 | `search.lyricsDelayMs` | 600 | 0–5000 | Lyrics are searched this many milliseconds after the last key press; "Searching lyrics…" shows meanwhile. |
 | `search.maxLyricResults` | 200 | 1–10000 | Search › Lyrics lists at most this many lines. |
+| `playlistImport.durationToleranceSeconds` | 2 | 0–60 | Playlists › Import playlist: when a line of the file gives only a file name that several songs share, the song whose length is within this many seconds of the line's `#EXTINF` length is taken. If none or several are that close, the song counts as not on this phone. |
 
 ## not_music_folders.json
 

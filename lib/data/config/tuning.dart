@@ -7,6 +7,9 @@ part 'speed_pitch_tuning.dart';
 // Milestone 5 sections.
 part 'search_tuning.dart';
 
+// Milestone 4 sections.
+part 'playlist_import_tuning.dart';
+
 /// Tunable numbers for the AI features, read once at start from
 /// `assets/config/tuning.json` (README next to it).
 ///
@@ -27,6 +30,7 @@ class Tuning {
     this.plays = const PlayTuning(),
     this.stats = const StatsTuning(),
     this.search = const SearchTuning(),
+    this.playlistImport = const PlaylistImportTuning(),
   });
 
   /// The asset path of the editable file.
@@ -47,6 +51,7 @@ class Tuning {
   final PlayTuning plays;
   final StatsTuning stats;
   final SearchTuning search;
+  final PlaylistImportTuning playlistImport;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -79,6 +84,9 @@ class Tuning {
       plays: PlayTuning._read(reader.section('plays')),
       stats: StatsTuning._read(reader.section('stats')),
       search: SearchTuning._read(reader.section('search')),
+      playlistImport: PlaylistImportTuning._read(
+        reader.section('playlistImport'),
+      ),
     );
     return TuningLoadResult(tuning, problems);
   }

@@ -102,5 +102,8 @@
     "lyricsShown": 3,
     "lyricsDelayMs": 600,
     "maxLyricResults": 200
+  },
+  "playlistImport": {
+    "durationToleranceSeconds": 2
   }
 }

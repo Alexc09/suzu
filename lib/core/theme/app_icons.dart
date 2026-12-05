@@ -59,6 +59,7 @@ abstract final class AppIcons {
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
   static const IconData favorite = IconData(0xe87e, fontFamily: fontFamily); // favorite
   static const IconData fileExport = IconData(0xf3b2, fontFamily: fontFamily); // file_export
+  static const IconData fileOpen = IconData(0xeaf3, fontFamily: fontFamily); // file_open
   static const IconData filterAltOff = IconData(0xeb32, fontFamily: fontFamily); // filter_alt_off
   static const IconData filterList = IconData(0xe152, fontFamily: fontFamily); // filter_list
   static const IconData filterListOff = IconData(0xeb57, fontFamily: fontFamily); // filter_list_off
@@ -93,6 +94,7 @@ abstract final class AppIcons {
   static const IconData mood = IconData(0xea22, fontFamily: fontFamily); // mood
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
   static const IconData musicNote = IconData(0xe405, fontFamily: fontFamily); // music_note
+  static const IconData musicOff = IconData(0xe440, fontFamily: fontFamily); // music_off
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
