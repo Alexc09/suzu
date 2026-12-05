@@ -121,6 +121,18 @@ class AnalysisJobPlanTest {
     }
 
     @Test
+    fun aNewPartJoinsAFillInThatIsAlreadyWaiting() {
+        // Songs 5 and 6 wait for their language; then a BPM/key detector arrives.
+        val languageOnly = AnalysisJobPlan.addFillIn(empty, listOf(5L, 6L), emptyList(), emptySet(), true)
+        val state = AnalysisJobPlan.addFillIn(languageOnly, emptyList(), listOf(6L, 7L), emptySet(), true)
+        assertEquals(listOf(5L, 6L, 7L), state.pending)
+        assertEquals(setOf(SongPart.LANGUAGE), AnalysisJobPlan.partsOf(state, 5L))
+        assertEquals(setOf(SongPart.LANGUAGE, SongPart.TEMPO_KEY), AnalysisJobPlan.partsOf(state, 6L))
+        assertEquals(setOf(SongPart.TEMPO_KEY), AnalysisJobPlan.partsOf(state, 7L))
+        assertEquals(3, AnalysisJobPlan.fillInCount(state))
+    }
+
+    @Test
     fun cancelForgetsFillInsToo() {
         val state = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(6L), emptySet(), true)
         val cancelled = AnalysisJobPlan.cancel(state)
