@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "lrclib": {
+    "baseUrl": "https://lrclib.net",
+    "getPath": "/api/get",
+    "searchPath": "/api/search",
+    "userAgent": "music_player 1.0.0 (open-source Android music player)",
+    "connectTimeoutMs": 8000,
+    "requestTimeoutMs": 15000,
+    "minGapBetweenRequestsMs": 500,
+    "retryAfterJitter": 0.3,
+    "longestRetryWaitSec": 10,
+    "maxDurationSec": 3600,
+    "searchMaxDurationDifferenceSec": 3
+  },
+  "cache": {
+    "notFoundRememberDays": 14
+  },
+  "karaoke": {
+    "seekLeadMs": 50,
+    "currentLineToleranceMs": 60,
+    "followPauseMs": 3500,
+    "currentLinePosition": 0.42
+  },
+  "gaps": {
+    "minGapMs": 4000,
+    "introMinMs": 4000
+  }
+}

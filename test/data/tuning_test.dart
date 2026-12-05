@@ -96,7 +96,11 @@ void main() {
     });
 
     test('every key in the README table exists in the file', () {
-      final readme = File('assets/config/README.md').readAsStringSync();
+      // Only the tuning.json section: other files in assets/config/ have their own tables.
+      final readme = File('assets/config/README.md')
+          .readAsStringSync()
+          .split(RegExp(r'^## ', multiLine: true))
+          .firstWhere((section) => section.startsWith('tuning.json'));
       final keys = RegExp(
         r'^\| `([a-zA-Z.]+)` \|',
         multiLine: true,

@@ -13,6 +13,9 @@
          dataSync before (AnalysisNotification). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Internet: only for LRCLIB lyrics lookups (lib/data/lyrics/lrclib_client.dart), and only
+         after the user turns on online lyrics lookups. Nothing else in the app uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="music_player"
