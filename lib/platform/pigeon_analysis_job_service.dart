@@ -26,7 +26,12 @@ class PigeonAnalysisJobService implements AnalysisJobService {
     required List<int> languageIds,
     required List<int> tempoKeyIds,
     required bool onlyWhileCharging,
-  }) => _hostApi.startFillIn(languageIds, tempoKeyIds, onlyWhileCharging);
+  }) => _hostApi.startFillIn(
+    languageIds,
+    tempoKeyIds,
+    const <int>[],
+    onlyWhileCharging,
+  );
 
   @override
   Future<AnalysisPartVersions> partVersions() async {

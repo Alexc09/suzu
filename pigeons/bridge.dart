@@ -408,6 +408,7 @@ abstract class AnalysisHostApi {
   void startFillIn(
     List<int> languageIds,
     List<int> tempoKeyIds,
+    List<int> loudnessIds,
     bool onlyWhileCharging,
   );
 
@@ -516,6 +517,8 @@ class SongExtras {
     required this.bpmConfidence,
     required this.musicalKey,
     required this.keyStrength,
+    required this.loudnessVersion,
+    required this.loudnessLufs,
   });
 
   int languageVersion;
@@ -530,14 +533,25 @@ class SongExtras {
   /// `Eb major`.
   String? musicalKey;
   double? keyStrength;
+
+  /// EBU R128 loudness meter version (milestone 3); 0 = not measured.
+  int loudnessVersion;
+
+  /// Integrated loudness in LUFS; null when measured but silent (below the −70 LUFS gate).
+  double? loudnessLufs;
 }
 
 /// The language and BPM/key detectors this build has; 0 = none.
 class AnalysisPartVersions {
-  AnalysisPartVersions({required this.language, required this.tempoKey});
+  AnalysisPartVersions({
+    required this.language,
+    required this.tempoKey,
+    required this.loudness,
+  });
 
   int language;
   int tempoKey;
+  int loudness;
 }
 
 /// Kotlin → Flutter: the background analysis job's status, sent on every change.
@@ -582,4 +596,138 @@ abstract class BatteryHostApi {
   /// is; falls back to Android's battery optimisation list, then to the Settings app.
   @async
   void openBatterySettings();
+}
+
+// --- Sound engine (milestone 3) ---
+// Kotlin owns and saves the sound settings, because the playback service applies them (and
+// switches them when the output changes) also while Flutter is not running.
+
+/// What kind of output a [SoundOutput] is.
+enum SoundOutputKind { phoneSpeaker, wired, usb, bluetooth, other }
+
+/// One parametric equalizer point: a peaking filter.
+class EqPoint {
+  EqPoint({required this.frequencyHz, required this.gainDb, required this.q});
+
+  double frequencyHz;
+  double gainDb;
+  double q;
+}
+
+enum EqFilterType { lowShelf, peak, highShelf }
+
+/// One filter of an AutoEq headphone correction.
+class EqFilter {
+  EqFilter({
+    required this.type,
+    required this.frequencyHz,
+    required this.gainDb,
+    required this.q,
+  });
+
+  EqFilterType type;
+  double frequencyHz;
+  double gainDb;
+  double q;
+}
+
+/// The sound settings of one output (design tonal-sound.js `defaults`).
+class OutputSound {
+  OutputSound({
+    required this.isEqOn,
+    required this.preset,
+    required this.bassDb,
+    required this.trebleDb,
+    required this.points,
+    required this.isPreampAuto,
+    required this.preampDb,
+    required this.autoEqId,
+    required this.autoEqFilters,
+    required this.isLevellingOn,
+    required this.targetLufs,
+  });
+
+  bool isEqOn;
+
+  /// `flat`, `bass`, `vocal`, `treble`, `classical`, `night` or `custom`.
+  String preset;
+
+  /// Low shelf at 105 Hz and high shelf at 8 kHz, Q 0.7.
+  double bassDb;
+  double trebleDb;
+
+  /// Up to 10 peaking points.
+  List<EqPoint> points;
+
+  /// Auto: minus the curve's peak, rounded up to 0.5 dB (design §6.16).
+  bool isPreampAuto;
+
+  /// Used when [isPreampAuto] is false.
+  double preampDb;
+
+  /// Id of the AutoEq model in the app's bundled index, or null for none.
+  String? autoEqId;
+
+  /// That model's filters, copied in so the playback service needs no asset. Applied before the
+  /// user's own filters. Empty for none.
+  List<EqFilter> autoEqFilters;
+
+  bool isLevellingOn;
+
+  /// −18, −14 or −11 LUFS.
+  double targetLufs;
+}
+
+class SoundOutput {
+  SoundOutput({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.isNew,
+    required this.sound,
+  });
+
+  /// `phone`, `wired`, `usb`, or `bt:<Bluetooth name>` / `other:<device name>`.
+  String id;
+
+  /// The device's own name for Bluetooth and other devices; empty for the fixed outputs (Flutter
+  /// shows their translated names).
+  String name;
+  SoundOutputKind kind;
+
+  /// Connected for the first time and still on its starting settings (Flat).
+  bool isNew;
+  OutputSound sound;
+}
+
+class SoundState {
+  SoundState({required this.activeOutputId, required this.outputs});
+
+  /// The output music plays on now.
+  String activeOutputId;
+
+  /// Phone speaker, Wired and USB first, then the other devices, most recently connected first.
+  List<SoundOutput> outputs;
+}
+
+@HostApi()
+abstract class SoundHostApi {
+  @async
+  SoundState getSoundState();
+
+  /// Saves one output's settings and applies them at once if it plays now. Creates the output if
+  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+  @async
+  void setOutputSound(SoundOutput output);
+
+  /// Forgets a Bluetooth or other device and its settings. Not for the fixed outputs or the
+  /// output that plays now.
+  @async
+  void forgetOutput(String outputId);
+}
+
+/// Kotlin → Flutter: sent when the output changes or a new device connects.
+@FlutterApi()
+abstract class SoundEvents {
+  void onSoundStateChanged(SoundState state);
 }
