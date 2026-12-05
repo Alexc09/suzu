@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -32,11 +33,18 @@ class RepositorySearchLyrics implements SearchLyricsSource {
 
     lines = StreamController(
       onListen: () async {
-        final repository = await _ref.read(lyricsRepositoryProvider.future);
-        if (lines.isClosed) return;
-        // Listen before the first read, so a save during it is not missed.
-        saves = repository.savedChanges.listen((_) => send(repository));
-        await send(repository);
+        try {
+          final repository = await _ref.read(lyricsRepositoryProvider.future);
+          if (lines.isClosed) return;
+          // Listen before the first read, so a save during it is not missed.
+          saves = repository.savedChanges.listen((_) => send(repository));
+          await send(repository);
+        } on Object catch (error) {
+          // Search still works without lyrics: it gets no lyric lines instead of loading
+          // forever.
+          debugPrint('Lyrics for Search could not load: $error');
+          if (!lines.isClosed) lines.add(const []);
+        }
       },
       onCancel: () async {
         await saves?.cancel();

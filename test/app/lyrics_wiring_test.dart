@@ -23,6 +23,30 @@ import '../features/player_bar/player_test_kit.dart';
 void main() {
   setUpAll(loadAppFonts);
 
+  test('Search gets no lyric lines, not an endless wait, when lyrics fail to load', () async {
+    final container = ProviderContainer(
+      overrides: [
+        lyricsRepositoryProvider.overrideWith(
+          (ref) async => throw StateError('made-up load failure'),
+        ),
+        searchLyricsSourceProvider.overrideWith(RepositorySearchLyrics.new),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final updates = <List<SearchLyricLine>>[];
+    final errors = <Object>[];
+    final subscription = container
+        .read(searchLyricsSourceProvider)
+        .watchLines()
+        .listen(updates.add, onError: errors.add);
+    addTearDown(subscription.cancel);
+    await pumpEventQueue();
+
+    expect(updates, [isEmpty]);
+    expect(errors, isEmpty);
+  });
+
   test(
     'Search gets every saved lyrics line, again after each new save',
     () async {
