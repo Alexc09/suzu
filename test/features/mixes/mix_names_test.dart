@@ -31,4 +31,10 @@ void main() {
       );
     },
   );
+
+  test('a title that gives no name is skipped, never shown empty', () {
+    expect(shortMixName('「 」 Night Ferry').name, isNotEmpty);
+    expect(mixExampleNames(['', '   ', 'Silver Kite']), ['Silver Kite']);
+    expect(mixExampleNames(['', '  ']), isEmpty);
+  });
 }

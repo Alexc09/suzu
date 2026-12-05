@@ -227,14 +227,33 @@ class _AiRows {
       HomeMixRow(
         mixIndex: mix.mixIndex,
         mood: mix.mood,
-        names: exampleNames([
-          for (final id in mix.exampleSongIds)
-            if (songs[id] case final song?) song.title,
-        ]),
+        names: mixRowNames(
+          exampleNames,
+          exampleTitles: [
+            for (final id in mix.exampleSongIds)
+              if (songs[id] case final song?) song.title,
+          ],
+          otherTitles: [
+            for (final id in strip)
+              if (!mix.exampleSongIds.contains(id))
+                if (songs[id] case final song?) song.title,
+          ],
+        ),
         songCount: mix.songIds.length,
         songs: [for (final id in strip) ?songs[id]],
       ),
   ];
+}
+
+/// The names in a mix title: from its example songs, or, when none of them gives a name (empty
+/// titles), from the other songs of its strip, so the title never reads "Calm ·  & more".
+List<String> mixRowNames(
+  List<String> Function(List<String> titles) exampleNames, {
+  required List<String> exampleTitles,
+  required List<String> otherTitles,
+}) {
+  final names = exampleNames(exampleTitles);
+  return names.isNotEmpty ? names : exampleNames(otherTitles);
 }
 
 final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(

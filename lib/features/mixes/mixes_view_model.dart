@@ -101,6 +101,19 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         .read(libraryRepositoryProvider)
         .songsByIds(exampleIds);
     final songById = {for (final song in exampleRows) song.id: song};
+    // A mix whose examples give no name (empty titles) is named from its next songs instead,
+    // so its title never reads "Calm ·  & more".
+    final fallbackIds = {
+      for (final mix in mixes)
+        if (examplesGiveNoMixName(mix, songById))
+          ...mix.songIds.take(tuning.home.mixStripSongCount),
+    };
+    final fallbackTitleById = {
+      for (final song in await ref
+          .read(libraryRepositoryProvider)
+          .songsByIds(fallbackIds))
+        song.id: song.title,
+    };
 
     MixView view(ScoredMix scored, {required bool isOnHome}) {
       final mix = scored.mix;
@@ -113,7 +126,11 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       return MixView(
         mixIndex: mix.mixIndex,
         mood: mix.mood,
-        names: mixExampleNames([for (final song in examples) song.title]),
+        names: examplesGiveNoMixName(mix, songById)
+            ? mixExampleNames([
+                for (final id in mix.songIds) ?fallbackTitleById[id],
+              ])
+            : mixExampleNames([for (final song in examples) song.title]),
         songIds: mix.songIds,
         singingCount: mix.songIds.where(singingSongIds.contains).length,
         exampleSongs: examples,
@@ -130,6 +147,13 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     );
   }
 }
+
+/// True when none of [mix]'s example songs gives a name (all titles empty or missing).
+bool examplesGiveNoMixName(SoundMix mix, Map<int, Song> songById) =>
+    mixExampleNames([
+      for (final id in mix.exampleSongIds)
+        if (songById[id] case final song?) song.title,
+    ]).isEmpty;
 
 final mixesViewModelProvider =
     AsyncNotifierProvider.autoDispose<MixesViewModel, MixesState>(
