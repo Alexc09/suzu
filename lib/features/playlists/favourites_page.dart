@@ -73,7 +73,19 @@ class FavouritesPage extends ConsumerWidget {
               onButton: viewModel.play,
               onShuffle: shuffleSongs == null || state.songs.isEmpty
                   ? null
-                  : () => shuffleSongs(context, viewModel.songIds),
+                  : () => shuffleSongs(
+                      context,
+                      viewModel.songIds,
+                      listName: title,
+                    ),
+              onShuffleOptions: shuffleSongs == null || state.songs.isEmpty
+                  ? null
+                  : () => shuffleSongs(
+                      context,
+                      viewModel.songIds,
+                      listName: title,
+                      withOptions: true,
+                    ),
               moreLabel: l10n.playlistsMoreFor(title),
               onMore: exportFavourites == null
                   ? null

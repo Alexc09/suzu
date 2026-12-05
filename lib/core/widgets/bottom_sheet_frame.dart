@@ -86,7 +86,9 @@ class BottomSheetFrame extends StatelessWidget {
 
 /// Opens a sheet with the design's shape, colour, scrim and 86% height limit. Drag down or tap
 /// the scrim to close (Flutter's own thresholds, close to the prototype's 110 dp / 0.5 dp/ms).
+/// Clears the snackbar first, so it never covers the sheet (design 2026-12-05).
 Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
+  ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   final maxHeight = MediaQuery.sizeOf(context).height * AppSizes.sheetMaxHeightFraction;
   return showModalBottomSheet<T>(
     context: context,

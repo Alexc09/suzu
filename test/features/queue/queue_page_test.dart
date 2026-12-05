@@ -67,8 +67,8 @@ void main() {
       expect(find.text('NOW PLAYING'), findsOneWidget);
       expect(find.text('Paper Lanterns'), findsOneWidget);
       expect(find.text('Playing from Rainy Day Mix'), findsOneWidget);
-      expect(find.text('Shuffle'), findsOneWidget);
-      expect(find.text('Off'), findsOneWidget, reason: 'the shuffle kind');
+      expect(find.text('Shuffle is off'), findsOneWidget);
+      expect(find.text('Songs play in list order'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 
       await tester.scrollUntilVisible(
@@ -107,23 +107,39 @@ void main() {
     expect(find.text('Velvet Tram'), findsOneWidget);
   });
 
-  testWidgets('the Shuffle row shows the kind and opens the Shuffle sheet', (
+  testWidgets('the Shuffle row says what is on and opens the Shuffle sheet', (
     tester,
   ) async {
     final h = await showQueue(tester, play: playWithTwoAdded);
-    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('Shuffle is off'), findsOneWidget);
 
-    await tester.tap(find.text('Shuffle'));
+    await tester.tap(find.text('Shuffle is off'));
     await settle(tester);
     expect(h.host.calls, ['chooseShuffle']);
+
+    await h.controller.setShuffle(ShuffleKind.random);
+    await settle(tester);
+    expect(find.text('Shuffle is on'), findsOneWidget);
+    expect(find.text('Random order'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('7 songs · shuffled'), 200);
 
     // Shuffle by similarity orders the songs in a background isolate: real time, not fake.
     await tester.runAsync(
       () => h.controller.setShuffle(ShuffleKind.similarity),
     );
     await settle(tester);
-    expect(find.text('Shuffle by similarity'), findsOneWidget);
-    expect(find.text('Off'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('7 songs · shuffled by similarity'),
+      -200,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Shuffle by similarity is on'),
+      -200,
+    );
+    expect(
+      find.text('Each next song sounds like the one before'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a queue with only the current song shows Nothing up next', (
@@ -141,7 +157,7 @@ void main() {
   });
 
   testWidgets(
-    'the empty queue\'s Shuffle your library opens the Shuffle sheet',
+    'the empty queue\'s Shuffle whole library plays every song after this one',
     (tester) async {
       final h = await showQueue(
         tester,
@@ -150,13 +166,19 @@ void main() {
             h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
       );
       expect(
-        find.text('Shuffle fills the queue from your whole library.'),
+        find.text(
+          'Shuffle whole library plays all 4 songs in random order. More '
+          'like this adds songs that sound like this one.',
+        ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Shuffle your library'));
+      await tester.tap(find.text('Shuffle whole library'));
       await settle(tester);
 
-      expect(h.host.calls, ['chooseShuffle']);
+      expect(h.host.calls, ['shuffleWholeLibrary']);
+      expect(h.queue.first, h.songIds[0]);
+      expect(h.queue.toSet(), h.songIds.toSet());
+      expect(find.text('Shuffle is on'), findsOneWidget);
     },
   );
 
@@ -171,6 +193,10 @@ void main() {
     );
     expect(find.text('Nothing up next'), findsOneWidget);
     expect(find.text('Play more like this'), findsNothing);
+    expect(
+      find.text('Shuffle whole library plays all 10 songs in random order.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('⋮ › Remove shows a snackbar whose Undo puts the song back', (

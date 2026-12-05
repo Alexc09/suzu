@@ -46,9 +46,15 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     BuildContext context,
     List<int> songIds, {
     required String listName,
+    bool withOptions = false,
   }) => _ref
       .read(shuffleFlowProvider)
-      .shuffleList(context, songIds, listName: listName);
+      .shuffleList(
+        context,
+        songIds,
+        listName: listName,
+        withOptions: withOptions,
+      );
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) =>
@@ -83,6 +89,14 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   @override
   Future<void> chooseShuffle(BuildContext context) =>
       _ref.read(shuffleFlowProvider).changeShuffle(context);
+
+  @override
+  Future<void> toggleShuffle() =>
+      _ref.read(shuffleFlowProvider).toggleShuffle();
+
+  @override
+  Future<void> shuffleWholeLibrary(BuildContext context) =>
+      _ref.read(shuffleFlowProvider).shuffleWholeLibrary(context);
 
   @override
   Future<void> playAllNext(List<int> songIds) =>

@@ -11,11 +11,13 @@ abstract interface class MixesHost {
     int startIndex = 0,
   });
 
-  /// The Shuffle button: opens the Shuffle sheet for [songIds] and plays the pick.
+  /// The Shuffle button: plays [songIds] in a plain Shuffle, or opens the Shuffle sheet first
+  /// when [withOptions] (the ▾ part or a long-press).
   Future<void> shuffleSongs(
     BuildContext context,
     List<int> songIds, {
     required String listName,
+    bool withOptions = false,
   });
 
   /// Puts the song right after the current one. Returns the undo. Throws when the song is the
@@ -49,6 +51,7 @@ class UnwiredMixesHost implements MixesHost {
     BuildContext context,
     List<int> songIds, {
     required String listName,
+    bool withOptions = false,
   }) async => _unwired();
 
   @override

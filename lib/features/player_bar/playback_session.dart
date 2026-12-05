@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 
 /// What the app knows about the queue beyond the player's own state: which list it came from,
-/// the shuffle kind and scope, the list's own order (to undo shuffle), and the songs the user
+/// the shuffle kind, whether the list is the whole library, the list's own order (to undo shuffle), and the songs the user
 /// added with Play next (spec §6.10, §6.11).
 @immutable
 class PlaybackSession {
   const PlaybackSession({
     this.listName,
     this.shuffleKind = ShuffleKind.off,
-    this.shuffleScope = ShuffleScope.thisList,
+    this.isWholeLibrary = false,
     this.listSongIds = const [],
     this.addedByYouSongIds = const {},
   });
@@ -20,8 +20,9 @@ class PlaybackSession {
   final String? listName;
   final ShuffleKind shuffleKind;
 
-  /// Which songs the shuffle uses: the list played, or the whole library.
-  final ShuffleScope shuffleScope;
+  /// The list played holds every library song (user decision 2026-12-05: a shuffle covers the
+  /// list the user started from, and only Library › Songs with no filter is the whole library).
+  final bool isWholeLibrary;
 
   bool get isShuffleOn => shuffleKind != ShuffleKind.off;
 
@@ -37,7 +38,7 @@ class PlaybackSession {
   }) => PlaybackSession(
     listName: listName,
     shuffleKind: shuffleKind ?? this.shuffleKind,
-    shuffleScope: shuffleScope,
+    isWholeLibrary: isWholeLibrary,
     listSongIds: listSongIds,
     addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
   );
@@ -47,7 +48,7 @@ class PlaybackSession {
       other is PlaybackSession &&
       other.listName == listName &&
       other.shuffleKind == shuffleKind &&
-      other.shuffleScope == shuffleScope &&
+      other.isWholeLibrary == isWholeLibrary &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
@@ -58,7 +59,7 @@ class PlaybackSession {
   int get hashCode => Object.hash(
     listName,
     shuffleKind,
-    shuffleScope,
+    isWholeLibrary,
     const ListEquality<int>().hash(listSongIds),
     const SetEquality<int>().hash(addedByYouSongIds),
   );

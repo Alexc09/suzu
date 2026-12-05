@@ -38,7 +38,7 @@ class PlaylistsActions {
   /// The player (`PlayerController` in features/player_bar).
   final PlaySongsCallback onPlaySongs;
 
-  /// The Shuffle button: opens the Shuffle sheet for the playlist.
+  /// The Shuffle button: a plain Shuffle of the playlist, or the Shuffle sheet first.
   final ShuffleSongsCallback? onShuffleSongs;
   final QueueSongsCallback? onPlayNext;
   final QueueSongsCallback? onAddToEnd;

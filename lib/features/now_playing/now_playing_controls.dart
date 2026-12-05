@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/shuffle/shuffle_kind_icon.dart';
 import '../../core/shuffle/shuffle_kind_name.dart';
+import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../platform/models.dart';
@@ -115,24 +117,17 @@ class NowPlayingControls extends ConsumerWidget {
     final shuffleKind = ref.watch(
       nowPlayingSessionProvider.select((s) => s.shuffleKind),
     );
-    final isShuffleOn = shuffleKind != ShuffleKind.off;
     final onState = colors.secondaryContainer;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            onPressed: () =>
+          _ShuffleButton(
+            kind: shuffleKind,
+            onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
+            onLongPress: () =>
                 ref.read(nowPlayingHostProvider).chooseShuffle(context),
-            tooltip: l10n.shuffleButtonTooltip(
-              shuffleKindName(l10n, shuffleKind),
-            ),
-            isSelected: isShuffleOn,
-            style: IconButton.styleFrom(
-              backgroundColor: isShuffleOn ? onState : null,
-            ),
-            icon: const Icon(AppIcons.shuffle),
           ),
           const SizedBox(width: 8),
           _CircleButton(
@@ -236,4 +231,70 @@ class _CircleButton extends StatelessWidget {
       icon: icon,
     ),
   );
+}
+
+/// Now playing's shuffle button (design 2026-12-05, `#npShuffle`): a tap turns plain Shuffle
+/// on or off, a long-press opens the Shuffle sheet. Off is a plain icon; on adds a tonal circle;
+/// Shuffle by similarity adds a small `auto_awesome` badge too.
+class _ShuffleButton extends StatelessWidget {
+  const _ShuffleButton({
+    required this.kind,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final ShuffleKind kind;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  /// The badge sits inside the circle here (CSS `#npShuffle .shf-badge`: right 4, top 4).
+  static const double _badgeInset = 4;
+  static const double _badgeSize = 13;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final isOn = kind != ShuffleKind.off;
+    final iconColor = isOn
+        ? colors.onSecondaryContainer
+        : colors.onSurfaceVariant;
+    return Semantics(
+      container: true,
+      button: true,
+      toggled: isOn,
+      label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
+      onLongPressHint: l10n.shuffleMoreWays,
+      child: Material(
+        color: isOn ? colors.secondaryContainer : Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: SizedBox.square(
+            dimension: AppSizes.iconButton,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // The plain shuffle glyph; the badge below is placed in the circle instead.
+                ShuffleKindIcon(kind: ShuffleKind.random, color: iconColor),
+                if (kind == ShuffleKind.similarity)
+                  Positioned(
+                    right: _badgeInset,
+                    top: _badgeInset,
+                    child: Icon(
+                      AppIcons.autoAwesome,
+                      size: _badgeSize,
+                      fill: 1,
+                      color: iconColor,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

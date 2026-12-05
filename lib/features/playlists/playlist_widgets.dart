@@ -9,6 +9,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/song_row.dart';
+import '../../core/shuffle/shuffle_split_button.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
@@ -25,6 +26,7 @@ class SongListHeader extends StatelessWidget {
     this.onMore,
     this.moreLabel,
     this.onShuffle,
+    this.onShuffleOptions,
   });
 
   final String label;
@@ -34,8 +36,11 @@ class SongListHeader extends StatelessWidget {
   final void Function(BuildContext buttonContext)? onMore;
   final String? moreLabel;
 
-  /// Opens the Shuffle sheet; no Shuffle button while null.
+  /// Plays a plain Shuffle; no Shuffle button while null.
   final VoidCallback? onShuffle;
+
+  /// The Shuffle button's ▾ (or a long-press): opens the Shuffle sheet.
+  final VoidCallback? onShuffleOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -58,10 +63,9 @@ class SongListHeader extends StatelessWidget {
             ),
           ),
           if (onShuffle != null)
-            IconButton(
-              onPressed: onShuffle,
-              tooltip: AppLocalizations.of(context).shuffleTitle,
-              icon: Icon(AppIcons.shuffle, color: colors.onSurfaceVariant),
+            ShuffleSplitButton(
+              onShuffle: onShuffle,
+              onOptions: onShuffleOptions,
             ),
           if (onMore != null)
             Builder(

@@ -340,12 +340,6 @@ abstract class AppLocalizations {
   /// **'{shown} of {total} songs'**
   String librarySongsShownOf(int shown, int total);
 
-  /// No description provided for @libraryShuffle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shuffle'**
-  String get libraryShuffle;
-
   /// Screen-reader label of the sort button.
   ///
   /// In en, this message translates to:
@@ -1227,12 +1221,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play'**
   String get mixesPlay;
-
-  /// No description provided for @mixesShuffle.
-  ///
-  /// In en, this message translates to:
-  /// **'Shuffle'**
-  String get mixesShuffle;
 
   /// No description provided for @mixesPlayNext.
   ///
@@ -4420,13 +4408,7 @@ abstract class AppLocalizations {
   /// **'Shuffle'**
   String get shuffleTitle;
 
-  /// Shuffle sheet: shuffle only the list the user started from (a playlist, album, artist, folder or style).
-  ///
-  /// In en, this message translates to:
-  /// **'This playlist'**
-  String get shuffleScopeThisPlaylist;
-
-  /// Shuffle sheet: shuffle every song. Also the 'Playing from' name after a whole-library shuffle.
+  /// 'Playing from' name after a whole-library shuffle (Library › Songs with no filter, the empty Queue's Shuffle whole library).
   ///
   /// In en, this message translates to:
   /// **'Whole library'**
@@ -4441,7 +4423,7 @@ abstract class AppLocalizations {
   /// No description provided for @shuffleKindOffDetail.
   ///
   /// In en, this message translates to:
-  /// **'Songs play in the list\'s own order.'**
+  /// **'Songs play in list order'**
   String get shuffleKindOffDetail;
 
   /// Shuffle sheet row: plain random order.
@@ -4453,7 +4435,7 @@ abstract class AppLocalizations {
   /// No description provided for @shuffleKindRandomDetail.
   ///
   /// In en, this message translates to:
-  /// **'Songs play in random order.'**
+  /// **'Random order'**
   String get shuffleKindRandomDetail;
 
   /// Shuffle sheet row: each next song is similar to the one before (needs AI tags).
@@ -4465,32 +4447,14 @@ abstract class AppLocalizations {
   /// No description provided for @shuffleKindSimilarityDetail.
   ///
   /// In en, this message translates to:
-  /// **'Each next song is similar to the one before.'**
+  /// **'Each next song sounds like the one before. Same matching as More like this.'**
   String get shuffleKindSimilarityDetail;
 
-  /// Why 'Shuffle by similarity' is turned off: no song in the list has AI tags.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs AI tags. Import saved tags in Settings.'**
-  String get shuffleSimilarityNeedsTags;
-
-  /// Now playing's shuffle button; opens the Shuffle sheet.
+  /// Now playing's shuffle button: a tap turns Shuffle on or off, a long-press opens the Shuffle sheet.
   ///
   /// In en, this message translates to:
   /// **'Shuffle: {kind}'**
   String shuffleButtonTooltip(String kind);
-
-  /// Button on the empty Queue page: opens the Shuffle sheet for the whole library.
-  ///
-  /// In en, this message translates to:
-  /// **'Shuffle your library'**
-  String get queueShuffleLibrary;
-
-  /// Hint under the empty Queue page's buttons.
-  ///
-  /// In en, this message translates to:
-  /// **'Shuffle fills the queue from your whole library.'**
-  String get queueShuffleLibraryHint;
 
   /// No description provided for @onboardingWelcomeBody.
   ///
@@ -4686,6 +4650,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fastest while charging'**
   String get onboardingAnalysisFactCharging;
+
+  /// Shuffle sheet subtitle when opened from a list page's Shuffle ▾.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {list} in a new order.'**
+  String shuffleSheetStartList(String list);
+
+  /// Shuffle sheet subtitle when opened from Now playing, the Queue or a snackbar's Options.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing from {list}. Changes what plays next.'**
+  String shuffleSheetPlayingFrom(String list);
+
+  /// Added to the Shuffle by similarity row when only some of the songs are analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'{analysed} of {total} songs are analysed so far. The rest play after them, in random order.'**
+  String shuffleSimilarityPartial(int analysed, int total);
+
+  /// Why Shuffle by similarity can't be picked: the AI features switch is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs AI features. They are off in Settings.'**
+  String get shuffleSimilarityAiOff;
+
+  /// Why Shuffle by similarity can't be picked: no song in the library has AI tags (milestone 1 gets them by importing saved tags).
+  ///
+  /// In en, this message translates to:
+  /// **'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.'**
+  String get shuffleSimilarityNoSongsAnalysed;
+
+  /// Why Shuffle by similarity can't be picked: no song of this list has AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these songs are analysed yet.'**
+  String get shuffleSimilarityNoneInList;
+
+  /// Muted line under the Shuffle sheet's rows: which songs a shuffle covers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Shuffles the 1 song in {list}} other{Shuffles the {count} songs in {list}}}'**
+  String shuffleCoversList(int count, String list);
+
+  /// Muted line under the Shuffle sheet's rows for a whole-library shuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Shuffles the 1 song} other{Shuffles all {count} songs}}'**
+  String shuffleCoversLibrary(int count);
+
+  /// Shuffle sheet button when opened from Now playing or the Queue: applies the pick.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get shuffleDone;
+
+  /// Snackbar after a plain shuffle starts, and the line under Now playing's 'Playing from'.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle on'**
+  String get shuffleOn;
+
+  /// Snackbar after Shuffle by similarity starts, and the line under Now playing's 'Playing from'.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity on'**
+  String get shuffleSimilarityOn;
+
+  /// Snackbar after shuffle is turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle off · back to the list order'**
+  String get shuffleOffSnack;
+
+  /// Snackbar action after a shuffle starts: opens the Shuffle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get shuffleOptions;
+
+  /// Screen-reader label of the ▾ part of a Shuffle button, and the long-press hint of Shuffle buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to shuffle'**
+  String get shuffleMoreWays;
+
+  /// Queue page's Shuffle row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle is off'**
+  String get shuffleRowOff;
+
+  /// Queue page's Shuffle row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle is on'**
+  String get shuffleRowOn;
+
+  /// Queue page's Shuffle row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity is on'**
+  String get shuffleRowSimilarityOn;
+
+  /// Queue page's Shuffle row subtitle while Shuffle by similarity is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Each next song sounds like the one before'**
+  String get shuffleRowSimilarityDetail;
+
+  /// Queue's 'Up next' count while Shuffle is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · shuffled'**
+  String shuffleUpNextShuffled(String songs);
+
+  /// Queue's 'Up next' count while Shuffle by similarity is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · shuffled by similarity'**
+  String shuffleUpNextShuffledBySimilarity(String songs);
+
+  /// Button on the empty Queue page: plays every song in random order after the current one.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle whole library'**
+  String get shuffleWholeLibrary;
+
+  /// Hint under the empty Queue page's buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Shuffle whole library plays the 1 song in random order.} other{Shuffle whole library plays all {count} songs in random order.}}'**
+  String shuffleEmptyQueueHint(int count);
+
+  /// Second sentence of the empty Queue hint, shown with the 'Play more like this' button.
+  ///
+  /// In en, this message translates to:
+  /// **'More like this adds songs that sound like this one.'**
+  String get shuffleEmptyQueueMoreLikeThisHint;
+
+  /// Snackbar when the AI features are turned off while Shuffle by similarity is on.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features off, so Shuffle by similarity is now plain Shuffle'**
+  String get shuffleAiOffFallback;
 }
 
 class _AppLocalizationsDelegate

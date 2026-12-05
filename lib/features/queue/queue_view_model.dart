@@ -192,9 +192,13 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<QueueUndo> playNext(QueueEntry entry) =>
       ref.read(queueHostProvider).playNext(entry.song.id);
 
-  /// The Shuffle row and the empty queue's "Shuffle your library": opens the Shuffle sheet.
+  /// The Shuffle row: opens the Shuffle sheet.
   Future<void> chooseShuffle(BuildContext context) =>
       ref.read(queueHostProvider).chooseShuffle(context);
+
+  /// The empty queue's "Shuffle whole library".
+  Future<void> shuffleWholeLibrary(BuildContext context) =>
+      ref.read(queueHostProvider).shuffleWholeLibrary(context);
 
   /// Fills an empty queue with songs that sound like the current one (spec §4.17 "Empty").
   Future<void> playMoreLikeThis() async {
@@ -214,3 +218,8 @@ final queueViewModelProvider =
 
 /// Cover size asked from the library for queue rows (64 dp at most, about 3×).
 const int queueArtworkPx = 192;
+
+/// How many songs the library holds, for the empty queue's "Shuffle whole library" hint.
+final queueLibrarySongCountProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.read(libraryRepositoryProvider).presentSongCount(),
+);

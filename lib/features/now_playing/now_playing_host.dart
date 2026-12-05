@@ -26,8 +26,12 @@ class NowPlayingSession {
 /// What Now playing needs from other features, filled in by the app (an adapter over the player
 /// bar's `PlayerController` and the Queue page). Features never import each other.
 abstract interface class NowPlayingHost {
-  /// Opens the Shuffle sheet (Off, Shuffle, Shuffle by similarity) and applies the pick.
+  /// Opens the Shuffle sheet (Off, Shuffle, Shuffle by similarity) and applies the pick
+  /// (a long-press of the shuffle button).
   Future<void> chooseShuffle(BuildContext context);
+
+  /// Turns plain Shuffle on, or any shuffle off (a tap of the shuffle button).
+  Future<void> toggleShuffle();
 
   /// Puts [songIds] right after the current song, in order (More like this › Play these next).
   Future<void> playAllNext(List<int> songIds);
@@ -48,6 +52,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   Future<void> chooseShuffle(BuildContext context) async => _unwired();
+
+  @override
+  Future<void> toggleShuffle() async => _unwired();
 
   @override
   Future<void> playAllNext(List<int> songIds) async => _unwired();

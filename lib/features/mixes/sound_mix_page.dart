@@ -11,6 +11,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/widgets/page_bar.dart';
+import '../../core/shuffle/shuffle_split_button.dart';
 import '../../data/database/app_database.dart';
 import '../../platform/artwork_cache.dart';
 import 'mix_wording.dart';
@@ -80,6 +81,14 @@ class SoundMixPage extends ConsumerWidget {
                   ? null
                   : () =>
                         host.shuffleSongs(context, songIds, listName: listName),
+              onShuffleOptions: songIds.isEmpty
+                  ? null
+                  : () => host.shuffleSongs(
+                      context,
+                      songIds,
+                      listName: listName,
+                      withOptions: true,
+                    ),
             ),
           ),
           SliverList.builder(
@@ -109,11 +118,13 @@ class _PlayRow extends StatelessWidget {
     required this.songCount,
     required this.onPlay,
     required this.onShuffle,
+    required this.onShuffleOptions,
   });
 
   final int songCount;
   final VoidCallback? onPlay;
   final VoidCallback? onShuffle;
+  final VoidCallback? onShuffleOptions;
 
   @override
   Widget build(BuildContext context) {
@@ -138,11 +149,7 @@ class _PlayRow extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            onPressed: onShuffle,
-            tooltip: l10n.mixesShuffle,
-            icon: const Icon(AppIcons.shuffle),
-          ),
+          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
           const SizedBox(width: AppSpacing.xs),
           PillButton(
             label: l10n.mixesPlay,

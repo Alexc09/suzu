@@ -35,21 +35,32 @@ void Function(List<int> songIds, {int startIndex}) _playAs(
       .playSongs(songIds, listName: listName(l10n), startIndex: startIndex);
 };
 
-/// Opens the Shuffle sheet for [songIds], played as a list named by [listName].
+/// A page's Shuffle button for [songIds]: named by the page's own list name, else by
+/// [defaultName] (the screen's name), or "Whole library" when the list holds every song.
 ShuffleSongsCallback _shuffleAs(
   Ref ref,
-  String Function(AppLocalizations l10n) listName,
+  String Function(AppLocalizations l10n) defaultName,
 ) =>
-    (context, songIds, {isWholeLibrary = false}) => ref
-        .read(shuffleFlowProvider)
-        .shuffleList(
-          context,
-          songIds,
-          listName: isWholeLibrary
-              ? AppLocalizations.of(context).shuffleScopeWholeLibrary
-              : listName(AppLocalizations.of(context)),
-          isWholeLibrary: isWholeLibrary,
-        );
+    (
+      context,
+      songIds, {
+      String? listName,
+      bool isWholeLibrary = false,
+      bool withOptions = false,
+    }) {
+      final l10n = AppLocalizations.of(context);
+      return ref
+          .read(shuffleFlowProvider)
+          .shuffleList(
+            context,
+            songIds,
+            listName: isWholeLibrary
+                ? l10n.shuffleScopeWholeLibrary
+                : listName ?? defaultName(l10n),
+            isWholeLibrary: isWholeLibrary,
+            withOptions: withOptions,
+          );
+    };
 
 Future<void> _addToPlaylist(
   Ref ref,

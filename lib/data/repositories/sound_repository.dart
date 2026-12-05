@@ -40,13 +40,13 @@ class SoundRepository {
         {for (final e in stored) e.songId: e.bytes});
   }
 
-  /// Whether at least one of [songIds] (every library song when null) has AI tags, so
-  /// "Shuffle by similarity" can work.
-  Future<bool> hasSoundTags(List<int>? songIds) async {
+  /// How many of [songIds] (every library song when null) have AI tags, for the Shuffle sheet's
+  /// "Shuffle by similarity" row.
+  Future<int> analysedSongCount(List<int>? songIds) async {
     final matrix = await embeddingMatrix();
     return songIds == null
-        ? matrix.songCount > 0
-        : songIds.any(matrix.contains);
+        ? matrix.songCount
+        : songIds.where(matrix.contains).length;
   }
 
   /// Songs most like [songId], best first. Empty when the song has no tags.

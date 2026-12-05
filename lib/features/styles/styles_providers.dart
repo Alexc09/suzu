@@ -24,7 +24,7 @@ class StylesSongActions {
 
   final void Function(List<int> songIds, {int startIndex}) playSongs;
 
-  /// The Shuffle button: opens the Shuffle sheet for the list.
+  /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
   final void Function(List<int> songIds) playNext;
   final void Function(List<int> songIds) addToEndOfQueue;
@@ -37,7 +37,9 @@ void _ignorePlay(List<int> songIds, {int startIndex = 0}) {
 Future<void> _ignoreShuffle(
   BuildContext context,
   List<int> songIds, {
+  String? listName,
   bool isWholeLibrary = false,
+  bool withOptions = false,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

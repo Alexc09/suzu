@@ -8,6 +8,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/library_seams.dart';
+import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -129,5 +130,78 @@ void main() {
     await settle(tester);
     expect(find.text('Styles'), findsNothing);
     expect(find.text('3 songs'), findsOneWidget);
+  });
+
+  // Shuffle covers the list the user is in (user decision 2026-12-05): the Songs tab with no
+  // filter is the whole library; an album, artist or folder page is its own list.
+  group('Shuffle buttons pass the list they are on', () {
+    // One line per call: song ids, list name, whole library?, sheet first?
+    late List<String> shuffled;
+
+    LibrarySongActions recordingActions() => LibrarySongActions(
+      shuffleSongs:
+          (
+            context,
+            ids, {
+            String? listName,
+            bool isWholeLibrary = false,
+            bool withOptions = false,
+          }) async => shuffled.add(
+            '$ids $listName whole:$isWholeLibrary options:$withOptions',
+          ),
+    );
+
+    setUp(() => shuffled = []);
+
+    testWidgets('Songs tab: a tap shuffles the whole library, ▾ asks first', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final ids = (await tester.runAsync(seedLibrary))!;
+      await tester.pumpWidget(
+        app(brightness: Brightness.light, actions: recordingActions()),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shuffle'));
+      await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
+      expect(shuffled, [
+        '${[ids[1], ids[0], ids[2]]} null whole:true options:false',
+        '${[ids[1], ids[0], ids[2]]} null whole:true options:true',
+      ]);
+    });
+
+    testWidgets('an album page shuffles only its songs, named by the album', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final ids = (await tester.runAsync(seedLibrary))!;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            libraryServiceProvider.overrideWithValue(
+              FakeLibraryService(isPermissionGranted: true),
+            ),
+            playerServiceProvider.overrideWithValue(FakePlayerService()),
+            librarySongActionsProvider.overrideWithValue(recordingActions()),
+          ],
+          child: themedApp(
+            SongListPage(
+              title: 'Night Market',
+              songIds: [ids[0], ids[1]],
+              kind: SongListKind.album,
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Shuffle'));
+      await tester.longPress(find.bySemanticsLabel('Shuffle'));
+      expect(shuffled, [
+        '${[ids[0], ids[1]]} Night Market whole:false options:false',
+        '${[ids[0], ids[1]]} Night Market whole:false options:true',
+      ]);
+      await expectAccessibleTapTargets(tester);
+    });
   });
 }

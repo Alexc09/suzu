@@ -6,7 +6,8 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/settings/ai_enabled.dart';
-import '../../core/shuffle/shuffle_kind_name.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/shuffle/shuffle_kind_icon.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
@@ -61,18 +62,15 @@ class QueuePage extends ConsumerWidget {
                     ),
                   ),
                 SliverToBoxAdapter(
-                  child: SettingsRow(
-                    icon: AppIcons.shuffle,
-                    title: l10n.shuffleTitle,
-                    subtitle: shuffleKindName(l10n, session.shuffleKind),
-                    trailing: const Icon(AppIcons.chevronRight),
+                  child: _ShuffleRow(
+                    kind: session.shuffleKind,
                     onTap: () => viewModel.chooseShuffle(context),
                   ),
                 ),
                 if (state.isEmpty)
                   SliverToBoxAdapter(
                     child: _EmptyQueue(
-                      onShuffle: () => viewModel.chooseShuffle(context),
+                      onShuffle: () => viewModel.shuffleWholeLibrary(context),
                       onMoreLikeThis: viewModel.playMoreLikeThis,
                     ),
                   )
@@ -92,8 +90,10 @@ class QueuePage extends ConsumerWidget {
                           state.addedByYou.isEmpty || session.listName == null
                           ? l10n.queueUpNext
                           : l10n.queueThenFrom(session.listName!),
-                      trailing: l10n.songCount(
+                      trailing: _upNextCount(
+                        l10n,
                         state.upNext.length + state.hiddenUpNextCount,
+                        session.shuffleKind,
                       ),
                     ),
                   ),
@@ -121,6 +121,69 @@ class QueuePage extends ConsumerWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// "12 songs", with " · shuffled" or " · shuffled by similarity" while a shuffle is on.
+String _upNextCount(AppLocalizations l10n, int count, ShuffleKind kind) {
+  final songs = l10n.songCount(count);
+  return switch (kind) {
+    ShuffleKind.off => songs,
+    ShuffleKind.random => l10n.shuffleUpNextShuffled(songs),
+    ShuffleKind.similarity => l10n.shuffleUpNextShuffledBySimilarity(songs),
+  };
+}
+
+/// The one Shuffle row (design 2026-12-05): what is on now, in a card; a tap opens the Shuffle
+/// sheet.
+class _ShuffleRow extends StatelessWidget {
+  const _ShuffleRow({required this.kind, required this.onTap});
+
+  final ShuffleKind kind;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final (title, subtitle) = switch (kind) {
+      ShuffleKind.off => (l10n.shuffleRowOff, l10n.shuffleKindOffDetail),
+      ShuffleKind.random => (l10n.shuffleRowOn, l10n.shuffleKindRandomDetail),
+      ShuffleKind.similarity => (
+        l10n.shuffleRowSimilarityOn,
+        l10n.shuffleRowSimilarityDetail,
+      ),
+    };
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        AppSpacing.sm,
+      ),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: AppRadii.cardRadius,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SettingsRow(
+          icon: AppIcons.shuffle,
+          leading: ShuffleKindIcon(
+            // Off still shows the shuffle icon, muted; on is in primary.
+            kind: kind == ShuffleKind.off ? ShuffleKind.random : kind,
+            color: kind == ShuffleKind.off
+                ? colors.onSurfaceVariant
+                : colors.primary,
+          ),
+          title: title,
+          subtitle: subtitle,
+          trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+          onTap: onTap,
+        ),
+      ),
     );
   }
 }
@@ -180,18 +243,20 @@ class _EmptyQueue extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final isAiOn = ref.watch(aiEnabledProvider);
+    final songCount = ref.watch(queueLibrarySongCountProvider).value;
     return EmptyState(
       icon: AppIcons.queueMusic,
       title: l10n.queueEmptyTitle,
       message: l10n.queueEmptyMessage,
       actions: [
         PillButton(
-          label: l10n.queueShuffleLibrary,
+          label: l10n.shuffleWholeLibrary,
           icon: AppIcons.shuffle,
           style: PillButtonStyle.tonal,
           onPressed: onShuffle,
         ),
-        if (ref.watch(aiEnabledProvider))
+        if (isAiOn)
           PillButton(
             label: l10n.queuePlayMoreLikeThis,
             icon: AppIcons.autoAwesome,
@@ -199,7 +264,10 @@ class _EmptyQueue extends ConsumerWidget {
             onPressed: onMoreLikeThis,
           ),
         Text(
-          l10n.queueShuffleLibraryHint,
+          [
+            if (songCount != null) l10n.shuffleEmptyQueueHint(songCount),
+            if (isAiOn) l10n.shuffleEmptyQueueMoreLikeThisHint,
+          ].join(' '),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,

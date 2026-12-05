@@ -58,6 +58,7 @@ abstract final class AppIcons {
   static const IconData folderOff = IconData(0xeb83, fontFamily: fontFamily); // folder_off
   static const IconData folderOpen = IconData(0xe2c8, fontFamily: fontFamily); // folder_open
   static const IconData forkRight = IconData(0xebac, fontFamily: fontFamily); // fork_right
+  static const IconData formatListNumbered = IconData(0xe242, fontFamily: fontFamily); // format_list_numbered
   static const IconData formatPaint = IconData(0xe243, fontFamily: fontFamily); // format_paint
   static const IconData gppMaybe = IconData(0xf014, fontFamily: fontFamily); // gpp_maybe
   static const IconData graphicEq = IconData(0xe1b8, fontFamily: fontFamily); // graphic_eq

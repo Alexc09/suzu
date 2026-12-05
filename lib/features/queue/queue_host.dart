@@ -42,9 +42,12 @@ class QueueSession {
 /// The queue changes that also update the session (an adapter over the player bar's
 /// `PlayerController`, filled in by the app). Features never import each other.
 abstract interface class QueueHost {
-  /// Opens the Shuffle sheet and applies the pick. With nothing playing it shuffles the whole
-  /// library (the empty queue's "Shuffle your library").
+  /// The Shuffle row: opens the Shuffle sheet and applies the pick.
   Future<void> chooseShuffle(BuildContext context);
+
+  /// The empty queue's "Shuffle whole library": every other song after the current one, in
+  /// random order.
+  Future<void> shuffleWholeLibrary(BuildContext context);
 
   /// Moves the song right after the current one, as "added by you". Returns the undo.
   Future<QueueUndo> playNext(int songId);
@@ -66,6 +69,9 @@ class UnwiredQueueHost implements QueueHost {
 
   @override
   Future<void> chooseShuffle(BuildContext context) async => _unwired();
+
+  @override
+  Future<void> shuffleWholeLibrary(BuildContext context) async => _unwired();
 
   @override
   Future<QueueUndo> playNext(int songId) async => _unwired();

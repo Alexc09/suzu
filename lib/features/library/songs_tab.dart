@@ -12,6 +12,7 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
 import 'filter_sheet.dart';
 import 'filter_words.dart';
@@ -120,6 +121,16 @@ class _HeaderRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Without a filter the list is every song, so it shuffles the whole library (user decision
+    // 2026-12-05); a filtered list shuffles only the songs shown.
+    Future<void> shuffle({bool withOptions = false}) => ref
+        .read(librarySongActionsProvider)
+        .shuffleSongs(
+          context,
+          view.songIdsInOrder,
+          isWholeLibrary: !view.isFilterActive,
+          withOptions: withOptions,
+        );
     final countText = view.isFilterActive
         ? l10n.librarySongsShownOf(view.shownSongCount, view.totalSongCount)
         : l10n.songCount(view.totalSongCount);
@@ -140,21 +151,12 @@ class _HeaderRow extends ConsumerWidget {
               ),
             ),
           ),
-          PillButton(
-            label: l10n.libraryShuffle,
-            icon: AppIcons.shuffle,
-            style: PillButtonStyle.tonal,
-            isSmall: true,
-            onPressed: view.shownSongCount == 0
+          ShuffleSplitButton(
+            showsLabel: true,
+            onShuffle: view.shownSongCount == 0 ? null : () => shuffle(),
+            onOptions: view.shownSongCount == 0
                 ? null
-                // Without a filter the list is the whole library: no scope to choose.
-                : () => ref
-                      .read(librarySongActionsProvider)
-                      .shuffleSongs(
-                        context,
-                        view.songIdsInOrder,
-                        isWholeLibrary: !view.isFilterActive,
-                      ),
+                : () => shuffle(withOptions: true),
           ),
         ],
       ),

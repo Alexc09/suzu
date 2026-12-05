@@ -78,7 +78,7 @@ void main() {
           reason: 'seed 7 must give a different order',
         );
         expect(h.session.shuffleKind, ShuffleKind.random);
-        expect(h.session.shuffleScope, ShuffleScope.thisList);
+        expect(h.session.isWholeLibrary, isFalse);
         expect(
           h.session.listSongIds,
           ids,
@@ -451,7 +451,7 @@ void main() {
         expect(h.queue.length, ids.length);
         expect(h.player.state.currentSongId, ids[3]);
         expect(h.session.shuffleKind, ShuffleKind.random);
-        expect(h.session.shuffleScope, ShuffleScope.wholeLibrary);
+        expect(h.session.isWholeLibrary, isTrue);
         expect(h.session.listName, 'Whole library');
       },
     );

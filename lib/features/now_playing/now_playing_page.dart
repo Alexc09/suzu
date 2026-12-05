@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
@@ -191,6 +192,9 @@ class _Head extends ConsumerWidget {
     final listName = ref.watch(
       nowPlayingSessionProvider.select((s) => s.listName),
     );
+    final shuffleKind = ref.watch(
+      nowPlayingSessionProvider.select((s) => s.shuffleKind),
+    );
     // At least 56 high; grows at large text so "Playing from" and the list name never clip.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _height),
@@ -221,6 +225,8 @@ class _Head extends ConsumerWidget {
                           color: colors.onSurface,
                         ),
                       ),
+                      if (shuffleKind != ShuffleKind.off)
+                        _ShuffleLine(kind: shuffleKind),
                     ],
                   ),
           ),
@@ -228,6 +234,44 @@ class _Head extends ConsumerWidget {
           const SizedBox(width: AppSizes.iconButton),
         ],
       ),
+    );
+  }
+}
+
+/// The third line under "Playing from": "Shuffle on" or "Shuffle by similarity on" (design
+/// 2026-12-05, `.np-shuf`).
+class _ShuffleLine extends StatelessWidget {
+  const _ShuffleLine({required this.kind});
+
+  final ShuffleKind kind;
+
+  static const double _iconSize = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = context.colors.onSurfaceVariant;
+    final isSimilarity = kind == ShuffleKind.similarity;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          isSimilarity ? AppIcons.autoAwesome : AppIcons.shuffle,
+          size: _iconSize,
+          color: color,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            isSimilarity ? l10n.shuffleSimilarityOn : l10n.shuffleOn,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: color),
+          ),
+        ),
+      ],
     );
   }
 }

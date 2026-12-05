@@ -13,6 +13,7 @@ import 'library_groups.dart';
 import 'library_providers.dart';
 import 'library_seams.dart';
 import 'package:music_player/data/queries/library_song.dart';
+import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 import 'library_song_row.dart';
 import 'song_menu.dart';
 
@@ -113,12 +114,14 @@ class SongListPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: () => actions.shuffleSongs(context, ids),
-                tooltip: l10n.shuffleTitle,
-                icon: Icon(
-                  AppIcons.shuffle,
-                  color: context.colors.onSurfaceVariant,
+              ShuffleSplitButton(
+                onShuffle: () =>
+                    actions.shuffleSongs(context, ids, listName: title),
+                onOptions: () => actions.shuffleSongs(
+                  context,
+                  ids,
+                  listName: title,
+                  withOptions: true,
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),

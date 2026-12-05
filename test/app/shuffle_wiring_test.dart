@@ -1,102 +1,284 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/app/wiring/shuffle_wiring.dart';
-import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/app/wiring/shuffle_wiring.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+
+import '../core/ui_test_kit.dart';
 import '../features/player_bar/player_test_kit.dart';
 
 void main() {
+  setUpAll(loadAppFonts);
+
   late PlayerHarness h;
 
-  setUp(() async => h = await PlayerHarness.start());
-  tearDown(() => h.dispose());
+  ShuffleFlow flow() => h.container.read(shuffleFlowProvider);
 
-  group('a page\'s Shuffle sheet', () {
-    test(
-      'This playlist plays the list shuffled, named after the list',
-      () async {
-        final list = h.songIds.sublist(0, 5);
-        await startListShuffle(
-          h.controller,
-          const ShuffleChoice(ShuffleKind.random, ShuffleScope.thisList),
-          songIds: list,
-          listName: 'Rainy Day Mix',
-          wholeLibraryName: 'Whole library',
-        );
-        expect(h.queue, unorderedEquals(list));
-        expect(h.session.listName, 'Rainy Day Mix');
-        expect(h.session.shuffleScope, ShuffleScope.thisList);
-      },
-    );
-
-    test(
-      'Whole library plays every song and Playing from says Whole library',
-      () async {
-        await startListShuffle(
-          h.controller,
-          const ShuffleChoice(ShuffleKind.random, ShuffleScope.wholeLibrary),
-          songIds: h.songIds.sublist(0, 2),
-          listName: 'Rainy Day Mix',
-          wholeLibraryName: 'Whole library',
-        );
-        expect(h.queue, unorderedEquals(h.songIds));
-        expect(h.session.listName, 'Whole library');
-        expect(h.session.shuffleScope, ShuffleScope.wholeLibrary);
-        expect(h.session.shuffleKind, ShuffleKind.random);
-      },
-    );
-  });
-
-  group('the Queue / Now playing Shuffle sheet', () {
-    setUp(
-      () => h.controller.playSongs(
-        h.songIds.sublist(0, 3),
-        listName: 'Rainy Day Mix',
+  /// The player harness inside an app whose root navigator is the one the flow shows its
+  /// sheets and snackbars on. Returns a context below the navigator.
+  Future<BuildContext> start(
+    WidgetTester tester, {
+    int songCount = 8,
+    bool isAiOn = true,
+  }) async {
+    usePhoneWindow(tester);
+    h = (await tester.runAsync(
+      () => PlayerHarness.start(
+        songCount: songCount,
+        overrides: [aiEnabledProvider.overrideWithValue(isAiOn)],
+      ),
+    ))!;
+    addTearDown(() => tester.runAsync(h.dispose));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp(
+          navigatorKey: h.container.read(rootNavigatorKeyProvider),
+          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: SizedBox.expand()),
+        ),
       ),
     );
+    return tester.element(find.byType(SizedBox).last);
+  }
 
-    test('a kind for This playlist reorders only the list', () async {
-      await changeQueueShuffle(
-        h.controller,
-        h.session,
-        const ShuffleChoice(ShuffleKind.random, ShuffleScope.thisList),
-        wholeLibraryName: 'Whole library',
-      );
-      expect(h.queue, unorderedEquals(h.songIds.sublist(0, 3)));
-      expect(h.session.listName, 'Rainy Day Mix');
-      expect(h.session.shuffleKind, ShuffleKind.random);
-    });
+  /// Runs [change] in real time (drift and isolates), then lets the UI catch up. A snackbar
+  /// still on screen is removed first: replacing it in real time would finish its exit
+  /// animation outside the test.
+  Future<void> run(WidgetTester tester, Future<void> Function() change) async {
+    final root = h.container.read(rootNavigatorKeyProvider).currentContext!;
+    ScaffoldMessenger.of(root).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    await tester.runAsync(change);
+    await tester.pumpAndSettle();
+  }
 
-    test(
-      'Whole library fills the queue from the library and renames the list',
-      () async {
-        final current = h.player.state.currentSongId;
-        await changeQueueShuffle(
-          h.controller,
-          h.session,
-          const ShuffleChoice(ShuffleKind.random, ShuffleScope.wholeLibrary),
-          wholeLibraryName: 'Whole library',
+  group('a list page\'s Shuffle tap', () {
+    testWidgets(
+      'plays only that list, shuffled, and says "Shuffle on" with Options',
+      (tester) async {
+        final context = await start(tester);
+        final list = h.songIds.sublist(0, 5);
+        await run(
+          tester,
+          () => flow().shuffleList(context, list, listName: 'Late night'),
         );
-        expect(h.queue, unorderedEquals(h.songIds));
-        expect(h.player.state.currentSongId, current);
-        expect(h.session.listName, 'Whole library');
+        expect(h.queue, unorderedEquals(list));
+        expect(
+          h.player.state.currentIndex,
+          0,
+          reason: 'the whole list follows',
+        );
+        expect(h.session.listName, 'Late night');
+        expect(h.session.shuffleKind, ShuffleKind.random);
+        expect(h.session.isWholeLibrary, isFalse);
+        expect(find.text('Shuffle on'), findsOneWidget);
+        expect(find.text('Options'), findsOneWidget);
+
+        // Options opens the sheet for what plays now, and the sheet clears the snackbar.
+        await tester.tap(find.text('Options'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Playing from Late night. Changes what plays next.'),
+          findsOneWidget,
+        );
+        expect(find.text('Shuffles the 5 songs in Late night'), findsOneWidget);
+        expect(find.text('Shuffle on'), findsNothing);
       },
     );
 
-    test('Off puts the list back in order', () async {
-      await changeQueueShuffle(
-        h.controller,
-        h.session,
-        const ShuffleChoice(ShuffleKind.random, ShuffleScope.thisList),
-        wholeLibraryName: 'Whole library',
+    testWidgets('Library › Songs with no filter is the whole library', (
+      tester,
+    ) async {
+      final context = await start(tester);
+      await run(
+        tester,
+        () => flow().shuffleList(
+          context,
+          h.songIds,
+          listName: 'Whole library',
+          isWholeLibrary: true,
+        ),
       );
-      await changeQueueShuffle(
-        h.controller,
-        h.session,
-        const ShuffleChoice(ShuffleKind.off, ShuffleScope.thisList),
-        wholeLibraryName: 'Whole library',
+      expect(h.queue, unorderedEquals(h.songIds));
+      expect(h.session.isWholeLibrary, isTrue);
+      expect(h.session.listName, 'Whole library');
+    });
+  });
+
+  testWidgets('▾ opens the list sheet; Play starts the picked kind', (
+    tester,
+  ) async {
+    final context = await start(tester);
+    final list = h.songIds.sublist(0, 3);
+    final done = flow().shuffleList(
+      context,
+      list,
+      listName: 'Late night',
+      withOptions: true,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Start Late night in a new order.'), findsOneWidget);
+    expect(
+      find.text('None of these songs are analysed yet.'),
+      findsNothing,
+      reason: 'no song is analysed at all, so the library-wide reason shows',
+    );
+    expect(
+      find.text(
+        'Needs song analysis. No songs are analysed yet. Import saved tags '
+        'in Settings.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Play'));
+    await tester.runAsync(() => done);
+    await tester.pumpAndSettle();
+    expect(h.queue, unorderedEquals(list));
+    expect(h.session.shuffleKind, ShuffleKind.random);
+  });
+
+  group('Now playing\'s tap', () {
+    testWidgets('turns plain Shuffle on, then off back to the list order', (
+      tester,
+    ) async {
+      await start(tester);
+      await tester.runAsync(
+        () => h.controller.playSongs(h.songIds, listName: 'Late night'),
       );
-      expect(h.queue, h.songIds.sublist(0, 3));
+      await run(tester, () => flow().toggleShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.random);
+      expect(h.queue, isNot(h.songIds));
+      expect(find.text('Shuffle on'), findsOneWidget);
+
+      await run(tester, () => flow().toggleShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.off);
+      expect(h.queue, h.songIds);
+      expect(find.text('Shuffle off · back to the list order'), findsOneWidget);
+      expect(find.text('Options'), findsNothing);
+    });
+
+    testWidgets('turns Shuffle by similarity off too', (tester) async {
+      await start(tester);
+      await tester.runAsync(() async {
+        await seedClusterEmbeddings(h, clusterCount: 2);
+        await h.controller.playSongs(h.songIds, listName: 'Late night');
+        await h.controller.setShuffle(ShuffleKind.similarity);
+      });
+      await run(tester, () => flow().toggleShuffle());
       expect(h.session.shuffleKind, ShuffleKind.off);
     });
+  });
+
+  group('AI features turned off', () {
+    testWidgets('Shuffle by similarity becomes plain Shuffle and says so', (
+      tester,
+    ) async {
+      await start(tester);
+      await tester.runAsync(() async {
+        await seedClusterEmbeddings(h, clusterCount: 2);
+        await h.controller.playSongs(h.songIds, listName: 'Late night');
+        await h.controller.setShuffle(ShuffleKind.similarity);
+      });
+      await run(tester, () => flow().onAiTurnedOff());
+      expect(h.session.shuffleKind, ShuffleKind.random);
+      expect(h.queue.toSet(), h.songIds.toSet());
+      expect(
+        find.text(
+          'AI features off, so Shuffle by similarity is now plain Shuffle',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('plain Shuffle and Off stay as they are', (tester) async {
+      await start(tester);
+      await tester.runAsync(() async {
+        await h.controller.playSongs(h.songIds, listName: 'Late night');
+        await h.controller.setShuffle(ShuffleKind.random);
+      });
+      final queue = [...h.queue];
+      await run(tester, () => flow().onAiTurnedOff());
+      expect(h.session.shuffleKind, ShuffleKind.random);
+      expect(h.queue, queue);
+      expect(find.textContaining('AI features off'), findsNothing);
+    });
+
+    testWidgets('the sheet says similarity needs the AI features', (
+      tester,
+    ) async {
+      final context = await start(tester, isAiOn: false);
+      await tester.runAsync(() async {
+        await seedClusterEmbeddings(h, clusterCount: 2);
+        await h.controller.playSongs(h.songIds, listName: 'Late night');
+      });
+      unawaited(flow().changeShuffle(context));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Needs AI features. They are off in Settings.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('the empty queue\'s Shuffle whole library keeps the song and '
+      'fills the queue from the library', (tester) async {
+    final context = await start(tester);
+    await tester.runAsync(
+      () => h.controller.playSongs([h.songIds[2]], listName: 'Late night'),
+    );
+    await run(tester, () => flow().shuffleWholeLibrary(context));
+    expect(h.queue.first, h.songIds[2]);
+    expect(h.queue.toSet(), h.songIds.toSet());
+    expect(h.session.listName, 'Whole library');
+    expect(h.session.isWholeLibrary, isTrue);
+    expect(find.text('Shuffle on'), findsOneWidget);
+  });
+
+  // Each queue command reaches the phone's media notification (LESSONS.md): these must cost the
+  // same few calls at any queue size.
+  testWidgets('600 songs: tap on, tap off and the AI-off fallback each cost '
+      'two player calls', (tester) async {
+    await start(tester, songCount: 600);
+    await tester.runAsync(() async {
+      await seedClusterEmbeddings(h, clusterCount: 3);
+      await h.controller.playSongs(
+        h.songIds,
+        listName: 'Late night',
+        startIndex: 1,
+      );
+    });
+    Future<int> commandsFor(Future<void> Function() change) async {
+      final before = h.player.commandCount;
+      await run(tester, change);
+      return h.player.commandCount - before;
+    }
+
+    expect(await commandsFor(() => flow().toggleShuffle()), 2);
+    expect(await commandsFor(() => flow().toggleShuffle()), 2);
+    await tester.runAsync(
+      () => h.controller.setShuffle(ShuffleKind.similarity),
+    );
+    expect(await commandsFor(() => flow().onAiTurnedOff()), 2);
+    expect(h.queue.toSet(), h.songIds.toSet());
+    expect(h.player.state.currentIndex, 1);
   });
 }

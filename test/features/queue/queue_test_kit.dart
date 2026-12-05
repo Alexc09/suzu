@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -19,6 +20,16 @@ class ControllerQueueHost implements QueueHost {
   @override
   Future<void> chooseShuffle(BuildContext context) async =>
       calls.add('chooseShuffle');
+
+  /// The app plays the whole library shuffled here, as [PlayerController.shuffleWholeLibrary].
+  @override
+  Future<void> shuffleWholeLibrary(BuildContext context) {
+    calls.add('shuffleWholeLibrary');
+    return _controller.shuffleWholeLibrary(
+      listName: 'Whole library',
+      kind: ShuffleKind.random,
+    );
+  }
 
   @override
   Future<QueueUndo> playNext(int songId) {

@@ -94,11 +94,16 @@ class _SongIsPlaying implements Exception {}
 /// Records every call the mix pages make on the player host.
 class _RecordingMixesHost implements MixesHost {
   final List<
-    ({List<int> songIds, String listName, int startIndex, bool shuffle})
+    ({
+      List<int> songIds,
+      String listName,
+      int startIndex,
+      bool shuffle,
+      bool withOptions,
+    })
   >
   played = [];
 
-  /// Calls of the Shuffle button, which opens the Shuffle sheet in the app.
   final List<int> playNextCalls = [];
   int undoCount = 0;
 
@@ -115,6 +120,7 @@ class _RecordingMixesHost implements MixesHost {
     listName: listName,
     startIndex: startIndex,
     shuffle: false,
+    withOptions: false,
   ));
 
   @override
@@ -122,11 +128,13 @@ class _RecordingMixesHost implements MixesHost {
     BuildContext context,
     List<int> songIds, {
     required String listName,
+    bool withOptions = false,
   }) async => played.add((
     songIds: songIds,
     listName: listName,
     startIndex: 0,
     shuffle: true,
+    withOptions: withOptions,
   ));
 
   @override
@@ -330,13 +338,18 @@ void main() {
     final allIds = [for (final song in _energeticSongs) song.id];
 
     /// One playSongs call with every song of the mix under its full title.
-    void expectPlayedOnce({required int startIndex, required bool shuffle}) {
+    void expectPlayedOnce({
+      required int startIndex,
+      required bool shuffle,
+      bool withOptions = false,
+    }) {
       expect(host.played, hasLength(1));
       final call = host.played.single;
       expect(call.songIds, allIds);
       expect(call.listName, _energeticTitle);
       expect(call.startIndex, startIndex);
       expect(call.shuffle, shuffle);
+      expect(call.withOptions, withOptions);
     }
 
     testWidgets('Play plays every song in order under the full title', (
@@ -350,9 +363,18 @@ void main() {
 
     testWidgets('Shuffle plays every song shuffled', (tester) async {
       await openMix(tester);
-      await tester.tap(find.byTooltip('Shuffle'));
+      await tester.tap(find.bySemanticsLabel('Shuffle'));
       await tester.pump();
       expectPlayedOnce(startIndex: 0, shuffle: true);
+    });
+
+    testWidgets('Shuffle\'s ▾ asks for the Shuffle sheet first', (
+      tester,
+    ) async {
+      await openMix(tester);
+      await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
+      await tester.pump();
+      expectPlayedOnce(startIndex: 0, shuffle: true, withOptions: true);
     });
 
     testWidgets('tapping a song plays the whole mix from that song', (

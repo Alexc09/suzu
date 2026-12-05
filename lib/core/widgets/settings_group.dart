@@ -73,9 +73,14 @@ class SettingsRow extends StatelessWidget {
     this.trailing,
     this.below,
     this.onTap,
+    this.leading,
   });
 
   final IconData icon;
+
+  /// Shown in place of [icon] when the row needs more than a plain icon (the Queue's Shuffle
+  /// row adds a badge).
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -95,7 +100,7 @@ class SettingsRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: below == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: colors.onSurfaceVariant),
+            leading ?? Icon(icon, color: colors.onSurfaceVariant),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(

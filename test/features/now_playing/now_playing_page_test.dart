@@ -216,26 +216,59 @@ void main() {
     },
   );
 
-  testWidgets('the shuffle button names the kind and opens the Shuffle sheet', (
-    tester,
-  ) async {
+  testWidgets('a tap of the shuffle button turns Shuffle on or off; a '
+      'long-press opens the Shuffle sheet', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
-    await tester.tap(find.byTooltip('Shuffle: Off'));
+    await tester.tap(find.bySemanticsLabel('Shuffle: Off'));
     await settle(tester);
-    expect(host.chooseShuffleCount, 1);
+    expect((host.toggleShuffleCount, host.chooseShuffleCount), (1, 0));
+
+    await tester.longPress(find.bySemanticsLabel('Shuffle: Off'));
+    await settle(tester);
+    expect((host.toggleShuffleCount, host.chooseShuffleCount), (1, 1));
+    await finish(tester);
+  });
+
+  testWidgets('a third line under Playing from says which shuffle is on', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(
+      app(session: const NowPlayingSession(listName: 'Late night')),
+    );
+    await settle(tester);
+    expect(find.text('Shuffle on'), findsNothing);
 
     await tester.pumpWidget(
       app(
-        session: const NowPlayingSession(shuffleKind: ShuffleKind.similarity),
+        session: const NowPlayingSession(
+          listName: 'Late night',
+          shuffleKind: ShuffleKind.random,
+        ),
       ),
     );
     await settle(tester);
-    await tester.tap(find.byTooltip('Shuffle: Shuffle by similarity'));
+    expect(find.text('Shuffle on'), findsOneWidget);
+    expect(find.bySemanticsLabel('Shuffle: Shuffle'), findsOneWidget);
+
+    await tester.pumpWidget(
+      app(
+        session: const NowPlayingSession(
+          listName: 'Late night',
+          shuffleKind: ShuffleKind.similarity,
+        ),
+      ),
+    );
     await settle(tester);
-    expect(host.chooseShuffleCount, 2);
+    expect(find.text('Shuffle by similarity on'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Shuffle: Shuffle by similarity'),
+      findsOneWidget,
+    );
     await finish(tester);
   });
 

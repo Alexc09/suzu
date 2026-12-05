@@ -161,9 +161,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get libraryShuffle => 'Shuffle';
-
-  @override
   String librarySortButtonLabel(String choice) {
     return 'Sort: $choice. Change';
   }
@@ -767,9 +764,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixesPlay => 'Play';
-
-  @override
-  String get mixesShuffle => 'Shuffle';
 
   @override
   String get mixesPlayNext => 'Play next';
@@ -3053,45 +3047,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shuffleTitle => 'Shuffle';
 
   @override
-  String get shuffleScopeThisPlaylist => 'This playlist';
-
-  @override
   String get shuffleScopeWholeLibrary => 'Whole library';
 
   @override
   String get shuffleKindOff => 'Off';
 
   @override
-  String get shuffleKindOffDetail => 'Songs play in the list\'s own order.';
+  String get shuffleKindOffDetail => 'Songs play in list order';
 
   @override
   String get shuffleKindRandom => 'Shuffle';
 
   @override
-  String get shuffleKindRandomDetail => 'Songs play in random order.';
+  String get shuffleKindRandomDetail => 'Random order';
 
   @override
   String get shuffleKindSimilarity => 'Shuffle by similarity';
 
   @override
   String get shuffleKindSimilarityDetail =>
-      'Each next song is similar to the one before.';
-
-  @override
-  String get shuffleSimilarityNeedsTags =>
-      'Needs AI tags. Import saved tags in Settings.';
+      'Each next song sounds like the one before. Same matching as More like this.';
 
   @override
   String shuffleButtonTooltip(String kind) {
     return 'Shuffle: $kind';
   }
-
-  @override
-  String get queueShuffleLibrary => 'Shuffle your library';
-
-  @override
-  String get queueShuffleLibraryHint =>
-      'Shuffle fills the queue from your whole library.';
 
   @override
   String get onboardingWelcomeBody =>
@@ -3235,4 +3215,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAnalysisFactCharging => 'Fastest while charging';
+
+  @override
+  String shuffleSheetStartList(String list) {
+    return 'Start $list in a new order.';
+  }
+
+  @override
+  String shuffleSheetPlayingFrom(String list) {
+    return 'Playing from $list. Changes what plays next.';
+  }
+
+  @override
+  String shuffleSimilarityPartial(int analysed, int total) {
+    return '$analysed of $total songs are analysed so far. The rest play after them, in random order.';
+  }
+
+  @override
+  String get shuffleSimilarityAiOff =>
+      'Needs AI features. They are off in Settings.';
+
+  @override
+  String get shuffleSimilarityNoSongsAnalysed =>
+      'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.';
+
+  @override
+  String get shuffleSimilarityNoneInList =>
+      'None of these songs are analysed yet.';
+
+  @override
+  String shuffleCoversList(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shuffles the $count songs in $list',
+      one: 'Shuffles the 1 song in $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String shuffleCoversLibrary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shuffles all $count songs',
+      one: 'Shuffles the 1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shuffleDone => 'Done';
+
+  @override
+  String get shuffleOn => 'Shuffle on';
+
+  @override
+  String get shuffleSimilarityOn => 'Shuffle by similarity on';
+
+  @override
+  String get shuffleOffSnack => 'Shuffle off · back to the list order';
+
+  @override
+  String get shuffleOptions => 'Options';
+
+  @override
+  String get shuffleMoreWays => 'More ways to shuffle';
+
+  @override
+  String get shuffleRowOff => 'Shuffle is off';
+
+  @override
+  String get shuffleRowOn => 'Shuffle is on';
+
+  @override
+  String get shuffleRowSimilarityOn => 'Shuffle by similarity is on';
+
+  @override
+  String get shuffleRowSimilarityDetail =>
+      'Each next song sounds like the one before';
+
+  @override
+  String shuffleUpNextShuffled(String songs) {
+    return '$songs · shuffled';
+  }
+
+  @override
+  String shuffleUpNextShuffledBySimilarity(String songs) {
+    return '$songs · shuffled by similarity';
+  }
+
+  @override
+  String get shuffleWholeLibrary => 'Shuffle whole library';
+
+  @override
+  String shuffleEmptyQueueHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shuffle whole library plays all $count songs in random order.',
+      one: 'Shuffle whole library plays the 1 song in random order.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shuffleEmptyQueueMoreLikeThisHint =>
+      'More like this adds songs that sound like this one.';
+
+  @override
+  String get shuffleAiOffFallback =>
+      'AI features off, so Shuffle by similarity is now plain Shuffle';
 }

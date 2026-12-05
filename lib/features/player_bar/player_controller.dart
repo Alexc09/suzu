@@ -62,12 +62,13 @@ class PlayerController extends Notifier<PlaybackSession> {
   }
 
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
-  /// (spec §6.11). One bridge call for the whole list. [scope] is kept for the Shuffle sheet.
+  /// (spec §6.11), so every other song of the list follows. One bridge call for the whole list.
+  /// [isWholeLibrary] says the list holds every song (kept for the Shuffle sheet's note).
   Future<void> playShuffled(
     List<int> songIds, {
     required String listName,
     required ShuffleKind kind,
-    ShuffleScope scope = ShuffleScope.thisList,
+    bool isWholeLibrary = false,
   }) async {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
@@ -76,7 +77,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     state = PlaybackSession(
       listName: listName,
       shuffleKind: kind,
-      shuffleScope: scope,
+      isWholeLibrary: isWholeLibrary,
       listSongIds: listIds,
     );
   }
@@ -93,7 +94,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       [for (final song in library) song.id],
       listName: listName,
       kind: kind,
-      scope: ShuffleScope.wholeLibrary,
+      isWholeLibrary: true,
     );
   }
 
@@ -232,7 +233,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     state = PlaybackSession(
       listName: listName,
       shuffleKind: kind,
-      shuffleScope: ShuffleScope.wholeLibrary,
+      isWholeLibrary: true,
       listSongIds: [for (final song in library) song.id],
     );
   }

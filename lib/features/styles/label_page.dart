@@ -12,6 +12,7 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
 import 'label_row.dart';
 import 'style_song.dart';
@@ -320,6 +321,14 @@ class _ActionsRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final isPinned = state.isPinned(labelKey);
     final actions = ref.read(stylesActionsProvider);
+    Future<void> shuffle({bool withOptions = false}) => ref
+        .read(stylesSongActionsProvider)
+        .shuffleSongs(
+          context,
+          songIds,
+          listName: labelKey.displayName,
+          withOptions: withOptions,
+        );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Row(
@@ -331,16 +340,13 @@ class _ActionsRow extends ConsumerWidget {
                 ? null
                 : () => ref.read(stylesSongActionsProvider).playSongs(songIds),
           ),
-          IconButton(
-            onPressed: songIds.isEmpty
-                ? null
-                : () => ref
-                      .read(stylesSongActionsProvider)
-                      .shuffleSongs(context, songIds),
-            tooltip: l10n.shuffleTitle,
-            icon: const Icon(AppIcons.shuffle),
-          ),
           const SizedBox(width: AppSpacing.sm),
+          ShuffleSplitButton(
+            onShuffle: songIds.isEmpty ? null : () => shuffle(),
+            onOptions: songIds.isEmpty
+                ? null
+                : () => shuffle(withOptions: true),
+          ),
           FilterChip(
             avatar: isPinned ? null : const Icon(AppIcons.pushPin, size: 18),
             label: Text(isPinned ? l10n.stylesPinned : l10n.stylesPin),
