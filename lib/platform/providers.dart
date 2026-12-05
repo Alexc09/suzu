@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'analysis_service.dart';
 import 'library_service.dart';
+import 'pigeon_analysis_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_system_service.dart';
@@ -23,4 +25,9 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>(
   (ref) => PigeonSystemService(),
+);
+
+/// On-phone song analysis. Tests override it with a `FakeAnalysisService`.
+final analysisServiceProvider = Provider<AnalysisService>(
+  (ref) => PigeonAnalysisService(),
 );

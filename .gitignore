@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Essentia models (CC BY-NC-SA 4.0, non-commercial): copied in for local builds only, never committed.
+# Copy them from the music-lora research (research/on-phone-tagging/get_models.sh).
+/android/app/src/main/assets/models/

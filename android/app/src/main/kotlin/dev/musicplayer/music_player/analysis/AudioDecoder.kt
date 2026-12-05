@@ -1,0 +1,151 @@
+package dev.musicplayer.music_player.analysis
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import java.nio.ByteOrder
+
+/** The song could not be decoded (no audio track, unsupported encoding, codec error). */
+class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Decodes a song with the platform decoder (MediaExtractor + MediaCodec) to float PCM at the
+ * file's own rate, averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
+ * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory.
+ */
+class AudioDecoder(private val context: Context) {
+
+    /** Returns the file's sample rate after the last chunk went to [onMono]. */
+    fun decode(uri: Uri, onRate: (Int) -> Unit, onMono: (FloatArray, Int) -> Unit): Int {
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        try {
+            extractor.setDataSource(context, uri, null)
+            val track = (0 until extractor.trackCount).firstOrNull {
+                extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith(AUDIO_MIME_PREFIX) == true
+            } ?: throw AudioDecodeException("The file has no audio track")
+            extractor.selectTrack(track)
+            val format = extractor.getTrackFormat(track)
+            val mime = format.getString(MediaFormat.KEY_MIME)!!
+            // Ask for float output (as ffmpeg gives Essentia); a decoder that ignores it sends 16-bit.
+            format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(format, null, null, 0)
+            codec.start()
+            return pump(extractor, codec, format, onRate, onMono)
+        } catch (e: AudioDecodeException) {
+            throw e
+        } catch (e: Exception) {
+            throw AudioDecodeException("Could not decode the song: ${e.message}", e)
+        } finally {
+            runCatching { codec?.stop() }
+            runCatching { codec?.release() }
+            extractor.release()
+        }
+    }
+
+    private fun pump(
+        extractor: MediaExtractor,
+        codec: MediaCodec,
+        inputFormat: MediaFormat,
+        onRate: (Int) -> Unit,
+        onMono: (FloatArray, Int) -> Unit,
+    ): Int {
+        val info = MediaCodec.BufferInfo()
+        var output = OutputLayout.from(codec.outputFormat, inputFormat)
+        var rateSent = false
+        var mono = FloatArray(0)
+        var inputDone = false
+        while (true) {
+            if (!inputDone) {
+                val inIndex = codec.dequeueInputBuffer(TIMEOUT_US)
+                if (inIndex >= 0) {
+                    val buffer = codec.getInputBuffer(inIndex)!!
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) {
+                        codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        inputDone = true
+                    } else {
+                        codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
+                        extractor.advance()
+                    }
+                }
+            }
+            val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
+            when {
+                outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> output = OutputLayout.from(codec.outputFormat, inputFormat)
+                outIndex >= 0 -> {
+                    if (!rateSent) {
+                        onRate(output.sampleRate)
+                        rateSent = true
+                    }
+                    if (info.size > 0) {
+                        val buffer = codec.getOutputBuffer(outIndex)!!.order(ByteOrder.nativeOrder())
+                        buffer.position(info.offset)
+                        buffer.limit(info.offset + info.size)
+                        val frames = info.size / (output.bytesPerSample * output.channels)
+                        if (mono.size < frames) mono = FloatArray(frames)
+                        output.mixToMono(buffer, frames, mono)
+                        onMono(mono, frames)
+                    }
+                    codec.releaseOutputBuffer(outIndex, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                        if (!rateSent) throw AudioDecodeException("The decoder gave no audio")
+                        return output.sampleRate
+                    }
+                }
+            }
+        }
+    }
+
+    /** How one decoded buffer is laid out: interleaved channels, 16-bit, 32-bit or float. */
+    private class OutputLayout(val sampleRate: Int, val channels: Int, val encoding: Int) {
+        val bytesPerSample = when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> 2
+            AudioFormat.ENCODING_PCM_FLOAT, AudioFormat.ENCODING_PCM_32BIT -> 4
+            else -> throw AudioDecodeException("Unsupported PCM encoding $encoding")
+        }
+
+        fun mixToMono(buffer: java.nio.ByteBuffer, frames: Int, mono: FloatArray) {
+            for (f in 0 until frames) {
+                var sum = 0f
+                for (c in 0 until channels) sum += read(buffer)
+                // Two channels: (L+R)/2 in float32, exactly as numpy's mean over float32.
+                mono[f] = if (channels == 1) sum else sum / channels
+            }
+        }
+
+        private fun read(buffer: java.nio.ByteBuffer): Float = when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> buffer.short / SHORT_SCALE
+            AudioFormat.ENCODING_PCM_32BIT -> (buffer.int / INT_SCALE).toFloat()
+            else -> buffer.float
+        }
+
+        companion object {
+            fun from(format: MediaFormat, fallback: MediaFormat): OutputLayout {
+                fun int(key: String): Int? =
+                    if (format.containsKey(key)) format.getInteger(key)
+                    else if (fallback.containsKey(key)) fallback.getInteger(key) else null
+                val rate = int(MediaFormat.KEY_SAMPLE_RATE) ?: throw AudioDecodeException("Unknown sample rate")
+                val channels = int(MediaFormat.KEY_CHANNEL_COUNT) ?: throw AudioDecodeException("Unknown channel count")
+                val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                    format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                } else {
+                    AudioFormat.ENCODING_PCM_16BIT // MediaCodec's default when the key is absent
+                }
+                if (channels < 1) throw AudioDecodeException("Bad channel count $channels")
+                return OutputLayout(rate, channels, encoding)
+            }
+        }
+    }
+
+    private companion object {
+        const val AUDIO_MIME_PREFIX = "audio/"
+        const val TIMEOUT_US = 10_000L
+        const val SHORT_SCALE = 32768f
+        const val INT_SCALE = 2147483648.0
+    }
+}

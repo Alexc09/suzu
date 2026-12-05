@@ -652,6 +652,220 @@ data class SaveTextFilesResult (
     return "SaveTextFilesResult(savedFileNames=$savedFileNames)"
   }
 }
+
+/**
+ * One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AnalysedStyle (
+  val label: String,
+  val score: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AnalysedStyle {
+      val label = pigeonVar_list[0] as String
+      val score = pigeonVar_list[1] as Double
+      return AnalysedStyle(label, score)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      label,
+      score,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AnalysedStyle
+    return BridgePigeonUtils.deepEquals(this.label, other.label) && BridgePigeonUtils.deepEquals(this.score, other.score)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.label)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.score)
+    return result
+  }
+  override fun toString(): String {
+    return "AnalysedStyle(label=$label, score=$score)"
+  }
+}
+
+/**
+ * Where the time for one song went, and what was analysed.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AnalysisTimings (
+  /** The file's own sample rate. */
+  val sampleRate: Long,
+  val audioDurationMs: Long,
+  /** EffNet windows (128 frames, about 2 s each, every 62 frames). */
+  val patchCount: Long,
+  /** Time to load the models; 0 when they were already loaded. */
+  val modelLoadMs: Long,
+  val decodeMs: Long,
+  val resampleMelMs: Long,
+  val effnetMs: Long,
+  val headsMs: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AnalysisTimings {
+      val sampleRate = pigeonVar_list[0] as Long
+      val audioDurationMs = pigeonVar_list[1] as Long
+      val patchCount = pigeonVar_list[2] as Long
+      val modelLoadMs = pigeonVar_list[3] as Long
+      val decodeMs = pigeonVar_list[4] as Long
+      val resampleMelMs = pigeonVar_list[5] as Long
+      val effnetMs = pigeonVar_list[6] as Long
+      val headsMs = pigeonVar_list[7] as Long
+      return AnalysisTimings(sampleRate, audioDurationMs, patchCount, modelLoadMs, decodeMs, resampleMelMs, effnetMs, headsMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      sampleRate,
+      audioDurationMs,
+      patchCount,
+      modelLoadMs,
+      decodeMs,
+      resampleMelMs,
+      effnetMs,
+      headsMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AnalysisTimings
+    return BridgePigeonUtils.deepEquals(this.sampleRate, other.sampleRate) && BridgePigeonUtils.deepEquals(this.audioDurationMs, other.audioDurationMs) && BridgePigeonUtils.deepEquals(this.patchCount, other.patchCount) && BridgePigeonUtils.deepEquals(this.modelLoadMs, other.modelLoadMs) && BridgePigeonUtils.deepEquals(this.decodeMs, other.decodeMs) && BridgePigeonUtils.deepEquals(this.resampleMelMs, other.resampleMelMs) && BridgePigeonUtils.deepEquals(this.effnetMs, other.effnetMs) && BridgePigeonUtils.deepEquals(this.headsMs, other.headsMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.sampleRate)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.audioDurationMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.patchCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.modelLoadMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.decodeMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.resampleMelMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.effnetMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.headsMs)
+    return result
+  }
+  override fun toString(): String {
+    return "AnalysisTimings(sampleRate=$sampleRate, audioDurationMs=$audioDurationMs, patchCount=$patchCount, modelLoadMs=$modelLoadMs, decodeMs=$decodeMs, resampleMelMs=$resampleMelMs, effnetMs=$effnetMs, headsMs=$headsMs)"
+  }
+}
+
+/**
+ * One song's AI tags, the values the computer's tagger saves
+ * (docs/saved-tags-format.md), made on the phone.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongAnalysisResult (
+  /** 1,280 little-endian float32 values, as stored in `song_analysis`. */
+  val embeddingFloat32Le: ByteArray,
+  /** The 3 best style guesses, best first. */
+  val styles: List<AnalysedStyle>,
+  val hasVocals: Boolean,
+  val voiceProbability: Double,
+  val danceability: Double,
+  val moodHappy: Double,
+  val moodSad: Double,
+  val moodRelaxed: Double,
+  val moodAggressive: Double,
+  val party: Double,
+  val acoustic: Double,
+  val electronic: Double,
+  /** All 40 Jamendo instrument scores by label (`piano` → 0.97). */
+  val instrumentScores: Map<String, Double>,
+  val timings: AnalysisTimings
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongAnalysisResult {
+      val embeddingFloat32Le = pigeonVar_list[0] as ByteArray
+      val styles = pigeonVar_list[1] as List<AnalysedStyle>
+      val hasVocals = pigeonVar_list[2] as Boolean
+      val voiceProbability = pigeonVar_list[3] as Double
+      val danceability = pigeonVar_list[4] as Double
+      val moodHappy = pigeonVar_list[5] as Double
+      val moodSad = pigeonVar_list[6] as Double
+      val moodRelaxed = pigeonVar_list[7] as Double
+      val moodAggressive = pigeonVar_list[8] as Double
+      val party = pigeonVar_list[9] as Double
+      val acoustic = pigeonVar_list[10] as Double
+      val electronic = pigeonVar_list[11] as Double
+      val instrumentScores = pigeonVar_list[12] as Map<String, Double>
+      val timings = pigeonVar_list[13] as AnalysisTimings
+      return SongAnalysisResult(embeddingFloat32Le, styles, hasVocals, voiceProbability, danceability, moodHappy, moodSad, moodRelaxed, moodAggressive, party, acoustic, electronic, instrumentScores, timings)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      embeddingFloat32Le,
+      styles,
+      hasVocals,
+      voiceProbability,
+      danceability,
+      moodHappy,
+      moodSad,
+      moodRelaxed,
+      moodAggressive,
+      party,
+      acoustic,
+      electronic,
+      instrumentScores,
+      timings,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongAnalysisResult
+    return BridgePigeonUtils.deepEquals(this.embeddingFloat32Le, other.embeddingFloat32Le) && BridgePigeonUtils.deepEquals(this.styles, other.styles) && BridgePigeonUtils.deepEquals(this.hasVocals, other.hasVocals) && BridgePigeonUtils.deepEquals(this.voiceProbability, other.voiceProbability) && BridgePigeonUtils.deepEquals(this.danceability, other.danceability) && BridgePigeonUtils.deepEquals(this.moodHappy, other.moodHappy) && BridgePigeonUtils.deepEquals(this.moodSad, other.moodSad) && BridgePigeonUtils.deepEquals(this.moodRelaxed, other.moodRelaxed) && BridgePigeonUtils.deepEquals(this.moodAggressive, other.moodAggressive) && BridgePigeonUtils.deepEquals(this.party, other.party) && BridgePigeonUtils.deepEquals(this.acoustic, other.acoustic) && BridgePigeonUtils.deepEquals(this.electronic, other.electronic) && BridgePigeonUtils.deepEquals(this.instrumentScores, other.instrumentScores) && BridgePigeonUtils.deepEquals(this.timings, other.timings)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.embeddingFloat32Le)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.styles)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.hasVocals)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.voiceProbability)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.danceability)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.moodHappy)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.moodSad)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.moodRelaxed)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.moodAggressive)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.party)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.acoustic)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.electronic)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.instrumentScores)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.timings)
+    return result
+  }
+  override fun toString(): String {
+    return "SongAnalysisResult(embeddingFloat32Le=${embeddingFloat32Le.contentToString()}, styles=$styles, hasVocals=$hasVocals, voiceProbability=$voiceProbability, danceability=$danceability, moodHappy=$moodHappy, moodSad=$moodSad, moodRelaxed=$moodRelaxed, moodAggressive=$moodAggressive, party=$party, acoustic=$acoustic, electronic=$electronic, instrumentScores=$instrumentScores, timings=$timings)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -695,6 +909,21 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           SaveTextFilesResult.fromList(it)
         }
       }
+      137.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AnalysedStyle.fromList(it)
+        }
+      }
+      138.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AnalysisTimings.fromList(it)
+        }
+      }
+      139.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongAnalysisResult.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -730,6 +959,18 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is SaveTextFilesResult -> {
         stream.write(136)
+        writeValue(stream, value.toList())
+      }
+      is AnalysedStyle -> {
+        stream.write(137)
+        writeValue(stream, value.toList())
+      }
+      is AnalysisTimings -> {
+        stream.write(138)
+        writeValue(stream, value.toList())
+      }
+      is SongAnalysisResult -> {
+        stream.write(139)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1313,6 +1554,45 @@ interface SystemHostApi {
               val wrapped: List<Any?> = try {
                 api.shareTextFiles(filesArg)
                 listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface AnalysisHostApi {
+  /**
+   * Analyses the song with this MediaStore id. Error codes: see
+   * AnalysisBridge.
+   */
+  suspend fun analyseSong(mediaStoreId: Long): SongAnalysisResult
+
+  companion object {
+    /** The codec used by AnalysisHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `AnalysisHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: AnalysisHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.analyseSong$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.analyseSong(mediaStoreIdArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

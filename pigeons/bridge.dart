@@ -268,3 +268,90 @@ abstract class SystemHostApi {
   @async
   void shareTextFiles(List<TextFile> files);
 }
+
+/// One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.
+class AnalysedStyle {
+  AnalysedStyle({required this.label, required this.score});
+
+  String label;
+  double score;
+}
+
+/// Where the time for one song went, and what was analysed.
+class AnalysisTimings {
+  AnalysisTimings({
+    required this.sampleRate,
+    required this.audioDurationMs,
+    required this.patchCount,
+    required this.modelLoadMs,
+    required this.decodeMs,
+    required this.resampleMelMs,
+    required this.effnetMs,
+    required this.headsMs,
+  });
+
+  /// The file's own sample rate.
+  int sampleRate;
+  int audioDurationMs;
+
+  /// EffNet windows (128 frames, about 2 s each, every 62 frames).
+  int patchCount;
+
+  /// Time to load the models; 0 when they were already loaded.
+  int modelLoadMs;
+  int decodeMs;
+  int resampleMelMs;
+  int effnetMs;
+  int headsMs;
+}
+
+/// One song's AI tags, the values the computer's tagger saves
+/// (docs/saved-tags-format.md), made on the phone.
+class SongAnalysisResult {
+  SongAnalysisResult({
+    required this.embeddingFloat32Le,
+    required this.styles,
+    required this.hasVocals,
+    required this.voiceProbability,
+    required this.danceability,
+    required this.moodHappy,
+    required this.moodSad,
+    required this.moodRelaxed,
+    required this.moodAggressive,
+    required this.party,
+    required this.acoustic,
+    required this.electronic,
+    required this.instrumentScores,
+    required this.timings,
+  });
+
+  /// 1,280 little-endian float32 values, as stored in `song_analysis`.
+  Uint8List embeddingFloat32Le;
+
+  /// The 3 best style guesses, best first.
+  List<AnalysedStyle> styles;
+  bool hasVocals;
+  double voiceProbability;
+  double danceability;
+  double moodHappy;
+  double moodSad;
+  double moodRelaxed;
+  double moodAggressive;
+  double party;
+  double acoustic;
+  double electronic;
+
+  /// All 40 Jamendo instrument scores by label (`piano` → 0.97).
+  Map<String, double> instrumentScores;
+  AnalysisTimings timings;
+}
+
+// Async: one song takes seconds; Kotlin runs it off the main thread, one
+// song at a time.
+@HostApi()
+abstract class AnalysisHostApi {
+  /// Analyses the song with this MediaStore id. Error codes: see
+  /// AnalysisBridge.
+  @async
+  SongAnalysisResult analyseSong(int mediaStoreId);
+}

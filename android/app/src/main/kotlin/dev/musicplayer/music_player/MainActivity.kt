@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player
 
+import dev.musicplayer.music_player.bridge.AnalysisBridge
+import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
@@ -22,6 +24,7 @@ class MainActivity : FlutterActivity() {
     private val audioPermission by lazy { AudioPermission(this) }
     private val exportFolderPicker by lazy { ExportFolderPicker(this) }
     private var playerBridge: PlayerBridge? = null
+    private var analysisBridge: AnalysisBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -46,6 +49,9 @@ class MainActivity : FlutterActivity() {
                 TextFileSharer(this),
             ),
         )
+        val analysis = AnalysisBridge(applicationContext, audioPermission)
+        AnalysisHostApi.setUp(messenger, analysis)
+        analysisBridge = analysis
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -53,6 +59,9 @@ class MainActivity : FlutterActivity() {
         LibraryHostApi.setUp(messenger, null)
         PlayerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
+        AnalysisHostApi.setUp(messenger, null)
+        analysisBridge?.release()
+        analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.
         playerBridge?.release()
         playerBridge = null
