@@ -1955,12 +1955,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingRemovedFromFavourites => 'Removed from Favourites';
 
   @override
-  String get nowPlayingShuffleOn => 'Smart shuffle on';
-
-  @override
-  String get nowPlayingShuffleOff => 'Smart shuffle off';
-
-  @override
   String get nowPlayingRepeatOff => 'Repeat off';
 
   @override
@@ -2204,13 +2198,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String queuePlayingFrom(String listName) {
     return 'Playing from $listName';
   }
-
-  @override
-  String get queueSmartShuffle => 'Smart shuffle';
-
-  @override
-  String get queueSmartShuffleDetail =>
-      'Mixes what plays next. Keeps the same artist or album apart, and plays every song once before any repeat.';
 
   @override
   String get queueAddedByYou => 'Added by you · play next';
@@ -3054,13 +3041,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appQueueTurnOnSmartShuffle => 'Turn on smart shuffle';
-
-  @override
-  String get appQueueSmartShuffleHint =>
-      'Smart shuffle fills the queue from your whole library.';
-
-  @override
   String get appSongInfoWrong => 'Wrong?';
 
   @override
@@ -3068,4 +3048,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appSongInfoFixTip => 'Tap “Wrong?” to fix a tag.';
+
+  @override
+  String get shuffleTitle => 'Shuffle';
+
+  @override
+  String get shuffleScopeThisPlaylist => 'This playlist';
+
+  @override
+  String get shuffleScopeWholeLibrary => 'Whole library';
+
+  @override
+  String get shuffleKindOff => 'Off';
+
+  @override
+  String get shuffleKindOffDetail => 'Songs play in the list\'s own order.';
+
+  @override
+  String get shuffleKindRandom => 'Shuffle';
+
+  @override
+  String get shuffleKindRandomDetail => 'Songs play in random order.';
+
+  @override
+  String get shuffleKindSimilarity => 'Shuffle by similarity';
+
+  @override
+  String get shuffleKindSimilarityDetail =>
+      'Each next song is similar to the one before.';
+
+  @override
+  String get shuffleSimilarityNeedsTags =>
+      'Needs AI tags. Import saved tags in Settings.';
+
+  @override
+  String shuffleButtonTooltip(String kind) {
+    return 'Shuffle: $kind';
+  }
+
+  @override
+  String get queueShuffleLibrary => 'Shuffle your library';
+
+  @override
+  String get queueShuffleLibraryHint =>
+      'Shuffle fills the queue from your whole library.';
 }

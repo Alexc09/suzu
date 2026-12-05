@@ -67,16 +67,14 @@ class FavouritesViewModel extends Notifier<FavouritesState> {
     songs: state.songs,
   );
 
-  void play({int startIndex = 0, bool shuffle = false}) {
+  void play({int startIndex = 0}) {
     if (state.songs.isEmpty) return;
-    ref
-        .read(playlistsActionsProvider)
-        .onPlaySongs(
-          [for (final s in state.songs) s.songId],
-          startIndex: startIndex,
-          shuffle: shuffle,
-        );
+    ref.read(playlistsActionsProvider).onPlaySongs([
+      for (final s in state.songs) s.songId,
+    ], startIndex: startIndex);
   }
+
+  List<int> get songIds => [for (final s in state.songs) s.songId];
 }
 
 final favouritesViewModelProvider =

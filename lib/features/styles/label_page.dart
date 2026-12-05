@@ -331,6 +331,15 @@ class _ActionsRow extends ConsumerWidget {
                 ? null
                 : () => ref.read(stylesSongActionsProvider).playSongs(songIds),
           ),
+          IconButton(
+            onPressed: songIds.isEmpty
+                ? null
+                : () => ref
+                      .read(stylesSongActionsProvider)
+                      .shuffleSongs(context, songIds),
+            tooltip: l10n.shuffleTitle,
+            icon: const Icon(AppIcons.shuffle),
+          ),
           const SizedBox(width: AppSpacing.sm),
           FilterChip(
             avatar: isPinned ? null : const Icon(AppIcons.pushPin, size: 18),

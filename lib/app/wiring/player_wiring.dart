@@ -16,6 +16,7 @@ import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
 import 'app_navigation.dart';
+import 'shuffle_wiring.dart';
 
 void _push(BuildContext context, WidgetBuilder builder) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -34,13 +35,20 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    bool shuffle = false,
   }) => _controller.playSongs(
     songIds,
     listName: listName,
     startIndex: startIndex,
-    shuffle: shuffle,
   );
+
+  @override
+  Future<void> shuffleSongs(
+    BuildContext context,
+    List<int> songIds, {
+    required String listName,
+  }) => _ref
+      .read(shuffleFlowProvider)
+      .shuffleList(context, songIds, listName: listName);
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) =>
@@ -73,7 +81,8 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   bool isSongPlayingError(Object error) => error is SongIsPlayingException;
 
   @override
-  Future<void> setShuffle(bool isOn) => _controller.setShuffle(isOn);
+  Future<void> chooseShuffle(BuildContext context) =>
+      _ref.read(shuffleFlowProvider).changeShuffle(context);
 
   @override
   Future<void> playAllNext(List<int> songIds) =>
@@ -90,10 +99,6 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   @override
   Future<Future<void> Function()> removeAt(int queueIndex) =>
       _controller.removeAt(queueIndex);
-
-  @override
-  Future<void> shuffleWholeLibrary({required String listName}) =>
-      _controller.shuffleWholeLibrary(listName: listName);
 }
 
 final playerHostsProvider = Provider<PlayerHosts>(PlayerHosts.new);
@@ -108,14 +113,14 @@ List<Override> playerOverrides() => [
     final session = ref.watch(playerControllerProvider);
     return NowPlayingSession(
       listName: session.listName,
-      isShuffleOn: session.isShuffleOn,
+      shuffleKind: session.shuffleKind,
     );
   }),
   queueSessionProvider.overrideWith((ref) {
     final session = ref.watch(playerControllerProvider);
     return QueueSession(
       listName: session.listName,
-      isShuffleOn: session.isShuffleOn,
+      shuffleKind: session.shuffleKind,
       addedByYouSongIds: session.addedByYouSongIds,
     );
   }),

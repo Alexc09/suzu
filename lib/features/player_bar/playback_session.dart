@@ -1,21 +1,29 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/shuffle/shuffle_choice.dart';
+
 /// What the app knows about the queue beyond the player's own state: which list it came from,
-/// whether smart shuffle is on, the list's own order (to undo shuffle), and the songs the user
+/// the shuffle kind and scope, the list's own order (to undo shuffle), and the songs the user
 /// added with Play next (spec §6.10, §6.11).
 @immutable
 class PlaybackSession {
   const PlaybackSession({
     this.listName,
-    this.isShuffleOn = false,
+    this.shuffleKind = ShuffleKind.off,
+    this.shuffleScope = ShuffleScope.thisList,
     this.listSongIds = const [],
     this.addedByYouSongIds = const {},
   });
 
   /// "Playing from" this list name. Null before anything was played.
   final String? listName;
-  final bool isShuffleOn;
+  final ShuffleKind shuffleKind;
+
+  /// Which songs the shuffle uses: the list played, or the whole library.
+  final ShuffleScope shuffleScope;
+
+  bool get isShuffleOn => shuffleKind != ShuffleKind.off;
 
   /// The list that was played, in its own order.
   final List<int> listSongIds;
@@ -23,19 +31,23 @@ class PlaybackSession {
   /// Songs added with Play next that have not started yet.
   final Set<int> addedByYouSongIds;
 
-  PlaybackSession copyWith({bool? isShuffleOn, Set<int>? addedByYouSongIds}) =>
-      PlaybackSession(
-        listName: listName,
-        isShuffleOn: isShuffleOn ?? this.isShuffleOn,
-        listSongIds: listSongIds,
-        addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
-      );
+  PlaybackSession copyWith({
+    ShuffleKind? shuffleKind,
+    Set<int>? addedByYouSongIds,
+  }) => PlaybackSession(
+    listName: listName,
+    shuffleKind: shuffleKind ?? this.shuffleKind,
+    shuffleScope: shuffleScope,
+    listSongIds: listSongIds,
+    addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is PlaybackSession &&
       other.listName == listName &&
-      other.isShuffleOn == isShuffleOn &&
+      other.shuffleKind == shuffleKind &&
+      other.shuffleScope == shuffleScope &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
@@ -45,7 +57,8 @@ class PlaybackSession {
   @override
   int get hashCode => Object.hash(
     listName,
-    isShuffleOn,
+    shuffleKind,
+    shuffleScope,
     const ListEquality<int>().hash(listSongIds),
     const SetEquality<int>().hash(addedByYouSongIds),
   );

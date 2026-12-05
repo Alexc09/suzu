@@ -78,11 +78,8 @@ class SoundMixPage extends ConsumerWidget {
                   : () => host.playSongs(songIds, listName: listName),
               onShuffle: songIds.isEmpty
                   ? null
-                  : () => host.playSongs(
-                      songIds,
-                      listName: listName,
-                      shuffle: true,
-                    ),
+                  : () =>
+                        host.shuffleSongs(context, songIds, listName: listName),
             ),
           ),
           SliverList.builder(

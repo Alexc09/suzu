@@ -1,31 +1,33 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/database/enums.dart';
 
 /// What Now playing shows about the queue beyond the player: the list it plays from and
-/// whether smart shuffle is on. The app fills it from the player bar's `PlaybackSession`.
+/// the shuffle kind. The app fills it from the player bar's `PlaybackSession`.
 @immutable
 class NowPlayingSession {
-  const NowPlayingSession({this.listName, this.isShuffleOn = false});
+  const NowPlayingSession({this.listName, this.shuffleKind = ShuffleKind.off});
 
   final String? listName;
-  final bool isShuffleOn;
+  final ShuffleKind shuffleKind;
 
   @override
   bool operator ==(Object other) =>
       other is NowPlayingSession &&
       other.listName == listName &&
-      other.isShuffleOn == isShuffleOn;
+      other.shuffleKind == shuffleKind;
 
   @override
-  int get hashCode => Object.hash(listName, isShuffleOn);
+  int get hashCode => Object.hash(listName, shuffleKind);
 }
 
 /// What Now playing needs from other features, filled in by the app (an adapter over the player
 /// bar's `PlayerController` and the Queue page). Features never import each other.
 abstract interface class NowPlayingHost {
-  Future<void> setShuffle(bool isOn);
+  /// Opens the Shuffle sheet (Off, Shuffle, Shuffle by similarity) and applies the pick.
+  Future<void> chooseShuffle(BuildContext context);
 
   /// Puts [songIds] right after the current song, in order (More like this › Play these next).
   Future<void> playAllNext(List<int> songIds);
@@ -45,7 +47,7 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   );
 
   @override
-  Future<void> setShuffle(bool isOn) async => _unwired();
+  Future<void> chooseShuffle(BuildContext context) async => _unwired();
 
   @override
   Future<void> playAllNext(List<int> songIds) async => _unwired();

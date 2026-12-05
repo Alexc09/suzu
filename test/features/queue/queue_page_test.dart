@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -66,7 +67,8 @@ void main() {
       expect(find.text('NOW PLAYING'), findsOneWidget);
       expect(find.text('Paper Lanterns'), findsOneWidget);
       expect(find.text('Playing from Rainy Day Mix'), findsOneWidget);
-      expect(find.text('Smart shuffle'), findsOneWidget);
+      expect(find.text('Shuffle'), findsOneWidget);
+      expect(find.text('Off'), findsOneWidget, reason: 'the shuffle kind');
       await expectAccessibleTapTargets(tester);
 
       await tester.scrollUntilVisible(
@@ -105,17 +107,23 @@ void main() {
     expect(find.text('Velvet Tram'), findsOneWidget);
   });
 
-  testWidgets('the Smart shuffle switch turns shuffle on through the host', (
+  testWidgets('the Shuffle row shows the kind and opens the Shuffle sheet', (
     tester,
   ) async {
     final h = await showQueue(tester, play: playWithTwoAdded);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(find.text('Off'), findsOneWidget);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Shuffle'));
     await settle(tester);
-    expect(h.host.calls, contains('setShuffle(true)'));
-    expect(h.session.isShuffleOn, isTrue);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(h.host.calls, ['chooseShuffle']);
+
+    // Shuffle by similarity orders the songs in a background isolate: real time, not fake.
+    await tester.runAsync(
+      () => h.controller.setShuffle(ShuffleKind.similarity),
+    );
+    await settle(tester);
+    expect(find.text('Shuffle by similarity'), findsOneWidget);
+    expect(find.text('Off'), findsNothing);
   });
 
   testWidgets('a queue with only the current song shows Nothing up next', (
@@ -133,7 +141,7 @@ void main() {
   });
 
   testWidgets(
-    'the empty queue\'s Turn on smart shuffle fills it from the library',
+    'the empty queue\'s Shuffle your library opens the Shuffle sheet',
     (tester) async {
       final h = await showQueue(
         tester,
@@ -142,15 +150,13 @@ void main() {
             h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
       );
       expect(
-        find.text('Smart shuffle fills the queue from your whole library.'),
+        find.text('Shuffle fills the queue from your whole library.'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Turn on smart shuffle'));
+      await tester.tap(find.text('Shuffle your library'));
       await settle(tester);
 
-      expect(h.host.calls, ['shuffleWholeLibrary(Library)']);
-      expect(h.queue.toSet(), h.songIds.toSet());
-      expect(find.text('Nothing up next'), findsNothing);
+      expect(h.host.calls, ['chooseShuffle']);
     },
   );
 

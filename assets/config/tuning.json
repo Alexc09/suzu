@@ -54,6 +54,7 @@
     "matchCloseFrom": 0.70
   },
   "queue": {
-    "pageSize": 30
+    "pageSize": 30,
+    "similarityShuffleTopCount": 3
   }
 }

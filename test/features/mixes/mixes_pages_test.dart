@@ -97,6 +97,8 @@ class _RecordingMixesHost implements MixesHost {
     ({List<int> songIds, String listName, int startIndex, bool shuffle})
   >
   played = [];
+
+  /// Calls of the Shuffle button, which opens the Shuffle sheet in the app.
   final List<int> playNextCalls = [];
   int undoCount = 0;
 
@@ -108,12 +110,23 @@ class _RecordingMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    bool shuffle = false,
   }) async => played.add((
     songIds: songIds,
     listName: listName,
     startIndex: startIndex,
-    shuffle: shuffle,
+    shuffle: false,
+  ));
+
+  @override
+  Future<void> shuffleSongs(
+    BuildContext context,
+    List<int> songIds, {
+    required String listName,
+  }) async => played.add((
+    songIds: songIds,
+    listName: listName,
+    startIndex: 0,
+    shuffle: true,
   ));
 
   @override

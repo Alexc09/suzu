@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
@@ -14,11 +15,10 @@ class ControllerQueueHost implements QueueHost {
   final PlayerController _controller;
   final List<String> calls = [];
 
+  /// The app opens the Shuffle sheet here; the sheet has its own tests.
   @override
-  Future<void> setShuffle(bool isOn) {
-    calls.add('setShuffle($isOn)');
-    return _controller.setShuffle(isOn);
-  }
+  Future<void> chooseShuffle(BuildContext context) async =>
+      calls.add('chooseShuffle');
 
   @override
   Future<QueueUndo> playNext(int songId) {
@@ -37,12 +37,6 @@ class ControllerQueueHost implements QueueHost {
     calls.add('removeAt($queueIndex)');
     return _controller.removeAt(queueIndex);
   }
-
-  @override
-  Future<void> shuffleWholeLibrary({required String listName}) {
-    calls.add('shuffleWholeLibrary($listName)');
-    return _controller.shuffleWholeLibrary(listName: listName);
-  }
 }
 
 /// Wires the queue's host and session to the player bar's controller, with a [pageSize] for
@@ -55,7 +49,7 @@ List<Override> queueOverrides({int? pageSize, bool isAiOn = true}) => [
     final session = ref.watch(playerControllerProvider);
     return QueueSession(
       listName: session.listName,
-      isShuffleOn: session.isShuffleOn,
+      shuffleKind: session.shuffleKind,
       addedByYouSongIds: session.addedByYouSongIds,
     );
   }),

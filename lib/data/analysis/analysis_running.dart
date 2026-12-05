@@ -24,3 +24,8 @@ class NoAnalysisRunning implements AnalysisRunningFlag {
 /// Overridden when on-phone analysis lands.
 final analysisRunningFlagProvider =
     Provider<AnalysisRunningFlag>((ref) => const NoAnalysisRunning());
+
+/// Whether analysis runs now, following every change. False until the flag says otherwise.
+final isAnalysisRunningProvider = StreamProvider<bool>(
+  (ref) => ref.watch(analysisRunningFlagProvider).watchIsRunning(),
+);

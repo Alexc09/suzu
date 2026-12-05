@@ -107,6 +107,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                     buttonLabel: l10n.play,
                     buttonIcon: AppIcons.playArrow,
                     onButton: viewModel.play,
+                    onShuffle: _shuffle(context, viewModel.songIds),
                     moreLabel: l10n.playlistsMoreFor(state.name),
                     onMore: (buttonContext) => showAnchoredMenu(
                       buttonContext,
@@ -148,6 +149,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       onEditOrder: () => viewModel.setEditing(true),
       onDelete: _delete,
     );
+  }
+
+  /// The Shuffle button's action, or null (no button) while unwired or empty.
+  VoidCallback? _shuffle(BuildContext context, List<int> songIds) {
+    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
+    if (shuffleSongs == null || songIds.isEmpty) return null;
+    return () => shuffleSongs(context, songIds);
   }
 
   Future<void> _remove(int index, PlaylistSongItem song) async {

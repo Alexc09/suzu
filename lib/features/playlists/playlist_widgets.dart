@@ -13,8 +13,8 @@ import 'add_to_playlist_sheet.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
 
-/// The bar above a song list: "12 songs here", an optional ⋮, and a filled "Play" (spec §4.6,
-/// §4.7). In edit mode it says "Move or remove songs" with a filled "Done".
+/// The bar above a song list: "12 songs here", an optional Shuffle and ⋮, and a filled "Play"
+/// (spec §4.6, §4.7). In edit mode it says "Move or remove songs" with a filled "Done".
 class SongListHeader extends StatelessWidget {
   const SongListHeader({
     super.key,
@@ -24,6 +24,7 @@ class SongListHeader extends StatelessWidget {
     this.buttonIcon,
     this.onMore,
     this.moreLabel,
+    this.onShuffle,
   });
 
   final String label;
@@ -32,6 +33,9 @@ class SongListHeader extends StatelessWidget {
   final VoidCallback? onButton;
   final void Function(BuildContext buttonContext)? onMore;
   final String? moreLabel;
+
+  /// Opens the Shuffle sheet; no Shuffle button while null.
+  final VoidCallback? onShuffle;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +57,12 @@ class SongListHeader extends StatelessWidget {
               ),
             ),
           ),
+          if (onShuffle != null)
+            IconButton(
+              onPressed: onShuffle,
+              tooltip: AppLocalizations.of(context).shuffleTitle,
+              icon: Icon(AppIcons.shuffle, color: colors.onSurfaceVariant),
+            ),
           if (onMore != null)
             Builder(
               builder: (buttonContext) => IconButton(

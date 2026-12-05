@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../platform/models.dart';
@@ -110,9 +112,10 @@ class NowPlayingControls extends ConsumerWidget {
         (s) => s.value?.repeatMode ?? RepeatMode.off,
       ),
     );
-    final isShuffleOn = ref.watch(
-      nowPlayingSessionProvider.select((s) => s.isShuffleOn),
+    final shuffleKind = ref.watch(
+      nowPlayingSessionProvider.select((s) => s.shuffleKind),
     );
+    final isShuffleOn = shuffleKind != ShuffleKind.off;
     final onState = colors.secondaryContainer;
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -121,10 +124,10 @@ class NowPlayingControls extends ConsumerWidget {
         children: [
           IconButton(
             onPressed: () =>
-                ref.read(nowPlayingHostProvider).setShuffle(!isShuffleOn),
-            tooltip: isShuffleOn
-                ? l10n.nowPlayingShuffleOn
-                : l10n.nowPlayingShuffleOff,
+                ref.read(nowPlayingHostProvider).chooseShuffle(context),
+            tooltip: l10n.shuffleButtonTooltip(
+              shuffleKindName(l10n, shuffleKind),
+            ),
             isSelected: isShuffleOn,
             style: IconButton.styleFrom(
               backgroundColor: isShuffleOn ? onState : null,

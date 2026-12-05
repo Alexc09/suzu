@@ -127,13 +127,13 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
   void _onError(Object error) =>
       state = state.copyWith(isLoading: false, loadError: error);
 
-  List<int> get _songIds => [for (final s in state.songs) s.songId];
+  List<int> get songIds => [for (final s in state.songs) s.songId];
 
-  void play({int startIndex = 0, bool shuffle = false}) {
+  void play({int startIndex = 0}) {
     if (state.songs.isEmpty) return;
     ref
         .read(playlistsActionsProvider)
-        .onPlaySongs(_songIds, startIndex: startIndex, shuffle: shuffle);
+        .onPlaySongs(songIds, startIndex: startIndex);
   }
 
   void setEditing(bool isEditing) =>

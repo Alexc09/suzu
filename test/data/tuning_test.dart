@@ -50,6 +50,7 @@ void main() {
       expect(t.songTags.matchVeryCloseFrom, 0.85);
       expect(t.songTags.matchCloseFrom, 0.70);
       expect(t.queue.pageSize, 30);
+      expect(t.queue.similarityShuffleTopCount, 3);
     });
 
     test('the file matches the built-in defaults', () {
@@ -60,6 +61,10 @@ void main() {
       expect(t.songTags.energyEnergeticAbove, d.songTags.energyEnergeticAbove);
       expect(t.songTags.matchCloseFrom, d.songTags.matchCloseFrom);
       expect(t.queue.pageSize, d.queue.pageSize);
+      expect(
+        t.queue.similarityShuffleTopCount,
+        d.queue.similarityShuffleTopCount,
+      );
       expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
       expect(t.labels.soundMinScore, d.labels.soundMinScore);
       expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);

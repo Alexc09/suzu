@@ -87,13 +87,14 @@ class _IdleTimer implements Timer {
 
 /// Records every call Now playing makes on its host.
 class RecordingNowPlayingHost implements NowPlayingHost {
-  final List<bool> shuffleCalls = [];
+  int chooseShuffleCount = 0;
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
   final List<(int, LabelField)> wrongTagCalls = [];
 
   @override
-  Future<void> setShuffle(bool isOn) async => shuffleCalls.add(isOn);
+  Future<void> chooseShuffle(BuildContext context) async =>
+      chooseShuffleCount++;
 
   @override
   Future<void> playAllNext(List<int> songIds) async =>

@@ -110,3 +110,29 @@ List<Override> playerOverrides(
   ),
   playerRandomProvider.overrideWithValue(Random(seed)),
 ];
+
+/// Gives every song of [h] made-up AI tags whose embedding points along axis `index %
+/// clusterCount`, so songs of one axis are similar. Songs at [untaggedIndexes] get none.
+Future<void> seedClusterEmbeddings(
+  PlayerHarness h, {
+  required int clusterCount,
+  Set<int> untaggedIndexes = const {},
+}) async {
+  final random = Random(1);
+  await h.db.transaction(() async {
+    for (var i = 0; i < h.songIds.length; i++) {
+      if (untaggedIndexes.contains(i)) continue;
+      await seedAnalysis(
+        h.db,
+        h.songIds[i],
+        embedding: axisEmbedding(i % clusterCount, random),
+      );
+    }
+  });
+}
+
+/// The cluster (embedding axis) of each song of [h] in [songIds], as seeded by
+/// [seedClusterEmbeddings].
+List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
+  for (final id in songIds) h.songIds.indexOf(id) % clusterCount,
+];

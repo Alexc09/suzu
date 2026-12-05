@@ -22,6 +22,7 @@ class FavouritesPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(favouritesViewModelProvider);
     final viewModel = ref.read(favouritesViewModelProvider.notifier);
+    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
     final exportFavourites = ref
         .watch(playlistsActionsProvider)
         .onExportFavourites;
@@ -70,6 +71,9 @@ class FavouritesPage extends ConsumerWidget {
               buttonLabel: l10n.play,
               buttonIcon: AppIcons.playArrow,
               onButton: viewModel.play,
+              onShuffle: shuffleSongs == null || state.songs.isEmpty
+                  ? null
+                  : () => shuffleSongs(context, viewModel.songIds),
               moreLabel: l10n.playlistsMoreFor(title),
               onMore: exportFavourites == null
                   ? null

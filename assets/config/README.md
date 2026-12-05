@@ -57,3 +57,4 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `songTags.matchVeryCloseFrom` | 0.85 | 0–1 | More like this: "Very close match" from this similarity. |
 | `songTags.matchCloseFrom` | 0.70 | 0–1 | "Close match" from this similarity, "Loosely similar" below it. |
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
+| `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |

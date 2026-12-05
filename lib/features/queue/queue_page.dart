@@ -6,10 +6,12 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
+import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
 import 'queue_host.dart';
@@ -17,7 +19,7 @@ import 'queue_now_playing_card.dart';
 import 'queue_row.dart';
 import 'queue_view_model.dart';
 
-/// The Queue page, opened from the bottom (spec §4.17): the song that plays, smart shuffle, the
+/// The Queue page, opened from the bottom (spec §4.17): the song that plays, Shuffle, the
 /// songs the user added and Up next. Reorder by dragging, swipe left to remove, ⋮ › Play next.
 class QueuePage extends ConsumerWidget {
   const QueuePage({super.key});
@@ -59,21 +61,18 @@ class QueuePage extends ConsumerWidget {
                     ),
                   ),
                 SliverToBoxAdapter(
-                  child: SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.textSide,
-                    ),
-                    title: Text(l10n.queueSmartShuffle),
-                    subtitle: Text(l10n.queueSmartShuffleDetail),
-                    value: session.isShuffleOn,
-                    onChanged: viewModel.setShuffle,
+                  child: SettingsRow(
+                    icon: AppIcons.shuffle,
+                    title: l10n.shuffleTitle,
+                    subtitle: shuffleKindName(l10n, session.shuffleKind),
+                    trailing: const Icon(AppIcons.chevronRight),
+                    onTap: () => viewModel.chooseShuffle(context),
                   ),
                 ),
                 if (state.isEmpty)
                   SliverToBoxAdapter(
                     child: _EmptyQueue(
-                      onSmartShuffle: () =>
-                          viewModel.shuffleWholeLibrary(l10n.navLibrary),
+                      onShuffle: () => viewModel.chooseShuffle(context),
                       onMoreLikeThis: viewModel.playMoreLikeThis,
                     ),
                   )
@@ -173,12 +172,9 @@ class _Group extends ConsumerWidget {
 }
 
 class _EmptyQueue extends ConsumerWidget {
-  const _EmptyQueue({
-    required this.onSmartShuffle,
-    required this.onMoreLikeThis,
-  });
+  const _EmptyQueue({required this.onShuffle, required this.onMoreLikeThis});
 
-  final VoidCallback onSmartShuffle;
+  final VoidCallback onShuffle;
   final VoidCallback onMoreLikeThis;
 
   @override
@@ -190,10 +186,10 @@ class _EmptyQueue extends ConsumerWidget {
       message: l10n.queueEmptyMessage,
       actions: [
         PillButton(
-          label: l10n.appQueueTurnOnSmartShuffle,
+          label: l10n.queueShuffleLibrary,
           icon: AppIcons.shuffle,
           style: PillButtonStyle.tonal,
-          onPressed: onSmartShuffle,
+          onPressed: onShuffle,
         ),
         if (ref.watch(aiEnabledProvider))
           PillButton(
@@ -203,7 +199,7 @@ class _EmptyQueue extends ConsumerWidget {
             onPressed: onMoreLikeThis,
           ),
         Text(
-          l10n.appQueueSmartShuffleHint,
+          l10n.queueShuffleLibraryHint,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,

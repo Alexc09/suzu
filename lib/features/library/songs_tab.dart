@@ -147,9 +147,14 @@ class _HeaderRow extends ConsumerWidget {
             isSmall: true,
             onPressed: view.shownSongCount == 0
                 ? null
+                // Without a filter the list is the whole library: no scope to choose.
                 : () => ref
                       .read(librarySongActionsProvider)
-                      .playSongs(view.songIdsInOrder, shuffle: true),
+                      .shuffleSongs(
+                        context,
+                        view.songIdsInOrder,
+                        isWholeLibrary: !view.isFilterActive,
+                      ),
           ),
         ],
       ),

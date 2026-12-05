@@ -21,7 +21,7 @@ import 'song_menu.dart';
 enum SongListKind { album, artist, folder }
 
 /// The generic song list (spec §4.6), used for an album, an artist or a
-/// folder: large title, "12 songs", a header with Play, then song rows.
+/// folder: large title, "12 songs", a header with Shuffle and Play, then song rows.
 class SongListPage extends ConsumerWidget {
   const SongListPage({
     super.key,
@@ -113,6 +113,15 @@ class SongListPage extends ConsumerWidget {
                   ),
                 ),
               ),
+              IconButton(
+                onPressed: () => actions.shuffleSongs(context, ids),
+                tooltip: l10n.shuffleTitle,
+                icon: Icon(
+                  AppIcons.shuffle,
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
               PillButton(
                 label: l10n.play,
                 icon: AppIcons.playArrow,

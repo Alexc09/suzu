@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
 
 import 'player_test_kit.dart';
@@ -58,13 +61,12 @@ void main() {
     });
 
     test(
-      'with shuffle, plays from the first song of the shuffled order',
+      'playShuffled plays from the first song of the shuffled order',
       () async {
-        await h.controller.playSongs(
+        await h.controller.playShuffled(
           ids,
           listName: 'Rainy Day Mix',
-          startIndex: 3,
-          shuffle: true,
+          kind: ShuffleKind.random,
         );
         expect(h.player.state.currentIndex, 0);
         expect(h.player.state.currentSongId, h.queue.first);
@@ -75,7 +77,8 @@ void main() {
           isNot(ids),
           reason: 'seed 7 must give a different order',
         );
-        expect(h.session.isShuffleOn, isTrue);
+        expect(h.session.shuffleKind, ShuffleKind.random);
+        expect(h.session.shuffleScope, ShuffleScope.thisList);
         expect(
           h.session.listSongIds,
           ids,
@@ -85,7 +88,7 @@ void main() {
     );
   });
 
-  group('smart shuffle', () {
+  group('shuffle the upcoming songs', () {
     // Plays song 3 of 8 with song 7 moved up as "Added by you", 1 s into song 3.
     Future<void> playWithAddedSong() async {
       await h.controller.playSongs(
@@ -106,7 +109,7 @@ void main() {
       'on: the current song stays, only songs after the added run are reordered, no skips',
       () async {
         await playWithAddedSong();
-        await h.controller.setShuffle(true);
+        await h.controller.setShuffle(ShuffleKind.random);
         await pumpEventQueue();
 
         expect(h.player.state.currentIndex, 2);
@@ -130,25 +133,133 @@ void main() {
           isEmpty,
           reason: 'shuffle must not skip or restart the song',
         );
-        expect(h.session.isShuffleOn, isTrue);
+        expect(h.session.shuffleKind, ShuffleKind.random);
         expect(h.session.addedByYouSongIds, {ids[6]});
       },
     );
 
     test('off: the list order comes back and the added song stays', () async {
       await playWithAddedSong();
-      await h.controller.setShuffle(true);
-      await h.controller.setShuffle(false);
+      await h.controller.setShuffle(ShuffleKind.random);
+      await h.controller.setShuffle(ShuffleKind.off);
       await pumpEventQueue();
 
       expect(h.queue, [
         for (final i in [...head, ...rest]) ids[i],
       ]);
       expect(h.player.state.currentIndex, 2);
-      expect(h.session.isShuffleOn, isFalse);
+      expect(h.session.shuffleKind, ShuffleKind.off);
       expect(h.session.addedByYouSongIds, {ids[6]});
       expect(h.playEvents, isEmpty);
     });
+  });
+
+  group('shuffle kinds', () {
+    test(
+      'Shuffle uses every song once and repeats for the same seed',
+      () async {
+        await h.controller.playShuffled(
+          ids,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        final first = [...h.queue];
+        expect(first, unorderedEquals(ids));
+
+        final again = await PlayerHarness.start(); // Same seed, same songs.
+        addTearDown(again.dispose);
+        await again.controller.playShuffled(
+          again.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        expect(again.queue, first);
+
+        final other = await PlayerHarness.start(seed: 8);
+        addTearDown(other.dispose);
+        await other.controller.playShuffled(
+          other.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.random,
+        );
+        expect(
+          other.queue,
+          isNot(first),
+          reason: 'another seed, another order',
+        );
+      },
+    );
+
+    test(
+      'Shuffle by similarity keeps each cluster together, untagged songs last',
+      () async {
+        final s = await PlayerHarness.start(
+          songCount: 12,
+          overrides: [
+            tuningProvider.overrideWithValue(
+              const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
+            ),
+          ],
+        );
+        addTearDown(s.dispose);
+        await seedClusterEmbeddings(
+          s,
+          clusterCount: 3,
+          untaggedIndexes: {4, 10},
+        );
+        await s.controller.playShuffled(
+          s.songIds,
+          listName: 'Rainy Day Mix',
+          kind: ShuffleKind.similarity,
+        );
+        final queue = s.queue;
+        expect(queue, unorderedEquals(s.songIds));
+        expect(
+          queue.first,
+          s.songIds.first,
+          reason: 'starts from the first song',
+        );
+        expect(queue.sublist(10).toSet(), {
+          s.songIds[4],
+          s.songIds[10],
+        }, reason: 'songs without AI tags go last');
+        final clusters = clustersOf(s, queue.sublist(0, 10), 3);
+        var changes = 0;
+        for (var i = 1; i < clusters.length; i++) {
+          if (clusters[i] != clusters[i - 1]) changes++;
+        }
+        expect(changes, 2, reason: 'each of the 3 clusters plays in one run');
+        expect(s.session.shuffleKind, ShuffleKind.similarity);
+      },
+    );
+
+    test(
+      'Shuffle by similarity on the queue starts near the song that plays',
+      () async {
+        final s = await PlayerHarness.start(
+          songCount: 12,
+          overrides: [
+            tuningProvider.overrideWithValue(
+              const Tuning(queue: QueueTuning(similarityShuffleTopCount: 1)),
+            ),
+          ],
+        );
+        addTearDown(s.dispose);
+        await seedClusterEmbeddings(s, clusterCount: 3);
+        await s.controller.playSongs(
+          s.songIds,
+          listName: 'Rainy Day Mix',
+          startIndex: 1,
+        );
+        await s.controller.setShuffle(ShuffleKind.similarity);
+        expect(s.player.state.currentSongId, s.songIds[1]);
+        expect(
+          clustersOf(s, s.queue.sublist(2, 5), 3),
+          [1, 1, 1],
+          reason: 'the 3 other songs of the playing song\'s cluster come next',
+        );
+      },
+    );
   });
 
   group('playNext', () {
@@ -336,20 +447,50 @@ void main() {
       'queues every other library song after the current one, shuffled, and turns shuffle on',
       () async {
         await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
-        await h.controller.shuffleWholeLibrary(listName: 'Library');
+        await h.controller.shuffleWholeLibrary(
+          listName: 'Whole library',
+          kind: ShuffleKind.random,
+        );
         expect(h.queue.first, ids[3]);
         expect(h.queue.toSet(), ids.toSet());
         expect(h.queue.length, ids.length);
         expect(h.player.state.currentSongId, ids[3]);
-        expect(h.session.isShuffleOn, isTrue);
-        expect(h.session.listName, 'Library');
+        expect(h.session.shuffleKind, ShuffleKind.random);
+        expect(h.session.shuffleScope, ShuffleScope.wholeLibrary);
+        expect(h.session.listName, 'Whole library');
+      },
+    );
+
+    test(
+      'turning shuffle off afterwards puts the library in its own (title) order',
+      () async {
+        await h.controller.playSongs([ids[3]], listName: 'Rainy Day Mix');
+        await h.controller.shuffleWholeLibrary(
+          listName: 'Whole library',
+          kind: ShuffleKind.random,
+        );
+        await h.controller.setShuffle(ShuffleKind.off);
+        // The library's own order is by title.
+        final byTitle = [
+          for (final song in await h.db.songQueries.watchPresentSongs().first)
+            song.id,
+        ];
+        expect(h.queue, [
+          ids[3],
+          for (final id in byTitle)
+            if (id != ids[3]) id,
+        ]);
       },
     );
 
     test('with nothing playing, plays the whole library shuffled', () async {
-      await h.controller.shuffleWholeLibrary(listName: 'Library');
+      await h.controller.shuffleWholeLibrary(
+        listName: 'Whole library',
+        kind: ShuffleKind.random,
+      );
       expect(h.queue.toSet(), ids.toSet());
       expect(h.session.isShuffleOn, isTrue);
+      expect(h.session.listName, 'Whole library');
     });
   });
 
@@ -360,6 +501,7 @@ void main() {
 
     setUp(() async {
       big = await PlayerHarness.start(songCount: 600);
+      await seedClusterEmbeddings(big, clusterCount: 3);
       await big.controller.playSongs(
         big.songIds,
         listName: 'Rainy Day Mix',
@@ -374,30 +516,52 @@ void main() {
       return big.player.commandCount - before;
     }
 
-    test('smart shuffle on and off', () async {
-      final current = big.player.state.currentSongId;
-      expect(await commandsFor(() => big.controller.setShuffle(true)), 2);
-      expect(big.queue.toSet(), big.songIds.toSet());
-      expect(big.queue, isNot(big.songIds));
-      expect(await commandsFor(() => big.controller.setShuffle(false)), 2);
-      expect(big.queue, big.songIds);
-      expect(big.player.state.currentSongId, current);
-      expect(big.player.state.currentIndex, 1);
-    });
+    for (final kind in [ShuffleKind.random, ShuffleKind.similarity]) {
+      test('$kind on and off', () async {
+        final current = big.player.state.currentSongId;
+        expect(await commandsFor(() => big.controller.setShuffle(kind)), 2);
+        expect(big.queue.toSet(), big.songIds.toSet());
+        expect(big.queue, isNot(big.songIds));
+        expect(
+          await commandsFor(() => big.controller.setShuffle(ShuffleKind.off)),
+          2,
+        );
+        expect(big.queue, big.songIds);
+        expect(big.player.state.currentSongId, current);
+        expect(big.player.state.currentIndex, 1);
+      });
 
-    test('shuffle the whole library', () async {
-      final current = big.player.state.currentSongId;
-      expect(
-        await commandsFor(
-          () => big.controller.shuffleWholeLibrary(listName: 'Library'),
-        ),
-        2, // Reads the state, then one replace.
-      );
-      expect(big.queue.first, big.songIds.first, reason: 'history stays');
-      expect(big.player.state.currentSongId, current);
-      expect(big.queue.toSet(), big.songIds.toSet());
-      expect(big.session.listName, 'Library');
-    });
+      test('$kind of a new list', () async {
+        expect(
+          await commandsFor(
+            () => big.controller.playShuffled(
+              big.songIds,
+              listName: 'Rainy Day Mix',
+              kind: kind,
+            ),
+          ),
+          1, // One setQueue.
+        );
+        expect(big.queue.toSet(), big.songIds.toSet());
+      });
+
+      test('$kind of the whole library', () async {
+        final current = big.player.state.currentSongId;
+        expect(
+          await commandsFor(
+            () => big.controller.shuffleWholeLibrary(
+              listName: 'Whole library',
+              kind: kind,
+            ),
+          ),
+          2, // Reads the state, then one replace.
+        );
+        expect(big.queue.first, big.songIds.first, reason: 'history stays');
+        expect(big.player.state.currentSongId, current);
+        expect(big.queue.toSet(), big.songIds.toSet());
+        expect(big.session.listName, 'Whole library');
+      });
+    }
 
     test('play many songs next', () async {
       final picks = big.songIds.reversed.take(50).toList();

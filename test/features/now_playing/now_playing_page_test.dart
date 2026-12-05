@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -215,24 +216,26 @@ void main() {
     },
   );
 
-  testWidgets('shuffle asks the host for the opposite of the current state', (
+  testWidgets('the shuffle button names the kind and opens the Shuffle sheet', (
     tester,
   ) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
-    await tester.tap(find.byTooltip('Smart shuffle off'));
+    await tester.tap(find.byTooltip('Shuffle: Off'));
     await settle(tester);
-    expect(host.shuffleCalls, [true]);
+    expect(host.chooseShuffleCount, 1);
 
     await tester.pumpWidget(
-      app(session: const NowPlayingSession(isShuffleOn: true)),
+      app(
+        session: const NowPlayingSession(shuffleKind: ShuffleKind.similarity),
+      ),
     );
     await settle(tester);
-    await tester.tap(find.byTooltip('Smart shuffle on'));
+    await tester.tap(find.byTooltip('Shuffle: Shuffle by similarity'));
     await settle(tester);
-    expect(host.shuffleCalls, [true, false]);
+    expect(host.chooseShuffleCount, 2);
     await finish(tester);
   });
 

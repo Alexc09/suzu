@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Plays [songIds] from [startIndex], shuffled when [shuffle] is true.
-typedef PlaySongsCallback =
-    void Function(List<int> songIds, {int startIndex, bool shuffle});
+import '../../core/shuffle/shuffle_choice.dart';
+
+/// Plays [songIds] from [startIndex].
+typedef PlaySongsCallback = void Function(List<int> songIds, {int startIndex});
 
 /// Queues songs (Play next, Add to end of queue; spec §6.10).
 typedef QueueSongsCallback = void Function(List<int> songIds);
@@ -11,11 +12,7 @@ typedef QueueSongsCallback = void Function(List<int> songIds);
 /// Opens a page or sheet that belongs to another feature, from [context].
 typedef OpenFromContext = void Function(BuildContext context);
 
-void _playNothing(
-  List<int> songIds, {
-  int startIndex = 0,
-  bool shuffle = false,
-}) {}
+void _playNothing(List<int> songIds, {int startIndex = 0}) {}
 
 /// What the Playlists screens need from other features. Features never import each other, so
 /// the app fills this in at start (the wiring agent overrides [playlistsActionsProvider]).
@@ -27,6 +24,7 @@ void _playNothing(
 class PlaylistsActions {
   const PlaylistsActions({
     this.onPlaySongs = _playNothing,
+    this.onShuffleSongs,
     this.onPlayNext,
     this.onAddToEnd,
     this.onExportPlaylist,
@@ -39,6 +37,9 @@ class PlaylistsActions {
 
   /// The player (`PlayerController` in features/player_bar).
   final PlaySongsCallback onPlaySongs;
+
+  /// The Shuffle button: opens the Shuffle sheet for the playlist.
+  final ShuffleSongsCallback? onShuffleSongs;
   final QueueSongsCallback? onPlayNext;
   final QueueSongsCallback? onAddToEnd;
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/providers.dart';
 import '../../features/export/export_sheet.dart';
 import '../../features/export/export_sources.dart';
@@ -20,23 +21,35 @@ import '../../features/styles/styles_state.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'player_wiring.dart';
+import 'shuffle_wiring.dart';
 
 /// Plays [songIds] as a list named by [listName] (the screen's own name, since these seams
 /// carry no list name).
-void Function(List<int> songIds, {int startIndex, bool shuffle}) _playAs(
+void Function(List<int> songIds, {int startIndex}) _playAs(
   Ref ref,
   String Function(AppLocalizations l10n) listName,
-) => (songIds, {startIndex = 0, shuffle = false}) {
+) => (songIds, {startIndex = 0}) {
   final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
   ref
       .read(playerControllerProvider.notifier)
-      .playSongs(
-        songIds,
-        listName: listName(l10n),
-        startIndex: startIndex,
-        shuffle: shuffle,
-      );
+      .playSongs(songIds, listName: listName(l10n), startIndex: startIndex);
 };
+
+/// Opens the Shuffle sheet for [songIds], played as a list named by [listName].
+ShuffleSongsCallback _shuffleAs(
+  Ref ref,
+  String Function(AppLocalizations l10n) listName,
+) =>
+    (context, songIds, {isWholeLibrary = false}) => ref
+        .read(shuffleFlowProvider)
+        .shuffleList(
+          context,
+          songIds,
+          listName: isWholeLibrary
+              ? AppLocalizations.of(context).shuffleScopeWholeLibrary
+              : listName(AppLocalizations.of(context)),
+          isWholeLibrary: isWholeLibrary,
+        );
 
 Future<void> _addToPlaylist(
   Ref ref,
@@ -76,6 +89,7 @@ List<Override> featureActionOverrides() => [
   librarySongActionsProvider.overrideWith(
     (ref) => LibrarySongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
+      shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       addToEndOfQueue: (ids) =>
           queueSongsWithSnackBar(ref, ids, isPlayNext: false),
@@ -85,6 +99,7 @@ List<Override> featureActionOverrides() => [
   stylesSongActionsProvider.overrideWith(
     (ref) => StylesSongActions(
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
+      shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       addToEndOfQueue: (ids) =>
           queueSongsWithSnackBar(ref, ids, isPlayNext: false),
@@ -93,6 +108,7 @@ List<Override> featureActionOverrides() => [
   playlistsActionsProvider.overrideWith(
     (ref) => PlaylistsActions(
       onPlaySongs: _playAs(ref, (l10n) => l10n.navPlaylists),
+      onShuffleSongs: _shuffleAs(ref, (l10n) => l10n.navPlaylists),
       onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onExportPlaylist: (context, id) =>

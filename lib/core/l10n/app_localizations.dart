@@ -2872,18 +2872,6 @@ abstract class AppLocalizations {
   /// **'Removed from Favourites'**
   String get nowPlayingRemovedFromFavourites;
 
-  /// No description provided for @nowPlayingShuffleOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart shuffle on'**
-  String get nowPlayingShuffleOn;
-
-  /// No description provided for @nowPlayingShuffleOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart shuffle off'**
-  String get nowPlayingShuffleOff;
-
   /// No description provided for @nowPlayingRepeatOff.
   ///
   /// In en, this message translates to:
@@ -3237,18 +3225,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playing from {listName}'**
   String queuePlayingFrom(String listName);
-
-  /// No description provided for @queueSmartShuffle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart shuffle'**
-  String get queueSmartShuffle;
-
-  /// No description provided for @queueSmartShuffleDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixes what plays next. Keeps the same artist or album apart, and plays every song once before any repeat.'**
-  String get queueSmartShuffleDetail;
 
   /// No description provided for @queueAddedByYou.
   ///
@@ -4420,18 +4396,6 @@ abstract class AppLocalizations {
   /// **'{kind, select, style{Style} language{Language} sound{Sound} other{Instrument}}'**
   String tagKindName(String kind);
 
-  /// Button on the empty Queue page: fills the queue from the whole library, smart-shuffled.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on smart shuffle'**
-  String get appQueueTurnOnSmartShuffle;
-
-  /// Hint under the empty Queue page's buttons.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart shuffle fills the queue from your whole library.'**
-  String get appQueueSmartShuffleHint;
-
   /// Button on a Song info tag row: opens the sheet to fix that tag.
   ///
   /// In en, this message translates to:
@@ -4449,6 +4413,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap “Wrong?” to fix a tag.'**
   String get appSongInfoFixTip;
+
+  /// Title of the Shuffle sheet, the Queue's shuffle row, and the Shuffle button on song list pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get shuffleTitle;
+
+  /// Shuffle sheet: shuffle only the list the user started from (a playlist, album, artist, folder or style).
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist'**
+  String get shuffleScopeThisPlaylist;
+
+  /// Shuffle sheet: shuffle every song. Also the 'Playing from' name after a whole-library shuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole library'**
+  String get shuffleScopeWholeLibrary;
+
+  /// Shuffle sheet row (Queue and Now playing only): songs go back to the list's order.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get shuffleKindOff;
+
+  /// No description provided for @shuffleKindOffDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs play in the list\'s own order.'**
+  String get shuffleKindOffDetail;
+
+  /// Shuffle sheet row: plain random order.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get shuffleKindRandom;
+
+  /// No description provided for @shuffleKindRandomDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs play in random order.'**
+  String get shuffleKindRandomDetail;
+
+  /// Shuffle sheet row: each next song is similar to the one before (needs AI tags).
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity'**
+  String get shuffleKindSimilarity;
+
+  /// No description provided for @shuffleKindSimilarityDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Each next song is similar to the one before.'**
+  String get shuffleKindSimilarityDetail;
+
+  /// Why 'Shuffle by similarity' is turned off: no song in the list has AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs AI tags. Import saved tags in Settings.'**
+  String get shuffleSimilarityNeedsTags;
+
+  /// Now playing's shuffle button; opens the Shuffle sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle: {kind}'**
+  String shuffleButtonTooltip(String kind);
+
+  /// Button on the empty Queue page: opens the Shuffle sheet for the whole library.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle your library'**
+  String get queueShuffleLibrary;
+
+  /// Hint under the empty Queue page's buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle fills the queue from your whole library.'**
+  String get queueShuffleLibraryHint;
 }
 
 class _AppLocalizationsDelegate

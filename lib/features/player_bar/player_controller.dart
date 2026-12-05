@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart' show Song;
-import '../../data/logic/smart_shuffle.dart';
-import '../../data/logic/song_grouping.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+import '../../data/logic/shuffle_orders.dart';
 import '../../data/providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
@@ -16,11 +16,11 @@ import 'song_queue_items.dart';
 
 export 'playback_session.dart' show PlaybackSession, addedByYouRunLength;
 
-/// The random source for smart shuffle. Tests fix it.
+/// The random source for shuffle. Tests fix it.
 final playerRandomProvider = Provider<Random>((ref) => Random());
 
 /// Plays lists of songs and keeps the [PlaybackSession]. Every screen that starts music goes
-/// through this, so "Playing from", smart shuffle and "Added by you" stay right.
+/// through this, so "Playing from", shuffle and "Added by you" stay right.
 class PlayerController extends Notifier<PlaybackSession> {
   PlayerService get _player => ref.read(playerServiceProvider);
 
@@ -44,17 +44,66 @@ class PlayerController extends Notifier<PlaybackSession> {
     }
   }
 
-  /// Replaces the queue with [songIds] and plays from [startIndex]. With [shuffle], the songs
-  /// are smart-shuffled and play from the first one of the new order (spec §6.11). Playing a
-  /// new list clears the "added" marks.
+  /// Replaces the queue with [songIds] and plays from [startIndex], in list order. Playing a
+  /// new list turns shuffle off and clears the "added" marks.
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
-    bool shuffle = false,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     RangeError.checkValidIndex(startIndex, songIds, 'startIndex');
+    final songs = await _songsToPlay(songIds);
+    final order = [for (final song in songs) song.id];
+    await _player.setQueue([
+      for (final song in songs) queueItemForSong(song),
+    ], startIndex: max(0, order.indexOf(songIds[startIndex])));
+    state = PlaybackSession(listName: listName, listSongIds: order);
+  }
+
+  /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
+  /// (spec §6.11). One bridge call for the whole list. [scope] is kept for the Shuffle sheet.
+  Future<void> playShuffled(
+    List<int> songIds, {
+    required String listName,
+    required ShuffleKind kind,
+    ShuffleScope scope = ShuffleScope.thisList,
+  }) async {
+    final songs = await _songsToPlay(songIds);
+    final listIds = [for (final song in songs) song.id];
+    final order = await _shuffledOrder(
+      listIds,
+      kind,
+      startSongId: listIds.first,
+    );
+    await _player.setQueue(_queueItems(order, songs));
+    state = PlaybackSession(
+      listName: listName,
+      shuffleKind: kind,
+      shuffleScope: scope,
+      listSongIds: listIds,
+    );
+  }
+
+  /// Plays every library song in a [kind] shuffled order, as [listName] (the whole library's
+  /// name). Does nothing for an empty library.
+  Future<void> playWholeLibraryShuffled({
+    required String listName,
+    required ShuffleKind kind,
+  }) async {
+    final library = await _librarySongs();
+    if (library.isEmpty) return;
+    await playShuffled(
+      [for (final song in library) song.id],
+      listName: listName,
+      kind: kind,
+      scope: ShuffleScope.wholeLibrary,
+    );
+  }
+
+  /// The songs of [songIds] that are in the library, in order. Throws when none is.
+  Future<List<Song>> _songsToPlay(List<int> songIds) async {
+    if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     final songs = songsInOrder(
       songIds,
       await ref.read(libraryRepositoryProvider).songsByIds(songIds.toSet()),
@@ -64,53 +113,68 @@ class PlayerController extends Notifier<PlaybackSession> {
         'None of the ${songIds.length} songs are in the library.',
       );
     }
-    final startSongId = songIds[startIndex];
-    final order = shuffle
-        ? smartShuffle(
-            [for (final song in songs) song.id],
-            {
-              for (final song in songs)
-                song.id: SongGrouping(artist: song.artist, album: song.album),
-            },
-            ref.read(playerRandomProvider),
-          )
-        : [for (final song in songs) song.id];
-    final songById = {for (final song in songs) song.id: song};
-    final start = shuffle ? 0 : max(0, order.indexOf(startSongId));
-    await _player.setQueue([
-      for (final id in order) queueItemForSong(songById[id]!),
-    ], startIndex: start);
-    state = PlaybackSession(
-      listName: listName,
-      isShuffleOn: shuffle,
-      listSongIds: [for (final song in songs) song.id],
-    );
+    return songs;
   }
 
-  /// Turns smart shuffle on or off for the songs after the current one and the "Added by you"
-  /// group. Off puts them back in the list's own order; songs the user added stay (spec §6.11).
-  Future<void> setShuffle(bool isOn) async {
-    if (isOn == state.isShuffleOn) return;
+  Future<List<Song>> _librarySongs() =>
+      ref.read(libraryRepositoryProvider).watchPresentSongs().first;
+
+  /// Reorders the songs after the current one and the "Added by you" group with [kind] (Queue
+  /// and Now playing › Shuffle). Off puts them back in the list's own order; songs the user
+  /// added stay (spec §6.11). Picking a shuffle kind again shuffles again. One bridge call.
+  Future<void> setShuffle(ShuffleKind kind) async {
+    if (kind == ShuffleKind.off && !state.isShuffleOn) return;
     final playerState = await _player.getState();
-    final firstIndex = playerState.currentIndex + 1 + _addedRun(playerState);
-    final upcoming = playerState.queueSongIds.sublist(
-      min(firstIndex, playerState.queueSongIds.length),
+    final firstIndex = min(
+      playerState.currentIndex + 1 + _addedRun(playerState),
+      playerState.queueSongIds.length,
     );
+    final upcoming = playerState.queueSongIds.sublist(firstIndex);
     final songs = await ref
         .read(libraryRepositoryProvider)
         .songsByIds(upcoming.toSet());
-    final target = isOn ? _shuffled(upcoming, songs) : _inListOrder(upcoming);
+    final target = kind == ShuffleKind.off
+        ? _inListOrder(upcoming)
+        : await _shuffledOrder(
+            upcoming,
+            kind,
+            // Similar to the song right before the reordered part.
+            startSongId: firstIndex > 0
+                ? playerState.queueSongIds[firstIndex - 1]
+                : null,
+          );
     if (!listEquals(target, upcoming)) {
       await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
     }
-    state = state.copyWith(isShuffleOn: isOn);
+    state = state.copyWith(shuffleKind: kind);
   }
 
-  List<int> _shuffled(List<int> songIds, List<Song> songs) =>
-      smartShuffle(songIds, {
-        for (final song in songs)
-          song.id: SongGrouping(artist: song.artist, album: song.album),
-      }, ref.read(playerRandomProvider));
+  /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" starts from [startSongId]
+  /// and runs in a background isolate.
+  Future<List<int>> _shuffledOrder(
+    List<int> songIds,
+    ShuffleKind kind, {
+    int? startSongId,
+  }) async {
+    final random = ref.read(playerRandomProvider);
+    switch (kind) {
+      case ShuffleKind.off:
+        throw ArgumentError.value(kind, 'kind', 'Off is not a shuffled order');
+      case ShuffleKind.random:
+        return randomOrder(songIds, random);
+      case ShuffleKind.similarity:
+        return similarityOrderInBackground(
+          matrix: await ref.read(soundRepositoryProvider).embeddingMatrix(),
+          songIds: songIds,
+          pickFromTop: ref.read(tuningProvider).queue.similarityShuffleTopCount,
+          randomSeed: random.nextInt(_maxRandomSeed),
+          startSongId: startSongId,
+        );
+    }
+  }
+
+  /// Seeds for the background shuffle stay below 2^31, which every platform's Random takes.
+  static const int _maxRandomSeed = 1 << 31;
 
   /// One queue item per id, in order. A queued song whose row is gone from the database can't
   /// be rebuilt, so it is left out.
@@ -141,30 +205,29 @@ class PlayerController extends Notifier<PlaybackSession> {
     addedByYouSongIds: state.addedByYouSongIds,
   );
 
-  /// Fills the queue after the current song with every other library song, smart-shuffled
-  /// (Queue › "Turn on smart shuffle", spec §4.17), and plays from [listName]. With nothing
-  /// playing, plays the whole library shuffled.
-  Future<void> shuffleWholeLibrary({required String listName}) async {
-    final library = await ref
-        .read(libraryRepositoryProvider)
-        .watchPresentSongs()
-        .first;
+  /// Fills the queue after the current song with every other library song in a [kind] shuffled
+  /// order, and plays from [listName] (the whole library's name). With nothing playing, plays
+  /// the whole library shuffled. Turning shuffle off later puts the songs in library order.
+  Future<void> shuffleWholeLibrary({
+    required String listName,
+    required ShuffleKind kind,
+  }) async {
+    final library = await _librarySongs();
     final playerState = await _player.getState();
     final current = playerState.currentSongId;
     if (!playerState.hasQueue || current == null) {
-      if (library.isEmpty) return;
-      await playSongs(
-        [for (final song in library) song.id],
-        listName: listName,
-        shuffle: true,
-      );
+      await playWholeLibraryShuffled(listName: listName, kind: kind);
       return;
     }
     final others = [
       for (final song in library)
         if (song.id != current) song,
     ];
-    final order = _shuffled([for (final song in others) song.id], others);
+    final order = await _shuffledOrder(
+      [for (final song in others) song.id],
+      kind,
+      startSongId: current,
+    );
     // Songs after the current one are replaced; the songs already played stay as history.
     await _player.replaceUpcoming(
       playerState.currentIndex + 1,
@@ -172,8 +235,9 @@ class PlayerController extends Notifier<PlaybackSession> {
     );
     state = PlaybackSession(
       listName: listName,
-      isShuffleOn: true,
-      listSongIds: [current, ...order],
+      shuffleKind: kind,
+      shuffleScope: ShuffleScope.wholeLibrary,
+      listSongIds: [for (final song in library) song.id],
     );
   }
 

@@ -123,21 +123,14 @@ void main() {
     expect(songIdsOf(state().upNext).first, ids[1]);
   });
 
-  test(
-    'playNext and smart shuffle go through the host and update the groups',
-    () async {
-      await start();
-      await playWithTwoAdded();
-      h.host.calls.clear();
+  test('playNext goes through the host and updates the groups', () async {
+    await start();
+    await playWithTwoAdded();
+    h.host.calls.clear();
 
-      await viewModel().playNext(state().upNext[2]);
-      await pumpEventQueue();
-      expect(h.host.calls, ['playNext(${ids[3]})']);
-      expect(songIdsOf(state().addedByYou), [ids[3], ids[6], ids[7]]);
-
-      await viewModel().setShuffle(true);
-      expect(h.host.calls.last, 'setShuffle(true)');
-      expect(h.session.isShuffleOn, isTrue);
-    },
-  );
+    await viewModel().playNext(state().upNext[2]);
+    await pumpEventQueue();
+    expect(h.host.calls, ['playNext(${ids[3]})']);
+    expect(songIdsOf(state().addedByYou), [ids[3], ids[6], ids[7]]);
+  });
 }

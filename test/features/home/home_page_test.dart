@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
@@ -27,6 +28,17 @@ class _FixedHomeViewModel extends HomeViewModel {
     }
     return _state;
   }
+}
+
+/// The phone is analysing songs now (milestone 1 never does).
+class _RunningAnalysis implements AnalysisRunningFlag {
+  const _RunningAnalysis();
+
+  @override
+  bool get isRunning => true;
+
+  @override
+  Stream<bool> watchIsRunning() => Stream.value(true);
 }
 
 HomeSong _song(int id, String title) => HomeSong(
@@ -127,6 +139,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     bool isAiOn = true,
+    bool isAnalysing = false,
     List<int>? failures,
   }) => ProviderScope(
     overrides: [
@@ -135,6 +148,8 @@ void main() {
       ),
       homeHostProvider.overrideWithValue(host),
       aiEnabledProvider.overrideWithValue(isAiOn),
+      if (isAnalysing)
+        analysisRunningFlagProvider.overrideWithValue(const _RunningAnalysis()),
       libraryServiceProvider.overrideWithValue(
         FakeLibraryService(isPermissionGranted: true),
       ),
@@ -150,9 +165,12 @@ void main() {
     WidgetTester tester,
     HomeState state, {
     bool isAiOn = true,
+    bool isAnalysing = false,
   }) async {
     usePhoneWindow(tester);
-    await tester.pumpWidget(app(state, isAiOn: isAiOn));
+    await tester.pumpWidget(
+      app(state, isAiOn: isAiOn, isAnalysing: isAnalysing),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -343,9 +361,9 @@ void main() {
   });
 
   testWidgets(
-    'analysis chip shows progress until all songs are analysed; × hides it',
+    'while analysing, the chip shows progress until all songs are analysed; × hides it',
     (tester) async {
-      await show(tester, _full);
+      await show(tester, _full, isAnalysing: true);
       const progress = '25 of 40 songs analysed';
       await scrollTo(tester, find.text(progress));
       await tester.tap(find.byTooltip('Hide progress'));
@@ -358,8 +376,16 @@ void main() {
   testWidgets('analysis chip is gone when every song is analysed', (
     tester,
   ) async {
-    await show(tester, _noHistory); // 40 of 40
+    await show(tester, _noHistory, isAnalysing: true); // 40 of 40
     expect(find.textContaining('songs analysed'), findsNothing);
+  });
+
+  testWidgets('no analysis chip while nothing is being analysed', (
+    tester,
+  ) async {
+    await show(tester, _full); // 25 of 40 have tags, but nothing runs.
+    expect(find.textContaining('songs analysed'), findsNothing);
+    expect(find.byTooltip('Hide progress'), findsNothing);
   });
 
   testWidgets('"See all 3 mixes" opens all mixes; a mix title opens its mix', (
@@ -377,7 +403,7 @@ void main() {
   testWidgets('AI switch off hides the analysis chip and AI rows', (
     tester,
   ) async {
-    await show(tester, _full, isAiOn: false);
+    await show(tester, _full, isAiOn: false, isAnalysing: true);
     await scrollTo(tester, find.text('Moth Parade'));
     await tester.drag(pageScroll.first, const Offset(0, -2000));
     await tester.pumpAndSettle();

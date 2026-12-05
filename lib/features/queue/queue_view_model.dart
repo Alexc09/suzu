@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
@@ -191,12 +192,9 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<QueueUndo> playNext(QueueEntry entry) =>
       ref.read(queueHostProvider).playNext(entry.song.id);
 
-  Future<void> setShuffle(bool isOn) =>
-      ref.read(queueHostProvider).setShuffle(isOn);
-
-  /// The empty queue's "Turn on smart shuffle": fills it from the whole library.
-  Future<void> shuffleWholeLibrary(String listName) =>
-      ref.read(queueHostProvider).shuffleWholeLibrary(listName: listName);
+  /// The Shuffle row and the empty queue's "Shuffle your library": opens the Shuffle sheet.
+  Future<void> chooseShuffle(BuildContext context) =>
+      ref.read(queueHostProvider).chooseShuffle(context);
 
   /// Fills an empty queue with songs that sound like the current one (spec §4.17 "Empty").
   Future<void> playMoreLikeThis() async {

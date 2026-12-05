@@ -3,15 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/enums.dart';
 
-/// Plays [songIds] from [startIndex], shuffled when [shuffle] is true.
-typedef SearchPlaySongs =
-    void Function(List<int> songIds, {int startIndex, bool shuffle});
+/// Plays [songIds] from [startIndex].
+typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex});
 
-void _playNothing(
-  List<int> songIds, {
-  int startIndex = 0,
-  bool shuffle = false,
-}) {}
+void _playNothing(List<int> songIds, {int startIndex = 0}) {}
 
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].

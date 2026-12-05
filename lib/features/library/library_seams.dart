@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/shuffle/shuffle_choice.dart';
+
 /// What the Library asks other parts of the app to do with songs. Features
 /// never import each other, so the app fills this in at start (the player
 /// bar's `PlayerController`, the playlists' "Add to playlist" sheet). The
@@ -8,15 +10,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class LibrarySongActions {
   const LibrarySongActions({
     this.playSongs = _ignorePlay,
+    this.shuffleSongs = _ignoreShuffle,
     this.playNext = _ignoreSongs,
     this.addToEndOfQueue = _ignoreSongs,
     this.addToPlaylist = _ignoreAddToPlaylist,
   });
 
-  /// Replaces the queue with [songIds] and plays from [startIndex]; with
-  /// [shuffle] the player shuffles the list (smart shuffle) first.
-  final void Function(List<int> songIds, {int startIndex, bool shuffle})
-  playSongs;
+  /// Replaces the queue with [songIds] and plays from [startIndex].
+  final void Function(List<int> songIds, {int startIndex}) playSongs;
+
+  /// The Shuffle button: opens the Shuffle sheet for the list.
+  final ShuffleSongsCallback shuffleSongs;
   final void Function(List<int> songIds) playNext;
   final void Function(List<int> songIds) addToEndOfQueue;
 
@@ -24,12 +28,16 @@ class LibrarySongActions {
   final void Function(BuildContext context, List<int> songIds) addToPlaylist;
 }
 
-void _ignorePlay(
-  List<int> songIds, {
-  int startIndex = 0,
-  bool shuffle = false,
-}) {
+void _ignorePlay(List<int> songIds, {int startIndex = 0}) {
   // No player wired in (tests, previews): playing does nothing.
+}
+
+Future<void> _ignoreShuffle(
+  BuildContext context,
+  List<int> songIds, {
+  bool isWholeLibrary = false,
+}) async {
+  // No player wired in (tests, previews): shuffling does nothing.
 }
 
 void _ignoreSongs(List<int> songIds) {

@@ -1,29 +1,31 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/shuffle/shuffle_choice.dart';
 
 /// Undoes one queue change.
 typedef QueueUndo = Future<void> Function();
 
-/// What the Queue page shows beyond the player: the list name, smart shuffle, and the songs the
+/// What the Queue page shows beyond the player: the list name, the shuffle kind, and the songs the
 /// user added with Play next. The app fills it from the player bar's `PlaybackSession`.
 @immutable
 class QueueSession {
   const QueueSession({
     this.listName,
-    this.isShuffleOn = false,
+    this.shuffleKind = ShuffleKind.off,
     this.addedByYouSongIds = const {},
   });
 
   final String? listName;
-  final bool isShuffleOn;
+  final ShuffleKind shuffleKind;
   final Set<int> addedByYouSongIds;
 
   @override
   bool operator ==(Object other) =>
       other is QueueSession &&
       other.listName == listName &&
-      other.isShuffleOn == isShuffleOn &&
+      other.shuffleKind == shuffleKind &&
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
         addedByYouSongIds,
@@ -32,7 +34,7 @@ class QueueSession {
   @override
   int get hashCode => Object.hash(
     listName,
-    isShuffleOn,
+    shuffleKind,
     const SetEquality<int>().hash(addedByYouSongIds),
   );
 }
@@ -40,7 +42,9 @@ class QueueSession {
 /// The queue changes that also update the session (an adapter over the player bar's
 /// `PlayerController`, filled in by the app). Features never import each other.
 abstract interface class QueueHost {
-  Future<void> setShuffle(bool isOn);
+  /// Opens the Shuffle sheet and applies the pick. With nothing playing it shuffles the whole
+  /// library (the empty queue's "Shuffle your library").
+  Future<void> chooseShuffle(BuildContext context);
 
   /// Moves the song right after the current one, as "added by you". Returns the undo.
   Future<QueueUndo> playNext(int songId);
@@ -50,10 +54,6 @@ abstract interface class QueueHost {
 
   /// Removes the song at [queueIndex]. Returns the undo.
   Future<QueueUndo> removeAt(int queueIndex);
-
-  /// Fills the queue after the current song from the whole library, smart-shuffled, playing
-  /// from [listName] (the empty queue's "Turn on smart shuffle").
-  Future<void> shuffleWholeLibrary({required String listName});
 }
 
 /// Fails loudly until the app wires the real host.
@@ -65,7 +65,7 @@ class UnwiredQueueHost implements QueueHost {
   );
 
   @override
-  Future<void> setShuffle(bool isOn) async => _unwired();
+  Future<void> chooseShuffle(BuildContext context) async => _unwired();
 
   @override
   Future<QueueUndo> playNext(int songId) async => _unwired();
@@ -75,10 +75,6 @@ class UnwiredQueueHost implements QueueHost {
 
   @override
   Future<QueueUndo> removeAt(int queueIndex) async => _unwired();
-
-  @override
-  Future<void> shuffleWholeLibrary({required String listName}) async =>
-      _unwired();
 }
 
 final queueHostProvider = Provider<QueueHost>(

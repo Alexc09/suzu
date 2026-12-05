@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
@@ -15,22 +17,29 @@ import 'styles_state.dart';
 class StylesSongActions {
   const StylesSongActions({
     this.playSongs = _ignorePlay,
+    this.shuffleSongs = _ignoreShuffle,
     this.playNext = _ignoreSongs,
     this.addToEndOfQueue = _ignoreSongs,
   });
 
-  final void Function(List<int> songIds, {int startIndex, bool shuffle})
-  playSongs;
+  final void Function(List<int> songIds, {int startIndex}) playSongs;
+
+  /// The Shuffle button: opens the Shuffle sheet for the list.
+  final ShuffleSongsCallback shuffleSongs;
   final void Function(List<int> songIds) playNext;
   final void Function(List<int> songIds) addToEndOfQueue;
 }
 
-void _ignorePlay(
-  List<int> songIds, {
-  int startIndex = 0,
-  bool shuffle = false,
-}) {
+void _ignorePlay(List<int> songIds, {int startIndex = 0}) {
   // No player wired in (tests, previews): playing does nothing.
+}
+
+Future<void> _ignoreShuffle(
+  BuildContext context,
+  List<int> songIds, {
+  bool isWholeLibrary = false,
+}) async {
+  // No player wired in (tests, previews): shuffling does nothing.
 }
 
 void _ignoreSongs(List<int> songIds) {
