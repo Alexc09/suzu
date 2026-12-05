@@ -5,6 +5,7 @@ import '../core/l10n/app_localizations.dart';
 import '../core/settings/ai_enabled.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/side_insets_guard.dart';
 import '../features/settings/app_languages.dart';
 import '../features/settings/app_settings_view_model.dart';
 import 'app_gate.dart';
@@ -49,6 +50,8 @@ class MusicPlayerApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       // Null follows the phone's language (Settings › Look › App language).
       locale: pickedAppLanguage(appLanguage),
+      builder: (context, child) =>
+          SideInsetsGuard(child: child ?? const SizedBox.shrink()),
       home: const AppGate(),
     );
   }
