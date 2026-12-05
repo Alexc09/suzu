@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.analysis
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class MiddleWindowTest {
@@ -30,6 +31,24 @@ class MiddleWindowTest {
         assertEquals(40, kept.size)
         assertEquals(30f, kept.first())
         assertEquals(69f, kept.last())
+    }
+
+    @Test
+    fun aDeclaredLengthIsKeptInOneBufferWithoutACopy() {
+        // A growing buffer plus a copy ran out of memory on the phone for 10-minute windows.
+        val window = MiddleWindow(sampleRate = 10, expectedFrames = 100, maxSeconds = 4)
+        pushInChunks(window, total = 100, chunk = 7)
+        assertSame(window.samples(), window.samples())
+    }
+
+    @Test
+    fun aFileShorterOrLongerThanDeclaredStillKeepsWhatCame() {
+        val shorter = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
+        pushInChunks(shorter, total = 45, chunk = 7)
+        assertArrayEquals(FloatArray(45) { it.toFloat() }, shorter.samples(), 0f)
+        val longer = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 60)
+        pushInChunks(longer, total = 58, chunk = 7)
+        assertArrayEquals(FloatArray(58) { it.toFloat() }, longer.samples(), 0f)
     }
 
     @Test

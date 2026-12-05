@@ -111,4 +111,10 @@ internal class FloatArrayBuilder(initialCapacity: Int) {
     }
 
     fun toArray(): FloatArray = data.copyOf(size)
+
+    /**
+     * The samples without a copy when the builder is exactly full (a 10-minute 48 kHz window is
+     * 115 MB, and a copy would not fit next to it in the app's heap). Don't add to the builder after.
+     */
+    fun takeArray(): FloatArray = if (size == data.size) data else data.copyOf(size)
 }
