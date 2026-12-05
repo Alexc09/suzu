@@ -814,17 +814,23 @@ abstract class AppLocalizations {
   /// **'Guessed on your phone from the sound of the song.'**
   String get stylesInfo;
 
-  /// No description provided for @stylesAnalysingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Analysing {done} of {total} songs'**
-  String stylesAnalysingTitle(int done, int total);
-
   /// No description provided for @stylesAnalysingText.
   ///
   /// In en, this message translates to:
   /// **'Counts show the songs analysed so far. They grow as analysis goes on.'**
   String get stylesAnalysingText;
+
+  /// Styles card while analysis waits for charging.
+  ///
+  /// In en, this message translates to:
+  /// **'{done, plural, =0{Counts show the songs analysed so far.} other{{done} of {total} songs done. Counts show the songs analysed so far.}}'**
+  String stylesAnalysisPausedText(int done, int total);
+
+  /// No description provided for @stylesAnalysisNotRunningText.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is not running, so counts cover these songs only. Start it in Settings › AI features.'**
+  String get stylesAnalysisNotRunningText;
 
   /// No description provided for @stylesSongsSoFar.
   ///
@@ -1456,12 +1462,6 @@ abstract class AppLocalizations {
   /// **'Your music, on your phone'**
   String get onboardingWelcomeTitle;
 
-  /// No description provided for @onboardingWelcomeMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'A free player for the songs you own. No ads, no account, and it works offline. It can also tag your songs by style, mood and language.'**
-  String get onboardingWelcomeMessage;
-
   /// No description provided for @onboardingGetStarted.
   ///
   /// In en, this message translates to:
@@ -1474,12 +1474,6 @@ abstract class AppLocalizations {
   /// **'Allow music access'**
   String get onboardingPermissionTitle;
 
-  /// No description provided for @onboardingPermissionMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The app needs Android\'s “Music and audio” permission to find and play the songs on this phone. It never changes your files or sends them anywhere.'**
-  String get onboardingPermissionMessage;
-
   /// No description provided for @onboardingAllowAccess.
   ///
   /// In en, this message translates to:
@@ -1491,12 +1485,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Music access is off'**
   String get onboardingDeniedTitle;
-
-  /// No description provided for @onboardingDeniedMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Without it, the app can\'t find any songs. If Android doesn\'t ask again, turn it on in the app\'s settings: Permissions › Music and audio › Allow.'**
-  String get onboardingDeniedMessage;
 
   /// No description provided for @onboardingOpenAppSettings.
   ///
@@ -1516,12 +1504,6 @@ abstract class AppLocalizations {
   /// **'Pick music folders'**
   String get onboardingFoldersTitle;
 
-  /// No description provided for @onboardingFoldersMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Untick folders you don\'t want in your library, such as audiobooks, ringtones or voice notes.'**
-  String get onboardingFoldersMessage;
-
   /// No description provided for @onboardingContinue.
   ///
   /// In en, this message translates to:
@@ -1534,22 +1516,10 @@ abstract class AppLocalizations {
   /// **'Song analysis'**
   String get onboardingAnalysisTitle;
 
-  /// No description provided for @onboardingAnalysisMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The app can listen to each song once, on this phone, to tag its style, mood, tempo and language. It runs in the background and nothing leaves the phone.'**
-  String get onboardingAnalysisMessage;
-
-  /// No description provided for @onboardingAnalysisNotYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Listening on the phone is not in this version yet. Until it is, you can import tags made on a computer in Settings › AI features › Import saved tags.'**
-  String get onboardingAnalysisNotYet;
-
   /// No description provided for @onboardingAnalysisQuestion.
   ///
   /// In en, this message translates to:
-  /// **'When it arrives:'**
+  /// **'When should it run?'**
   String get onboardingAnalysisQuestion;
 
   /// No description provided for @onboardingAnalysisStartNow.
@@ -1561,7 +1531,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAnalysisStartNowHint.
   ///
   /// In en, this message translates to:
-  /// **'Runs in the background; fastest while charging.'**
+  /// **'Runs in the background. Fastest while charging.'**
   String get onboardingAnalysisStartNowHint;
 
   /// No description provided for @onboardingAnalysisWhileCharging.
@@ -1585,7 +1555,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAnalysisNotNowHint.
   ///
   /// In en, this message translates to:
-  /// **'You can turn it on later in Settings.'**
+  /// **'You can start it later in Settings › AI features.'**
   String get onboardingAnalysisNotNowHint;
 
   /// No description provided for @onboardingDone.
@@ -2092,29 +2062,17 @@ abstract class AppLocalizations {
   /// **'More for {title}'**
   String homeRowMoreFor(String title);
 
-  /// No description provided for @homeAnalysisProgress.
+  /// No description provided for @homeAnalysisRunningDetail.
   ///
   /// In en, this message translates to:
-  /// **'{done} of {total} songs analysed'**
-  String homeAnalysisProgress(int done, int total);
+  /// **'The app listens to each song once, on your phone, to tag it. Nothing leaves the phone, and you can keep using the app. Sound mixes and tags use the songs analysed so far.'**
+  String get homeAnalysisRunningDetail;
 
-  /// No description provided for @homeAnalysisDetail.
+  /// No description provided for @homeAnalysisPausedDetail.
   ///
   /// In en, this message translates to:
-  /// **'Sound mixes and tags use the analysed songs. The others are not analysed yet. Nothing leaves the phone.'**
-  String get homeAnalysisDetail;
-
-  /// No description provided for @homeAnalysisHide.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide progress'**
-  String get homeAnalysisHide;
-
-  /// No description provided for @homeAnalysisHidden.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress hidden.'**
-  String get homeAnalysisHidden;
+  /// **'You chose to analyse only while charging. It goes on by itself when you plug in the phone. {done, plural, =0{No songs are done yet.} other{{done} of {total} songs are done.}} You can change this in Settings › AI features.'**
+  String homeAnalysisPausedDetail(int done, int total);
 
   /// No description provided for @homeAccessLostTitle.
   ///
@@ -4645,6 +4603,12 @@ abstract class AppLocalizations {
   /// **'In the background'**
   String get onboardingAnalysisFactBackground;
 
+  /// No description provided for @onboardingAnalysisFactBackgroundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep using the app.'**
+  String get onboardingAnalysisFactBackgroundHint;
+
   /// No description provided for @onboardingAnalysisFactCharging.
   ///
   /// In en, this message translates to:
@@ -4950,6 +4914,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instruments'**
   String get libraryFilterInstruments;
+
+  /// No description provided for @analysisRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing {done} of {total} songs'**
+  String analysisRunning(int done, int total);
+
+  /// Shown while analysis runs and no song is done yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting to analyse {total} songs'**
+  String analysisStarting(int total);
+
+  /// No description provided for @analysisWaitingForCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused · waiting for charging'**
+  String get analysisWaitingForCharging;
+
+  /// No description provided for @analysisSongsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} songs done'**
+  String analysisSongsDone(int done, int total);
+
+  /// Progress bar's screen-reader value, and the Styles card when analysis is not running.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} songs analysed'**
+  String analysisSongsAnalysed(int done, int total);
+
+  /// Button on the analysis indicator while it waits for charging: analyse now without waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Start now'**
+  String get analysisStartNow;
+
+  /// No description provided for @analysisStartedNowSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing now, without waiting for charging'**
+  String get analysisStartedNowSnack;
+
+  /// No description provided for @settingsAiAllAnalysed.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} songs analysed'**
+  String settingsAiAllAnalysed(int total);
+
+  /// No description provided for @settingsAiNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{done, plural, =0{Not started} other{{done} of {total} songs analysed · not running}}'**
+  String settingsAiNotRunning(int done, int total);
+
+  /// No description provided for @settingsAnalysisStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start song analysis'**
+  String get settingsAnalysisStart;
+
+  /// No description provided for @settingsAnalysisStartSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song not analysed yet. You picked “Not now” at setup.} other{{count} songs not analysed yet. You picked “Not now” at setup.}}'**
+  String settingsAnalysisStartSubtitle(int count);
+
+  /// No description provided for @settingsAnalysisStartButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get settingsAnalysisStartButton;
+
+  /// No description provided for @settingsAnalysisStartsWhenCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis starts when the phone charges'**
+  String get settingsAnalysisStartsWhenCharging;
+
+  /// No description provided for @settingsAnalysisStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis started'**
+  String get settingsAnalysisStarted;
+
+  /// No description provided for @settingsAnalysisChargingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse only while charging'**
+  String get settingsAnalysisChargingOnly;
+
+  /// No description provided for @settingsAnalysisPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause song analysis'**
+  String get settingsAnalysisPause;
+
+  /// No description provided for @settingsAnalysisPauseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get settingsAnalysisPauseButton;
+
+  /// No description provided for @settingsAnalysisPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis is paused'**
+  String get settingsAnalysisPaused;
+
+  /// No description provided for @settingsAnalysisNotAnalysedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song not analysed yet.} other{{count} songs not analysed yet.}}'**
+  String settingsAnalysisNotAnalysedYet(int count);
+
+  /// No description provided for @settingsAnalysisResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get settingsAnalysisResume;
+
+  /// No description provided for @onboardingDoneAnalysingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{All set. Analysing 1 song in the background.} other{All set. Analysing {count} songs in the background.}}'**
+  String onboardingDoneAnalysingNow(int count);
+
+  /// No description provided for @onboardingDoneWhenCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'All set. Analysis starts when the phone charges.'**
+  String get onboardingDoneWhenCharging;
+
+  /// No description provided for @onboardingDoneNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'All set. Start song analysis any time in Settings.'**
+  String get onboardingDoneNotNow;
 }
 
 class _AppLocalizationsDelegate

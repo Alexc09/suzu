@@ -11,12 +11,14 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
 import 'label_row.dart';
+import 'styles_analysis_card.dart';
 import 'style_song.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
@@ -67,6 +69,7 @@ class LabelPage extends ConsumerWidget {
   ) {
     if (!state.hasAnalysisStarted) {
       return [
+        const SliverToBoxAdapter(child: StylesAnalysisCard()),
         SliverToBoxAdapter(
           child: EmptyState(
             icon: AppIcons.hourglassTop,
@@ -101,7 +104,7 @@ class LabelPage extends ConsumerWidget {
               l10n,
               labelKey,
               songIds.length,
-              isAnalysing: state.isAnalysing,
+              isAnalysing: ref.watch(isAnalysisRunningProvider),
             ),
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: context.colors.onSurfaceVariant,
@@ -112,6 +115,7 @@ class LabelPage extends ConsumerWidget {
       SliverToBoxAdapter(
         child: _ActionsRow(labelKey: labelKey, state: state, songIds: shownIds),
       ),
+      const SliverToBoxAdapter(child: StylesAnalysisCard()),
       SliverToBoxAdapter(
         child: _Note(
           icon: AppIcons.autoAwesome,

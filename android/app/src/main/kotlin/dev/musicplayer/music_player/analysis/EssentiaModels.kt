@@ -32,10 +32,14 @@ enum class Head(val modelName: String) {
  * (`assets/models/<name>-discogs-effnet-1.onnx` and the matching `.json` with the class names).
  * Essentia's models are CC BY-NC-SA 4.0. Not thread-safe across calls: use one analysis at a time.
  */
-class EssentiaModels(assets: AssetManager) : Closeable {
+class EssentiaModels(
+    assets: AssetManager,
+    /** CPU threads for one model run; the background job uses fewer, to leave room for playback. */
+    intraOpThreads: Int = INTRA_OP_THREADS,
+) : Closeable {
     private val env = OrtEnvironment.getEnvironment()
     private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(INTRA_OP_THREADS)
+        setIntraOpNumThreads(intraOpThreads)
         setInterOpNumThreads(1)
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     }
@@ -121,7 +125,7 @@ class EssentiaModels(assets: AssetManager) : Closeable {
         /** Patches per EffNet run; bounds the memory ONNX Runtime needs for one run. */
         private const val BATCH_SIZE = 16
 
-        /** CPU threads for one model run. */
+        /** CPU threads for one model run when Flutter asks for one song. */
         private const val INTRA_OP_THREADS = 4
 
         private fun headFile(head: Head, extension: String) = head.modelName + HEAD_SUFFIX + extension

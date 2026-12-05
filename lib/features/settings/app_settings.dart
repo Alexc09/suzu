@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 
-/// When on-phone song analysis should run once it exists (asked in onboarding). Milestone 1 has
-/// no on-phone analysis, so this is only remembered.
+/// When on-phone song analysis runs: asked in onboarding, changed in Settings › AI features
+/// ("Start song analysis", "Analyse only while charging") and by Home's "Start now". lib/app
+/// drives the analysis job from it.
 enum AnalysisStart { now, onlyWhileCharging, notNow }
 
 /// Every saved setting of milestone 1 (spec §6.24 defaults).

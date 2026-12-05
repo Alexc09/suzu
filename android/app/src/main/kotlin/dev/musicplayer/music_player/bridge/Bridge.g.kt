@@ -215,6 +215,26 @@ enum class RepeatMode(val raw: Int) {
   }
 }
 
+/** What the background analysis job is doing. */
+enum class AnalysisJobActivity(val raw: Int) {
+  /** Nothing waits to be analysed. */
+  IDLE(0),
+  /** Analysing (or about to start). */
+  RUNNING(1),
+  /** Songs wait, but the job only runs while charging and the phone is not charging. */
+  WAITING_FOR_CHARGING(2),
+  /** Songs wait, but the user paused the job. */
+  PAUSED(3);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): AnalysisJobActivity? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /**
  * A folder that holds audio, for the folder picker.
  *
@@ -866,6 +886,108 @@ data class SongAnalysisResult (
     return "SongAnalysisResult(embeddingFloat32Le=${embeddingFloat32Le.contentToString()}, styles=$styles, hasVocals=$hasVocals, voiceProbability=$voiceProbability, danceability=$danceability, moodHappy=$moodHappy, moodSad=$moodSad, moodRelaxed=$moodRelaxed, moodAggressive=$moodAggressive, party=$party, acoustic=$acoustic, electronic=$electronic, instrumentScores=$instrumentScores, timings=$timings)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class AnalysisJobStatus (
+  val activity: AnalysisJobActivity,
+  /** Songs finished in this run (analysed or failed). */
+  val doneCount: Long,
+  /** Songs in this run; [totalCount] − [doneCount] are still waiting. */
+  val totalCount: Long,
+  /** Analysed songs not yet taken by Flutter. */
+  val waitingResultCount: Long,
+  /** Songs that could not be analysed, ever (they are not retried). */
+  val failedCount: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AnalysisJobStatus {
+      val activity = pigeonVar_list[0] as AnalysisJobActivity
+      val doneCount = pigeonVar_list[1] as Long
+      val totalCount = pigeonVar_list[2] as Long
+      val waitingResultCount = pigeonVar_list[3] as Long
+      val failedCount = pigeonVar_list[4] as Long
+      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      activity,
+      doneCount,
+      totalCount,
+      waitingResultCount,
+      failedCount,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AnalysisJobStatus
+    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.activity)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.doneCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.totalCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.waitingResultCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.failedCount)
+    return result
+  }
+  override fun toString(): String {
+    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount)"
+  }
+}
+
+/**
+ * One song analysed by the background job.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PhoneAnalysisResult (
+  val mediaStoreId: Long,
+  val result: SongAnalysisResult
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PhoneAnalysisResult {
+      val mediaStoreId = pigeonVar_list[0] as Long
+      val result = pigeonVar_list[1] as SongAnalysisResult
+      return PhoneAnalysisResult(mediaStoreId, result)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      mediaStoreId,
+      result,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PhoneAnalysisResult
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.result, other.result)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.result)
+    return result
+  }
+  override fun toString(): String {
+    return "PhoneAnalysisResult(mediaStoreId=$mediaStoreId, result=$result)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -875,53 +997,68 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         }
       }
       130.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          MusicFolder.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          AnalysisJobActivity.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongRecord.fromList(it)
+          MusicFolder.fromList(it)
         }
       }
       132.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueueItem.fromList(it)
+          SongRecord.fromList(it)
         }
       }
       133.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlayerState.fromList(it)
+          QueueItem.fromList(it)
         }
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExportFolder.fromList(it)
+          PlayerState.fromList(it)
         }
       }
       135.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TextFile.fromList(it)
+          ExportFolder.fromList(it)
         }
       }
       136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SaveTextFilesResult.fromList(it)
+          TextFile.fromList(it)
         }
       }
       137.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          SaveTextFilesResult.fromList(it)
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          AnalysisTimings.fromList(it)
+        }
+      }
+      140.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           SongAnalysisResult.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AnalysisJobStatus.fromList(it)
+        }
+      }
+      142.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PhoneAnalysisResult.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -933,44 +1070,56 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is MusicFolder -> {
+      is AnalysisJobActivity -> {
         stream.write(130)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SongRecord -> {
+      is MusicFolder -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is QueueItem -> {
+      is SongRecord -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is PlayerState -> {
+      is QueueItem -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is ExportFolder -> {
+      is PlayerState -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is TextFile -> {
+      is ExportFolder -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is SaveTextFilesResult -> {
+      is TextFile -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is SaveTextFilesResult -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is AnalysedStyle -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is AnalysisTimings -> {
         stream.write(139)
+        writeValue(stream, value.toList())
+      }
+      is SongAnalysisResult -> {
+        stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is AnalysisJobStatus -> {
+        stream.write(141)
+        writeValue(stream, value.toList())
+      }
+      is PhoneAnalysisResult -> {
+        stream.write(142)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1574,6 +1723,23 @@ interface AnalysisHostApi {
    * AnalysisBridge.
    */
   suspend fun analyseSong(mediaStoreId: Long): SongAnalysisResult
+  /**
+   * Adds songs to the background analysis job (songs already waiting, analysed but not yet
+   * taken, or known to fail are skipped) and schedules it. [onlyWhileCharging] replaces the
+   * job's charging rule.
+   */
+  suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean)
+  suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean)
+  /** Stops after the current song; nothing runs until [resumeJob]. */
+  suspend fun pauseJob()
+  suspend fun resumeJob()
+  /** Stops the job and forgets the waiting songs. Analysed songs not yet taken stay. */
+  suspend fun cancelJob()
+  suspend fun getJobStatus(): AnalysisJobStatus
+  /** Up to [maxCount] analysed songs, oldest first. They stay until [confirmResults]. */
+  suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult>
+  /** Forgets these analysed songs: Flutter has saved them. */
+  suspend fun confirmResults(mediaStoreIds: List<Long>)
 
   companion object {
     /** The codec used by AnalysisHostApi. */
@@ -1602,6 +1768,189 @@ interface AnalysisHostApi {
         } else {
           channel.setMessageHandler(null)
         }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.startJob$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            val onlyWhileChargingArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.startJob(mediaStoreIdsArg, onlyWhileChargingArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.setOnlyWhileCharging$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val onlyWhileChargingArg = args[0] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setOnlyWhileCharging(onlyWhileChargingArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.pauseJob$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.pauseJob()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.resumeJob$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.resumeJob()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.cancelJob$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.cancelJob()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.getJobStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getJobStatus())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.takeResults$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val maxCountArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeResults(maxCountArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.confirmResults$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.confirmResults(mediaStoreIdsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter: the background analysis job's status, sent on every change.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class AnalysisEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by AnalysisEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  suspend fun onJobStatusChanged(statusArg: AnalysisJobStatus)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.AnalysisEvents.onJobStatusChanged$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(statusArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
       }
     }
   }

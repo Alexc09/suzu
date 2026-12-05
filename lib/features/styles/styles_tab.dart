@@ -4,17 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
-import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import 'label_page.dart';
 import 'label_picker_sheet.dart';
 import 'label_row.dart';
+import 'styles_analysis_card.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
 
@@ -63,6 +64,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
       SliverToBoxAdapter(
         child: Column(
           children: [
+            const StylesAnalysisCard(),
             EmptyState(
               icon: AppIcons.graphicEq,
               title: l10n.stylesBeforeTitle,
@@ -74,7 +76,9 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
       );
 
   Widget _tab(BuildContext context, AppLocalizations l10n, StylesState state) {
-    final isAnalysing = state.isAnalysing;
+    // "84 songs so far" only while the phone really analyses (not when imported tags cover part
+    // of the library).
+    final isAnalysing = ref.watch(isAnalysisRunningProvider);
     final unpinnedStyles = state
         .visible(LabelKind.style)
         .where((l) => !state.isPinned(l.key))
@@ -96,8 +100,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         SliverToBoxAdapter(
           child: _Note(icon: AppIcons.info, text: l10n.stylesInfo),
         ),
-        if (isAnalysing)
-          SliverToBoxAdapter(child: _AnalysingCard(state: state)),
+        const SliverToBoxAdapter(child: StylesAnalysisCard()),
         SliverToBoxAdapter(
           child: _SectionTitle(
             title: l10n.stylesPinned,
@@ -293,7 +296,7 @@ class _PinnedList extends ConsumerWidget {
                 l10n,
                 key,
                 state.countOf(key),
-                isAnalysing: state.isAnalysing,
+                isAnalysing: ref.watch(isAnalysisRunningProvider),
               ),
               onTap: () => onOpen(key),
               dragHandle: ReorderableDragStartListener(
@@ -426,74 +429,6 @@ class _HiddenRow extends ConsumerWidget {
   }
 }
 
-class _AnalysingCard extends StatelessWidget {
-  const _AnalysingCard({required this.state});
-  final StylesState state;
-
-  static const double _spinnerSize = 20;
-  static const double _spinnerStroke = 2.5;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.listSide,
-        vertical: AppSpacing.sm,
-      ),
-      child: Material(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadii.cardRadius,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox.square(
-                dimension: _spinnerSize,
-                // A looping spinner stops under "Remove animations" (coding standards §8):
-                // it then shows the share analysed so far instead.
-                child: CircularProgressIndicator(
-                  strokeWidth: _spinnerStroke,
-                  value: AppMotion.isReduced(context)
-                      ? state.analysedSongCount / state.songCount
-                      : null,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.stylesAnalysingTitle(
-                        state.analysedSongCount,
-                        state.songCount,
-                      ),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.stylesAnalysingText,
-                      style: context.appText.note.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A section heading on the Styles tab (spec §4.4): a large title with its
-/// count on the right ("More styles … 90 styles"), or a small `primary`
-/// label ([isSmall], "Pinned") with an optional button.
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.title,

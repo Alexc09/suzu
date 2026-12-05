@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words Android shows for the app when Flutter may not be running (the analysis notification).
+     Every other on-screen word is in lib/core/l10n/app_en.arb. -->
+<resources>
+    <string name="analysis_notification_channel">Song analysis</string>
+    <string name="analysis_notification_title">Analysing songs</string>
+    <plurals name="analysis_notification_remaining">
+        <item quantity="one">%d song to go</item>
+        <item quantity="other">%d songs to go</item>
+    </plurals>
+</resources>

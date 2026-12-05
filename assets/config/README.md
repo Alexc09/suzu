@@ -58,6 +58,7 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `songTags.matchCloseFrom` | 0.70 | 0–1 | "Close match" from this similarity, "Loosely similar" below it. |
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
+| `analysis.saveBatchSongCount` | 20 | 1–1000 | On-phone song analysis saves its results this many songs at a time, so labels, mixes and Home update in steps (about every 3 minutes at 8 s a song) instead of redrawing for every song. |
 
 ## not_music_folders.json
 

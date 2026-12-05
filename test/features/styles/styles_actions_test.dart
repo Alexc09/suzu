@@ -64,10 +64,9 @@ void main() {
     expect(state.pinned, [kpop]);
   });
 
-  test('counts labels after fixes and says analysis is partway', () async {
+  test('counts labels after fixes', () async {
     final state = await freshState();
     expect(state.countOf(kpop), 2);
-    expect(state.isAnalysing, isTrue);
   });
 
   test(

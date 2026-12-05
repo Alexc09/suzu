@@ -104,6 +104,12 @@ abstract final class AppMotion {
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
 
+  /// Song analysis bar (design item 8): a light sheen runs along the analysed part…
+  static const Duration analysisSheen = Duration(milliseconds: 1600);
+
+  /// …and with no song done yet, a short piece slides across the bar.
+  static const Duration analysisIndeterminate = Duration(milliseconds: 1500);
+
   /// Under Android's "Remove animations" only plain fades of about this length remain.
   static const Duration reducedMotionFade = Duration(milliseconds: 200);
 

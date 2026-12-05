@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/settings/home_rows_store.dart';
@@ -119,9 +120,15 @@ void main() {
     });
   });
 
-  test('analysis running: milestone 1 is never running', () async {
-    const flag = NoAnalysisRunning();
-    expect(flag.isRunning, isFalse);
-    expect(await flag.watchIsRunning().toList(), [false]);
+  test('analysis progress: without the real job, analysis is done and not running', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    // Riverpod 3 pauses a provider nobody listens to.
+    container.listen(analysisProgressProvider, (_, _) {});
+    expect(
+      await container.read(analysisProgressProvider.future),
+      AnalysisProgress.done,
+    );
+    expect(container.read(isAnalysisRunningProvider), isFalse);
   });
 }

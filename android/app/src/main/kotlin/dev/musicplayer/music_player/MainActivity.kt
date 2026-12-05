@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player
 
 import dev.musicplayer.music_player.bridge.AnalysisBridge
+import dev.musicplayer.music_player.bridge.AnalysisEvents
 import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
@@ -49,7 +50,7 @@ class MainActivity : FlutterActivity() {
                 TextFileSharer(this),
             ),
         )
-        val analysis = AnalysisBridge(applicationContext, audioPermission)
+        val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
         AnalysisHostApi.setUp(messenger, analysis)
         analysisBridge = analysis
     }

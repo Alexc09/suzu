@@ -14,6 +14,7 @@ class Tuning {
     this.home = const HomeTuning(),
     this.songTags = const SongTagTuning(),
     this.queue = const QueueTuning(),
+    this.analysis = const AnalysisTuning(),
   });
 
   /// The asset path of the editable file.
@@ -28,6 +29,7 @@ class Tuning {
   final HomeTuning home;
   final SongTagTuning songTags;
   final QueueTuning queue;
+  final AnalysisTuning analysis;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -54,6 +56,7 @@ class Tuning {
       home: HomeTuning._read(reader.section('home')),
       songTags: SongTagTuning._read(reader.section('songTags')),
       queue: QueueTuning._read(reader.section('queue')),
+      analysis: AnalysisTuning._read(reader.section('analysis')),
     );
     return TuningLoadResult(tuning, problems);
   }
@@ -520,6 +523,23 @@ class QueueTuning {
   /// "Shuffle by similarity" picks each next song at random among this many songs most similar
   /// to the one before (1 = always the most similar).
   final int similarityShuffleTopCount;
+}
+
+/// On-phone song analysis.
+class AnalysisTuning {
+  const AnalysisTuning({this.saveBatchSongCount = 20});
+
+  factory AnalysisTuning._read(_Reader r) => AnalysisTuning(
+    saveBatchSongCount: r.integer(
+      'saveBatchSongCount',
+      const AnalysisTuning().saveBatchSongCount,
+      min: 1,
+      max: 1000,
+    ),
+  );
+
+  /// Analysed songs are saved (and screens redraw) this many at a time.
+  final int saveBatchSongCount;
 }
 
 /// Reads typed values from one JSON object, noting every fallback.

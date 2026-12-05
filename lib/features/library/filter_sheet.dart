@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/analysis/analysis_running.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -74,8 +76,11 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   ) {
     final notifier = ref.read(songFilterProvider.notifier);
     final counts = countFilterChips(tags.filterTags, selection);
+    // "The rest join when analysis finishes" is only true while analysis runs or waits for
+    // charging.
     final isAnalysing =
-        tags.analysedSongCount > 0 && tags.analysedSongCount < songCount;
+        tags.analysedSongCount < songCount &&
+        (ref.watch(analysisProgressProvider).value?.isActive ?? false);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
-import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
@@ -11,6 +10,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../analysis_fakes.dart';
 import 'home_test_kit.dart';
 
 /// Shows a fixed state, or fails while [failuresLeft] is above 0. `play` stays the real one.
@@ -28,17 +28,6 @@ class _FixedHomeViewModel extends HomeViewModel {
     }
     return _state;
   }
-}
-
-/// The phone is analysing songs now (milestone 1 never does).
-class _RunningAnalysis implements AnalysisRunningFlag {
-  const _RunningAnalysis();
-
-  @override
-  bool get isRunning => true;
-
-  @override
-  Stream<bool> watchIsRunning() => Stream.value(true);
 }
 
 HomeSong _song(int id, String title) => HomeSong(
@@ -131,15 +120,19 @@ const _calmTitle = 'Calm · Harbour, Moonlit & more';
 
 void main() {
   late FakeHomeHost host;
+  late FakeAnalysis analysis;
   setUpAll(loadAppFonts);
-  setUp(() => host = FakeHomeHost());
+  setUp(() {
+    host = FakeHomeHost();
+    analysis = FakeAnalysis();
+  });
 
   Widget app(
     HomeState state, {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     bool isAiOn = true,
-    bool isAnalysing = false,
+    bool disableAnimations = false,
     List<int>? failures,
   }) => ProviderScope(
     overrides: [
@@ -148,8 +141,7 @@ void main() {
       ),
       homeHostProvider.overrideWithValue(host),
       aiEnabledProvider.overrideWithValue(isAiOn),
-      if (isAnalysing)
-        analysisRunningFlagProvider.overrideWithValue(const _RunningAnalysis()),
+      ...analysis.overrides,
       libraryServiceProvider.overrideWithValue(
         FakeLibraryService(isPermissionGranted: true),
       ),
@@ -158,6 +150,7 @@ void main() {
       const HomePage(),
       brightness: brightness,
       textScale: textScale,
+      disableAnimations: disableAnimations,
     ),
   );
 
@@ -165,13 +158,26 @@ void main() {
     WidgetTester tester,
     HomeState state, {
     bool isAiOn = true,
-    bool isAnalysing = false,
+  }) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(state, isAiOn: isAiOn));
+    await tester.pumpAndSettle();
+  }
+
+  /// While analysing, the bar's sheen loops, so `pumpAndSettle` would never return.
+  Future<void> showAnalysing(
+    WidgetTester tester,
+    HomeState state, {
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
   }) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
-      app(state, isAiOn: isAiOn, isAnalysing: isAnalysing),
+      app(state, brightness: brightness, textScale: textScale),
     );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
 
   final pageScroll = find.byWidgetPredicate(
@@ -360,33 +366,120 @@ void main() {
     expect(find.text('Tin Garden'), findsOneWidget);
   });
 
-  testWidgets(
-    'while analysing, the chip shows progress until all songs are analysed; × hides it',
-    (tester) async {
-      await show(tester, _full, isAnalysing: true);
-      const progress = '25 of 40 songs analysed';
-      await scrollTo(tester, find.text(progress));
-      await tester.tap(find.byTooltip('Hide progress'));
+  for (final variant in themeVariants) {
+    testWidgets('analysis indicator while analysing (${variant.name})', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      analysis.progress = runningProgress(25, 40);
+      await showAnalysing(
+        tester,
+        _full,
+        brightness: variant.brightness,
+        textScale: variant.textScale,
+      );
+      expect(find.text('Analysing 25 of 40 songs'), findsOneWidget);
+      expect(find.bySemanticsLabel('25 of 40 songs analysed'), findsOneWidget);
+      expect(find.text('Start now'), findsNothing);
+      await expectAccessibleTapTargets(tester);
+
+      await tester.tap(find.text('Analysing 25 of 40 songs'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.textContaining('The app listens to each song once, on your phone'),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('analysis indicator while waiting for charging (${variant.name})', (
+      tester,
+    ) async {
+      analysis.progress = waitingProgress(25, 40);
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(
+          _full,
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.pumpAndSettle(); // A waiting bar is still.
+      expect(find.text('Paused · waiting for charging'), findsOneWidget);
+      expect(find.text('25 of 40 songs done'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+
+      await tester.tap(find.text('Paused · waiting for charging'));
       await tester.pumpAndSettle();
-      expect(find.text(progress), findsNothing);
-      expect(find.text('Progress hidden.'), findsOneWidget);
-    },
-  );
+      expect(
+        find.textContaining('25 of 40 songs are done.'),
+        findsOneWidget,
+      );
 
-  testWidgets('analysis chip is gone when every song is analysed', (
+      await tester.tap(find.text('Start now'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Analysing now, without waiting for charging'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
+    });
+  }
+
+  testWidgets('with no song done yet, the indicator says it is starting', (
     tester,
   ) async {
-    await show(tester, _noHistory, isAnalysing: true); // 40 of 40
-    expect(find.textContaining('songs analysed'), findsNothing);
+    analysis.progress = runningProgress(0, 40);
+    await showAnalysing(tester, _full);
+    expect(find.text('Starting to analyse 40 songs'), findsOneWidget);
   });
 
-  testWidgets('no analysis chip while nothing is being analysed', (
+  testWidgets('the indicator follows the analysis job as it changes', (
     tester,
   ) async {
-    await show(tester, _full); // 25 of 40 have tags, but nothing runs.
-    expect(find.textContaining('songs analysed'), findsNothing);
-    expect(find.byTooltip('Hide progress'), findsNothing);
+    analysis.progress = waitingProgress(0, 40);
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(_full));
+    await tester.pumpAndSettle();
+    expect(find.text('Paused · waiting for charging'), findsOneWidget);
+    expect(find.textContaining('songs done'), findsNothing); // None done yet.
+
+    analysis.progress = runningProgress(3, 40);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Analysing 3 of 40 songs'), findsOneWidget);
+
+    analysis.progress = doneProgress(40);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Analysing'), findsNothing);
   });
+
+  testWidgets('under "Remove animations" nothing moves, so Home settles', (
+    tester,
+  ) async {
+    analysis.progress = runningProgress(0, 40);
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(_full, disableAnimations: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Starting to analyse 40 songs'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  for (final (name, progress) in [
+    ('done', doneProgress(40)),
+    ('not running ("Not now")', notRunningProgress(25, 40)),
+    ('paused by the user', notRunningProgress(25, 40, isPausedByUser: true)),
+  ]) {
+    testWidgets('no analysis indicator when analysis is $name', (tester) async {
+      analysis.progress = progress;
+      await show(tester, _full);
+      expect(find.textContaining('Analysing'), findsNothing);
+      expect(find.textContaining('Paused'), findsNothing);
+      expect(find.textContaining('songs analysed'), findsNothing);
+    });
+  }
 
   testWidgets('"See all 3 mixes" opens all mixes; a mix title opens its mix', (
     tester,
@@ -400,14 +493,15 @@ void main() {
     expect(host.openedMixIndexes, [4]);
   });
 
-  testWidgets('AI switch off hides the analysis chip and AI rows', (
+  testWidgets('AI switch off hides the analysis indicator and AI rows', (
     tester,
   ) async {
-    await show(tester, _full, isAiOn: false, isAnalysing: true);
+    analysis.progress = waitingProgress(25, 40);
+    await show(tester, _full, isAiOn: false);
     await scrollTo(tester, find.text('Moth Parade'));
     await tester.drag(pageScroll.first, const Offset(0, -2000));
     await tester.pumpAndSettle();
-    expect(find.textContaining('songs analysed'), findsNothing);
+    expect(find.textContaining('Paused'), findsNothing);
     expect(find.text(_moreLikeTitle), findsNothing);
     expect(find.text(_calmTitle), findsNothing);
     expect(find.text('See all 3 mixes'), findsNothing);

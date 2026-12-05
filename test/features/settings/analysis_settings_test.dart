@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/settings/app_settings.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
+import 'package:music_player/features/settings/settings_page.dart';
+
+import '../../core/ui_test_kit.dart';
+import '../analysis_fakes.dart';
+
+/// Settings › AI features: the master switch's analysis subtitle and the song analysis rows
+/// (design item 10).
+void main() {
+  late InMemorySettingsStore store;
+  late FakeAnalysis analysis;
+
+  setUpAll(loadAppFonts);
+  setUp(() {
+    store = InMemorySettingsStore();
+    analysis = FakeAnalysis();
+  });
+
+  Future<void> show(
+    WidgetTester tester, {
+    AnalysisStart analysisStart = AnalysisStart.onlyWhileCharging,
+    bool isAiEnabled = true,
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...analysis.overrides,
+          sharedSettingsStoreProvider.overrideWithValue(store),
+          initialAppSettingsProvider.overrideWithValue(
+            AppSettings(
+              analysisStart: analysisStart,
+              isAiEnabled: isAiEnabled,
+              isOnboardingFinished: true,
+            ),
+          ),
+        ],
+        child: themedApp(
+          const SettingsPage(),
+          brightness: brightness,
+          textScale: textScale,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  AnalysisStart savedStart() => AppSettings.fromJson(store.saved).analysisStart;
+
+  bool chargingSwitch(WidgetTester tester) => tester
+      .widget<Switch>(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Analyse only while charging'),
+            matching: find.byType(MergeSemantics),
+          ),
+          matching: find.byType(Switch),
+        ),
+      )
+      .value;
+
+  for (final variant in themeVariants) {
+    testWidgets(
+      'while analysing: subtitle, charging switch, Pause (${variant.name})',
+      (tester) async {
+        analysis.progress = runningProgress(25, 40);
+        await show(
+          tester,
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        );
+        expect(find.text('Analysing 25 of 40 songs'), findsOneWidget);
+        expect(chargingSwitch(tester), isTrue);
+        expect(find.text('Start song analysis'), findsNothing);
+        expect(find.text('Pause song analysis'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+
+        await tester.tap(find.text('Pause'));
+        expect(analysis.calls, ['pause']);
+      },
+    );
+
+    testWidgets('"Not now": the Start row (${variant.name})', (tester) async {
+      analysis.progress = notRunningProgress(10, 40);
+      await show(
+        tester,
+        analysisStart: AnalysisStart.notNow,
+        brightness: variant.brightness,
+        textScale: variant.textScale,
+      );
+      expect(
+        find.text('10 of 40 songs analysed · not running'),
+        findsOneWidget,
+      );
+      expect(find.text('Start song analysis'), findsOneWidget);
+      expect(
+        find.text('30 songs not analysed yet. You picked “Not now” at setup.'),
+        findsOneWidget,
+      );
+      expect(find.text('Pause song analysis'), findsNothing);
+      await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  testWidgets('"Not now" + Start follows the charging switch, with Undo', (
+    tester,
+  ) async {
+    analysis.progress = notRunningProgress(10, 40);
+    await show(tester, analysisStart: AnalysisStart.notNow);
+    // The setup's default is "Only while charging", so the switch starts on.
+    expect(chargingSwitch(tester), isTrue);
+
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(savedStart(), AnalysisStart.onlyWhileCharging);
+    expect(
+      find.text('Song analysis starts when the phone charges'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(savedStart(), AnalysisStart.notNow);
+
+    // Under "Not now" the switch only picks what Start uses.
+    await tester.tap(find.text('Analyse only while charging'));
+    await tester.pumpAndSettle();
+    expect(chargingSwitch(tester), isFalse);
+    expect(savedStart(), AnalysisStart.notNow);
+
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(savedStart(), AnalysisStart.now);
+    expect(find.text('Song analysis started'), findsOneWidget);
+    expect(find.text('Start song analysis'), findsNothing);
+  });
+
+  testWidgets('the charging switch sets when analysis runs', (tester) async {
+    analysis.progress = waitingProgress(25, 40);
+    await show(tester);
+    expect(find.text('Paused · waiting for charging'), findsOneWidget);
+    await tester.tap(find.text('Analyse only while charging'));
+    await tester.pumpAndSettle();
+    expect(savedStart(), AnalysisStart.now);
+    expect(chargingSwitch(tester), isFalse);
+    await tester.tap(find.text('Analyse only while charging'));
+    await tester.pumpAndSettle();
+    expect(savedStart(), AnalysisStart.onlyWhileCharging);
+  });
+
+  testWidgets('paused by the user: "Song analysis is paused" and Resume', (
+    tester,
+  ) async {
+    analysis.progress = notRunningProgress(25, 40, isPausedByUser: true);
+    await show(tester);
+    expect(find.text('Song analysis is paused'), findsOneWidget);
+    expect(find.text('15 songs not analysed yet.'), findsOneWidget);
+    expect(find.text('Pause song analysis'), findsNothing);
+    await tester.tap(find.text('Resume'));
+    expect(analysis.calls, ['resume']);
+  });
+
+  testWidgets('every song analysed: no Start or Pause row', (tester) async {
+    analysis.progress = doneProgress(40);
+    await show(tester, analysisStart: AnalysisStart.notNow);
+    expect(find.text('All 40 songs analysed'), findsOneWidget);
+    expect(find.text('Start song analysis'), findsNothing);
+    expect(find.text('Pause song analysis'), findsNothing);
+  });
+
+  testWidgets('AI switch off hides the analysis rows', (tester) async {
+    analysis.progress = runningProgress(25, 40);
+    await show(tester, isAiEnabled: false);
+    expect(
+      find.text('Off. Tags, suggestions and smart playlists are hidden.'),
+      findsOneWidget,
+    );
+    expect(find.text('Analyse only while charging'), findsNothing);
+    expect(find.text('Pause song analysis'), findsNothing);
+  });
+}

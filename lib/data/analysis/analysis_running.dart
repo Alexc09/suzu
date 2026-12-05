@@ -1,31 +1,148 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the phone is analysing songs right now. Screens use it to say
-/// "Analysing X of Y" only while that is true.
-abstract interface class AnalysisRunningFlag {
-  bool get isRunning;
+/// What on-phone song analysis is doing (design items 8–10).
+enum AnalysisActivity {
+  /// Songs are being analysed now (or will be in a moment).
+  running,
 
+  /// The user chose "Only while charging" and the phone is not charging.
+  waitingForCharging,
+
+  /// Songs are left, but analysis is not wanted now: the user chose "Not now" or paused it.
+  notRunning,
+
+  /// Every song is analysed (or could not be), or the AI features are off.
+  done,
+}
+
+/// How far on-phone analysis is. Counts cover the present songs of the library: songs with tags
+/// from any source (imported or made on the phone) count as analysed.
+@immutable
+class AnalysisProgress {
+  const AnalysisProgress({
+    required this.activity,
+    required this.analysedCount,
+    required this.songCount,
+    this.isPausedByUser = false,
+  });
+
+  static const AnalysisProgress done = AnalysisProgress(
+    activity: AnalysisActivity.done,
+    analysedCount: 0,
+    songCount: 0,
+  );
+
+  final AnalysisActivity activity;
+
+  /// Songs analysed so far, including songs analysed but not yet saved (they are saved in
+  /// batches) and songs that could not be analysed.
+  final int analysedCount;
+
+  /// Present songs in the library.
+  final int songCount;
+
+  /// True when the user paused analysis in Settings (then [activity] is
+  /// [AnalysisActivity.notRunning]).
+  final bool isPausedByUser;
+
+  bool get isRunning => activity == AnalysisActivity.running;
+
+  /// Home's indicator and the Styles card show only while analysing or waiting for charging.
+  bool get isActive =>
+      activity == AnalysisActivity.running ||
+      activity == AnalysisActivity.waitingForCharging;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AnalysisProgress &&
+      other.activity == activity &&
+      other.analysedCount == analysedCount &&
+      other.songCount == songCount &&
+      other.isPausedByUser == isPausedByUser;
+
+  @override
+  int get hashCode =>
+      Object.hash(activity, analysedCount, songCount, isPausedByUser);
+
+  @override
+  String toString() =>
+      'AnalysisProgress($activity, $analysedCount of $songCount'
+      '${isPausedByUser ? ', paused' : ''})';
+}
+
+/// Where screens read the analysis progress from. lib/app fills it in with the real job.
+abstract interface class AnalysisProgressSource {
   /// The current value first, then every change.
-  Stream<bool> watchIsRunning();
+  Stream<AnalysisProgress> watchProgress();
 }
 
-/// Milestone 1: the phone never analyses. Imported saved tags are not a
-/// running analysis, even when only some songs have them.
-class NoAnalysisRunning implements AnalysisRunningFlag {
-  const NoAnalysisRunning();
+/// What screens may ask of the analysis job. lib/app fills it in; the default does nothing.
+abstract interface class AnalysisControls {
+  /// Home's "Start now": analyse now without waiting for charging (turns "Only while charging"
+  /// off, design item 8).
+  Future<void> startWithoutCharging();
 
-  @override
-  bool get isRunning => false;
+  /// Undo of "Start now": wait for charging again.
+  Future<void> waitForCharging();
 
-  @override
-  Stream<bool> watchIsRunning() => Stream.value(false);
+  /// Settings' "Pause song analysis": stops after the current song; nothing runs until [resume].
+  Future<void> pause();
+
+  Future<void> resume();
 }
 
-/// Overridden when on-phone analysis lands.
-final analysisRunningFlagProvider =
-    Provider<AnalysisRunningFlag>((ref) => const NoAnalysisRunning());
+class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
+  const _NoAnalysis();
 
-/// Whether analysis runs now, following every change. False until the flag says otherwise.
-final isAnalysisRunningProvider = StreamProvider<bool>(
-  (ref) => ref.watch(analysisRunningFlagProvider).watchIsRunning(),
+  @override
+  Stream<AnalysisProgress> watchProgress() =>
+      Stream.value(AnalysisProgress.done);
+
+  @override
+  Future<void> startWithoutCharging() async {}
+
+  @override
+  Future<void> waitForCharging() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
+}
+
+/// Overridden by lib/app with the real analysis job.
+final analysisProgressSourceProvider = Provider<AnalysisProgressSource>(
+  (ref) => const _NoAnalysis(),
 );
+
+/// Overridden by lib/app with the real analysis job.
+final analysisControlsProvider = Provider<AnalysisControls>(
+  (ref) => const _NoAnalysis(),
+);
+
+/// The analysis progress, following every change. [AnalysisProgress.done] until the job says
+/// otherwise.
+final analysisProgressProvider = StreamProvider<AnalysisProgress>(
+  (ref) => ref.watch(analysisProgressSourceProvider).watchProgress(),
+);
+
+/// Whether the phone analyses songs right now ("84 songs so far" on the Styles screens).
+final isAnalysisRunningProvider = Provider<bool>(
+  (ref) => ref.watch(analysisProgressProvider).value?.isRunning ?? false,
+);
+
+/// Ticks after each batch of new on-phone tags is saved, so screens that cache sound data (Home,
+/// sound mixes) reload. The sound repository is invalidated before it ticks.
+final analysisResultsRevisionProvider =
+    NotifierProvider<AnalysisResultsRevision, int>(
+      AnalysisResultsRevision.new,
+    );
+
+class AnalysisResultsRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}

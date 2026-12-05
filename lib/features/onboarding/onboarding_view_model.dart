@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/providers.dart';
 
 import 'onboarding_state.dart';
@@ -7,6 +8,11 @@ import 'onboarding_state.dart';
 /// Null shows the steps in words only (tests use it).
 final onboardingAppSettingsOpenerProvider = Provider<Future<void> Function()?>(
   (ref) => ref.watch(systemServiceProvider).openAppSettings,
+);
+
+/// Counts the present songs, for "All set. Analysing 646 songs in the background."
+final onboardingSongCountProvider = Provider<Future<int> Function()>(
+  (ref) => ref.watch(libraryRepositoryProvider).presentSongCount,
 );
 
 /// The onboarding flow. Page state: freed when onboarding closes.
@@ -83,6 +89,10 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
 
   /// The folders are saved and the first scan started.
   void foldersSaved() => state = state.copyWith(step: OnboardingStep.analysis);
+
+  /// Song analysis › "Start now", "Only while charging" or "Not now".
+  void chooseAnalysis(OnboardingAnalysisChoice choice) =>
+      state = state.copyWith(analysisChoice: choice);
 
   /// One step back; the permission step is skipped once access is on.
   void back() {

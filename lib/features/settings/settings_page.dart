@@ -8,7 +8,10 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
+import 'package:music_player/data/analysis/analysis_running.dart';
+
 import 'about_page.dart';
+import 'analysis_settings_rows.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
 import 'look_section.dart';
@@ -169,11 +172,12 @@ class _AiGroup extends ConsumerWidget {
           icon: AppIcons.autoAwesome,
           title: l10n.settingsAiSwitch,
           subtitle: isAiEnabled
-              ? l10n.settingsAiOnSubtitle
+              ? aiOnSubtitle(l10n, ref.watch(analysisProgressProvider).value)
               : l10n.settingsAiOffSubtitle,
           value: isAiEnabled,
           onChanged: (isOn) => _setAi(context, ref, isOn),
         ),
+        if (isAiEnabled) ...analysisSettingsRows(context, ref),
         if (isAiEnabled)
           SettingsRow(
             icon: AppIcons.download,

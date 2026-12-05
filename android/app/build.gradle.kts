@@ -51,6 +51,9 @@ val coroutinesVersion = "1.11.0"
 // ONNX Runtime 1.32.0 is the newest release on Maven Central (checked 2026-12-05). Runs the
 // Essentia models for on-phone song analysis (CPU execution provider).
 val onnxRuntimeVersion = "1.32.0"
+// WorkManager 2.12.0 is the newest stable release (checked on Google Maven, 2026-12-05). Runs the
+// background song analysis job.
+val workVersion = "2.12.0"
 
 dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3Version")
@@ -63,6 +66,7 @@ dependencies {
     // pull in, so declaring it changes nothing in the build.
     implementation("androidx.core:core:1.18.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:$onnxRuntimeVersion")
+    implementation("androidx.work:work-runtime-ktx:$workVersion")
 
     testImplementation("junit:junit:4.13.2")
     // Runs Media3 session and ExoPlayer code in JVM unit tests (playback security tests).

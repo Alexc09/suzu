@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/home_mix_pick.dart';
 import '../../data/logic/sound_mixes.dart';
+import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart';
 import '../../data/settings/settings_providers.dart';
 import 'mix_guesses.dart';
@@ -71,6 +72,8 @@ class MixesState {
 class MixesViewModel extends AsyncNotifier<MixesState> {
   @override
   Future<MixesState> build() async {
+    // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
+    ref.watch(analysisResultsRevisionProvider);
     final sound = ref.read(soundRepositoryProvider);
     final mixes = await sound.soundMixes();
     if (mixes.isEmpty) {

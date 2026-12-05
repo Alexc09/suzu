@@ -51,6 +51,7 @@ void main() {
       expect(t.songTags.matchCloseFrom, 0.70);
       expect(t.queue.pageSize, 30);
       expect(t.queue.similarityShuffleTopCount, 3);
+      expect(t.analysis.saveBatchSongCount, 20);
     });
 
     test('the file matches the built-in defaults', () {

@@ -38,6 +38,53 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     };
   }
 
+  /// MediaStore ids of present songs without any analysis row, in song id order: the songs the
+  /// phone still has to analyse.
+  Future<List<int>> presentMediaStoreIdsWithoutAnalysis() async {
+    final query = selectOnly(songs).join([
+        leftOuterJoin(
+          songAnalysis,
+          songAnalysis.songId.equalsExp(songs.id),
+          useColumns: false,
+        ),
+      ])
+      ..addColumns([songs.mediaStoreId])
+      ..where(songs.isMissing.equals(false) & songAnalysis.songId.isNull())
+      ..orderBy([OrderingTerm.asc(songs.id)]);
+    return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
+  }
+
+  /// Present songs with these MediaStore ids, by MediaStore id, with the source of their
+  /// analysis row (null when they have none).
+  Future<Map<int, ({int songId, AnalysisSource? source})>>
+  presentSongsByMediaStoreIds(Iterable<int> mediaStoreIds) async {
+    final query = selectOnly(songs).join([
+        leftOuterJoin(
+          songAnalysis,
+          songAnalysis.songId.equalsExp(songs.id),
+          useColumns: false,
+        ),
+      ])
+      ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.source])
+      ..where(
+        songs.isMissing.equals(false) & songs.mediaStoreId.isIn(mediaStoreIds),
+      );
+    return {
+      for (final row in await query.get())
+        row.read(songs.mediaStoreId)!: (
+          songId: row.read(songs.id)!,
+          source: row.readWithConverter(songAnalysis.source),
+        ),
+    };
+  }
+
+  /// Present songs with an analysis row (any source).
+  Future<int> presentAnalysedSongCount() async {
+    final count = songAnalysis.songId.count();
+    final query = _presentOnly([count])..orderBy([]);
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
   Future<SongAnalysisRow?> analysisFor(int songId) => (select(
     songAnalysis,
   )..where((a) => a.songId.equals(songId))).getSingleOrNull();

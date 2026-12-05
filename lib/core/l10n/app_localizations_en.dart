@@ -462,13 +462,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stylesInfo => 'Guessed on your phone from the sound of the song.';
 
   @override
-  String stylesAnalysingTitle(int done, int total) {
-    return 'Analysing $done of $total songs';
+  String get stylesAnalysingText =>
+      'Counts show the songs analysed so far. They grow as analysis goes on.';
+
+  @override
+  String stylesAnalysisPausedText(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other:
+          '$done of $total songs done. Counts show the songs analysed so far.',
+      zero: 'Counts show the songs analysed so far.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get stylesAnalysingText =>
-      'Counts show the songs analysed so far. They grow as analysis goes on.';
+  String get stylesAnalysisNotRunningText =>
+      'Analysis is not running, so counts cover these songs only. Start it in Settings › AI features.';
 
   @override
   String stylesSongsSoFar(int count) {
@@ -966,28 +977,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingWelcomeTitle => 'Your music, on your phone';
 
   @override
-  String get onboardingWelcomeMessage =>
-      'A free player for the songs you own. No ads, no account, and it works offline. It can also tag your songs by style, mood and language.';
-
-  @override
   String get onboardingGetStarted => 'Get started';
 
   @override
   String get onboardingPermissionTitle => 'Allow music access';
 
   @override
-  String get onboardingPermissionMessage =>
-      'The app needs Android\'s “Music and audio” permission to find and play the songs on this phone. It never changes your files or sends them anywhere.';
-
-  @override
   String get onboardingAllowAccess => 'Allow access';
 
   @override
   String get onboardingDeniedTitle => 'Music access is off';
-
-  @override
-  String get onboardingDeniedMessage =>
-      'Without it, the app can\'t find any songs. If Android doesn\'t ask again, turn it on in the app\'s settings: Permissions › Music and audio › Allow.';
 
   @override
   String get onboardingOpenAppSettings => 'Open app settings';
@@ -999,32 +998,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingFoldersTitle => 'Pick music folders';
 
   @override
-  String get onboardingFoldersMessage =>
-      'Untick folders you don\'t want in your library, such as audiobooks, ringtones or voice notes.';
-
-  @override
   String get onboardingContinue => 'Continue';
 
   @override
   String get onboardingAnalysisTitle => 'Song analysis';
 
   @override
-  String get onboardingAnalysisMessage =>
-      'The app can listen to each song once, on this phone, to tag its style, mood, tempo and language. It runs in the background and nothing leaves the phone.';
-
-  @override
-  String get onboardingAnalysisNotYet =>
-      'Listening on the phone is not in this version yet. Until it is, you can import tags made on a computer in Settings › AI features › Import saved tags.';
-
-  @override
-  String get onboardingAnalysisQuestion => 'When it arrives:';
+  String get onboardingAnalysisQuestion => 'When should it run?';
 
   @override
   String get onboardingAnalysisStartNow => 'Start now';
 
   @override
   String get onboardingAnalysisStartNowHint =>
-      'Runs in the background; fastest while charging.';
+      'Runs in the background. Fastest while charging.';
 
   @override
   String get onboardingAnalysisWhileCharging => 'Only while charging';
@@ -1038,7 +1025,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAnalysisNotNowHint =>
-      'You can turn it on later in Settings.';
+      'You can start it later in Settings › AI features.';
 
   @override
   String get onboardingDone => 'Done';
@@ -1392,19 +1379,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String homeAnalysisProgress(int done, int total) {
-    return '$done of $total songs analysed';
+  String get homeAnalysisRunningDetail =>
+      'The app listens to each song once, on your phone, to tag it. Nothing leaves the phone, and you can keep using the app. Sound mixes and tags use the songs analysed so far.';
+
+  @override
+  String homeAnalysisPausedDetail(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done of $total songs are done.',
+      zero: 'No songs are done yet.',
+    );
+    return 'You chose to analyse only while charging. It goes on by itself when you plug in the phone. $_temp0 You can change this in Settings › AI features.';
   }
-
-  @override
-  String get homeAnalysisDetail =>
-      'Sound mixes and tags use the analysed songs. The others are not analysed yet. Nothing leaves the phone.';
-
-  @override
-  String get homeAnalysisHide => 'Hide progress';
-
-  @override
-  String get homeAnalysisHidden => 'Progress hidden.';
 
   @override
   String get homeAccessLostTitle => 'Music access was turned off';
@@ -3214,6 +3201,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAnalysisFactBackground => 'In the background';
 
   @override
+  String get onboardingAnalysisFactBackgroundHint => 'Keep using the app.';
+
+  @override
   String get onboardingAnalysisFactCharging => 'Fastest while charging';
 
   @override
@@ -3465,4 +3455,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryFilterInstruments => 'Instruments';
+
+  @override
+  String analysisRunning(int done, int total) {
+    return 'Analysing $done of $total songs';
+  }
+
+  @override
+  String analysisStarting(int total) {
+    return 'Starting to analyse $total songs';
+  }
+
+  @override
+  String get analysisWaitingForCharging => 'Paused · waiting for charging';
+
+  @override
+  String analysisSongsDone(int done, int total) {
+    return '$done of $total songs done';
+  }
+
+  @override
+  String analysisSongsAnalysed(int done, int total) {
+    return '$done of $total songs analysed';
+  }
+
+  @override
+  String get analysisStartNow => 'Start now';
+
+  @override
+  String get analysisStartedNowSnack =>
+      'Analysing now, without waiting for charging';
+
+  @override
+  String settingsAiAllAnalysed(int total) {
+    return 'All $total songs analysed';
+  }
+
+  @override
+  String settingsAiNotRunning(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done of $total songs analysed · not running',
+      zero: 'Not started',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAnalysisStart => 'Start song analysis';
+
+  @override
+  String settingsAnalysisStartSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs not analysed yet. You picked “Not now” at setup.',
+      one: '1 song not analysed yet. You picked “Not now” at setup.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAnalysisStartButton => 'Start';
+
+  @override
+  String get settingsAnalysisStartsWhenCharging =>
+      'Song analysis starts when the phone charges';
+
+  @override
+  String get settingsAnalysisStarted => 'Song analysis started';
+
+  @override
+  String get settingsAnalysisChargingOnly => 'Analyse only while charging';
+
+  @override
+  String get settingsAnalysisPause => 'Pause song analysis';
+
+  @override
+  String get settingsAnalysisPauseButton => 'Pause';
+
+  @override
+  String get settingsAnalysisPaused => 'Song analysis is paused';
+
+  @override
+  String settingsAnalysisNotAnalysedYet(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs not analysed yet.',
+      one: '1 song not analysed yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAnalysisResume => 'Resume';
+
+  @override
+  String onboardingDoneAnalysingNow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All set. Analysing $count songs in the background.',
+      one: 'All set. Analysing 1 song in the background.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingDoneWhenCharging =>
+      'All set. Analysis starts when the phone charges.';
+
+  @override
+  String get onboardingDoneNotNow =>
+      'All set. Start song analysis any time in Settings.';
 }

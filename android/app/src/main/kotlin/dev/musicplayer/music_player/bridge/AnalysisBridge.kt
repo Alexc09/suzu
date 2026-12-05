@@ -10,6 +10,16 @@ import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongAnalysis
 import dev.musicplayer.music_player.analysis.SongTooShortException
+import dev.musicplayer.music_player.analysis.job.AnalysisJobPlan
+import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
+import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
+import dev.musicplayer.music_player.analysis.job.JobActivity
+import dev.musicplayer.music_player.analysis.job.SongAnalysisCodec
+import android.util.Log
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import dev.musicplayer.music_player.library.AudioPermission
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +38,90 @@ import java.nio.ByteOrder
 class AnalysisBridge(
     private val context: Context,
     private val permission: AudioPermission,
+    private val events: AnalysisEvents,
 ) : AnalysisHostApi {
+    private val job = AnalysisJobRepository.get(context)
+    private val scheduler = AnalysisJobScheduler(context, job)
+    private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val oneAtATime = Mutex()
+
+    init {
+        // Sends the job's status to Flutter on every change, while this engine lives.
+        main.launch {
+            combine(job.state, job.waitingResultCount, scheduler.isRunning()) { state, waiting, isRunning ->
+                jobStatus(state, waiting, isRunning)
+            }.distinctUntilChanged().collect { status ->
+                runCatching { events.onJobStatusChanged(status) }
+                    .onFailure { Log.w(TAG, "Flutter did not take the analysis status: ${it.message}") }
+            }
+        }
+    }
+
+    override suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+        val waiting = job.inbox.ids()
+        job.update { AnalysisJobPlan.add(it, mediaStoreIds, waiting, onlyWhileCharging) }
+        scheduler.apply()
+    }
+
+    override suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean) = onDisk {
+        job.update { it.copy(onlyWhileCharging = onlyWhileCharging) }
+        scheduler.apply()
+    }
+
+    override suspend fun pauseJob() = onDisk {
+        job.update { it.copy(isPaused = true) }
+        scheduler.apply()
+    }
+
+    override suspend fun resumeJob() = onDisk {
+        job.update { it.copy(isPaused = false) }
+        scheduler.apply()
+    }
+
+    override suspend fun cancelJob() = onDisk {
+        job.update(AnalysisJobPlan::cancel)
+        scheduler.apply()
+    }
+
+    override suspend fun getJobStatus(): AnalysisJobStatus =
+        jobStatus(job.state.value, job.waitingResultCount.value, scheduler.isRunning().first())
+
+    override suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult> = onDisk {
+        val unreadable = mutableListOf<Long>()
+        val results = job.inbox.read(maxCount.toInt()).mapNotNull { (id, bytes) ->
+            try {
+                PhoneAnalysisResult(id, toBridge(SongAnalysisCodec.decode(bytes), modelLoadMs = 0))
+            } catch (e: IllegalArgumentException) {
+                Log.w(TAG, "Dropping an unreadable result of song $id: ${e.message}")
+                unreadable += id
+                null
+            }
+        }
+        // An unreadable file (an older format) is analysed again next time.
+        if (unreadable.isNotEmpty()) job.confirmResults(unreadable)
+        results
+    }
+
+    override suspend fun confirmResults(mediaStoreIds: List<Long>) = onDisk { job.confirmResults(mediaStoreIds) }
+
+    private suspend fun <T> onDisk(work: () -> T): T = withContext(Dispatchers.IO) { work() }
+
+    private fun jobStatus(
+        state: dev.musicplayer.music_player.analysis.job.AnalysisJobState,
+        waiting: Int,
+        isRunning: Boolean,
+    ) = AnalysisJobStatus(
+        activity = when (AnalysisJobPlan.activity(state, isRunning)) {
+            JobActivity.IDLE -> AnalysisJobActivity.IDLE
+            JobActivity.RUNNING -> AnalysisJobActivity.RUNNING
+            JobActivity.WAITING_FOR_CHARGING -> AnalysisJobActivity.WAITING_FOR_CHARGING
+            JobActivity.PAUSED -> AnalysisJobActivity.PAUSED
+        },
+        doneCount = state.doneCount.toLong(),
+        totalCount = state.totalCount.toLong(),
+        waitingResultCount = waiting.toLong(),
+        failedCount = state.failed.size.toLong(),
+    )
     private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var analyser: SongAnalyser? = null
     private var models: EssentiaModels? = null
@@ -51,6 +143,7 @@ class AnalysisBridge(
 
     /** Frees the models (about 30 MB of native memory) once any running analysis has finished. */
     fun release() {
+        main.cancel()
         cleanup.launch {
             oneAtATime.withLock {
                 models?.close()
@@ -108,6 +201,7 @@ class AnalysisBridge(
     }
 
     companion object {
+        private const val TAG = "AnalysisBridge"
         private const val NANOS_PER_MS = 1_000_000L
 
         // Error codes the Dart side turns into SongAnalysisException.

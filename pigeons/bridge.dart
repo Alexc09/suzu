@@ -354,4 +354,88 @@ abstract class AnalysisHostApi {
   /// AnalysisBridge.
   @async
   SongAnalysisResult analyseSong(int mediaStoreId);
+
+  /// Adds songs to the background analysis job (songs already waiting, analysed but not yet
+  /// taken, or known to fail are skipped) and schedules it. [onlyWhileCharging] replaces the
+  /// job's charging rule.
+  @async
+  void startJob(List<int> mediaStoreIds, bool onlyWhileCharging);
+
+  @async
+  void setOnlyWhileCharging(bool onlyWhileCharging);
+
+  /// Stops after the current song; nothing runs until [resumeJob].
+  @async
+  void pauseJob();
+
+  @async
+  void resumeJob();
+
+  /// Stops the job and forgets the waiting songs. Analysed songs not yet taken stay.
+  @async
+  void cancelJob();
+
+  @async
+  AnalysisJobStatus getJobStatus();
+
+  /// Up to [maxCount] analysed songs, oldest first. They stay until [confirmResults].
+  @async
+  List<PhoneAnalysisResult> takeResults(int maxCount);
+
+  /// Forgets these analysed songs: Flutter has saved them.
+  @async
+  void confirmResults(List<int> mediaStoreIds);
+}
+
+/// What the background analysis job is doing.
+enum AnalysisJobActivity {
+  /// Nothing waits to be analysed.
+  idle,
+
+  /// Analysing (or about to start).
+  running,
+
+  /// Songs wait, but the job only runs while charging and the phone is not charging.
+  waitingForCharging,
+
+  /// Songs wait, but the user paused the job.
+  paused,
+}
+
+class AnalysisJobStatus {
+  AnalysisJobStatus({
+    required this.activity,
+    required this.doneCount,
+    required this.totalCount,
+    required this.waitingResultCount,
+    required this.failedCount,
+  });
+
+  AnalysisJobActivity activity;
+
+  /// Songs finished in this run (analysed or failed).
+  int doneCount;
+
+  /// Songs in this run; [totalCount] − [doneCount] are still waiting.
+  int totalCount;
+
+  /// Analysed songs not yet taken by Flutter.
+  int waitingResultCount;
+
+  /// Songs that could not be analysed, ever (they are not retried).
+  int failedCount;
+}
+
+/// One song analysed by the background job.
+class PhoneAnalysisResult {
+  PhoneAnalysisResult({required this.mediaStoreId, required this.result});
+
+  int mediaStoreId;
+  SongAnalysisResult result;
+}
+
+/// Kotlin → Flutter: the background analysis job's status, sent on every change.
+@FlutterApi()
+abstract class AnalysisEvents {
+  void onJobStatusChanged(AnalysisJobStatus status);
 }

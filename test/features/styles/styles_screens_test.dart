@@ -18,18 +18,24 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../analysis_fakes.dart';
 
 /// Widget tests for Library › Styles, the label picker and a label page.
 ///
-/// While analysis runs, the Styles tab shows a spinning progress ring, so
+/// While analysis runs, the Styles tab's analysis bar moves, so
 /// `pumpAndSettle` would never return: these tests draw frames with
-/// [settle] instead. The ring stops under "Remove animations" (last test).
+/// [settle] instead. The bar stops under "Remove animations".
 void main() {
   late AppDatabase db;
+  late FakeAnalysis analysis;
   const kpop = LabelKey(LabelKind.style, 'Pop---K-pop');
 
   setUpAll(loadAppFonts);
-  setUp(() => db = inMemoryDatabase());
+  setUp(() {
+    db = inMemoryDatabase();
+    // Three of the four seeded songs are analysed, and the phone analyses the last one.
+    analysis = FakeAnalysis(runningProgress(3, 4));
+  });
   tearDown(() => db.close());
 
   /// Four made-up songs; three analysed, so analysis is "partway".
@@ -70,6 +76,7 @@ void main() {
     bool disableAnimations = false,
   }) => ProviderScope(
     overrides: [
+      ...analysis.overrides,
       databaseProvider.overrideWithValue(db),
       libraryServiceProvider.overrideWithValue(
         FakeLibraryService(isPermissionGranted: true),
@@ -202,14 +209,98 @@ void main() {
   );
 
   testWidgets(
-    'under "Remove animations" the analysis ring stops, so the tab settles',
+    'under "Remove animations" the analysis bar stops, so the tab settles',
     (tester) async {
       await show(tester, app(stylesTab, disableAnimations: true));
       await tester.pumpAndSettle();
-      final ring = tester.widget<CircularProgressIndicator>(
-        find.byType(CircularProgressIndicator),
-      );
-      expect(ring.value, 0.75);
+      expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
     },
   );
+
+  for (final variant in themeVariants) {
+    testWidgets(
+      'Styles card while waiting for charging: Start now and Undo (${variant.name})',
+      (tester) async {
+        analysis = FakeAnalysis(waitingProgress(3, 4));
+        await show(
+          tester,
+          app(
+            stylesTab,
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+          ),
+        );
+        await tester.pumpAndSettle(); // A waiting bar is still.
+        expect(find.text('Paused · waiting for charging'), findsOneWidget);
+        expect(
+          find.text(
+            '3 of 4 songs done. Counts show the songs analysed so far.',
+          ),
+          findsOneWidget,
+        );
+        // Imported or saved tags are not a running analysis: no "so far".
+        expect(find.text('2 songs'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+
+        await tester.tap(find.text('Start now'));
+        await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
+        expect(
+          find.text('Analysing now, without waiting for charging'),
+          findsOneWidget,
+        );
+        // The test page's own Scaffold sits over the snackbar's: press Undo directly.
+        tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+        await tester.pump();
+        expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
+      },
+    );
+
+    testWidgets('Styles card while analysis is not running (${variant.name})', (
+      tester,
+    ) async {
+      analysis = FakeAnalysis(notRunningProgress(3, 4));
+      await show(
+        tester,
+        app(
+          stylesTab,
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 of 4 songs analysed'), findsOneWidget);
+      expect(
+        find.text(
+          'Analysis is not running, so counts cover these songs only. '
+          'Start it in Settings › AI features.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Start now'), findsNothing);
+    });
+  }
+
+  testWidgets('no Styles card once analysis is done; label page counts', (
+    tester,
+  ) async {
+    analysis = FakeAnalysis(doneProgress(4));
+    await show(tester, app(stylesTab));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('songs analysed'), findsNothing);
+    expect(find.textContaining('Analysing'), findsNothing);
+    expect(find.textContaining('Counts show'), findsNothing);
+    expect(find.text('2 songs'), findsOneWidget);
+  });
+
+  testWidgets('label page shows the same card while analysing', (
+    tester,
+  ) async {
+    await show(tester, app(const LabelPage(labelKey: kpop)));
+    expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('3 of 4 songs analysed'),
+      findsOneWidget,
+    );
+  });
 }

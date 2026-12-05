@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/similarity.dart';
@@ -21,6 +22,8 @@ import 'home_state.dart';
 class HomeViewModel extends AsyncNotifier<HomeState> {
   @override
   Future<HomeState> build() async {
+    // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
+    ref.watch(analysisResultsRevisionProvider);
     final isAiOn = ref.watch(aiEnabledProvider);
     _reloadOnChanges();
     final sizes = ref.read(tuningProvider).home;

@@ -14,6 +14,7 @@ import '../features/library_scan/music_folders_page.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
+import 'analysis/analysis_wiring.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/player_wiring.dart';
 
@@ -70,4 +71,5 @@ List<Override> appOverrides(StartupValues startup) => [
   ),
   ...playerOverrides(),
   ...featureActionOverrides(),
+  ...analysisOverrides(),
 ];

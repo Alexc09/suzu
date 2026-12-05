@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.library
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import kotlinx.coroutines.CancellableContinuation
@@ -16,8 +17,7 @@ import kotlin.coroutines.resume
 class AudioPermission(private val activity: Activity) {
     private var pendingRequest: CancellableContinuation<Boolean>? = null
 
-    fun isGranted(): Boolean =
-        activity.checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
+    fun isGranted(): Boolean = isGranted(activity)
 
     /** Returns whether the audio permission is granted after the system dialog. */
     suspend fun request(): Boolean {
@@ -48,14 +48,18 @@ class AudioPermission(private val activity: Activity) {
         return true
     }
 
-    private fun audioPermission(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
+    companion object {
+        /** Also for code without an activity (the background analysis worker). */
+        fun isGranted(context: Context): Boolean =
+            context.checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED
 
-    private companion object {
-        const val REQUEST_CODE = 4101
+        private fun audioPermission(): String =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+
+        private const val REQUEST_CODE = 4101
     }
 }

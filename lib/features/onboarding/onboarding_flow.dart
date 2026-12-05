@@ -6,6 +6,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/undo_snackbar.dart';
 
 import 'analysis_step.dart';
 import 'music_access_step.dart';
@@ -60,6 +61,28 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     super.dispose();
   }
 
+  /// Shows the matching "All set." snackbar, then finishes. The app's root ScaffoldMessenger
+  /// moves the snackbar to the main screen when onboarding closes.
+  Future<void> _finishWithAnalysis(OnboardingAnalysisChoice choice) async {
+    final l10n = AppLocalizations.of(context);
+    final songCount = choice == OnboardingAnalysisChoice.startNow
+        ? await ref.read(onboardingSongCountProvider)()
+        : 0;
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      message: switch (choice) {
+        OnboardingAnalysisChoice.startNow => l10n.onboardingDoneAnalysingNow(
+          songCount,
+        ),
+        OnboardingAnalysisChoice.onlyWhileCharging =>
+          l10n.onboardingDoneWhenCharging,
+        OnboardingAnalysisChoice.notNow => l10n.onboardingDoneNotNow,
+      },
+    );
+    await widget.onFinished(choice);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingProvider);
@@ -86,7 +109,9 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             : () => widget.onFinished(OnboardingAnalysisChoice.notNow),
       ),
       OnboardingStep.analysis => AnalysisStep(
-        onDone: () => widget.onFinished(state.analysisChoice),
+        choice: state.analysisChoice,
+        onChoose: onboarding.chooseAnalysis,
+        onDone: () => _finishWithAnalysis(state.analysisChoice),
       ),
     };
     return PopScope(

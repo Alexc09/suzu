@@ -11,6 +11,7 @@ import '../features/onboarding/onboarding_state.dart';
 import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
+import 'analysis/analysis_wiring.dart';
 import 'shell/app_shell.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) =>
@@ -66,6 +67,9 @@ class _MainShellState extends ConsumerState<_MainShell> {
     super.initState();
     // Joins the onboarding scan when one still runs (wiring note 6).
     unawaited(ref.read(libraryScanProvider.notifier).scan());
+    // On-phone song analysis: saves what the background job analysed while the app was closed
+    // and follows the user's choice from now on.
+    ref.read(analysisJobRunnerProvider);
   }
 
   @override

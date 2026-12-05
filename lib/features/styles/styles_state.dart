@@ -114,7 +114,6 @@ class StylesState {
   final Map<LabelKey, List<RemovedSong>> removedByLabel;
 
   bool get hasAnalysisStarted => analysedSongCount > 0;
-  bool get isAnalysing => hasAnalysisStarted && analysedSongCount < songCount;
 
   bool isPinned(LabelKey key) => pinned.contains(key);
   bool isHidden(LabelKey key) => hiddenFixIdByLabel.containsKey(key);

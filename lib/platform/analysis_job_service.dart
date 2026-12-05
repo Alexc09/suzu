@@ -1,0 +1,35 @@
+import 'models.dart';
+
+/// The background song analysis job (Kotlin, WorkManager). It keeps running when the app is in
+/// the background or closed, and goes on after a restart or reboot. Analysed songs wait on the
+/// Kotlin side until the app takes them ([takeResults]) and says they are saved
+/// ([confirmResults]).
+abstract interface class AnalysisJobService {
+  /// Adds songs to the job and schedules it. Songs already waiting, analysed but not yet taken,
+  /// or known to fail are skipped. [onlyWhileCharging] replaces the charging rule.
+  Future<void> start(
+    List<int> mediaStoreIds, {
+    required bool onlyWhileCharging,
+  });
+
+  Future<void> setOnlyWhileCharging(bool onlyWhileCharging);
+
+  /// Stops after the current song; nothing runs until [resume].
+  Future<void> pause();
+
+  Future<void> resume();
+
+  /// Stops the job and forgets the waiting songs. Analysed songs not yet taken stay.
+  Future<void> cancel();
+
+  Future<AnalysisJobStatus> status();
+
+  /// Every status change while the app runs.
+  Stream<AnalysisJobStatus> get statuses;
+
+  /// Up to [maxCount] analysed songs, oldest first.
+  Future<List<PhoneAnalysis>> takeResults(int maxCount);
+
+  /// The app saved these songs: the job forgets them.
+  Future<void> confirmResults(List<int> mediaStoreIds);
+}

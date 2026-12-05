@@ -34,6 +34,9 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
   Future<void> setAiEnabled(bool isEnabled) =>
       _update(state.copyWith(isAiEnabled: isEnabled));
 
+  Future<void> setAnalysisStart(AnalysisStart analysisStart) =>
+      _update(state.copyWith(analysisStart: analysisStart));
+
   /// Onboarding is done: it never shows again.
   Future<void> finishOnboarding(AnalysisStart analysisStart) => _update(
     state.copyWith(isOnboardingFinished: true, analysisStart: analysisStart),

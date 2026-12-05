@@ -8,15 +8,14 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/undo_snackbar.dart';
-import '../../data/analysis/analysis_running.dart';
 import 'home_ai_row.dart';
-import 'home_analysis_chip.dart';
+import 'home_analysis_indicator.dart';
 import 'home_host.dart';
 import 'home_rows_visibility.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
 
-/// Home's AI part (spec §4.1 items 6–7): the analysis chip, Row 1 and the two sound mixes, with
+/// Home's AI part (spec §4.1 items 6–7): the analysis indicator, Row 1 and the two sound mixes, with
 /// the line that says why these mixes and "See all 8 mixes". Gone when the AI switch is off.
 class HomeAiSection extends ConsumerWidget {
   const HomeAiSection({super.key, required this.state});
@@ -31,13 +30,6 @@ class HomeAiSection extends ConsumerWidget {
     final rows = ref.read(homeRowsVisibilityProvider.notifier);
     final viewModel = ref.read(homeViewModelProvider.notifier);
     final host = ref.read(homeHostProvider);
-    // Only while the phone analyses: imported tags that cover part of the library are not a
-    // running analysis, and "0 of 650 songs analysed" would promise work that is not happening.
-    final isAnalysing = ref.watch(isAnalysisRunningProvider).value ?? false;
-    final showsChip =
-        isAnalysing &&
-        state.analysedSongCount < state.songCount &&
-        !visibility.isAnalysisChipHidden;
     final moreLike = state.moreLikeRow;
 
     void hideRow(String key, String title) {
@@ -71,21 +63,8 @@ class HomeAiSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showsChip)
-          HomeAnalysisChip(
-            analysedCount: state.analysedSongCount,
-            songCount: state.songCount,
-            isExpanded: visibility.isAnalysisChipExpanded,
-            onToggleExpanded: rows.toggleAnalysisChipExpanded,
-            onHide: () {
-              rows.setAnalysisChipHidden(true);
-              showAppSnackBar(
-                context,
-                message: l10n.homeAnalysisHidden,
-                onUndo: () => rows.setAnalysisChipHidden(false),
-              );
-            },
-          ),
+        // Only while analysing or waiting for charging (design item 8).
+        const HomeAnalysisIndicator(),
         const SizedBox(height: AppSpacing.sm),
         if (moreLike != null &&
             !visibility.hiddenRows.contains(HomeRowKeys.moreLike))

@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/search.dart';
 
@@ -187,7 +188,7 @@ class _PickerRow extends ConsumerWidget {
           labelSongCountText(
             l10n,
             label.songCount,
-            isAnalysing: state.isAnalysing,
+            isAnalysing: ref.watch(isAnalysisRunningProvider),
           ),
           style: Theme.of(
             context,

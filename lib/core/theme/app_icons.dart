@@ -19,6 +19,7 @@ abstract final class AppIcons {
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
+  static const IconData batteryChargingFull = IconData(0xe1a3, fontFamily: fontFamily); // battery_charging_full
   static const IconData bedtime = IconData(0xf159, fontFamily: fontFamily); // bedtime
   static const IconData block = IconData(0xf08c, fontFamily: fontFamily); // block
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth
@@ -89,13 +90,17 @@ abstract final class AppIcons {
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
+  static const IconData pauseCircle = IconData(0xe1a2, fontFamily: fontFamily); // pause_circle
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person
   static const IconData photoCamera = IconData(0xe412, fontFamily: fontFamily); // photo_camera
   static const IconData piano = IconData(0xe521, fontFamily: fontFamily); // piano
   static const IconData playArrow = IconData(0xe037, fontFamily: fontFamily); // play_arrow
+  static const IconData playCircle = IconData(0xe1c4, fontFamily: fontFamily); // play_circle
   static const IconData playlistAdd = IconData(0xe03b, fontFamily: fontFamily); // playlist_add
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
   static const IconData pushPin = IconData(0xf10d, fontFamily: fontFamily); // push_pin
+  static const IconData radioButtonChecked = IconData(0xe837, fontFamily: fontFamily); // radio_button_checked
+  static const IconData radioButtonUnchecked = IconData(0xe836, fontFamily: fontFamily); // radio_button_unchecked
   static const IconData queueMusic = IconData(0xe03d, fontFamily: fontFamily); // queue_music
   static const IconData refresh = IconData(0xe5d5, fontFamily: fontFamily); // refresh
   static const IconData remove = IconData(0xe15b, fontFamily: fontFamily); // remove

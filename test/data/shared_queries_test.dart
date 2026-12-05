@@ -151,6 +151,12 @@ void main() {
         isA<InMemorySettingsStore>());
     await container.read(homeRowsStoreProvider).setHidden('x', isHidden: true);
     expect(await container.read(homeRowsStoreProvider).hiddenRows(), {'x'});
-    expect(container.read(analysisRunningFlagProvider).isRunning, isFalse);
+    // Riverpod 3 pauses a provider nobody listens to.
+    container.listen(analysisProgressProvider, (_, _) {});
+    expect(
+      await container.read(analysisProgressProvider.future),
+      AnalysisProgress.done,
+    );
+    expect(container.read(isAnalysisRunningProvider), isFalse);
   });
 }

@@ -25,6 +25,8 @@ A free, offline Android music player in Flutter. Playback and the music library 
 - `playback/PlaybackService`: a Media3 `MediaLibraryService` with ExoPlayer. It owns the queue, the notification, lock-screen and headset controls, and audio focus. Bluetooth auto-play is off by default (no playback resume on connect unless the user turns it on later).
 - `library/MediaStoreScanner`: reads songs from Android's MediaStore with `READ_MEDIA_AUDIO`, limited to the folders the user picked. It never asks for "All files access".
 - `bridge/`: Pigeon host APIs that Flutter calls, and a Flutter API that sends player state back.
+- `analysis/`: on-phone song analysis (`SongAnalyser`: platform decode → Essentia's linear resample to 16 kHz → log-mel → ONNX Runtime Discogs-EffNet + 11 heads). The models (CC BY-NC-SA 4.0) are read from `assets/models/`, which is not in git.
+- `analysis/job/`: the background analysis job (see "Song analysis on the phone" below).
 
 ## The bridge contract (Pigeon, defined in `pigeons/bridge.dart`)
 Library (Flutter → Kotlin):
@@ -60,7 +62,7 @@ As built (Media3 1.11.1, Pigeon 30):
 Tables (first version):
 - `songs`: our id, `mediaStoreId`, path, relative path, file name, title, artist, album, album artist, album id, genre, track, year, duration, size, date added, date modified, `isMissing` (file gone after a rescan).
 - `music_folders`: folders the user picked.
-- `song_analysis`: one row per analysed song. `source` column (`imported` = saved tags from the computer, `phone` = tagged on the phone later). Style guesses (top 3 with scores), vocal or instrumental with its probability, language with its probability, BPM with confidence, key with strength, danceability, mood happy/sad/relaxed/aggressive, and the embedding (1,280 float32 numbers as a blob).
+- `song_analysis`: one row per analysed song. `source` column (`imported` = saved tags from the computer, `phone` = tagged on the phone). Schema v2 added the raw Sound scores (`soundParty`, `soundAcoustic`, `soundElectronic`) and the 40 instrument scores (`instrumentScoresJson`), all nullable. Style guesses (top 3 with scores), vocal or instrumental with its probability, language with its probability, BPM with confidence, key with strength, danceability, mood happy/sad/relaxed/aggressive, and the embedding (1,280 float32 numbers as a blob).
 - `label_fixes`: the user's own corrections ("Not K-pop", "Instrumental", hidden labels). User fixes always win over the AI and are never overwritten by a new analysis.
 - `playlists`, `playlist_songs` (ordered).
 - `play_events`: song id, started at, played ms, completed or skipped. Feeds Recently played, Most played and Stats.
@@ -74,5 +76,24 @@ Pure logic, unit tested without the device:
 - Labels: a song counts under a style if the style is in its top 3 guesses with a score of at least 0.1; a language shows only for songs with singing and a language confidence of at least 0.7.
 - Search: word-start matches first, then matches inside a word, then by count; accents ignored.
 
-## Saved tags (milestone 1 only)
-Until the phone can tag songs itself, the app imports tags that were made on a computer. The importer reads a JSON file the user picks (format: `docs/saved-tags-format.md`) and matches songs by relative path and file name. These tags are the owner's private data: never put a tags file in this repo or in app assets.
+## Song analysis on the phone
+Analysis (Flutter → Kotlin, `AnalysisHostApi`, all async):
+- `analyseSong(mediaStoreId) → SongAnalysisResult`: one song now (developer smoke screen). Error codes `analysis-models-missing`, `analysis-decode-failed`, `analysis-too-short`.
+- `startJob(mediaStoreIds, onlyWhileCharging)`: adds songs to the background job (songs already waiting, analysed but not yet taken, or known to fail are skipped) and schedules it; `setOnlyWhileCharging`, `pauseJob`, `resumeJob`, `cancelJob` (forgets waiting songs, keeps analysed ones), `getJobStatus`.
+- `takeResults(maxCount) → List<PhoneAnalysisResult{mediaStoreId, result}>` and `confirmResults(mediaStoreIds)`: Flutter takes analysed songs, saves them, then confirms; until then they stay on the Kotlin side.
+- `AnalysisEvents.onJobStatusChanged(AnalysisJobStatus{activity idle|running|waitingForCharging|paused, doneCount, totalCount, waitingResultCount, failedCount})` (Kotlin → Flutter), sent on every change.
+
+The job, as built (Kotlin `analysis/job/`):
+- WorkManager 2.12 unique work `song-analysis` (`AnalysisJobScheduler`), so it survives the app closing, restarts and reboots. "Only while charging" is the work's `requiresCharging` constraint; WorkManager starts and stops the worker as the charger comes and goes. The work is kept (`KEEP`) unless the charging rule changed (`REPLACE`).
+- `AnalysisWorker` (CoroutineWorker) analyses the queue one song at a time on one thread at background priority, ONNX Runtime with 2 threads, so playback keeps its CPU. It asks to run as a foreground service (type `mediaProcessing` on Android 15+, `dataSync` before; a silent low-importance notification "Analysing songs · N songs to go", which Android requires for a foreground service). When Android refuses that (the app is in the background when the work starts, for example when the charger is plugged in later), the worker runs as normal background work: WorkManager stops it after about 10 minutes and runs it again later. On Android 16 long workers count against the app's job quota; the job then simply continues later.
+- State (`AnalysisJobRepository`, one per process because WorkManager creates the worker): the queue, failed songs (never retried), run counts, the charging rule and pause, in SharedPreferences `analysis_job`. Analysed songs wait as files in `noBackupFilesDir/analysis-results/<mediaStoreId>.bin` (`SongAnalysisCodec`), because Flutter may not be running.
+- Rules in `AnalysisJobPlan` (pure, unit tested).
+
+Dart side:
+- `AnalysisJobService` (`lib/platform/`, Pigeon implementation and `FakeAnalysisJobService`).
+- `AnalysisJobController` (`lib/app/analysis/`): queues present songs without any `song_analysis` row (songs with imported tags are skipped), follows Settings (`AnalysisStart` now / only while charging / not now, the AI switch) and library changes (drift updates of `songs`), saves results through `PhoneAnalysisWriter` (`lib/data/analysis/`) in batches of `analysis.saveBatchSongCount` (tuning.json, 20), everything that waited at app start, and the rest when a run stops. After each batch it invalidates `SoundRepository` and ticks `analysisResultsRevisionProvider`, so Home and the mixes reload; the Styles screens follow the drift table updates.
+- Rows are written with `source = phone` and the same columns as the importer. Language, BPM and key are not made on the phone yet, so they stay null ("not known"). Songs with imported tags keep them; user fixes live in their own tables and always win.
+- Screens read `analysisProgressProvider` (`AnalysisProgress`: running / waitingForCharging / notRunning / done, with counts over the present songs) and act through `analysisControlsProvider` (`lib/data/analysis/analysis_running.dart`).
+
+## Saved tags
+Besides analysing on the phone, the app imports tags that were made on a computer. The importer reads a JSON file the user picks (format: `docs/saved-tags-format.md`) and matches songs by relative path and file name. These tags are the owner's private data: never put a tags file in this repo or in app assets.

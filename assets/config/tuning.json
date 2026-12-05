@@ -56,5 +56,8 @@
   "queue": {
     "pageSize": 30,
     "similarityShuffleTopCount": 3
+  },
+  "analysis": {
+    "saveBatchSongCount": 20
   }
 }

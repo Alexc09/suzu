@@ -8,6 +8,10 @@ import 'package:music_player/features/onboarding/onboarding_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+
 import '../../core/ui_test_kit.dart';
 
 void main() {
@@ -46,6 +50,7 @@ void main() {
       onboardingAppSettingsOpenerProvider.overrideWithValue(
         () async => appSettingsOpened++,
       ),
+      onboardingSongCountProvider.overrideWithValue(() async => 646),
     ],
     child: themedApp(
       OnboardingFlow(
@@ -191,33 +196,142 @@ void main() {
     expect(find.text('Your music, on your phone'), findsOneWidget);
   });
 
+  Future<void> openAnalysisStep(WidgetTester tester) async {
+    usePhoneWindow(tester);
+    library.isPermissionGranted = true;
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, 'Get started');
+    await tapAndSettle(tester, 'Continue');
+  }
+
+  Future<void> pickAndFinish(WidgetTester tester, String choice) async {
+    await tester.scrollUntilVisible(find.text(choice), 200);
+    await tapAndSettle(tester, choice);
+    await tester.scrollUntilVisible(find.text('Done'), 200);
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
+  }
+
   testWidgets(
-    'song analysis keeps the milestone-1 note and offers no way to start it',
+    'song analysis: the facts and three choices, "Only while charging" by default',
     (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openAnalysisStep(tester);
+      expect(find.text('On this phone'), findsOneWidget);
+      expect(find.text('Keep using the app.'), findsOneWidget);
+      expect(find.textContaining('not in this version'), findsNothing);
+      await tester.scrollUntilVisible(find.text('Not now'), 200);
+      expect(find.text('When should it run?'), findsOneWidget);
+      expect(
+        find.text('Runs in the background. Fastest while charging.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('You can start it later in Settings › AI features.'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.text('Only while charging')),
+        matchesSemantics(
+          label: 'Only while charging\nSaves battery, but takes longer.',
+          isInMutuallyExclusiveGroup: true,
+          hasCheckedState: true,
+          isChecked: true,
+          hasTapAction: true,
+          isFocusable: true,
+          hasFocusAction: true,
+        ),
+      );
+      await expectAccessibleTapTargets(tester);
+      semantics.dispose();
+    },
+  );
+
+  for (final (choice, expected, snackbar) in [
+    (
+      'Start now',
+      OnboardingAnalysisChoice.startNow,
+      'All set. Analysing 646 songs in the background.',
+    ),
+    (
+      'Only while charging',
+      OnboardingAnalysisChoice.onlyWhileCharging,
+      'All set. Analysis starts when the phone charges.',
+    ),
+    (
+      'Not now',
+      OnboardingAnalysisChoice.notNow,
+      'All set. Start song analysis any time in Settings.',
+    ),
+  ]) {
+    testWidgets('"$choice" finishes with its snackbar', (tester) async {
+      await openAnalysisStep(tester);
+      await pickAndFinish(tester, choice);
+      expect(finished, [expected]);
+      expect(find.text(snackbar), findsOneWidget);
+    });
+  }
+
+  testWidgets('the snackbar stays when the main screen replaces onboarding', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    library.isPermissionGranted = true;
+    final isFinished = ValueNotifier(false);
+    addTearDown(isFinished.dispose);
+    // Like lib/app's gate: the app's own home swaps onboarding for the main screen.
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          libraryServiceProvider.overrideWithValue(library),
+          onboardingSongCountProvider.overrideWithValue(() async => 646),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ValueListenableBuilder(
+            valueListenable: isFinished,
+            builder: (context, finished, _) => finished
+                ? const Scaffold(body: Text('Main screen'))
+                : OnboardingFlow(
+                    folderStep: folderStep,
+                    onFinished: (_) async => isFinished.value = true,
+                  ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, 'Get started');
+    await tapAndSettle(tester, 'Continue');
+    await pickAndFinish(tester, 'Start now');
+    await tester.pumpAndSettle();
+    expect(find.text('Main screen'), findsOneWidget);
+    expect(
+      find.text('All set. Analysing 646 songs in the background.'),
+      findsOneWidget,
+    );
+  });
+
+  for (final variant in themeVariants) {
+    testWidgets('song analysis choices in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
       library.isPermissionGranted = true;
-      await tester.pumpWidget(app());
+      await tester.pumpWidget(
+        app(brightness: variant.brightness, textScale: variant.textScale),
+      );
       await tester.pumpAndSettle();
       await tapAndSettle(tester, 'Get started');
       await tapAndSettle(tester, 'Continue');
-
-      expect(
-        find.textContaining(
-          'Listening on the phone is not in this version yet.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('On this phone'), findsOneWidget);
-      expect(find.text('Start now'), findsNothing);
-      expect(
-        find.byType(RadioListTile<OnboardingAnalysisChoice>),
-        findsNothing,
-      );
-
-      await tapAndSettle(tester, 'Done');
-      expect(finished, [OnboardingAnalysisChoice.onlyWhileCharging]);
-    },
-  );
+      await tester.scrollUntilVisible(find.text('Not now'), 200);
+      await tapAndSettle(tester, 'Not now');
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'with the AI features off, the folders step reads Done and ends',

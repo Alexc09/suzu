@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'analysis_job_service.dart';
 import 'analysis_service.dart';
 import 'library_service.dart';
+import 'pigeon_analysis_job_service.dart';
 import 'pigeon_analysis_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
@@ -31,3 +33,10 @@ final systemServiceProvider = Provider<SystemService>(
 final analysisServiceProvider = Provider<AnalysisService>(
   (ref) => PigeonAnalysisService(),
 );
+
+/// The background song analysis job. Tests override it with a `FakeAnalysisJobService`.
+final analysisJobServiceProvider = Provider<AnalysisJobService>((ref) {
+  final service = PigeonAnalysisJobService();
+  ref.onDispose(service.dispose);
+  return service;
+});
