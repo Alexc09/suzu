@@ -3570,4 +3570,165 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingDoneNotNow =>
       'All set. Start song analysis any time in Settings.';
+
+  @override
+  String get speedPitchTitle => 'Speed and pitch';
+
+  @override
+  String get speedPitchSubtitle =>
+      'For this song and the ones after it, until you reset.';
+
+  @override
+  String get speedPitchSpeed => 'Speed';
+
+  @override
+  String get speedPitchPitch => 'Pitch';
+
+  @override
+  String get speedPitchReset => 'Reset';
+
+  @override
+  String get speedPitchResetSpeed => 'Reset speed';
+
+  @override
+  String get speedPitchResetPitch => 'Reset pitch';
+
+  @override
+  String get speedPitchFooter =>
+      'Pitch moves the key up or down without changing the speed.';
+
+  @override
+  String speedPitchSpeedValue(String speed) {
+    return '$speed×';
+  }
+
+  @override
+  String speedPitchPitchValue(String semitones) {
+    return '$semitones st';
+  }
+
+  @override
+  String speedPitchBadgeLabel(String value) {
+    return 'Speed and pitch changed: $value. Open speed and pitch';
+  }
+
+  @override
+  String get nowPlayingSpeed => 'Speed';
+
+  @override
+  String get settingsGroupPlayback => 'Playback';
+
+  @override
+  String get settingsBatteryHelper => 'Music stops in the background?';
+
+  @override
+  String get settingsBatteryHelperSubtitle =>
+      'Battery helper: steps for Samsung, Xiaomi, Pixel';
+
+  @override
+  String get batteryHelperTitle => 'Battery helper';
+
+  @override
+  String get batteryHelperIntro =>
+      'Some phones close apps in the background to save battery, so music stops when the screen is off. These steps let the app keep playing.';
+
+  @override
+  String get batteryUseOptimisedTitle => 'Battery use: Optimised';
+
+  @override
+  String get batteryUseOptimisedBody =>
+      'Android may stop the music after a while.';
+
+  @override
+  String get batteryUseUnrestrictedTitle => 'Battery use: Unrestricted';
+
+  @override
+  String get batteryUseUnrestrictedBody => 'Android won’t stop the music.';
+
+  @override
+  String get batteryUseRestrictedTitle => 'Battery use: Restricted';
+
+  @override
+  String get batteryUseRestrictedBody =>
+      'Android stops the music when the app is in the background. Choose “Unrestricted”.';
+
+  @override
+  String get batteryUseUnknownTitle => 'Battery use: unknown';
+
+  @override
+  String get batteryUseUnknownBody =>
+      'The app could not check this phone’s battery setting.';
+
+  @override
+  String get batteryOpenSettings => 'Open battery settings';
+
+  @override
+  String get batteryOpenSettingsFailed =>
+      'Couldn’t open the battery settings. Open the Settings app, then Apps.';
+
+  @override
+  String get batteryStepsHeader => 'Steps for your phone';
+
+  @override
+  String get batteryPhoneBrand => 'Phone brand';
+
+  @override
+  String get batteryBrandSamsung => 'Samsung';
+
+  @override
+  String get batteryBrandXiaomi => 'Xiaomi';
+
+  @override
+  String get batteryBrandPixel => 'Pixel';
+
+  @override
+  String get batteryBrandOther => 'Other';
+
+  @override
+  String batteryStepsSamsung(String app) {
+    return 'Open Settings › Apps › $app › Battery.\nChoose “Unrestricted”.\nOpen Settings › Battery › Background usage limits.\nCheck that $app is not under “Sleeping apps” or “Deep sleeping apps”. You can add it to “Never sleeping apps”.';
+  }
+
+  @override
+  String batteryStepsXiaomi(String app) {
+    return 'Open Settings › Apps › Manage apps › $app.\nTurn on “Autostart”.\nTap “Battery saver” and choose “No restrictions”.\nOpen Recent apps, press and hold $app, and tap the lock. Clearing recent apps then leaves it running.';
+  }
+
+  @override
+  String batteryStepsPixel(String app) {
+    return 'Open Settings › Apps › $app › App battery usage.\nChoose “Unrestricted”.';
+  }
+
+  @override
+  String batteryStepsOther(String app) {
+    return 'Open Settings › Apps › $app.\nFind “Battery” and choose “Unrestricted”, “No restrictions” or “Don’t optimise”.';
+  }
+
+  @override
+  String get batteryNotePixel =>
+      'Pixel phones rarely stop music. Do this only if it happens.';
+
+  @override
+  String get batteryNoteOther => 'dontkillmyapp.com has steps for most brands.';
+
+  @override
+  String get batteryCheckHeader => 'Check that it works';
+
+  @override
+  String get batteryCheckLockTitle => 'Play a song and lock the phone';
+
+  @override
+  String get batteryCheckLockBody =>
+      'Leave it for 10 minutes. If the music still plays, you are done.';
+
+  @override
+  String get batteryCheckSaverTitle => 'Battery saver can still stop it';
+
+  @override
+  String get batteryCheckSaverBody =>
+      'When Battery saver is on, some phones stop all background apps.';
+
+  @override
+  String get batteryCredit =>
+      'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.';
 }

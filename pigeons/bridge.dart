@@ -236,6 +236,13 @@ abstract class PlayerHostApi {
 
   @async
   PlayerState getState();
+
+  // --- Speed and pitch (milestone 2) ---
+  /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
+  /// session: the current song and every song after it, until changed again. Pitch does not
+  /// change the speed. One call per change.
+  @async
+  void setSpeedAndPitch(double speed, int pitchSemitones);
 }
 
 @FlutterApi()
@@ -438,4 +445,42 @@ class PhoneAnalysisResult {
 @FlutterApi()
 abstract class AnalysisEvents {
   void onJobStatusChanged(AnalysisJobStatus status);
+}
+
+// --- Battery helper (milestone 2) ---
+
+/// Whether Android may limit this app in the background to save battery.
+enum BatteryUse {
+  /// Battery optimisation is on (Android's default): Android may stop the music after a while.
+  optimised,
+
+  /// The app is exempt from battery optimisation ("Unrestricted" / "Don't optimise").
+  unrestricted,
+
+  /// The user restricted the app's background use: Android stops it in the background.
+  restricted,
+
+  /// The app could not check.
+  unknown,
+}
+
+class BatteryHelperInfo {
+  BatteryHelperInfo({required this.batteryUse, required this.manufacturer});
+
+  BatteryUse batteryUse;
+
+  /// `Build.MANUFACTURER` as the phone reports it, e.g. `samsung`, `Xiaomi`, `Google`.
+  String manufacturer;
+}
+
+// Async because opening a settings screen goes through the activity.
+@HostApi()
+abstract class BatteryHostApi {
+  /// Reads the battery state now; call again when the user comes back to the app.
+  BatteryHelperInfo getBatteryHelperInfo();
+
+  /// Opens this app's page in the system Settings app, where "Battery" / "App battery usage"
+  /// is; falls back to Android's battery optimisation list, then to the Settings app.
+  @async
+  void openBatterySettings();
 }

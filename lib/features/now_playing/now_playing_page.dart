@@ -13,11 +13,14 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/playback/speed_pitch_controller.dart';
 import 'more_like_this_sheet.dart';
 import 'now_playing_controls.dart';
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 import 'song_info_sheet.dart';
+import 'speed_pitch_badge.dart';
+import 'speed_pitch_sheet.dart';
 import 'song_tags_wording.dart';
 
 /// Drag-down-to-close thresholds (spec §6.12).
@@ -28,8 +31,8 @@ abstract final class NowPlayingDrag {
   static const double closeVelocity = 550;
 }
 
-/// Now playing, default "Big cover" style (spec §4.10). Lyrics, speed and pitch, sound and the
-/// sleep timer come in later milestones, so their buttons are left out.
+/// Now playing, default "Big cover" style (spec §4.10). Lyrics, sound and the sleep timer come
+/// in later milestones, so their buttons are left out.
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key});
 
@@ -163,10 +166,16 @@ class _NowPlayingBody extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                _QuickAction(
-                  icon: AppIcons.queueMusic,
-                  label: l10n.nowPlayingQueue,
-                  onTap: () => host.openQueue(context),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _QuickAction(
+                      icon: AppIcons.queueMusic,
+                      label: l10n.nowPlayingQueue,
+                      onTap: () => host.openQueue(context),
+                    ),
+                    const _SpeedQuickAction(),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],
@@ -230,8 +239,10 @@ class _Head extends ConsumerWidget {
                     ],
                   ),
           ),
-          // Balances the close button so the list name stays centred.
-          const SizedBox(width: AppSizes.iconButton),
+          // The placeholder balances the close button so the list name stays centred.
+          const NowPlayingSpeedBadge(
+            placeholder: SizedBox(width: AppSizes.iconButton),
+          ),
         ],
       ),
     );
@@ -382,12 +393,28 @@ class _TitleRow extends ConsumerWidget {
   }
 }
 
+/// Speed: opens Speed and pitch; highlighted while either is changed (spec §4.10 item 8).
+class _SpeedQuickAction extends ConsumerWidget {
+  const _SpeedQuickAction();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _QuickAction(
+    icon: AppIcons.speed,
+    label: AppLocalizations.of(context).nowPlayingSpeed,
+    semanticLabel: AppLocalizations.of(context).speedPitchTitle,
+    isHighlighted: !ref.watch(speedPitchProvider.select((v) => v.isNormal)),
+    onTap: () => showSpeedPitchSheet(context),
+  );
+}
+
 /// A Now playing quick action (spec §4.10 item 8): icon 22 over an 11 dp label, 60 wide.
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.semanticLabel,
+    this.isHighlighted = false,
   });
 
   /// Spec §4.10 item 8: each quick action is 60 wide with a 22 dp icon.
@@ -398,12 +425,18 @@ class _QuickAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// What the screen reader says, when it differs from [label] ("Speed and pitch").
+  final String? semanticLabel;
+
+  /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed).
+  final bool isHighlighted;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Semantics(
       button: true,
-      label: label,
+      label: semanticLabel ?? label,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -418,11 +451,19 @@ class _QuickAction extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: _iconSize, color: colors.onSurface),
+                Icon(
+                  icon,
+                  size: _iconSize,
+                  fill: isHighlighted ? 1 : 0,
+                  color: isHighlighted ? colors.primary : colors.onSurface,
+                ),
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    color: isHighlighted
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
+                    fontWeight: isHighlighted ? FontWeight.w600 : null,
                   ),
                 ),
               ],

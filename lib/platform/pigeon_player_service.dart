@@ -81,6 +81,10 @@ class PigeonPlayerService implements PlayerService {
       _hostApi.setRepeatMode(repeatModeToBridge(mode));
 
   @override
+  Future<void> setSpeedAndPitch(double speed, int pitchSemitones) =>
+      _hostApi.setSpeedAndPitch(speed, pitchSemitones);
+
+  @override
   Future<PlayerState> getState() async {
     _publish(playerStateFromBridge(await _hostApi.getState()));
     return _state;

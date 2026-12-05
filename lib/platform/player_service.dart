@@ -46,6 +46,11 @@ abstract interface class PlayerService {
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items);
   Future<void> setRepeatMode(RepeatMode mode);
 
+  /// Sets the speed (1.0 = normal) and the pitch in semitones (0 = normal) for the whole
+  /// session: this song and every song after it. Pitch does not change the speed. Send one
+  /// call per change.
+  Future<void> setSpeedAndPitch(double speed, int pitchSemitones);
+
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();
 

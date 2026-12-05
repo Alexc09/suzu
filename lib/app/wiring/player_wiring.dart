@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/database/enums.dart';
+import '../../data/playback/speed_pitch_controller.dart';
 import '../../features/home/home_host.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/library_scan/music_folders_page.dart';
@@ -16,6 +17,7 @@ import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
 import '../../features/tag_fixes/family_fix_flow.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
+import '../../platform/providers.dart';
 import 'app_navigation.dart';
 import 'shuffle_wiring.dart';
 
@@ -156,6 +158,13 @@ List<Override> playerOverrides() => [
       addedByYouSongIds: session.addedByYouSongIds,
     );
   }),
+  // Speed and pitch (milestone 2): one bridge call per change.
+  sendSpeedPitchProvider.overrideWith(
+    (ref) =>
+        (value) => ref
+            .read(playerServiceProvider)
+            .setSpeedAndPitch(value.speed, value.pitchSemitones),
+  ),
 ];
 
 /// Plays next or adds to the end, one song after another, and says so in a snackbar with Undo

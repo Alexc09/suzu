@@ -129,6 +129,9 @@ void main() {
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Candy'), 300);
+    // The Playback group pushed Look down: scrollUntilVisible can stop with Candy at the edge.
+    await tester.ensureVisible(find.text('Candy'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Candy'));
     await tester.pumpAndSettle();
     expect(find.text('Candy colours on'), findsOneWidget);

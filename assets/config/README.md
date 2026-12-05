@@ -59,6 +59,16 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `queue.pageSize` | 30 | 1–1000 | Queue › Up next shows this many songs; "Show 30 more" adds as many again. |
 | `queue.similarityShuffleTopCount` | 3 | 1–100 | "Shuffle by similarity" picks each next song at random among this many songs most similar to the one before. 1 always takes the most similar. |
 | `analysis.saveBatchSongCount` | 20 | 1–1000 | On-phone song analysis saves its results this many songs at a time, so labels, mixes and Home update in steps (about every 3 minutes at 8 s a song) instead of redrawing for every song. |
+| `speedPitch.minSpeed` | 0.5 | 0.1–1 | Speed and pitch: slowest speed. |
+| `speedPitch.maxSpeed` | 2.0 | 1–4 | Fastest speed. |
+| `speedPitch.speedStep` | 0.05 | 0.01–0.5 | The speed slider moves in steps of this size. |
+| `speedPitch.speedMarks` | `[0.5, 0.75, 1.0, 1.25, 1.5, 2.0]` | numbers within the speed range | Labelled ticks under the speed slider. |
+| `speedPitch.minPitchSemitones` | −6 | −12–0 | Lowest pitch, in semitones. Pitch moves in whole semitones and never changes the speed. |
+| `speedPitch.maxPitchSemitones` | 6 | 0–12 | Highest pitch, in semitones. |
+| `speedPitch.pitchMarks` | `[-6, -3, 0, 3, 6]` | numbers within the pitch range | Labelled ticks under the pitch slider. |
+| `batteryHelper.samsungMakers` | `["samsung"]` | non-empty strings | Settings › Battery helper: phones whose maker (Android's `Build.MANUFACTURER`, any case) is one of these open on the Samsung steps. |
+| `batteryHelper.xiaomiMakers` | `["xiaomi", "redmi", "poco"]` | non-empty strings | …the Xiaomi steps. |
+| `batteryHelper.pixelMakers` | `["google"]` | non-empty strings | …the Pixel steps. Any other maker opens on "Other". |
 
 ## not_music_folders.json
 

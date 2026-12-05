@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackService
+import dev.musicplayer.music_player.playback.SpeedAndPitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -144,6 +145,11 @@ class PlayerBridge(
     }
 
     override suspend fun getState(): PlayerState = QueueItemMapping.toPlayerState(controller())
+
+    /** ExoPlayer keeps playback parameters across songs, so one call covers the session. */
+    override suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long) {
+        controller().playbackParameters = SpeedAndPitch.toPlaybackParameters(speed, pitchSemitones)
+    }
 
     fun release() {
         stopPositionTicks()
