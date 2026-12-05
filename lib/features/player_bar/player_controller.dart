@@ -44,20 +44,23 @@ class PlayerController extends Notifier<PlaybackSession> {
     }
   }
 
-  /// Replaces the queue with [songIds] and plays from [startIndex], in list order. Playing a
-  /// new list turns shuffle off and clears the "added" marks.
+  /// Replaces the queue with [songIds] and plays from [startIndex] (at [startPositionMs]), in list
+  /// order. Playing a new list turns shuffle off and clears the "added" marks.
   Future<void> playSongs(
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
+    int startPositionMs = 0,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     RangeError.checkValidIndex(startIndex, songIds, 'startIndex');
     final songs = await _songsToPlay(songIds);
     final order = [for (final song in songs) song.id];
-    await _player.setQueue([
-      for (final song in songs) queueItemForSong(song),
-    ], startIndex: max(0, order.indexOf(songIds[startIndex])));
+    await _player.setQueue(
+      [for (final song in songs) queueItemForSong(song)],
+      startIndex: max(0, order.indexOf(songIds[startIndex])),
+      startPositionMs: startPositionMs,
+    );
     state = PlaybackSession(listName: listName, listSongIds: order);
   }
 

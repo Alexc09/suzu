@@ -8,12 +8,14 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/playback/speed_pitch_controller.dart';
+import 'lyrics/lyrics_mode_layout.dart';
 import 'more_like_this_sheet.dart';
 import 'now_playing_controls.dart';
 import 'now_playing_host.dart';
@@ -31,16 +33,20 @@ abstract final class NowPlayingDrag {
   static const double closeVelocity = 550;
 }
 
-/// Now playing, default "Big cover" style (spec §4.10). Lyrics, sound and the sleep timer come
-/// in later milestones, so their buttons are left out.
+/// Now playing, default "Big cover" style (spec §4.10), with its lyrics mode. Sound and the
+/// sleep timer come in later milestones, so their buttons are left out.
 class NowPlayingPage extends ConsumerStatefulWidget {
-  const NowPlayingPage({super.key});
+  const NowPlayingPage({super.key, this.startsInLyrics = false});
+
+  /// Opens in lyrics mode (a Lyrics result in Search).
+  final bool startsInLyrics;
 
   /// A full-screen route that slides up from the bottom.
-  static Route<void> route() => MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (_) => const NowPlayingPage(),
-  );
+  static Route<void> route({bool startsInLyrics = false}) =>
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics),
+      );
 
   @override
   ConsumerState<NowPlayingPage> createState() => _NowPlayingPageState();
@@ -48,6 +54,9 @@ class NowPlayingPage extends ConsumerStatefulWidget {
 
 class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   double _dragOffset = 0;
+
+  /// The Lyrics quick action's state; each opening starts without lyrics (design `beforeOpen`).
+  late bool _isLyricsMode = widget.startsInLyrics;
 
   /// Dragging down at the top of the page pulls it down; far enough or fast enough closes it.
   bool _onScroll(ScrollNotification notification) {
@@ -94,7 +103,12 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                       ),
                     ],
                   )
-                : _NowPlayingBody(songId: songId),
+                : _NowPlayingBody(
+                    songId: songId,
+                    isLyricsMode: _isLyricsMode,
+                    onToggleLyrics: () =>
+                        setState(() => _isLyricsMode = !_isLyricsMode),
+                  ),
           ),
         ),
       ),
@@ -103,9 +117,18 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
 }
 
 class _NowPlayingBody extends ConsumerWidget {
-  const _NowPlayingBody({required this.songId});
+  const _NowPlayingBody({
+    required this.songId,
+    required this.isLyricsMode,
+    required this.onToggleLyrics,
+  });
 
   final int songId;
+  final bool isLyricsMode;
+  final VoidCallback onToggleLyrics;
+
+  /// Lyrics on/off cross-fade (spec §1.7: other parts fade in late, 420 ms).
+  static const Duration _lyricsSwitch = Duration(milliseconds: 420);
 
   /// The cover takes at most this share of the page's height.
   static const double _coverMaxHeightShare = 0.42;
@@ -113,11 +136,49 @@ class _NowPlayingBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final host = ref.read(nowPlayingHostProvider);
+    final quickActions = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _QuickAction(
+          icon: AppIcons.queueMusic,
+          label: l10n.nowPlayingQueue,
+          onTap: () => host.openQueue(context),
+        ),
+        const _SpeedQuickAction(),
+        _QuickAction(
+          icon: AppIcons.lyrics,
+          label: l10n.nowPlayingLyrics,
+          isSelected: isLyricsMode,
+          onTap: onToggleLyrics,
+        ),
+      ],
+    );
+    final isReduced = AppMotion.isReduced(context);
+    return AnimatedSwitcher(
+      duration: isReduced ? AppMotion.reducedMotionFade : _lyricsSwitch,
+      switchInCurve: isReduced ? Curves.linear : const Interval(0.3, 1),
+      child: isLyricsMode
+          ? LyricsModeLayout(
+              key: const ValueKey('lyrics'),
+              songId: songId,
+              head: const _Head(),
+              titleRow: _TitleRow(songId: songId, isCompact: true),
+              seekBar: const NowPlayingSeekBar(),
+              controls: const NowPlayingControls(),
+              quickActions: quickActions,
+            )
+          : _coverMode(context, ref, quickActions),
+    );
+  }
+
+  Widget _coverMode(BuildContext context, WidgetRef ref, Widget quickActions) {
+    final l10n = AppLocalizations.of(context);
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
     final isAiOn = ref.watch(aiEnabledProvider);
     final tags = details?.tags;
-    final host = ref.read(nowPlayingHostProvider);
     return LayoutBuilder(
+      key: const ValueKey('cover'),
       builder: (context, constraints) => SingleChildScrollView(
         // Always scrollable so a drag down at the top reaches the page's close gesture.
         physics: const AlwaysScrollableScrollPhysics(
@@ -172,17 +233,7 @@ class _NowPlayingBody extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _QuickAction(
-                      icon: AppIcons.queueMusic,
-                      label: l10n.nowPlayingQueue,
-                      onTap: () => host.openQueue(context),
-                    ),
-                    const _SpeedQuickAction(),
-                  ],
-                ),
+                quickActions,
                 const SizedBox(height: AppSpacing.lg),
               ],
             ),
@@ -329,9 +380,12 @@ class _Cover extends ConsumerWidget {
 }
 
 class _TitleRow extends ConsumerWidget {
-  const _TitleRow({required this.songId});
+  const _TitleRow({required this.songId, this.isCompact = false});
 
   final int songId;
+
+  /// Lyrics mode: 18 / 23 beside the small cover (spec §4.10).
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -355,17 +409,21 @@ class _TitleRow extends ConsumerWidget {
                 song?.title ?? '',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.headlineSmall?.copyWith(
-                  color: colors.onSurface,
-                ),
+                style:
+                    (isCompact
+                            ? AppLyricsText.compactTitle
+                            : textTheme.headlineSmall)
+                        ?.copyWith(color: colors.onSurface),
               ),
               Text(
                 artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style:
+                    (isCompact
+                            ? AppLyricsText.compactArtist
+                            : textTheme.bodyLarge)
+                        ?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -421,6 +479,7 @@ class _QuickAction extends StatelessWidget {
     required this.onTap,
     this.semanticLabel,
     this.isHighlighted = false,
+    this.isSelected,
   });
 
   /// Spec §4.10 item 8: each quick action is 60 wide with a 22 dp icon.
@@ -437,42 +496,58 @@ class _QuickAction extends StatelessWidget {
   /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed).
   final bool isHighlighted;
 
+  /// For on/off actions (Lyrics): on gets a `secondaryContainer` background. Null for plain
+  /// buttons.
+  final bool? isSelected;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isOn = isSelected ?? false;
     return Semantics(
       button: true,
+      toggled: isSelected,
       label: semanticLabel ?? label,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: isOn ? colors.secondaryContainer : Colors.transparent,
         borderRadius: AppRadii.cardRadius,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: _minWidth,
-            minHeight: AppSizes.minTouchTarget,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xs),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: _iconSize,
-                  fill: isHighlighted ? 1 : 0,
-                  color: isHighlighted ? colors.primary : colors.onSurface,
-                ),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: isHighlighted
-                        ? colors.onSurface
-                        : colors.onSurfaceVariant,
-                    fontWeight: isHighlighted ? FontWeight.w600 : null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadii.cardRadius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: _minWidth,
+              minHeight: AppSizes.minTouchTarget,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: _iconSize,
+                    fill: isHighlighted ? 1 : 0,
+                    color: isOn
+                        ? colors.onSecondaryContainer
+                        : isHighlighted
+                        ? colors.primary
+                        : colors.onSurface,
                   ),
-                ),
-              ],
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: isOn
+                          ? colors.onSecondaryContainer
+                          : isHighlighted
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
+                      fontWeight: isHighlighted ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

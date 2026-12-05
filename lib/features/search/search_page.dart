@@ -13,11 +13,14 @@ import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/enums.dart';
+import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
+import '../../data/providers.dart';
 import 'search_actions.dart';
 import 'search_engine.dart';
 import 'search_idle_parts.dart';
+import 'search_result_parts.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -124,21 +127,25 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               const SearchTipCard(),
             ],
           )
-        else if (state.hasNoResults)
-          SliverToBoxAdapter(
-            child: _NoResults(
-              query: state.query,
-              filterNames: [
-                for (final code in state.languageFilters)
-                  labelDisplayName(LabelKind.language, code),
-              ],
-              onClearFilters: viewModel.clearFilters,
-              onClearSearch: () => _setText(''),
+        else ...[
+          if (state.fixedQuery case final words?)
+            SliverToBoxAdapter(child: SearchFixedQueryLine(words: words)),
+          if (state.hasNoResults)
+            SliverToBoxAdapter(
+              child: _NoResults(
+                query: state.query,
+                filterNames: [
+                  for (final code in state.languageFilters)
+                    labelDisplayName(LabelKind.language, code),
+                ],
+                onClearFilters: viewModel.clearFilters,
+                onClearSearch: () => _setText(''),
+              ),
             ),
-          )
-        else
-          for (final MapEntry(key: kind, value: items) in state.groups.entries)
-            ..._group(context, state, kind, items),
+          for (final MapEntry(key: kind, value: hits) in state.groups.entries)
+            ..._group(context, state, kind, hits),
+          if (state.showsLyrics) ..._lyricsGroup(context, state),
+        ],
       ],
     );
   }
@@ -147,26 +154,30 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     BuildContext context,
     SearchState state,
     SearchKind kind,
-    List<SearchItem> items,
+    List<FuzzyHit> hits,
   ) {
     final l10n = AppLocalizations.of(context);
-    final collapsed = collapsedGroupSizes[kind]!;
+    final collapsed = collapsedGroupSize(
+      ref.watch(tuningProvider).search,
+      kind,
+    );
     final isExpanded = state.expandedGroups.contains(kind);
-    final shown = isExpanded ? items : items.take(collapsed).toList();
+    final shown = isExpanded ? hits : hits.take(collapsed).toList();
     final title = switch (kind) {
       SearchKind.song => l10n.searchGroupSongs,
       SearchKind.artist => l10n.searchGroupArtists,
       SearchKind.album => l10n.searchGroupAlbums,
       SearchKind.playlist => l10n.searchGroupPlaylists,
       SearchKind.label => l10n.searchGroupLabels,
+      SearchKind.lyric => l10n.searchGroupLyrics,
     };
     return [
       SliverToBoxAdapter(
         child: SearchGroupHeader(
           title: title,
-          count: items.length,
+          count: hits.length,
           isExpanded: isExpanded,
-          onToggle: items.length > collapsed
+          onToggle: hits.length > collapsed
               ? () => ref.read(_provider.notifier).toggleGroup(kind)
               : null,
         ),
@@ -179,11 +190,34 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     ];
   }
 
-  Widget _resultRow(BuildContext context, SearchState state, SearchItem item) {
+  /// Lyrics (spec §4.9): "Searching lyrics…" first, then the lines or "No lyrics on this phone
+  /// match".
+  List<Widget> _lyricsGroup(BuildContext context, SearchState state) {
+    if (state.lyricsSearch == LyricsSearch.done && state.lyricHits.isNotEmpty) {
+      return _group(context, state, SearchKind.lyric, state.lyricHits);
+    }
+    return [
+      SliverToBoxAdapter(
+        child: SearchGroupHeader(
+          title: AppLocalizations.of(context).searchGroupLyrics,
+          isExpanded: false,
+          onToggle: null,
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: state.lyricsSearch == LyricsSearch.done
+            ? const NoLyricsRow()
+            : const LyricsSearchingRow(),
+      ),
+    ];
+  }
+
+  Widget _resultRow(BuildContext context, SearchState state, FuzzyHit hit) {
     final l10n = AppLocalizations.of(context);
     final actions = ref.read(searchActionsProvider);
     final viewModel = ref.read(_provider.notifier);
-    final query = state.query;
+    final doc = hit.doc;
+    final nameRanges = matchRanges(hit, 0);
     VoidCallback? open(void Function()? action) => action == null
         ? null
         : () {
@@ -191,78 +225,80 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             action();
           };
 
-    switch (item.kind) {
+    switch (doc.kind) {
       case SearchKind.song:
-        final song = state.songsById[int.parse(item.key)]!;
-        final artist = song.artist.trim().isEmpty
-            ? l10n.unknownArtist
-            : song.artist;
-        final showsAlbum =
-            song.album.trim().isNotEmpty && albumMatched(song, query);
+        return _songRow(context, state, hit);
+      case SearchKind.lyric:
+        final song = state.songsById[doc.songId!]!;
+        final startMs = doc.startMs;
+        final lineAt = placeholderOffset(l10n.searchLyricLine);
         return SearchResultRow(
           leading: SongCover(
             art: CoverArt(seedKey: '${song.id}', title: song.title),
             size: AppSizes.rowCover,
             radius: AppRadii.cover,
           ),
-          title: song.title,
-          subtitle: showsAlbum
-              ? l10n.searchArtistAndAlbum(artist, song.album)
-              : artist,
-          highlightsSubtitle: true,
-          query: query,
-          trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
-          onTap: () => viewModel.playSongResult(item.key),
+          title: l10n.searchLyricLine(doc.mainText),
+          titleRanges: shiftRanges(nameRanges, lineAt),
+          isTitleItalic: true,
+          subtitle: startMs == null
+              ? song.title
+              : l10n.searchLyricSongAndTime(
+                  song.title,
+                  formatSongDuration(Duration(milliseconds: startMs)),
+                ),
+          trailingIcon: AppIcons.playArrow,
+          onTap: () => viewModel.playLyricResult(hit),
         );
       case SearchKind.artist:
         final openArtist = actions.onOpenArtist;
         return SearchResultRow(
           leading: SearchTile(
-            letter: item.text.characters.first.toUpperCase(),
+            letter: doc.mainText.characters.first.toUpperCase(),
             isRound: true,
           ),
-          title: item.text,
-          subtitle: l10n.searchSongCount(item.count),
-          query: query,
+          title: doc.mainText,
+          titleRanges: nameRanges,
+          subtitle: l10n.searchSongCount(doc.count),
           onTap: open(
-            openArtist == null ? null : () => openArtist(context, item.key),
+            openArtist == null ? null : () => openArtist(context, doc.key),
           ),
         );
       case SearchKind.album:
         final openAlbum = actions.onOpenAlbum;
-        final albumId = albumIdOfKey(item.key);
+        final albumId = albumIdOfKey(doc.key);
         return SearchResultRow(
           leading: const SearchTile(icon: AppIcons.album),
-          title: item.text,
-          subtitle: l10n.searchSongCount(item.count),
-          query: query,
+          title: doc.mainText,
+          titleRanges: nameRanges,
+          subtitle: l10n.searchSongCount(doc.count),
           onTap: open(
             openAlbum == null
                 ? null
-                : () => openAlbum(context, albumId, item.text),
+                : () => openAlbum(context, albumId, doc.mainText),
           ),
         );
       case SearchKind.playlist:
-        final isFavourites = item.key == favouritesKey;
+        final isFavourites = doc.key == favouritesKey;
         final openPlaylist = actions.onOpenPlaylist;
         final openFavourites = actions.onOpenFavourites;
         final onTap = isFavourites
             ? (openFavourites == null ? null : () => openFavourites(context))
             : (openPlaylist == null
                   ? null
-                  : () => openPlaylist(context, int.parse(item.key)));
+                  : () => openPlaylist(context, int.parse(doc.key)));
         return SearchResultRow(
           leading: SearchTile(
             icon: isFavourites ? AppIcons.favorite : AppIcons.queueMusic,
             isFilled: isFavourites,
           ),
-          title: item.text,
-          subtitle: l10n.searchSongCount(item.count),
-          query: query,
+          title: doc.mainText,
+          titleRanges: nameRanges,
+          subtitle: l10n.searchSongCount(doc.count),
           onTap: open(onTap),
         );
       case SearchKind.label:
-        final (kind, label) = viewModel.labelOf(item.key);
+        final (kind, label) = viewModel.labelOf(doc.key);
         final openLabel = actions.onOpenLabel;
         return SearchResultRow(
           leading: SearchTile(
@@ -270,16 +306,62 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ? AppIcons.styleIcon
                 : AppIcons.languageIcon,
           ),
-          title: item.text,
+          title: doc.mainText,
+          titleRanges: nameRanges,
           subtitle: kind == LabelKind.style
-              ? l10n.searchStyleCount(item.count)
-              : l10n.searchLanguageCount(item.count),
-          query: query,
+              ? l10n.searchStyleCount(doc.count)
+              : l10n.searchLanguageCount(doc.count),
           onTap: open(
             openLabel == null ? null : () => openLabel(context, kind, label),
           ),
         );
     }
+  }
+
+  /// A song: its artist under the title, or "Artist · Album" when the album matched.
+  Widget _songRow(BuildContext context, SearchState state, FuzzyHit hit) {
+    final l10n = AppLocalizations.of(context);
+    final song = state.songsById[int.parse(hit.doc.key)]!;
+    final hasArtist = song.artist.trim().isNotEmpty;
+    final artist = hasArtist ? song.artist : l10n.unknownArtist;
+    final artistRanges = hasArtist && hit.doc.fields.length > songArtistField
+        ? matchRanges(hit, songArtistField)
+        : const <(int, int)>[];
+    final albumRanges = hit.doc.fields.length > songAlbumField
+        ? matchRanges(hit, songAlbumField)
+        : const <(int, int)>[];
+    final showsAlbum = song.album.trim().isNotEmpty && albumRanges.isNotEmpty;
+    final String subtitle;
+    final List<(int, int)> subtitleRanges;
+    if (showsAlbum) {
+      subtitle = l10n.searchArtistAndAlbum(artist, song.album);
+      final artistAt = placeholderOffset(
+        (value) => l10n.searchArtistAndAlbum(value, song.album),
+      );
+      final albumAt = placeholderOffset(
+        (value) => l10n.searchArtistAndAlbum(artist, value),
+      );
+      subtitleRanges = [
+        ...shiftRanges(artistRanges, artistAt),
+        ...shiftRanges(albumRanges, albumAt),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+    } else {
+      subtitle = artist;
+      subtitleRanges = artistRanges;
+    }
+    return SearchResultRow(
+      leading: SongCover(
+        art: CoverArt(seedKey: '${song.id}', title: song.title),
+        size: AppSizes.rowCover,
+        radius: AppRadii.cover,
+      ),
+      title: song.title,
+      titleRanges: matchRanges(hit, songTitleField),
+      subtitle: subtitle,
+      subtitleRanges: subtitleRanges,
+      trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
+      onTap: () => ref.read(_provider.notifier).playSongResult(hit.doc.key),
+    );
   }
 }
 

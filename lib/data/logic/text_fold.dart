@@ -35,3 +35,7 @@ String foldForSearch(String text) {
   }
   return buffer.toString();
 }
+
+/// The plain letters an accented Latin letter (already lower case) searches as, or null when it
+/// has none. Used by the Search tab's folding (`search_fold.dart`).
+String? latinFoldOf(int rune) => _foldByRune[rune];

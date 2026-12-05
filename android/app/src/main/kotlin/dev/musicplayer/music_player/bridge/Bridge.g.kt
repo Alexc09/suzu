@@ -1246,6 +1246,104 @@ data class BatteryHelperInfo (
     return "BatteryHelperInfo(batteryUse=$batteryUse, manufacturer=$manufacturer)"
   }
 }
+
+/**
+ * One line of synced lyrics from a tag (ID3 SYLT).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class LyricsTimedLine (
+  val startMs: Long,
+  /** As stored: taggers often start a line with "\n" to mark a new line. */
+  val text: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): LyricsTimedLine {
+      val startMs = pigeonVar_list[0] as Long
+      val text = pigeonVar_list[1] as String
+      return LyricsTimedLine(startMs, text)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      startMs,
+      text,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as LyricsTimedLine
+    return BridgePigeonUtils.deepEquals(this.startMs, other.startMs) && BridgePigeonUtils.deepEquals(this.text, other.text)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.startMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.text)
+    return result
+  }
+  override fun toString(): String {
+    return "LyricsTimedLine(startMs=$startMs, text=$text)"
+  }
+}
+
+/**
+ * The lyrics the phone holds for one song, raw. Each field is null when that source has none.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongLyricsFound (
+  /** The text of the `.lrc` file next to the song (same base name, `.lrc` ending in any case). */
+  val lrcFileText: String? = null,
+  /** Unsynced lyrics from the tags: ID3 USLT, MP4 `©lyr`, Vorbis/FLAC LYRICS or UNSYNCEDLYRICS. */
+  val embeddedText: String? = null,
+  /** Synced lyrics from the tags (ID3 SYLT, millisecond timing), in file order. */
+  val embeddedTimedLines: List<LyricsTimedLine>? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongLyricsFound {
+      val lrcFileText = pigeonVar_list[0] as String?
+      val embeddedText = pigeonVar_list[1] as String?
+      val embeddedTimedLines = pigeonVar_list[2] as List<LyricsTimedLine>?
+      return SongLyricsFound(lrcFileText, embeddedText, embeddedTimedLines)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      lrcFileText,
+      embeddedText,
+      embeddedTimedLines,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongLyricsFound
+    return BridgePigeonUtils.deepEquals(this.lrcFileText, other.lrcFileText) && BridgePigeonUtils.deepEquals(this.embeddedText, other.embeddedText) && BridgePigeonUtils.deepEquals(this.embeddedTimedLines, other.embeddedTimedLines)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.lrcFileText)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.embeddedText)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.embeddedTimedLines)
+    return result
+  }
+  override fun toString(): String {
+    return "SongLyricsFound(lrcFileText=$lrcFileText, embeddedText=$embeddedText, embeddedTimedLines=$embeddedTimedLines)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1344,6 +1442,16 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           BatteryHelperInfo.fromList(it)
         }
       }
+      148.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LyricsTimedLine.fromList(it)
+        }
+      }
+      149.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongLyricsFound.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1423,6 +1531,14 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is BatteryHelperInfo -> {
         stream.write(147)
+        writeValue(stream, value.toList())
+      }
+      is LyricsTimedLine -> {
+        stream.write(148)
+        writeValue(stream, value.toList())
+      }
+      is SongLyricsFound -> {
+        stream.write(149)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2421,6 +2537,91 @@ interface BatteryHostApi {
               val wrapped: List<Any?> = try {
                 api.openBatterySettings()
                 listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface LyricsHostApi {
+  /**
+   * Reads the song's `.lrc` file and tag lyrics. A missing or unreadable source is null,
+   * never an error.
+   */
+  suspend fun readLyrics(mediaStoreId: Long, path: String): SongLyricsFound
+  /**
+   * Whether `.lrc` files can be read: Android 9 and older with the music permission, or a
+   * folder the user picked for lyrics that still has its grant.
+   */
+  suspend fun canReadLyricsFiles(): Boolean
+  /**
+   * Opens the system folder picker in the Music folder and keeps read access to the folder
+   * the user picks. Returns whether a folder was picked. Error `picker-busy` when the picker
+   * is already showing.
+   */
+  suspend fun requestLyricsFilesAccess(): Boolean
+
+  companion object {
+    /** The codec used by LyricsHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `LyricsHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: LyricsHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LyricsHostApi.readLyrics$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdArg = args[0] as Long
+            val pathArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.readLyrics(mediaStoreIdArg, pathArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LyricsHostApi.canReadLyricsFiles$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.canReadLyricsFiles())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LyricsHostApi.requestLyricsFilesAccess$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.requestLyricsFilesAccess())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

@@ -1,10 +1,11 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
+import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
 import '../../data/providers.dart';
@@ -13,7 +14,9 @@ import '../../data/repositories/playlist_repository.dart';
 import '../../data/settings/recent_searches_store.dart';
 import '../../data/settings/settings_providers.dart';
 import 'search_actions.dart';
+import 'search_backend.dart';
 import 'search_engine.dart';
+import 'search_lyrics_source.dart';
 
 /// The language filter chips (spec §4.9: Japanese, Korean). The Vocals, Instrumental, Relaxed
 /// and Energetic chips wait for a data-layer query that applies the user's voice and mood
@@ -48,6 +51,18 @@ class BrowseBy {
   bool get isEmpty => styles.isEmpty && languages.isEmpty;
 }
 
+/// Where the Lyrics group is: it is searched a moment after typing stops (spec §4.9).
+enum LyricsSearch {
+  /// Nothing typed.
+  idle,
+
+  /// "Searching lyrics…".
+  searching,
+
+  /// The lines found (maybe none: "No lyrics on this phone match").
+  done,
+}
+
 @immutable
 class SearchState {
   const SearchState({
@@ -58,6 +73,9 @@ class SearchState {
     this.languageFilterCounts = const {},
     this.recent = const [],
     this.groups = const {},
+    this.lyricsSearch = LyricsSearch.idle,
+    this.lyricHits = const [],
+    this.fixedQuery,
     this.expandedGroups = const {},
     this.songsById = const {},
     this.browseBy,
@@ -75,8 +93,16 @@ class SearchState {
   final Map<String, int> languageFilterCounts;
   final List<String> recent;
 
-  /// Results by group, in the page's order. Empty with no query and no filters.
-  final Map<SearchKind, List<SearchItem>> groups;
+  /// Results by group, in the page's order, lyrics apart. Empty with no query and no filters.
+  final Map<SearchKind, List<FuzzyHit>> groups;
+  final LyricsSearch lyricsSearch;
+
+  /// The Lyrics group's lines, once [lyricsSearch] is done.
+  final List<FuzzyHit> lyricHits;
+
+  /// For "Showing results for …": the typed words as the best result read them, when that
+  /// needed a typo fix.
+  final String? fixedQuery;
   final Set<SearchKind> expandedGroups;
   final Map<int, SearchSong> songsById;
   final BrowseBy? browseBy;
@@ -88,7 +114,11 @@ class SearchState {
   /// Typing or a filter is on: the page shows results (or "No results") instead of recent
   /// searches and Browse by.
   bool get showsResults => hasQuery || hasFilters;
-  bool get hasNoResults => showsResults && !isLoading && groups.isEmpty;
+  bool get hasNoResults =>
+      showsResults && !isLoading && groups.isEmpty && lyricHits.isEmpty;
+
+  /// The Lyrics group shows (searching, lines, or none) whenever text is typed.
+  bool get showsLyrics => hasQuery && !isLoading && loadError == null;
 
   SearchState copyWith({
     bool? isLoading,
@@ -97,7 +127,10 @@ class SearchState {
     Set<String>? languageFilters,
     Map<String, int>? languageFilterCounts,
     List<String>? recent,
-    Map<SearchKind, List<SearchItem>>? groups,
+    Map<SearchKind, List<FuzzyHit>>? groups,
+    LyricsSearch? lyricsSearch,
+    List<FuzzyHit>? lyricHits,
+    String? Function()? fixedQuery,
     Set<SearchKind>? expandedGroups,
     Map<int, SearchSong>? songsById,
     BrowseBy? Function()? browseBy,
@@ -110,6 +143,9 @@ class SearchState {
     languageFilterCounts: languageFilterCounts ?? this.languageFilterCounts,
     recent: recent ?? this.recent,
     groups: groups ?? this.groups,
+    lyricsSearch: lyricsSearch ?? this.lyricsSearch,
+    lyricHits: lyricHits ?? this.lyricHits,
+    fixedQuery: fixedQuery == null ? this.fixedQuery : fixedQuery(),
     expandedGroups: expandedGroups ?? this.expandedGroups,
     songsById: songsById ?? this.songsById,
     browseBy: browseBy == null ? this.browseBy : browseBy(),
@@ -117,22 +153,33 @@ class SearchState {
   );
 }
 
-/// The Search tab (spec §4.9): one box over songs, artists, albums, playlists and labels;
-/// grouped results; recent searches; and the AI filters and Browse by.
+/// The Search tab (spec §4.9): one forgiving box over songs, artists, albums, playlists, labels
+/// and lyric lines; grouped results; recent searches; and the AI filters and Browse by. The
+/// index lives in [searchBackendProvider] (a background isolate); the lyrics come from
+/// [searchLyricsSourceProvider].
 class SearchViewModel extends Notifier<SearchState> {
   SearchViewModel(this.favouritesName);
 
   /// "Favourites", as the Playlists group shows it.
   final String favouritesName;
 
-  SearchIndex? _index;
+  bool _isIndexReady = false;
   LibraryLabels? _labels;
   List<SearchSong> _songs = const [];
   List<PlaylistSummary> _playlists = const [];
+  List<SearchLyricLine> _lyricLines = const [];
   int _favouriteCount = 0;
   int _rebuildGeneration = 0;
   final Set<String> _loaded = {};
-  static const _parts = {'songs', 'playlists', 'favourites'};
+  static const _parts = {'songs', 'playlists', 'favourites', 'lyrics'};
+
+  /// The latest answers, before the language filters.
+  SearchResults? _main;
+  SearchResults? _lyrics;
+  Timer? _lyricsTimer;
+
+  SearchBackend get _backend => ref.read(searchBackendProvider);
+  SearchTuning get _tuning => ref.read(tuningProvider).search;
 
   SavedRecentSearches get _recentStore => ref.read(savedRecentSearchesProvider);
 
@@ -147,6 +194,9 @@ class SearchViewModel extends Notifier<SearchState> {
   SearchState build() {
     final isAiEnabled = ref.watch(aiEnabledProvider);
     _loaded.clear();
+    _isIndexReady = false;
+    _main = null;
+    _lyrics = null;
     _isRecentChanged = false;
     _loadRecent();
     final subscriptions = [
@@ -162,8 +212,13 @@ class SearchViewModel extends Notifier<SearchState> {
           .watch(favouritesRepositoryProvider)
           .watchFavouriteSongIds()
           .listen(_onFavourites, onError: _onError),
+      ref
+          .watch(searchLyricsSourceProvider)
+          .watchLines()
+          .listen(_onLyricLines, onError: _onError),
     ];
     ref.onDispose(() {
+      _lyricsTimer?.cancel();
       for (final s in subscriptions) {
         s.cancel();
       }
@@ -195,6 +250,7 @@ class SearchViewModel extends Notifier<SearchState> {
           album: s.album,
           albumId: s.albumId,
           durationMs: s.durationMs,
+          folder: searchFolderOf(s.relativePath),
         ),
     ];
     _loaded.add('songs');
@@ -213,10 +269,16 @@ class SearchViewModel extends Notifier<SearchState> {
     _rebuild();
   }
 
+  void _onLyricLines(List<SearchLyricLine> lines) {
+    _lyricLines = lines;
+    _loaded.add('lyrics');
+    _rebuild();
+  }
+
   void _onError(Object error) =>
       state = state.copyWith(isLoading: false, loadError: error);
 
-  /// Rebuilds the index in a background isolate, then runs the current query again.
+  /// Rebuilds the index in the background, then runs the current query again.
   Future<void> _rebuild({bool reloadLabels = false}) async {
     if (!_loaded.containsAll(_parts)) return;
     final generation = ++_rebuildGeneration;
@@ -242,18 +304,20 @@ class SearchViewModel extends Notifier<SearchState> {
         labels: state.isAiEnabled
             ? [...?_labels?.styleCounts, ...?_labels?.languageCounts]
             : null,
+        lyricLines: _lyricLines,
       );
-      final index = await ref.read(searchIndexBuilderProvider)(source);
+      await _backend.load(source);
       if (!ref.mounted || generation != _rebuildGeneration) return;
-      _index = index;
-      state = _withResults(
-        state.copyWith(
-          isLoading: false,
-          songsById: {for (final song in _songs) song.id: song},
-          languageFilterCounts: _languageFilterCounts(),
-          browseBy: () => state.isAiEnabled ? _browseBy() : null,
-        ),
+      _isIndexReady = true;
+      _main = null;
+      _lyrics = null;
+      state = state.copyWith(
+        isLoading: false,
+        songsById: {for (final song in _songs) song.id: song},
+        languageFilterCounts: _languageFilterCounts(),
+        browseBy: () => state.isAiEnabled ? _browseBy() : null,
       );
+      _search();
     } catch (error) {
       if (ref.mounted) _onError(error);
     }
@@ -289,49 +353,128 @@ class SearchViewModel extends Notifier<SearchState> {
     return language != null && filters.contains(language);
   }
 
-  SearchState _withResults(SearchState next) {
-    final index = _index;
-    if (index == null || !next.showsResults) {
-      return next.copyWith(groups: const {});
+  /// Asks the backend for the current query: the main results at once, the lyrics after the
+  /// tuned pause (each key press restarts it).
+  void _search() {
+    _lyricsTimer?.cancel();
+    if (!_isIndexReady) return;
+    final query = state.query;
+    if (!state.hasQuery) {
+      _main = null;
+      _lyrics = null;
+      state = _filtered(state);
+      return;
     }
-    final filter = next.hasFilters
-        ? (int songId) => _passesFilters(songId, next.languageFilters)
-        : null;
+    final request = SearchRequest(query);
+    if (_main?.request != request) {
+      _backend.search(request).then(_onResults, onError: _onError);
+    }
+    final lyricsRequest = SearchRequest(query, isLyrics: true);
+    state = _filtered(state);
+    if (_lyrics?.request == lyricsRequest) return;
+    _lyricsTimer = Timer(
+      Duration(milliseconds: _tuning.lyricsDelayMs),
+      () => _backend.search(lyricsRequest).then(_onResults, onError: _onError),
+    );
+  }
+
+  /// Keeps answers for the query still typed; older ones are dropped.
+  void _onResults(SearchResults? results) {
+    if (results == null || !ref.mounted) return;
+    if (results.request.query != state.query) return;
+    if (results.request.isLyrics) {
+      _lyrics = results;
+    } else {
+      _main = results;
+    }
+    state = _filtered(state);
+  }
+
+  /// [next] with the latest answers, through the language filters.
+  SearchState _filtered(SearchState next) {
+    if (!next.showsResults) {
+      return next.copyWith(
+        groups: const {},
+        lyricsSearch: LyricsSearch.idle,
+        lyricHits: const [],
+        fixedQuery: () => null,
+      );
+    }
+    bool passes(int songId) => _passesFilters(songId, next.languageFilters);
     if (!next.hasQuery) {
       // Filters alone: the songs that match them, by title.
       final songs = [
         for (final song in _songs)
-          if (_passesFilters(song.id, next.languageFilters))
-            SearchItem(
-              kind: SearchKind.song,
-              key: '${song.id}',
-              text: song.title,
+          if (passes(song.id))
+            FuzzyHit(
+              doc: SearchDoc(
+                kind: SearchKind.song,
+                key: '${song.id}',
+                fields: [SearchField(song.title, SearchFieldRole.main)],
+              ),
+              step: MatchStep.wordStart,
+              score: 0,
+              matches: const [],
+              fixes: const [],
             ),
       ];
       return next.copyWith(
         groups: songs.isEmpty ? const {} : {SearchKind.song: songs},
+        lyricsSearch: LyricsSearch.idle,
+        lyricHits: const [],
+        fixedQuery: () => null,
       );
     }
+    // The main results stay until the next ones arrive (a moment while typing); lyrics show only
+    // for the text typed now.
+    final main = _main;
+    final lyricsAnswer = _lyrics?.request.query == next.query ? _lyrics : null;
+    var groups = main?.groups ?? const <SearchKind, List<FuzzyHit>>{};
+    var lyrics = lyricsAnswer?.groups ?? const <SearchKind, List<FuzzyHit>>{};
+    if (next.hasFilters) {
+      groups = filterSongHits(groups, passes);
+      lyrics = filterSongHits(lyrics, passes);
+    }
+    final lyricHits = lyrics[SearchKind.lyric] ?? const <FuzzyHit>[];
+    final String? fixedQuery;
+    if (groups.isNotEmpty) {
+      fixedQuery = fixedQueryOf(groups.values.first.first, main!.request.query);
+    } else if (lyricHits.isNotEmpty) {
+      fixedQuery = fixedQueryOf(lyricHits.first, next.query);
+    } else {
+      fixedQuery = null;
+    }
     return next.copyWith(
-      groups: groupHits(index.search(next.query), songFilter: filter),
+      groups: groups,
+      lyricsSearch: lyricsAnswer == null
+          ? LyricsSearch.searching
+          : LyricsSearch.done,
+      lyricHits: lyricHits,
+      fixedQuery: () => fixedQuery,
     );
   }
 
   void setQuery(String query) {
     if (query == state.query) return;
-    state = _withResults(
-      state.copyWith(query: query, expandedGroups: const {}),
-    );
+    state = state.copyWith(query: query, expandedGroups: const {});
+    _search();
   }
 
   void toggleLanguageFilter(String code) {
     final filters = {...state.languageFilters};
     if (!filters.remove(code)) filters.add(code);
-    state = _withResults(state.copyWith(languageFilters: filters));
+    state = state.copyWith(languageFilters: filters);
+    _refilter();
   }
 
-  void clearFilters() =>
-      state = _withResults(state.copyWith(languageFilters: const {}));
+  void clearFilters() {
+    state = state.copyWith(languageFilters: const {});
+    _refilter();
+  }
+
+  void _refilter() {
+    if (_isIndexReady) state = _filtered(state);
+  }
 
   void toggleGroup(SearchKind kind) {
     final expanded = {...state.expandedGroups};
@@ -391,28 +534,24 @@ class SearchViewModel extends Notifier<SearchState> {
   /// Plays the song results from the tapped one.
   void playSongResult(String songKey) {
     final songs = state.groups[SearchKind.song] ?? const [];
-    final ids = [for (final item in songs) int.parse(item.key)];
+    final ids = [for (final hit in songs) int.parse(hit.doc.key)];
     final startIndex = ids.indexOf(int.parse(songKey));
     if (startIndex < 0) return;
     rememberQuery();
     ref.read(searchActionsProvider).onPlaySongs(ids, startIndex: startIndex);
   }
 
+  /// Plays a Lyrics result's song from its line.
+  void playLyricResult(FuzzyHit line) {
+    rememberQuery();
+    ref
+        .read(searchActionsProvider)
+        .onPlayFromLyricLine(line.doc.songId!, line.doc.startMs);
+  }
+
   /// The label behind a Browse by chip or a label result.
   (LabelKind, String) labelOf(String key) => parseLabelKey(key);
 }
-
-/// Top-level so the isolate closure captures only [source], never the view model.
-Future<SearchIndex> _buildIndexInBackground(SearchSource source) =>
-    Isolate.run(() => SearchIndex(buildSearchItems(source)));
-
-/// Builds the search index off the UI thread (folding every title, artist and album). Widget
-/// tests swap in a same-thread builder, because a background isolate never finishes inside
-/// the test's fake clock.
-final searchIndexBuilderProvider =
-    Provider<Future<SearchIndex> Function(SearchSource)>(
-      (ref) => _buildIndexInBackground,
-    );
 
 final searchViewModelProvider = NotifierProvider.autoDispose
     .family<SearchViewModel, SearchState, String>(SearchViewModel.new);

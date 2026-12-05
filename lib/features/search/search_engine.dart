@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart';
 
+import '../../data/config/tuning.dart';
 import '../../data/database/enums.dart';
+import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
-import '../../data/logic/text_fold.dart';
+import '../../data/logic/search_fold.dart';
 
-/// Pure search logic for the Search tab (spec §4.9; one rule everywhere, decision §0: word-start
-/// matches first, then inside a word, then by count; accents folded). It builds the items the
-/// shared `SearchIndex` in lib/data matches, and turns hits into the groups the page shows.
+/// Pure search logic for the Search tab (spec §4.9, §6.6). It builds the docs the forgiving
+/// search in lib/data (`fuzzy_search.dart`) matches, runs a query into the groups the page
+/// shows, and turns matches into highlighted ranges.
 
 /// A song as Search needs it.
 @immutable
@@ -19,6 +21,7 @@ class SearchSong {
     required this.album,
     required this.albumId,
     required this.durationMs,
+    this.folder = '',
   });
 
   final int id;
@@ -29,6 +32,32 @@ class SearchSong {
   final String album;
   final int albumId;
   final int durationMs;
+
+  /// The song's folder below the top music folder ("Anime/OST"); searched at a lower weight.
+  final String folder;
+}
+
+/// The folder a song is searched by: its path below the top folder ("Music/Anime/OST/" →
+/// "Anime/OST"), the same name Library › Folders shows.
+String searchFolderOf(String relativePath) {
+  final parts = relativePath.split('/').where((p) => p.isNotEmpty).toList();
+  return parts.length <= 1 ? '' : parts.sublist(1).join('/');
+}
+
+/// One line of a song's lyrics, as Search looks through it.
+@immutable
+class SearchLyricLine {
+  const SearchLyricLine({
+    required this.songId,
+    required this.text,
+    this.startMs,
+  });
+
+  final int songId;
+  final String text;
+
+  /// Where the line starts in the song; null when the lyrics have no times.
+  final int? startMs;
 }
 
 /// A playlist the box can find. [id] is null for Favourites.
@@ -50,6 +79,7 @@ class SearchSource {
     required this.songs,
     required this.playlists,
     this.labels,
+    this.lyricLines = const [],
   });
 
   final List<SearchSong> songs;
@@ -60,6 +90,9 @@ class SearchSource {
   /// Style and language labels with the user's fixes applied; null when the AI parts are off
   /// or nothing is analysed.
   final List<LabelCount>? labels;
+
+  /// Lyric lines of the songs that have lyrics on the phone.
+  final List<SearchLyricLine> lyricLines;
 }
 
 const String _keySeparator = '\u0000';
@@ -80,10 +113,10 @@ int albumIdOfKey(String key) =>
   return (LabelKind.values.byName(key.substring(0, at)), key.substring(at + 1));
 }
 
-/// Builds the items: one per song (its text is title, artist and album, so every word may
+/// Builds the docs: one per song (title, then artist, album and folder, so every word may
 /// match in any of them), each artist and album once with its song count, the playlists, and
 /// the labels.
-List<SearchItem> buildSearchItems(SearchSource source) {
+List<SearchDoc> buildSearchDocs(SearchSource source) {
   final artistCounts = <String, int>{};
   final albums = <String, (String, int)>{};
   for (final song in source.songs) {
@@ -98,83 +131,192 @@ List<SearchItem> buildSearchItems(SearchSource source) {
       albums[key] = (album, count + 1);
     }
   }
+  SearchDoc named(SearchKind kind, String key, String name, int count) =>
+      SearchDoc(
+        kind: kind,
+        key: key,
+        count: count,
+        fields: [SearchField(name, SearchFieldRole.main)],
+      );
   return [
     for (final song in source.songs)
-      SearchItem(
+      SearchDoc(
         kind: SearchKind.song,
         key: '${song.id}',
-        text: [
-          song.title,
-          song.artist,
-          song.album,
-        ].where((t) => t.trim().isNotEmpty).join(' '),
+        fields: [
+          SearchField(song.title, SearchFieldRole.main),
+          SearchField(song.artist, SearchFieldRole.other),
+          SearchField(song.album, SearchFieldRole.other),
+          SearchField(song.folder, SearchFieldRole.folder),
+        ],
       ),
     for (final MapEntry(key: artist, value: count) in artistCounts.entries)
-      SearchItem(
-        kind: SearchKind.artist,
-        key: artist,
-        text: artist,
-        count: count,
-      ),
+      named(SearchKind.artist, artist, artist, count),
     for (final MapEntry(:key, value: (album, count)) in albums.entries)
-      SearchItem(kind: SearchKind.album, key: key, text: album, count: count),
+      named(SearchKind.album, key, album, count),
     for (final playlist in source.playlists)
-      SearchItem(
-        kind: SearchKind.playlist,
-        key: playlist.id?.toString() ?? favouritesKey,
-        text: playlist.name,
-        count: playlist.songCount,
+      named(
+        SearchKind.playlist,
+        playlist.id?.toString() ?? favouritesKey,
+        playlist.name,
+        playlist.songCount,
       ),
     for (final label in source.labels ?? const <LabelCount>[])
-      SearchItem(
-        kind: SearchKind.label,
-        key: labelKey(label.kind, label.label),
-        text: labelDisplayName(label.kind, label.label),
-        count: label.songCount,
+      named(
+        SearchKind.label,
+        labelKey(label.kind, label.label),
+        labelDisplayName(label.kind, label.label),
+        label.songCount,
       ),
   ];
 }
 
-/// The folded words of [query] (the same split `SearchIndex.search` uses).
-List<String> queryWords(String query) => foldForSearch(
-  query,
-).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+/// Song fields, in the order [buildSearchDocs] adds them.
+const int songTitleField = 0;
+const int songArtistField = 1;
+const int songAlbumField = 2;
 
-/// Where [query]'s words appear in [text], as `(start, end)` UTF-16 ranges in the original
-/// text, merged and in order, for highlighting the matched letters.
-List<(int, int)> matchRanges(String text, String query) {
-  final words = queryWords(query);
-  if (words.isEmpty || text.isEmpty) return const [];
-  // Fold one character at a time, remembering where each folded unit came from, because
-  // folding can change lengths ("ß" → "ss").
-  final folded = StringBuffer();
-  final startOf = <int>[];
-  final endOf = <int>[];
-  var at = 0;
-  for (final rune in text.runes) {
-    final character = String.fromCharCode(rune);
-    final foldedCharacter = foldForSearch(character);
-    for (var i = 0; i < foldedCharacter.length; i++) {
-      startOf.add(at);
-      endOf.add(at + character.length);
+/// One doc per lyric line of a song in the library; the key is the line's position.
+List<SearchDoc> buildLyricDocs(SearchSource source) {
+  final songIds = {for (final song in source.songs) song.id};
+  final lines = source.lyricLines;
+  return [
+    for (var i = 0; i < lines.length; i++)
+      if (songIds.contains(lines[i].songId) && lines[i].text.trim().isNotEmpty)
+        SearchDoc(
+          kind: SearchKind.lyric,
+          key: '$i',
+          songId: lines[i].songId,
+          startMs: lines[i].startMs,
+          fields: [SearchField(lines[i].text, SearchFieldRole.main)],
+        ),
+  ];
+}
+
+/// The two indexes Search queries: everything but lyrics, and the lyric lines.
+class SearchCatalog {
+  SearchCatalog(SearchSource source, this.tuning)
+    : main = FuzzySearchIndex(buildSearchDocs(source), tuning),
+      lyrics = FuzzySearchIndex(buildLyricDocs(source), tuning);
+
+  final SearchTuning tuning;
+  final FuzzySearchIndex main;
+  final FuzzySearchIndex lyrics;
+
+  SearchResults search(SearchRequest request) {
+    if (request.isLyrics) {
+      final hits = lyrics.search(request.query, limit: tuning.maxLyricResults);
+      return SearchResults(
+        request,
+        hits.isEmpty ? const {} : {SearchKind.lyric: hits},
+      );
     }
-    folded.write(foldedCharacter);
-    at += character.length;
+    return SearchResults(request, groupHits(main.search(request.query)));
   }
-  final haystack = folded.toString();
-  final ranges = <(int, int)>[];
-  for (final word in words) {
-    for (
-      var i = haystack.indexOf(word);
-      i >= 0;
-      i = haystack.indexOf(word, i + 1)
-    ) {
-      ranges.add((startOf[i], endOf[i + word.length - 1]));
-    }
+}
+
+/// A query for the main results, or (typed later, after a pause) for lyric lines.
+@immutable
+class SearchRequest {
+  const SearchRequest(this.query, {this.isLyrics = false});
+  final String query;
+  final bool isLyrics;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchRequest &&
+      other.query == query &&
+      other.isLyrics == isLyrics;
+
+  @override
+  int get hashCode => Object.hash(query, isLyrics);
+}
+
+class SearchResults {
+  const SearchResults(this.request, this.groups);
+  final SearchRequest request;
+
+  /// Hits by group, in [groupOrder]; groups with no hits are left out.
+  final Map<SearchKind, List<FuzzyHit>> groups;
+}
+
+/// The groups in the order the page shows them.
+const List<SearchKind> groupOrder = [
+  SearchKind.song,
+  SearchKind.artist,
+  SearchKind.album,
+  SearchKind.playlist,
+  SearchKind.label,
+  SearchKind.lyric,
+];
+
+/// How many results a group shows before "See all" (spec §4.9).
+int collapsedGroupSize(SearchTuning tuning, SearchKind kind) => switch (kind) {
+  SearchKind.song => tuning.songsShown,
+  SearchKind.artist => tuning.artistsShown,
+  SearchKind.album => tuning.albumsShown,
+  SearchKind.playlist => tuning.playlistsShown,
+  SearchKind.label => tuning.labelsShown,
+  SearchKind.lyric => tuning.lyricsShown,
+};
+
+/// Hits split into groups, in [groupOrder], best first within each.
+Map<SearchKind, List<FuzzyHit>> groupHits(List<FuzzyHit> hits) {
+  final groups = {for (final kind in groupOrder) kind: <FuzzyHit>[]};
+  for (final hit in hits) {
+    groups[hit.doc.kind]!.add(hit);
   }
-  ranges.sort(
-    (a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2),
-  );
+  groups.removeWhere((_, items) => items.isEmpty);
+  return groups;
+}
+
+/// [groups] keeping only songs (and lyric lines of songs) that [songFilter] allows.
+Map<SearchKind, List<FuzzyHit>> filterSongHits(
+  Map<SearchKind, List<FuzzyHit>> groups,
+  bool Function(int songId) songFilter,
+) {
+  final filtered = {
+    for (final MapEntry(key: kind, value: hits) in groups.entries)
+      kind: switch (kind) {
+        SearchKind.song => [
+          for (final hit in hits)
+            if (songFilter(int.parse(hit.doc.key))) hit,
+        ],
+        SearchKind.lyric => [
+          for (final hit in hits)
+            if (songFilter(hit.doc.songId!)) hit,
+        ],
+        _ => hits,
+      },
+  };
+  filtered.removeWhere((_, hits) => hits.isEmpty);
+  return filtered;
+}
+
+/// The words of [query] as the best result read them, when that needed a typo fix ("Showing
+/// results for …", spec §4.9); else null.
+String? fixedQueryOf(FuzzyHit? best, String query) {
+  if (best == null || !best.usedTypo) return null;
+  final words = searchWords(query);
+  if (words.length != best.fixes.length) return null;
+  return [
+    for (var i = 0; i < words.length; i++) best.fixes[i] ?? words[i],
+  ].join(' ');
+}
+
+/// The matched letters of [hit] in field [field], as `(start, end)` UTF-16 ranges of that
+/// field's original text, merged and in order.
+List<(int, int)> matchRanges(FuzzyHit hit, int field) {
+  final text = hit.doc.fields[field].text;
+  final matches = [
+    for (final match in hit.matches)
+      if (match.field == field) match,
+  ];
+  if (matches.isEmpty) return const [];
+  final folded = foldForMatching(text, withOffsets: true);
+  final ranges = [
+    for (final match in matches) folded.originalRange(match.start, match.end),
+  ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
   final merged = <(int, int)>[];
   for (final range in ranges) {
     if (merged.isNotEmpty && range.$1 <= merged.last.$2) {
@@ -187,46 +329,7 @@ List<(int, int)> matchRanges(String text, String query) {
   return merged;
 }
 
-/// True when the album holds a word the title does not, so the row shows "Artist · Album".
-bool albumMatched(SearchSong song, String query) {
-  final album = foldForSearch(song.album);
-  final title = foldForSearch(song.title);
-  return queryWords(query).any((w) => album.contains(w) && !title.contains(w));
-}
-
-/// How many results each group shows before "See all" (spec §4.9).
-const Map<SearchKind, int> collapsedGroupSizes = {
-  SearchKind.song: 4,
-  SearchKind.artist: 3,
-  SearchKind.album: 3,
-  SearchKind.playlist: 3,
-  SearchKind.label: 3,
-};
-
-/// The groups in the order the page shows them.
-const List<SearchKind> groupOrder = [
-  SearchKind.song,
-  SearchKind.artist,
-  SearchKind.album,
-  SearchKind.playlist,
-  SearchKind.label,
+/// [ranges] moved [by] UTF-16 units, for a field shown inside a longer line.
+List<(int, int)> shiftRanges(List<(int, int)> ranges, int by) => [
+  for (final (start, end) in ranges) (start + by, end + by),
 ];
-
-/// Hits split into groups, in [groupOrder]. Songs are kept only if [songFilter] allows them.
-Map<SearchKind, List<SearchItem>> groupHits(
-  List<SearchHit> hits, {
-  bool Function(int songId)? songFilter,
-}) {
-  final groups = {for (final kind in groupOrder) kind: <SearchItem>[]};
-  for (final hit in hits) {
-    final item = hit.item;
-    if (item.kind == SearchKind.song &&
-        songFilter != null &&
-        !songFilter(int.parse(item.key))) {
-      continue;
-    }
-    groups[item.kind]!.add(item);
-  }
-  groups.removeWhere((_, items) => items.isEmpty);
-  return groups;
-}

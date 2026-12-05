@@ -1861,10 +1861,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchFieldLabel =>
-      'Search songs, artists, albums, playlists and labels';
+      'Search songs, artists, albums, playlists, labels and lyrics';
 
   @override
-  String get searchFieldHint => 'Songs, artists, albums — 日本語, 한국어';
+  String get searchFieldHint => 'Songs, artists, lyrics — 日本語, 한국어, romaji';
 
   @override
   String get searchClearField => 'Clear search';
@@ -1922,7 +1922,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchTip =>
-      'One box finds songs, artists, albums, playlists, styles and languages.';
+      'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.';
 
   @override
   String get searchGroupSongs => 'Songs';
@@ -1993,11 +1993,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchNoResultsHint =>
-      'Check the spelling, or try fewer words or an artist name.';
+      'Check the spelling, or try fewer words, an artist name or one line of the lyrics.';
 
   @override
   String searchNoResultsWithFilters(String filters) {
-    return 'Filters on: $filters. Try clearing them, or check the spelling.';
+    return 'Filters on: $filters. Try clearing them, or try fewer words, an artist name or one line of the lyrics.';
   }
 
   @override
@@ -3886,4 +3886,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statsLoadError => 'Couldn\'t load your listening stats';
+
+  @override
+  String searchShowingResultsFor(String words) {
+    return 'Showing results for $words';
+  }
+
+  @override
+  String get searchGroupLyrics => 'Lyrics';
+
+  @override
+  String get searchLyricsSearching => 'Searching lyrics…';
+
+  @override
+  String get searchLyricsNone => 'No lyrics on this phone match';
+
+  @override
+  String searchLyricLine(String line) {
+    return '“$line”';
+  }
+
+  @override
+  String searchLyricSongAndTime(String title, String time) {
+    return '$title · $time';
+  }
+
+  @override
+  String get nowPlayingLyrics => 'Lyrics';
+
+  @override
+  String get lyricsKaraoke => 'Karaoke';
+
+  @override
+  String get lyricsTranslation => 'Translation';
+
+  @override
+  String get lyricsNone => 'No lyrics for this song';
+
+  @override
+  String get lyricsOnlineNote =>
+      'Looks up lyrics on LRCLIB when a song has none. This is the only feature that uses the internet.';
+
+  @override
+  String get lyricsTurnOnOnline => 'Turn on online lyrics';
+
+  @override
+  String get lyricsOnlineOnSnack =>
+      'Online lyrics on. Only lyrics lookups use the internet.';
+
+  @override
+  String get lyricsSearchesNote => 'Searches LRCLIB for this title and artist.';
+
+  @override
+  String get lyricsFindOnline => 'Find lyrics online';
+
+  @override
+  String get lyricsSearching => 'Searching LRCLIB…';
+
+  @override
+  String get lyricsNotOnLrclib => 'LRCLIB has no lyrics for this song';
+
+  @override
+  String get lyricsInstrumentalOnLrclib =>
+      'LRCLIB lists this song as instrumental';
+
+  @override
+  String get lyricsSearchAgain => 'Search again';
+
+  @override
+  String get lyricsNoInternet =>
+      'No internet connection. Lyrics lookups need it';
+
+  @override
+  String get lyricsUnreachable => 'Couldn’t reach LRCLIB. Try again later';
+
+  @override
+  String get lyricsTryAgain => 'Try again';
+
+  @override
+  String get lyricsFromLrclib => 'Lyrics from LRCLIB';
+
+  @override
+  String get lyricsFromLrclibUntimed => 'Lyrics from LRCLIB · without timing';
+
+  @override
+  String lyricsInstrumentalGap(String time) {
+    return 'Instrumental, $time';
+  }
+
+  @override
+  String get settingsGroupLyrics => 'Lyrics';
+
+  @override
+  String get settingsLyricsOnline => 'Find lyrics online';
+
+  @override
+  String get settingsLyricsOnlineOff => 'Off';
+
+  @override
+  String get settingsLyricsTranslation => 'Show translation';
+
+  @override
+  String get settingsLyricsTranslationSubtitle =>
+      'A second line under each lyric line, when the lyrics file has one';
+
+  @override
+  String get settingsLyricsKaraoke => 'Karaoke (word by word)';
+
+  @override
+  String get settingsLyricsKaraokeSubtitle =>
+      'Lights each word as it is sung, when the lyrics file has word timing';
+
+  @override
+  String get settingsLyricsFiles => 'Read lyrics files';
+
+  @override
+  String get settingsLyricsFilesSubtitle =>
+      'Pick your music folder once so the .lrc files next to your songs can be read';
+
+  @override
+  String get settingsCreditLrclib => 'Lyrics from LRCLIB';
+
+  @override
+  String get settingsCreditLrclibText => 'Only when “Find lyrics online” is on';
 }

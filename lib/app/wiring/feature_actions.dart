@@ -21,6 +21,7 @@ import '../../features/styles/styles_providers.dart';
 import '../../features/styles/styles_state.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
+import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
 import 'shuffle_wiring.dart';
 
@@ -152,6 +153,12 @@ List<Override> featureActionOverrides() => [
   searchActionsProvider.overrideWith(
     (ref) => SearchActions(
       onPlaySongs: _playAs(ref, (l10n) => l10n.navSearch),
+      onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(
+        ref,
+        songId,
+        startMs,
+        listName: appL10nOf(ref.read(rootNavigatorKeyProvider)).navSearch,
+      ),
       onOpenArtist: (context, artist) =>
           openSongGroup(context, SongListKind.artist, artist),
       onOpenAlbum: (context, albumId, album) =>

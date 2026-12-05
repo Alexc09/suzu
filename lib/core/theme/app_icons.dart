@@ -34,6 +34,8 @@ abstract final class AppIcons {
   static const IconData checkCircle = IconData(0xf0be, fontFamily: fontFamily); // check_circle
   static const IconData chevronRight = IconData(0xe5cc, fontFamily: fontFamily); // chevron_right
   static const IconData close = IconData(0xe5cd, fontFamily: fontFamily); // close
+  static const IconData cloudDone = IconData(0xe2bf, fontFamily: fontFamily); // cloud_done
+  static const IconData cloudOff = IconData(0xe2c1, fontFamily: fontFamily); // cloud_off
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
   static const IconData contrast = IconData(0xeb37, fontFamily: fontFamily); // contrast
   static const IconData createNewFolder = IconData(
@@ -158,4 +160,5 @@ abstract final class AppIcons {
   static const IconData visibilityOff = IconData(0xe8f5, fontFamily: fontFamily); // visibility_off
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
+  static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off
 }

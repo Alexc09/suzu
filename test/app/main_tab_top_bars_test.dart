@@ -16,7 +16,6 @@ import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
-import 'package:music_player/features/search/search_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -214,7 +213,7 @@ void main() {
         pageApp(
           db,
           const SearchPage(),
-          overrides: [searchIndexBuilderProvider.overrideWithValue(buildIndexNow)],
+          overrides: [searchOnTestThread],
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
