@@ -1,0 +1,103 @@
+import '../../platform/song_lyrics_service.dart';
+import 'lrc_parser.dart';
+import 'lrclib_client.dart';
+import 'lyrics_cache.dart';
+import 'lyrics_config.dart';
+import 'lyrics_http.dart';
+import 'lyrics_models.dart';
+import 'lyrics_text_parser.dart';
+import 'online_lyrics_result.dart';
+import 'plain_lyrics_parser.dart';
+import 'sylt_parser.dart';
+
+/// Finds a song's lyrics. [lyricsFor] never uses the network; [findOnline] is the one explicit
+/// online lookup, and it refuses unless the user turned online lookups on.
+class LyricsRepository {
+  LyricsRepository({
+    required this._files,
+    required this._cache,
+    required this._lrclib,
+    required this._isOnlineLookupOn,
+    this._gaps = const LyricsGapConfig(),
+  });
+
+  final SongLyricsService _files;
+  final LyricsCache _cache;
+  final LrclibClient _lrclib;
+  final Future<bool> Function() _isOnlineLookupOn;
+  final LyricsGapConfig _gaps;
+
+  /// The song's lyrics from the phone, first found wins:
+  /// 1. the `.lrc` file next to the song (LRC, or plain text when it has no times);
+  /// 2. the song's tags: unsynced lyrics text read as LRC (some files keep LRC there), then
+  ///    synced SYLT lyrics, then the unsynced text as plain text;
+  /// 3. lyrics found online earlier and saved on the phone.
+  /// Null when there are none.
+  Future<SongLyrics?> lyricsFor(LyricsTrack track) async {
+    final files = await _files.readLyrics(mediaStoreId: track.mediaStoreId, path: track.path);
+    final lrcFileText = files.lrcFileText;
+    final embeddedText = files.embeddedText;
+    final embeddedTimedLines = files.embeddedTimedLines;
+    final fromPhone = (lrcFileText == null
+            ? null
+            : parseLyricsText(lrcFileText, source: LyricsSource.lrcFile, gaps: _gaps)) ??
+        (embeddedText == null
+            ? null
+            : parseLrc(embeddedText, source: LyricsSource.embeddedTag, gaps: _gaps)) ??
+        (embeddedTimedLines == null ? null : parseSylt(embeddedTimedLines, gaps: _gaps)) ??
+        (embeddedText == null
+            ? null
+            : parsePlainLyrics(embeddedText, source: LyricsSource.embeddedTag));
+    if (fromPhone != null) return fromPhone;
+    final saved = await _cache.read(track);
+    return saved is OnlineLyricsFound ? saved.lyrics : null;
+  }
+
+  /// What an earlier online lookup left on the phone for [track] (found, or a remembered "not
+  /// found"), without asking LRCLIB. Null when nothing is stored or it is out of date.
+  Future<OnlineLyricsResult?> savedOnlineResult(LyricsTrack track) => _cache.read(track);
+
+  /// Looks [track] up on LRCLIB ("Find lyrics online"). Saved lyrics are answered from the
+  /// phone; a remembered "not found" too, unless [bypassNotFound] ("Search again"). Found
+  /// lyrics and "not found" are saved; network trouble is not.
+  Future<OnlineLyricsResult> findOnline(
+    LyricsTrack track, {
+    bool bypassNotFound = false,
+  }) async {
+    if (!await _isOnlineLookupOn()) return const OnlineLyricsTurnedOff();
+    final saved = await _cache.read(track);
+    if (saved is OnlineLyricsFound) return saved;
+    if (saved is OnlineLyricsNotFound && !bypassNotFound) return saved;
+
+    switch (await _lrclib.lookUp(track)) {
+      case LrclibFound(:final record):
+        final synced = record.hasSyncedLyrics
+            ? parseLrc(record.syncedLyrics!, source: LyricsSource.lrclib, gaps: _gaps)
+            : null;
+        if (synced != null) {
+          await _cache.saveFound(track, text: record.syncedLyrics!, isSynced: true);
+          return OnlineLyricsFound(synced);
+        }
+        final plainText = record.plainLyrics;
+        final plain = plainText == null
+            ? null
+            : parsePlainLyrics(plainText, source: LyricsSource.lrclib);
+        if (plain != null) {
+          await _cache.saveFound(track, text: plainText!, isSynced: false);
+          return OnlineLyricsFound(plain);
+        }
+        await _cache.saveNotFound(track, isInstrumental: false);
+        return const OnlineLyricsNotFound();
+      case LrclibNothing(:final isInstrumental):
+        await _cache.saveNotFound(track, isInstrumental: isInstrumental);
+        return OnlineLyricsNotFound(isInstrumental: isInstrumental);
+      case LrclibFailed(failure: LyricsHttpFailure.noInternet):
+        return const OnlineLyricsNoInternet();
+      case LrclibFailed(failure: LyricsHttpFailure.unreachable, :final reason):
+        return OnlineLyricsUnreachable(reason);
+    }
+  }
+
+  /// Every stored online lyrics line (song id, text, start), for Search.
+  Future<List<StoredLyricLine>> allStoredLines() => _cache.allStoredLines();
+}
