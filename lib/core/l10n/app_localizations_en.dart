@@ -1247,7 +1247,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreditWhisperText =>
-      'The language sung, with the “small” model. MIT';
+      'The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT';
 
   @override
   String get settingsFontsHeader => 'Fonts and icons';

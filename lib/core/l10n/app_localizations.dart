@@ -1873,7 +1873,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCreditWhisperText.
   ///
   /// In en, this message translates to:
-  /// **'The language sung, with the “small” model. MIT'**
+  /// **'The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT'**
   String get settingsCreditWhisperText;
 
   /// No description provided for @settingsFontsHeader.

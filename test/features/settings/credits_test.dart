@@ -26,6 +26,14 @@ List<String> _gradleLibraries() => [
     match.group(1)!,
 ];
 
+/// The `FetchContent_Declare` names in the native build (whisper.cpp, later Essentia).
+List<String> _nativeLibraries() => [
+  for (final match in RegExp(r'FetchContent_Declare\(\s*(\w+)').allMatches(
+    File('android/app/src/main/cpp/CMakeLists.txt').readAsStringSync(),
+  ))
+    match.group(1)!,
+];
+
 void main() {
   group('content of assets/config/credits.json', () {
     final result = Credits.parse(File(Credits.assetPath).readAsStringSync());
@@ -49,6 +57,13 @@ void main() {
         libraries,
         contains('com.microsoft.onnxruntime:onnxruntime-android'),
       );
+      expect(libraries.where((name) => !covered.contains(name)), isEmpty);
+    });
+
+    test('names every native library the app builds', () {
+      final covered = {for (final l in result.libraries) ...l.nativeLibraries};
+      final libraries = _nativeLibraries();
+      expect(libraries, contains('whisper_cpp'));
       expect(libraries.where((name) => !covered.contains(name)), isEmpty);
     });
   });

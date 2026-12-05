@@ -401,7 +401,7 @@
   "settingsCreditEssentiaLibrary": "Essentia library",
   "settingsCreditEssentiaLibraryText": "Tempo and key. AGPL-3.0",
   "settingsCreditWhisper": "Whisper",
-  "settingsCreditWhisperText": "The language sung, with the “small” model. MIT",
+  "settingsCreditWhisperText": "The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT",
   "settingsFontsHeader": "Fonts and icons",
   "settingsFontFigtree": "Figtree",
   "settingsFontRobotoFlex": "Roboto Flex",

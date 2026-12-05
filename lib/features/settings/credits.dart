@@ -25,6 +25,7 @@ class LibraryCredit {
     required this.licence,
     this.flutterPackages = const [],
     this.androidLibraries = const [],
+    this.nativeLibraries = const [],
   });
 
   final String name;
@@ -35,6 +36,10 @@ class LibraryCredit {
 
   /// The build.gradle.kts `group:artifact`s this row covers.
   final List<String> androidLibraries;
+
+  /// The native (C/C++) libraries this row covers: `FetchContent_Declare` names in
+  /// android/app/src/main/cpp/CMakeLists.txt.
+  final List<String> nativeLibraries;
 }
 
 /// The libraries from `assets/config/credits.json` (README next to it).
@@ -81,6 +86,7 @@ abstract final class Credits {
           licence: _licenceOf(entry['licence'])!,
           flutterPackages: _strings(entry['flutterPackages']) ?? const [],
           androidLibraries: _strings(entry['androidLibraries']) ?? const [],
+          nativeLibraries: _strings(entry['nativeLibraries']) ?? const [],
         ),
       );
     }
@@ -96,7 +102,11 @@ abstract final class Credits {
     if (_licenceOf(raw['licence']) == null) {
       return 'unknown licence "${raw['licence']}"';
     }
-    for (final key in ['flutterPackages', 'androidLibraries']) {
+    for (final key in [
+      'flutterPackages',
+      'androidLibraries',
+      'nativeLibraries',
+    ]) {
       if (raw.containsKey(key) && _strings(raw[key]) == null) {
         return '$key is not a list of strings';
       }

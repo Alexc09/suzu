@@ -96,11 +96,8 @@ class AboutPage extends ConsumerWidget {
                 title: l10n.settingsCreditInstruments,
                 subtitle: l10n.settingsCreditInstrumentsText,
               ),
-              SettingsRow(
-                icon: AppIcons.speed,
-                title: l10n.settingsCreditEssentiaLibrary,
-                subtitle: l10n.settingsCreditEssentiaLibraryText,
-              ),
+              // The Essentia library row (settingsCreditEssentiaLibrary, "Tempo and key.
+              // AGPL-3.0") goes here once the tempo and key detector ships with it.
               SettingsRow(
                 icon: AppIcons.translate,
                 title: l10n.settingsCreditWhisper,
