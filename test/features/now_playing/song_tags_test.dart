@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
@@ -334,5 +335,26 @@ void main() {
         'A bit aggressive, also happy',
       );
     });
+  });
+
+  test('Sound and Instruments come from the scores and the song\'s fixes', () {
+    final row = analysis().copyWith(
+      soundParty: const Value(0.82),
+      soundAcoustic: const Value(0.1),
+      soundElectronic: const Value(0.69),
+      instrumentScoresJson: const Value('{"synthesizer": 0.9, "drums": 0.5}'),
+    );
+    final tags = songTags(
+      row,
+      const [],
+      const LabelTuning(),
+      const SongTagTuning(),
+      familyFixes: familyFixesFor(1, TagFamily.instrument, ['piano']),
+    );
+    expect(tags.sounds!.tags, ['party']);
+    expect(tags.sounds!.isFixed, isFalse);
+    expect(tags.instruments!.aiTags, ['synth', 'drums']);
+    expect(tags.instruments!.tags, ['piano']);
+    expect(tags.instruments!.isFixed, isTrue);
   });
 }

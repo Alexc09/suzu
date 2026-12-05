@@ -24,6 +24,14 @@ extension SongMoodWords on SongMood {
   };
 }
 
+extension SoundTagWords on SoundTag {
+  String label(AppLocalizations l10n) => l10n.soundTagName(name);
+}
+
+extension InstrumentTagWords on InstrumentTag {
+  String label(AppLocalizations l10n) => l10n.instrumentTagName(name);
+}
+
 enum TempoPresetKind { slow, medium, fast }
 
 /// A tempo preset chip with its range inside the library's [bounds].

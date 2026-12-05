@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
+import '../../data/queries/analysis_queries.dart' show soundInstrumentScoresOf;
 
 /// How a song's AI tags are worded, with the honesty rules of spec §6.2–6.5 and the user's fixes
 /// applied (spec §0). Pure, so it is tested without the UI.
@@ -56,6 +57,8 @@ class SongTags {
     required this.secondMood,
     required this.energy,
     required this.energyWord,
+    this.sounds,
+    this.instruments,
   });
 
   final StyleConfidence styleConfidence;
@@ -83,18 +86,27 @@ class SongTags {
   /// Calm below `energyCalmBelow`, Energetic above `energyEnergeticAbove`, Steady in between
   /// (spec §0 "Energy").
   final EnergyWord energyWord;
+
+  /// Sound tags (Party, Acoustic, Electronic) after the rules and fixes;
+  /// null when not computed.
+  final SongFamilyTagView? sounds;
+
+  /// Instrument tags (Piano, Synth …) after the rules and fixes.
+  final SongFamilyTagView? instruments;
 }
 
 /// How many style names the chip and Song info show.
 const int shownStyleCount = 2;
 
-/// The tags of [analysis] with [fixes] (this song's, oldest first) applied.
+/// The tags of [analysis] with [fixes] and [familyFixes] (this song's,
+/// oldest first) applied.
 SongTags songTags(
   SongAnalysisRow analysis,
   List<LabelFix> fixes,
   LabelTuning tuning,
-  SongTagTuning words,
-) {
+  SongTagTuning words, {
+  List<TagFamilyFix> familyFixes = const [],
+}) {
   final guesses = [
     (analysis.style1, analysis.style1Score),
     (analysis.style2, analysis.style2Score),
@@ -113,6 +125,7 @@ SongTags songTags(
         value: fix.value,
       ),
   ];
+  final scores = soundInstrumentScoresOf(analysis);
   final labels = computeLibraryLabels(
     [
       SongLabelGuesses(
@@ -122,6 +135,7 @@ SongTags songTags(
         hasVocals: analysis.hasVocals,
         languageCode: analysis.languageCode,
         languageProbability: analysis.languageProbability,
+        soundInstrument: scores,
       ),
     ],
     userFixes,
@@ -201,6 +215,13 @@ SongTags songTags(
         : energy > words.energyEnergeticAbove
         ? EnergyWord.energetic
         : EnergyWord.steady,
+    sounds: songFamilyTagView(TagFamily.sound, scores, familyFixes, tuning),
+    instruments: songFamilyTagView(
+      TagFamily.instrument,
+      scores,
+      familyFixes,
+      tuning,
+    ),
   );
 }
 

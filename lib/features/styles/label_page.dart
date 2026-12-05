@@ -10,7 +10,9 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
@@ -35,7 +37,7 @@ class LabelPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final name = labelKey.displayName;
+    final name = labelName(l10n, labelKey);
     final state = ref.watch(stylesStateProvider);
     return TabPageScaffold(
       title: name,
@@ -83,9 +85,7 @@ class LabelPage extends ConsumerWidget {
     final shownSongs = songs.value ?? const <LibrarySong>[];
     final shownIds = [for (final s in shownSongs) s.id];
     final actions = ref.read(stylesSongActionsProvider);
-    final percent =
-        (ref.watch(tuningProvider).labels.languageMinConfidence * 100).round();
-    final name = labelKey.displayName;
+    final name = labelName(l10n, labelKey);
 
     return [
       SliverToBoxAdapter(
@@ -115,9 +115,7 @@ class LabelPage extends ConsumerWidget {
       SliverToBoxAdapter(
         child: _Note(
           icon: AppIcons.autoAwesome,
-          text: labelKey.kind == LabelKind.style
-              ? l10n.stylesStyleInfo(name)
-              : l10n.stylesLanguageInfo(percent, name),
+          text: _infoText(l10n, ref.watch(tuningProvider).labels, name),
         ),
       ),
       if (removed.isEmpty && songIds.isNotEmpty)
@@ -217,6 +215,35 @@ class LabelPage extends ConsumerWidget {
     ];
   }
 
+  /// The info line: why a song is under this label.
+  String _infoText(AppLocalizations l10n, LabelTuning tuning, String name) {
+    int percent(double score) => (score * 100).round();
+    switch (labelKey.kind) {
+      case LabelKind.style:
+        return l10n.stylesStyleInfo(name);
+      case LabelKind.language:
+        return l10n.stylesLanguageInfo(
+          percent(tuning.languageMinConfidence),
+          name,
+        );
+      case LabelKind.sound:
+        final info = l10n.stylesSoundInfo(
+          percent(tuning.soundMinScore),
+          l10n.soundTagNameLower(labelKey.label),
+        );
+        // "Electronic" is also a style group (user decision, 2026-12-04).
+        return labelKey.soundTag == SoundTag.electronic
+            ? '$info ${l10n.stylesSoundNotStyleGroup}'
+            : info;
+      case LabelKind.instrument:
+        return l10n.stylesInstrumentInfo(
+          l10n.instrumentTagNameLower(labelKey.label),
+          tuning.instrumentTopRank,
+          percent(tuning.instrumentMinScore),
+        );
+    }
+  }
+
   /// The song menu on a style page (spec §3): Not K-pop · Play next · Add to
   /// end of queue.
   Future<void> _showSongMenu(
@@ -226,7 +253,7 @@ class LabelPage extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(rowContext);
     final songActions = ref.read(stylesSongActionsProvider);
-    final name = labelKey.displayName;
+    final name = labelName(l10n, labelKey);
     final box = rowContext.findRenderObject()! as RenderBox;
     final overlay =
         Overlay.of(rowContext).context.findRenderObject()! as RenderBox;
@@ -326,7 +353,7 @@ class _ActionsRow extends ConsumerWidget {
         .shuffleSongs(
           context,
           songIds,
-          listName: labelKey.displayName,
+          listName: labelName(l10n, labelKey),
           withOptions: withOptions,
         );
     return Padding(
@@ -355,7 +382,7 @@ class _ActionsRow extends ConsumerWidget {
           ),
           const Spacer(),
           PopupMenuButton<bool>(
-            tooltip: l10n.stylesMoreFor(labelKey.displayName),
+            tooltip: l10n.stylesMoreFor(labelName(l10n, labelKey)),
             icon: const Icon(AppIcons.moreVert),
             itemBuilder: (context) => [
               PopupMenuItem(
@@ -378,7 +405,7 @@ class _ActionsRow extends ConsumerWidget {
               // The snackbar lives above the navigator, so it stays after going back.
               showAppSnackBar(
                 context,
-                message: l10n.stylesHidden(labelKey.displayName),
+                message: l10n.stylesHidden(labelName(l10n, labelKey)),
                 onUndo: undo,
               );
               Navigator.of(context).pop();

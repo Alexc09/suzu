@@ -13,8 +13,10 @@ enum AnalysisSource {
 
 enum PlayOutcome { completed, skipped }
 
-/// What kind of label a pinned label or a label count is.
-enum LabelKind { style, language }
+/// What kind of label a pinned label or a label count is. Sound and
+/// Instrument labels are the yes/no tags of [TagFamily]; their label is the
+/// tag's name (`party`, `piano`).
+enum LabelKind { style, language, sound, instrument }
 
 /// Which AI tag a user fix is about.
 enum LabelField { style, language, vocals, mood, bpm, key }

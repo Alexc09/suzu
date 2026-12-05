@@ -208,3 +208,12 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     ];
   }
 }
+
+/// The Sound and Instrument scores of one stored analysis row.
+SoundInstrumentScores soundInstrumentScoresOf(SongAnalysisRow row) =>
+    SoundInstrumentScores(
+      party: row.soundParty,
+      acoustic: row.soundAcoustic,
+      electronic: row.soundElectronic,
+      instrumentScoresJson: row.instrumentScoresJson,
+    );

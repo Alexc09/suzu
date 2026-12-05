@@ -15,6 +15,8 @@ import '../../data/repositories/favourites_repository.dart'
     show maxStars, minStars;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
+import 'song_family_rows.dart';
+import 'song_info_parts.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
@@ -73,13 +75,16 @@ class SongInfoSheet extends ConsumerWidget {
                 )
               else ...[
                 _InfoBlock(
-                  rows: _tagRows(
-                    l10n,
-                    tags,
-                    (field) => ref
-                        .read(nowPlayingHostProvider)
-                        .openWrongTag(context, songId, field),
-                  ),
+                  rows: [
+                    ..._tagRows(
+                      l10n,
+                      tags,
+                      (field) => ref
+                          .read(nowPlayingHostProvider)
+                          .openWrongTag(context, songId, field),
+                    ),
+                    ..._familyRows(context, ref, tags),
+                  ],
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -170,10 +175,38 @@ class SongInfoSheet extends ConsumerWidget {
         value: tags.moodValue(l10n),
         onWrong: () => onWrong(LabelField.mood),
       ),
+    ];
+  }
+
+  /// "Sound" and "Instruments" after Mood, then Energy, then the "Add a
+  /// sound tag" / "Add an instrument" links (design 2026-12-04).
+  List<Widget> _familyRows(BuildContext context, WidgetRef ref, SongTags tags) {
+    final host = ref.read(nowPlayingHostProvider);
+    final views = [?tags.sounds, ?tags.instruments];
+    return [
+      for (final view in views)
+        ?songFamilyRow(
+          family: view.family,
+          view: view,
+          onWrong: (tappedTag) => host.openWrongFamilyTag(
+            context,
+            songId,
+            view.family,
+            tappedTag: tappedTag,
+          ),
+          onUndo: () => host.undoFamilyFix(context, songId, view.family),
+        ),
       _EnergyRow(tags: tags),
+      ?addFamilyTagLinks(
+        views: views,
+        onAdd: (family) => host.openWrongFamilyTag(context, songId, family),
+      ),
     ];
   }
 }
+
+/// Stars are 30 (spec §2 "Star rating").
+const double _starIconSize = 30;
 
 class _RatingBlock extends ConsumerWidget {
   const _RatingBlock({required this.songId});
@@ -193,7 +226,7 @@ class _RatingBlock extends ConsumerWidget {
             children: [
               Icon(
                 AppIcons.starRate,
-                size: _rowIconSize,
+                size: songInfoRowIconSize,
                 color: colors.onSurfaceVariant,
               ),
               const SizedBox(width: AppSpacing.md),
@@ -308,7 +341,7 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: _rowIconSize, color: colors.onSurfaceVariant),
+          Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -333,7 +366,8 @@ class _InfoRow extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.xs,
                     children: [
-                      if (isFixed) _FixedMark(label: l10n.nowPlayingFixedByYou),
+                      if (isFixed)
+                        SongInfoFixedMark(label: l10n.nowPlayingFixedByYou),
                       if (hint != null)
                         _HintBadge(text: hint!, isStrong: isHintStrong),
                     ],
@@ -354,16 +388,6 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
-
-/// Hint badges and the "Fixed by you" mark have radius 6 (spec §2).
-const double _badgeCorner = 6;
-const BorderRadius _badgeRadius = BorderRadius.all(
-  Radius.circular(_badgeCorner),
-);
-
-/// Info block rows: icon 22 (spec §2 "Info block"); stars are 30 (spec §2 "Star rating").
-const double _rowIconSize = 22;
-const double _starIconSize = 30;
 
 /// Spec §2 "Hint badge": strong is filled, weak has a dashed border and muted text.
 class _HintBadge extends StatelessWidget {
@@ -393,7 +417,7 @@ class _HintBadge extends StatelessWidget {
       return CustomPaint(
         painter: DashedBorderPainter(
           color: colors.outlineVariant,
-          radius: _badgeCorner,
+          radius: songInfoBadgeCorner,
         ),
         child: label,
       );
@@ -401,45 +425,9 @@ class _HintBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.secondaryContainer,
-        borderRadius: _badgeRadius,
+        borderRadius: songInfoBadgeRadius,
       ),
       child: label,
-    );
-  }
-}
-
-/// Spec §2 "Fixed by you" mark.
-class _FixedMark extends StatelessWidget {
-  const _FixedMark({required this.label});
-
-  /// Spec §2: 24 high, radius 6.
-  static const double _height = 24;
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      constraints: const BoxConstraints(minHeight: _height),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: colors.primary,
-        borderRadius: _badgeRadius,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(AppIcons.done, size: 14, color: colors.onPrimary),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: colors.onPrimary),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -470,7 +458,7 @@ class _EnergyRow extends StatelessWidget {
         children: [
           Icon(
             AppIcons.bolt,
-            size: _rowIconSize,
+            size: songInfoRowIconSize,
             color: colors.onSurfaceVariant,
           ),
           const SizedBox(width: AppSpacing.md),

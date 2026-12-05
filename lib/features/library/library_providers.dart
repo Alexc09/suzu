@@ -25,7 +25,11 @@ final _tagTablesChangedProvider = StreamProvider<void>((ref) {
   final db = ref.watch(databaseProvider);
   return db
       .tableUpdates(
-        TableUpdateQuery.onAllTables([db.songAnalysis, db.labelFixes]),
+        TableUpdateQuery.onAllTables([
+          db.songAnalysis,
+          db.labelFixes,
+          db.tagFamilyFixes,
+        ]),
       )
       .map((_) {});
 });

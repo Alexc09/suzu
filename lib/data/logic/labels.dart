@@ -370,7 +370,21 @@ String shortStyleName(String styleLabel) {
 }
 
 /// The name shown for a label: the short style name, or the language name.
+/// Sound and Instrument names are translated, so only the UI words them
+/// (ARB `soundTagName` / `instrumentTagName`).
 String labelDisplayName(LabelKind kind, String label) => switch (kind) {
   LabelKind.style => shortStyleName(label),
   LabelKind.language => whisperLanguageName(label),
+  LabelKind.sound || LabelKind.instrument => throw ArgumentError(
+    'Sound and Instrument labels are worded in the UI, not by '
+    'labelDisplayName ($kind "$label").',
+  ),
+};
+
+/// The [TagFamily] of a Sound or Instrument label kind; null for styles and
+/// languages.
+TagFamily? tagFamilyOf(LabelKind kind) => switch (kind) {
+  LabelKind.style || LabelKind.language => null,
+  LabelKind.sound => TagFamily.sound,
+  LabelKind.instrument => TagFamily.instrument,
 };

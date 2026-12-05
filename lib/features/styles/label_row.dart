@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/data/logic/labels.dart';
 
 import 'styles_state.dart';
 
@@ -15,7 +16,21 @@ String labelSongCountText(
   required bool isAnalysing,
 }) => isAnalysing ? l10n.stylesSongsSoFar(count) : l10n.songCount(count);
 
-/// "Pop · 84 songs" or "Language sung · 84 songs".
+/// "K-pop", "Japanese", or the translated Sound or Instrument name ("Party",
+/// "Piano").
+String labelName(AppLocalizations l10n, LabelKey key) => switch (key.kind) {
+  LabelKind.style ||
+  LabelKind.language => labelDisplayName(key.kind, key.label),
+  LabelKind.sound => l10n.soundTagName(key.label),
+  LabelKind.instrument => l10n.instrumentTagName(key.label),
+};
+
+/// "Style", "Language", "Sound" or "Instrument": tells Electronic the Sound
+/// tag from the Electronic style group.
+String labelKindText(AppLocalizations l10n, LabelKind kind) =>
+    l10n.tagKindName(kind.name);
+
+/// "Pop · 84 songs", "Language sung · 84 songs" or "Sound · 84 songs".
 String labelMetaText(
   AppLocalizations l10n,
   LabelKey key,
@@ -23,15 +38,19 @@ String labelMetaText(
   required bool isAnalysing,
 }) {
   final songs = labelSongCountText(l10n, count, isAnalysing: isAnalysing);
-  final group = key.kind == LabelKind.language
-      ? l10n.stylesLanguageSung
-      : key.styleGroup;
+  final group = switch (key.kind) {
+    LabelKind.style => key.styleGroup,
+    LabelKind.language => l10n.stylesLanguageSung,
+    LabelKind.sound || LabelKind.instrument => labelKindText(l10n, key.kind),
+  };
   return group == null ? songs : l10n.stylesLabelMeta(group, songs);
 }
 
 IconData labelIcon(LabelKind kind) => switch (kind) {
   LabelKind.style => AppIcons.graphicEq,
   LabelKind.language => AppIcons.translate,
+  LabelKind.sound => AppIcons.surroundSound,
+  LabelKind.instrument => AppIcons.piano,
 };
 
 /// A label row on the Styles tab (spec §4.4): an optional drag handle, a
@@ -54,6 +73,7 @@ class LabelRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final text = context.appText;
     return Pressable(
@@ -88,7 +108,7 @@ class LabelRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      labelKey.displayName,
+                      labelName(l10n, labelKey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.rowTitle.copyWith(color: colors.onSurface),

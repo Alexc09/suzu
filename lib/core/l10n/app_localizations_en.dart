@@ -3327,4 +3327,142 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shuffleAiOffFallback =>
       'AI features off, so Shuffle by similarity is now plain Shuffle';
+
+  @override
+  String soundTagNameLower(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'party': 'party',
+      'acoustic': 'acoustic',
+      'other': 'electronic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFamilyFixTitle(String family) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'Wrong sound tag?',
+      'other': 'Wrong instrument?',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFamilyShown => 'Shown';
+
+  @override
+  String get tagFamilyNotShown => 'Not shown';
+
+  @override
+  String tagFamilySoundRule(int percent) {
+    return 'A sound tag shows when the AI is at least $percent% sure.';
+  }
+
+  @override
+  String tagFamilyInstrumentRule(int rank, int percent) {
+    return 'An instrument shows when it is one of the $rank the AI hears most, at $percent% or more.';
+  }
+
+  @override
+  String tagFamilyRemovesTag(String tag) {
+    return 'Removes $tag from this song';
+  }
+
+  @override
+  String get tagFamilyAddMissing => 'Add a missing one';
+
+  @override
+  String tagFamilyAiSure(int percent) {
+    return 'The AI: $percent% sure';
+  }
+
+  @override
+  String tagFamilyNoneDetail(String family) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'No sound tag is shown',
+      'other': 'No instrument is shown',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFamilySet(String family, String tags) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'Sound set to $tags',
+      'other': 'Instruments set to $tags',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagFamilyRemoved(String family) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'Sound tags removed',
+      'other': 'Instrument tags removed',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get tagFamilyNone => 'None';
+
+  @override
+  String get songInfoSoundLabel => 'Sound';
+
+  @override
+  String get songInfoInstrumentsLabel => 'Instruments';
+
+  @override
+  String songInfoAddTag(String family) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'Add a sound tag',
+      'other': 'Add an instrument',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String songInfoTagChipLabel(String tag) {
+    return '$tag. Wrong? Change it';
+  }
+
+  @override
+  String songInfoTagRowWrongLabel(String family) {
+    String _temp0 = intl.Intl.selectLogic(family, {
+      'sound': 'Sound is wrong? Change it',
+      'other': 'Instruments are wrong? Change it',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get stylesSoundAndInstruments => 'Sound and instruments';
+
+  @override
+  String get stylesSoundNotStyle => 'How it sounds, not a style';
+
+  @override
+  String stylesTagChipLabel(String label, String kind, String songs) {
+    return '$label, $kind, $songs';
+  }
+
+  @override
+  String stylesSoundInfo(int percent, String tag) {
+    return 'Guessed on your phone from the sound of the song. A song is here when the AI is at least $percent% sure it sounds $tag.';
+  }
+
+  @override
+  String get stylesSoundNotStyleGroup =>
+      'This is a sound tag, not the Electronic style group.';
+
+  @override
+  String stylesInstrumentInfo(String instrument, int rank, int percent) {
+    return 'Guessed on your phone from the sound of the song. A song is here when $instrument is one of the $rank instruments the AI hears most in it, at $percent% or more.';
+  }
+
+  @override
+  String get libraryFilterSound => 'Sound';
+
+  @override
+  String get libraryFilterInstruments => 'Instruments';
 }

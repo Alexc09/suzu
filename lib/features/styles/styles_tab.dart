@@ -83,8 +83,12 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         .visible(LabelKind.language)
         .where((l) => !state.isPinned(l.key))
         .toList();
+    final unpinnedTags = [
+      for (final kind in const [LabelKind.sound, LabelKind.instrument])
+        ...state.visible(kind).where((l) => !state.isPinned(l.key)),
+    ];
     final hidden = state.hiddenFixIdByLabel.keys.toList()
-      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+      ..sort((a, b) => labelName(l10n, a).compareTo(labelName(l10n, b)));
     void open(LabelKey key) => openLabelPage(context, key);
 
     return SliverMainAxisGroup(
@@ -172,11 +176,34 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
                       avatar: const Icon(AppIcons.translate, size: 18),
                       label: Text(
                         l10n.libraryChipCount(
-                          language.key.displayName,
+                          labelName(l10n, language.key),
                           language.songCount,
                         ),
                       ),
                       onPressed: () => open(language.key),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        if (unpinnedTags.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: _SectionTitle(title: l10n.stylesSoundAndInstruments),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.listSide,
+              ),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final tag in unpinnedTags)
+                    _TagChip(
+                      label: tag,
+                      isAnalysing: isAnalysing,
+                      onTap: () => open(tag.key),
                     ),
                 ],
               ),
@@ -272,7 +299,7 @@ class _PinnedList extends ConsumerWidget {
               dragHandle: ReorderableDragStartListener(
                 index: index,
                 child: Tooltip(
-                  message: l10n.stylesDragHandle(key.displayName),
+                  message: l10n.stylesDragHandle(labelName(l10n, key)),
                   child: SizedBox(
                     width: _dragHandleWidth,
                     height: AppSizes.songRowMinHeight,
@@ -316,7 +343,7 @@ class _CompactLabelRow extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.textSide,
         ),
-        title: Text(label.key.displayName),
+        title: Text(labelName(l10n, label.key)),
         subtitle: label.key.styleGroup == null
             ? null
             : Text(label.key.styleGroup!),
@@ -327,6 +354,41 @@ class _CompactLabelRow extends StatelessWidget {
           ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// A Sound or Instrument chip: icon, name and song count. Screen readers
+/// also hear the kind, so Electronic the sound is told from the style.
+class _TagChip extends StatelessWidget {
+  const _TagChip({
+    required this.label,
+    required this.isAnalysing,
+    required this.onTap,
+  });
+
+  final LabelWithCount label;
+  final bool isAnalysing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final key = label.key;
+    final name = labelName(l10n, key);
+    return Semantics(
+      button: true,
+      label: l10n.stylesTagChipLabel(
+        name,
+        labelKindText(l10n, key.kind),
+        labelSongCountText(l10n, label.songCount, isAnalysing: isAnalysing),
+      ),
+      excludeSemantics: true,
+      child: ActionChip(
+        avatar: Icon(labelIcon(key.kind), size: 18),
+        label: Text(l10n.libraryChipCount(name, label.songCount)),
+        onPressed: onTap,
       ),
     );
   }
@@ -346,14 +408,14 @@ class _HiddenRow extends ConsumerWidget {
           AppIcons.visibilityOff,
           color: context.colors.onSurfaceVariant,
         ),
-        title: Text(labelKey.displayName),
+        title: Text(labelName(l10n, labelKey)),
         trailing: TextButton(
           onPressed: () async {
             await ref.read(stylesActionsProvider).showAgain(labelKey);
             if (context.mounted) {
               showAppSnackBar(
                 context,
-                message: l10n.stylesShowsAgain(labelKey.displayName),
+                message: l10n.stylesShowsAgain(labelName(l10n, labelKey)),
               );
             }
           },

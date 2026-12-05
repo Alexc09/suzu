@@ -4794,6 +4794,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI features off, so Shuffle by similarity is now plain Shuffle'**
   String get shuffleAiOffFallback;
+
+  /// A Sound tag inside a sentence, like 'it sounds acoustic'.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag, select, party{party} acoustic{acoustic} other{electronic}}'**
+  String soundTagNameLower(String tag);
+
+  /// Title of the sheet that fixes a song's Sound tags or Instrument tags.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{Wrong sound tag?} other{Wrong instrument?}}'**
+  String tagFamilyFixTitle(String family);
+
+  /// In 'The AI guessed': this Sound or Instrument tag shows on the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown'**
+  String get tagFamilyShown;
+
+  /// In 'The AI guessed': the AI's score is too low, so this tag does not show.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown'**
+  String get tagFamilyNotShown;
+
+  /// No description provided for @tagFamilySoundRule.
+  ///
+  /// In en, this message translates to:
+  /// **'A sound tag shows when the AI is at least {percent}% sure.'**
+  String tagFamilySoundRule(int percent);
+
+  /// No description provided for @tagFamilyInstrumentRule.
+  ///
+  /// In en, this message translates to:
+  /// **'An instrument shows when it is one of the {rank} the AI hears most, at {percent}% or more.'**
+  String tagFamilyInstrumentRule(int rank, int percent);
+
+  /// Under 'Not Party' / 'No violin' in the Wrong tag sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes {tag} from this song'**
+  String tagFamilyRemovesTag(String tag);
+
+  /// Heading above the Sound or Instrument tags the song does not show yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a missing one'**
+  String get tagFamilyAddMissing;
+
+  /// Under a tag the user can add: how sure the AI was.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI: {percent}% sure'**
+  String tagFamilyAiSure(int percent);
+
+  /// No description provided for @tagFamilyNoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{No sound tag is shown} other{No instrument is shown}}'**
+  String tagFamilyNoneDetail(String family);
+
+  /// Snackbar after a fix, like 'Sound set to Party · Electronic'.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{Sound set to {tags}} other{Instruments set to {tags}}}'**
+  String tagFamilySet(String family, String tags);
+
+  /// Snackbar after a fix left the song with no tag of this kind.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{Sound tags removed} other{Instrument tags removed}}'**
+  String tagFamilyRemoved(String family);
+
+  /// Song info's Sound or Instruments row after the user removed every tag; also 'AI said: None'.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get tagFamilyNone;
+
+  /// Song info row with the song's Sound tags (Party, Acoustic, Electronic).
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get songInfoSoundLabel;
+
+  /// Song info row with the song's Instrument tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruments'**
+  String get songInfoInstrumentsLabel;
+
+  /// Quiet link on Song info when the song shows no tag of this kind.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{Add a sound tag} other{Add an instrument}}'**
+  String songInfoAddTag(String family);
+
+  /// Screen reader label of a Sound or Instrument tag button on Song info.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}. Wrong? Change it'**
+  String songInfoTagChipLabel(String tag);
+
+  /// Screen reader label of the row's Wrong? button.
+  ///
+  /// In en, this message translates to:
+  /// **'{family, select, sound{Sound is wrong? Change it} other{Instruments are wrong? Change it}}'**
+  String songInfoTagRowWrongLabel(String family);
+
+  /// Styles tab section with the Sound and Instrument labels.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and instruments'**
+  String get stylesSoundAndInstruments;
+
+  /// Pick labels: under a Sound label, so 'Electronic' the sound is not mistaken for the style group.
+  ///
+  /// In en, this message translates to:
+  /// **'How it sounds, not a style'**
+  String get stylesSoundNotStyle;
+
+  /// Screen reader label of a Sound or Instrument chip on the Styles tab.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {kind}, {songs}'**
+  String stylesTagChipLabel(String label, String kind, String songs);
+
+  /// No description provided for @stylesSoundInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song. A song is here when the AI is at least {percent}% sure it sounds {tag}.'**
+  String stylesSoundInfo(int percent, String tag);
+
+  /// Added to the Electronic sound page's info line.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a sound tag, not the Electronic style group.'**
+  String get stylesSoundNotStyleGroup;
+
+  /// No description provided for @stylesInstrumentInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of the song. A song is here when {instrument} is one of the {rank} instruments the AI hears most in it, at {percent}% or more.'**
+  String stylesInstrumentInfo(String instrument, int rank, int percent);
+
+  /// Filter songs group: Party, Acoustic, Electronic.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get libraryFilterSound;
+
+  /// Filter songs group: Piano, Synth, Drums, Guitar, Violin.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruments'**
+  String get libraryFilterInstruments;
 }
 
 class _AppLocalizationsDelegate

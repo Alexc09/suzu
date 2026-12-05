@@ -55,6 +55,27 @@ class SoundInstrumentScores {
   /// The instrument scores by Jamendo label; empty when there are none.
   Map<String, double> instrumentScores() =>
       decodeInstrumentScores(instrumentScoresJson);
+
+  /// Whether the tags file had Sound or Instrument scores for the song. A
+  /// song without them shows no Sound or Instrument tags, and nothing to add.
+  bool get hasAny =>
+      party != null ||
+      acoustic != null ||
+      electronic != null ||
+      instrumentScoresJson != null;
+}
+
+/// Each instrument tag's score: the highest of its Jamendo labels (every
+/// guitar kind counts as Guitar); 0 when the song has none of them.
+Map<InstrumentTag, double> instrumentTagScores(
+  Map<String, double> instrumentScores,
+) {
+  final scores = {for (final tag in InstrumentTag.values) tag: 0.0};
+  for (final MapEntry(key: label, value: score) in instrumentScores.entries) {
+    final tag = instrumentTagByJamendoLabel[label];
+    if (tag != null && score > scores[tag]!) scores[tag] = score;
+  }
+  return scores;
 }
 
 /// Encodes instrument scores for the `instrumentScoresJson` column.
@@ -315,3 +336,125 @@ List<FamilyLabelCount> _familyCounts<T extends Enum>(
     for (final (tag, count) in shown) FamilyLabelCount(family, tag.name, count),
   ];
 }
+
+/// One song's Sound or Instrument tags as Song info and the "Wrong sound
+/// tag?" / "Wrong instrument?" sheets show them. Tags are named by their
+/// enum name (`party`, `piano`); the UI words them.
+class SongFamilyTagView {
+  const SongFamilyTagView({
+    required this.family,
+    required this.hasScores,
+    required this.aiTags,
+    required this.tags,
+    required this.scoreByTag,
+    required this.isFixed,
+  });
+
+  final TagFamily family;
+
+  /// False when the tags file had no Sound or Instrument scores for the
+  /// song: it shows no tags and offers none to add.
+  final bool hasScores;
+
+  /// The AI's tags, by the rules alone; highest score first.
+  final List<String> aiTags;
+
+  /// The tags shown after the user's fixes; highest AI score first.
+  final List<String> tags;
+
+  /// The AI's score (0–1) of every tag of the family.
+  final Map<String, double> scoreByTag;
+
+  /// The user picked this family's tags in the sheet ("Fixed by you").
+  /// "Not Piano" from a label page alone does not count.
+  final bool isFixed;
+
+  /// Every tag of the family, highest AI score first (ties in enum order).
+  List<String> get allTagsByScore => _namesByScore(scoreByTag.keys, scoreByTag);
+}
+
+/// [names] highest score first; ties keep [scoreByTag]'s (enum) order.
+List<String> _namesByScore(
+  Iterable<String> names,
+  Map<String, double> scoreByTag,
+) {
+  final order = scoreByTag.keys.toList();
+  return names.toList()..sort((a, b) {
+    final byScore = (scoreByTag[b] ?? 0).compareTo(scoreByTag[a] ?? 0);
+    return byScore != 0 ? byScore : order.indexOf(a) - order.indexOf(b);
+  });
+}
+
+/// [family]'s tags of one song with [songFixes] (this song's fixes, oldest
+/// first) applied.
+SongFamilyTagView songFamilyTagView(
+  TagFamily family,
+  SoundInstrumentScores scores,
+  List<TagFamilyFix> songFixes,
+  LabelTuning tuning,
+) {
+  final ai = SongFamilyTags.fromScores(scores, tuning);
+  final shown = SongFamilyTags({...ai.sounds}, {...ai.instruments});
+  final familyFixes = [
+    for (final fix in songFixes)
+      if (fix.family == family) fix,
+  ];
+  for (final fix in familyFixes) {
+    shown.apply(fix);
+  }
+  final Map<String, double> scoreByTag;
+  final Set<Enum> aiTags;
+  final Set<Enum> tags;
+  switch (family) {
+    case TagFamily.sound:
+      scoreByTag = {
+        for (final tag in SoundTag.values) tag.name: scores.scoreOf(tag) ?? 0,
+      };
+      aiTags = ai.sounds;
+      tags = shown.sounds;
+    case TagFamily.instrument:
+      final byTag = instrumentTagScores(scores.instrumentScores());
+      scoreByTag = {
+        for (final tag in InstrumentTag.values) tag.name: byTag[tag]!,
+      };
+      aiTags = ai.instruments;
+      tags = shown.instruments;
+  }
+  return SongFamilyTagView(
+    family: family,
+    hasScores: scores.hasAny,
+    aiTags: _namesByScore([for (final tag in aiTags) tag.name], scoreByTag),
+    tags: _namesByScore([for (final tag in tags) tag.name], scoreByTag),
+    scoreByTag: scoreByTag,
+    isFixed: familyFixes.any(isSheetFamilyFix),
+  );
+}
+
+/// A fix made in the "Wrong tag?" sheet ("don't tag" or a picked tag), as
+/// opposed to "Not Piano" on a label page or "Hide this label".
+bool isSheetFamilyFix(TagFamilyFix fix) =>
+    fix.action == LabelFixAction.set || fix.action == LabelFixAction.clear;
+
+/// The fixes that make [songId] show exactly [tagsAfter] of [family]: a
+/// "don't tag" that clears the AI's tags, then one pick per tag. The fix
+/// stores the full list after the change (design, 2026-12-04), so later
+/// rule changes never bring back a tag the user took away.
+List<TagFamilyFix> familyFixesFor(
+  int songId,
+  TagFamily family,
+  List<String> tagsAfter,
+) => [
+  TagFamilyFix(
+    songId: songId,
+    family: family,
+    action: LabelFixAction.clear,
+    value: null,
+  ),
+  for (final tag in tagsAfter)
+    TagFamilyFix(
+      songId: songId,
+      family: family,
+      action: LabelFixAction.set,
+      value: tag,
+    ),
+];

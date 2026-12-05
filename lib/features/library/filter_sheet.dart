@@ -26,8 +26,8 @@ Future<void> showFilterSheet(BuildContext context) => showAppBottomSheet<void>(
   builder: (_) => const FilterSheet(),
 );
 
-/// "Filter songs" (spec §4.28, rules §6.22): style, language, voice, mood and
-/// tempo chips with live counts, and a footer that says how many songs match.
+/// "Filter songs" (spec §4.28, rules §6.22): style, language, voice, mood,
+/// sound, instrument and tempo chips with live counts, and a footer that says how many songs match.
 class FilterSheet extends ConsumerStatefulWidget {
   const FilterSheet({super.key});
 
@@ -138,6 +138,30 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                         count: counts.moodCounts[mood]!,
                         isSelected: selection.moods.contains(mood),
                         onTap: () => notifier.toggleMood(mood),
+                      ),
+                  ],
+                ),
+                _GroupLabel(l10n.libraryFilterSound),
+                _ChipWrap(
+                  children: [
+                    for (final tag in SoundTag.values)
+                      _CountChip(
+                        label: tag.label(l10n),
+                        count: counts.soundCounts[tag]!,
+                        isSelected: selection.sounds.contains(tag),
+                        onTap: () => notifier.toggleSound(tag),
+                      ),
+                  ],
+                ),
+                _GroupLabel(l10n.libraryFilterInstruments),
+                _ChipWrap(
+                  children: [
+                    for (final tag in InstrumentTag.values)
+                      _CountChip(
+                        label: tag.label(l10n),
+                        count: counts.instrumentCounts[tag]!,
+                        isSelected: selection.instruments.contains(tag),
+                        onTap: () => notifier.toggleInstrument(tag),
                       ),
                   ],
                 ),

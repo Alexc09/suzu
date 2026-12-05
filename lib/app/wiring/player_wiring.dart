@@ -14,6 +14,7 @@ import '../../features/now_playing/now_playing_host.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
+import '../../features/tag_fixes/family_fix_flow.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
 import 'app_navigation.dart';
 import 'shuffle_wiring.dart';
@@ -109,6 +110,23 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>
       showWrongTagSheet(context, songId: songId, field: field);
+
+  @override
+  void openWrongFamilyTag(
+    BuildContext context,
+    int songId,
+    TagFamily family, {
+    String? tappedTag,
+  }) => showWrongFamilySheet(
+    context,
+    songId: songId,
+    family: family,
+    tappedTag: tappedTag,
+  );
+
+  @override
+  void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
+      backToFamilyAiGuess(context, songId: songId, family: family);
 
   @override
   Future<Future<void> Function()> removeAt(int queueIndex) =>

@@ -92,6 +92,8 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
   final List<(int, LabelField)> wrongTagCalls = [];
+  final List<(int, TagFamily, String?)> wrongFamilyCalls = [];
+  final List<(int, TagFamily)> undoFamilyCalls = [];
 
   @override
   Future<void> chooseShuffle(BuildContext context) async =>
@@ -110,4 +112,16 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>
       wrongTagCalls.add((songId, field));
+
+  @override
+  void openWrongFamilyTag(
+    BuildContext context,
+    int songId,
+    TagFamily family, {
+    String? tappedTag,
+  }) => wrongFamilyCalls.add((songId, family, tappedTag));
+
+  @override
+  void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
+      undoFamilyCalls.add((songId, family));
 }

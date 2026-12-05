@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:music_player/data/logic/song_facts.dart';
+import 'package:music_player/data/logic/sound_instrument_tags.dart';
 
 export 'package:music_player/data/logic/song_facts.dart'
     show SongFacts, SongMood;
+export 'package:music_player/data/logic/sound_instrument_tags.dart'
+    show InstrumentTag, SoundTag;
 
 /// Voice choices in the Filter sheet.
 enum SongVoice { vocals, instrumental }
@@ -29,7 +32,7 @@ class BpmRange {
 }
 
 /// The groups of the Filter sheet. Tempo is separate because it is a range.
-enum FilterGroup { style, language, voice, mood, tempo }
+enum FilterGroup { style, language, voice, mood, sound, instrument, tempo }
 
 /// What the user picked in the Filter sheet. Not saved: it resets when the
 /// app closes (spec §6.22).
@@ -40,6 +43,8 @@ class FilterSelection {
     this.languages = const {},
     this.voices = const {},
     this.moods = const {},
+    this.sounds = const {},
+    this.instruments = const {},
     this.bpm,
   });
 
@@ -49,6 +54,11 @@ class FilterSelection {
   final Set<String> languages;
   final Set<SongVoice> voices;
   final Set<SongMood> moods;
+
+  /// Sound and Instrument tags after the user's fixes; a song can have
+  /// several, and matches when it has any picked one.
+  final Set<SoundTag> sounds;
+  final Set<InstrumentTag> instruments;
   final BpmRange? bpm;
 
   /// How many picks are on (a tempo range counts as one).
@@ -57,6 +67,8 @@ class FilterSelection {
       languages.length +
       voices.length +
       moods.length +
+      sounds.length +
+      instruments.length +
       (bpm == null ? 0 : 1);
 
   bool get isEmpty => pickCount == 0;
@@ -66,12 +78,16 @@ class FilterSelection {
     Set<String>? languages,
     Set<SongVoice>? voices,
     Set<SongMood>? moods,
+    Set<SoundTag>? sounds,
+    Set<InstrumentTag>? instruments,
     BpmRange? Function()? bpm,
   }) => FilterSelection(
     styles: styles ?? this.styles,
     languages: languages ?? this.languages,
     voices: voices ?? this.voices,
     moods: moods ?? this.moods,
+    sounds: sounds ?? this.sounds,
+    instruments: instruments ?? this.instruments,
     bpm: bpm == null ? this.bpm : bpm(),
   );
 
@@ -83,6 +99,10 @@ class FilterSelection {
       copyWith(voices: _toggle(voices, voice));
   FilterSelection toggleMood(SongMood mood) =>
       copyWith(moods: _toggle(moods, mood));
+  FilterSelection toggleSound(SoundTag tag) =>
+      copyWith(sounds: _toggle(sounds, tag));
+  FilterSelection toggleInstrument(InstrumentTag tag) =>
+      copyWith(instruments: _toggle(instruments, tag));
 
   @override
   bool operator ==(Object other) =>
@@ -91,6 +111,8 @@ class FilterSelection {
       setEquals(other.languages, languages) &&
       setEquals(other.voices, voices) &&
       setEquals(other.moods, moods) &&
+      setEquals(other.sounds, sounds) &&
+      setEquals(other.instruments, instruments) &&
       other.bpm == bpm;
 
   @override
@@ -99,6 +121,8 @@ class FilterSelection {
     Object.hashAllUnordered(languages),
     Object.hashAllUnordered(voices),
     Object.hashAllUnordered(moods),
+    Object.hashAllUnordered(sounds),
+    Object.hashAllUnordered(instruments),
     bpm,
   );
 }
@@ -135,6 +159,16 @@ bool passesFilter(
       !selection.moods.contains(tags.mood)) {
     return false;
   }
+  if (skip != FilterGroup.sound &&
+      selection.sounds.isNotEmpty &&
+      !selection.sounds.any(tags.sounds.contains)) {
+    return false;
+  }
+  if (skip != FilterGroup.instrument &&
+      selection.instruments.isNotEmpty &&
+      !selection.instruments.any(tags.instruments.contains)) {
+    return false;
+  }
   final range = selection.bpm;
   if (skip != FilterGroup.tempo && range != null) {
     final bpm = tags.bpm;
@@ -165,6 +199,8 @@ class FilterCounts {
     required this.languageCounts,
     required this.voiceCounts,
     required this.moodCounts,
+    required this.soundCounts,
+    required this.instrumentCounts,
   });
 
   /// Songs that pass the whole selection.
@@ -173,6 +209,8 @@ class FilterCounts {
   final Map<String, int> languageCounts;
   final Map<SongVoice, int> voiceCounts;
   final Map<SongMood, int> moodCounts;
+  final Map<SoundTag, int> soundCounts;
+  final Map<InstrumentTag, int> instrumentCounts;
 }
 
 FilterCounts countFilterChips(
@@ -183,6 +221,8 @@ FilterCounts countFilterChips(
   final languageCounts = <String, int>{};
   final voiceCounts = {for (final v in SongVoice.values) v: 0};
   final moodCounts = {for (final m in SongMood.values) m: 0};
+  final soundCounts = {for (final t in SoundTag.values) t: 0};
+  final instrumentCounts = {for (final t in InstrumentTag.values) t: 0};
   var matchCount = 0;
   for (final tags in tagsBySongId.values) {
     if (passesFilter(tags, selection)) matchCount++;
@@ -204,6 +244,16 @@ FilterCounts countFilterChips(
     if (mood != null && passesFilter(tags, selection, skip: FilterGroup.mood)) {
       moodCounts[mood] = moodCounts[mood]! + 1;
     }
+    if (passesFilter(tags, selection, skip: FilterGroup.sound)) {
+      for (final tag in tags.sounds) {
+        soundCounts[tag] = soundCounts[tag]! + 1;
+      }
+    }
+    if (passesFilter(tags, selection, skip: FilterGroup.instrument)) {
+      for (final tag in tags.instruments) {
+        instrumentCounts[tag] = instrumentCounts[tag]! + 1;
+      }
+    }
   }
   return FilterCounts(
     matchCount: matchCount,
@@ -211,6 +261,8 @@ FilterCounts countFilterChips(
     languageCounts: languageCounts,
     voiceCounts: voiceCounts,
     moodCounts: moodCounts,
+    soundCounts: soundCounts,
+    instrumentCounts: instrumentCounts,
   );
 }
 

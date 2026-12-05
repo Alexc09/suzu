@@ -9,6 +9,7 @@ abstract final class AppIcons {
   static const String fontFamily = 'MaterialSymbolsRounded';
 
   static const IconData add = IconData(0xe145, fontFamily: fontFamily); // add
+  static const IconData addCircle = IconData(0xe147, fontFamily: fontFamily); // add_circle
   static const IconData album = IconData(0xe019, fontFamily: fontFamily); // album
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
@@ -90,6 +91,7 @@ abstract final class AppIcons {
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person
   static const IconData photoCamera = IconData(0xe412, fontFamily: fontFamily); // photo_camera
+  static const IconData piano = IconData(0xe521, fontFamily: fontFamily); // piano
   static const IconData playArrow = IconData(0xe037, fontFamily: fontFamily); // play_arrow
   static const IconData playlistAdd = IconData(0xe03b, fontFamily: fontFamily); // playlist_add
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
@@ -97,6 +99,7 @@ abstract final class AppIcons {
   static const IconData queueMusic = IconData(0xe03d, fontFamily: fontFamily); // queue_music
   static const IconData refresh = IconData(0xe5d5, fontFamily: fontFamily); // refresh
   static const IconData remove = IconData(0xe15b, fontFamily: fontFamily); // remove
+  static const IconData removeCircle = IconData(0xe15c, fontFamily: fontFamily); // remove_circle (do_not_disturb_on in Material Symbols)
   static const IconData removeCircleOutline = IconData(
     0xf08f,
     fontFamily: fontFamily,
@@ -126,6 +129,7 @@ abstract final class AppIcons {
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
+  static const IconData surroundSound = IconData(0xe049, fontFamily: fontFamily); // surround_sound
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off

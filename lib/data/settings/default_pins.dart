@@ -9,7 +9,8 @@ class DefaultPin {
   const DefaultPin(this.kind, this.name);
   final LabelKind kind;
 
-  /// Short style name ("Soundtrack") or Whisper language code ("ja").
+  /// Short style name ("Soundtrack"), Whisper language code ("ja"), or a
+  /// Sound or Instrument tag name ("piano").
   final String name;
 }
 
@@ -27,7 +28,9 @@ const List<DefaultPin> defaultPins = [
 /// The stored labels for [pins] that the library has songs for, in [pins]
 /// order: a style becomes its full label ("Stage & Screen---Soundtrack").
 List<(LabelKind, String)> resolveDefaultPins(
-    List<DefaultPin> pins, LibraryLabels labels) {
+  List<DefaultPin> pins,
+  LibraryLabels labels,
+) {
   return [
     for (final pin in pins)
       if (_storedLabel(pin, labels) case final label?) (pin.kind, label),
@@ -37,11 +40,20 @@ List<(LabelKind, String)> resolveDefaultPins(
 String? _storedLabel(DefaultPin pin, LibraryLabels labels) =>
     switch (pin.kind) {
       LabelKind.style => labels.styleCountFor(pin.name)?.label,
-      LabelKind.language => labels.allLanguageCounts
-          .where((c) => c.label == pin.name)
-          .firstOrNull
-          ?.label,
+      LabelKind.language =>
+        labels.allLanguageCounts
+            .where((c) => c.label == pin.name)
+            .firstOrNull
+            ?.label,
+      LabelKind.sound => _familyLabel(labels.families.allSoundCounts, pin),
+      LabelKind.instrument => _familyLabel(
+        labels.families.allInstrumentCounts,
+        pin,
+      ),
     };
+
+String? _familyLabel(List<FamilyLabelCount> counts, DefaultPin pin) =>
+    counts.where((c) => c.label == pin.name).firstOrNull?.label;
 
 /// Pins [defaultPins] once, the first time the library has tags. Later the
 /// user's own pins and unpins are never touched again.

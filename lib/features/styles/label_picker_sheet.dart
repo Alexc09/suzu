@@ -26,13 +26,17 @@ Future<void> showLabelPickerSheet(BuildContext context) =>
 /// The labels the picker lists for [query]: one search over styles and
 /// languages with the app's one search rule (spec §0, §6.7): word-start
 /// matches first, then matches inside a word, then most songs.
-List<LabelWithCount> searchLabels(StylesState state, String query) {
+List<LabelWithCount> searchLabels(
+  StylesState state,
+  String query,
+  AppLocalizations l10n,
+) {
   final index = SearchIndex([
     for (final MapEntry(key: key, value: count) in state.countByLabel.entries)
       SearchItem(
         kind: SearchKind.label,
         key: '${key.kind.name}:${key.label}',
-        text: key.displayName,
+        text: labelName(l10n, key),
         count: count,
       ),
   ]);
@@ -116,7 +120,7 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
   List<Widget> _results(AppLocalizations l10n, StylesState state) {
     final typed = _query.text.trim();
     if (typed.isNotEmpty) {
-      final matches = searchLabels(state, typed);
+      final matches = searchLabels(state, typed, l10n);
       if (matches.isEmpty) {
         return [
           EmptyState(
@@ -162,10 +166,9 @@ class _PickerRow extends ConsumerWidget {
     final key = label.key;
     final isPinned = state.isPinned(key);
     final details = [
-      key.kind == LabelKind.style
-          ? l10n.stylesTypeStyle
-          : l10n.stylesTypeLanguage,
+      labelKindText(l10n, key.kind),
       ?key.styleGroup,
+      if (key.kind == LabelKind.sound) l10n.stylesSoundNotStyle,
       if (isPinned) l10n.stylesPinned,
       if (state.isHidden(key)) l10n.stylesHiddenByYou,
     ].reduce(l10n.libraryJoined);
@@ -178,7 +181,7 @@ class _PickerRow extends ConsumerWidget {
           fill: isPinned ? 1 : 0,
           color: isPinned ? colors.primary : colors.onSurfaceVariant,
         ),
-        title: Text(key.displayName),
+        title: Text(labelName(l10n, key)),
         subtitle: Text(details),
         trailing: Text(
           labelSongCountText(

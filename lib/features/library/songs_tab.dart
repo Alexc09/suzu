@@ -253,6 +253,10 @@ class _ActiveFilterChips extends ConsumerWidget {
         (v.label(l10n), () => notifier.toggleVoice(v)),
       for (final m in selection.moods)
         (m.label(l10n), () => notifier.toggleMood(m)),
+      for (final t in selection.sounds)
+        (t.label(l10n), () => notifier.toggleSound(t)),
+      for (final t in selection.instruments)
+        (t.label(l10n), () => notifier.toggleInstrument(t)),
       if (selection.bpm case final range?)
         (
           tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)),

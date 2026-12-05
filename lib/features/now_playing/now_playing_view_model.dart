@@ -1,9 +1,11 @@
+import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;
 import '../../platform/models.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
@@ -45,6 +47,21 @@ class NowPlayingSong {
   final SongTags? tags;
 }
 
+/// Ticks when tags or the user's fixes change, so Song info shows a fix at
+/// once.
+final _songTagTablesChangedProvider = StreamProvider.autoDispose<void>((ref) {
+  final db = ref.watch(databaseProvider);
+  return db
+      .tableUpdates(
+        TableUpdateQuery.onAllTables([
+          db.songAnalysis,
+          db.labelFixes,
+          db.tagFamilyFixes,
+        ]),
+      )
+      .map((_) {});
+});
+
 final nowPlayingSongProvider = FutureProvider.autoDispose
     .family<NowPlayingSong, int>((ref, songId) async {
       final rows = await ref.read(libraryRepositoryProvider).songsByIds([
@@ -56,15 +73,21 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
       final artwork = await ref
           .read(artworkCacheProvider)
           .load(song.mediaStoreId, nowPlayingArtworkPx);
+      ref.watch(_songTagTablesChangedProvider);
       final db = ref.read(databaseProvider);
+      final labels = ref.read(labelsRepositoryProvider);
       final analysis = await db.analysisQueries.analysisFor(songId);
       final tags = analysis == null
           ? null
           : songTags(
               analysis,
-              await ref.read(labelsRepositoryProvider).fixesForSong(songId),
+              await labels.fixesForSong(songId),
               ref.read(tuningProvider).labels,
               ref.read(tuningProvider).songTags,
+              familyFixes: [
+                for (final fix in await labels.tagFamilyFixesForSong(songId))
+                  tagFamilyFixOf(fix),
+              ],
             );
       return NowPlayingSong(song: song, artwork: artwork, tags: tags);
     });

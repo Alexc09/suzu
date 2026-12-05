@@ -40,6 +40,20 @@ abstract interface class NowPlayingHost {
 
   /// Song info › "Wrong?" on a tag row: opens the fix sheet for [field] of [songId].
   void openWrongTag(BuildContext context, int songId, LabelField field);
+
+  /// Song info › a Sound or Instrument tag, "Wrong?" or "Add a sound tag":
+  /// opens "Wrong sound tag?" / "Wrong instrument?" for [songId]. [tappedTag]
+  /// is the tapped tag's name (`party`), listed first; null for the others.
+  void openWrongFamilyTag(
+    BuildContext context,
+    int songId,
+    TagFamily family, {
+    String? tappedTag,
+  });
+
+  /// Song info › "Undo" on a fixed Sound or Instruments row: back to the
+  /// AI's tags, with a snackbar Undo.
+  void undoFamilyFix(BuildContext context, int songId, TagFamily family);
 }
 
 /// Fails loudly until the app wires the real host.
@@ -64,6 +78,18 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>
+      _unwired();
+
+  @override
+  void openWrongFamilyTag(
+    BuildContext context,
+    int songId,
+    TagFamily family, {
+    String? tappedTag,
+  }) => _unwired();
+
+  @override
+  void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
       _unwired();
 }
 
