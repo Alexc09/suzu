@@ -606,12 +606,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesTypeStyle => 'Style';
-
-  @override
-  String get stylesTypeLanguage => 'Language';
-
-  @override
   String get stylesPickerNoMatchTitle => 'No songs with this label yet';
 
   @override

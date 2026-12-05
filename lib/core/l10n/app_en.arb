@@ -213,8 +213,6 @@
   "stylesPickerMostSongs": "Most songs",
   "stylesPickerLabelCount": "{count, plural, =1{1 label} other{{count} labels}}",
   "@stylesPickerLabelCount": { "placeholders": { "count": { "type": "int" } } },
-  "stylesTypeStyle": "Style",
-  "stylesTypeLanguage": "Language",
   "stylesPickerNoMatchTitle": "No songs with this label yet",
   "stylesPickerNoMatchText": "Only styles and languages that your songs have are listed.",
   "stylesClearSearch": "Clear search",

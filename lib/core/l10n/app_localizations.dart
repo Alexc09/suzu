@@ -988,18 +988,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 label} other{{count} labels}}'**
   String stylesPickerLabelCount(int count);
 
-  /// No description provided for @stylesTypeStyle.
-  ///
-  /// In en, this message translates to:
-  /// **'Style'**
-  String get stylesTypeStyle;
-
-  /// No description provided for @stylesTypeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Language'**
-  String get stylesTypeLanguage;
-
   /// No description provided for @stylesPickerNoMatchTitle.
   ///
   /// In en, this message translates to:
