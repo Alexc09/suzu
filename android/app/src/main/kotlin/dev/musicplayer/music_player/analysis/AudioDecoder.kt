@@ -60,18 +60,18 @@ class AudioDecoder(private val context: Context) {
         var mono = FloatArray(0)
         var inputDone = false
         while (true) {
-            if (!inputDone) {
-                val inIndex = codec.dequeueInputBuffer(TIMEOUT_US)
-                if (inIndex >= 0) {
-                    val buffer = codec.getInputBuffer(inIndex)!!
-                    val size = extractor.readSampleData(buffer, 0)
-                    if (size < 0) {
-                        codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        inputDone = true
-                    } else {
-                        codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
-                        extractor.advance()
-                    }
+            // Fill every free input buffer, then wait for decoded audio.
+            while (!inputDone) {
+                val inIndex = codec.dequeueInputBuffer(0)
+                if (inIndex < 0) break
+                val buffer = codec.getInputBuffer(inIndex)!!
+                val size = extractor.readSampleData(buffer, 0)
+                if (size < 0) {
+                    codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    inputDone = true
+                } else {
+                    codec.queueInputBuffer(inIndex, 0, size, extractor.sampleTime, 0)
+                    extractor.advance()
                 }
             }
             val outIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)
@@ -109,19 +109,38 @@ class AudioDecoder(private val context: Context) {
             else -> throw AudioDecodeException("Unsupported PCM encoding $encoding")
         }
 
+        private var floats = FloatArray(0)
+        private var shorts = ShortArray(0)
+        private var ints = IntArray(0)
+
+        /** Reads the whole buffer in one bulk copy, then averages the channels. */
         fun mixToMono(buffer: java.nio.ByteBuffer, frames: Int, mono: FloatArray) {
+            val count = frames * channels
+            if (floats.size < count) floats = FloatArray(count)
+            when (encoding) {
+                AudioFormat.ENCODING_PCM_16BIT -> {
+                    if (shorts.size < count) shorts = ShortArray(count)
+                    buffer.asShortBuffer().get(shorts, 0, count)
+                    for (i in 0 until count) floats[i] = shorts[i] / SHORT_SCALE
+                }
+                AudioFormat.ENCODING_PCM_32BIT -> {
+                    if (ints.size < count) ints = IntArray(count)
+                    buffer.asIntBuffer().get(ints, 0, count)
+                    for (i in 0 until count) floats[i] = (ints[i] / INT_SCALE).toFloat()
+                }
+                else -> buffer.asFloatBuffer().get(floats, 0, count)
+            }
+            if (channels == 1) {
+                System.arraycopy(floats, 0, mono, 0, frames)
+                return
+            }
             for (f in 0 until frames) {
                 var sum = 0f
-                for (c in 0 until channels) sum += read(buffer)
+                val base = f * channels
+                for (c in 0 until channels) sum += floats[base + c]
                 // Two channels: (L+R)/2 in float32, exactly as numpy's mean over float32.
-                mono[f] = if (channels == 1) sum else sum / channels
+                mono[f] = sum / channels
             }
-        }
-
-        private fun read(buffer: java.nio.ByteBuffer): Float = when (encoding) {
-            AudioFormat.ENCODING_PCM_16BIT -> buffer.short / SHORT_SCALE
-            AudioFormat.ENCODING_PCM_32BIT -> (buffer.int / INT_SCALE).toFloat()
-            else -> buffer.float
         }
 
         companion object {
@@ -144,6 +163,7 @@ class AudioDecoder(private val context: Context) {
 
     private companion object {
         const val AUDIO_MIME_PREFIX = "audio/"
+        /** How long to wait for decoded audio; input buffers are only polled. */
         const val TIMEOUT_US = 10_000L
         const val SHORT_SCALE = 32768f
         const val INT_SCALE = 2147483648.0
