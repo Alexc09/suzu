@@ -11,7 +11,7 @@ abstract interface class PlayerService {
   /// Every new state: on each change, and every 500 ms while playing.
   Stream<PlayerState> get states;
 
-  /// A song finished or was skipped, for play stats.
+  /// A song finished or was skipped and is waiting in [takeFinishedPlays].
   Stream<SongPlayEvent> get playEvents;
 
   /// Replaces the queue. An empty [items] list clears it and stops.
@@ -53,6 +53,14 @@ abstract interface class PlayerService {
 
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();
+
+  /// Up to [maxCount] songs the playback service recorded as finished or skipped, oldest
+  /// first, including those from while the app was closed. They stay until
+  /// [confirmFinishedPlays].
+  Future<List<FinishedPlay>> takeFinishedPlays(int maxCount);
+
+  /// Forgets these plays: they are saved.
+  Future<void> confirmFinishedPlays(List<String> playKeys);
 
   void dispose();
 }

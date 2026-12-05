@@ -1233,5 +1233,24 @@
   "batteryCheckLockBody": "Leave it for 10 minutes. If the music still plays, you are done.",
   "batteryCheckSaverTitle": "Battery saver can still stop it",
   "batteryCheckSaverBody": "When Battery saver is on, some phones stop all background apps.",
-  "batteryCredit": "Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions."
+  "batteryCredit": "Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.",
+
+  "statsListening": "Listening",
+  "@statsListening": { "description": "Section heading on the Your stats page." },
+  "statsListeningTime": "Listening time",
+  "statsLastWeeks": "{count, plural, =1{Last 7 days} other{Last {count} weeks}}",
+  "@statsLastWeeks": { "description": "Small text beside 'Listening time': the span it covers.", "placeholders": { "count": { "type": "int" } } },
+  "statsWeekAgo": "{weeks, plural, =0{This week} =1{Last week} other{{weeks} weeks ago}}",
+  "@statsWeekAgo": { "description": "Label under one bar of the Listening time chart; each bar is a 7-day span back from now.", "placeholders": { "weeks": { "type": "int" } } },
+  "statsHoursMinutes": "{hours} h {minutes} min",
+  "@statsHoursMinutes": { "description": "Listening time of an hour or more, e.g. 4 h 12 min.", "placeholders": { "hours": { "type": "int" }, "minutes": { "type": "int" } } },
+  "statsMinutes": "{minutes} min",
+  "@statsMinutes": { "description": "Listening time under an hour, e.g. 45 min.", "placeholders": { "minutes": { "type": "int" } } },
+  "statsWeekBar": "{week}: {time}",
+  "@statsWeekBar": { "description": "Screen-reader text for one bar of the Listening time chart.", "placeholders": { "week": { "type": "String", "example": "Last week" }, "time": { "type": "String", "example": "1 h 5 min" } } },
+  "statsMostPlayedSongs": "Most played songs",
+  "statsTopArtists": "Top artists",
+  "statsListeningEmptyTitle": "Most played, top artists, time per week",
+  "statsListeningEmptyText": "Starts counting from your first play.",
+  "statsLoadError": "Couldn't load your listening stats"
 }

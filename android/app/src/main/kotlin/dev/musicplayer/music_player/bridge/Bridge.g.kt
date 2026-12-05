@@ -694,6 +694,67 @@ data class SaveTextFilesResult (
 }
 
 /**
+ * A song that finished or was skipped, recorded by the playback service for play stats.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FinishedPlay (
+  /** Unique per play, so a play taken twice is saved once. */
+  val playKey: String,
+  val songId: Long,
+  /** Wall-clock time (ms since 1970) it first started playing. */
+  val startedAtMs: Long,
+  /** Time it really played, pauses and seeks left out. */
+  val playedMs: Long,
+  /** True when it played to the end; false when skipped. */
+  val isCompleted: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FinishedPlay {
+      val playKey = pigeonVar_list[0] as String
+      val songId = pigeonVar_list[1] as Long
+      val startedAtMs = pigeonVar_list[2] as Long
+      val playedMs = pigeonVar_list[3] as Long
+      val isCompleted = pigeonVar_list[4] as Boolean
+      return FinishedPlay(playKey, songId, startedAtMs, playedMs, isCompleted)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      playKey,
+      songId,
+      startedAtMs,
+      playedMs,
+      isCompleted,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FinishedPlay
+    return BridgePigeonUtils.deepEquals(this.playKey, other.playKey) && BridgePigeonUtils.deepEquals(this.songId, other.songId) && BridgePigeonUtils.deepEquals(this.startedAtMs, other.startedAtMs) && BridgePigeonUtils.deepEquals(this.playedMs, other.playedMs) && BridgePigeonUtils.deepEquals(this.isCompleted, other.isCompleted)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.playKey)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.startedAtMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.playedMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isCompleted)
+    return result
+  }
+  override fun toString(): String {
+    return "FinishedPlay(playKey=$playKey, songId=$songId, startedAtMs=$startedAtMs, playedMs=$playedMs, isCompleted=$isCompleted)"
+  }
+}
+
+/**
  * One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -1240,40 +1301,45 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          FinishedPlay.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongAnalysisResult.fromList(it)
+          AnalysisTimings.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisJobStatus.fromList(it)
+          SongAnalysisResult.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PhoneAnalysisResult.fromList(it)
+          AnalysisJobStatus.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongExtras.fromList(it)
+          PhoneAnalysisResult.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisPartVersions.fromList(it)
+          SongExtras.fromList(it)
         }
       }
       146.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AnalysisPartVersions.fromList(it)
+        }
+      }
+      147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           BatteryHelperInfo.fromList(it)
         }
@@ -1323,36 +1389,40 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is FinishedPlay -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is AnalysedStyle -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is AnalysisTimings -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is AnalysisJobStatus -> {
+      is SongAnalysisResult -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is PhoneAnalysisResult -> {
+      is AnalysisJobStatus -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is SongExtras -> {
+      is PhoneAnalysisResult -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is AnalysisPartVersions -> {
+      is SongExtras -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is BatteryHelperInfo -> {
+      is AnalysisPartVersions -> {
         stream.write(146)
+        writeValue(stream, value.toList())
+      }
+      is BatteryHelperInfo -> {
+        stream.write(147)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1496,6 +1566,13 @@ interface PlayerHostApi {
    * change the speed. One call per change.
    */
   suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long)
+  /**
+   * Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
+   * until [confirmFinishedPlays], so none is lost when Flutter is not running.
+   */
+  suspend fun takeFinishedPlays(maxCount: Long): List<FinishedPlay>
+  /** Forgets these plays: Flutter has saved them. */
+  suspend fun confirmFinishedPlays(playKeys: List<String>)
 
   companion object {
     /** The codec used by PlayerHostApi. */
@@ -1801,6 +1878,45 @@ interface PlayerHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeFinishedPlays$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val maxCountArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeFinishedPlays(maxCountArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.confirmFinishedPlays$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val playKeysArg = args[0] as List<String>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.confirmFinishedPlays(playKeysArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
@@ -1831,6 +1947,7 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
       }
     }
   }
+  /** Sent after the playback service recorded a finished song (see takeFinishedPlays). */
   suspend fun onSongCompleted(songIdArg: Long, playedMsArg: Long)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
@@ -1850,6 +1967,7 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
       }
     }
   }
+  /** Sent after the playback service recorded a skipped song (see takeFinishedPlays). */
   suspend fun onSongSkipped(songIdArg: Long, playedMsArg: Long)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""

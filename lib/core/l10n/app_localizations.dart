@@ -5460,6 +5460,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.'**
   String get batteryCredit;
+
+  /// Section heading on the Your stats page.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get statsListening;
+
+  /// No description provided for @statsListeningTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening time'**
+  String get statsListeningTime;
+
+  /// Small text beside 'Listening time': the span it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last 7 days} other{Last {count} weeks}}'**
+  String statsLastWeeks(int count);
+
+  /// Label under one bar of the Listening time chart; each bar is a 7-day span back from now.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =0{This week} =1{Last week} other{{weeks} weeks ago}}'**
+  String statsWeekAgo(int weeks);
+
+  /// Listening time of an hour or more, e.g. 4 h 12 min.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String statsHoursMinutes(int hours, int minutes);
+
+  /// Listening time under an hour, e.g. 45 min.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String statsMinutes(int minutes);
+
+  /// Screen-reader text for one bar of the Listening time chart.
+  ///
+  /// In en, this message translates to:
+  /// **'{week}: {time}'**
+  String statsWeekBar(String week, String time);
+
+  /// No description provided for @statsMostPlayedSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played songs'**
+  String get statsMostPlayedSongs;
+
+  /// No description provided for @statsTopArtists.
+  ///
+  /// In en, this message translates to:
+  /// **'Top artists'**
+  String get statsTopArtists;
+
+  /// No description provided for @statsListeningEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Most played, top artists, time per week'**
+  String get statsListeningEmptyTitle;
+
+  /// No description provided for @statsListeningEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts counting from your first play.'**
+  String get statsListeningEmptyText;
+
+  /// No description provided for @statsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your listening stats'**
+  String get statsLoadError;
 }
 
 class _AppLocalizationsDelegate

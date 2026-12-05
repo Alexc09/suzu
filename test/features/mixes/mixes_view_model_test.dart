@@ -245,18 +245,19 @@ void main() {
       final history = PlayHistoryRepository(
         library.db,
         FixedClock(DateTime(2026, 3, 1)).asClock,
+        const PlayTuning(),
       );
       // The calm song was played first, then a song with no analysis.
       await history.recordPlay(
         songId: library.calm.first,
-        playedMs: 1000,
+        playedMs: 60000,
         outcome: PlayOutcome.completed,
         startedAt: DateTime(2026, 3, 1, 10),
       );
       final unanalysedId = library.plain.last + 1;
       await history.recordPlay(
         songId: unanalysedId,
-        playedMs: 1000,
+        playedMs: 60000,
         outcome: PlayOutcome.completed,
         startedAt: DateTime(2026, 3, 1, 11),
       );

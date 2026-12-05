@@ -91,6 +91,16 @@ class PigeonPlayerService implements PlayerService {
   }
 
   @override
+  Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async => [
+    for (final play in await _hostApi.takeFinishedPlays(maxCount))
+      finishedPlayFromBridge(play),
+  ];
+
+  @override
+  Future<void> confirmFinishedPlays(List<String> playKeys) =>
+      _hostApi.confirmFinishedPlays(playKeys);
+
+  @override
   void dispose() {
     pg.PlayerEvents.setUp(null);
     _states.close();

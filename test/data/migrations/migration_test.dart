@@ -155,6 +155,62 @@ void main() {
     });
   });
 
+  group('v3 to v4 (play keys)', () {
+    Future<AppDatabase> migratedFromV3({
+      void Function(InitializedSchema schema)? before,
+    }) async {
+      final schema = await verifier.schemaAt(3);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        "INSERT INTO songs (id, media_store_id, path, "
+        "relative_path, file_name, title, artist, album, album_artist, "
+        "album_id, duration_ms, size_bytes, mime_type, date_added_sec, "
+        "date_modified_sec) VALUES (1, 11, '/m/a.mp3', 'Music/', 'a.mp3', "
+        "'Song A', 'Artist A', 'Album A', 'Artist A', 5, 200000, 4000000, "
+        "'audio/mpeg', 1700000000, 1700000000)",
+      );
+      for (final startedAtSec in [1700000100, 1700000400]) {
+        raw.execute(
+          'INSERT INTO play_events (song_id, started_at, played_ms, outcome) '
+          "VALUES (1, $startedAtSec, 200000, 'completed')",
+        );
+      }
+      before?.call(schema);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      return db;
+    }
+
+    test('keeps old plays with no key, and a key is saved only once', () async {
+      final db = await migratedFromV3();
+      final rows = await db.select(db.playEvents).get();
+      expect(rows.map((row) => row.playKey), [null, null]);
+      Future<void> insertKeyed() => db.playEventQueries.insertEvents([
+        PlayEventsCompanion.insert(
+          songId: 1,
+          startedAt: DateTime(2026, 12),
+          playedMs: 40000,
+          outcome: PlayOutcome.skipped,
+          playKey: const Value('k-1'),
+        ),
+      ]);
+      await insertKeyed();
+      await insertKeyed();
+      expect(await db.select(db.playEvents).get(), hasLength(3));
+      await db.close();
+    });
+
+    test('is safe when part of the change is already there', () async {
+      final db = await migratedFromV3(
+        before: (schema) => schema.rawDatabase.execute(
+          'ALTER TABLE play_events ADD COLUMN "play_key" TEXT NULL',
+        ),
+      );
+      expect(await db.select(db.playEvents).get(), hasLength(2));
+      await db.close();
+    });
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

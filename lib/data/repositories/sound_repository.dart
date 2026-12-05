@@ -62,7 +62,8 @@ class SoundRepository {
     final matrix = await embeddingMatrix();
     if (!matrix.contains(seedSongId)) return const [];
     final recent = await _db.playEventQueries
-        .recentlyPlayedSongIds(_tuning.moreLikeThis.recentlyPlayedSongCount);
+        .recentlyPlayedSongIds(
+            _tuning.plays, _tuning.moreLikeThis.recentlyPlayedSongCount);
     final songs = await _db.songQueries.songsByIds(matrix.songIds);
     return buildMoreLikeThisQueueInBackground(
       matrix: matrix,
@@ -84,7 +85,7 @@ class SoundRepository {
   /// tags. Home and the mix pages use this, so "On Home now" matches Home.
   Future<int?> newestPlayedSongWithSoundTags() async {
     final recent = await _db.playEventQueries
-        .recentlyPlayedSongIds(_tuning.home.row1SearchDepth);
+        .recentlyPlayedSongIds(_tuning.plays, _tuning.home.row1SearchDepth);
     if (recent.isEmpty) return null;
     final tagged =
         await _db.analysisQueries.presentSongIdsWithSoundTags(recent);
@@ -113,7 +114,8 @@ class SoundRepository {
     final mixes = await soundMixes();
     final matrix = await embeddingMatrix();
     final lastPlayed = await _db.playEventQueries
-        .lastPlayedSongIds(_tuning.mixes.recentSongsForCloseness);
+        .lastPlayedSongIds(
+            _tuning.plays, _tuning.mixes.recentSongsForCloseness);
     return pickHomeMixes(
       mixes: mixes,
       matrix: matrix,

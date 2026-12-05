@@ -73,5 +73,14 @@
     "samsungMakers": ["samsung"],
     "xiaomiMakers": ["xiaomi", "redmi", "poco"],
     "pixelMakers": ["google"]
+  },
+  "plays": {
+    "countMinSeconds": 30,
+    "countMinPercent": 50
+  },
+  "stats": {
+    "listeningWeekCount": 4,
+    "mostPlayedSongCount": 5,
+    "topArtistCount": 4
   }
 }

@@ -1,15 +1,21 @@
+import 'package:drift/drift.dart' show Value;
+
+import '../../platform/models.dart' show FinishedPlay, SongPlayOutcome;
 import '../clock.dart';
+import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../queries/play_event_queries.dart';
 
-export '../queries/play_event_queries.dart' show SongPlayCount;
+export '../queries/play_event_queries.dart' show ArtistPlayCount, SongPlayCount;
 
-/// Play events: feeds Recently played, Most played, Stats and the AI rows.
+/// Play events: feeds Recently played, Most played, Stats and the AI rows. "Played" always
+/// means the play rule in [PlayTuning] (`plays` in tuning.json).
 class PlayHistoryRepository {
-  PlayHistoryRepository(this._db, this._clock);
+  PlayHistoryRepository(this._db, this._clock, this._rule);
 
   final AppDatabase _db;
   final Clock _clock;
+  final PlayTuning _rule;
 
   /// Records one play. [startedAt] defaults to now minus [playedMs].
   Future<void> recordPlay({
@@ -21,31 +27,103 @@ class PlayHistoryRepository {
     if (playedMs < 0) {
       throw ArgumentError.value(playedMs, 'playedMs', 'must not be negative');
     }
-    return _db.playEventQueries.insertEvent(PlayEventsCompanion.insert(
-      songId: songId,
-      startedAt: startedAt ?? _clock().subtract(Duration(milliseconds: playedMs)),
-      playedMs: playedMs,
-      outcome: outcome,
-    ));
+    return _db.playEventQueries.insertEvent(
+      PlayEventsCompanion.insert(
+        songId: songId,
+        startedAt:
+            startedAt ?? _clock().subtract(Duration(milliseconds: playedMs)),
+        playedMs: playedMs,
+        outcome: outcome,
+      ),
+    );
+  }
+
+  /// Saves the playback service's finished songs in one batch. A play already saved (same
+  /// key) is skipped, and so is a song that is no longer in the library.
+  Future<void> savePlays(List<FinishedPlay> plays) async {
+    if (plays.isEmpty) return;
+    final known = {
+      for (final song in await _db.songQueries.songsByIds({
+        for (final play in plays) play.songId,
+      }))
+        song.id,
+    };
+    await _db.playEventQueries.insertEvents([
+      for (final play in plays)
+        if (known.contains(play.songId))
+          PlayEventsCompanion.insert(
+            songId: play.songId,
+            startedAt: play.startedAt,
+            playedMs: play.playedMs,
+            outcome: switch (play.outcome) {
+              SongPlayOutcome.completed => PlayOutcome.completed,
+              SongPlayOutcome.skipped => PlayOutcome.skipped,
+            },
+            playKey: Value(play.playKey),
+          ),
+    ]);
   }
 
   /// Distinct songs, most recently played first.
   Future<List<int>> recentlyPlayedSongIds(int limit) =>
-      _db.playEventQueries.recentlyPlayedSongIds(limit);
+      _db.playEventQueries.recentlyPlayedSongIds(_rule, limit);
 
   /// [recentlyPlayedSongIds], live: re-emitted after every recorded play.
   Stream<List<int>> watchRecentlyPlayedSongIds(int limit) =>
-      _db.playEventQueries.watchRecentlyPlayedSongIds(limit);
+      _db.playEventQueries.watchRecentlyPlayedSongIds(_rule, limit);
 
   /// The last [limit] plays, newest first (a song may repeat).
   Future<List<int>> lastPlayedSongIds(int limit) =>
-      _db.playEventQueries.lastPlayedSongIds(limit);
+      _db.playEventQueries.lastPlayedSongIds(_rule, limit);
 
-  /// Songs with the most completed plays since the 1st of this month
-  /// (local time), most first. Skips are not counted as plays.
+  /// Songs with the most plays since the 1st of this month (local time), most first.
   Future<List<SongPlayCount>> mostPlayedThisMonth(int limit) {
     final now = _clock();
-    return _db.playEventQueries
-        .completedPlayCountsSince(DateTime(now.year, now.month), limit);
+    return _db.playEventQueries.playCountsSince(
+      _rule,
+      DateTime(now.year, now.month),
+      limit,
+    );
   }
+
+  /// Stats › Listening over the last [weekCount] 7-day spans.
+  Future<ListeningStats> listeningStats({
+    required int weekCount,
+    required int songCount,
+    required int artistCount,
+  }) async {
+    final now = _clock();
+    final since = now.subtract(
+      Duration(days: DateTime.daysPerWeek * weekCount),
+    );
+    final queries = _db.playEventQueries;
+    return ListeningStats(
+      playedMsPerWeek: await queries.playedMsPerWeek(now, weekCount),
+      mostPlayed: await queries.playCountsSince(_rule, since, songCount),
+      topArtists: await queries.artistPlayCountsSince(
+        _rule,
+        since,
+        artistCount,
+      ),
+    );
+  }
+}
+
+/// What Stats › Listening shows.
+class ListeningStats {
+  const ListeningStats({
+    required this.playedMsPerWeek,
+    required this.mostPlayed,
+    required this.topArtists,
+  });
+
+  /// Index 0 is the latest 7 days.
+  final List<int> playedMsPerWeek;
+  final List<SongPlayCount> mostPlayed;
+  final List<ArtistPlayCount> topArtists;
+
+  int get totalPlayedMs => playedMsPerWeek.fold(0, (sum, ms) => sum + ms);
+
+  /// Nothing counted as a play in the span: Stats shows its empty card.
+  bool get hasPlays => mostPlayed.isNotEmpty;
 }

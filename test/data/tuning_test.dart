@@ -52,6 +52,19 @@ void main() {
       expect(t.queue.pageSize, 30);
       expect(t.queue.similarityShuffleTopCount, 3);
       expect(t.analysis.saveBatchSongCount, 20);
+      expect(t.plays.countMinSeconds, 30);
+      expect(t.plays.countMinPercent, 50);
+      expect(t.stats.listeningWeekCount, 4);
+      expect(t.stats.mostPlayedSongCount, 5);
+      expect(t.stats.topArtistCount, 4);
+    });
+
+    test('the play rule: 30 s, or half of a shorter song', () {
+      const rule = PlayTuning();
+      expect(rule.counts(playedMs: 29999, durationMs: 200000), isFalse);
+      expect(rule.counts(playedMs: 30000, durationMs: 200000), isTrue);
+      expect(rule.counts(playedMs: 19999, durationMs: 40000), isFalse);
+      expect(rule.counts(playedMs: 20000, durationMs: 40000), isTrue);
     });
 
     test('the file matches the built-in defaults', () {

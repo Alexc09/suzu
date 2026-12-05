@@ -69,6 +69,11 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `batteryHelper.samsungMakers` | `["samsung"]` | non-empty strings | Settings › Battery helper: phones whose maker (Android's `Build.MANUFACTURER`, any case) is one of these open on the Samsung steps. |
 | `batteryHelper.xiaomiMakers` | `["xiaomi", "redmi", "poco"]` | non-empty strings | …the Xiaomi steps. |
 | `batteryHelper.pixelMakers` | `["google"]` | non-empty strings | …the Pixel steps. Any other maker opens on "Other". |
+| `plays.countMinSeconds` | 30 | 1–3600 | A finished or skipped song counts as a play (Recently played, Most played, Stats, the AI rows) when it played at least this long (Spotify's rule)… |
+| `plays.countMinPercent` | 50 | 1–100 | …or at least this share of its length, so short songs count too. Pauses and seeks are left out. Applied when the stats are read, so a change also re-counts past listening. Listening time adds up every second played. |
+| `stats.listeningWeekCount` | 4 | 1–52 | Stats › Listening covers this many 7-day spans back from now ("Last 4 weeks"); one bar each. |
+| `stats.mostPlayedSongCount` | 5 | 1–100 | Songs in Stats' "Most played songs". |
+| `stats.topArtistCount` | 4 | 1–100 | Artists in Stats' "Top artists". |
 
 ## not_music_folders.json
 

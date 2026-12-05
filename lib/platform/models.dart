@@ -7,6 +7,7 @@ export 'song_analysis_exception.dart';
 export 'models/analysis_job_status.dart';
 export 'models/battery_helper_info.dart';
 export 'models/export_folder.dart';
+export 'models/finished_play.dart';
 export 'models/music_folder.dart';
 export 'models/player_state.dart';
 export 'models/queue_item.dart';

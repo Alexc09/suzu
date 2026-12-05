@@ -3817,4 +3817,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get batteryCredit =>
       'Steps follow dontkillmyapp.com. Menu names differ between phone models and Android versions.';
+
+  @override
+  String get statsListening => 'Listening';
+
+  @override
+  String get statsListeningTime => 'Listening time';
+
+  @override
+  String statsLastWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count weeks',
+      one: 'Last 7 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsWeekAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks ago',
+      one: 'Last week',
+      zero: 'This week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String statsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String statsWeekBar(String week, String time) {
+    return '$week: $time';
+  }
+
+  @override
+  String get statsMostPlayedSongs => 'Most played songs';
+
+  @override
+  String get statsTopArtists => 'Top artists';
+
+  @override
+  String get statsListeningEmptyTitle =>
+      'Most played, top artists, time per week';
+
+  @override
+  String get statsListeningEmptyText => 'Starts counting from your first play.';
+
+  @override
+  String get statsLoadError => 'Couldn\'t load your listening stats';
 }

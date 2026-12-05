@@ -15,6 +15,7 @@ import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import 'analysis/analysis_wiring.dart';
 import 'shell/app_shell.dart';
+import 'wiring/play_recorder.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) =>
     switch (choice) {
@@ -78,6 +79,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(analysisJobRunnerProvider);
     // Speed and pitch stay until reset (design): read the saved value and send it to the player.
     ref.read(speedPitchProvider);
+    // Play stats: saves the songs the playback service recorded, also while the app was closed.
+    ref.read(playRecorderRunnerProvider);
   }
 
   @override

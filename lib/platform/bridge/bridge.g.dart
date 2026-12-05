@@ -650,6 +650,76 @@ class SaveTextFilesResult {
   }
 }
 
+/// A song that finished or was skipped, recorded by the playback service for play stats.
+class FinishedPlay {
+  FinishedPlay({
+    required this.playKey,
+    required this.songId,
+    required this.startedAtMs,
+    required this.playedMs,
+    required this.isCompleted,
+  });
+
+  /// Unique per play, so a play taken twice is saved once.
+  String playKey;
+
+  int songId;
+
+  /// Wall-clock time (ms since 1970) it first started playing.
+  int startedAtMs;
+
+  /// Time it really played, pauses and seeks left out.
+  int playedMs;
+
+  /// True when it played to the end; false when skipped.
+  bool isCompleted;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      playKey,
+      songId,
+      startedAtMs,
+      playedMs,
+      isCompleted,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static FinishedPlay decode(Object result) {
+    result as List<Object?>;
+    return FinishedPlay(
+      playKey: result[0]! as String,
+      songId: result[1]! as int,
+      startedAtMs: result[2]! as int,
+      playedMs: result[3]! as int,
+      isCompleted: result[4]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FinishedPlay || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(playKey, other.playKey) && _deepEquals(songId, other.songId) && _deepEquals(startedAtMs, other.startedAtMs) && _deepEquals(playedMs, other.playedMs) && _deepEquals(isCompleted, other.isCompleted);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FinishedPlay(playKey: $playKey, songId: $songId, startedAtMs: $startedAtMs, playedMs: $playedMs, isCompleted: $isCompleted)';
+  }
+}
+
 /// One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.
 class AnalysedStyle {
   AnalysedStyle({
@@ -1263,29 +1333,32 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SaveTextFilesResult) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysedStyle) {
+    }    else if (value is FinishedPlay) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisTimings) {
+    }    else if (value is AnalysedStyle) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is SongAnalysisResult) {
+    }    else if (value is AnalysisTimings) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisJobStatus) {
+    }    else if (value is SongAnalysisResult) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is PhoneAnalysisResult) {
+    }    else if (value is AnalysisJobStatus) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is SongExtras) {
+    }    else if (value is PhoneAnalysisResult) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisPartVersions) {
+    }    else if (value is SongExtras) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is BatteryHelperInfo) {
+    }    else if (value is AnalysisPartVersions) {
       buffer.putUint8(146);
+      writeValue(buffer, value.encode());
+    }    else if (value is BatteryHelperInfo) {
+      buffer.putUint8(147);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1319,20 +1392,22 @@ class _PigeonCodec extends StandardMessageCodec {
       case 138:
         return SaveTextFilesResult.decode(readValue(buffer)!);
       case 139:
-        return AnalysedStyle.decode(readValue(buffer)!);
+        return FinishedPlay.decode(readValue(buffer)!);
       case 140:
-        return AnalysisTimings.decode(readValue(buffer)!);
+        return AnalysedStyle.decode(readValue(buffer)!);
       case 141:
-        return SongAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisTimings.decode(readValue(buffer)!);
       case 142:
-        return AnalysisJobStatus.decode(readValue(buffer)!);
+        return SongAnalysisResult.decode(readValue(buffer)!);
       case 143:
-        return PhoneAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisJobStatus.decode(readValue(buffer)!);
       case 144:
-        return SongExtras.decode(readValue(buffer)!);
+        return PhoneAnalysisResult.decode(readValue(buffer)!);
       case 145:
-        return AnalysisPartVersions.decode(readValue(buffer)!);
+        return SongExtras.decode(readValue(buffer)!);
       case 146:
+        return AnalysisPartVersions.decode(readValue(buffer)!);
+      case 147:
         return BatteryHelperInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1726,6 +1801,44 @@ class PlayerHostApi {
     )
     ;
   }
+
+  /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
+  /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
+  Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.takeFinishedPlays$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[maxCount]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<FinishedPlay>();
+  }
+
+  /// Forgets these plays: Flutter has saved them.
+  Future<void> confirmFinishedPlays(List<String> playKeys) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.confirmFinishedPlays$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[playKeys]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 abstract class PlayerEvents {
@@ -1733,8 +1846,10 @@ abstract class PlayerEvents {
 
   void onStateChanged(PlayerState state);
 
+  /// Sent after the playback service recorded a finished song (see takeFinishedPlays).
   void onSongCompleted(int songId, int playedMs);
 
+  /// Sent after the playback service recorded a skipped song (see takeFinishedPlays).
   void onSongSkipped(int songId, int playedMs);
 
   static void setUp(PlayerEvents? api, {

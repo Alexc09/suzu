@@ -50,6 +50,16 @@ PlayerState playerStateFromBridge(pg.PlayerState state) => PlayerState(
   errorMessage: state.errorMessage,
 );
 
+FinishedPlay finishedPlayFromBridge(pg.FinishedPlay play) => FinishedPlay(
+  playKey: play.playKey,
+  songId: play.songId,
+  startedAt: DateTime.fromMillisecondsSinceEpoch(play.startedAtMs),
+  playedMs: play.playedMs,
+  outcome: play.isCompleted
+      ? SongPlayOutcome.completed
+      : SongPlayOutcome.skipped,
+);
+
 RepeatMode repeatModeFromBridge(pg.RepeatMode mode) => switch (mode) {
   pg.RepeatMode.off => RepeatMode.off,
   pg.RepeatMode.all => RepeatMode.all,

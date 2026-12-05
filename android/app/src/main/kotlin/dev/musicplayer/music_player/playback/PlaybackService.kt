@@ -6,8 +6,11 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaLibraryService
@@ -16,6 +19,7 @@ import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.library.ArtworkLoader
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -27,6 +31,20 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var bluetoothGuard: BluetoothResumeGuard? = null
     private var artworkExecutor: ListeningExecutorService? = null
+    private var playStats: PlayStatsTracker? = null
+    private val playStatsListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playStats?.onPlayingChanged(isPlaying)
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            playStats?.onSongChanged(mediaItem?.let(::songIdOf), songChangeReason(reason))
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) playStats?.onQueueEnded()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -42,6 +60,7 @@ class PlaybackService : MediaLibraryService() {
         )
         guard.start()
         bluetoothGuard = guard
+        startPlayStats(player)
         val callback = PlaybackSessionCallback(guard, KnownSongs.inThisProcess::mediaStoreIdOf)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
@@ -57,7 +76,10 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         bluetoothGuard?.stop()
         bluetoothGuard = null
+        playStats?.finish()
+        playStats = null
         session?.run {
+            player.removeListener(playStatsListener)
             player.release()
             release()
         }
@@ -65,6 +87,43 @@ class PlaybackService : MediaLibraryService() {
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
         super.onDestroy()
+    }
+
+    /**
+     * Play stats are tracked here, not in the Flutter bridge, because this service runs as long
+     * as music plays, also when the app's screen is closed. Each finished song goes to the
+     * [PlayHistoryInbox] at once; Flutter saves it when it runs.
+     */
+    private fun startPlayStats(player: Player) {
+        val inbox = PlayHistoryInbox.inThisProcess(this)
+        val tracker = PlayStatsTracker(
+            nowMs = SystemClock::elapsedRealtime,
+            wallClockMs = System::currentTimeMillis,
+            onFinished = { song -> recordPlay(inbox, song) },
+        )
+        tracker.start(player.currentMediaItem?.let(::songIdOf), player.isPlaying)
+        player.addListener(playStatsListener)
+        playStats = tracker
+    }
+
+    private fun recordPlay(inbox: PlayHistoryInbox, song: FinishedSong) {
+        try {
+            inbox.add(song)
+        } catch (e: IOException) {
+            // A full disk must not stop the music; only this one play is lost.
+            Log.e(TAG, "Play of song ${song.songId} not saved", e)
+        }
+    }
+
+    /** The song id in the item's media id (the rule of the bridge's QueueItemMapping.songIdOf). */
+    private fun songIdOf(item: MediaItem): Long? = item.mediaId.toLongOrNull()
+
+    private fun songChangeReason(media3Reason: Int): SongChangeReason = when (media3Reason) {
+        Player.MEDIA_ITEM_TRANSITION_REASON_AUTO -> SongChangeReason.AUTO_ADVANCE
+        Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT -> SongChangeReason.REPEAT
+        Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> SongChangeReason.USER_SKIP
+        Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> SongChangeReason.QUEUE_CHANGED
+        else -> error("Unknown Media3 transition reason $media3Reason")
     }
 
     private fun musicAttributes(): AudioAttributes =
@@ -80,4 +139,8 @@ class PlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+
+    private companion object {
+        const val TAG = "PlaybackService"
+    }
 }

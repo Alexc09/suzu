@@ -193,6 +193,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('App language'), 300);
     expect(find.text('Phone’s language (English)'), findsOneWidget);
+    await tester.ensureVisible(find.text('App language'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('App language'));
     await tester.pumpAndSettle();
 

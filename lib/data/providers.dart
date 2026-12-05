@@ -41,8 +41,8 @@ final playlistRepositoryProvider = Provider<PlaylistRepository>((ref) =>
     PlaylistRepository(ref.watch(databaseProvider), ref.watch(clockProvider)));
 
 final playHistoryRepositoryProvider = Provider<PlayHistoryRepository>((ref) =>
-    PlayHistoryRepository(
-        ref.watch(databaseProvider), ref.watch(clockProvider)));
+    PlayHistoryRepository(ref.watch(databaseProvider), ref.watch(clockProvider),
+        ref.watch(tuningProvider).plays));
 
 final favouritesRepositoryProvider = Provider<FavouritesRepository>((ref) =>
     FavouritesRepository(

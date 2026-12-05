@@ -243,14 +243,48 @@ abstract class PlayerHostApi {
   /// change the speed. One call per change.
   @async
   void setSpeedAndPitch(double speed, int pitchSemitones);
+  /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
+  /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
+  @async
+  List<FinishedPlay> takeFinishedPlays(int maxCount);
+
+  /// Forgets these plays: Flutter has saved them.
+  @async
+  void confirmFinishedPlays(List<String> playKeys);
+}
+
+/// A song that finished or was skipped, recorded by the playback service for play stats.
+class FinishedPlay {
+  FinishedPlay({
+    required this.playKey,
+    required this.songId,
+    required this.startedAtMs,
+    required this.playedMs,
+    required this.isCompleted,
+  });
+
+  /// Unique per play, so a play taken twice is saved once.
+  String playKey;
+  int songId;
+
+  /// Wall-clock time (ms since 1970) it first started playing.
+  int startedAtMs;
+
+  /// Time it really played, pauses and seeks left out.
+  int playedMs;
+
+  /// True when it played to the end; false when skipped.
+  bool isCompleted;
 }
 
 @FlutterApi()
 abstract class PlayerEvents {
   void onStateChanged(PlayerState state);
 
+  /// Sent after the playback service recorded a finished song (see takeFinishedPlays).
   void onSongCompleted(int songId, int playedMs);
 
+  /// Sent after the playback service recorded a skipped song (see takeFinishedPlays).
   void onSongSkipped(int songId, int playedMs);
 }
 
