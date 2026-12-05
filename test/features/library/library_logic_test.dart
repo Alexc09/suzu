@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/logic/song_facts.dart';
+import 'package:music_player/features/library/filter_words.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/features/library/song_filter.dart';
@@ -185,6 +187,25 @@ void main() {
       expect(
         bpmBoundsOf([tags(bpm: 70), tags(bpm: 185), tags(bpm: null)]),
         const BpmRange(70, 185),
+      );
+    });
+
+    test('tempo presets use the tuned song-info tempo cut-offs', () {
+      const bounds = BpmRange(70, 185);
+      List<BpmRange> ranges(SongTagTuning tuning) => [
+        for (final preset in tempoPresets(bounds, tuning)) preset.range,
+      ];
+
+      expect(ranges(const SongTagTuning()), const [
+        BpmRange(70, 89),
+        BpmRange(90, 129),
+        BpmRange(130, 185),
+      ]);
+      expect(
+        ranges(
+          const SongTagTuning(tempoMediumFromBpm: 100, tempoFastFromBpm: 160),
+        ),
+        const [BpmRange(70, 99), BpmRange(100, 159), BpmRange(160, 185)],
       );
     });
   });

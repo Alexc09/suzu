@@ -12,6 +12,7 @@ import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
+import 'package:music_player/data/providers.dart' show tuningProvider;
 
 import 'filter_words.dart';
 import 'library_providers.dart';
@@ -299,7 +300,7 @@ class _StyleChips extends StatelessWidget {
   }
 }
 
-class _TempoPicker extends StatelessWidget {
+class _TempoPicker extends ConsumerWidget {
   const _TempoPicker({
     required this.bounds,
     required this.selected,
@@ -311,10 +312,10 @@ class _TempoPicker extends StatelessWidget {
   final SongFilterNotifier notifier;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final range = selected ?? bounds;
-    final presets = tempoPresets(bounds);
+    final presets = tempoPresets(bounds, ref.watch(tuningProvider).songTags);
     final hasRange = bounds.high > bounds.low;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
