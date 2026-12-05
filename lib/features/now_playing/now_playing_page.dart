@@ -104,6 +104,9 @@ class _NowPlayingBody extends ConsumerWidget {
 
   final int songId;
 
+  /// The cover takes at most this share of the page's height.
+  static const double _coverMaxHeightShare = 0.42;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -125,7 +128,10 @@ class _NowPlayingBody extends ConsumerWidget {
               children: [
                 const _Head(),
                 const SizedBox(height: AppSpacing.sm),
-                _Cover(songId: songId, maxHeight: constraints.maxHeight * 0.42),
+                _Cover(
+                  songId: songId,
+                  maxHeight: constraints.maxHeight * _coverMaxHeightShare,
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 _TitleRow(songId: songId),
                 if (isAiOn && tags != null)

@@ -218,6 +218,9 @@ class _BigCoverFan extends StatelessWidget {
   static const double _sideScale = 0.88;
   static const double _sideTurnRadians = 6 * math.pi / 180;
 
+  /// One cover in front, one turned to each side.
+  static const int _shownCoverCount = 3;
+
   Widget _side(CoverArt art, double turn) => Transform.rotate(
     angle: turn,
     child: Transform.scale(
@@ -228,7 +231,7 @@ class _BigCoverFan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = covers.take(3).toList();
+    final shown = covers.take(_shownCoverCount).toList();
     return ExcludeSemantics(
       child: SizedBox(
         width: _coverSize + _sideShift * 2,

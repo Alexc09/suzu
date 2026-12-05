@@ -3,7 +3,8 @@ import 'dart:math';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
-import '../../data/logic/song_facts.dart' show songEnergyScalePosition;
+import '../../data/logic/song_facts.dart'
+    show songEnergy, songEnergyScalePosition;
 import '../../data/queries/analysis_queries.dart' show soundInstrumentScoresOf;
 
 /// How a song's AI tags are worded, with the honesty rules of spec §6.2–6.5 and the user's fixes
@@ -181,10 +182,12 @@ SongTags songTags(
   }.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   final strongest = moods.first.value;
   final bpm = analysis.bpm;
-  final energy =
-      (analysis.danceability + analysis.moodHappy + analysis.moodAggressive) /
-          3 -
-      analysis.moodRelaxed / 3;
+  final energy = songEnergy(
+    danceability: analysis.danceability,
+    moodHappy: analysis.moodHappy,
+    moodAggressive: analysis.moodAggressive,
+    moodRelaxed: analysis.moodRelaxed,
+  );
   return SongTags(
     styleConfidence: confidence,
     styleNames: [

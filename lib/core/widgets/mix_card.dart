@@ -169,6 +169,9 @@ class _CoverFan extends StatelessWidget {
   static const double _sideOpacity = 0.9;
   static const double _sideTurnRadians = 6 * math.pi / 180;
 
+  /// One cover in front, one turned to each side.
+  static const int _shownCoverCount = 3;
+
   Widget _cover(CoverArt art) => Container(
     padding: const EdgeInsets.all(_ring),
     decoration: BoxDecoration(
@@ -188,7 +191,7 @@ class _CoverFan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = covers.take(3).toList();
+    final shown = covers.take(_shownCoverCount).toList();
     return ExcludeSemantics(
       child: SizedBox(
         width: _width,

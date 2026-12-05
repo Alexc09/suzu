@@ -46,6 +46,11 @@ class _CarouselItem extends ConsumerWidget {
 
   static const double _shadeOpacity = 0.62;
 
+  /// Below this width the text is hidden; it fades in over the next
+  /// [_textFadeWidth] dp.
+  static const double _textHiddenBelowWidth = 120;
+  static const double _textFadeWidth = 80;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -60,10 +65,9 @@ class _CarouselItem extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Text fades out as the item shrinks to the small size.
-          final textOpacity = ((constraints.maxWidth - 120) / 80).clamp(
-            0.0,
-            1.0,
-          );
+          final textOpacity =
+              ((constraints.maxWidth - _textHiddenBelowWidth) / _textFadeWidth)
+                  .clamp(0.0, 1.0);
           return Stack(
             fit: StackFit.expand,
             children: [
