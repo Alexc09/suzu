@@ -133,7 +133,7 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
     if (state.songs.isEmpty) return;
     ref
         .read(playlistsActionsProvider)
-        .onPlaySongs(songIds, startIndex: startIndex);
+        .onPlaySongs(songIds, startIndex: startIndex, listName: state.name);
   }
 
   void setEditing(bool isEditing) =>

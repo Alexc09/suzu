@@ -94,7 +94,7 @@ void main() {
             brightness: variant.brightness,
             textScale: variant.textScale,
             actions: LibrarySongActions(
-              playSongs: (ids, {startIndex = 0, shuffle = false}) =>
+              playSongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
                   played.add((ids, startIndex)),
             ),
           ),
@@ -149,6 +149,8 @@ void main() {
           }) async => shuffled.add(
             '$ids $listName whole:$isWholeLibrary options:$withOptions',
           ),
+      playSongs: (ids, {startIndex = 0, listName}) =>
+          shuffled.add('play $ids from $startIndex in $listName'),
     );
 
     setUp(() => shuffled = []);
@@ -201,6 +203,11 @@ void main() {
         '${[ids[0], ids[1]]} Night Market whole:false options:false',
         '${[ids[0], ids[1]]} Night Market whole:false options:true',
       ]);
+
+      // "Playing from" names the album, not the Library.
+      shuffled.clear();
+      await tester.tap(find.text('Play'));
+      expect(shuffled, ['play ${[ids[0], ids[1]]} from 0 in Night Market']);
       await expectAccessibleTapTargets(tester);
     });
   });

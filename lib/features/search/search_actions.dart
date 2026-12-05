@@ -4,9 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database/enums.dart';
 
 /// Plays [songIds] from [startIndex].
-typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex});
+/// Search leaves [listName] null: "Playing from" then says Search.
+typedef SearchPlaySongs =
+    void Function(List<int> songIds, {int startIndex, String? listName});
 
-void _playNothing(List<int> songIds, {int startIndex = 0}) {}
+void _playNothing(
+  List<int> songIds, {
+  int startIndex = 0,
+  String? listName,
+}) {}
 
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].

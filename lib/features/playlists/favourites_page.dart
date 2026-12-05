@@ -70,7 +70,7 @@ class FavouritesPage extends ConsumerWidget {
               label: l10n.playlistsSongsHere(state.songs.length),
               buttonLabel: l10n.play,
               buttonIcon: AppIcons.playArrow,
-              onButton: viewModel.play,
+              onButton: () => viewModel.play(listName: title),
               onShuffle: shuffleSongs == null || state.songs.isEmpty
                   ? null
                   : () => shuffleSongs(
@@ -102,7 +102,8 @@ class FavouritesPage extends ConsumerWidget {
             itemCount: state.songs.length,
             itemBuilder: (context, index) => PlaylistSongRow(
               song: state.songs[index],
-              onTap: () => viewModel.play(startIndex: index),
+              onTap: () =>
+                  viewModel.play(startIndex: index, listName: title),
             ),
           ),
         ],

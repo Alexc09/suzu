@@ -129,7 +129,7 @@ class SongListPage extends ConsumerWidget {
                 label: l10n.play,
                 icon: AppIcons.playArrow,
                 isSmall: true,
-                onPressed: () => actions.playSongs(ids),
+                onPressed: () => actions.playSongs(ids, listName: title),
               ),
             ],
           ),
@@ -142,7 +142,8 @@ class SongListPage extends ConsumerWidget {
           return Builder(
             builder: (rowContext) => LibrarySongRow(
               song: song,
-              onTap: () => actions.playSongs(ids, startIndex: index),
+              onTap: () =>
+                  actions.playSongs(ids, startIndex: index, listName: title),
               onMore: () =>
                   showLibrarySongMenu(rowContext, ref, song, from: kind),
             ),

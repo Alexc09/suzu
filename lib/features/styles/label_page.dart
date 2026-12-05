@@ -146,7 +146,11 @@ class LabelPage extends ConsumerWidget {
                 void openMenu() => _showSongMenu(rowContext, ref, song);
                 return StyleSongRow(
                   song: song,
-                  onTap: () => actions.playSongs(shownIds, startIndex: index),
+                  onTap: () => actions.playSongs(
+                    shownIds,
+                    startIndex: index,
+                    listName: labelName(l10n, labelKey),
+                  ),
                   onMore: openMenu,
                   onLongPress: openMenu,
                 );
@@ -369,7 +373,9 @@ class _ActionsRow extends ConsumerWidget {
             icon: AppIcons.playArrow,
             onPressed: songIds.isEmpty
                 ? null
-                : () => ref.read(stylesSongActionsProvider).playSongs(songIds),
+                : () => ref
+                      .read(stylesSongActionsProvider)
+                      .playSongs(songIds, listName: labelName(l10n, labelKey)),
           ),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(

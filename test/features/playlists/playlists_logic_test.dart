@@ -40,17 +40,21 @@ void main() {
   late List<int> songIds;
   late ProviderContainer container;
   final played = <(List<int>, int, bool)>[];
+  final playedFrom = <String?>[];
 
   setUp(() async {
     (db, songIds) = await seededDatabase();
     played.clear();
+    playedFrom.clear();
     container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(db),
         playlistsActionsProvider.overrideWithValue(
           PlaylistsActions(
-            onPlaySongs: (ids, {startIndex = 0, shuffle = false}) =>
-                played.add((ids, startIndex, shuffle)),
+            onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) {
+              played.add((ids, startIndex, shuffle));
+              playedFrom.add(listName);
+            },
           ),
         ),
       ],
@@ -132,6 +136,7 @@ void main() {
       final (ids, startIndex, shuffle) = played.single;
       expect(ids, [songIds[0], songIds[1], songIds[2]]);
       expect((startIndex, shuffle), (1, false));
+      expect(playedFrom.single, 'Road trip'); // "Playing from Road trip"
 
       await viewModel.moveDown(0);
       await _settle();

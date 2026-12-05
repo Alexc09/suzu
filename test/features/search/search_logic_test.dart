@@ -77,7 +77,7 @@ void main() {
           searchIndexBuilderProvider.overrideWithValue(buildIndexNow),
           searchActionsProvider.overrideWithValue(
             SearchActions(
-              onPlaySongs: (ids, {startIndex = 0, shuffle = false}) =>
+              onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
                   played.add((ids, startIndex)),
             ),
           ),

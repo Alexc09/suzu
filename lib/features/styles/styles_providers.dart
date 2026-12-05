@@ -22,7 +22,9 @@ class StylesSongActions {
     this.addToEndOfQueue = _ignoreSongs,
   });
 
-  final void Function(List<int> songIds, {int startIndex}) playSongs;
+  /// [listName] is what "Playing from" says (the label page's name).
+  final void Function(List<int> songIds, {int startIndex, String? listName})
+  playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
@@ -30,7 +32,7 @@ class StylesSongActions {
   final void Function(List<int> songIds) addToEndOfQueue;
 }
 
-void _ignorePlay(List<int> songIds, {int startIndex = 0}) {
+void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName}) {
   // No player wired in (tests, previews): playing does nothing.
 }
 
