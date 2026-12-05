@@ -22,6 +22,22 @@ class PigeonAnalysisJobService implements AnalysisJobService {
   }) => _hostApi.startJob(mediaStoreIds, onlyWhileCharging);
 
   @override
+  Future<void> startFillIn({
+    required List<int> languageIds,
+    required List<int> tempoKeyIds,
+    required bool onlyWhileCharging,
+  }) => _hostApi.startFillIn(languageIds, tempoKeyIds, onlyWhileCharging);
+
+  @override
+  Future<AnalysisPartVersions> partVersions() async {
+    final versions = await _hostApi.partVersions();
+    return AnalysisPartVersions(
+      language: versions.language,
+      tempoKey: versions.tempoKey,
+    );
+  }
+
+  @override
   Future<void> setOnlyWhileCharging(bool onlyWhileCharging) =>
       _hostApi.setOnlyWhileCharging(onlyWhileCharging);
 
@@ -46,7 +62,11 @@ class PigeonAnalysisJobService implements AnalysisJobService {
     for (final taken in await _hostApi.takeResults(maxCount))
       PhoneAnalysis(
         mediaStoreId: taken.mediaStoreId,
-        result: songAnalysisFromBridge(taken.result),
+        result: switch (taken.result) {
+          final result? => songAnalysisFromBridge(result),
+          null => null,
+        },
+        extras: extrasFromBridge(taken.extras),
       ),
   ];
 
@@ -73,7 +93,20 @@ AnalysisJobStatus jobStatusFromBridge(pg.AnalysisJobStatus status) =>
       totalCount: status.totalCount,
       waitingResultCount: status.waitingResultCount,
       failedCount: status.failedCount,
+      fillInCount: status.fillInCount,
+      waitingFillInCount: status.waitingFillInCount,
     );
+
+SongExtras extrasFromBridge(pg.SongExtras extras) => SongExtras(
+  languageVersion: extras.languageVersion,
+  languageCode: extras.language,
+  languageProbability: extras.languageProbability,
+  tempoKeyVersion: extras.tempoKeyVersion,
+  bpm: extras.bpm,
+  bpmConfidence: extras.bpmConfidence,
+  musicalKey: extras.musicalKey,
+  keyStrength: extras.keyStrength,
+);
 
 class _AnalysisEventsReceiver implements pg.AnalysisEvents {
   _AnalysisEventsReceiver(this._onStatus);

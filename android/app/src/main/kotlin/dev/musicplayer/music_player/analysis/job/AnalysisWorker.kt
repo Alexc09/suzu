@@ -7,12 +7,18 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import dev.musicplayer.music_player.analysis.AnalysedSong
+import dev.musicplayer.music_player.analysis.AnalysisPartVersions
 import dev.musicplayer.music_player.analysis.AudioDecodeException
+import dev.musicplayer.music_player.analysis.SongExtras
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.SongAnalyser
+import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
+import dev.musicplayer.music_player.analysis.TempoKeyDetectors
+import dev.musicplayer.music_player.analysis.WhisperLanguageDetector
 import dev.musicplayer.music_player.library.AudioPermission
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -41,34 +47,49 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }, THREAD_NAME)
         }
         val dispatcher = thread.asCoroutineDispatcher()
+        // Models load on first use, so a run of fill-ins never loads EffNet.
+        val models = lazy { EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS) }
+        val language = WhisperLanguageDetector.createIfBundled(applicationContext.assets, JOB_WHISPER_THREADS)
         try {
-            val models = try {
-                withContext(dispatcher) { EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS) }
-            } catch (e: ModelsMissingException) {
-                Log.e(TAG, "Analysis models are missing", e)
-                return Result.failure()
-            }
-            models.use {
-                val analyser = SongAnalyser(AudioDecoder(applicationContext), it)
-                while (!isStopped) {
-                    val id = AnalysisJobPlan.next(repository.state.value) ?: break
-                    withContext(dispatcher) { analyseOne(analyser, id) }
-                    if (isForeground) notification.update(this, remaining())
+            val analyser = SongAnalyser(AudioDecoder(applicationContext), models, language, TempoKeyDetectors.create())
+            while (!isStopped) {
+                val state = repository.state.value
+                val id = AnalysisJobPlan.next(state) ?: break
+                val parts = AnalysisJobPlan.partsOf(state, id)
+                try {
+                    withContext(dispatcher) { analyseOne(analyser, id, parts) }
+                } catch (e: ModelsMissingException) {
+                    Log.e(TAG, "Analysis models are missing", e)
+                    return Result.failure()
                 }
+                if (isForeground) notification.update(this, remaining())
             }
         } finally {
+            withContext(dispatcher) {
+                language.close()
+                if (models.isInitialized()) models.value.close()
+            }
             dispatcher.close()
         }
         return Result.success()
     }
 
-    private fun analyseOne(analyser: SongAnalyser, mediaStoreId: Long) {
+    private fun analyseOne(analyser: SongAnalyser, mediaStoreId: Long, parts: Set<SongPart>) {
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+        val isFillIn = SongPart.TAGS !in parts
         try {
             val started = System.nanoTime()
-            val analysis = analyser.analyse(uri)
-            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(analysis))
-            Log.i(TAG, "Song $mediaStoreId analysed in ${(System.nanoTime() - started) / NANOS_PER_MS} ms (decode ${analysis.timings.decodeMs}, effnet ${analysis.timings.effnetMs})")
+            val song = analyser.analyse(uri, parts)
+            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(song), isFillIn)
+            val tags = song.tags?.timings
+            Log.i(
+                TAG,
+                "Song $mediaStoreId ${if (isFillIn) "filled in" else "analysed"} in ${(System.nanoTime() - started) / NANOS_PER_MS} ms " +
+                    "(decode ${tags?.decodeMs}, effnet ${tags?.effnetMs}, language+tempo/key ${song.extrasMs}; " +
+                    "language ${song.extras.language?.code} ${song.extras.language?.probability})",
+            )
+        } catch (e: ModelsMissingException) {
+            throw e
         } catch (e: AudioDecodeException) {
             markFailed(mediaStoreId, e)
         } catch (e: SongTooShortException) {
@@ -83,10 +104,26 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
+    /**
+     * A full analysis that fails is never retried. A fill-in that fails is saved with its parts
+     * worked out and empty, so it is not retried either and its tags stay as they are.
+     */
     private fun markFailed(mediaStoreId: Long, error: Throwable) {
         Log.w(TAG, "Song $mediaStoreId could not be analysed: ${error.javaClass.simpleName} ${error.message}")
-        repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
+        val state = repository.state.value
+        if (mediaStoreId in state.fillIn) {
+            val parts = AnalysisJobPlan.partsOf(state, mediaStoreId)
+            val empty = AnalysedSong(null, emptyExtras(parts), extrasMs = 0)
+            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(empty), isFillIn = true)
+        } else {
+            repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
+        }
     }
+
+    private fun emptyExtras(parts: Set<SongPart>) = SongExtras(
+        languageVersion = if (SongPart.LANGUAGE in parts) AnalysisPartVersions.language(applicationContext.assets) else 0,
+        tempoKeyVersion = if (SongPart.TEMPO_KEY in parts) AnalysisPartVersions.tempoKey() else 0,
+    )
 
     private fun remaining(): Int = repository.state.value.pending.size
 
@@ -97,5 +134,8 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         /** ONNX Runtime threads per model run: 2 of the phone's 8 cores, to leave room for playback. */
         const val JOB_INTRA_OP_THREADS = 2
+
+        /** whisper.cpp threads, for the same reason. */
+        const val JOB_WHISPER_THREADS = 2
     }
 }

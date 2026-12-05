@@ -13,9 +13,18 @@ class FakeAnalysisJobService implements AnalysisJobService {
   /// What each MediaStore id analyses to; ids without one fail.
   final Map<int, SongAnalysisResult> results = {};
 
+  /// Language, BPM and key each id gets (with the parts it was asked for); none by default.
+  final Map<int, SongExtras> extras = {};
+
+  /// What [partVersions] answers.
+  AnalysisPartVersions versions = AnalysisPartVersions.none;
+
   final List<int> pending = [];
+
+  /// Pending songs that only need language ([FillInPart.language]) or BPM/key filled in.
+  final Map<int, Set<FillInPart>> fillIns = {};
   final Set<int> failed = {};
-  final Map<int, SongAnalysisResult> waitingResults = {};
+  final Map<int, PhoneAnalysis> waitingResults = {};
   int doneCount = 0;
   int totalCount = 0;
   bool onlyWhileCharging = true;
@@ -39,6 +48,10 @@ class FakeAnalysisJobService implements AnalysisJobService {
     totalCount: totalCount,
     waitingResultCount: waitingResults.length,
     failedCount: failed.length,
+    fillInCount: fillIns.length,
+    waitingFillInCount: waitingResults.values
+        .where((song) => song.result == null)
+        .length,
   );
 
   bool get isRunning => currentStatus.activity == AnalysisJobActivity.running;
@@ -50,19 +63,60 @@ class FakeAnalysisJobService implements AnalysisJobService {
     _emit();
   }
 
-  /// Finishes the next song, like the worker does, if the job may run now. Returns its id.
+  /// Finishes the next song, like the worker does, if the job may run now. Returns its id. A
+  /// fill-in never fails: it gets its asked-for parts' versions with the [extras] values.
   int? finishNext() {
     if (!isRunning) return null;
     final id = pending.removeAt(0);
+    final parts = fillIns.remove(id);
+    if (parts != null) {
+      waitingResults[id] = PhoneAnalysis(
+        mediaStoreId: id,
+        result: null,
+        extras: _extrasFor(
+          id,
+          language: parts.contains(FillInPart.language),
+          tempoKey: parts.contains(FillInPart.tempoKey),
+        ),
+      );
+      _emit();
+      return id;
+    }
     doneCount++;
     final result = results[id];
     if (result == null) {
       failed.add(id);
     } else {
-      waitingResults[id] = result;
+      waitingResults[id] = PhoneAnalysis(
+        mediaStoreId: id,
+        result: result,
+        extras: _extrasFor(id, language: true, tempoKey: true),
+      );
     }
     _emit();
     return id;
+  }
+
+  /// Like the worker: each asked-for part gets the detector's version (0 when there is none) and
+  /// the [extras] values.
+  SongExtras _extrasFor(
+    int id, {
+    required bool language,
+    required bool tempoKey,
+  }) {
+    final made = extras[id] ?? SongExtras.none;
+    final hasLanguage = language && versions.language > 0;
+    final hasTempoKey = tempoKey && versions.tempoKey > 0;
+    return SongExtras(
+      languageVersion: hasLanguage ? versions.language : 0,
+      languageCode: hasLanguage ? made.languageCode : null,
+      languageProbability: hasLanguage ? made.languageProbability : null,
+      tempoKeyVersion: hasTempoKey ? versions.tempoKey : 0,
+      bpm: hasTempoKey ? made.bpm : null,
+      bpmConfidence: hasTempoKey ? made.bpmConfidence : null,
+      musicalKey: hasTempoKey ? made.musicalKey : null,
+      keyStrength: hasTempoKey ? made.keyStrength : null,
+    );
   }
 
   @override
@@ -75,7 +129,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
       for (final id in mediaStoreIds.toSet())
         if (!known.contains(id)) id,
     ];
-    if (pending.isEmpty) {
+    if (pending.length == fillIns.length) {
       doneCount = 0;
       totalCount = 0;
     }
@@ -84,6 +138,31 @@ class FakeAnalysisJobService implements AnalysisJobService {
     this.onlyWhileCharging = onlyWhileCharging;
     _emit();
   }
+
+  @override
+  Future<void> startFillIn({
+    required List<int> languageIds,
+    required List<int> tempoKeyIds,
+    required bool onlyWhileCharging,
+  }) async {
+    final known = {...pending, ...failed, ...waitingResults.keys};
+    final added = <int, Set<FillInPart>>{};
+    for (final id in languageIds) {
+      if (!known.contains(id)) added[id] = {FillInPart.language};
+    }
+    for (final id in tempoKeyIds) {
+      if (!known.contains(id)) {
+        (added[id] ??= <FillInPart>{}).add(FillInPart.tempoKey);
+      }
+    }
+    pending.addAll(added.keys);
+    fillIns.addAll(added);
+    this.onlyWhileCharging = onlyWhileCharging;
+    _emit();
+  }
+
+  @override
+  Future<AnalysisPartVersions> partVersions() async => versions;
 
   @override
   Future<void> setOnlyWhileCharging(bool onlyWhileCharging) async {
@@ -106,6 +185,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
   @override
   Future<void> cancel() async {
     pending.clear();
+    fillIns.clear();
     doneCount = 0;
     totalCount = 0;
     isPaused = false;
@@ -122,11 +202,9 @@ class FakeAnalysisJobService implements AnalysisJobService {
   Future<List<PhoneAnalysis>> takeResults(int maxCount) async {
     takeCalls.add(maxCount);
     return [
-      for (final MapEntry(:key, :value) in waitingResults.entries.take(
-        maxCount,
-      ))
-        PhoneAnalysis(mediaStoreId: key, result: value),
-    ];
+      ...waitingResults.values.where((song) => song.result != null),
+      ...waitingResults.values.where((song) => song.result == null),
+    ].take(maxCount).toList();
   }
 
   @override
@@ -135,3 +213,6 @@ class FakeAnalysisJobService implements AnalysisJobService {
     _emit();
   }
 }
+
+/// What a fake fill-in asks for.
+enum FillInPart { language, tempoKey }

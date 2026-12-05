@@ -1,7 +1,14 @@
 package dev.musicplayer.music_player.analysis.job
 
+import dev.musicplayer.music_player.analysis.AnalysedSong
 import dev.musicplayer.music_player.analysis.AnalysisTimings
+import dev.musicplayer.music_player.analysis.LanguageGuess
 import dev.musicplayer.music_player.analysis.SongAnalysis
+import dev.musicplayer.music_player.analysis.SongExtras
+import dev.musicplayer.music_player.analysis.TempoKey
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -45,26 +52,69 @@ class AnalysisJobRepositoryTest {
     fun aSavedResultWaitsInTheInboxUntilConfirmedAndSurvivesARestart() {
         val storage = MemoryStorage()
         val inbox = AnalysisInbox(folder.newFolder("inbox"))
-        val repository = AnalysisJobRepository(storage, inbox)
+        val fillIns = AnalysisInbox(folder.newFolder("fill-ins"))
+        val repository = AnalysisJobRepository(storage, inbox, fillIns)
         repository.update { AnalysisJobPlan.add(it, listOf(11L, 12L), emptySet(), true) }
 
-        repository.saveResult(11L, SongAnalysisCodec.encode(analysis()))
+        repository.saveResult(11L, SongAnalysisCodec.encode(full()), isFillIn = false)
 
         assertEquals(listOf(12L), storage.saved.pending)
-        assertEquals(1, repository.waitingResultCount.value)
-        val restarted = AnalysisJobRepository(storage, inbox)
-        assertEquals(1, restarted.waitingResultCount.value)
+        assertEquals(WaitingResults(1, 0), repository.waiting.value)
+        val restarted = AnalysisJobRepository(storage, inbox, fillIns)
+        assertEquals(WaitingResults(1, 0), restarted.waiting.value)
         assertEquals(listOf(12L), restarted.state.value.pending)
-        val (id, bytes) = restarted.inbox.read(10).single()
+        val (id, _) = restarted.inbox.read(10).single()
         assertEquals(11L, id)
         restarted.confirmResults(listOf(11L))
-        assertEquals(0, restarted.waitingResultCount.value)
+        assertEquals(WaitingResults(0, 0), restarted.waiting.value)
     }
+
+    @Test
+    fun aFillInWaitsInItsOwnInboxAndDoesNotCountAsAFullAnalysis() {
+        val storage = MemoryStorage()
+        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")))
+        repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), emptyList(), emptySet(), true) }
+
+        repository.saveResult(21L, SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)), isFillIn = true)
+
+        assertEquals(WaitingResults(0, 1), repository.waiting.value)
+        assertEquals(setOf(21L), repository.waitingIds())
+        assertEquals(0, storage.saved.doneCount)
+        assertEquals(emptyMap<Long, Int>(), storage.saved.fillIn)
+    }
+
+    private fun extras() = SongExtras(1, LanguageGuess("ja", 0.93), 2, TempoKey(128.0, 3.1, "Eb major", 0.71))
+
+    private fun full() = AnalysedSong(analysis(), extras(), extrasMs = 0)
+
+    @Test
+    fun theCodecKeepsLanguageTempoAndKey() {
+        val copy = SongAnalysisCodec.decode(SongAnalysisCodec.encode(full()))
+        assertEquals(extras(), copy.extras)
+        val fillIn = SongAnalysisCodec.decode(SongAnalysisCodec.encode(AnalysedSong(null, SongExtras(languageVersion = 1), 0)))
+        assertNull(fillIn.tags)
+        assertEquals(SongExtras(languageVersion = 1), fillIn.extras)
+    }
+
+    @Test
+    fun theCodecStillReadsTagsOnlyFilesFromBeforeLanguages() {
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(bytes).use { out ->
+            out.writeInt(1)
+            out.write(SongAnalysisCodec.encode(full()).let { it.copyOfRange(tagsStart(), it.size) })
+        }
+        val copy = SongAnalysisCodec.decode(bytes.toByteArray())
+        assertEquals(analysis().styles, copy.tags!!.styles)
+        assertEquals(SongExtras(), copy.extras)
+    }
+
+    /** Where the tags start in a version 2 file: after the version, the extras and the has-tags flag. */
+    private fun tagsStart(): Int = SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)).size
 
     @Test
     fun theCodecKeepsEveryValue() {
         val original = analysis()
-        val copy = SongAnalysisCodec.decode(SongAnalysisCodec.encode(original))
+        val copy = SongAnalysisCodec.decode(SongAnalysisCodec.encode(full())).tags!!
         assertArrayEquals(original.embedding, copy.embedding, 0f)
         assertEquals(original.styles, copy.styles)
         assertEquals(original.instrumentScores, copy.instrumentScores)
@@ -77,7 +127,7 @@ class AnalysisJobRepositoryTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun theCodecRefusesAnotherFormatVersion() {
-        val bytes = SongAnalysisCodec.encode(analysis())
+        val bytes = SongAnalysisCodec.encode(full())
         bytes[3] = 99
         SongAnalysisCodec.decode(bytes)
     }

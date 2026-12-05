@@ -361,6 +361,19 @@ abstract class AnalysisHostApi {
   @async
   void startJob(List<int> mediaStoreIds, bool onlyWhileCharging);
 
+  /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
+  /// need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
+  @async
+  void startFillIn(
+    List<int> languageIds,
+    List<int> tempoKeyIds,
+    bool onlyWhileCharging,
+  );
+
+  /// Which detectors this build has, without loading any model.
+  @async
+  AnalysisPartVersions partVersions();
+
   @async
   void setOnlyWhileCharging(bool onlyWhileCharging);
 
@@ -409,6 +422,8 @@ class AnalysisJobStatus {
     required this.totalCount,
     required this.waitingResultCount,
     required this.failedCount,
+    required this.fillInCount,
+    required this.waitingFillInCount,
   });
 
   AnalysisJobActivity activity;
@@ -424,14 +439,64 @@ class AnalysisJobStatus {
 
   /// Songs that could not be analysed, ever (they are not retried).
   int failedCount;
+
+  /// Songs waiting only for language or BPM/key (they already have their tags). Not counted in
+  /// [doneCount] or [totalCount].
+  int fillInCount;
+
+  /// Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount].
+  int waitingFillInCount;
 }
 
 /// One song analysed by the background job.
 class PhoneAnalysisResult {
-  PhoneAnalysisResult({required this.mediaStoreId, required this.result});
+  PhoneAnalysisResult({
+    required this.mediaStoreId,
+    required this.result,
+    required this.extras,
+  });
 
   int mediaStoreId;
-  SongAnalysisResult result;
+
+  /// The song's tags; null for a fill-in (the song already has its tags).
+  SongAnalysisResult? result;
+  SongExtras extras;
+}
+
+/// Language, BPM and key of one song. A version is the detector's version when that part was
+/// worked out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+class SongExtras {
+  SongExtras({
+    required this.languageVersion,
+    required this.language,
+    required this.languageProbability,
+    required this.tempoKeyVersion,
+    required this.bpm,
+    required this.bpmConfidence,
+    required this.musicalKey,
+    required this.keyStrength,
+  });
+
+  int languageVersion;
+
+  /// Whisper language code (`ja`); null for instrumental songs.
+  String? language;
+  double? languageProbability;
+  int tempoKeyVersion;
+  double? bpm;
+  double? bpmConfidence;
+
+  /// `Eb major`.
+  String? musicalKey;
+  double? keyStrength;
+}
+
+/// The language and BPM/key detectors this build has; 0 = none.
+class AnalysisPartVersions {
+  AnalysisPartVersions({required this.language, required this.tempoKey});
+
+  int language;
+  int tempoKey;
 }
 
 /// Kotlin → Flutter: the background analysis job's status, sent on every change.

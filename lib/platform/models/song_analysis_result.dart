@@ -52,7 +52,7 @@ class AnalysisTimings {
 
 /// One song's AI tags made on the phone: the same values the computer's
 /// tagger saves (docs/saved-tags-format.md), with the same names as the
-/// `song_analysis` columns. Language, BPM and key are not made yet.
+/// `song_analysis` columns. Language, BPM and key come separately ([SongExtras]).
 @immutable
 class SongAnalysisResult {
   const SongAnalysisResult({

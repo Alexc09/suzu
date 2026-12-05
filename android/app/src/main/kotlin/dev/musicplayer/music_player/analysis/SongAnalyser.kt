@@ -42,33 +42,75 @@ class SongAnalysis(
  * Turns one song into its AI tags: platform decode → mono → Essentia's linear resample to 16 kHz →
  * log-mel → EffNet per patch → heads averaged over patches (the reference is music-lora
  * research/on-phone-tagging/run_effnet.py, which matched the computer's tags on 20 of 20 songs).
+ * Then, as tag.py does, the sung language (Whisper on the middle 30 s, only for songs the voice head
+ * calls sung) and BPM and key. A fill-in works out only some parts, decoding the song once.
  */
-class SongAnalyser(private val decoder: AudioDecoder, private val models: EssentiaModels) {
+class SongAnalyser(
+    private val decoder: AudioDecoder,
+    private val models: Lazy<EssentiaModels>,
+    private val languageDetector: LanguageDetector = NoLanguageDetector,
+    private val tempoKeyDetector: TempoKeyDetector = NoTempoKeyDetector,
+) {
 
-    fun analyse(uri: Uri): SongAnalysis {
+    /** Only the tags (the developer smoke screen). */
+    fun analyse(uri: Uri): SongAnalysis = analyse(uri, setOf(SongPart.TAGS)).tags!!
+
+    /**
+     * Works out [parts]. Without [SongPart.TAGS] (a fill-in), [SongPart.LANGUAGE] means the song is
+     * known to be sung. A part whose detector has version 0 is skipped and keeps version 0.
+     */
+    fun analyse(uri: Uri, parts: Set<SongPart>): AnalysedSong {
+        val wantsTags = SongPart.TAGS in parts
+        val wantsLanguage = SongPart.LANGUAGE in parts && languageDetector.version > 0
+        val wantsTempoKey = SongPart.TEMPO_KEY in parts && tempoKeyDetector.version > 0
+        if (!wantsTags && !wantsLanguage && !wantsTempoKey) return AnalysedSong(null, SongExtras(), extrasMs = 0)
+
         val clock = Stopwatch()
         var resampler: LinearResampler? = null
+        var window: MiddleWindow? = null
         var resampleNs = 0L
         val sampleRate = decoder.decode(
             uri,
-            onRate = { rate -> resampler = LinearResampler(rate) },
+            onFormat = { format ->
+                if (wantsTags || wantsLanguage) resampler = LinearResampler(format.sampleRate)
+                if (wantsTempoKey) window = MiddleWindow(format.sampleRate, format.expectedFrames)
+            },
             onMono = { chunk, count ->
                 val start = System.nanoTime()
-                resampler!!.push(chunk, count)
+                resampler?.push(chunk, count)
                 resampleNs += System.nanoTime() - start
+                window?.push(chunk, count)
             },
         )
         val decodeMs = clock.lapMs() - resampleNs / NANOS_PER_MS
-        val audio = resampler!!.output()
+        val audio = resampler?.output()
+        val tags = if (wantsTags) tagsOf(audio!!, sampleRate, decodeMs, resampleNs, clock) else null
+        clock.lapMs()
+
+        val isSung = tags?.hasVocals ?: true
+        val language = if (wantsLanguage && isSung) languageDetector.detect(LanguageClip.middle(audio!!)) else null
+        val tempoKey = window?.let { tempoKeyDetector.detect(it.samples(), sampleRate) }
+        val extras = SongExtras(
+            languageVersion = if (wantsLanguage) languageDetector.version else 0,
+            language = language,
+            tempoKeyVersion = if (wantsTempoKey) tempoKeyDetector.version else 0,
+            tempoKey = tempoKey,
+        )
+        return AnalysedSong(tags, extras, extrasMs = clock.lapMs())
+    }
+
+    private fun tagsOf(audio: FloatArray, sampleRate: Int, decodeMs: Long, resampleNs: Long, clock: Stopwatch): SongAnalysis {
         val mel = MelSpectrogram.compute(audio)
         val patchStarts = MelPatches.starts(mel.size / MelSpectrogram.BANDS)
         if (patchStarts.isEmpty()) throw SongTooShortException("The song is shorter than one analysis window")
         val resampleMelMs = clock.lapMs() + resampleNs / NANOS_PER_MS
-        val patchEmbeddings = models.embed(mel, patchStarts)
+        val essentia = models.value
+        val patchEmbeddings = essentia.embed(mel, patchStarts)
         val effnetMs = clock.lapMs()
-        val scores = models.classify(patchEmbeddings, patchStarts.size)
+        val scores = essentia.classify(patchEmbeddings, patchStarts.size)
         val headsMs = clock.lapMs()
         return toAnalysis(
+            essentia,
             meanEmbedding(patchEmbeddings, patchStarts.size),
             scores,
             sampleRate,
@@ -79,6 +121,7 @@ class SongAnalyser(private val decoder: AudioDecoder, private val models: Essent
     }
 
     private fun toAnalysis(
+        models: EssentiaModels,
         embedding: FloatArray,
         scores: Map<Head, DoubleArray>,
         sampleRate: Int,

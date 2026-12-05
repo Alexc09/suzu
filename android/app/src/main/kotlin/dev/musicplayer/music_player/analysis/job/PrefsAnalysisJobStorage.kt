@@ -8,6 +8,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
 
     override fun load(): AnalysisJobState = AnalysisJobState(
         pending = ids(prefs.getString(PENDING, null)),
+        fillIn = fillIns(prefs.getString(FILL_IN, null)),
         failed = ids(prefs.getString(FAILED, null)).toSet(),
         doneCount = prefs.getInt(DONE, 0),
         totalCount = prefs.getInt(TOTAL, 0),
@@ -20,6 +21,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
     override fun save(state: AnalysisJobState) {
         prefs.edit()
             .putString(PENDING, state.pending.joinToString(SEPARATOR))
+            .putString(FILL_IN, state.fillIn.entries.joinToString(SEPARATOR) { "${it.key}$MASK_SEPARATOR${it.value}" })
             .putString(FAILED, state.failed.joinToString(SEPARATOR))
             .putInt(DONE, state.doneCount)
             .putInt(TOTAL, state.totalCount)
@@ -39,7 +41,18 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
     private fun ids(text: String?): List<Long> =
         text.orEmpty().split(SEPARATOR).mapNotNull { it.toLongOrNull() }
 
+    /** "id:mask,id:mask" → map; malformed entries are skipped. */
+    private fun fillIns(text: String?): Map<Long, Int> =
+        text.orEmpty().split(SEPARATOR).mapNotNull { entry ->
+            val (id, mask) = entry.split(MASK_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
+            val parsedId = id.toLongOrNull() ?: return@mapNotNull null
+            val parsedMask = mask.toIntOrNull() ?: return@mapNotNull null
+            parsedId to parsedMask
+        }.toMap()
+
     private companion object {
+        const val FILL_IN = "fillIn"
+        const val MASK_SEPARATOR = ":"
         const val FILE = "analysis_job"
         const val PENDING = "pending"
         const val FAILED = "failed"

@@ -29,6 +29,64 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// Updates only the given columns of existing rows, in one batch (fill-ins of language and
+  /// BPM/key).
+  Future<void> updateAll(Map<int, SongAnalysisCompanion> changesBySongId) {
+    return batch((b) {
+      for (final MapEntry(key: songId, value: changes)
+          in changesBySongId.entries) {
+        b.update(songAnalysis, changes, where: (a) => a.songId.equals(songId));
+      }
+    });
+  }
+
+  /// MediaStore ids of present songs the phone tagged as sung whose language was not worked out
+  /// by detector [version] or newer: the language fill-ins.
+  Future<List<int>> presentPhoneSungMediaStoreIdsWithLanguageBefore(
+    int version,
+  ) => _presentPhoneMediaStoreIds(
+    songAnalysis.hasVocals.equals(true) &
+        songAnalysis.languageVersion.isSmallerThanValue(version),
+  );
+
+  /// MediaStore ids of present songs tagged on the phone whose BPM and key were not worked out by
+  /// detector [version] or newer: the BPM/key fill-ins.
+  Future<List<int>> presentPhoneMediaStoreIdsWithTempoKeyBefore(int version) =>
+      _presentPhoneMediaStoreIds(
+        songAnalysis.tempoKeyVersion.isSmallerThanValue(version),
+      );
+
+  /// Instrumental songs tagged on the phone have no language to work out: marks them as done by
+  /// language detector [version] without running it.
+  Future<void> markPhoneInstrumentalsLanguageDone(int version) {
+    return (update(songAnalysis)..where(
+          (a) =>
+              a.source.equalsValue(AnalysisSource.phone) &
+              a.hasVocals.equals(false) &
+              a.languageVersion.isSmallerThanValue(version),
+        ))
+        .write(SongAnalysisCompanion(languageVersion: Value(version)));
+  }
+
+  Future<List<int>> _presentPhoneMediaStoreIds(Expression<bool> filter) async {
+    final query =
+        selectOnly(songAnalysis).join([
+            innerJoin(
+              songs,
+              songs.id.equalsExp(songAnalysis.songId),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([songs.mediaStoreId])
+          ..where(
+            songs.isMissing.equals(false) &
+                songAnalysis.source.equalsValue(AnalysisSource.phone) &
+                filter,
+          )
+          ..orderBy([OrderingTerm.asc(songs.id)]);
+    return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
+  }
+
   Future<Set<int>> songIdsWithSource(AnalysisSource source) async {
     final query = selectOnly(songAnalysis)
       ..addColumns([songAnalysis.songId])
@@ -41,16 +99,17 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   /// MediaStore ids of present songs without any analysis row, in song id order: the songs the
   /// phone still has to analyse.
   Future<List<int>> presentMediaStoreIdsWithoutAnalysis() async {
-    final query = selectOnly(songs).join([
-        leftOuterJoin(
-          songAnalysis,
-          songAnalysis.songId.equalsExp(songs.id),
-          useColumns: false,
-        ),
-      ])
-      ..addColumns([songs.mediaStoreId])
-      ..where(songs.isMissing.equals(false) & songAnalysis.songId.isNull())
-      ..orderBy([OrderingTerm.asc(songs.id)]);
+    final query =
+        selectOnly(songs).join([
+            leftOuterJoin(
+              songAnalysis,
+              songAnalysis.songId.equalsExp(songs.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([songs.mediaStoreId])
+          ..where(songs.isMissing.equals(false) & songAnalysis.songId.isNull())
+          ..orderBy([OrderingTerm.asc(songs.id)]);
     return [for (final row in await query.get()) row.read(songs.mediaStoreId)!];
   }
 
@@ -58,17 +117,19 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   /// analysis row (null when they have none).
   Future<Map<int, ({int songId, AnalysisSource? source})>>
   presentSongsByMediaStoreIds(Iterable<int> mediaStoreIds) async {
-    final query = selectOnly(songs).join([
-        leftOuterJoin(
-          songAnalysis,
-          songAnalysis.songId.equalsExp(songs.id),
-          useColumns: false,
-        ),
-      ])
-      ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.source])
-      ..where(
-        songs.isMissing.equals(false) & songs.mediaStoreId.isIn(mediaStoreIds),
-      );
+    final query =
+        selectOnly(songs).join([
+            leftOuterJoin(
+              songAnalysis,
+              songAnalysis.songId.equalsExp(songs.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.source])
+          ..where(
+            songs.isMissing.equals(false) &
+                songs.mediaStoreId.isIn(mediaStoreIds),
+          );
     return {
       for (final row in await query.get())
         row.read(songs.mediaStoreId)!: (

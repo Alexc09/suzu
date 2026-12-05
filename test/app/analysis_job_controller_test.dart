@@ -262,4 +262,169 @@ void main() {
     expect(c.current.songCount, 9);
     await c.dispose();
   });
+
+  group('fill-in pass for songs tagged before languages', () {
+    // Songs 101–103 were tagged on the phone before the language detector existed (version 0):
+    // 101 and 102 are sung, 103 is instrumental. 104 has imported tags. 105–108 have no tags.
+    Future<void> seedOldPhoneRows() async {
+      for (final (i, sung) in [(0, true), (1, true), (2, false)]) {
+        await seedAnalysis(
+          db,
+          songIds[i],
+          embedding: axisEmbedding(i, Random(i)),
+          hasVocals: sung,
+          languageCode: null,
+          languageProbability: null,
+          source: AnalysisSource.phone,
+        );
+      }
+      await seedAnalysis(
+        db,
+        songIds[3],
+        embedding: axisEmbedding(3, Random(3)),
+      );
+    }
+
+    Future<SongAnalysisRow> row(int index) async =>
+        (await db.analysisQueries.analysisFor(songIds[index]))!;
+
+    test(
+      'queues only sung phone songs, marks instrumentals done, skips imported',
+      () async {
+        await seedOldPhoneRows();
+        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        expect(job.pending, [105, 106, 107, 108, 101, 102]);
+        expect(job.fillIns, {
+          101: {FillInPart.language},
+          102: {FillInPart.language},
+        });
+        expect((await row(2)).languageVersion, 1);
+        expect((await row(2)).languageCode, isNull);
+        expect((await row(3)).languageVersion, 0, reason: 'imported row');
+        await c.dispose();
+      },
+    );
+
+    test(
+      'saves only the language, keeps the tags, and is not queued again',
+      () async {
+        await seedOldPhoneRows();
+        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+        job.extras[101] = const SongExtras(
+          languageCode: 'ja',
+          languageProbability: 0.93,
+        );
+        final before = await row(0);
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        while (job.finishNext() != null) {}
+        await settle();
+        final after = await row(0);
+        expect(after.languageCode, 'ja');
+        expect(after.languageProbability, 0.93);
+        expect(after.languageVersion, 1);
+        expect(after.style1, before.style1);
+        expect(after.embedding, before.embedding);
+        expect(after.tempoKeyVersion, 0);
+        expect((await row(1)).languageVersion, 1, reason: 'no language found');
+        expect((await row(1)).languageCode, isNull);
+
+        await c.apply(AnalysisWish.now);
+        expect(job.pending, isEmpty);
+        await c.dispose();
+      },
+    );
+
+    test(
+      'a newer BPM/key detector fills in BPM and key, not the language',
+      () async {
+        await seedOldPhoneRows();
+        job.versions = const AnalysisPartVersions(language: 0, tempoKey: 1);
+        job.extras[103] = const SongExtras(
+          bpm: 128,
+          bpmConfidence: 3.1,
+          musicalKey: 'Eb major',
+          keyStrength: 0.7,
+        );
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        expect(job.fillIns.keys, [101, 102, 103]);
+        while (job.finishNext() != null) {}
+        await settle();
+        final filled = await row(2);
+        expect(filled.bpm, 128);
+        expect(filled.musicalKey, 'Eb major');
+        expect(filled.tempoKeyVersion, 1);
+        expect(filled.languageVersion, 0);
+        await c.dispose();
+      },
+    );
+
+    test(
+      'songs with tags are never counted as left while fill-ins run',
+      () async {
+        await seedOldPhoneRows();
+        for (var i = 4; i < 8; i++) {
+          await seedAnalysis(
+            db,
+            songIds[i],
+            embedding: axisEmbedding(i, Random(i)),
+            source: AnalysisSource.phone,
+            languageCode: null,
+            languageProbability: null,
+          );
+        }
+        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        expect(job.fillIns, isNotEmpty);
+        expect(job.isRunning, isTrue);
+        expect(
+          c.current,
+          const AnalysisProgress(
+            activity: AnalysisActivity.done,
+            analysedCount: 8,
+            songCount: 8,
+          ),
+        );
+        job.finishNext();
+        await settle();
+        expect(c.current.analysedCount, 8);
+        await c.pause();
+        await settle();
+        expect(c.current.isPausedByUser, isTrue);
+        expect(c.current.analysedCount, 8);
+        await c.dispose();
+      },
+    );
+
+    test(
+      'a full analysis saves its language with the detector version',
+      () async {
+        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+        job.extras[105] = const SongExtras(
+          languageCode: 'ko',
+          languageProbability: 0.88,
+        );
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        while (job.finishNext() != null) {}
+        await settle();
+        final saved = await row(4);
+        expect(saved.source, AnalysisSource.phone);
+        expect(saved.languageCode, 'ko');
+        expect(saved.languageVersion, 1);
+        await c.apply(AnalysisWish.now);
+        expect(job.pending, isEmpty, reason: 'nothing to fill in');
+        await c.dispose();
+      },
+    );
+  });
 }

@@ -897,7 +897,14 @@ data class AnalysisJobStatus (
   /** Analysed songs not yet taken by Flutter. */
   val waitingResultCount: Long,
   /** Songs that could not be analysed, ever (they are not retried). */
-  val failedCount: Long
+  val failedCount: Long,
+  /**
+   * Songs waiting only for language or BPM/key (they already have their tags). Not counted in
+   * [doneCount] or [totalCount].
+   */
+  val fillInCount: Long,
+  /** Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount]. */
+  val waitingFillInCount: Long
 )
  {
   companion object {
@@ -907,7 +914,9 @@ data class AnalysisJobStatus (
       val totalCount = pigeonVar_list[2] as Long
       val waitingResultCount = pigeonVar_list[3] as Long
       val failedCount = pigeonVar_list[4] as Long
-      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount)
+      val fillInCount = pigeonVar_list[5] as Long
+      val waitingFillInCount = pigeonVar_list[6] as Long
+      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount, fillInCount, waitingFillInCount)
     }
   }
   fun toList(): List<Any?> {
@@ -917,6 +926,8 @@ data class AnalysisJobStatus (
       totalCount,
       waitingResultCount,
       failedCount,
+      fillInCount,
+      waitingFillInCount,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -927,7 +938,7 @@ data class AnalysisJobStatus (
       return true
     }
     val other = other as AnalysisJobStatus
-    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount)
+    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount) && BridgePigeonUtils.deepEquals(this.fillInCount, other.fillInCount) && BridgePigeonUtils.deepEquals(this.waitingFillInCount, other.waitingFillInCount)
   }
 
   override fun hashCode(): Int {
@@ -937,10 +948,12 @@ data class AnalysisJobStatus (
     result = 31 * result + BridgePigeonUtils.deepHash(this.totalCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.waitingResultCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.failedCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.fillInCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.waitingFillInCount)
     return result
   }
   override fun toString(): String {
-    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount)"
+    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount, fillInCount=$fillInCount, waitingFillInCount=$waitingFillInCount)"
   }
 }
 
@@ -951,20 +964,24 @@ data class AnalysisJobStatus (
  */
 data class PhoneAnalysisResult (
   val mediaStoreId: Long,
-  val result: SongAnalysisResult
+  /** The song's tags; null for a fill-in (the song already has its tags). */
+  val result: SongAnalysisResult? = null,
+  val extras: SongExtras
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): PhoneAnalysisResult {
       val mediaStoreId = pigeonVar_list[0] as Long
-      val result = pigeonVar_list[1] as SongAnalysisResult
-      return PhoneAnalysisResult(mediaStoreId, result)
+      val result = pigeonVar_list[1] as SongAnalysisResult?
+      val extras = pigeonVar_list[2] as SongExtras
+      return PhoneAnalysisResult(mediaStoreId, result, extras)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       mediaStoreId,
       result,
+      extras,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -975,17 +992,135 @@ data class PhoneAnalysisResult (
       return true
     }
     val other = other as PhoneAnalysisResult
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.result, other.result)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.result, other.result) && BridgePigeonUtils.deepEquals(this.extras, other.extras)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.result)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.extras)
     return result
   }
   override fun toString(): String {
-    return "PhoneAnalysisResult(mediaStoreId=$mediaStoreId, result=$result)"
+    return "PhoneAnalysisResult(mediaStoreId=$mediaStoreId, result=$result, extras=$extras)"
+  }
+}
+
+/**
+ * Language, BPM and key of one song. A version is the detector's version when that part was
+ * worked out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongExtras (
+  val languageVersion: Long,
+  /** Whisper language code (`ja`); null for instrumental songs. */
+  val language: String? = null,
+  val languageProbability: Double? = null,
+  val tempoKeyVersion: Long,
+  val bpm: Double? = null,
+  val bpmConfidence: Double? = null,
+  /** `Eb major`. */
+  val musicalKey: String? = null,
+  val keyStrength: Double? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongExtras {
+      val languageVersion = pigeonVar_list[0] as Long
+      val language = pigeonVar_list[1] as String?
+      val languageProbability = pigeonVar_list[2] as Double?
+      val tempoKeyVersion = pigeonVar_list[3] as Long
+      val bpm = pigeonVar_list[4] as Double?
+      val bpmConfidence = pigeonVar_list[5] as Double?
+      val musicalKey = pigeonVar_list[6] as String?
+      val keyStrength = pigeonVar_list[7] as Double?
+      return SongExtras(languageVersion, language, languageProbability, tempoKeyVersion, bpm, bpmConfidence, musicalKey, keyStrength)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      languageVersion,
+      language,
+      languageProbability,
+      tempoKeyVersion,
+      bpm,
+      bpmConfidence,
+      musicalKey,
+      keyStrength,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongExtras
+    return BridgePigeonUtils.deepEquals(this.languageVersion, other.languageVersion) && BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.languageProbability, other.languageProbability) && BridgePigeonUtils.deepEquals(this.tempoKeyVersion, other.tempoKeyVersion) && BridgePigeonUtils.deepEquals(this.bpm, other.bpm) && BridgePigeonUtils.deepEquals(this.bpmConfidence, other.bpmConfidence) && BridgePigeonUtils.deepEquals(this.musicalKey, other.musicalKey) && BridgePigeonUtils.deepEquals(this.keyStrength, other.keyStrength)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.languageVersion)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.language)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.languageProbability)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.tempoKeyVersion)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.bpm)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.bpmConfidence)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.musicalKey)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.keyStrength)
+    return result
+  }
+  override fun toString(): String {
+    return "SongExtras(languageVersion=$languageVersion, language=$language, languageProbability=$languageProbability, tempoKeyVersion=$tempoKeyVersion, bpm=$bpm, bpmConfidence=$bpmConfidence, musicalKey=$musicalKey, keyStrength=$keyStrength)"
+  }
+}
+
+/**
+ * The language and BPM/key detectors this build has; 0 = none.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AnalysisPartVersions (
+  val language: Long,
+  val tempoKey: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AnalysisPartVersions {
+      val language = pigeonVar_list[0] as Long
+      val tempoKey = pigeonVar_list[1] as Long
+      return AnalysisPartVersions(language, tempoKey)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      language,
+      tempoKey,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AnalysisPartVersions
+    return BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.tempoKey, other.tempoKey)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.language)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.tempoKey)
+    return result
+  }
+  override fun toString(): String {
+    return "AnalysisPartVersions(language=$language, tempoKey=$tempoKey)"
   }
 }
 private open class BridgePigeonCodec : StandardMessageCodec() {
@@ -1061,6 +1196,16 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           PhoneAnalysisResult.fromList(it)
         }
       }
+      143.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongExtras.fromList(it)
+        }
+      }
+      144.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          AnalysisPartVersions.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1120,6 +1265,14 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is PhoneAnalysisResult -> {
         stream.write(142)
+        writeValue(stream, value.toList())
+      }
+      is SongExtras -> {
+        stream.write(143)
+        writeValue(stream, value.toList())
+      }
+      is AnalysisPartVersions -> {
+        stream.write(144)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1729,6 +1882,13 @@ interface AnalysisHostApi {
    * job's charging rule.
    */
   suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean)
+  /**
+   * Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
+   * need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
+   */
+  suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, onlyWhileCharging: Boolean)
+  /** Which detectors this build has, without loading any model. */
+  suspend fun partVersions(): AnalysisPartVersions
   suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean)
   /** Stops after the current song; nothing runs until [resumeJob]. */
   suspend fun pauseJob()
@@ -1780,6 +1940,45 @@ interface AnalysisHostApi {
               val wrapped: List<Any?> = try {
                 api.startJob(mediaStoreIdsArg, onlyWhileChargingArg)
                 listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.startFillIn$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val languageIdsArg = args[0] as List<Long>
+            val tempoKeyIdsArg = args[1] as List<Long>
+            val onlyWhileChargingArg = args[2] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.startFillIn(languageIdsArg, tempoKeyIdsArg, onlyWhileChargingArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.partVersions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.partVersions())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

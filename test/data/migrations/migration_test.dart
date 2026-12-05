@@ -57,7 +57,7 @@ void main() {
       );
       before?.call(schema);
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 2);
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
       return db;
     }
 
@@ -95,6 +95,62 @@ void main() {
         },
       );
       expect((await db.analysisQueries.analysisFor(1))!.soundParty, isNull);
+      await db.close();
+    });
+  });
+
+  group('v2 to v3 (language and BPM/key detector versions)', () {
+    Future<AppDatabase> migratedFromV2({
+      void Function(InitializedSchema schema)? before,
+    }) async {
+      final schema = await verifier.schemaAt(2);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        "INSERT INTO songs (id, media_store_id, path, "
+        "relative_path, file_name, title, artist, album, album_artist, "
+        "album_id, duration_ms, size_bytes, mime_type, date_added_sec, "
+        "date_modified_sec) VALUES (1, 11, '/m/a.mp3', 'Music/', 'a.mp3', "
+        "'Song A', 'Artist A', 'Album A', 'Artist A', 5, 200000, 4000000, "
+        "'audio/mpeg', 1700000000, 1700000000)",
+      );
+      raw.execute(
+        "INSERT INTO song_analysis (song_id, source, style1, "
+        "style1_score, has_vocals, voice_probability, danceability, "
+        "mood_happy, mood_sad, mood_relaxed, mood_aggressive, embedding, "
+        "analysed_at) VALUES (1, 'phone', 'Pop---K-pop', 0.6, 1, 0.9, "
+        "0.5, 0.5, 0.2, 0.3, 0.1, x'00000000', 1700000000)",
+      );
+      before?.call(schema);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      return db;
+    }
+
+    test(
+      'phone rows from before get version 0, so they are filled in',
+      () async {
+        final db = await migratedFromV2();
+        final row = await db.analysisQueries.analysisFor(1);
+        expect(row!.style1, 'Pop---K-pop');
+        expect(row.languageVersion, 0);
+        expect(row.tempoKeyVersion, 0);
+        expect(
+          await db.analysisQueries
+              .presentPhoneSungMediaStoreIdsWithLanguageBefore(1),
+          [11],
+        );
+        await db.close();
+      },
+    );
+
+    test('is safe when part of the change is already there', () async {
+      final db = await migratedFromV2(
+        before: (schema) => schema.rawDatabase.execute(
+          'ALTER TABLE song_analysis ADD COLUMN "language_version" INTEGER '
+          'NOT NULL DEFAULT 0',
+        ),
+      );
+      expect((await db.analysisQueries.analysisFor(1))!.tempoKeyVersion, 0);
       await db.close();
     });
   });

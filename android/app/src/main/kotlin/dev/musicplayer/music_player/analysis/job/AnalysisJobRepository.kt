@@ -15,18 +15,32 @@ interface AnalysisJobStorage {
     var scheduledWithCharging: Boolean?
 }
 
+/** Analysed songs waiting for Flutter: full analyses and fill-ins. */
+data class WaitingResults(val fullCount: Int, val fillInCount: Int) {
+    val totalCount get() = fullCount + fillInCount
+}
+
 /**
  * The job's state and its analysed songs, shared by the worker (created by WorkManager) and the
  * Flutter bridge in the same process. Every change goes through [update], one at a time.
  */
-class AnalysisJobRepository(private val storage: AnalysisJobStorage, val inbox: AnalysisInbox) {
+class AnalysisJobRepository(
+    private val storage: AnalysisJobStorage,
+    /** Full analyses waiting for Flutter. */
+    val inbox: AnalysisInbox,
+    /** Fill-ins (language, BPM/key of songs that have their tags) waiting for Flutter. */
+    val fillInInbox: AnalysisInbox,
+) {
     private val mutableState = MutableStateFlow(storage.load())
-    private val mutableWaitingResults = MutableStateFlow(inbox.ids().size)
+    private val mutableWaiting = MutableStateFlow(waitingCounts())
 
     val state: StateFlow<AnalysisJobState> = mutableState.asStateFlow()
 
-    /** Analysed songs not yet taken by Flutter. */
-    val waitingResultCount: StateFlow<Int> = mutableWaitingResults.asStateFlow()
+    /** Analysed songs not yet taken by Flutter: full analyses and fill-ins. */
+    val waiting: StateFlow<WaitingResults> = mutableWaiting.asStateFlow()
+
+    /** Every song with a result waiting, in either inbox. */
+    fun waitingIds(): Set<Long> = inbox.ids() + fillInInbox.ids()
 
     var scheduledWithCharging: Boolean?
         @Synchronized get() = storage.scheduledWithCharging
@@ -44,22 +58,26 @@ class AnalysisJobRepository(private val storage: AnalysisJobStorage, val inbox: 
         return next
     }
 
-    /** Saves one analysed song and marks it finished. */
+    /** Saves one analysed song (a full analysis or a fill-in) and marks it finished. */
     @Synchronized
-    fun saveResult(mediaStoreId: Long, encoded: ByteArray) {
-        inbox.write(mediaStoreId, encoded)
-        mutableWaitingResults.value = inbox.ids().size
+    fun saveResult(mediaStoreId: Long, encoded: ByteArray, isFillIn: Boolean) {
+        (if (isFillIn) fillInInbox else inbox).write(mediaStoreId, encoded)
+        mutableWaiting.value = waitingCounts()
         update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = false) }
     }
 
     @Synchronized
     fun confirmResults(mediaStoreIds: List<Long>) {
         inbox.delete(mediaStoreIds)
-        mutableWaitingResults.value = inbox.ids().size
+        fillInInbox.delete(mediaStoreIds)
+        mutableWaiting.value = waitingCounts()
     }
+
+    private fun waitingCounts() = WaitingResults(inbox.ids().size, fillInInbox.ids().size)
 
     companion object {
         private const val INBOX_FOLDER = "analysis-results"
+        private const val FILL_IN_INBOX_FOLDER = "analysis-fill-ins"
 
         @Volatile
         private var shared: AnalysisJobRepository? = null
@@ -73,6 +91,7 @@ class AnalysisJobRepository(private val storage: AnalysisJobStorage, val inbox: 
                 shared ?: AnalysisJobRepository(
                     PrefsAnalysisJobStorage(context.applicationContext),
                     AnalysisInbox(File(context.applicationContext.noBackupFilesDir, INBOX_FOLDER)),
+                    AnalysisInbox(File(context.applicationContext.noBackupFilesDir, FILL_IN_INBOX_FOLDER)),
                 ).also { shared = it }
             }
     }

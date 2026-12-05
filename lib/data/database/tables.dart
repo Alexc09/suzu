@@ -70,6 +70,14 @@ class SongAnalysis extends Table {
   /// For example `Eb major`.
   TextColumn get musicalKey => text().nullable()();
   RealColumn get keyStrength => real().nullable()();
+
+  /// For `phone` rows: the version of the phone's language detector that worked out the language
+  /// (0 = not worked out yet). A newer detector fills it in again without redoing the tags.
+  /// Unused for `imported` rows.
+  IntColumn get languageVersion => integer().withDefault(const Constant(0))();
+
+  /// The same for BPM and key.
+  IntColumn get tempoKeyVersion => integer().withDefault(const Constant(0))();
   RealColumn get danceability => real()();
   RealColumn get moodHappy => real()();
   RealColumn get moodSad => real()();

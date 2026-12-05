@@ -11,6 +11,9 @@ import java.nio.ByteOrder
 /** The song could not be decoded (no audio track, unsupported encoding, codec error). */
 class AudioDecodeException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** The decoded audio's rate, and its length in frames when the file declares it. */
+data class DecodedFormat(val sampleRate: Int, val expectedFrames: Long?)
+
 /**
  * Decodes a song with the platform decoder (MediaExtractor + MediaCodec) to float PCM at the
  * file's own rate, averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
@@ -19,7 +22,7 @@ class AudioDecodeException(message: String, cause: Throwable? = null) : Exceptio
 class AudioDecoder(private val context: Context) {
 
     /** Returns the file's sample rate after the last chunk went to [onMono]. */
-    fun decode(uri: Uri, onRate: (Int) -> Unit, onMono: (FloatArray, Int) -> Unit): Int {
+    fun decode(uri: Uri, onFormat: (DecodedFormat) -> Unit, onMono: (FloatArray, Int) -> Unit): Int {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -35,7 +38,7 @@ class AudioDecoder(private val context: Context) {
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
             codec.start()
-            return pump(extractor, codec, format, onRate, onMono)
+            return pump(extractor, codec, format, onFormat, onMono)
         } catch (e: AudioDecodeException) {
             throw e
         } catch (e: Exception) {
@@ -51,7 +54,7 @@ class AudioDecoder(private val context: Context) {
         extractor: MediaExtractor,
         codec: MediaCodec,
         inputFormat: MediaFormat,
-        onRate: (Int) -> Unit,
+        onFormat: (DecodedFormat) -> Unit,
         onMono: (FloatArray, Int) -> Unit,
     ): Int {
         val info = MediaCodec.BufferInfo()
@@ -79,7 +82,8 @@ class AudioDecoder(private val context: Context) {
                 outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> output = OutputLayout.from(codec.outputFormat, inputFormat)
                 outIndex >= 0 -> {
                     if (!rateSent) {
-                        onRate(output.sampleRate)
+                        val durationUs = if (inputFormat.containsKey(MediaFormat.KEY_DURATION)) inputFormat.getLong(MediaFormat.KEY_DURATION) else null
+                        onFormat(DecodedFormat(output.sampleRate, durationUs?.let { it * output.sampleRate / MICROS_PER_SECOND }))
                         rateSent = true
                     }
                     if (info.size > 0) {
@@ -165,6 +169,7 @@ class AudioDecoder(private val context: Context) {
         const val AUDIO_MIME_PREFIX = "audio/"
         /** How long to wait for decoded audio; input buffers are only polled. */
         const val TIMEOUT_US = 10_000L
+        const val MICROS_PER_SECOND = 1_000_000L
         const val SHORT_SCALE = 32768f
         const val INT_SCALE = 2147483648.0
     }

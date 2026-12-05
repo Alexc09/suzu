@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,11 +34,8 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-List<Object?> wrapResponse({
-  Object? result,
-  PlatformException? error,
-  bool empty = false,
-}) {
+
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
   }
@@ -47,7 +44,6 @@ List<Object?> wrapResponse({
   }
   return <Object?>[error.code, error.message, error.details];
 }
-
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -60,9 +56,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -111,21 +106,23 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum RepeatMode { off, all, one }
+
+enum RepeatMode {
+  off,
+  all,
+  one;
+}
 
 /// What the background analysis job is doing.
 enum AnalysisJobActivity {
   /// Nothing waits to be analysed.
   idle,
-
   /// Analysing (or about to start).
   running,
-
   /// Songs wait, but the job only runs while charging and the phone is not charging.
   waitingForCharging,
-
   /// Songs wait, but the user paused the job.
-  paused,
+  paused;
 }
 
 /// A folder that holds audio, for the folder picker.
@@ -147,12 +144,15 @@ class MusicFolder {
   int songCount;
 
   List<Object?> _toList() {
-    return <Object?>[path, relativePath, songCount];
+    return <Object?>[
+      path,
+      relativePath,
+      songCount,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static MusicFolder decode(Object result) {
     result as List<Object?>;
@@ -172,9 +172,7 @@ class MusicFolder {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) &&
-        _deepEquals(relativePath, other.relativePath) &&
-        _deepEquals(songCount, other.songCount);
+    return _deepEquals(path, other.path) && _deepEquals(relativePath, other.relativePath) && _deepEquals(songCount, other.songCount);
   }
 
   @override
@@ -265,8 +263,7 @@ class SongRecord {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static SongRecord decode(Object result) {
     result as List<Object?>;
@@ -300,23 +297,7 @@ class SongRecord {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) &&
-        _deepEquals(path, other.path) &&
-        _deepEquals(relativePath, other.relativePath) &&
-        _deepEquals(fileName, other.fileName) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(artist, other.artist) &&
-        _deepEquals(album, other.album) &&
-        _deepEquals(albumArtist, other.albumArtist) &&
-        _deepEquals(albumId, other.albumId) &&
-        _deepEquals(genre, other.genre) &&
-        _deepEquals(trackNumber, other.trackNumber) &&
-        _deepEquals(year, other.year) &&
-        _deepEquals(durationMs, other.durationMs) &&
-        _deepEquals(sizeBytes, other.sizeBytes) &&
-        _deepEquals(mimeType, other.mimeType) &&
-        _deepEquals(dateAddedSec, other.dateAddedSec) &&
-        _deepEquals(dateModifiedSec, other.dateModifiedSec);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(path, other.path) && _deepEquals(relativePath, other.relativePath) && _deepEquals(fileName, other.fileName) && _deepEquals(title, other.title) && _deepEquals(artist, other.artist) && _deepEquals(album, other.album) && _deepEquals(albumArtist, other.albumArtist) && _deepEquals(albumId, other.albumId) && _deepEquals(genre, other.genre) && _deepEquals(trackNumber, other.trackNumber) && _deepEquals(year, other.year) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(mimeType, other.mimeType) && _deepEquals(dateAddedSec, other.dateAddedSec) && _deepEquals(dateModifiedSec, other.dateModifiedSec);
   }
 
   @override
@@ -369,8 +350,7 @@ class QueueItem {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static QueueItem decode(Object result) {
     result as List<Object?>;
@@ -394,13 +374,7 @@ class QueueItem {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(songId, other.songId) &&
-        _deepEquals(mediaStoreId, other.mediaStoreId) &&
-        _deepEquals(uri, other.uri) &&
-        _deepEquals(title, other.title) &&
-        _deepEquals(artist, other.artist) &&
-        _deepEquals(album, other.album) &&
-        _deepEquals(durationMs, other.durationMs);
+    return _deepEquals(songId, other.songId) && _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(uri, other.uri) && _deepEquals(title, other.title) && _deepEquals(artist, other.artist) && _deepEquals(album, other.album) && _deepEquals(durationMs, other.durationMs);
   }
 
   @override
@@ -460,8 +434,7 @@ class PlayerState {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static PlayerState decode(Object result) {
     result as List<Object?>;
@@ -487,15 +460,7 @@ class PlayerState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isPlaying, other.isPlaying) &&
-        _deepEquals(currentIndex, other.currentIndex) &&
-        _deepEquals(currentSongId, other.currentSongId) &&
-        _deepEquals(positionMs, other.positionMs) &&
-        _deepEquals(durationMs, other.durationMs) &&
-        _deepEquals(bufferedMs, other.bufferedMs) &&
-        _deepEquals(repeatMode, other.repeatMode) &&
-        _deepEquals(queueSongIds, other.queueSongIds) &&
-        _deepEquals(errorMessage, other.errorMessage);
+    return _deepEquals(isPlaying, other.isPlaying) && _deepEquals(currentIndex, other.currentIndex) && _deepEquals(currentSongId, other.currentSongId) && _deepEquals(positionMs, other.positionMs) && _deepEquals(durationMs, other.durationMs) && _deepEquals(bufferedMs, other.bufferedMs) && _deepEquals(repeatMode, other.repeatMode) && _deepEquals(queueSongIds, other.queueSongIds) && _deepEquals(errorMessage, other.errorMessage);
   }
 
   @override
@@ -532,12 +497,16 @@ class ExportFolder {
   String label;
 
   List<Object?> _toList() {
-    return <Object?>[treeUri, storageRoot, relativePath, label];
+    return <Object?>[
+      treeUri,
+      storageRoot,
+      relativePath,
+      label,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static ExportFolder decode(Object result) {
     result as List<Object?>;
@@ -558,10 +527,7 @@ class ExportFolder {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(treeUri, other.treeUri) &&
-        _deepEquals(storageRoot, other.storageRoot) &&
-        _deepEquals(relativePath, other.relativePath) &&
-        _deepEquals(label, other.label);
+    return _deepEquals(treeUri, other.treeUri) && _deepEquals(storageRoot, other.storageRoot) && _deepEquals(relativePath, other.relativePath) && _deepEquals(label, other.label);
   }
 
   @override
@@ -576,19 +542,24 @@ class ExportFolder {
 
 /// A text file to save or share. The text is written as UTF-8.
 class TextFile {
-  TextFile({required this.fileName, required this.utf8Text});
+  TextFile({
+    required this.fileName,
+    required this.utf8Text,
+  });
 
   String fileName;
 
   String utf8Text;
 
   List<Object?> _toList() {
-    return <Object?>[fileName, utf8Text];
+    return <Object?>[
+      fileName,
+      utf8Text,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static TextFile decode(Object result) {
     result as List<Object?>;
@@ -607,8 +578,7 @@ class TextFile {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(fileName, other.fileName) &&
-        _deepEquals(utf8Text, other.utf8Text);
+    return _deepEquals(fileName, other.fileName) && _deepEquals(utf8Text, other.utf8Text);
   }
 
   @override
@@ -622,19 +592,22 @@ class TextFile {
 }
 
 class SaveTextFilesResult {
-  SaveTextFilesResult({required this.savedFileNames});
+  SaveTextFilesResult({
+    required this.savedFileNames,
+  });
 
   /// The names the files were written under, in the order they were given.
   /// Characters Android does not allow in file names become `_`.
   List<String> savedFileNames;
 
   List<Object?> _toList() {
-    return <Object?>[savedFileNames];
+    return <Object?>[
+      savedFileNames,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static SaveTextFilesResult decode(Object result) {
     result as List<Object?>;
@@ -667,19 +640,24 @@ class SaveTextFilesResult {
 
 /// One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.
 class AnalysedStyle {
-  AnalysedStyle({required this.label, required this.score});
+  AnalysedStyle({
+    required this.label,
+    required this.score,
+  });
 
   String label;
 
   double score;
 
   List<Object?> _toList() {
-    return <Object?>[label, score];
+    return <Object?>[
+      label,
+      score,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AnalysedStyle decode(Object result) {
     result as List<Object?>;
@@ -757,8 +735,7 @@ class AnalysisTimings {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AnalysisTimings decode(Object result) {
     result as List<Object?>;
@@ -783,14 +760,7 @@ class AnalysisTimings {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(sampleRate, other.sampleRate) &&
-        _deepEquals(audioDurationMs, other.audioDurationMs) &&
-        _deepEquals(patchCount, other.patchCount) &&
-        _deepEquals(modelLoadMs, other.modelLoadMs) &&
-        _deepEquals(decodeMs, other.decodeMs) &&
-        _deepEquals(resampleMelMs, other.resampleMelMs) &&
-        _deepEquals(effnetMs, other.effnetMs) &&
-        _deepEquals(headsMs, other.headsMs);
+    return _deepEquals(sampleRate, other.sampleRate) && _deepEquals(audioDurationMs, other.audioDurationMs) && _deepEquals(patchCount, other.patchCount) && _deepEquals(modelLoadMs, other.modelLoadMs) && _deepEquals(decodeMs, other.decodeMs) && _deepEquals(resampleMelMs, other.resampleMelMs) && _deepEquals(effnetMs, other.effnetMs) && _deepEquals(headsMs, other.headsMs);
   }
 
   @override
@@ -874,8 +844,7 @@ class SongAnalysisResult {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static SongAnalysisResult decode(Object result) {
     result as List<Object?>;
@@ -892,8 +861,7 @@ class SongAnalysisResult {
       party: result[9]! as double,
       acoustic: result[10]! as double,
       electronic: result[11]! as double,
-      instrumentScores: (result[12]! as Map<Object?, Object?>)
-          .cast<String, double>(),
+      instrumentScores: (result[12]! as Map<Object?, Object?>).cast<String, double>(),
       timings: result[13]! as AnalysisTimings,
     );
   }
@@ -907,20 +875,7 @@ class SongAnalysisResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(embeddingFloat32Le, other.embeddingFloat32Le) &&
-        _deepEquals(styles, other.styles) &&
-        _deepEquals(hasVocals, other.hasVocals) &&
-        _deepEquals(voiceProbability, other.voiceProbability) &&
-        _deepEquals(danceability, other.danceability) &&
-        _deepEquals(moodHappy, other.moodHappy) &&
-        _deepEquals(moodSad, other.moodSad) &&
-        _deepEquals(moodRelaxed, other.moodRelaxed) &&
-        _deepEquals(moodAggressive, other.moodAggressive) &&
-        _deepEquals(party, other.party) &&
-        _deepEquals(acoustic, other.acoustic) &&
-        _deepEquals(electronic, other.electronic) &&
-        _deepEquals(instrumentScores, other.instrumentScores) &&
-        _deepEquals(timings, other.timings);
+    return _deepEquals(embeddingFloat32Le, other.embeddingFloat32Le) && _deepEquals(styles, other.styles) && _deepEquals(hasVocals, other.hasVocals) && _deepEquals(voiceProbability, other.voiceProbability) && _deepEquals(danceability, other.danceability) && _deepEquals(moodHappy, other.moodHappy) && _deepEquals(moodSad, other.moodSad) && _deepEquals(moodRelaxed, other.moodRelaxed) && _deepEquals(moodAggressive, other.moodAggressive) && _deepEquals(party, other.party) && _deepEquals(acoustic, other.acoustic) && _deepEquals(electronic, other.electronic) && _deepEquals(instrumentScores, other.instrumentScores) && _deepEquals(timings, other.timings);
   }
 
   @override
@@ -940,6 +895,8 @@ class AnalysisJobStatus {
     required this.totalCount,
     required this.waitingResultCount,
     required this.failedCount,
+    required this.fillInCount,
+    required this.waitingFillInCount,
   });
 
   AnalysisJobActivity activity;
@@ -956,6 +913,13 @@ class AnalysisJobStatus {
   /// Songs that could not be analysed, ever (they are not retried).
   int failedCount;
 
+  /// Songs waiting only for language or BPM/key (they already have their tags). Not counted in
+  /// [doneCount] or [totalCount].
+  int fillInCount;
+
+  /// Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount].
+  int waitingFillInCount;
+
   List<Object?> _toList() {
     return <Object?>[
       activity,
@@ -963,12 +927,13 @@ class AnalysisJobStatus {
       totalCount,
       waitingResultCount,
       failedCount,
+      fillInCount,
+      waitingFillInCount,
     ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static AnalysisJobStatus decode(Object result) {
     result as List<Object?>;
@@ -978,6 +943,8 @@ class AnalysisJobStatus {
       totalCount: result[2]! as int,
       waitingResultCount: result[3]! as int,
       failedCount: result[4]! as int,
+      fillInCount: result[5]! as int,
+      waitingFillInCount: result[6]! as int,
     );
   }
 
@@ -990,11 +957,7 @@ class AnalysisJobStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(activity, other.activity) &&
-        _deepEquals(doneCount, other.doneCount) &&
-        _deepEquals(totalCount, other.totalCount) &&
-        _deepEquals(waitingResultCount, other.waitingResultCount) &&
-        _deepEquals(failedCount, other.failedCount);
+    return _deepEquals(activity, other.activity) && _deepEquals(doneCount, other.doneCount) && _deepEquals(totalCount, other.totalCount) && _deepEquals(waitingResultCount, other.waitingResultCount) && _deepEquals(failedCount, other.failedCount) && _deepEquals(fillInCount, other.fillInCount) && _deepEquals(waitingFillInCount, other.waitingFillInCount);
   }
 
   @override
@@ -1003,31 +966,42 @@ class AnalysisJobStatus {
 
   @override
   String toString() {
-    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedCount: $failedCount)';
+    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedCount: $failedCount, fillInCount: $fillInCount, waitingFillInCount: $waitingFillInCount)';
   }
 }
 
 /// One song analysed by the background job.
 class PhoneAnalysisResult {
-  PhoneAnalysisResult({required this.mediaStoreId, required this.result});
+  PhoneAnalysisResult({
+    required this.mediaStoreId,
+    this.result,
+    required this.extras,
+  });
 
   int mediaStoreId;
 
-  SongAnalysisResult result;
+  /// The song's tags; null for a fill-in (the song already has its tags).
+  SongAnalysisResult? result;
+
+  SongExtras extras;
 
   List<Object?> _toList() {
-    return <Object?>[mediaStoreId, result];
+    return <Object?>[
+      mediaStoreId,
+      result,
+      extras,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static PhoneAnalysisResult decode(Object result) {
     result as List<Object?>;
     return PhoneAnalysisResult(
       mediaStoreId: result[0]! as int,
-      result: result[1]! as SongAnalysisResult,
+      result: result[1] as SongAnalysisResult?,
+      extras: result[2]! as SongExtras,
     );
   }
 
@@ -1040,8 +1014,7 @@ class PhoneAnalysisResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) &&
-        _deepEquals(result, other.result);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(result, other.result) && _deepEquals(extras, other.extras);
   }
 
   @override
@@ -1050,9 +1023,145 @@ class PhoneAnalysisResult {
 
   @override
   String toString() {
-    return 'PhoneAnalysisResult(mediaStoreId: $mediaStoreId, result: $result)';
+    return 'PhoneAnalysisResult(mediaStoreId: $mediaStoreId, result: $result, extras: $extras)';
   }
 }
+
+/// Language, BPM and key of one song. A version is the detector's version when that part was
+/// worked out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+class SongExtras {
+  SongExtras({
+    required this.languageVersion,
+    this.language,
+    this.languageProbability,
+    required this.tempoKeyVersion,
+    this.bpm,
+    this.bpmConfidence,
+    this.musicalKey,
+    this.keyStrength,
+  });
+
+  int languageVersion;
+
+  /// Whisper language code (`ja`); null for instrumental songs.
+  String? language;
+
+  double? languageProbability;
+
+  int tempoKeyVersion;
+
+  double? bpm;
+
+  double? bpmConfidence;
+
+  /// `Eb major`.
+  String? musicalKey;
+
+  double? keyStrength;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      languageVersion,
+      language,
+      languageProbability,
+      tempoKeyVersion,
+      bpm,
+      bpmConfidence,
+      musicalKey,
+      keyStrength,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongExtras decode(Object result) {
+    result as List<Object?>;
+    return SongExtras(
+      languageVersion: result[0]! as int,
+      language: result[1] as String?,
+      languageProbability: result[2] as double?,
+      tempoKeyVersion: result[3]! as int,
+      bpm: result[4] as double?,
+      bpmConfidence: result[5] as double?,
+      musicalKey: result[6] as String?,
+      keyStrength: result[7] as double?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongExtras || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(languageVersion, other.languageVersion) && _deepEquals(language, other.language) && _deepEquals(languageProbability, other.languageProbability) && _deepEquals(tempoKeyVersion, other.tempoKeyVersion) && _deepEquals(bpm, other.bpm) && _deepEquals(bpmConfidence, other.bpmConfidence) && _deepEquals(musicalKey, other.musicalKey) && _deepEquals(keyStrength, other.keyStrength);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongExtras(languageVersion: $languageVersion, language: $language, languageProbability: $languageProbability, tempoKeyVersion: $tempoKeyVersion, bpm: $bpm, bpmConfidence: $bpmConfidence, musicalKey: $musicalKey, keyStrength: $keyStrength)';
+  }
+}
+
+/// The language and BPM/key detectors this build has; 0 = none.
+class AnalysisPartVersions {
+  AnalysisPartVersions({
+    required this.language,
+    required this.tempoKey,
+  });
+
+  int language;
+
+  int tempoKey;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      language,
+      tempoKey,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static AnalysisPartVersions decode(Object result) {
+    result as List<Object?>;
+    return AnalysisPartVersions(
+      language: result[0]! as int,
+      tempoKey: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AnalysisPartVersions || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(language, other.language) && _deepEquals(tempoKey, other.tempoKey);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AnalysisPartVersions(language: $language, tempoKey: $tempoKey)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1061,47 +1170,53 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is RepeatMode) {
+    }    else if (value is RepeatMode) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is AnalysisJobActivity) {
+    }    else if (value is AnalysisJobActivity) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is MusicFolder) {
+    }    else if (value is MusicFolder) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    } else if (value is SongRecord) {
+    }    else if (value is SongRecord) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    } else if (value is QueueItem) {
+    }    else if (value is QueueItem) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is PlayerState) {
+    }    else if (value is PlayerState) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is ExportFolder) {
+    }    else if (value is ExportFolder) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    } else if (value is TextFile) {
+    }    else if (value is TextFile) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    } else if (value is SaveTextFilesResult) {
+    }    else if (value is SaveTextFilesResult) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    } else if (value is AnalysedStyle) {
+    }    else if (value is AnalysedStyle) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is AnalysisTimings) {
+    }    else if (value is AnalysisTimings) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is SongAnalysisResult) {
+    }    else if (value is SongAnalysisResult) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is AnalysisJobStatus) {
+    }    else if (value is AnalysisJobStatus) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is PhoneAnalysisResult) {
+    }    else if (value is PhoneAnalysisResult) {
       buffer.putUint8(142);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongExtras) {
+      buffer.putUint8(143);
+      writeValue(buffer, value.encode());
+    }    else if (value is AnalysisPartVersions) {
+      buffer.putUint8(144);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1141,6 +1256,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return AnalysisJobStatus.decode(readValue(buffer)!);
       case 142:
         return PhoneAnalysisResult.decode(readValue(buffer)!);
+      case 143:
+        return SongExtras.decode(readValue(buffer)!);
+      case 144:
+        return AnalysisPartVersions.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1152,21 +1271,20 @@ class LibraryHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   LibraryHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<bool> hasAudioPermission() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.LibraryHostApi.hasAudioPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.hasAudioPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1175,16 +1293,16 @@ class LibraryHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<bool> requestAudioPermission() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.LibraryHostApi.requestAudioPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.requestAudioPermission$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1193,16 +1311,16 @@ class LibraryHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as bool;
   }
 
   Future<List<MusicFolder>> listMusicFolders() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.LibraryHostApi.listMusicFolders$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.listMusicFolders$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1211,50 +1329,47 @@ class LibraryHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<MusicFolder>();
   }
 
   Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.LibraryHostApi.scanSongs$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.scanSongs$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[folderPaths],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[folderPaths]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<SongRecord>();
   }
 
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.LibraryHostApi.loadArtwork$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.loadArtwork$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mediaStoreId, sizePx],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, sizePx]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as Uint8List?;
   }
 }
@@ -1264,45 +1379,37 @@ class PlayerHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   PlayerHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<void> setQueue(
-    List<QueueItem> items,
-    int startIndex,
-    int startPositionMs,
-    bool playWhenReady,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.setQueue$pigeonVar_messageChannelSuffix';
+
+  Future<void> setQueue(List<QueueItem> items, int startIndex, int startPositionMs, bool playWhenReady) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setQueue$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[items, startIndex, startPositionMs, playWhenReady],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items, startIndex, startPositionMs, playWhenReady]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> play() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.play$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.play$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1311,15 +1418,15 @@ class PlayerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> pause() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.pause$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.pause$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1328,34 +1435,32 @@ class PlayerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> seekTo(int positionMs) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.seekTo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.seekTo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[positionMs],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[positionMs]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> skipToNext() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.skipToNext$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.skipToNext$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1364,15 +1469,15 @@ class PlayerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> skipToPrevious() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.skipToPrevious$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.skipToPrevious$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1381,151 +1486,137 @@ class PlayerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> skipToIndex(int index) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.skipToIndex$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.skipToIndex$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[index],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[index]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> insertNext(List<QueueItem> items) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.insertNext$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.insertNext$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[items],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> append(List<QueueItem> items) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.append$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.append$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[items],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> moveItem(int from, int to) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.moveItem$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.moveItem$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[from, to],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[from, to]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> removeItem(int index) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.removeItem$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.removeItem$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[index],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[index]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Replaces every song from [fromIndex] to the end of the queue with
   /// [items], in one change. [fromIndex] must be after the current song (or
   /// 0 for an empty queue), so the current song keeps playing without a gap.
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.replaceUpcoming$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.replaceUpcoming$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[fromIndex, items],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[fromIndex, items]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setRepeatMode(RepeatMode mode) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.setRepeatMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setRepeatMode$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mode],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mode]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<PlayerState> getState() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.PlayerHostApi.getState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.getState$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1534,10 +1625,11 @@ class PlayerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as PlayerState;
   }
 }
@@ -1551,20 +1643,16 @@ abstract class PlayerEvents {
 
   void onSongSkipped(int songId, int playedMs);
 
-  static void setUp(
-    PlayerEvents? api, {
+  static void setUp(PlayerEvents? api, {
     BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
-  }) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty
-        ? '.$messageChannelSuffix'
-        : '';
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.music_player.PlayerEvents.onStateChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.music_player.PlayerEvents.onStateChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1576,20 +1664,16 @@ abstract class PlayerEvents {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.music_player.PlayerEvents.onSongCompleted$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.music_player.PlayerEvents.onSongCompleted$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1602,20 +1686,16 @@ abstract class PlayerEvents {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.music_player.PlayerEvents.onSongSkipped$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.music_player.PlayerEvents.onSongSkipped$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1628,10 +1708,8 @@ abstract class PlayerEvents {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
@@ -1644,22 +1722,21 @@ class SystemHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   SystemHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   /// Opens this app's page in the system Settings app.
   Future<void> openAppSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.SystemHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SystemHostApi.openAppSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1668,77 +1745,69 @@ class SystemHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   /// Shows the system folder picker, starting at [initialRelativePath] on
   /// phone storage when given. Null when the user cancels.
   Future<ExportFolder?> pickExportFolder(String? initialRelativePath) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.SystemHostApi.pickExportFolder$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SystemHostApi.pickExportFolder$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[initialRelativePath],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[initialRelativePath]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as ExportFolder?;
   }
 
   /// Writes every file into the picked folder, replacing a file of the same
   /// name. Error codes: see SystemBridge.
-  Future<SaveTextFilesResult> saveTextFiles(
-    String treeUri,
-    List<TextFile> files,
-  ) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.SystemHostApi.saveTextFiles$pigeonVar_messageChannelSuffix';
+  Future<SaveTextFilesResult> saveTextFiles(String treeUri, List<TextFile> files) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SystemHostApi.saveTextFiles$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[treeUri, files],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, files]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as SaveTextFilesResult;
   }
 
   /// Opens the system share sheet with the files attached.
   Future<void> shareTextFiles(List<TextFile> files) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.SystemHostApi.shareTextFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SystemHostApi.shareTextFiles$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[files],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[files]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -1747,37 +1816,35 @@ class AnalysisHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   AnalysisHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   /// Analyses the song with this MediaStore id. Error codes: see
   /// AnalysisBridge.
   Future<SongAnalysisResult> analyseSong(int mediaStoreId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.analyseSong$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.analyseSong$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mediaStoreId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as SongAnalysisResult;
   }
 
@@ -1785,99 +1852,44 @@ class AnalysisHostApi {
   /// taken, or known to fail are skipped) and schedules it. [onlyWhileCharging] replaces the
   /// job's charging rule.
   Future<void> startJob(List<int> mediaStoreIds, bool onlyWhileCharging) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.startJob$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.startJob$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mediaStoreIds, onlyWhileCharging],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds, onlyWhileCharging]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
-  Future<void> setOnlyWhileCharging(bool onlyWhileCharging) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.setOnlyWhileCharging$pigeonVar_messageChannelSuffix';
+  /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
+  /// need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
+  Future<void> startFillIn(List<int> languageIds, List<int> tempoKeyIds, bool onlyWhileCharging) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.startFillIn$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[onlyWhileCharging],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[languageIds, tempoKeyIds, onlyWhileCharging]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
-  /// Stops after the current song; nothing runs until [resumeJob].
-  Future<void> pauseJob() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.pauseJob$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
-  }
-
-  Future<void> resumeJob() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.resumeJob$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
-  }
-
-  /// Stops the job and forgets the waiting songs. Analysed songs not yet taken stay.
-  Future<void> cancelJob() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.cancelJob$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
-  }
-
-  Future<AnalysisJobStatus> getJobStatus() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.getJobStatus$pigeonVar_messageChannelSuffix';
+  /// Which detectors this build has, without loading any model.
+  Future<AnalysisPartVersions> partVersions() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.partVersions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1886,52 +1898,137 @@ class AnalysisHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as AnalysisPartVersions;
+  }
+
+  Future<void> setOnlyWhileCharging(bool onlyWhileCharging) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.setOnlyWhileCharging$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
-      isNullValid: false,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
     );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[onlyWhileCharging]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Stops after the current song; nothing runs until [resumeJob].
+  Future<void> pauseJob() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.pauseJob$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<void> resumeJob() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.resumeJob$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Stops the job and forgets the waiting songs. Analysed songs not yet taken stay.
+  Future<void> cancelJob() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.cancelJob$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  Future<AnalysisJobStatus> getJobStatus() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.getJobStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as AnalysisJobStatus;
   }
 
   /// Up to [maxCount] analysed songs, oldest first. They stay until [confirmResults].
   Future<List<PhoneAnalysisResult>> takeResults(int maxCount) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.takeResults$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.takeResults$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[maxCount],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[maxCount]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<PhoneAnalysisResult>();
   }
 
   /// Forgets these analysed songs: Flutter has saved them.
   Future<void> confirmResults(List<int> mediaStoreIds) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.music_player.AnalysisHostApi.confirmResults$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.confirmResults$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[mediaStoreIds],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -1941,20 +2038,16 @@ abstract class AnalysisEvents {
 
   void onJobStatusChanged(AnalysisJobStatus status);
 
-  static void setUp(
-    AnalysisEvents? api, {
+  static void setUp(AnalysisEvents? api, {
     BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
-  }) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty
-        ? '.$messageChannelSuffix'
-        : '';
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.music_player.AnalysisEvents.onJobStatusChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.music_player.AnalysisEvents.onJobStatusChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1966,10 +2059,8 @@ abstract class AnalysisEvents {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }

@@ -1,0 +1,39 @@
+package dev.musicplayer.music_player.analysis
+
+/** The parts of a song's analysis the job can work out, each on its own. */
+enum class SongPart(val mask: Int) {
+    /** Style, vocals, moods, Sound, instruments and the embedding (EffNet and its heads). */
+    TAGS(1),
+
+    /** The sung language (Whisper), for songs the voice head calls sung. */
+    LANGUAGE(2),
+
+    /** BPM and key ([TempoKeyDetector]). */
+    TEMPO_KEY(4),
+    ;
+
+    companion object {
+        val ALL: Set<SongPart> = entries.toSet()
+
+        fun fromMask(mask: Int): Set<SongPart> = entries.filter { mask and it.mask != 0 }.toSet()
+
+        fun toMask(parts: Set<SongPart>): Int = parts.sumOf { it.mask }
+    }
+}
+
+/**
+ * Language, BPM and key of one song. A version is the detector's version when that part was worked
+ * out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+ */
+data class SongExtras(
+    val languageVersion: Int = 0,
+    val language: LanguageGuess? = null,
+    val tempoKeyVersion: Int = 0,
+    val tempoKey: TempoKey? = null,
+)
+
+/**
+ * What the job made for one song: all tags ([tags] set), or only a fill-in of [extras].
+ * [extrasMs] is the time language and BPM/key took (for the log).
+ */
+class AnalysedSong(val tags: SongAnalysis?, val extras: SongExtras, val extrasMs: Long)

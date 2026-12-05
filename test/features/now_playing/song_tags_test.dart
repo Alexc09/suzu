@@ -24,11 +24,12 @@ SongAnalysisRow analysis({
   double sad = 0,
   double relaxed = 0,
   double aggressive = 0,
+  AnalysisSource source = AnalysisSource.imported,
 }) {
   (String, double)? style(int i) => i < styles.length ? styles[i] : null;
   return SongAnalysisRow(
     songId: 1,
-    source: AnalysisSource.imported,
+    source: source,
     style1: style(0)?.$1,
     style1Score: style(0)?.$2,
     style2: style(1)?.$1,
@@ -48,6 +49,8 @@ SongAnalysisRow analysis({
     moodAggressive: aggressive,
     embedding: Uint8List(0),
     analysedAt: DateTime(2026, 1, 1),
+    languageVersion: 0,
+    tempoKeyVersion: 0,
   );
 }
 
@@ -270,6 +273,26 @@ void main() {
       expect(tags.languageValue(l10n), 'Language: unsure');
       expect(tags.languageHint(l10n), 'Maybe Khmer, too unsure to show');
       expect(tags.isLanguageFixed, isFalse);
+    },
+  );
+
+  test(
+    'songs tagged on the phone show language, tempo and key like imported ones',
+    () {
+      final tags = tagsOf(
+        analysis(
+          source: AnalysisSource.phone,
+          languageCode: 'ja',
+          languageProbability: 0.93,
+          bpm: 128.4,
+          musicalKey: 'Eb major',
+        ),
+      );
+      expect(tags.language, isA<LanguageShown>());
+      expect((tags.language as LanguageShown).code, 'ja');
+      expect(tags.bpm, 128);
+      expect(tags.tempo, Tempo.medium);
+      expect(tags.musicalKey, 'Eb major');
     },
   );
 

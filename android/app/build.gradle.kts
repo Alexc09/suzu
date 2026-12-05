@@ -25,6 +25,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // whisper.cpp language detection (src/main/cpp): see its CMakeLists.txt.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

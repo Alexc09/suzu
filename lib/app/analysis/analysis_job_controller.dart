@@ -10,8 +10,10 @@ import '../../platform/models.dart';
 enum AnalysisWish { aiOff, notNow, onlyWhileCharging, now }
 
 /// Runs on-phone song analysis for the app: hands the songs without tags to the background job,
-/// saves its results in batches of `analysis.saveBatchSongCount` (so screens redraw per batch,
-/// not per song), and turns the job's status into [AnalysisProgress] for the screens.
+/// and fill-ins for songs tagged on the phone before its language or BPM/key detector existed
+/// (or before a newer one); saves the results in batches of `analysis.saveBatchSongCount` (so
+/// screens redraw per batch, not per song), and turns the job's status into [AnalysisProgress]
+/// for the screens. Fill-ins don't count as songs to analyse: those songs already have tags.
 class AnalysisJobController implements AnalysisProgressSource {
   AnalysisJobController({
     required this._service,
@@ -40,6 +42,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   bool _isDrainWanted = false;
   bool _isDisposed = false;
   Future<void> _queue = Future.value();
+  AnalysisPartVersions? _versions;
 
   AnalysisProgress get current => _current;
 
@@ -65,14 +68,39 @@ class AnalysisJobController implements AnalysisProgressSource {
       case AnalysisWish.aiOff || AnalysisWish.notNow:
         await _service.cancel();
       case AnalysisWish.onlyWhileCharging || AnalysisWish.now:
+        final onlyWhileCharging = wish == AnalysisWish.onlyWhileCharging;
         await _service.start(
           await _queries.presentMediaStoreIdsWithoutAnalysis(),
-          onlyWhileCharging: wish == AnalysisWish.onlyWhileCharging,
+          onlyWhileCharging: onlyWhileCharging,
         );
+        await _queueFillIns(onlyWhileCharging: onlyWhileCharging);
     }
     await _refreshCounts();
     _publish();
   });
+
+  /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none).
+  /// Instrumental songs have no language to work out, so they are marked done right here.
+  Future<void> _queueFillIns({required bool onlyWhileCharging}) async {
+    final versions = _versions ??= await _service.partVersions();
+    var languageIds = const <int>[];
+    if (versions.language > 0) {
+      await _queries.markPhoneInstrumentalsLanguageDone(versions.language);
+      languageIds = await _queries
+          .presentPhoneSungMediaStoreIdsWithLanguageBefore(versions.language);
+    }
+    final tempoKeyIds = versions.tempoKey > 0
+        ? await _queries.presentPhoneMediaStoreIdsWithTempoKeyBefore(
+            versions.tempoKey,
+          )
+        : const <int>[];
+    if (languageIds.isEmpty && tempoKeyIds.isEmpty) return;
+    await _service.startFillIn(
+      languageIds: languageIds,
+      tempoKeyIds: tempoKeyIds,
+      onlyWhileCharging: onlyWhileCharging,
+    );
+  }
 
   /// The library changed (a scan found new or removed songs): queue the new ones.
   Future<void> songsChanged() => apply(_wish);
@@ -148,7 +176,8 @@ class AnalysisJobController implements AnalysisProgressSource {
 
 /// The screens' view of the job. While a run goes on, every song not still waiting counts as
 /// analysed (saved, waiting to be saved, or failed). When the job is idle, saved songs, waiting
-/// results and failed songs count.
+/// results and failed songs count. Fill-ins (language or BPM/key for songs that already have
+/// tags) never count as songs left: when only they are left, analysis shows as done (or paused).
 AnalysisProgress progressOf({
   required AnalysisJobStatus status,
   required AnalysisWish wish,
@@ -158,7 +187,11 @@ AnalysisProgress progressOf({
   int clamp(int count) => count.clamp(0, songCount);
   if (wish == AnalysisWish.aiOff) return AnalysisProgress.done;
   final duringRun = clamp(songCount - status.remainingCount);
+  final isOnlyFillInsLeft = status.remainingCount == 0;
   return switch (status.activity) {
+    AnalysisJobActivity.running || AnalysisJobActivity.waitingForCharging
+        when isOnlyFillInsLeft =>
+      _idleProgress(status, wish, songCount, savedCount),
     AnalysisJobActivity.running => AnalysisProgress(
       activity: AnalysisActivity.running,
       analysedCount: duringRun,
@@ -175,18 +208,30 @@ AnalysisProgress progressOf({
       songCount: songCount,
       isPausedByUser: true,
     ),
-    AnalysisJobActivity.idle => () {
-      final analysed = clamp(
-        savedCount + status.waitingResultCount + status.failedCount,
-      );
-      final isLeftOver = wish == AnalysisWish.notNow && analysed < songCount;
-      return AnalysisProgress(
-        activity: isLeftOver
-            ? AnalysisActivity.notRunning
-            : AnalysisActivity.done,
-        analysedCount: analysed,
-        songCount: songCount,
-      );
-    }(),
+    AnalysisJobActivity.idle => _idleProgress(
+      status,
+      wish,
+      songCount,
+      savedCount,
+    ),
   };
+}
+
+AnalysisProgress _idleProgress(
+  AnalysisJobStatus status,
+  AnalysisWish wish,
+  int songCount,
+  int savedCount,
+) {
+  final analysed =
+      (savedCount + status.waitingFullResultCount + status.failedCount).clamp(
+        0,
+        songCount,
+      );
+  final isLeftOver = wish == AnalysisWish.notNow && analysed < songCount;
+  return AnalysisProgress(
+    activity: isLeftOver ? AnalysisActivity.notRunning : AnalysisActivity.done,
+    analysedCount: analysed,
+    songCount: songCount,
+  );
 }

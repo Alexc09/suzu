@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player.analysis.job
 
+import dev.musicplayer.music_player.analysis.SongPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -82,5 +83,48 @@ class AnalysisJobPlanTest {
         assertEquals(JobActivity.RUNNING, AnalysisJobPlan.activity(waiting, isWorkRunning = true))
         assertEquals(JobActivity.RUNNING, AnalysisJobPlan.activity(waiting.copy(onlyWhileCharging = false), false))
         assertEquals(JobActivity.PAUSED, AnalysisJobPlan.activity(waiting.copy(isPaused = true), true))
+    }
+
+    @Test
+    fun fillInsQueueAfterFullSongsWithTheirPartsAndDoNotCountInTheRun() {
+        val running = AnalysisJobPlan.add(empty, listOf(1L), emptySet(), onlyWhileCharging = false)
+        val state = AnalysisJobPlan.addFillIn(
+            running,
+            languageIds = listOf(5L, 6L, 1L),
+            tempoKeyIds = listOf(6L, 7L, 8L),
+            waitingResults = setOf(8L),
+            onlyWhileCharging = false,
+        )
+        assertEquals(listOf(1L, 5L, 6L, 7L), state.pending)
+        assertEquals(1, state.totalCount)
+        assertEquals(3, AnalysisJobPlan.fillInCount(state))
+        assertEquals(SongPart.ALL, AnalysisJobPlan.partsOf(state, 1L))
+        assertEquals(setOf(SongPart.LANGUAGE), AnalysisJobPlan.partsOf(state, 5L))
+        assertEquals(setOf(SongPart.LANGUAGE, SongPart.TEMPO_KEY), AnalysisJobPlan.partsOf(state, 6L))
+        assertEquals(setOf(SongPart.TEMPO_KEY), AnalysisJobPlan.partsOf(state, 7L))
+
+        val afterFillIn = AnalysisJobPlan.finished(state, 5L, hasFailed = false)
+        assertEquals(0, afterFillIn.doneCount)
+        assertEquals(2, AnalysisJobPlan.fillInCount(afterFillIn))
+        val afterFull = AnalysisJobPlan.finished(afterFillIn, 1L, hasFailed = false)
+        assertEquals(1, afterFull.doneCount)
+    }
+
+    @Test
+    fun addingFullSongsWhileOnlyFillInsWaitStartsANewRun() {
+        val previousRun = empty.copy(doneCount = 9, totalCount = 9)
+        val fillIns = AnalysisJobPlan.addFillIn(previousRun, listOf(5L), emptyList(), emptySet(), true)
+        val state = AnalysisJobPlan.add(fillIns, listOf(1L, 5L), emptySet(), true)
+        assertEquals(listOf(5L, 1L), state.pending)
+        assertEquals(0, state.doneCount)
+        assertEquals(1, state.totalCount)
+    }
+
+    @Test
+    fun cancelForgetsFillInsToo() {
+        val state = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(6L), emptySet(), true)
+        val cancelled = AnalysisJobPlan.cancel(state)
+        assertEquals(emptyList<Long>(), cancelled.pending)
+        assertEquals(0, AnalysisJobPlan.fillInCount(cancelled))
     }
 }

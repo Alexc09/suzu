@@ -26,6 +26,8 @@ class AnalysisJobStatus {
     required this.totalCount,
     required this.waitingResultCount,
     required this.failedCount,
+    this.fillInCount = 0,
+    this.waitingFillInCount = 0,
   });
 
   static const AnalysisJobStatus idle = AnalysisJobStatus(
@@ -50,7 +52,18 @@ class AnalysisJobStatus {
   /// Songs that could not be analysed, ever (they are not retried).
   final int failedCount;
 
+  /// Songs that have their tags and wait only for language or BPM/key. Not part of
+  /// [doneCount] or [totalCount].
+  final int fillInCount;
+
+  /// Fill-ins analysed but not taken yet; part of [waitingResultCount].
+  final int waitingFillInCount;
+
+  /// Full analyses (songs without tags) still waiting.
   int get remainingCount => totalCount - doneCount;
+
+  /// Analysed songs without tags yet that wait to be saved (fill-ins left out).
+  int get waitingFullResultCount => waitingResultCount - waitingFillInCount;
 
   @override
   bool operator ==(Object other) =>
@@ -59,7 +72,9 @@ class AnalysisJobStatus {
       other.doneCount == doneCount &&
       other.totalCount == totalCount &&
       other.waitingResultCount == waitingResultCount &&
-      other.failedCount == failedCount;
+      other.failedCount == failedCount &&
+      other.fillInCount == fillInCount &&
+      other.waitingFillInCount == waitingFillInCount;
 
   @override
   int get hashCode => Object.hash(
@@ -68,19 +83,73 @@ class AnalysisJobStatus {
     totalCount,
     waitingResultCount,
     failedCount,
+    fillInCount,
+    waitingFillInCount,
   );
 
   @override
   String toString() =>
       'AnalysisJobStatus($activity, $doneCount of $totalCount, '
-      '$waitingResultCount waiting, $failedCount failed)';
+      '$waitingResultCount waiting, $failedCount failed, '
+      '$fillInCount fill-ins, $waitingFillInCount fill-ins waiting)';
 }
 
-/// One song analysed by the background job.
+/// One song analysed by the background job: all its tags ([result] set), or only a fill-in of
+/// language and BPM/key for a song that already has its tags ([result] null).
 @immutable
 class PhoneAnalysis {
-  const PhoneAnalysis({required this.mediaStoreId, required this.result});
+  const PhoneAnalysis({
+    required this.mediaStoreId,
+    required this.result,
+    this.extras = SongExtras.none,
+  });
 
   final int mediaStoreId;
-  final SongAnalysisResult result;
+  final SongAnalysisResult? result;
+  final SongExtras extras;
+}
+
+/// Language, BPM and key of one song. A version is the detector's version when that part was
+/// worked out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+@immutable
+class SongExtras {
+  const SongExtras({
+    this.languageVersion = 0,
+    this.languageCode,
+    this.languageProbability,
+    this.tempoKeyVersion = 0,
+    this.bpm,
+    this.bpmConfidence,
+    this.musicalKey,
+    this.keyStrength,
+  });
+
+  static const SongExtras none = SongExtras();
+
+  final int languageVersion;
+
+  /// Whisper language code (`ja`); null for instrumental songs.
+  final String? languageCode;
+  final double? languageProbability;
+  final int tempoKeyVersion;
+  final double? bpm;
+  final double? bpmConfidence;
+
+  /// `Eb major`.
+  final String? musicalKey;
+  final double? keyStrength;
+}
+
+/// The language and BPM/key detectors this build has; 0 = none.
+@immutable
+class AnalysisPartVersions {
+  const AnalysisPartVersions({required this.language, required this.tempoKey});
+
+  static const AnalysisPartVersions none = AnalysisPartVersions(
+    language: 0,
+    tempoKey: 0,
+  );
+
+  final int language;
+  final int tempoKey;
 }

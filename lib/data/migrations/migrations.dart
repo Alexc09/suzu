@@ -9,7 +9,9 @@ import '../database/app_database.dart';
 /// - 1: first schema.
 /// - 2: Sound and Instrument scores in `song_analysis`, and the
 ///   `tag_family_fixes` table.
-const int currentSchemaVersion = 2;
+/// - 3: `song_analysis.language_version` and `tempo_key_version` (which
+///   phone detector made the language and BPM/key).
+const int currentSchemaVersion = 3;
 
 /// Builds the migration strategy for [db].
 ///
@@ -23,6 +25,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
         throw StateError('Cannot downgrade the database from $from to $to.');
       }
       if (from < 2) await _addSoundAndInstruments(db, migrator);
+      if (from < 3) await _addPartVersions(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -51,6 +54,18 @@ Future<void> _addSoundAndInstruments(AppDatabase db, Migrator migrator) async {
   final index = db.tagFamilyFixesSong;
   if (!await _indexExists(db, index.entityName)) {
     await migrator.createIndex(index);
+  }
+}
+
+/// Version 3. Existing rows get 0 ("not worked out on the phone"), so songs the phone analysed
+/// before languages existed get a fill-in pass. Imported rows ignore these columns.
+Future<void> _addPartVersions(AppDatabase db, Migrator migrator) async {
+  final analysis = db.songAnalysis;
+  final existing = await _columnNames(db, analysis.actualTableName);
+  for (final column in [analysis.languageVersion, analysis.tempoKeyVersion]) {
+    if (!existing.contains(column.name)) {
+      await migrator.addColumn(analysis, column);
+    }
   }
 }
 

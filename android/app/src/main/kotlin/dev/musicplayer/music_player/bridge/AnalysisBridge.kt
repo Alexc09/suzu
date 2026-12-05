@@ -10,7 +10,10 @@ import dev.musicplayer.music_player.analysis.ModelsMissingException
 import dev.musicplayer.music_player.analysis.SongAnalyser
 import dev.musicplayer.music_player.analysis.SongAnalysis
 import dev.musicplayer.music_player.analysis.SongTooShortException
+import dev.musicplayer.music_player.analysis.AnalysisPartVersions as PartVersions
+import dev.musicplayer.music_player.analysis.SongExtras as AnalysedExtras
 import dev.musicplayer.music_player.analysis.job.AnalysisJobPlan
+import dev.musicplayer.music_player.analysis.job.WaitingResults
 import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
 import dev.musicplayer.music_player.analysis.job.JobActivity
@@ -48,7 +51,7 @@ class AnalysisBridge(
     init {
         // Sends the job's status to Flutter on every change, while this engine lives.
         main.launch {
-            combine(job.state, job.waitingResultCount, scheduler.isRunning()) { state, waiting, isRunning ->
+            combine(job.state, job.waiting, scheduler.isRunning()) { state, waiting, isRunning ->
                 jobStatus(state, waiting, isRunning)
             }.distinctUntilChanged().collect { status ->
                 runCatching { events.onJobStatusChanged(status) }
@@ -58,9 +61,22 @@ class AnalysisBridge(
     }
 
     override suspend fun startJob(mediaStoreIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
-        val waiting = job.inbox.ids()
+        val waiting = job.waitingIds()
         job.update { AnalysisJobPlan.add(it, mediaStoreIds, waiting, onlyWhileCharging) }
         scheduler.apply()
+    }
+
+    override suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+        val waiting = job.waitingIds()
+        job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, waiting, onlyWhileCharging) }
+        scheduler.apply()
+    }
+
+    override suspend fun partVersions(): AnalysisPartVersions = onDisk {
+        AnalysisPartVersions(
+            language = PartVersions.language(context.assets).toLong(),
+            tempoKey = PartVersions.tempoKey().toLong(),
+        )
     }
 
     override suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean) = onDisk {
@@ -84,13 +100,17 @@ class AnalysisBridge(
     }
 
     override suspend fun getJobStatus(): AnalysisJobStatus =
-        jobStatus(job.state.value, job.waitingResultCount.value, scheduler.isRunning().first())
+        jobStatus(job.state.value, job.waiting.value, scheduler.isRunning().first())
 
+    /** Full analyses first, then fill-ins, up to [maxCount] in all. */
     override suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult> = onDisk {
         val unreadable = mutableListOf<Long>()
-        val results = job.inbox.read(maxCount.toInt()).mapNotNull { (id, bytes) ->
+        val full = job.inbox.read(maxCount.toInt())
+        val files = full + job.fillInInbox.read(maxCount.toInt() - full.size)
+        val results = files.mapNotNull { (id, bytes) ->
             try {
-                PhoneAnalysisResult(id, toBridge(SongAnalysisCodec.decode(bytes), modelLoadMs = 0))
+                val song = SongAnalysisCodec.decode(bytes)
+                PhoneAnalysisResult(id, song.tags?.let { toBridge(it, modelLoadMs = 0) }, toBridge(song.extras))
             } catch (e: IllegalArgumentException) {
                 Log.w(TAG, "Dropping an unreadable result of song $id: ${e.message}")
                 unreadable += id
@@ -108,7 +128,7 @@ class AnalysisBridge(
 
     private fun jobStatus(
         state: dev.musicplayer.music_player.analysis.job.AnalysisJobState,
-        waiting: Int,
+        waiting: WaitingResults,
         isRunning: Boolean,
     ) = AnalysisJobStatus(
         activity = when (AnalysisJobPlan.activity(state, isRunning)) {
@@ -119,8 +139,21 @@ class AnalysisBridge(
         },
         doneCount = state.doneCount.toLong(),
         totalCount = state.totalCount.toLong(),
-        waitingResultCount = waiting.toLong(),
+        waitingResultCount = waiting.totalCount.toLong(),
         failedCount = state.failed.size.toLong(),
+        fillInCount = AnalysisJobPlan.fillInCount(state).toLong(),
+        waitingFillInCount = waiting.fillInCount.toLong(),
+    )
+
+    private fun toBridge(extras: AnalysedExtras) = SongExtras(
+        languageVersion = extras.languageVersion.toLong(),
+        language = extras.language?.code,
+        languageProbability = extras.language?.probability,
+        tempoKeyVersion = extras.tempoKeyVersion.toLong(),
+        bpm = extras.tempoKey?.bpm,
+        bpmConfidence = extras.tempoKey?.bpmConfidence,
+        musicalKey = extras.tempoKey?.key,
+        keyStrength = extras.tempoKey?.keyStrength,
     )
     private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var analyser: SongAnalyser? = null
@@ -156,7 +189,7 @@ class AnalysisBridge(
     private fun load(): SongAnalyser {
         val loaded = EssentiaModels(context.assets)
         models = loaded
-        return SongAnalyser(AudioDecoder(context), loaded).also { analyser = it }
+        return SongAnalyser(AudioDecoder(context), lazyOf(loaded)).also { analyser = it }
     }
 
     private fun <T> asBridgeErrors(work: () -> T): T =

@@ -12,6 +12,18 @@ abstract interface class AnalysisJobService {
     required bool onlyWhileCharging,
   });
 
+  /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that need
+  /// their language, [tempoKeyIds] need BPM and key. They don't count in the run's counts
+  /// ([AnalysisJobStatus.fillInCount] instead). Skips songs as [start] does.
+  Future<void> startFillIn({
+    required List<int> languageIds,
+    required List<int> tempoKeyIds,
+    required bool onlyWhileCharging,
+  });
+
+  /// The language and BPM/key detectors this build has.
+  Future<AnalysisPartVersions> partVersions();
+
   Future<void> setOnlyWhileCharging(bool onlyWhileCharging);
 
   /// Stops after the current song; nothing runs until [resume].
