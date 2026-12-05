@@ -65,8 +65,12 @@ class _MainShellState extends ConsumerState<_MainShell> {
   @override
   void initState() {
     super.initState();
-    // Joins the onboarding scan when one still runs (wiring note 6).
-    unawaited(ref.read(libraryScanProvider.notifier).scan());
+    // Joins the onboarding scan when one still runs (wiring note 6). Started after the first
+    // frame: a provider may not change while the tree builds, and the error was lost in the
+    // unawaited future, so the start-up rescan quietly never ran in debug builds.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ref.read(libraryScanProvider.notifier).scan()),
+    );
     // On-phone song analysis: saves what the background job analysed while the app was closed
     // and follows the user's choice from now on.
     ref.read(analysisJobRunnerProvider);
