@@ -251,7 +251,8 @@ void main() {
     await openEditor(tester, ids);
     final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     final save = tester.getRect(find.widgetWithText(PillButton, 'Save'));
-    expect(screenWidth - save.right, AppSpacing.listSide);
+    // The page bar keeps 4 at its end (design `.opage-bar` padding 0 4), plus the page's own 16.
+    expect(screenWidth - save.right, AppSpacing.listSide + AppSizes.topBarSidePadding);
   });
 
   testWidgets('Back with unsaved changes asks first', (tester) async {

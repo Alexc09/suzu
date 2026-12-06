@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 
 /// One destination in [AppBottomNav].
@@ -13,9 +12,11 @@ class AppNavItem {
   final String label;
 }
 
-/// The bottom navigation (spec §2): equal items, labels always shown, a 64 × 32 pill behind the
-/// active icon that slides on the Bouncy spring. The active icon is filled (weight 500) in
-/// `onSecondaryContainer` with a bold label. Sits on `surfaceContainer` above the gesture area.
+/// The bottom navigation, "Flat" look (user's pick 2026-12-06; design tonal-navbar.css): page
+/// colour with a 1 dp hairline on top (outline 70%), equal items, labels always shown, no pill.
+/// Icons are 27 dp outlines (weight 300) in a 48 × 30 box, 3 above the 12/16 label; the picked
+/// tab's icon (weight 400) and bold label are `primary`, the others muted. Sits above the gesture
+/// area.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -30,66 +31,41 @@ class AppBottomNav extends StatelessWidget {
   /// Called for every tap, also on the current item (the shell scrolls it to the top).
   final ValueChanged<int> onSelected;
 
-  static const double _pillWidth = 64;
-  static const double _pillHeight = 32;
-  static const double _pillTop = 12;
-  static const double _labelGap = 4;
-  static const Duration _colorChange = Duration(milliseconds: 200);
+  static const double _hairline = 1;
+  static const double _hairlineAlpha = 0.7;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isReduced = AppMotion.isReduced(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-
     return Material(
-      color: colors.surfaceContainer,
+      color: colors.surface,
+      shape: Border(
+        top: BorderSide(
+          color: colors.outline.withValues(alpha: _hairlineAlpha),
+          width: _hairline,
+        ),
+      ),
       child: Padding(
         padding: EdgeInsets.only(bottom: bottomInset),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final itemWidth = constraints.maxWidth / items.length;
-              return Stack(
-                children: [
-                  AnimatedPositionedDirectional(
-                    duration: isReduced ? Duration.zero : AppMotion.bouncy.settleDuration,
-                    curve: AppMotion.bouncy.curve,
-                    top: _pillTop,
-                    start: itemWidth * selectedIndex + (itemWidth - _pillWidth) / 2,
-                    width: _pillWidth,
-                    height: _pillHeight,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.secondaryContainer,
-                        borderRadius: AppRadii.pillRadius,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var i = 0; i < items.length; i++)
-                        Expanded(
-                          child: _NavButton(
-                            item: items[i],
-                            isSelected: i == selectedIndex,
-                            onTap: () => onSelected(i),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++)
+              Expanded(
+                child: _NavButton(
+                  item: items[i],
+                  isSelected: i == selectedIndex,
+                  onTap: () => onSelected(i),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// One Flat item: the icon box and label centred in an 80 high (at least) tap area.
 class _NavButton extends StatelessWidget {
   const _NavButton({required this.item, required this.isSelected, required this.onTap});
 
@@ -97,11 +73,21 @@ class _NavButton extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
+  static const double _iconBoxWidth = 48;
+  static const double _iconBoxHeight = 30;
+  static const double _iconSize = 27;
+  static const double _iconWeight = 300;
+  static const double _pickedIconWeight = 400;
+  static const double _labelGap = 3;
+  static const double _edgeRoom = 4;
+  static const Duration _colorChange = Duration(milliseconds: 200);
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final color = isSelected ? colors.primary : colors.onSurfaceVariant;
     final labelStyle = Theme.of(context).textTheme.labelMedium!.copyWith(
-      color: isSelected ? colors.onSurface : colors.onSurfaceVariant,
+      color: color,
       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
     );
     return Semantics(
@@ -114,31 +100,32 @@ class _NavButton extends StatelessWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
+          // Keeps large text off the edges; at normal size the content is centred (icon box
+          // top 15.5, design `.nav-item` centred column).
           child: Padding(
-            padding: const EdgeInsets.only(top: AppBottomNav._pillTop, bottom: 8),
+            padding: const EdgeInsets.symmetric(vertical: _edgeRoom),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
-                  height: AppBottomNav._pillHeight,
+                  width: _iconBoxWidth,
+                  height: _iconBoxHeight,
                   child: Center(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: isSelected ? 1 : 0),
-                      duration: AppBottomNav._colorChange,
-                      builder: (context, filled, _) => Icon(
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: color),
+                      duration: _colorChange,
+                      builder: (context, animated, _) => Icon(
                         item.icon,
-                        fill: filled,
-                        weight: isSelected ? 500 : 400,
-                        color: Color.lerp(
-                          colors.onSurfaceVariant,
-                          colors.onSecondaryContainer,
-                          filled,
-                        ),
+                        size: _iconSize,
+                        fill: 0,
+                        weight: isSelected ? _pickedIconWeight : _iconWeight,
+                        color: animated,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppBottomNav._labelGap),
+                const SizedBox(height: _labelGap),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(item.label, maxLines: 1, style: labelStyle),

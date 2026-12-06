@@ -20,6 +20,10 @@ abstract final class AppSpacing {
 abstract final class AppSizes {
   static const double topBarHeight = 64;
   static const double topBarSidePadding = 4;
+
+  /// Gap between the top bar's items: back, title, Stats, Settings, page actions (design `.topbar`
+  /// and `.opage-bar` `gap: 4`).
+  static const double topBarItemGap = 4;
   static const double navBarHeight = 80;
 
   /// Landscape: the navigation rail at the start side that replaces the bottom navigation.
@@ -27,6 +31,9 @@ abstract final class AppSizes {
   static const double miniPlayerHeight = 64;
   static const double miniPlayerSideMargin = 12;
   static const double miniPlayerGapAboveNav = 8;
+
+  /// Gap between a floating snackbar and the mini player (or bottom bar) under it.
+  static const double snackbarGapAbove = 8;
 
   /// Extra space below the last row of a scroll view so it clears the mini player.
   static const double scrollEndGap = 28;

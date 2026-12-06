@@ -258,7 +258,8 @@ class _ArtistLine extends StatelessWidget {
     return Row(
       children: [
         SpeedBadge(text: badge, onTap: onTap, size: SpeedBadgeSize.small),
-        const SizedBox(width: 2),
+        // Design `.sp-badge.sm { margin-right: 6px }`.
+        const SizedBox(width: 6),
         Flexible(child: artistText),
       ],
     );

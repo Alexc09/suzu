@@ -134,7 +134,14 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
       behavior: SnackBarBehavior.floating,
       elevation: 3,
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.chipRadius),
-      insetPadding: const EdgeInsets.symmetric(horizontal: AppSizes.miniPlayerSideMargin),
+      // 8 above the mini player (or the bottom bar), 12 from the sides (design `.snackbar`:
+      // bottom = nav + mini + 16, the mini player itself sits 8 above the nav).
+      insetPadding: const EdgeInsets.fromLTRB(
+        AppSizes.miniPlayerSideMargin,
+        0,
+        AppSizes.miniPlayerSideMargin,
+        AppSizes.snackbarGapAbove,
+      ),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: palette.inverseSurface, borderRadius: AppRadii.chipRadius),

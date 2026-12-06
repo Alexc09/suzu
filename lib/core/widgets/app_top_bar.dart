@@ -94,7 +94,7 @@ class AppTopBar extends StatelessWidget {
       ),
       height: statusBar + AppSizes.topBarHeight,
       child: Row(
-        children: [
+        children: _withGaps([
           if (onBack != null)
             IconButton(onPressed: onBack, tooltip: l10n.back, icon: const Icon(AppIcons.arrowBack)),
           Expanded(
@@ -127,8 +127,16 @@ class AppTopBar extends StatelessWidget {
               icon: const Icon(AppIcons.settings),
             ),
           ...actions,
-        ],
+        ]),
       ),
     );
   }
+
+  /// Design `.topbar { gap: 4px }`: 4 between back, title, Stats, Settings and page actions.
+  static List<Widget> _withGaps(List<Widget> items) => [
+    for (final (index, item) in items.indexed) ...[
+      if (index > 0) const SizedBox(width: AppSizes.topBarItemGap),
+      item,
+    ],
+  ];
 }
