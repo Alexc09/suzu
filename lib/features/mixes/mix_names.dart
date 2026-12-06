@@ -10,6 +10,10 @@ const int namesPerMix = 2;
 
 const String _ellipsis = '…';
 
+/// A name needs at least one letter or digit: a title of only spaces, marks or invisible
+/// characters gives no name.
+final _visible = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
 final _leadingTrackNumber = RegExp(r'^(\d+[\s._-]+)+');
 final _quoted = RegExp(r'''^["“”'‘’「『]([^"“”'‘’」』]+)["“”'‘’」』]''');
 
@@ -71,7 +75,8 @@ List<String> mixExampleNames(List<String> exampleTitles) {
     for (var i = 0; i < shortNames.length; i++) {
       final short = shortNames[i];
       if (pickedIndexes.length == namesPerMix) break;
-      if (short.wasCut == wantsUncut || short.name.trim().isEmpty) continue;
+      final isNameless = !_visible.hasMatch(short.name);
+      if (short.wasCut == wantsUncut || isNameless) continue;
       if (seen.add(short.name.toLowerCase())) pickedIndexes.add(i);
     }
   }

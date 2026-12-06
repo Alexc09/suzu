@@ -36,5 +36,8 @@ void main() {
     expect(shortMixName('「 」 Night Ferry').name, isNotEmpty);
     expect(mixExampleNames(['', '   ', 'Silver Kite']), ['Silver Kite']);
     expect(mixExampleNames(['', '  ']), isEmpty);
+    expect(mixExampleNames(['\u200B', '...', 'Silver Kite']), [
+      'Silver Kite',
+    ], reason: 'invisible');
   });
 }
