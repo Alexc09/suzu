@@ -810,14 +810,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String libraryScanNoChanges(int count) {
+  String libraryScanNoChanges(int count, String time) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count songs',
       one: '1 song',
     );
-    return 'No changes. $_temp0. Checked just now.';
+    return 'No changes. $_temp0. Checked at $time.';
   }
 
   @override
@@ -942,17 +942,51 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$songCount songs',
       one: '1 song',
     );
-    return 'Skipped: $_temp0 with $_temp1. Their songs stay out of the app, but are not deleted.';
+    String _temp2 = intl.Intl.pluralLogic(
+      folderCount,
+      locale: localeName,
+      other: 'Their songs stay',
+      one: 'Its songs stay',
+    );
+    return 'Skipped: $_temp0 with $_temp1. $_temp2 out of the app, but are not deleted.';
   }
 
   @override
   String get libraryScanTickAll => 'Tick all folders';
 
   @override
-  String get libraryScanUnsavedChanges => 'Rescan to use the folders you ticked.';
+  String get libraryScanNoFolderTicked => 'Tick at least one folder.';
 
   @override
-  String get libraryScanNoFolderTicked => 'Tick at least one folder.';
+  String libraryScanSongsAfterRescan(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 after a rescan with these folders.';
+  }
+
+  @override
+  String get libraryScanLeaveTitle => 'Rescan with these folders?';
+
+  @override
+  String libraryScanLeaveMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 after the rescan. Discard keeps your library as it is.';
+  }
+
+  @override
+  String get libraryScanLeaveRescan => 'Rescan';
+
+  @override
+  String get libraryScanLeaveDiscard => 'Discard';
 
   @override
   String onboardingStepOf(int step, int count) {

@@ -1286,11 +1286,11 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs found} =1{1 song found} other{{count} songs found}}'**
   String libraryScanSongsFound(int count);
 
-  /// No description provided for @libraryScanNoChanges.
+  /// After a rescan found nothing new; time is when it finished, in the phone's clock format.
   ///
   /// In en, this message translates to:
-  /// **'No changes. {count, plural, =1{1 song} other{{count} songs}}. Checked just now.'**
-  String libraryScanNoChanges(int count);
+  /// **'No changes. {count, plural, =1{1 song} other{{count} songs}}. Checked at {time}.'**
+  String libraryScanNoChanges(int count, String time);
 
   /// No description provided for @libraryScanChanged.
   ///
@@ -1415,7 +1415,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryScanSummarySkipped.
   ///
   /// In en, this message translates to:
-  /// **'Skipped: {folderCount, plural, =1{1 folder} other{{folderCount} folders}} with {songCount, plural, =1{1 song} other{{songCount} songs}}. Their songs stay out of the app, but are not deleted.'**
+  /// **'Skipped: {folderCount, plural, =1{1 folder} other{{folderCount} folders}} with {songCount, plural, =1{1 song} other{{songCount} songs}}. {folderCount, plural, =1{Its songs stay} other{Their songs stay}} out of the app, but are not deleted.'**
   String libraryScanSummarySkipped(int folderCount, int songCount);
 
   /// No description provided for @libraryScanTickAll.
@@ -1424,17 +1424,41 @@ abstract class AppLocalizations {
   /// **'Tick all folders'**
   String get libraryScanTickAll;
 
-  /// No description provided for @libraryScanUnsavedChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Rescan to use the folders you ticked.'**
-  String get libraryScanUnsavedChanges;
-
   /// No description provided for @libraryScanNoFolderTicked.
   ///
   /// In en, this message translates to:
   /// **'Tick at least one folder.'**
   String get libraryScanNoFolderTicked;
+
+  /// Music folders: bar at the bottom while ticked folders are not rescanned yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} after a rescan with these folders.'**
+  String libraryScanSongsAfterRescan(int count);
+
+  /// Sheet on Back from Music folders when the ticks were not rescanned yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan with these folders?'**
+  String get libraryScanLeaveTitle;
+
+  /// Subtitle of the Rescan with these folders? sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} after the rescan. Discard keeps your library as it is.'**
+  String libraryScanLeaveMessage(int count);
+
+  /// Button: save the ticked folders, rescan and leave Music folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get libraryScanLeaveRescan;
+
+  /// Button: forget the ticks and leave Music folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get libraryScanLeaveDiscard;
 
   /// No description provided for @onboardingStepOf.
   ///

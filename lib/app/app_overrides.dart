@@ -45,6 +45,7 @@ class StartupValues {
 
 SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
   songCount: state.songCount,
+  checkedAt: state is LibraryScanFinished ? state.finishedAt : null,
   activity: switch (state) {
     LibraryScanIdle() => SettingsScanActivity.idle,
     LibraryScanRunning() => SettingsScanActivity.running,
@@ -64,17 +65,11 @@ List<Override> appOverrides(StartupValues startup) => [
   initialAppSettingsProvider.overrideWithValue(startup.settings),
   data.tuningProvider.overrideWithValue(startup.tuning),
   appVersionProvider.overrideWithValue(startup.appVersion),
-  notMusicFolderHintsProvider.overrideWith(
-    (ref) async => startup.notMusicFolderHints,
-  ),
+  notMusicFolderHintsProvider.overrideWith((ref) async => startup.notMusicFolderHints),
   aiEnabledProvider.overrideWith(
-    (ref) => ref.watch(
-      appSettingsProvider.select((settings) => settings.isAiEnabled),
-    ),
+    (ref) => ref.watch(appSettingsProvider.select((settings) => settings.isAiEnabled)),
   ),
-  settingsScanStatusProvider.overrideWith(
-    (ref) => _scanStatus(ref.watch(libraryScanProvider)),
-  ),
+  settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(
     (ref) =>
         () => ref.read(libraryScanProvider.notifier).scan(),
