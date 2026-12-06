@@ -3647,7 +3647,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFixSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Type a style, like K} other{Type a language, like In}}'**
+  /// **'{field, select, style{Type a style, like K-pop} other{Type a language, like Korean}}'**
   String tagFixSearchHint(String field);
 
   /// No description provided for @tagFixSearchLabel.

@@ -2543,8 +2543,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String tagFixSearchHint(String field) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'style': 'Type a style, like K',
-      'other': 'Type a language, like In',
+      'style': 'Type a style, like K-pop',
+      'other': 'Type a language, like Korean',
     });
     return '$_temp0';
   }

@@ -817,7 +817,7 @@
   "@tagFixNoteName": { "description": "Key note names. The select values spell sharps with s (Cs is C sharp).", "placeholders": { "note": { "type": "String" } } },
   "tagFixKeyValue": "{note} {scale, select, major{major} other{minor}}",
   "@tagFixKeyValue": { "placeholders": { "note": { "type": "String" }, "scale": { "type": "String" } } },
-  "tagFixSearchHint": "{field, select, style{Type a style, like K} other{Type a language, like In}}",
+  "tagFixSearchHint": "{field, select, style{Type a style, like K-pop} other{Type a language, like Korean}}",
   "@tagFixSearchHint": { "placeholders": { "field": { "type": "String" } } },
   "tagFixSearchLabel": "{field, select, style{Search styles} other{Search languages}}",
   "@tagFixSearchLabel": { "placeholders": { "field": { "type": "String" } } },
