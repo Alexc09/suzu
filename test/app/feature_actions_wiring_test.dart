@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
-import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/library/library_page.dart';

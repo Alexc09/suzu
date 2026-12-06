@@ -32,9 +32,9 @@ class TagEditorBridge(
         withContext(ioDispatcher) { mediaStoreIds.map(::readOne) }
 
     private fun readOne(id: Long): SongFileTags {
-        val song = files.find(id) ?: return SongFileTags(id, emptyMap(), TagFileProblem.FILE_NOT_FOUND)
+        val song = files.find(id) ?: return SongFileTags(id, emptyMap(), TagFileProblem.FILE_NOT_FOUND, 0)
         TagFileRules.problemBeforeWriting(song.displayName, Build.VERSION.SDK_INT)?.let {
-            return SongFileTags(id, emptyMap(), it)
+            return SongFileTags(id, emptyMap(), it, 0)
         }
         val tags = try {
             resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(id), "r")?.use(tagLib::readEditable)
@@ -42,31 +42,29 @@ class TagEditorBridge(
             // Any failure to open or parse the file means "can't read", shown per song.
             null
         }
-        // tags?.pictureCount goes into SongFileTags.pictureCount once the Pigeon field exists.
-        return SongFileTags(id, tags?.properties ?: emptyMap(), if (tags == null) TagFileProblem.READ_FAILED else null)
+        return SongFileTags(
+            id,
+            tags?.properties ?: emptyMap(),
+            if (tags == null) TagFileProblem.READ_FAILED else null,
+            (tags?.pictureCount ?: 0).toLong(),
+        )
     }
 
-    // The three calls below wait for their TagEditorHostApi methods (a pending Pigeon change:
-    // readPictures, pickCoverImage, picture list on SongTagEdit); add `override` once they exist.
-
     /** Every picture in the song's file, read in place. Throws when the file can't be read. */
-    suspend fun readPictures(mediaStoreId: Long): List<CoverPicture> = withContext(ioDispatcher) {
-        resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")
+    override suspend fun readPictures(mediaStoreId: Long): List<FilePicture> = withContext(ioDispatcher) {
+        val pictures = resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")
             ?.use(tagLib::readPictures)
             ?: throw BridgeError(READ_FAILED_CODE, "can't open song $mediaStoreId", null)
+        pictures.map(::filePictureOf)
     }
 
     /** Android's photo picker; the picked image as a front cover, or null. */
-    suspend fun pickCoverImage(): CoverPicture? =
+    override suspend fun pickCoverImage(): FilePicture? =
         try {
-            coverPicker?.pick()
+            coverPicker?.pick()?.let(::filePictureOf)
         } catch (e: PickerBusyException) {
             throw BridgeError(SystemBridge.PICKER_BUSY_CODE, e.message, null)
         }
-
-    /** [writeTags] with the file's new pictures (null keeps them, empty removes the cover). */
-    suspend fun writeTagsAndPictures(edit: SongTagEdit, pictures: List<CoverPicture>?): SongTagWriteResult =
-        write(edit, pictures)
 
     override suspend fun requestWriteAccess(mediaStoreIds: List<Long>): List<Long> =
         try {
@@ -75,7 +73,8 @@ class TagEditorBridge(
             throw BridgeError(SystemBridge.PICKER_BUSY_CODE, e.message, null)
         }
 
-    override suspend fun writeTags(edit: SongTagEdit): SongTagWriteResult = write(edit, null)
+    override suspend fun writeTags(edit: SongTagEdit): SongTagWriteResult =
+        write(edit, edit.newPictures?.map(::coverPictureOf))
 
     private suspend fun write(edit: SongTagEdit, pictures: List<CoverPicture>?): SongTagWriteResult {
         val id = edit.mediaStoreId
@@ -96,3 +95,9 @@ class TagEditorBridge(
         const val READ_FAILED_CODE = "read-failed"
     }
 }
+
+internal fun filePictureOf(cover: CoverPicture) =
+    FilePicture(cover.data, cover.mimeType, cover.pictureType, cover.description)
+
+internal fun coverPictureOf(picture: FilePicture) =
+    CoverPicture(picture.data, picture.mimeType, picture.pictureType, picture.description)

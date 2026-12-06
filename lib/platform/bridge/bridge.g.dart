@@ -1874,12 +1874,76 @@ class FolderFileInfo {
   }
 }
 
+/// One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), byte for byte.
+class FilePicture {
+  FilePicture({
+    required this.data,
+    required this.mimeType,
+    required this.pictureType,
+    required this.description,
+  });
+
+  Uint8List data;
+
+  /// For example `image/jpeg` or `image/png`.
+  String mimeType;
+
+  /// TagLib's picture type name, for example "Front Cover".
+  String pictureType;
+
+  String description;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      data,
+      mimeType,
+      pictureType,
+      description,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static FilePicture decode(Object result) {
+    result as List<Object?>;
+    return FilePicture(
+      data: result[0]! as Uint8List,
+      mimeType: result[1]! as String,
+      pictureType: result[2]! as String,
+      description: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FilePicture || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(data, other.data) && _deepEquals(mimeType, other.mimeType) && _deepEquals(pictureType, other.pictureType) && _deepEquals(description, other.description);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FilePicture(data: $data, mimeType: $mimeType, pictureType: $pictureType, description: $description)';
+  }
+}
+
 /// The editable tags of one song's file, as read from the file.
 class SongFileTags {
   SongFileTags({
     required this.mediaStoreId,
     required this.tags,
     this.problem,
+    this.pictureCount = 0,
   });
 
   int mediaStoreId;
@@ -1894,11 +1958,15 @@ class SongFileTags {
   /// version). [tags] is then empty.
   TagFileProblem? problem;
 
+  /// How many pictures the file holds (0 when it could not be read).
+  int pictureCount;
+
   List<Object?> _toList() {
     return <Object?>[
       mediaStoreId,
       tags,
       problem,
+      pictureCount,
     ];
   }
 
@@ -1911,6 +1979,7 @@ class SongFileTags {
       mediaStoreId: result[0]! as int,
       tags: (result[1]! as Map<Object?, Object?>).cast<String, List<Object?>>(),
       problem: result[2] as TagFileProblem?,
+      pictureCount: result[3]! as int,
     );
   }
 
@@ -1923,7 +1992,7 @@ class SongFileTags {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(tags, other.tags) && _deepEquals(problem, other.problem);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(tags, other.tags) && _deepEquals(problem, other.problem) && _deepEquals(pictureCount, other.pictureCount);
   }
 
   @override
@@ -1932,7 +2001,7 @@ class SongFileTags {
 
   @override
   String toString() {
-    return 'SongFileTags(mediaStoreId: $mediaStoreId, tags: $tags, problem: $problem)';
+    return 'SongFileTags(mediaStoreId: $mediaStoreId, tags: $tags, problem: $problem, pictureCount: $pictureCount)';
   }
 }
 
@@ -1942,16 +2011,21 @@ class SongTagEdit {
   SongTagEdit({
     required this.mediaStoreId,
     required this.newTags,
+    this.newPictures,
   });
 
   int mediaStoreId;
 
   Map<String, List<String>> newTags;
 
+  /// The file's pictures after the write: null keeps them, an empty list removes the cover.
+  List<FilePicture>? newPictures;
+
   List<Object?> _toList() {
     return <Object?>[
       mediaStoreId,
       newTags,
+      newPictures,
     ];
   }
 
@@ -1963,6 +2037,7 @@ class SongTagEdit {
     return SongTagEdit(
       mediaStoreId: result[0]! as int,
       newTags: (result[1]! as Map<Object?, Object?>).cast<String, List<String>>(),
+      newPictures: (result[2] as List<Object?>?)?.cast<FilePicture>(),
     );
   }
 
@@ -1975,7 +2050,7 @@ class SongTagEdit {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(newTags, other.newTags);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(newTags, other.newTags) && _deepEquals(newPictures, other.newPictures);
   }
 
   @override
@@ -1984,7 +2059,7 @@ class SongTagEdit {
 
   @override
   String toString() {
-    return 'SongTagEdit(mediaStoreId: $mediaStoreId, newTags: $newTags)';
+    return 'SongTagEdit(mediaStoreId: $mediaStoreId, newTags: $newTags, newPictures: $newPictures)';
   }
 }
 
@@ -2278,20 +2353,23 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is FolderFileInfo) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is SongFileTags) {
+    }    else if (value is FilePicture) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagEdit) {
+    }    else if (value is SongFileTags) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagWriteResult) {
+    }    else if (value is SongTagEdit) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTrashResult) {
+    }    else if (value is SongTagWriteResult) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is PlaybackSettings) {
+    }    else if (value is SongTrashResult) {
       buffer.putUint8(164);
+      writeValue(buffer, value.encode());
+    }    else if (value is PlaybackSettings) {
+      buffer.putUint8(165);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2371,14 +2449,16 @@ class _PigeonCodec extends StandardMessageCodec {
       case 159:
         return FolderFileInfo.decode(readValue(buffer)!);
       case 160:
-        return SongFileTags.decode(readValue(buffer)!);
+        return FilePicture.decode(readValue(buffer)!);
       case 161:
-        return SongTagEdit.decode(readValue(buffer)!);
+        return SongFileTags.decode(readValue(buffer)!);
       case 162:
-        return SongTagWriteResult.decode(readValue(buffer)!);
+        return SongTagEdit.decode(readValue(buffer)!);
       case 163:
-        return SongTrashResult.decode(readValue(buffer)!);
+        return SongTagWriteResult.decode(readValue(buffer)!);
       case 164:
+        return SongTrashResult.decode(readValue(buffer)!);
+      case 165:
         return PlaybackSettings.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -3765,6 +3845,46 @@ class TagEditorHostApi {
     )
     ;
     return pigeonVar_replyValue! as SongTagWriteResult;
+  }
+
+  /// Every picture in the song's file (for Undo and the cover preview). Throws when the file
+  /// can't be read.
+  Future<List<FilePicture>> readPictures(int mediaStoreId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TagEditorHostApi.readPictures$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<FilePicture>();
+  }
+
+  /// Android's photo picker: the picked image as a front cover, or null when none was picked.
+  /// Throws `picker-busy` when another system screen is open.
+  Future<FilePicture?> pickCoverImage() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TagEditorHostApi.pickCoverImage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as FilePicture?;
   }
 }
 

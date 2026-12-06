@@ -1,3 +1,4 @@
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
@@ -8,6 +9,8 @@ import 'package:music_player/platform/tag_editor_service.dart';
 class _RecordingHostApi extends pg.TagEditorHostApi {
   final List<String> calls = [];
   PlatformException? accessError;
+  PlatformException? pickError;
+  pg.SongTagEdit? lastEdit;
 
   @override
   Future<List<pg.SongFileTags>> readTags(List<int> mediaStoreIds) async {
@@ -17,7 +20,7 @@ class _RecordingHostApi extends pg.TagEditorHostApi {
       'ARTIST': <Object?>['Alpha', 'Beta'],
     };
     return [
-      pg.SongFileTags.decode([1, raw, null]),
+      pg.SongFileTags.decode([1, raw, null, 2]),
       pg.SongFileTags(mediaStoreId: 2, tags: {}, problem: pg.TagFileProblem.unsupportedFileType),
     ];
   }
@@ -32,13 +35,37 @@ class _RecordingHostApi extends pg.TagEditorHostApi {
 
   @override
   Future<pg.SongTagWriteResult> writeTags(pg.SongTagEdit edit) async {
+    lastEdit = edit;
     calls.add('write ${edit.mediaStoreId} ${edit.newTags}');
     return pg.SongTagWriteResult(
       mediaStoreId: edit.mediaStoreId,
       problem: edit.mediaStoreId == 2 ? pg.TagFileProblem.writeFailed : null,
     );
   }
+
+  @override
+  Future<List<pg.FilePicture>> readPictures(int mediaStoreId) async => [_bridgePicture];
+
+  @override
+  Future<pg.FilePicture?> pickCoverImage() async {
+    final error = pickError;
+    if (error != null) throw error;
+    return _bridgePicture;
+  }
 }
+
+final _bridgePicture = pg.FilePicture(
+  data: Uint8List.fromList([1, 2, 3]),
+  mimeType: 'image/png',
+  pictureType: 'Front Cover',
+  description: 'front',
+);
+
+final _picture = FilePicture(
+  bytes: Uint8List.fromList([1, 2, 3]),
+  mimeType: 'image/png',
+  description: 'front',
+);
 
 void main() {
   late _RecordingHostApi hostApi;
@@ -56,6 +83,7 @@ void main() {
         tags: {
           'ARTIST': ['Alpha', 'Beta'],
         },
+        pictureCount: 2,
       ),
       SongFileTags(mediaStoreId: 2, tags: {}, problem: TagFileProblem.unsupportedFileType),
     ]);
@@ -70,6 +98,26 @@ void main() {
     );
     expect(await service.writeTags(2, {'GENRE': []}), TagFileProblem.writeFailed);
     expect(hostApi.calls, ['write 1 {TITLE: [New]}', 'write 2 {GENRE: []}']);
+  });
+
+  test('covers: the bridge carries pictures both ways', () async {
+    expect(service.canEditCovers, isTrue);
+    expect(await service.readPictures(1), [_picture]);
+    expect(await service.pickCoverImage(), _picture);
+
+    await service.writeTags(1, {}, pictures: [_picture]);
+    expect(hostApi.lastEdit!.newPictures, [_bridgePicture]);
+    await service.writeTags(1, {}, pictures: const []);
+    expect(hostApi.lastEdit!.newPictures, isEmpty, reason: 'empty removes the cover');
+    await service.writeTags(1, {});
+    expect(hostApi.lastEdit!.newPictures, isNull, reason: 'null keeps the pictures');
+  });
+
+  test('picking while another system screen is open picks nothing', () async {
+    hostApi.pickError = PlatformException(code: 'picker-busy');
+    expect(await service.pickCoverImage(), isNull);
+    hostApi.pickError = PlatformException(code: 'other');
+    expect(() => service.pickCoverImage(), throwsA(isA<PlatformException>()));
   });
 
   test('access: granted ids; another prompt showing grants nothing', () async {

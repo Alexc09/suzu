@@ -1793,6 +1793,61 @@ data class FolderFileInfo (
 }
 
 /**
+ * One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), byte for byte.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FilePicture (
+  val data: ByteArray,
+  /** For example `image/jpeg` or `image/png`. */
+  val mimeType: String,
+  /** TagLib's picture type name, for example "Front Cover". */
+  val pictureType: String,
+  val description: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FilePicture {
+      val data = pigeonVar_list[0] as ByteArray
+      val mimeType = pigeonVar_list[1] as String
+      val pictureType = pigeonVar_list[2] as String
+      val description = pigeonVar_list[3] as String
+      return FilePicture(data, mimeType, pictureType, description)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      data,
+      mimeType,
+      pictureType,
+      description,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FilePicture
+    return BridgePigeonUtils.deepEquals(this.data, other.data) && BridgePigeonUtils.deepEquals(this.mimeType, other.mimeType) && BridgePigeonUtils.deepEquals(this.pictureType, other.pictureType) && BridgePigeonUtils.deepEquals(this.description, other.description)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.data)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mimeType)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pictureType)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.description)
+    return result
+  }
+  override fun toString(): String {
+    return "FilePicture(data=${data.contentToString()}, mimeType=$mimeType, pictureType=$pictureType, description=$description)"
+  }
+}
+
+/**
  * The editable tags of one song's file, as read from the file.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -1810,7 +1865,9 @@ data class SongFileTags (
    * Set when the file could not be read, or is known not to be changeable (file type, Android
    * version). [tags] is then empty.
    */
-  val problem: TagFileProblem? = null
+  val problem: TagFileProblem? = null,
+  /** How many pictures the file holds (0 when it could not be read). */
+  val pictureCount: Long
 )
  {
   companion object {
@@ -1818,7 +1875,8 @@ data class SongFileTags (
       val mediaStoreId = pigeonVar_list[0] as Long
       val tags = pigeonVar_list[1] as Map<String, List<Any?>>
       val problem = pigeonVar_list[2] as TagFileProblem?
-      return SongFileTags(mediaStoreId, tags, problem)
+      val pictureCount = pigeonVar_list[3] as Long
+      return SongFileTags(mediaStoreId, tags, problem, pictureCount)
     }
   }
   fun toList(): List<Any?> {
@@ -1826,6 +1884,7 @@ data class SongFileTags (
       mediaStoreId,
       tags,
       problem,
+      pictureCount,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1836,7 +1895,7 @@ data class SongFileTags (
       return true
     }
     val other = other as SongFileTags
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.tags, other.tags) && BridgePigeonUtils.deepEquals(this.problem, other.problem)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.tags, other.tags) && BridgePigeonUtils.deepEquals(this.problem, other.problem) && BridgePigeonUtils.deepEquals(this.pictureCount, other.pictureCount)
   }
 
   override fun hashCode(): Int {
@@ -1844,10 +1903,11 @@ data class SongFileTags (
     result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.tags)
     result = 31 * result + BridgePigeonUtils.deepHash(this.problem)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pictureCount)
     return result
   }
   override fun toString(): String {
-    return "SongFileTags(mediaStoreId=$mediaStoreId, tags=$tags, problem=$problem)"
+    return "SongFileTags(mediaStoreId=$mediaStoreId, tags=$tags, problem=$problem, pictureCount=$pictureCount)"
   }
 }
 
@@ -1859,20 +1919,24 @@ data class SongFileTags (
  */
 data class SongTagEdit (
   val mediaStoreId: Long,
-  val newTags: Map<String, List<String>>
+  val newTags: Map<String, List<String>>,
+  /** The file's pictures after the write: null keeps them, an empty list removes the cover. */
+  val newPictures: List<FilePicture>? = null
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): SongTagEdit {
       val mediaStoreId = pigeonVar_list[0] as Long
       val newTags = pigeonVar_list[1] as Map<String, List<String>>
-      return SongTagEdit(mediaStoreId, newTags)
+      val newPictures = pigeonVar_list[2] as List<FilePicture>?
+      return SongTagEdit(mediaStoreId, newTags, newPictures)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       mediaStoreId,
       newTags,
+      newPictures,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1883,17 +1947,18 @@ data class SongTagEdit (
       return true
     }
     val other = other as SongTagEdit
-    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.newTags, other.newTags)
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.newTags, other.newTags) && BridgePigeonUtils.deepEquals(this.newPictures, other.newPictures)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.newTags)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.newPictures)
     return result
   }
   override fun toString(): String {
-    return "SongTagEdit(mediaStoreId=$mediaStoreId, newTags=$newTags)"
+    return "SongTagEdit(mediaStoreId=$mediaStoreId, newTags=$newTags, newPictures=$newPictures)"
   }
 }
 
@@ -2231,25 +2296,30 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileTags.fromList(it)
+          FilePicture.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagEdit.fromList(it)
+          SongFileTags.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagWriteResult.fromList(it)
+          SongTagEdit.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTrashResult.fromList(it)
+          SongTagWriteResult.fromList(it)
         }
       }
       164.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongTrashResult.fromList(it)
+        }
+      }
+      165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           PlaybackSettings.fromList(it)
         }
@@ -2383,24 +2453,28 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is SongFileTags -> {
+      is FilePicture -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is SongTagEdit -> {
+      is SongFileTags -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is SongTagWriteResult -> {
+      is SongTagEdit -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is SongTrashResult -> {
+      is SongTagWriteResult -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is PlaybackSettings -> {
+      is SongTrashResult -> {
         stream.write(164)
+        writeValue(stream, value.toList())
+      }
+      is PlaybackSettings -> {
+        stream.write(165)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -3847,6 +3921,16 @@ interface TagEditorHostApi {
    * again. One call per file, so Flutter can show progress.
    */
   suspend fun writeTags(edit: SongTagEdit): SongTagWriteResult
+  /**
+   * Every picture in the song's file (for Undo and the cover preview). Throws when the file
+   * can't be read.
+   */
+  suspend fun readPictures(mediaStoreId: Long): List<FilePicture>
+  /**
+   * Android's photo picker: the picked image as a front cover, or null when none was picked.
+   * Throws `picker-busy` when another system screen is open.
+   */
+  suspend fun pickCoverImage(): FilePicture?
 
   companion object {
     /** The codec used by TagEditorHostApi. */
@@ -3904,6 +3988,42 @@ interface TagEditorHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.writeTags(editArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.TagEditorHostApi.readPictures$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.readPictures(mediaStoreIdArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.TagEditorHostApi.pickCoverImage$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickCoverImage())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

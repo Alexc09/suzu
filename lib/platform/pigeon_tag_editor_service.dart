@@ -23,6 +23,7 @@ class PigeonTagEditorService implements TagEditorService {
               key: List.unmodifiable([for (final tagValue in value) tagValue! as String]),
           },
           problem: _problemFromBridge(file.problem),
+          pictureCount: file.pictureCount,
         ),
     ];
   }
@@ -45,26 +46,52 @@ class PigeonTagEditorService implements TagEditorService {
     Map<String, List<String>> newTags, {
     List<FilePicture>? pictures,
   }) async {
-    // Covers stay off until the bridge carries pictures (canEditCovers), so none arrive here.
-    assert(pictures == null, 'covers need the TagEditorHostApi picture calls');
     final result = await _hostApi.writeTags(
-      pg.SongTagEdit(mediaStoreId: mediaStoreId, newTags: newTags),
+      pg.SongTagEdit(
+        mediaStoreId: mediaStoreId,
+        newTags: newTags,
+        newPictures: pictures == null
+            ? null
+            : [for (final picture in pictures) _pictureToBridge(picture)],
+      ),
     );
     return _problemFromBridge(result.problem);
   }
 
-  // TagEditorHostApi has no picture calls yet (pending Pigeon change: readPictures,
-  // pickCoverImage, SongTagEdit.newPictures, SongFileTags.pictureCount; the Kotlin side is in
-  // TagEditorBridge). Until then the editor hides its Cover section.
   @override
-  bool get canEditCovers => false;
+  bool get canEditCovers => true;
 
   @override
-  Future<List<FilePicture>> readPictures(int mediaStoreId) async => const [];
+  Future<List<FilePicture>> readPictures(int mediaStoreId) async => [
+    for (final picture in await _hostApi.readPictures(mediaStoreId)) _pictureFromBridge(picture),
+  ];
 
   @override
-  Future<FilePicture?> pickCoverImage() async => null;
+  Future<FilePicture?> pickCoverImage() async {
+    try {
+      final picked = await _hostApi.pickCoverImage();
+      return picked == null ? null : _pictureFromBridge(picked);
+    } on PlatformException catch (error) {
+      // Another system screen is open: no image was picked.
+      if (error.code == PigeonSystemService.pickerBusyCode) return null;
+      rethrow;
+    }
+  }
 }
+
+pg.FilePicture _pictureToBridge(FilePicture picture) => pg.FilePicture(
+  data: picture.bytes,
+  mimeType: picture.mimeType,
+  pictureType: picture.pictureType,
+  description: picture.description,
+);
+
+FilePicture _pictureFromBridge(pg.FilePicture picture) => FilePicture(
+  bytes: picture.data,
+  mimeType: picture.mimeType,
+  pictureType: picture.pictureType,
+  description: picture.description,
+);
 
 TagFileProblem? _problemFromBridge(pg.TagFileProblem? problem) => switch (problem) {
   null => null,

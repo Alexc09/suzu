@@ -52,6 +52,7 @@ import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
+import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
@@ -71,6 +72,7 @@ class MainActivity : FlutterActivity() {
     private val lyricsFolderGrants by lazy { LyricsFolderGrants(applicationContext) }
     private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
     private val tagWriteAccess by lazy { TagWriteAccess(this) }
+    private val coverPicker by lazy { CoverPicker(this) }
     private val trashStore by lazy { MediaStoreTrashStore(this) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
@@ -156,7 +158,15 @@ class MainActivity : FlutterActivity() {
         val tagLib = TagLibTagWriter()
         val workDir = File(cacheDir, "tag-edit")
         val safeWrite = SafeTagWrite(files, tagLib, workDir, File(filesDir, "tag-rescue")) { cacheDir.usableSpace }
-        return TagEditorBridge(resolver, files, tagLib, safeWrite, tagWriteAccess, MediaRescan(applicationContext))
+        return TagEditorBridge(
+            resolver,
+            files,
+            tagLib,
+            safeWrite,
+            tagWriteAccess,
+            MediaRescan(applicationContext),
+            coverPicker = coverPicker,
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -200,6 +210,7 @@ class MainActivity : FlutterActivity() {
         val handled = exportFolderPicker.onActivityResult(requestCode, resultCode, data) ||
             lyricsFolderPicker.onActivityResult(requestCode, resultCode, data) ||
             tagWriteAccess.onActivityResult(requestCode, resultCode) ||
+            coverPicker.onActivityResult(requestCode, resultCode, data) ||
             trashStore.onActivityResult(requestCode, resultCode)
         if (!handled) {
             super.onActivityResult(requestCode, resultCode, data)

@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
-import '../../data/database/enums.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;

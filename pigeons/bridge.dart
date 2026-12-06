@@ -850,9 +850,28 @@ enum TagFileProblem {
   restoreFailed,
 }
 
+/// One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), byte for byte.
+class FilePicture {
+  FilePicture({
+    required this.data,
+    required this.mimeType,
+    required this.pictureType,
+    required this.description,
+  });
+
+  Uint8List data;
+
+  /// For example `image/jpeg` or `image/png`.
+  String mimeType;
+
+  /// TagLib's picture type name, for example "Front Cover".
+  String pictureType;
+  String description;
+}
+
 /// The editable tags of one song's file, as read from the file.
 class SongFileTags {
-  SongFileTags({required this.mediaStoreId, required this.tags, this.problem});
+  SongFileTags({required this.mediaStoreId, required this.tags, this.problem, this.pictureCount = 0});
 
   int mediaStoreId;
 
@@ -865,15 +884,21 @@ class SongFileTags {
   /// Set when the file could not be read, or is known not to be changeable (file type, Android
   /// version). [tags] is then empty.
   TagFileProblem? problem;
+
+  /// How many pictures the file holds (0 when it could not be read).
+  int pictureCount;
 }
 
 /// The new values for one song's file. Only the keys given change; an empty list removes the
 /// tag. Every other tag in the file (covers, lyrics, anything else) stays.
 class SongTagEdit {
-  SongTagEdit({required this.mediaStoreId, required this.newTags});
+  SongTagEdit({required this.mediaStoreId, required this.newTags, this.newPictures});
 
   int mediaStoreId;
   Map<String, List<String>> newTags;
+
+  /// The file's pictures after the write: null keeps them, an empty list removes the cover.
+  List<FilePicture>? newPictures;
 }
 
 /// What happened to one file.
@@ -903,6 +928,16 @@ abstract class TagEditorHostApi {
   /// again. One call per file, so Flutter can show progress.
   @async
   SongTagWriteResult writeTags(SongTagEdit edit);
+
+  /// Every picture in the song's file (for Undo and the cover preview). Throws when the file
+  /// can't be read.
+  @async
+  List<FilePicture> readPictures(int mediaStoreId);
+
+  /// Android's photo picker: the picked image as a front cover, or null when none was picked.
+  /// Throws `picker-busy` when another system screen is open.
+  @async
+  FilePicture? pickCoverImage();
 }
 
 // ---------------------------------------------------------------------------
