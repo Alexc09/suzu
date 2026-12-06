@@ -13,7 +13,8 @@ enum AnalysisWish { aiOff, notNow, onlyWhileCharging, now }
 
 /// Runs on-phone song analysis for the app: hands the songs without tags to the background job,
 /// and fill-ins for songs tagged on the phone before its language or BPM/key detector existed
-/// (or before a newer one); saves the results in batches of `analysis.saveBatchSongCount` (so
+/// (or before a newer one), and for every tagged song (imported ones too) whose loudness was not
+/// measured by the current meter; saves the results in batches of `analysis.saveBatchSongCount` (so
 /// screens redraw per batch, not per song), and turns the job's status into [AnalysisProgress]
 /// for the screens. Fill-ins don't count as songs to analyse: those songs already have tags.
 class AnalysisJobController implements AnalysisProgressSource {
@@ -81,7 +82,8 @@ class AnalysisJobController implements AnalysisProgressSource {
     _publish();
   });
 
-  /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none).
+  /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none),
+  /// and tagged songs of either source whose loudness came from an older meter (or none).
   /// Instrumental songs have no language to work out, so they are marked done right here.
   Future<void> _queueFillIns({required bool onlyWhileCharging}) async {
     final versions = _versions ??= await _service.partVersions();
@@ -96,10 +98,18 @@ class AnalysisJobController implements AnalysisProgressSource {
             versions.tempoKey,
           )
         : const <int>[];
-    if (languageIds.isEmpty && tempoKeyIds.isEmpty) return;
+    final loudnessIds = versions.loudness > 0
+        ? await _queries.presentMediaStoreIdsWithLoudnessBefore(
+            versions.loudness,
+          )
+        : const <int>[];
+    if (languageIds.isEmpty && tempoKeyIds.isEmpty && loudnessIds.isEmpty) {
+      return;
+    }
     await _service.startFillIn(
       languageIds: languageIds,
       tempoKeyIds: tempoKeyIds,
+      loudnessIds: loudnessIds,
       onlyWhileCharging: onlyWhileCharging,
     );
   }
@@ -208,8 +218,9 @@ class AnalysisJobController implements AnalysisProgressSource {
 
 /// The screens' view of the job. While a run goes on, every song not still waiting counts as
 /// analysed (saved, waiting to be saved, or failed). When the job is idle, saved songs, waiting
-/// results and failed songs count. Fill-ins (language or BPM/key for songs that already have
-/// tags) never count as songs left: when only they are left, analysis shows as done (or paused).
+/// results and failed songs count. Fill-ins (language, BPM/key or loudness for songs that already
+/// have tags) never count as songs left: when only they are left, analysis shows as done (or
+/// paused).
 AnalysisProgress progressOf({
   required AnalysisJobStatus status,
   required AnalysisWish wish,

@@ -47,6 +47,12 @@ final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>(
   (ref) => null,
 );
 
+/// Builds the Sound page (sound's `SoundPage`); [showLevelling] scrolls to loudness levelling.
+typedef SettingsSoundPageBuilder = Widget Function({required bool showLevelling});
+
+/// The Sound page. Null hides the Sound group.
+final settingsSoundPageProvider = Provider<SettingsSoundPageBuilder?>((ref) => null);
+
 /// The app version, such as "1.0.0 (1)", read at start by lib/app. Null when the platform
 /// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);

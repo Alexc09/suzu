@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 // Milestone 2 sections, each in its own part file.
 part 'battery_helper_tuning.dart';
+part 'sound_tuning.dart';
 part 'speed_pitch_tuning.dart';
 
 // Milestone 5 sections.
@@ -27,6 +30,7 @@ class Tuning {
     this.plays = const PlayTuning(),
     this.stats = const StatsTuning(),
     this.search = const SearchTuning(),
+    this.sound = const SoundTuning(),
   });
 
   /// The asset path of the editable file.
@@ -47,6 +51,7 @@ class Tuning {
   final PlayTuning plays;
   final StatsTuning stats;
   final SearchTuning search;
+  final SoundTuning sound;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -79,6 +84,7 @@ class Tuning {
       plays: PlayTuning._read(reader.section('plays')),
       stats: StatsTuning._read(reader.section('stats')),
       search: SearchTuning._read(reader.section('search')),
+      sound: SoundTuning._read(reader.section('sound')),
     );
     return TuningLoadResult(tuning, problems);
   }

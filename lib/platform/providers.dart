@@ -10,9 +10,11 @@ import 'pigeon_battery_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
+import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
+import 'sound_service.dart';
 import 'system_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
@@ -56,3 +58,10 @@ final batteryServiceProvider = Provider<BatteryService>(
 final songLyricsServiceProvider = Provider<SongLyricsService>(
   (ref) => PigeonSongLyricsService(),
 );
+
+/// The sound engine's per-output settings. Tests override it with a `FakeSoundService`.
+final soundServiceProvider = Provider<SoundService>((ref) {
+  final service = PigeonSoundService();
+  ref.onDispose(service.dispose);
+  return service;
+});

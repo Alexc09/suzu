@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/analysis/analysis_job_controller.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -531,5 +532,121 @@ void main() {
         await c.dispose();
       },
     );
+  });
+
+  group('loudness fill-ins', () {
+    // 101 has phone tags, 102 imported tags (the computer's tagger never measured loudness),
+    // 103 phone tags already measured by meter 1. 104–108 have no tags.
+    Future<void> seedRows() async {
+      await seedAnalysis(
+        db,
+        songIds[0],
+        embedding: axisEmbedding(0, Random(0)),
+        source: AnalysisSource.phone,
+      );
+      await seedAnalysis(db, songIds[1], embedding: axisEmbedding(1, Random(1)));
+      await seedAnalysis(
+        db,
+        songIds[2],
+        embedding: axisEmbedding(2, Random(2)),
+        source: AnalysisSource.phone,
+      );
+      await (db.update(db.songAnalysis)
+            ..where((a) => a.songId.equals(songIds[2])))
+          .write(
+            const SongAnalysisCompanion(
+              loudnessVersion: Value(1),
+              loudnessLufs: Value(-9.5),
+            ),
+          );
+    }
+
+    Future<SongAnalysisRow> row(int index) async =>
+        (await db.analysisQueries.analysisFor(songIds[index]))!;
+
+    test(
+      'queues phone and imported songs not measured yet, and saves only the loudness',
+      () async {
+        await seedRows();
+        job.versions = const AnalysisPartVersions(
+          language: 0,
+          tempoKey: 0,
+          loudness: 1,
+        );
+        job.extras[101] = const SongExtras(loudnessLufs: -8.25);
+        job.extras[102] = const SongExtras(loudnessLufs: -11.5);
+        final importedBefore = await row(1);
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        expect(job.fillIns, {
+          101: {FillInPart.loudness},
+          102: {FillInPart.loudness},
+        });
+        expect(
+          c.current.activity,
+          AnalysisActivity.running,
+          reason: '104–108 still wait for their tags',
+        );
+
+        while (job.finishNext() != null) {}
+        await settle();
+
+        final phone = await row(0);
+        expect(phone.loudnessLufs, -8.25);
+        expect(phone.loudnessVersion, 1);
+        final imported = await row(1);
+        expect(imported.source, AnalysisSource.imported);
+        expect(imported.loudnessLufs, -11.5);
+        expect(imported.loudnessVersion, 1);
+        expect(imported.style1, importedBefore.style1);
+        expect(imported.languageCode, importedBefore.languageCode);
+        expect(imported.embedding, importedBefore.embedding);
+        expect((await row(2)).loudnessLufs, -9.5, reason: 'already measured');
+        expect((await row(4)).loudnessVersion, 1, reason: 'full analysis');
+
+        await c.apply(AnalysisWish.now);
+        expect(job.pending, isEmpty, reason: 'nothing left to measure');
+        await c.dispose();
+      },
+    );
+
+    test('only loudness fill-ins left count as done, not as songs left', () async {
+      await seedRows();
+      for (var i = 3; i < 8; i++) {
+        await seedAnalysis(
+          db,
+          songIds[i],
+          embedding: axisEmbedding(i, Random(i)),
+        );
+      }
+      job.versions = const AnalysisPartVersions(
+        language: 0,
+        tempoKey: 0,
+        loudness: 1,
+      );
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns, hasLength(7));
+      expect(
+        c.current,
+        const AnalysisProgress(
+          activity: AnalysisActivity.done,
+          analysedCount: 8,
+          songCount: 8,
+        ),
+      );
+      await c.dispose();
+    });
+
+    test('no loudness meter queues no loudness fill-ins', () async {
+      await seedRows();
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns, isEmpty);
+      await c.dispose();
+    });
   });
 }

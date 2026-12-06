@@ -52,7 +52,7 @@ class AnalysisJobStatus {
   /// Songs that could not be analysed, ever (they are not retried).
   final int failedCount;
 
-  /// Songs that have their tags and wait only for language or BPM/key. Not part of
+  /// Songs that have their tags and wait only for language, BPM/key or loudness. Not part of
   /// [doneCount] or [totalCount].
   final int fillInCount;
 
@@ -95,7 +95,7 @@ class AnalysisJobStatus {
 }
 
 /// One song analysed by the background job: all its tags ([result] set), or only a fill-in of
-/// language and BPM/key for a song that already has its tags ([result] null).
+/// language, BPM/key or loudness for a song that already has its tags ([result] null).
 @immutable
 class PhoneAnalysis {
   const PhoneAnalysis({
@@ -109,8 +109,9 @@ class PhoneAnalysis {
   final SongExtras extras;
 }
 
-/// Language, BPM and key of one song. A version is the detector's version when that part was
-/// worked out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+/// Language, BPM, key and loudness of one song. A version is the detector's version when that part
+/// was worked out (an empty value then means "not sung", "could not tell" or "silent"), or 0 when
+/// it was not.
 @immutable
 class SongExtras {
   const SongExtras({
@@ -122,6 +123,8 @@ class SongExtras {
     this.bpmConfidence,
     this.musicalKey,
     this.keyStrength,
+    this.loudnessVersion = 0,
+    this.loudnessLufs,
   });
 
   static const SongExtras none = SongExtras();
@@ -138,12 +141,22 @@ class SongExtras {
   /// `Eb major`.
   final String? musicalKey;
   final double? keyStrength;
+
+  /// The EBU R128 loudness meter's version; 0 = not measured.
+  final int loudnessVersion;
+
+  /// Integrated loudness in LUFS; null when silent or not measurable.
+  final double? loudnessLufs;
 }
 
-/// The language and BPM/key detectors this build has; 0 = none.
+/// The language, BPM/key and loudness detectors this build has; 0 = none.
 @immutable
 class AnalysisPartVersions {
-  const AnalysisPartVersions({required this.language, required this.tempoKey});
+  const AnalysisPartVersions({
+    required this.language,
+    required this.tempoKey,
+    this.loudness = 0,
+  });
 
   static const AnalysisPartVersions none = AnalysisPartVersions(
     language: 0,
@@ -152,4 +165,5 @@ class AnalysisPartVersions {
 
   final int language;
   final int tempoKey;
+  final int loudness;
 }

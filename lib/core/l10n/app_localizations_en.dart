@@ -4009,4 +4009,413 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreditLrclibText => 'Only when “Find lyrics online” is on';
+
+  @override
+  String get soundTitle => 'Sound';
+
+  @override
+  String soundPlayingOn(String output) {
+    return 'Playing on: $output';
+  }
+
+  @override
+  String get soundOutputPhone => 'Phone speaker';
+
+  @override
+  String get soundOutputWired => 'Wired';
+
+  @override
+  String get soundOutputUsb => 'USB';
+
+  @override
+  String get soundOutputsLabel => 'Output to edit';
+
+  @override
+  String get soundChipPlayingNow => 'Playing now';
+
+  @override
+  String get soundChipNotPlaying => 'Uses its own settings when connected';
+
+  @override
+  String get soundChipOptions => 'Show options';
+
+  @override
+  String get soundNoteApplies => 'Changes apply right away.';
+
+  @override
+  String soundNoteNewDevice(String output) {
+    return '$output is new here, so it starts flat. Changes apply right away.';
+  }
+
+  @override
+  String soundNoteNotConnected(String output) {
+    return '$output isn\'t connected. It uses its own settings when connected.';
+  }
+
+  @override
+  String soundNoteNotConnectedBluetooth(String output) {
+    return '$output (Bluetooth) isn\'t connected. It uses its own settings when connected.';
+  }
+
+  @override
+  String get soundViewLabel => 'Equalizer view';
+
+  @override
+  String get soundViewSimple => 'Simple';
+
+  @override
+  String get soundViewAdvanced => 'Advanced';
+
+  @override
+  String get soundEqualizer => 'Equalizer';
+
+  @override
+  String soundEqOn(String preset) {
+    return 'On · $preset';
+  }
+
+  @override
+  String soundEqOnWithAutoEq(String preset) {
+    return 'On · $preset + AutoEq';
+  }
+
+  @override
+  String get soundEqOff => 'Off · sound plays unchanged';
+
+  @override
+  String get soundPresetsLabel => 'Presets';
+
+  @override
+  String get soundPresetFlat => 'Flat';
+
+  @override
+  String get soundPresetBass => 'Bass boost';
+
+  @override
+  String get soundPresetVocal => 'Vocal';
+
+  @override
+  String get soundPresetTreble => 'Treble boost';
+
+  @override
+  String get soundPresetClassical => 'Classical';
+
+  @override
+  String get soundPresetNight => 'Late night';
+
+  @override
+  String get soundPresetCustom => 'Custom';
+
+  @override
+  String get soundSourceResponse => 'Response';
+
+  @override
+  String soundSourceParametric(int count, int max) {
+    return 'Parametric · $count of $max points';
+  }
+
+  @override
+  String soundAutoEqChip(String model, String source) {
+    return 'AutoEq · $model ($source)';
+  }
+
+  @override
+  String get soundAutoEqRemove => 'Remove';
+
+  @override
+  String get soundBass => 'Bass';
+
+  @override
+  String get soundTreble => 'Treble';
+
+  @override
+  String get soundPreamp => 'Preamp';
+
+  @override
+  String get soundPreampAuto => 'Auto';
+
+  @override
+  String soundDbValue(String value) {
+    return '$value dB';
+  }
+
+  @override
+  String get soundPreampCaption =>
+      'Preamp turns the whole sound down so boosts have room. Auto sets it for you.';
+
+  @override
+  String soundPointHint(int max) {
+    return 'Tap the graph to add a point (up to $max). Drag a point to move it. Pinch it to make it wider or narrower.';
+  }
+
+  @override
+  String soundPointSummary(String frequency, String gain, String q) {
+    return '$frequency · $gain · Q $q';
+  }
+
+  @override
+  String soundPointLabel(int number, String summary) {
+    return 'Point $number: $summary';
+  }
+
+  @override
+  String soundRemovePoint(int number) {
+    return 'Remove point $number';
+  }
+
+  @override
+  String get soundWidth => 'Width (Q)';
+
+  @override
+  String get soundWidthWide => 'Wide';
+
+  @override
+  String get soundWidthNarrow => 'Narrow';
+
+  @override
+  String soundHertz(String value) {
+    return '$value Hz';
+  }
+
+  @override
+  String soundKilohertz(String value) {
+    return '$value kHz';
+  }
+
+  @override
+  String soundAxisKilohertz(String value) {
+    return '${value}k';
+  }
+
+  @override
+  String get soundAxisZero => '0 dB';
+
+  @override
+  String get soundDistortsAbove => 'Distorts above here';
+
+  @override
+  String get soundHeadroom => 'Headroom';
+
+  @override
+  String soundPointTooltip(String frequency, String gain) {
+    return '$frequency · $gain';
+  }
+
+  @override
+  String soundPinchWider(String q) {
+    return 'Q $q · wider';
+  }
+
+  @override
+  String soundPinchNarrower(String q) {
+    return 'Q $q · narrower';
+  }
+
+  @override
+  String get soundReleaseToRemove => 'Release to remove';
+
+  @override
+  String soundMaxPoints(int max) {
+    return 'Up to $max points. Remove one to add another.';
+  }
+
+  @override
+  String get soundPointRemoved => 'Point removed';
+
+  @override
+  String get soundClipTitle => 'Some songs may distort.';
+
+  @override
+  String soundClipBody(String amount) {
+    return 'The limiter will catch peaks, or lower the preamp by $amount dB.';
+  }
+
+  @override
+  String get soundLowerPreamp => 'Lower preamp';
+
+  @override
+  String soundPreampLowered(String value) {
+    return 'Preamp lowered to $value dB';
+  }
+
+  @override
+  String get soundFindHeadphones => 'Find your headphones';
+
+  @override
+  String get soundFindHeadphonesSubtitle =>
+      'AutoEq corrects your model’s sound. Works offline.';
+
+  @override
+  String get soundHeadphoneCorrection => 'Headphone correction';
+
+  @override
+  String get soundCorrectionRemoved => 'Headphone correction removed';
+
+  @override
+  String soundAutoEqOn(String output, String model) {
+    return 'AutoEq on for $output: $model';
+  }
+
+  @override
+  String get soundLevelling => 'Loudness levelling';
+
+  @override
+  String get soundLevellingSubtitle => 'Keeps every song at a similar volume';
+
+  @override
+  String get soundTarget => 'Target';
+
+  @override
+  String get soundTargetLabel => 'Target loudness';
+
+  @override
+  String get soundTargetQuiet => 'Quiet';
+
+  @override
+  String get soundTargetNormal => 'Normal';
+
+  @override
+  String get soundTargetLoud => 'Loud';
+
+  @override
+  String get soundTargetCaption =>
+      'In LUFS, the unit for how loud a song feels on average.';
+
+  @override
+  String get soundFooter => 'Changes are kept separately for each output.';
+
+  @override
+  String get soundResetOutput => 'Reset this output';
+
+  @override
+  String soundResetDone(String output) {
+    return '$output is back to its default sound';
+  }
+
+  @override
+  String get soundForgetDevice => 'Forget this device';
+
+  @override
+  String soundForgot(String output) {
+    return 'Forgot $output and its sound settings';
+  }
+
+  @override
+  String soundForgetRefused(String output) {
+    return '$output plays now, so it can’t be forgotten.';
+  }
+
+  @override
+  String soundNewDevice(String output) {
+    return '$output connected. It starts flat, with its own settings.';
+  }
+
+  @override
+  String get soundCopySettings => 'Copy settings';
+
+  @override
+  String soundCopyTitle(String output) {
+    return 'Copy settings to $output';
+  }
+
+  @override
+  String get soundCopySubtitle =>
+      'Equalizer, headphone correction and loudness levelling. You can change them after.';
+
+  @override
+  String get soundCopyEqOff => 'Equalizer off';
+
+  @override
+  String soundCopyWithAutoEq(String preset) {
+    return '$preset + AutoEq';
+  }
+
+  @override
+  String soundCopyWithLevelling(String sound, String target) {
+    return '$sound · Levelling $target';
+  }
+
+  @override
+  String soundCopied(String from, String to) {
+    return 'Copied $from’s settings to $to';
+  }
+
+  @override
+  String get soundSettingsEqualizer => 'Equalizer';
+
+  @override
+  String get soundSettingsEqualizerSubtitle => 'Presets, bass and treble';
+
+  @override
+  String get soundSettingsLevelling => 'Loudness levelling';
+
+  @override
+  String get soundSettingsLevellingSubtitle =>
+      'Keeps every song at a similar volume';
+
+  @override
+  String get soundSettingsGroup => 'Sound';
+
+  @override
+  String get soundNowPlayingAction => 'Sound';
+
+  @override
+  String autoEqSubtitle(String output) {
+    return 'Corrects your headphones’ sound for $output. Measurements from the AutoEq project.';
+  }
+
+  @override
+  String get autoEqSearchHint => 'Headphone model, e.g. HD 600';
+
+  @override
+  String get autoEqSearchLabel => 'Search headphone models';
+
+  @override
+  String get autoEqPopular => 'Popular models';
+
+  @override
+  String get autoEqResults => 'Results';
+
+  @override
+  String autoEqRowSubtitle(String fit, String source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filters',
+      one: '1 filter',
+    );
+    return '$fit · measured by $source · $_temp0';
+  }
+
+  @override
+  String get autoEqFitOverEar => 'Over-ear';
+
+  @override
+  String get autoEqFitInEar => 'In-ear';
+
+  @override
+  String get autoEqFitEarbud => 'Earbud';
+
+  @override
+  String get autoEqApplied => 'On';
+
+  @override
+  String autoEqNoMatch(String query) {
+    return 'No headphones match “$query”';
+  }
+
+  @override
+  String autoEqShowingFirst(int count) {
+    return 'Showing the first $count. Type more to narrow the list.';
+  }
+
+  @override
+  String get autoEqLoading => 'Loading headphone models';
+
+  @override
+  String get autoEqLoadFailed => 'Couldn’t load the headphone list';
+
+  @override
+  String get autoEqCredit =>
+      'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.';
 }

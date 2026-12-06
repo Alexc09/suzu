@@ -12,6 +12,9 @@ import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
+import dev.musicplayer.music_player.bridge.SoundBridge
+import dev.musicplayer.music_player.bridge.SoundEvents
+import dev.musicplayer.music_player.bridge.SoundHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
@@ -25,6 +28,7 @@ import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
 import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
+import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
@@ -41,6 +45,7 @@ class MainActivity : FlutterActivity() {
     private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
+    private var soundBridge: SoundBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -87,6 +92,10 @@ class MainActivity : FlutterActivity() {
             messenger,
             LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
         )
+        // Sound engine (milestone 3).
+        val sound = SoundBridge(SoundEngine.inThisProcess(applicationContext), SoundEvents(messenger))
+        SoundHostApi.setUp(messenger, sound)
+        soundBridge = sound
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -97,6 +106,9 @@ class MainActivity : FlutterActivity() {
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
         LyricsHostApi.setUp(messenger, null)
+        SoundHostApi.setUp(messenger, null)
+        soundBridge?.release()
+        soundBridge = null
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.

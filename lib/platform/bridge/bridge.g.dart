@@ -137,6 +137,21 @@ enum BatteryUse {
   unknown;
 }
 
+/// What kind of output a [SoundOutput] is.
+enum SoundOutputKind {
+  phoneSpeaker,
+  wired,
+  usb,
+  bluetooth,
+  other;
+}
+
+enum EqFilterType {
+  lowShelf,
+  peak,
+  highShelf;
+}
+
 /// A folder that holds audio, for the folder picker.
 class MusicFolder {
   MusicFolder({
@@ -1121,6 +1136,8 @@ class SongExtras {
     this.bpmConfidence,
     this.musicalKey,
     this.keyStrength,
+    required this.loudnessVersion,
+    this.loudnessLufs,
   });
 
   int languageVersion;
@@ -1141,6 +1158,12 @@ class SongExtras {
 
   double? keyStrength;
 
+  /// EBU R128 loudness meter version (milestone 3); 0 = not measured.
+  int loudnessVersion;
+
+  /// Integrated loudness in LUFS; null when measured but silent (below the −70 LUFS gate).
+  double? loudnessLufs;
+
   List<Object?> _toList() {
     return <Object?>[
       languageVersion,
@@ -1151,6 +1174,8 @@ class SongExtras {
       bpmConfidence,
       musicalKey,
       keyStrength,
+      loudnessVersion,
+      loudnessLufs,
     ];
   }
 
@@ -1168,6 +1193,8 @@ class SongExtras {
       bpmConfidence: result[5] as double?,
       musicalKey: result[6] as String?,
       keyStrength: result[7] as double?,
+      loudnessVersion: result[8]! as int,
+      loudnessLufs: result[9] as double?,
     );
   }
 
@@ -1180,7 +1207,7 @@ class SongExtras {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(languageVersion, other.languageVersion) && _deepEquals(language, other.language) && _deepEquals(languageProbability, other.languageProbability) && _deepEquals(tempoKeyVersion, other.tempoKeyVersion) && _deepEquals(bpm, other.bpm) && _deepEquals(bpmConfidence, other.bpmConfidence) && _deepEquals(musicalKey, other.musicalKey) && _deepEquals(keyStrength, other.keyStrength);
+    return _deepEquals(languageVersion, other.languageVersion) && _deepEquals(language, other.language) && _deepEquals(languageProbability, other.languageProbability) && _deepEquals(tempoKeyVersion, other.tempoKeyVersion) && _deepEquals(bpm, other.bpm) && _deepEquals(bpmConfidence, other.bpmConfidence) && _deepEquals(musicalKey, other.musicalKey) && _deepEquals(keyStrength, other.keyStrength) && _deepEquals(loudnessVersion, other.loudnessVersion) && _deepEquals(loudnessLufs, other.loudnessLufs);
   }
 
   @override
@@ -1189,7 +1216,7 @@ class SongExtras {
 
   @override
   String toString() {
-    return 'SongExtras(languageVersion: $languageVersion, language: $language, languageProbability: $languageProbability, tempoKeyVersion: $tempoKeyVersion, bpm: $bpm, bpmConfidence: $bpmConfidence, musicalKey: $musicalKey, keyStrength: $keyStrength)';
+    return 'SongExtras(languageVersion: $languageVersion, language: $language, languageProbability: $languageProbability, tempoKeyVersion: $tempoKeyVersion, bpm: $bpm, bpmConfidence: $bpmConfidence, musicalKey: $musicalKey, keyStrength: $keyStrength, loudnessVersion: $loudnessVersion, loudnessLufs: $loudnessLufs)';
   }
 }
 
@@ -1198,16 +1225,20 @@ class AnalysisPartVersions {
   AnalysisPartVersions({
     required this.language,
     required this.tempoKey,
+    required this.loudness,
   });
 
   int language;
 
   int tempoKey;
 
+  int loudness;
+
   List<Object?> _toList() {
     return <Object?>[
       language,
       tempoKey,
+      loudness,
     ];
   }
 
@@ -1219,6 +1250,7 @@ class AnalysisPartVersions {
     return AnalysisPartVersions(
       language: result[0]! as int,
       tempoKey: result[1]! as int,
+      loudness: result[2]! as int,
     );
   }
 
@@ -1231,7 +1263,7 @@ class AnalysisPartVersions {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(language, other.language) && _deepEquals(tempoKey, other.tempoKey);
+    return _deepEquals(language, other.language) && _deepEquals(tempoKey, other.tempoKey) && _deepEquals(loudness, other.loudness);
   }
 
   @override
@@ -1240,7 +1272,7 @@ class AnalysisPartVersions {
 
   @override
   String toString() {
-    return 'AnalysisPartVersions(language: $language, tempoKey: $tempoKey)';
+    return 'AnalysisPartVersions(language: $language, tempoKey: $tempoKey, loudness: $loudness)';
   }
 }
 
@@ -1406,6 +1438,349 @@ class SongLyricsFound {
   }
 }
 
+/// One parametric equalizer point: a peaking filter.
+class EqPoint {
+  EqPoint({
+    required this.frequencyHz,
+    required this.gainDb,
+    required this.q,
+  });
+
+  double frequencyHz;
+
+  double gainDb;
+
+  double q;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      frequencyHz,
+      gainDb,
+      q,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static EqPoint decode(Object result) {
+    result as List<Object?>;
+    return EqPoint(
+      frequencyHz: result[0]! as double,
+      gainDb: result[1]! as double,
+      q: result[2]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EqPoint || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(frequencyHz, other.frequencyHz) && _deepEquals(gainDb, other.gainDb) && _deepEquals(q, other.q);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EqPoint(frequencyHz: $frequencyHz, gainDb: $gainDb, q: $q)';
+  }
+}
+
+/// One filter of an AutoEq headphone correction.
+class EqFilter {
+  EqFilter({
+    required this.type,
+    required this.frequencyHz,
+    required this.gainDb,
+    required this.q,
+  });
+
+  EqFilterType type;
+
+  double frequencyHz;
+
+  double gainDb;
+
+  double q;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      type,
+      frequencyHz,
+      gainDb,
+      q,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static EqFilter decode(Object result) {
+    result as List<Object?>;
+    return EqFilter(
+      type: result[0]! as EqFilterType,
+      frequencyHz: result[1]! as double,
+      gainDb: result[2]! as double,
+      q: result[3]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! EqFilter || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(type, other.type) && _deepEquals(frequencyHz, other.frequencyHz) && _deepEquals(gainDb, other.gainDb) && _deepEquals(q, other.q);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'EqFilter(type: $type, frequencyHz: $frequencyHz, gainDb: $gainDb, q: $q)';
+  }
+}
+
+/// The sound settings of one output (design tonal-sound.js `defaults`).
+class OutputSound {
+  OutputSound({
+    required this.isEqOn,
+    required this.preset,
+    required this.bassDb,
+    required this.trebleDb,
+    required this.points,
+    required this.isPreampAuto,
+    required this.preampDb,
+    this.autoEqId,
+    required this.autoEqFilters,
+    required this.isLevellingOn,
+    required this.targetLufs,
+  });
+
+  bool isEqOn;
+
+  /// `flat`, `bass`, `vocal`, `treble`, `classical`, `night` or `custom`.
+  String preset;
+
+  /// Low shelf at 105 Hz and high shelf at 8 kHz, Q 0.7.
+  double bassDb;
+
+  double trebleDb;
+
+  /// Up to 10 peaking points.
+  List<EqPoint> points;
+
+  /// Auto: minus the curve's peak, rounded up to 0.5 dB (design §6.16).
+  bool isPreampAuto;
+
+  /// Used when [isPreampAuto] is false.
+  double preampDb;
+
+  /// Id of the AutoEq model in the app's bundled index, or null for none.
+  String? autoEqId;
+
+  /// That model's filters, copied in so the playback service needs no asset. Applied before the
+  /// user's own filters. Empty for none.
+  List<EqFilter> autoEqFilters;
+
+  bool isLevellingOn;
+
+  /// −18, −14 or −11 LUFS.
+  double targetLufs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      isEqOn,
+      preset,
+      bassDb,
+      trebleDb,
+      points,
+      isPreampAuto,
+      preampDb,
+      autoEqId,
+      autoEqFilters,
+      isLevellingOn,
+      targetLufs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static OutputSound decode(Object result) {
+    result as List<Object?>;
+    return OutputSound(
+      isEqOn: result[0]! as bool,
+      preset: result[1]! as String,
+      bassDb: result[2]! as double,
+      trebleDb: result[3]! as double,
+      points: (result[4]! as List<Object?>).cast<EqPoint>(),
+      isPreampAuto: result[5]! as bool,
+      preampDb: result[6]! as double,
+      autoEqId: result[7] as String?,
+      autoEqFilters: (result[8]! as List<Object?>).cast<EqFilter>(),
+      isLevellingOn: result[9]! as bool,
+      targetLufs: result[10]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! OutputSound || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(isEqOn, other.isEqOn) && _deepEquals(preset, other.preset) && _deepEquals(bassDb, other.bassDb) && _deepEquals(trebleDb, other.trebleDb) && _deepEquals(points, other.points) && _deepEquals(isPreampAuto, other.isPreampAuto) && _deepEquals(preampDb, other.preampDb) && _deepEquals(autoEqId, other.autoEqId) && _deepEquals(autoEqFilters, other.autoEqFilters) && _deepEquals(isLevellingOn, other.isLevellingOn) && _deepEquals(targetLufs, other.targetLufs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'OutputSound(isEqOn: $isEqOn, preset: $preset, bassDb: $bassDb, trebleDb: $trebleDb, points: $points, isPreampAuto: $isPreampAuto, preampDb: $preampDb, autoEqId: $autoEqId, autoEqFilters: $autoEqFilters, isLevellingOn: $isLevellingOn, targetLufs: $targetLufs)';
+  }
+}
+
+class SoundOutput {
+  SoundOutput({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.isNew,
+    required this.sound,
+  });
+
+  /// `phone`, `wired`, `usb`, or `bt:<Bluetooth name>` / `other:<device name>`.
+  String id;
+
+  /// The device's own name for Bluetooth and other devices; empty for the fixed outputs (Flutter
+  /// shows their translated names).
+  String name;
+
+  SoundOutputKind kind;
+
+  /// Connected for the first time and still on its starting settings (Flat).
+  bool isNew;
+
+  OutputSound sound;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      name,
+      kind,
+      isNew,
+      sound,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SoundOutput decode(Object result) {
+    result as List<Object?>;
+    return SoundOutput(
+      id: result[0]! as String,
+      name: result[1]! as String,
+      kind: result[2]! as SoundOutputKind,
+      isNew: result[3]! as bool,
+      sound: result[4]! as OutputSound,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SoundOutput || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(kind, other.kind) && _deepEquals(isNew, other.isNew) && _deepEquals(sound, other.sound);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SoundOutput(id: $id, name: $name, kind: $kind, isNew: $isNew, sound: $sound)';
+  }
+}
+
+class SoundState {
+  SoundState({
+    required this.activeOutputId,
+    required this.outputs,
+  });
+
+  /// The output music plays on now.
+  String activeOutputId;
+
+  /// Phone speaker, Wired and USB first, then the other devices, most recently connected first.
+  List<SoundOutput> outputs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      activeOutputId,
+      outputs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SoundState decode(Object result) {
+    result as List<Object?>;
+    return SoundState(
+      activeOutputId: result[0]! as String,
+      outputs: (result[1]! as List<Object?>).cast<SoundOutput>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SoundState || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(activeOutputId, other.activeOutputId) && _deepEquals(outputs, other.outputs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SoundState(activeOutputId: $activeOutputId, outputs: $outputs)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1423,59 +1798,80 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is BatteryUse) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is MusicFolder) {
+    }    else if (value is SoundOutputKind) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    }    else if (value is SongRecord) {
+      writeValue(buffer, value.index);
+    }    else if (value is EqFilterType) {
       buffer.putUint8(133);
-      writeValue(buffer, value.encode());
-    }    else if (value is QueueItem) {
+      writeValue(buffer, value.index);
+    }    else if (value is MusicFolder) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is PlayerState) {
+    }    else if (value is SongRecord) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is ExportFolder) {
+    }    else if (value is QueueItem) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is TextFile) {
+    }    else if (value is PlayerState) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is SaveTextFilesResult) {
+    }    else if (value is ExportFolder) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is FinishedPlay) {
+    }    else if (value is TextFile) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysedStyle) {
+    }    else if (value is SaveTextFilesResult) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisTimings) {
+    }    else if (value is FinishedPlay) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is SongAnalysisResult) {
+    }    else if (value is AnalysedStyle) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisJobStatus) {
+    }    else if (value is AnalysisTimings) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is PhoneAnalysisResult) {
+    }    else if (value is SongAnalysisResult) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is SongExtras) {
+    }    else if (value is AnalysisJobStatus) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisPartVersions) {
+    }    else if (value is PhoneAnalysisResult) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is BatteryHelperInfo) {
+    }    else if (value is SongExtras) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is LyricsTimedLine) {
+    }    else if (value is AnalysisPartVersions) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is SongLyricsFound) {
+    }    else if (value is BatteryHelperInfo) {
       buffer.putUint8(149);
+      writeValue(buffer, value.encode());
+    }    else if (value is LyricsTimedLine) {
+      buffer.putUint8(150);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongLyricsFound) {
+      buffer.putUint8(151);
+      writeValue(buffer, value.encode());
+    }    else if (value is EqPoint) {
+      buffer.putUint8(152);
+      writeValue(buffer, value.encode());
+    }    else if (value is EqFilter) {
+      buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    }    else if (value is OutputSound) {
+      buffer.putUint8(154);
+      writeValue(buffer, value.encode());
+    }    else if (value is SoundOutput) {
+      buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    }    else if (value is SoundState) {
+      buffer.putUint8(156);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1495,41 +1891,57 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : BatteryUse.values[value];
       case 132:
-        return MusicFolder.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SoundOutputKind.values[value];
       case 133:
-        return SongRecord.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : EqFilterType.values[value];
       case 134:
-        return QueueItem.decode(readValue(buffer)!);
+        return MusicFolder.decode(readValue(buffer)!);
       case 135:
-        return PlayerState.decode(readValue(buffer)!);
+        return SongRecord.decode(readValue(buffer)!);
       case 136:
-        return ExportFolder.decode(readValue(buffer)!);
+        return QueueItem.decode(readValue(buffer)!);
       case 137:
-        return TextFile.decode(readValue(buffer)!);
+        return PlayerState.decode(readValue(buffer)!);
       case 138:
-        return SaveTextFilesResult.decode(readValue(buffer)!);
+        return ExportFolder.decode(readValue(buffer)!);
       case 139:
-        return FinishedPlay.decode(readValue(buffer)!);
+        return TextFile.decode(readValue(buffer)!);
       case 140:
-        return AnalysedStyle.decode(readValue(buffer)!);
+        return SaveTextFilesResult.decode(readValue(buffer)!);
       case 141:
-        return AnalysisTimings.decode(readValue(buffer)!);
+        return FinishedPlay.decode(readValue(buffer)!);
       case 142:
-        return SongAnalysisResult.decode(readValue(buffer)!);
+        return AnalysedStyle.decode(readValue(buffer)!);
       case 143:
-        return AnalysisJobStatus.decode(readValue(buffer)!);
+        return AnalysisTimings.decode(readValue(buffer)!);
       case 144:
-        return PhoneAnalysisResult.decode(readValue(buffer)!);
+        return SongAnalysisResult.decode(readValue(buffer)!);
       case 145:
-        return SongExtras.decode(readValue(buffer)!);
+        return AnalysisJobStatus.decode(readValue(buffer)!);
       case 146:
-        return AnalysisPartVersions.decode(readValue(buffer)!);
+        return PhoneAnalysisResult.decode(readValue(buffer)!);
       case 147:
-        return BatteryHelperInfo.decode(readValue(buffer)!);
+        return SongExtras.decode(readValue(buffer)!);
       case 148:
-        return LyricsTimedLine.decode(readValue(buffer)!);
+        return AnalysisPartVersions.decode(readValue(buffer)!);
       case 149:
+        return BatteryHelperInfo.decode(readValue(buffer)!);
+      case 150:
+        return LyricsTimedLine.decode(readValue(buffer)!);
+      case 151:
         return SongLyricsFound.decode(readValue(buffer)!);
+      case 152:
+        return EqPoint.decode(readValue(buffer)!);
+      case 153:
+        return EqFilter.decode(readValue(buffer)!);
+      case 154:
+        return OutputSound.decode(readValue(buffer)!);
+      case 155:
+        return SoundOutput.decode(readValue(buffer)!);
+      case 156:
+        return SoundState.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2200,14 +2612,14 @@ class AnalysisHostApi {
 
   /// Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
   /// need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
-  Future<void> startFillIn(List<int> languageIds, List<int> tempoKeyIds, bool onlyWhileCharging) async {
+  Future<void> startFillIn(List<int> languageIds, List<int> tempoKeyIds, List<int> loudnessIds, bool onlyWhileCharging) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.startFillIn$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[languageIds, tempoKeyIds, onlyWhileCharging]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[languageIds, tempoKeyIds, loudnessIds, onlyWhileCharging]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -2530,5 +2942,115 @@ class LyricsHostApi {
     )
     ;
     return pigeonVar_replyValue! as bool;
+  }
+}
+
+class SoundHostApi {
+  /// Constructor for [SoundHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  SoundHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  Future<SoundState> getSoundState() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.getSoundState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SoundState;
+  }
+
+  /// Saves one output's settings and applies them at once if it plays now. Creates the output if
+  /// it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+  Future<void> setOutputSound(SoundOutput output) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.setOutputSound$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[output]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Forgets a Bluetooth or other device and its settings. Not for the fixed outputs or the
+  /// output that plays now.
+  Future<void> forgetOutput(String outputId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.forgetOutput$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[outputId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
+/// Kotlin → Flutter: sent when the output changes or a new device connects.
+abstract class SoundEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  void onSoundStateChanged(SoundState state);
+
+  static void setUp(SoundEvents? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.SoundEvents.onSoundStateChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final SoundState arg_state = args[0]! as SoundState;
+          try {
+            api.onSoundStateChanged(arg_state);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
   }
 }

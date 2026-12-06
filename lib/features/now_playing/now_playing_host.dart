@@ -38,6 +38,9 @@ abstract interface class NowPlayingHost {
 
   void openQueue(BuildContext context);
 
+  /// Opens the Sound page (equalizer, loudness levelling).
+  void openSound(BuildContext context);
+
   /// Song info › "Wrong?" on a tag row: opens the fix sheet for [field] of [songId].
   void openWrongTag(BuildContext context, int songId, LabelField field);
 
@@ -75,6 +78,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openQueue(BuildContext context) => _unwired();
+
+  @override
+  void openSound(BuildContext context) => _unwired();
 
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>

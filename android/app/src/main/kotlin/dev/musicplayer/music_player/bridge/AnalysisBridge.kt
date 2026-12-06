@@ -67,9 +67,14 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
-    override suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, onlyWhileCharging: Boolean) = onDisk {
+    override suspend fun startFillIn(
+        languageIds: List<Long>,
+        tempoKeyIds: List<Long>,
+        loudnessIds: List<Long>,
+        onlyWhileCharging: Boolean,
+    ) = onDisk {
         val waiting = job.waitingIds()
-        job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, waiting, onlyWhileCharging) }
+        job.update { AnalysisJobPlan.addFillIn(it, languageIds, tempoKeyIds, loudnessIds, waiting, onlyWhileCharging) }
         scheduler.apply()
     }
 
@@ -77,6 +82,7 @@ class AnalysisBridge(
         AnalysisPartVersions(
             language = PartVersions.language(context.assets).toLong(),
             tempoKey = PartVersions.tempoKey().toLong(),
+            loudness = PartVersions.loudness().toLong(),
         )
     }
 
@@ -155,6 +161,8 @@ class AnalysisBridge(
         bpmConfidence = extras.tempoKey?.bpmConfidence,
         musicalKey = extras.tempoKey?.key,
         keyStrength = extras.tempoKey?.keyStrength,
+        loudnessVersion = extras.loudnessVersion.toLong(),
+        loudnessLufs = extras.loudnessLufs,
     )
     private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var analyser: SongAnalyser? = null

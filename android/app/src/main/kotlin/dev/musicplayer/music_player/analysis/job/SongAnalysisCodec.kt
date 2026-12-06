@@ -12,12 +12,16 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 
 /**
- * Turns an [AnalysedSong] into bytes for [AnalysisInbox] and back. Version 2 added language, BPM
- * and key and fill-ins (no tags); version 1 files (tags only) still read, with no extras.
+ * Turns an [AnalysedSong] into bytes for [AnalysisInbox] and back. Version 3 added loudness after
+ * the BPM and key; version 2 added language, BPM and key and fill-ins (no tags). Files saved by
+ * older versions still read (results can wait on disk across an app update): version 2 files with
+ * no loudness (version 0, so the song gets a loudness fill-in later), version 1 files (tags only)
+ * with no extras.
  */
 object SongAnalysisCodec {
     /** Bump when the layout changes; files of unknown versions are dropped as unreadable. */
-    private const val FORMAT_VERSION = 2
+    private const val FORMAT_VERSION = 3
+    private const val NO_LOUDNESS_VERSION = 2
     private const val TAGS_ONLY_VERSION = 1
 
     fun encode(song: AnalysedSong): ByteArray {
@@ -35,8 +39,8 @@ object SongAnalysisCodec {
     fun decode(bytes: ByteArray): AnalysedSong = DataInputStream(ByteArrayInputStream(bytes)).use { input ->
         when (val version = input.readInt()) {
             TAGS_ONLY_VERSION -> AnalysedSong(readTags(input), SongExtras(), extrasMs = 0)
-            FORMAT_VERSION -> {
-                val extras = readExtras(input)
+            NO_LOUDNESS_VERSION, FORMAT_VERSION -> {
+                val extras = readExtras(input, hasLoudness = version == FORMAT_VERSION)
                 val tags = if (input.readBoolean()) readTags(input) else null
                 AnalysedSong(tags, extras, extrasMs = 0)
             }
@@ -59,9 +63,12 @@ object SongAnalysisCodec {
             out.writeUTF(it.key)
             out.writeDouble(it.keyStrength)
         }
+        out.writeInt(extras.loudnessVersion)
+        out.writeBoolean(extras.loudnessLufs != null)
+        extras.loudnessLufs?.let(out::writeDouble)
     }
 
-    private fun readExtras(input: DataInputStream): SongExtras {
+    private fun readExtras(input: DataInputStream, hasLoudness: Boolean): SongExtras {
         val languageVersion = input.readInt()
         val language = if (input.readBoolean()) LanguageGuess(input.readUTF(), input.readDouble()) else null
         val tempoKeyVersion = input.readInt()
@@ -70,7 +77,10 @@ object SongAnalysisCodec {
         } else {
             null
         }
-        return SongExtras(languageVersion, language, tempoKeyVersion, tempoKey)
+        if (!hasLoudness) return SongExtras(languageVersion, language, tempoKeyVersion, tempoKey)
+        val loudnessVersion = input.readInt()
+        val loudnessLufs = if (input.readBoolean()) input.readDouble() else null
+        return SongExtras(languageVersion, language, tempoKeyVersion, tempoKey, loudnessVersion, loudnessLufs)
     }
 
     private fun writeTags(out: DataOutputStream, analysis: SongAnalysis) {

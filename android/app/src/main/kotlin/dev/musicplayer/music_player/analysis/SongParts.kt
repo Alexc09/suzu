@@ -10,6 +10,9 @@ enum class SongPart(val mask: Int) {
 
     /** BPM and key ([TempoKeyDetector]). */
     TEMPO_KEY(4),
+
+    /** EBU R128 integrated loudness ([R128Loudness]), for loudness levelling during playback. */
+    LOUDNESS(8),
     ;
 
     companion object {
@@ -22,18 +25,29 @@ enum class SongPart(val mask: Int) {
 }
 
 /**
- * Language, BPM and key of one song. A version is the detector's version when that part was worked
- * out (an empty value then means "not sung" or "could not tell"), or 0 when it was not.
+ * Language, BPM, key and loudness of one song. A version is the detector's version when that part
+ * was worked out (an empty value then means "not sung", "could not tell" or "silent"), or 0 when it
+ * was not.
  */
 data class SongExtras(
     val languageVersion: Int = 0,
     val language: LanguageGuess? = null,
     val tempoKeyVersion: Int = 0,
     val tempoKey: TempoKey? = null,
+    val loudnessVersion: Int = 0,
+    /** Integrated loudness in LUFS; null when silent or not measurable. Never NaN. */
+    val loudnessLufs: Double? = null,
 )
 
 /**
  * What the job made for one song: all tags ([tags] set), or only a fill-in of [extras].
- * [extrasMs] is the time language and BPM/key took, [tempoKeyMs] the BPM/key part of it (for the log).
+ * [extrasMs] is the time language and BPM/key took, [tempoKeyMs] the BPM/key part of it, and
+ * [loudnessMs] the loudness meter's own time while decoding (all for the log).
  */
-class AnalysedSong(val tags: SongAnalysis?, val extras: SongExtras, val extrasMs: Long, val tempoKeyMs: Long = 0)
+class AnalysedSong(
+    val tags: SongAnalysis?,
+    val extras: SongExtras,
+    val extrasMs: Long,
+    val tempoKeyMs: Long = 0,
+    val loudnessMs: Long = 0,
+)

@@ -25,8 +25,14 @@ class PigeonAnalysisJobService implements AnalysisJobService {
   Future<void> startFillIn({
     required List<int> languageIds,
     required List<int> tempoKeyIds,
+    required List<int> loudnessIds,
     required bool onlyWhileCharging,
-  }) => _hostApi.startFillIn(languageIds, tempoKeyIds, onlyWhileCharging);
+  }) => _hostApi.startFillIn(
+    languageIds,
+    tempoKeyIds,
+    loudnessIds,
+    onlyWhileCharging,
+  );
 
   @override
   Future<AnalysisPartVersions> partVersions() async {
@@ -34,6 +40,7 @@ class PigeonAnalysisJobService implements AnalysisJobService {
     return AnalysisPartVersions(
       language: versions.language,
       tempoKey: versions.tempoKey,
+      loudness: versions.loudness,
     );
   }
 
@@ -106,6 +113,8 @@ SongExtras extrasFromBridge(pg.SongExtras extras) => SongExtras(
   bpmConfidence: extras.bpmConfidence,
   musicalKey: extras.musicalKey,
   keyStrength: extras.keyStrength,
+  loudnessVersion: extras.loudnessVersion,
+  loudnessLufs: extras.loudnessLufs,
 );
 
 class _AnalysisEventsReceiver implements pg.AnalysisEvents {

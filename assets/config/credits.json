@@ -18,6 +18,7 @@
     { "name": "Media3 (ExoPlayer, media session, metadata reader)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session", "androidx.media3:media3-inspector"] },
     { "name": "WorkManager", "licence": "apache-2.0", "androidLibraries": ["androidx.work:work-runtime-ktx"] },
     { "name": "AndroidX Core", "licence": "apache-2.0", "androidLibraries": ["androidx.core:core"] },
+    { "name": "AutoEq (headphone corrections by Jaakko Pasanen)", "licence": "mit" },
     { "name": "Kotlin coroutines", "licence": "apache-2.0", "androidLibraries": ["org.jetbrains.kotlinx:kotlinx-coroutines-android", "org.jetbrains.kotlinx:kotlinx-coroutines-guava"] }
   ]
 }

@@ -102,5 +102,36 @@
     "lyricsShown": 3,
     "lyricsDelayMs": 600,
     "maxLyricResults": 200
+  },
+  "sound": {
+    "presets": [
+      { "id": "flat", "points": [] },
+      { "id": "bass", "points": [[60, 5, 0.8], [160, 2, 1.0]] },
+      { "id": "vocal", "points": [[200, -2, 0.9], [1800, 2.5, 1.0], [4000, 3, 1.2]] },
+      { "id": "treble", "points": [[5000, 2.5, 0.9], [12000, 4.5, 0.7]] },
+      { "id": "classical", "points": [[70, 2.5, 0.8], [800, -1.5, 0.7], [9000, 3, 0.8]] },
+      { "id": "night", "points": [[50, -4, 0.8], [2500, 2.5, 0.9], [9000, -3, 0.8]] }
+    ],
+    "gainLimitDb": 12,
+    "gainStepDb": 0.5,
+    "snapToZeroWithinDb": 0.5,
+    "preampMinDb": -15,
+    "preampMaxDb": 6,
+    "maxPoints": 10,
+    "minQ": 0.3,
+    "maxQ": 10,
+    "newPointQ": 1.4,
+    "loudnessTargetsLufs": [-18, -14, -11],
+    "autoEqResultLimit": 50,
+    "autoEqPopularIds": [
+      "oratory1990-sennheiser-hd-600",
+      "oratory1990-sennheiser-hd-650",
+      "oratory1990-sony-wh-1000xm4",
+      "crinacle-711-apple-airpods-pro-2-anc-mode",
+      "oratory1990-beyerdynamic-dt-770-pro",
+      "oratory1990-audio-technica-ath-m50x",
+      "oratory1990-samsung-galaxy-buds2-pro",
+      "oratory1990-moondrop-aria"
+    ]
   }
 }

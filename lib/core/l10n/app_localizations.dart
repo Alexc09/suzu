@@ -5766,6 +5766,660 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only when “Find lyrics online” is on'**
   String get settingsCreditLrclibText;
+
+  /// Title of the Sound page (equalizer, headphone correction, loudness levelling).
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get soundTitle;
+
+  /// Top line of the Sound page; the output name is shown in bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing on: {output}'**
+  String soundPlayingOn(String output);
+
+  /// Name of the phone's own speaker as a sound output.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone speaker'**
+  String get soundOutputPhone;
+
+  /// Name of headphones or speakers on the headphone jack or an adapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Wired'**
+  String get soundOutputWired;
+
+  /// Name of a USB audio device as a sound output.
+  ///
+  /// In en, this message translates to:
+  /// **'USB'**
+  String get soundOutputUsb;
+
+  /// Screen-reader name of the row of output chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Output to edit'**
+  String get soundOutputsLabel;
+
+  /// Screen-reader hint on the output chip that plays now.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing now'**
+  String get soundChipPlayingNow;
+
+  /// Screen-reader hint on an output chip that does not play now.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses its own settings when connected'**
+  String get soundChipNotPlaying;
+
+  /// Screen-reader name of the long-press action on a Bluetooth or other device chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show options'**
+  String get soundChipOptions;
+
+  /// Note under the output chips when the chosen output plays now.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply right away.'**
+  String get soundNoteApplies;
+
+  /// Note when the chosen output just connected for the first time; the name is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{output} is new here, so it starts flat. Changes apply right away.'**
+  String soundNoteNewDevice(String output);
+
+  /// Note when the chosen output does not play now; the name is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{output} isn\'t connected. It uses its own settings when connected.'**
+  String soundNoteNotConnected(String output);
+
+  /// The same note for a Bluetooth device; the name is bold.
+  ///
+  /// In en, this message translates to:
+  /// **'{output} (Bluetooth) isn\'t connected. It uses its own settings when connected.'**
+  String soundNoteNotConnectedBluetooth(String output);
+
+  /// Screen-reader name of the Simple / Advanced switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer view'**
+  String get soundViewLabel;
+
+  /// Equalizer view with presets, bass and treble.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get soundViewSimple;
+
+  /// Equalizer view with points on the graph and the preamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get soundViewAdvanced;
+
+  /// Title of the equalizer on/off card.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get soundEqualizer;
+
+  /// Equalizer card subtitle when on.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {preset}'**
+  String soundEqOn(String preset);
+
+  /// Equalizer card subtitle when on with a headphone correction.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {preset} + AutoEq'**
+  String soundEqOnWithAutoEq(String preset);
+
+  /// Equalizer card subtitle when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · sound plays unchanged'**
+  String get soundEqOff;
+
+  /// Screen-reader name of the preset chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get soundPresetsLabel;
+
+  /// Equalizer preset with no change.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get soundPresetFlat;
+
+  /// Equalizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass boost'**
+  String get soundPresetBass;
+
+  /// Equalizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocal'**
+  String get soundPresetVocal;
+
+  /// Equalizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Treble boost'**
+  String get soundPresetTreble;
+
+  /// Equalizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Classical'**
+  String get soundPresetClassical;
+
+  /// Equalizer preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Late night'**
+  String get soundPresetNight;
+
+  /// Shown once the user changed a preset by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get soundPresetCustom;
+
+  /// Small label above the equalizer graph in the Simple view.
+  ///
+  /// In en, this message translates to:
+  /// **'Response'**
+  String get soundSourceResponse;
+
+  /// Small label above the graph in the Advanced view.
+  ///
+  /// In en, this message translates to:
+  /// **'Parametric · {count} of {max} points'**
+  String soundSourceParametric(int count, int max);
+
+  /// The applied headphone correction: model and who measured it.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEq · {model} ({source})'**
+  String soundAutoEqChip(String model, String source);
+
+  /// Button that removes the headphone correction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get soundAutoEqRemove;
+
+  /// Slider name.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get soundBass;
+
+  /// Slider name.
+  ///
+  /// In en, this message translates to:
+  /// **'Treble'**
+  String get soundTreble;
+
+  /// Slider name: the gain before the equalizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Preamp'**
+  String get soundPreamp;
+
+  /// Toggle that lets the app set the preamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get soundPreampAuto;
+
+  /// A level in decibels, e.g. +2.5 dB.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} dB'**
+  String soundDbValue(String value);
+
+  /// Caption under the preamp slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Preamp turns the whole sound down so boosts have room. Auto sets it for you.'**
+  String get soundPreampCaption;
+
+  /// Hint in the Advanced view when no point is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the graph to add a point (up to {max}). Drag a point to move it. Pinch it to make it wider or narrower.'**
+  String soundPointHint(int max);
+
+  /// A point's frequency, gain and width, e.g. 1.8 kHz · +2.5 dB · Q 1.0.
+  ///
+  /// In en, this message translates to:
+  /// **'{frequency} · {gain} · Q {q}'**
+  String soundPointSummary(String frequency, String gain, String q);
+
+  /// Screen-reader name of a point on the graph.
+  ///
+  /// In en, this message translates to:
+  /// **'Point {number}: {summary}'**
+  String soundPointLabel(int number, String summary);
+
+  /// Screen-reader name of the delete button on the point card.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove point {number}'**
+  String soundRemovePoint(int number);
+
+  /// Slider name: how wide a point's change is.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (Q)'**
+  String get soundWidth;
+
+  /// Left end of the width slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get soundWidthWide;
+
+  /// Right end of the width slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get soundWidthNarrow;
+
+  /// A frequency under 1000 Hz.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} Hz'**
+  String soundHertz(String value);
+
+  /// A frequency from 1000 Hz.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} kHz'**
+  String soundKilohertz(String value);
+
+  /// Short frequency label on the graph's axis, e.g. 2k.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}k'**
+  String soundAxisKilohertz(String value);
+
+  /// Label of the graph's middle line.
+  ///
+  /// In en, this message translates to:
+  /// **'0 dB'**
+  String get soundAxisZero;
+
+  /// Label of the red line on the graph above which the sound clips.
+  ///
+  /// In en, this message translates to:
+  /// **'Distorts above here'**
+  String get soundDistortsAbove;
+
+  /// Label of the dashed line on the graph showing where the preamp leaves room.
+  ///
+  /// In en, this message translates to:
+  /// **'Headroom'**
+  String get soundHeadroom;
+
+  /// Tooltip while dragging a point.
+  ///
+  /// In en, this message translates to:
+  /// **'{frequency} · {gain}'**
+  String soundPointTooltip(String frequency, String gain);
+
+  /// Tooltip while pinching a point wider.
+  ///
+  /// In en, this message translates to:
+  /// **'Q {q} · wider'**
+  String soundPinchWider(String q);
+
+  /// Tooltip while pinching a point narrower.
+  ///
+  /// In en, this message translates to:
+  /// **'Q {q} · narrower'**
+  String soundPinchNarrower(String q);
+
+  /// Tooltip while a point is dragged off the graph.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to remove'**
+  String get soundReleaseToRemove;
+
+  /// Snackbar when the graph already has the most points.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} points. Remove one to add another.'**
+  String soundMaxPoints(int max);
+
+  /// Snackbar after removing a point (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Point removed'**
+  String get soundPointRemoved;
+
+  /// Title of the warning card when the curve goes above full scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Some songs may distort.'**
+  String get soundClipTitle;
+
+  /// Warning card text.
+  ///
+  /// In en, this message translates to:
+  /// **'The limiter will catch peaks, or lower the preamp by {amount} dB.'**
+  String soundClipBody(String amount);
+
+  /// Button on the distortion warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower preamp'**
+  String get soundLowerPreamp;
+
+  /// Snackbar after Lower preamp (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Preamp lowered to {value} dB'**
+  String soundPreampLowered(String value);
+
+  /// AutoEq row title and sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your headphones'**
+  String get soundFindHeadphones;
+
+  /// AutoEq row subtitle when no correction is applied.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEq corrects your model’s sound. Works offline.'**
+  String get soundFindHeadphonesSubtitle;
+
+  /// AutoEq row title when a correction is applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphone correction'**
+  String get soundHeadphoneCorrection;
+
+  /// Snackbar after removing the AutoEq correction (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Headphone correction removed'**
+  String get soundCorrectionRemoved;
+
+  /// Snackbar after picking a headphone model (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEq on for {output}: {model}'**
+  String soundAutoEqOn(String output, String model);
+
+  /// Switch row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling'**
+  String get soundLevelling;
+
+  /// Switch row subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps every song at a similar volume'**
+  String get soundLevellingSubtitle;
+
+  /// Label above the loudness target choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get soundTarget;
+
+  /// Screen-reader name of the loudness target choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Target loudness'**
+  String get soundTargetLabel;
+
+  /// Loudness target, about −18 LUFS.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get soundTargetQuiet;
+
+  /// Loudness target, about −14 LUFS.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get soundTargetNormal;
+
+  /// Loudness target, about −11 LUFS.
+  ///
+  /// In en, this message translates to:
+  /// **'Loud'**
+  String get soundTargetLoud;
+
+  /// Caption under the loudness target choice.
+  ///
+  /// In en, this message translates to:
+  /// **'In LUFS, the unit for how loud a song feels on average.'**
+  String get soundTargetCaption;
+
+  /// Footer of the Sound page.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes are kept separately for each output.'**
+  String get soundFooter;
+
+  /// Menu item that puts an output back to its starting sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset this output'**
+  String get soundResetOutput;
+
+  /// Snackbar after Reset this output (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'{output} is back to its default sound'**
+  String soundResetDone(String output);
+
+  /// Menu item for a Bluetooth or other device that does not play now.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this device'**
+  String get soundForgetDevice;
+
+  /// Snackbar after forgetting a device (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot {output} and its sound settings'**
+  String soundForgot(String output);
+
+  /// Snackbar when the device started playing before it could be forgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'{output} plays now, so it can’t be forgotten.'**
+  String soundForgetRefused(String output);
+
+  /// Snackbar when a device connects for the first time while the Sound page is open.
+  ///
+  /// In en, this message translates to:
+  /// **'{output} connected. It starts flat, with its own settings.'**
+  String soundNewDevice(String output);
+
+  /// Snackbar action that opens Copy settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy settings'**
+  String get soundCopySettings;
+
+  /// Title of the Copy settings sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy settings to {output}'**
+  String soundCopyTitle(String output);
+
+  /// Subtitle of the Copy settings sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer, headphone correction and loudness levelling. You can change them after.'**
+  String get soundCopySubtitle;
+
+  /// Copy settings row summary when that output's equalizer is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer off'**
+  String get soundCopyEqOff;
+
+  /// Copy settings row summary with a headphone correction.
+  ///
+  /// In en, this message translates to:
+  /// **'{preset} + AutoEq'**
+  String soundCopyWithAutoEq(String preset);
+
+  /// Copy settings row summary when levelling is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{sound} · Levelling {target}'**
+  String soundCopyWithLevelling(String sound, String target);
+
+  /// Snackbar after copying settings (with Undo).
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {from}’s settings to {to}'**
+  String soundCopied(String from, String to);
+
+  /// Settings › Sound row that opens the Sound page.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get soundSettingsEqualizer;
+
+  /// Subtitle of that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets, bass and treble'**
+  String get soundSettingsEqualizerSubtitle;
+
+  /// Settings › Sound row that opens the Sound page at loudness levelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness levelling'**
+  String get soundSettingsLevelling;
+
+  /// Subtitle of that row.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps every song at a similar volume'**
+  String get soundSettingsLevellingSubtitle;
+
+  /// Settings group heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get soundSettingsGroup;
+
+  /// Now playing quick action that opens the Sound page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get soundNowPlayingAction;
+
+  /// Subtitle of the Find your headphones sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrects your headphones’ sound for {output}. Measurements from the AutoEq project.'**
+  String autoEqSubtitle(String output);
+
+  /// Search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphone model, e.g. HD 600'**
+  String get autoEqSearchHint;
+
+  /// Screen-reader name of the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search headphone models'**
+  String get autoEqSearchLabel;
+
+  /// Heading over the models shown before typing.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular models'**
+  String get autoEqPopular;
+
+  /// Heading over the search results.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get autoEqResults;
+
+  /// Under a headphone model: how it is worn, who measured it, and its number of filters.
+  ///
+  /// In en, this message translates to:
+  /// **'{fit} · measured by {source} · {count, plural, =1{1 filter} other{{count} filters}}'**
+  String autoEqRowSubtitle(String fit, String source, int count);
+
+  /// How a headphone model is worn.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-ear'**
+  String get autoEqFitOverEar;
+
+  /// How a headphone model is worn.
+  ///
+  /// In en, this message translates to:
+  /// **'In-ear'**
+  String get autoEqFitInEar;
+
+  /// How a headphone model is worn.
+  ///
+  /// In en, this message translates to:
+  /// **'Earbud'**
+  String get autoEqFitEarbud;
+
+  /// Badge on the model that is applied now.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get autoEqApplied;
+
+  /// Shown when the search finds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No headphones match “{query}”'**
+  String autoEqNoMatch(String query);
+
+  /// Shown under the results when there are more than fit.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count}. Type more to narrow the list.'**
+  String autoEqShowingFirst(int count);
+
+  /// Screen-reader text while the model list loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading headphone models'**
+  String get autoEqLoading;
+
+  /// Shown if the bundled headphone list can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the headphone list'**
+  String get autoEqLoadFailed;
+
+  /// Credit line at the bottom of the Find your headphones sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.'**
+  String get autoEqCredit;
 }
 
 class _AppLocalizationsDelegate

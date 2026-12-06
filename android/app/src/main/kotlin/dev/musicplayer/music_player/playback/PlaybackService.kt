@@ -19,6 +19,13 @@ import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.library.ArtworkLoader
+import dev.musicplayer.music_player.sound.PlayingSongLeveller
+import dev.musicplayer.music_player.sound.SongLoudnessLookup
+import dev.musicplayer.music_player.sound.SongLoudnessStore
+import dev.musicplayer.music_player.sound.SongLoudnessTracker
+import dev.musicplayer.music_player.sound.SoundAudioProcessor
+import dev.musicplayer.music_player.sound.SoundEngine
+import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -32,6 +39,8 @@ class PlaybackService : MediaLibraryService() {
     private var bluetoothGuard: BluetoothResumeGuard? = null
     private var artworkExecutor: ListeningExecutorService? = null
     private var playStats: PlayStatsTracker? = null
+    private var soundProcessor: SoundAudioProcessor? = null
+    private var songLeveller: PlayingSongLeveller? = null
     private val playStatsListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playStats?.onPlayingChanged(isPlaying)
@@ -48,7 +57,15 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this)
+        val soundEngine = SoundEngine.inThisProcess(this)
+        val loudnessLookup = SongLoudnessLookup(
+            KnownSongs.inThisProcess::mediaStoreIdOf,
+            SongLoudnessStore.inThisProcess(this),
+        )
+        val loudnessTracker = SongLoudnessTracker(loudnessLookup::loudnessOf)
+        val processor = soundEngine.newProcessor(loudnessTracker)
+        soundProcessor = processor
+        val player = ExoPlayer.Builder(this, SoundRenderersFactory(this, processor, loudnessTracker))
             .setAudioAttributes(musicAttributes(), /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -61,6 +78,7 @@ class PlaybackService : MediaLibraryService() {
         guard.start()
         bluetoothGuard = guard
         startPlayStats(player)
+        songLeveller = PlayingSongLeveller(player, processor, loudnessLookup).also(player::addListener)
         val callback = PlaybackSessionCallback(guard, KnownSongs.inThisProcess::mediaStoreIdOf)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
@@ -80,10 +98,14 @@ class PlaybackService : MediaLibraryService() {
         playStats = null
         session?.run {
             player.removeListener(playStatsListener)
+            songLeveller?.let(player::removeListener)
             player.release()
             release()
         }
         session = null
+        songLeveller = null
+        soundProcessor?.let(SoundEngine.inThisProcess(this)::release)
+        soundProcessor = null
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
         super.onDestroy()

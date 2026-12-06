@@ -255,6 +255,37 @@ enum class BatteryUse(val raw: Int) {
   }
 }
 
+/** What kind of output a [SoundOutput] is. */
+enum class SoundOutputKind(val raw: Int) {
+  PHONE_SPEAKER(0),
+  WIRED(1),
+  USB(2),
+  BLUETOOTH(3),
+  OTHER(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): SoundOutputKind? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class EqFilterType(val raw: Int) {
+  LOW_SHELF(0),
+  PEAK(1),
+  HIGH_SHELF(2);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): EqFilterType? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /**
  * A folder that holds audio, for the folder picker.
  *
@@ -1104,7 +1135,11 @@ data class SongExtras (
   val bpmConfidence: Double? = null,
   /** `Eb major`. */
   val musicalKey: String? = null,
-  val keyStrength: Double? = null
+  val keyStrength: Double? = null,
+  /** EBU R128 loudness meter version (milestone 3); 0 = not measured. */
+  val loudnessVersion: Long,
+  /** Integrated loudness in LUFS; null when measured but silent (below the −70 LUFS gate). */
+  val loudnessLufs: Double? = null
 )
  {
   companion object {
@@ -1117,7 +1152,9 @@ data class SongExtras (
       val bpmConfidence = pigeonVar_list[5] as Double?
       val musicalKey = pigeonVar_list[6] as String?
       val keyStrength = pigeonVar_list[7] as Double?
-      return SongExtras(languageVersion, language, languageProbability, tempoKeyVersion, bpm, bpmConfidence, musicalKey, keyStrength)
+      val loudnessVersion = pigeonVar_list[8] as Long
+      val loudnessLufs = pigeonVar_list[9] as Double?
+      return SongExtras(languageVersion, language, languageProbability, tempoKeyVersion, bpm, bpmConfidence, musicalKey, keyStrength, loudnessVersion, loudnessLufs)
     }
   }
   fun toList(): List<Any?> {
@@ -1130,6 +1167,8 @@ data class SongExtras (
       bpmConfidence,
       musicalKey,
       keyStrength,
+      loudnessVersion,
+      loudnessLufs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1140,7 +1179,7 @@ data class SongExtras (
       return true
     }
     val other = other as SongExtras
-    return BridgePigeonUtils.deepEquals(this.languageVersion, other.languageVersion) && BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.languageProbability, other.languageProbability) && BridgePigeonUtils.deepEquals(this.tempoKeyVersion, other.tempoKeyVersion) && BridgePigeonUtils.deepEquals(this.bpm, other.bpm) && BridgePigeonUtils.deepEquals(this.bpmConfidence, other.bpmConfidence) && BridgePigeonUtils.deepEquals(this.musicalKey, other.musicalKey) && BridgePigeonUtils.deepEquals(this.keyStrength, other.keyStrength)
+    return BridgePigeonUtils.deepEquals(this.languageVersion, other.languageVersion) && BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.languageProbability, other.languageProbability) && BridgePigeonUtils.deepEquals(this.tempoKeyVersion, other.tempoKeyVersion) && BridgePigeonUtils.deepEquals(this.bpm, other.bpm) && BridgePigeonUtils.deepEquals(this.bpmConfidence, other.bpmConfidence) && BridgePigeonUtils.deepEquals(this.musicalKey, other.musicalKey) && BridgePigeonUtils.deepEquals(this.keyStrength, other.keyStrength) && BridgePigeonUtils.deepEquals(this.loudnessVersion, other.loudnessVersion) && BridgePigeonUtils.deepEquals(this.loudnessLufs, other.loudnessLufs)
   }
 
   override fun hashCode(): Int {
@@ -1153,10 +1192,12 @@ data class SongExtras (
     result = 31 * result + BridgePigeonUtils.deepHash(this.bpmConfidence)
     result = 31 * result + BridgePigeonUtils.deepHash(this.musicalKey)
     result = 31 * result + BridgePigeonUtils.deepHash(this.keyStrength)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.loudnessVersion)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.loudnessLufs)
     return result
   }
   override fun toString(): String {
-    return "SongExtras(languageVersion=$languageVersion, language=$language, languageProbability=$languageProbability, tempoKeyVersion=$tempoKeyVersion, bpm=$bpm, bpmConfidence=$bpmConfidence, musicalKey=$musicalKey, keyStrength=$keyStrength)"
+    return "SongExtras(languageVersion=$languageVersion, language=$language, languageProbability=$languageProbability, tempoKeyVersion=$tempoKeyVersion, bpm=$bpm, bpmConfidence=$bpmConfidence, musicalKey=$musicalKey, keyStrength=$keyStrength, loudnessVersion=$loudnessVersion, loudnessLufs=$loudnessLufs)"
   }
 }
 
@@ -1167,20 +1208,23 @@ data class SongExtras (
  */
 data class AnalysisPartVersions (
   val language: Long,
-  val tempoKey: Long
+  val tempoKey: Long,
+  val loudness: Long
 )
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): AnalysisPartVersions {
       val language = pigeonVar_list[0] as Long
       val tempoKey = pigeonVar_list[1] as Long
-      return AnalysisPartVersions(language, tempoKey)
+      val loudness = pigeonVar_list[2] as Long
+      return AnalysisPartVersions(language, tempoKey, loudness)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       language,
       tempoKey,
+      loudness,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1191,17 +1235,18 @@ data class AnalysisPartVersions (
       return true
     }
     val other = other as AnalysisPartVersions
-    return BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.tempoKey, other.tempoKey)
+    return BridgePigeonUtils.deepEquals(this.language, other.language) && BridgePigeonUtils.deepEquals(this.tempoKey, other.tempoKey) && BridgePigeonUtils.deepEquals(this.loudness, other.loudness)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BridgePigeonUtils.deepHash(this.language)
     result = 31 * result + BridgePigeonUtils.deepHash(this.tempoKey)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.loudness)
     return result
   }
   override fun toString(): String {
-    return "AnalysisPartVersions(language=$language, tempoKey=$tempoKey)"
+    return "AnalysisPartVersions(language=$language, tempoKey=$tempoKey, loudness=$loudness)"
   }
 }
 
@@ -1344,6 +1389,302 @@ data class SongLyricsFound (
     return "SongLyricsFound(lrcFileText=$lrcFileText, embeddedText=$embeddedText, embeddedTimedLines=$embeddedTimedLines)"
   }
 }
+
+/**
+ * One parametric equalizer point: a peaking filter.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class EqPoint (
+  val frequencyHz: Double,
+  val gainDb: Double,
+  val q: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EqPoint {
+      val frequencyHz = pigeonVar_list[0] as Double
+      val gainDb = pigeonVar_list[1] as Double
+      val q = pigeonVar_list[2] as Double
+      return EqPoint(frequencyHz, gainDb, q)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      frequencyHz,
+      gainDb,
+      q,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EqPoint
+    return BridgePigeonUtils.deepEquals(this.frequencyHz, other.frequencyHz) && BridgePigeonUtils.deepEquals(this.gainDb, other.gainDb) && BridgePigeonUtils.deepEquals(this.q, other.q)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.frequencyHz)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.gainDb)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.q)
+    return result
+  }
+  override fun toString(): String {
+    return "EqPoint(frequencyHz=$frequencyHz, gainDb=$gainDb, q=$q)"
+  }
+}
+
+/**
+ * One filter of an AutoEq headphone correction.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class EqFilter (
+  val type: EqFilterType,
+  val frequencyHz: Double,
+  val gainDb: Double,
+  val q: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): EqFilter {
+      val type = pigeonVar_list[0] as EqFilterType
+      val frequencyHz = pigeonVar_list[1] as Double
+      val gainDb = pigeonVar_list[2] as Double
+      val q = pigeonVar_list[3] as Double
+      return EqFilter(type, frequencyHz, gainDb, q)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      type,
+      frequencyHz,
+      gainDb,
+      q,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as EqFilter
+    return BridgePigeonUtils.deepEquals(this.type, other.type) && BridgePigeonUtils.deepEquals(this.frequencyHz, other.frequencyHz) && BridgePigeonUtils.deepEquals(this.gainDb, other.gainDb) && BridgePigeonUtils.deepEquals(this.q, other.q)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.type)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.frequencyHz)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.gainDb)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.q)
+    return result
+  }
+  override fun toString(): String {
+    return "EqFilter(type=$type, frequencyHz=$frequencyHz, gainDb=$gainDb, q=$q)"
+  }
+}
+
+/**
+ * The sound settings of one output (design tonal-sound.js `defaults`).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class OutputSound (
+  val isEqOn: Boolean,
+  /** `flat`, `bass`, `vocal`, `treble`, `classical`, `night` or `custom`. */
+  val preset: String,
+  /** Low shelf at 105 Hz and high shelf at 8 kHz, Q 0.7. */
+  val bassDb: Double,
+  val trebleDb: Double,
+  /** Up to 10 peaking points. */
+  val points: List<EqPoint>,
+  /** Auto: minus the curve's peak, rounded up to 0.5 dB (design §6.16). */
+  val isPreampAuto: Boolean,
+  /** Used when [isPreampAuto] is false. */
+  val preampDb: Double,
+  /** Id of the AutoEq model in the app's bundled index, or null for none. */
+  val autoEqId: String? = null,
+  /**
+   * That model's filters, copied in so the playback service needs no asset. Applied before the
+   * user's own filters. Empty for none.
+   */
+  val autoEqFilters: List<EqFilter>,
+  val isLevellingOn: Boolean,
+  /** −18, −14 or −11 LUFS. */
+  val targetLufs: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): OutputSound {
+      val isEqOn = pigeonVar_list[0] as Boolean
+      val preset = pigeonVar_list[1] as String
+      val bassDb = pigeonVar_list[2] as Double
+      val trebleDb = pigeonVar_list[3] as Double
+      val points = pigeonVar_list[4] as List<EqPoint>
+      val isPreampAuto = pigeonVar_list[5] as Boolean
+      val preampDb = pigeonVar_list[6] as Double
+      val autoEqId = pigeonVar_list[7] as String?
+      val autoEqFilters = pigeonVar_list[8] as List<EqFilter>
+      val isLevellingOn = pigeonVar_list[9] as Boolean
+      val targetLufs = pigeonVar_list[10] as Double
+      return OutputSound(isEqOn, preset, bassDb, trebleDb, points, isPreampAuto, preampDb, autoEqId, autoEqFilters, isLevellingOn, targetLufs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      isEqOn,
+      preset,
+      bassDb,
+      trebleDb,
+      points,
+      isPreampAuto,
+      preampDb,
+      autoEqId,
+      autoEqFilters,
+      isLevellingOn,
+      targetLufs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as OutputSound
+    return BridgePigeonUtils.deepEquals(this.isEqOn, other.isEqOn) && BridgePigeonUtils.deepEquals(this.preset, other.preset) && BridgePigeonUtils.deepEquals(this.bassDb, other.bassDb) && BridgePigeonUtils.deepEquals(this.trebleDb, other.trebleDb) && BridgePigeonUtils.deepEquals(this.points, other.points) && BridgePigeonUtils.deepEquals(this.isPreampAuto, other.isPreampAuto) && BridgePigeonUtils.deepEquals(this.preampDb, other.preampDb) && BridgePigeonUtils.deepEquals(this.autoEqId, other.autoEqId) && BridgePigeonUtils.deepEquals(this.autoEqFilters, other.autoEqFilters) && BridgePigeonUtils.deepEquals(this.isLevellingOn, other.isLevellingOn) && BridgePigeonUtils.deepEquals(this.targetLufs, other.targetLufs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isEqOn)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.preset)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.bassDb)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.trebleDb)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.points)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isPreampAuto)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.preampDb)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.autoEqId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.autoEqFilters)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isLevellingOn)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.targetLufs)
+    return result
+  }
+  override fun toString(): String {
+    return "OutputSound(isEqOn=$isEqOn, preset=$preset, bassDb=$bassDb, trebleDb=$trebleDb, points=$points, isPreampAuto=$isPreampAuto, preampDb=$preampDb, autoEqId=$autoEqId, autoEqFilters=$autoEqFilters, isLevellingOn=$isLevellingOn, targetLufs=$targetLufs)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SoundOutput (
+  /** `phone`, `wired`, `usb`, or `bt:<Bluetooth name>` / `other:<device name>`. */
+  val id: String,
+  /**
+   * The device's own name for Bluetooth and other devices; empty for the fixed outputs (Flutter
+   * shows their translated names).
+   */
+  val name: String,
+  val kind: SoundOutputKind,
+  /** Connected for the first time and still on its starting settings (Flat). */
+  val isNew: Boolean,
+  val sound: OutputSound
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SoundOutput {
+      val id = pigeonVar_list[0] as String
+      val name = pigeonVar_list[1] as String
+      val kind = pigeonVar_list[2] as SoundOutputKind
+      val isNew = pigeonVar_list[3] as Boolean
+      val sound = pigeonVar_list[4] as OutputSound
+      return SoundOutput(id, name, kind, isNew, sound)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      name,
+      kind,
+      isNew,
+      sound,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SoundOutput
+    return BridgePigeonUtils.deepEquals(this.id, other.id) && BridgePigeonUtils.deepEquals(this.name, other.name) && BridgePigeonUtils.deepEquals(this.kind, other.kind) && BridgePigeonUtils.deepEquals(this.isNew, other.isNew) && BridgePigeonUtils.deepEquals(this.sound, other.sound)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.id)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.name)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.kind)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isNew)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.sound)
+    return result
+  }
+  override fun toString(): String {
+    return "SoundOutput(id=$id, name=$name, kind=$kind, isNew=$isNew, sound=$sound)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SoundState (
+  /** The output music plays on now. */
+  val activeOutputId: String,
+  /** Phone speaker, Wired and USB first, then the other devices, most recently connected first. */
+  val outputs: List<SoundOutput>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SoundState {
+      val activeOutputId = pigeonVar_list[0] as String
+      val outputs = pigeonVar_list[1] as List<SoundOutput>
+      return SoundState(activeOutputId, outputs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      activeOutputId,
+      outputs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SoundState
+    return BridgePigeonUtils.deepEquals(this.activeOutputId, other.activeOutputId) && BridgePigeonUtils.deepEquals(this.outputs, other.outputs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.activeOutputId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.outputs)
+    return result
+  }
+  override fun toString(): String {
+    return "SoundState(activeOutputId=$activeOutputId, outputs=$outputs)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1363,93 +1704,128 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         }
       }
       132.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          MusicFolder.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SoundOutputKind.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          SongRecord.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          EqFilterType.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueueItem.fromList(it)
+          MusicFolder.fromList(it)
         }
       }
       135.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlayerState.fromList(it)
+          SongRecord.fromList(it)
         }
       }
       136.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExportFolder.fromList(it)
+          QueueItem.fromList(it)
         }
       }
       137.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TextFile.fromList(it)
+          PlayerState.fromList(it)
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SaveTextFilesResult.fromList(it)
+          ExportFolder.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FinishedPlay.fromList(it)
+          TextFile.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          SaveTextFilesResult.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          FinishedPlay.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongAnalysisResult.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisJobStatus.fromList(it)
+          AnalysisTimings.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PhoneAnalysisResult.fromList(it)
+          SongAnalysisResult.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongExtras.fromList(it)
+          AnalysisJobStatus.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisPartVersions.fromList(it)
+          PhoneAnalysisResult.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryHelperInfo.fromList(it)
+          SongExtras.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LyricsTimedLine.fromList(it)
+          AnalysisPartVersions.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          BatteryHelperInfo.fromList(it)
+        }
+      }
+      150.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          LyricsTimedLine.fromList(it)
+        }
+      }
+      151.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           SongLyricsFound.fromList(it)
+        }
+      }
+      152.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EqPoint.fromList(it)
+        }
+      }
+      153.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          EqFilter.fromList(it)
+        }
+      }
+      154.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          OutputSound.fromList(it)
+        }
+      }
+      155.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SoundOutput.fromList(it)
+        }
+      }
+      156.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SoundState.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -1469,76 +1845,104 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is MusicFolder -> {
+      is SoundOutputKind -> {
         stream.write(132)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SongRecord -> {
+      is EqFilterType -> {
         stream.write(133)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is QueueItem -> {
+      is MusicFolder -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is PlayerState -> {
+      is SongRecord -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is ExportFolder -> {
+      is QueueItem -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is TextFile -> {
+      is PlayerState -> {
         stream.write(137)
         writeValue(stream, value.toList())
       }
-      is SaveTextFilesResult -> {
+      is ExportFolder -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is FinishedPlay -> {
+      is TextFile -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is SaveTextFilesResult -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is FinishedPlay -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is AnalysedStyle -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is AnalysisJobStatus -> {
+      is AnalysisTimings -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is PhoneAnalysisResult -> {
+      is SongAnalysisResult -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is SongExtras -> {
+      is AnalysisJobStatus -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is AnalysisPartVersions -> {
+      is PhoneAnalysisResult -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is BatteryHelperInfo -> {
+      is SongExtras -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is LyricsTimedLine -> {
+      is AnalysisPartVersions -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is SongLyricsFound -> {
+      is BatteryHelperInfo -> {
         stream.write(149)
+        writeValue(stream, value.toList())
+      }
+      is LyricsTimedLine -> {
+        stream.write(150)
+        writeValue(stream, value.toList())
+      }
+      is SongLyricsFound -> {
+        stream.write(151)
+        writeValue(stream, value.toList())
+      }
+      is EqPoint -> {
+        stream.write(152)
+        writeValue(stream, value.toList())
+      }
+      is EqFilter -> {
+        stream.write(153)
+        writeValue(stream, value.toList())
+      }
+      is OutputSound -> {
+        stream.write(154)
+        writeValue(stream, value.toList())
+      }
+      is SoundOutput -> {
+        stream.write(155)
+        writeValue(stream, value.toList())
+      }
+      is SoundState -> {
+        stream.write(156)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2227,7 +2631,7 @@ interface AnalysisHostApi {
    * Adds fill-ins for songs that already have their tags: [languageIds] are sung songs that
    * need their language, [tempoKeyIds] need BPM and key. Skips songs as [startJob] does.
    */
-  suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, onlyWhileCharging: Boolean)
+  suspend fun startFillIn(languageIds: List<Long>, tempoKeyIds: List<Long>, loudnessIds: List<Long>, onlyWhileCharging: Boolean)
   /** Which detectors this build has, without loading any model. */
   suspend fun partVersions(): AnalysisPartVersions
   suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean)
@@ -2298,10 +2702,11 @@ interface AnalysisHostApi {
             val args = message as List<Any?>
             val languageIdsArg = args[0] as List<Long>
             val tempoKeyIdsArg = args[1] as List<Long>
-            val onlyWhileChargingArg = args[2] as Boolean
+            val loudnessIdsArg = args[2] as List<Long>
+            val onlyWhileChargingArg = args[3] as Boolean
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                api.startFillIn(languageIdsArg, tempoKeyIdsArg, onlyWhileChargingArg)
+                api.startFillIn(languageIdsArg, tempoKeyIdsArg, loudnessIdsArg, onlyWhileChargingArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
@@ -2631,6 +3036,121 @@ interface LyricsHostApi {
         } else {
           channel.setMessageHandler(null)
         }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SoundHostApi {
+  suspend fun getSoundState(): SoundState
+  /**
+   * Saves one output's settings and applies them at once if it plays now. Creates the output if
+   * it was forgotten (Undo). Clears [SoundOutput.isNew]. One call per change.
+   */
+  suspend fun setOutputSound(output: SoundOutput)
+  /**
+   * Forgets a Bluetooth or other device and its settings. Not for the fixed outputs or the
+   * output that plays now.
+   */
+  suspend fun forgetOutput(outputId: String)
+
+  companion object {
+    /** The codec used by SoundHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SoundHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SoundHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.getSoundState$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getSoundState())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.setOutputSound$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val outputArg = args[0] as SoundOutput
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setOutputSound(outputArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.forgetOutput$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val outputIdArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.forgetOutput(outputIdArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter: sent when the output changes or a new device connects.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class SoundEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SoundEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  suspend fun onSoundStateChanged(stateArg: SoundState)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.SoundEvents.onSoundStateChanged$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(stateArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
       }
     }
   }

@@ -1,0 +1,135 @@
+package dev.musicplayer.music_player.sound
+
+import dev.musicplayer.music_player.bridge.EqFilter
+import dev.musicplayer.music_player.bridge.EqFilterType
+import dev.musicplayer.music_player.bridge.SoundOutput
+import dev.musicplayer.music_player.bridge.SoundOutputKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Robolectric for org.json, which plain JVM tests only have as stubs. */
+@RunWith(RobolectricTestRunner::class)
+class SoundSettingsStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private var nowMs = 1_000L
+    private val buds = DetectedOutput("bt:Test Buds", "Test Buds", SoundOutputKind.BLUETOOTH)
+    private val car = DetectedOutput("bt:Car Kit", "Car Kit", SoundOutputKind.BLUETOOTH)
+    private val hdmi = DetectedOutput("other:HDMI", "HDMI", SoundOutputKind.OTHER)
+
+    private fun store() = SoundSettingsStore(folder.root.resolve("sound_settings.json")) { nowMs }
+
+    @Test
+    fun `the fixed outputs start with the design's defaults`() {
+        val outputs = store().state("phone").outputs
+        assertEquals(listOf("phone", "wired", "usb"), outputs.map { it.id })
+        val (phone, wired, usb) = outputs.map { it.sound }
+        assertTrue(phone.isEqOn && phone.isLevellingOn)
+        assertEquals("vocal", phone.preset)
+        assertEquals(DefaultOutputSounds.vocalPoints, phone.points)
+        assertEquals(-14.0, phone.targetLufs, 0.0)
+        assertEquals(DefaultOutputSounds.flat, wired)
+        assertFalse(wired.isLevellingOn)
+        assertFalse(usb.isEqOn)
+        assertTrue(outputs.none { it.isNew } && outputs.all { it.name.isEmpty() })
+    }
+
+    @Test
+    fun `a device seen for the first time starts flat and new until Flutter saves it`() {
+        val store = store()
+        store.onConnected(buds)
+        val seen = store.state(buds.id).outputs.single { it.id == buds.id }
+        assertTrue(seen.isNew)
+        assertEquals("Test Buds", seen.name)
+        assertEquals(SoundOutputKind.BLUETOOTH, seen.kind)
+        assertEquals(DefaultOutputSounds.flat, seen.sound)
+
+        val tuned = seen.sound.copy(bassDb = 3.0, isLevellingOn = true)
+        store.save(seen.copy(sound = tuned))
+        val saved = store().state(buds.id).outputs.single { it.id == buds.id } // read back from the file
+        assertFalse(saved.isNew)
+        assertEquals(tuned, saved.sound)
+
+        store.onConnected(buds) // connecting again keeps the settings
+        assertEquals(tuned, store.soundOf(buds.id))
+    }
+
+    @Test
+    fun `fixed outputs never count as new`() {
+        val store = store()
+        store.onConnected(DetectedOutput("wired", "", SoundOutputKind.WIRED))
+        assertFalse(store.state("wired").outputs.single { it.id == "wired" }.isNew)
+    }
+
+    @Test
+    fun `other devices come after the fixed ones, most recently connected first`() {
+        val store = store()
+        store.onConnected(buds)
+        nowMs = 2_000
+        store.onConnected(hdmi)
+        nowMs = 3_000
+        store.onConnected(car)
+        assertEquals(listOf("phone", "wired", "usb", car.id, hdmi.id, buds.id), store.state("phone").outputs.map { it.id })
+        nowMs = 4_000
+        store.onConnected(buds)
+        assertEquals(listOf("phone", "wired", "usb", buds.id, car.id, hdmi.id), store.state("phone").outputs.map { it.id })
+    }
+
+    @Test
+    fun `fixed outputs and the one playing now can't be forgotten`() {
+        val store = store()
+        store.onConnected(buds)
+        assertThrows(IllegalArgumentException::class.java) { store.forget("phone", buds.id) }
+        assertThrows(IllegalArgumentException::class.java) { store.forget("usb", buds.id) }
+        assertThrows(IllegalArgumentException::class.java) { store.forget(buds.id, buds.id) }
+        assertTrue(store.state("phone").outputs.any { it.id == buds.id })
+    }
+
+    @Test
+    fun `forget removes a device, and saving it again (Undo) puts it back in its place`() {
+        val store = store()
+        store.onConnected(buds)
+        nowMs = 2_000
+        store.onConnected(car)
+        val carOutput = store.state("phone").outputs.single { it.id == car.id }
+        val budsOutput = store.state("phone").outputs.single { it.id == buds.id }
+        store.forget(car.id, "phone")
+        assertFalse(store().state("phone").outputs.any { it.id == car.id })
+
+        nowMs = 9_000
+        store.save(carOutput)
+        assertEquals(listOf(car.id, buds.id), store.state("phone").outputs.drop(3).map { it.id })
+
+        store.forget(buds.id, "phone")
+        store.onConnected(buds) // reconnecting a forgotten device starts it fresh
+        val fresh = store.state(buds.id).outputs.single { it.id == buds.id }
+        assertTrue(fresh.isNew)
+        assertEquals(budsOutput.sound, fresh.sound)
+    }
+
+    @Test
+    fun `settings survive a round trip through the file, AutoEq filters included`() {
+        val store = store()
+        val sound = DefaultOutputSounds.flat.copy(
+            autoEqId = "test-model",
+            autoEqFilters = listOf(EqFilter(EqFilterType.HIGH_SHELF, 10_000.0, -2.5, 0.7)),
+            targetLufs = -11.0,
+        )
+        store.save(SoundOutput("usb", "", SoundOutputKind.USB, false, sound))
+        assertEquals(sound, store().soundOf("usb"))
+    }
+
+    @Test
+    fun `an unreadable file starts from the defaults`() {
+        folder.root.resolve("sound_settings.json").writeText("{not json")
+        assertEquals(DefaultOutputSounds.forOutput("phone"), store().soundOf("phone"))
+    }
+}

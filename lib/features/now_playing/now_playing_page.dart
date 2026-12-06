@@ -145,6 +145,11 @@ class _NowPlayingBody extends ConsumerWidget {
           label: l10n.nowPlayingQueue,
           onTap: () => host.openQueue(context),
         ),
+        _QuickAction(
+          icon: AppIcons.equalizer,
+          label: l10n.soundNowPlayingAction,
+          onTap: () => host.openSound(context),
+        ),
         const _SpeedQuickAction(),
         _QuickAction(
           icon: AppIcons.lyrics,

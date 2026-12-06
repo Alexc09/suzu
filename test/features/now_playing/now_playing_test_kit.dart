@@ -91,6 +91,7 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   int toggleShuffleCount = 0;
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
+  int openSoundCount = 0;
   final List<(int, LabelField)> wrongTagCalls = [];
   final List<(int, TagFamily, String?)> wrongFamilyCalls = [];
   final List<(int, TagFamily)> undoFamilyCalls = [];
@@ -108,6 +109,9 @@ class RecordingNowPlayingHost implements NowPlayingHost {
 
   @override
   void openQueue(BuildContext context) => openQueueCount++;
+
+  @override
+  void openSound(BuildContext context) => openSoundCount++;
 
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>

@@ -1,0 +1,145 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+import 'models.dart';
+import 'sound_service.dart';
+
+/// In-memory [SoundService] that behaves like the Kotlin SoundBridge: the same starting settings
+/// (`DefaultOutputSounds`), the same order (fixed outputs first, then devices most recently
+/// connected first), `isNew` until a save, forgetting refused for the fixed outputs and the one
+/// that plays now, and a forgotten device brought back in its old place by a save. Tests drive
+/// the "phone" with [connect] and [playOn], and read [saved] and [forgotten].
+class FakeSoundService implements SoundService {
+  FakeSoundService({this.activeOutputId = SoundOutput.phoneId, List<SoundOutput>? outputs})
+    : _outputs = outputs ?? fixedOutputs();
+
+  /// The Kotlin starting settings: equalizer on, flat, auto preamp, levelling off, −14 LUFS.
+  static const OutputSound flat = OutputSound(
+    isEqOn: true,
+    preset: 'flat',
+    bassDb: 0,
+    trebleDb: 0,
+    points: [],
+    isPreampAuto: true,
+    preampDb: 0,
+    autoEqId: null,
+    autoEqFilters: [],
+    isLevellingOn: false,
+    targetLufs: -14,
+  );
+
+  /// Phone speaker: the Vocal preset with levelling on.
+  static final OutputSound phoneDefault = flat.copyWith(
+    preset: 'vocal',
+    points: const [
+      EqPoint(frequencyHz: 200, gainDb: -2, q: 0.9),
+      EqPoint(frequencyHz: 1800, gainDb: 2.5, q: 1.0),
+      EqPoint(frequencyHz: 4000, gainDb: 3, q: 1.2),
+    ],
+    isLevellingOn: true,
+  );
+
+  /// USB: equalizer off.
+  static final OutputSound usbDefault = flat.copyWith(isEqOn: false);
+
+  static List<SoundOutput> fixedOutputs() => [
+    SoundOutput(
+      id: SoundOutput.phoneId,
+      name: '',
+      kind: SoundOutputKind.phoneSpeaker,
+      isNew: false,
+      sound: phoneDefault,
+    ),
+    const SoundOutput(
+      id: SoundOutput.wiredId,
+      name: '',
+      kind: SoundOutputKind.wired,
+      isNew: false,
+      sound: flat,
+    ),
+    SoundOutput(
+      id: SoundOutput.usbId,
+      name: '',
+      kind: SoundOutputKind.usb,
+      isNew: false,
+      sound: usbDefault,
+    ),
+  ];
+
+  /// The output music plays on; change it with [playOn] so the page hears about it.
+  String activeOutputId;
+  final List<SoundOutput> _outputs;
+  final Map<String, int> _forgottenPlaces = {};
+  final _states = StreamController<SoundState>.broadcast();
+
+  /// Every [save] call, in order.
+  final List<SoundOutput> saved = [];
+
+  /// Every successful [forget] call, in order.
+  final List<String> forgotten = [];
+
+  int readCount = 0;
+
+  SoundState get state =>
+      SoundState(activeOutputId: activeOutputId, outputs: List.unmodifiable(_outputs));
+
+  @override
+  Future<SoundState> read() async {
+    readCount++;
+    return state;
+  }
+
+  @override
+  Stream<SoundState> get states => _states.stream;
+
+  @override
+  Future<void> save(SoundOutput output) async {
+    saved.add(output);
+    final kept = output.copyWith(isNew: false);
+    final index = _outputs.indexWhere((known) => known.id == output.id);
+    if (index >= 0) {
+      _outputs[index] = kept;
+    } else {
+      final place = _forgottenPlaces.remove(output.id) ?? _outputs.length;
+      _outputs.insert(place.clamp(_fixedCount, _outputs.length), kept);
+    }
+  }
+
+  @override
+  Future<void> forget(String outputId) async {
+    final index = _outputs.indexWhere((known) => known.id == outputId);
+    if (index < 0) return;
+    if (_outputs[index].isFixed || outputId == activeOutputId) {
+      throw PlatformException(
+        code: 'sound-forget-refused',
+        message: '$outputId can\'t be forgotten',
+      );
+    }
+    _outputs.removeAt(index);
+    _forgottenPlaces[outputId] = index;
+    forgotten.add(outputId);
+  }
+
+  /// A Bluetooth device named [name] connects: new ones start flat and marked new, at the front
+  /// of the devices; music then plays on it. Sends the state like Kotlin.
+  void connect(String name, {SoundOutputKind kind = SoundOutputKind.bluetooth}) {
+    final id = '${kind == SoundOutputKind.bluetooth ? 'bt' : 'other'}:$name';
+    final index = _outputs.indexWhere((known) => known.id == id);
+    final output = index >= 0
+        ? _outputs.removeAt(index)
+        : SoundOutput(id: id, name: name, kind: kind, isNew: true, sound: flat);
+    _outputs.insert(_fixedCount, output);
+    playOn(id);
+  }
+
+  /// Music moves to the known output [outputId]; sends the state like Kotlin.
+  void playOn(String outputId) {
+    activeOutputId = outputId;
+    _states.add(state);
+  }
+
+  int get _fixedCount => _outputs.where((output) => output.isFixed).length;
+
+  void dispose() => _states.close();
+}

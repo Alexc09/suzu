@@ -14,6 +14,7 @@ import '../features/library_scan/not_music_folder_hints.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
+import '../features/sound/sound_page.dart';
 import 'analysis/analysis_wiring.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/lyrics_wiring.dart';
@@ -80,6 +81,9 @@ List<Override> appOverrides(StartupValues startup) => [
   settingsMusicFoldersPageProvider.overrideWith(
     (ref) =>
         (BuildContext _) => const MusicFoldersPage(),
+  ),
+  settingsSoundPageProvider.overrideWithValue(
+    ({required bool showLevelling}) => SoundPage(showLevelling: showLevelling),
   ),
   ...playerOverrides(),
   ...featureActionOverrides(),
