@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
+import 'package:music_player/features/mixes/mix_reason.dart';
 import 'package:music_player/features/mixes/mixes_view_model.dart';
 import 'package:music_player/features/mixes/sound_mix_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -189,8 +190,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Sound mixes'), findsOneWidget);
+      expect(find.text('All sound mixes'), findsOneWidget);
       expect(find.text(_energeticTitle), findsOneWidget);
+      // With no plays yet, the line under "On Home now" says the mixes come from the library.
+      expect(find.text('Picked by sound from your library.'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
       await tester.scrollUntilVisible(find.text(_calmTitle), 300);
       await tester.pumpAndSettle();
@@ -246,8 +249,8 @@ void main() {
     expect(find.text('3 with singing · picked by sound'), findsOneWidget);
     // The song count shows once, beside Play (review R3-A04).
     expect(find.textContaining('4 songs'), findsOneWidget);
-    expect(find.text('K-pop · 4'), findsOneWidget);
-    expect(find.text('Korean · 3'), findsOneWidget);
+    expect(find.text('K-pop'), findsOneWidget);
+    expect(find.text('Korean'), findsOneWidget);
   });
 
   testWidgets('no mixes shows the empty state', (tester) async {
@@ -355,7 +358,9 @@ void main() {
       expectPlayedOnce(startIndex: 2, shuffle: false);
     });
 
-    testWidgets('⋮ › Play next names the song, with an Undo that runs the undo (R3-B02)', (tester) async {
+    testWidgets('⋮ › Play next names the song, with an Undo that runs the undo (R3-B02)', (
+      tester,
+    ) async {
       await openMix(tester);
       await tester.scrollUntilVisible(find.byTooltip('More for Glass River'), 200);
       await tester.tap(find.byTooltip('More for Glass River'));
@@ -400,5 +405,22 @@ void main() {
       expect(find.text('Undo'), findsNothing);
       expect(find.textContaining('plays next'), findsNothing);
     });
+  });
+
+  testWidgets('the line under "On Home now" names the style of the last songs', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      app(
+        const AllSoundMixesPage(),
+        state: MixesState(
+          groupedSongCount: 6,
+          onHome: [_energeticMix()],
+          others: [_calmMix()],
+          reason: (kind: MixReasonKind.recentListening, recentStyle: 'K-pop', partOfDay: 'evening'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sound close to your last K-pop songs, for this evening.'), findsOneWidget);
   });
 }

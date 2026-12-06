@@ -6,7 +6,6 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'home_ai_row.dart';
 import 'home_analysis_indicator.dart';
@@ -66,9 +65,9 @@ class HomeAiSection extends ConsumerWidget {
       children: [
         // Only while analysing or waiting for charging (design item 8).
         const HomeAnalysisIndicator(),
-        const SizedBox(height: AppSpacing.sm),
-        if (moreLike != null &&
-            !visibility.hiddenRows.contains(HomeRowKeys.moreLike))
+        // `.airows`: 4 above the rows, 8 below them.
+        const SizedBox(height: AppSpacing.xs),
+        if (moreLike != null && !visibility.hiddenRows.contains(HomeRowKeys.moreLike))
           aiRow(
             key: HomeRowKeys.moreLike,
             title: l10n.homeMoreLikeTitle,
@@ -86,60 +85,99 @@ class HomeAiSection extends ConsumerWidget {
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
             ),
         if (state.mixRows.isNotEmpty)
-          _MixFooter(
-            state: state,
-            onSeeAll: () => host.openAllSoundMixes(context),
-          ),
+          _MixFooter(state: state, onSeeAll: () => host.openAllSoundMixes(context)),
+        const SizedBox(height: AppSpacing.sm),
       ],
     );
   }
 }
 
+/// The line that says why Home shows these mixes, naming the style of the last songs when most
+/// of them share one: "Sound close to your last K-pop songs, for this evening."
+String homeMixWhyText(AppLocalizations l10n, HomeState state) {
+  final style = state.recentStyle;
+  final partOfDay = state.partOfDay.name;
+  return switch (state.mixReason) {
+    HomeMixReason.library => l10n.homeMixWhyLibrary,
+    HomeMixReason.recentListening =>
+      style == null
+          ? l10n.homeMixWhyRecent(partOfDay)
+          : l10n.homeMixWhyRecentStyle(style, partOfDay),
+    HomeMixReason.recentListeningLateNight =>
+      style == null ? l10n.homeMixWhyLateNight : l10n.homeMixWhyLateNightStyle(style),
+  };
+}
+
+/// `.smx-foot`: the reason line and "See all 8 mixes", 2 above, 12 below, 10 between.
 class _MixFooter extends StatelessWidget {
   const _MixFooter({required this.state, required this.onSeeAll});
 
   final HomeState state;
   final VoidCallback onSeeAll;
 
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(
+    AppSpacing.textSide,
+    2,
+    AppSpacing.textSide,
+    AppSpacing.md,
+  );
+  static const double _gap = 10;
+
+  /// `.smx-why`: 12/16, icon 16 at the top, 8 gap, 20 free at the end.
+  static const double _iconSize = 16;
+  static const double _reasonEndPadding = AppSpacing.textSide;
+
+  /// `.smx-foot .pill-btn`: 36 high, padding 12 then 16, 13 dp text, icon 18.
+  static const double _buttonHeight = 36;
+  static const double _buttonFontSize = 13;
+  static const double _buttonIconSize = 18;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final reason = switch (state.mixReason) {
-      HomeMixReason.library => l10n.homeMixWhyLibrary,
-      HomeMixReason.recentListening => l10n.homeMixWhyRecent,
-      HomeMixReason.recentListeningLateNight => l10n.homeMixWhyLateNight,
-    };
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        4,
-        AppSpacing.textSide,
-        8,
-      ),
+      padding: _padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(AppIcons.schedule, size: 16, color: colors.onSurfaceVariant),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  reason,
-                  style: context.appText.note.copyWith(
-                    color: colors.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: _reasonEndPadding),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(AppIcons.schedule, size: _iconSize, color: colors.onSurfaceVariant),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    homeMixWhyText(l10n, state),
+                    style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          PillButton(
-            label: l10n.homeSeeAllMixes(state.mixCount),
-            style: PillButtonStyle.outline,
-            isSmall: true,
+          const SizedBox(height: _gap),
+          OutlinedButton.icon(
             onPressed: onSeeAll,
+            icon: const Icon(AppIcons.gridView, size: _buttonIconSize),
+            label: Text(
+              l10n.homeSeeAllMixes(state.mixCount),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            style: ButtonStyle(
+              minimumSize: const WidgetStatePropertyAll(Size(0, _buttonHeight)),
+              // Still a 48 dp touch target.
+              tapTargetSize: MaterialTapTargetSize.padded,
+              padding: const WidgetStatePropertyAll(
+                EdgeInsetsDirectional.fromSTEB(AppSpacing.md, 0, AppSpacing.lg, 0),
+              ),
+              textStyle: WidgetStatePropertyAll(
+                textTheme.labelLarge?.copyWith(fontSize: _buttonFontSize),
+              ),
+            ),
           ),
         ],
       ),

@@ -10,6 +10,7 @@ import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/home_mix_pick.dart' show ScoredMix;
+import '../../data/logic/labels.dart' show LibraryLabels;
 import '../../data/logic/mix_guesses.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/logic/sound_mixes.dart';
@@ -17,6 +18,7 @@ import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
+import 'home_mix_reason.dart';
 import 'home_state.dart';
 
 /// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
@@ -35,6 +37,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final history = ref.read(playHistoryRepositoryProvider);
     final hasMusicAccess = await ref.read(libraryServiceProvider).hasAudioPermission();
     final songCount = await library.presentSongCount();
+    final folderCount = await _folderCount();
     final recentIds = await history.recentlyPlayedSongIds(sizes.row1SearchDepth);
     final favouriteIds = await ref.read(favouritesRepositoryProvider).watchFavouriteSongIds().first;
     final mostPlayed = await history.mostPlayedThisMonth(sizes.mostPlayedCount);
@@ -53,6 +56,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     return HomeState(
       hasMusicAccess: hasMusicAccess,
       songCount: songCount,
+      folderCount: folderCount,
       analysedSongCount: ai?.analysedCount ?? 0,
       recentlyPlayed: present(shownRecent),
       favourites: present(shownFavourites),
@@ -66,7 +70,16 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       mixRows: ai?.mixRows(songs) ?? const [],
       mixCount: ai?.mixCount ?? 0,
       mixReason: ai?.reason ?? HomeMixReason.library,
+      recentStyle: ai?.recentStyle,
+      partOfDay: partOfDayAt(ref.read(clockProvider).now().hour),
     );
+  }
+
+  /// Folders as Library › Folders counts them: one per folder under the music root, the root
+  /// itself included when songs sit there ("Music/Anime/OST/" and "Music/" are two).
+  Future<int> _folderCount() async {
+    final songs = await ref.read(libraryRepositoryProvider).watchLibrarySongs().first;
+    return {for (final song in songs) homeFolderName(song.relativePath)}.length;
   }
 
   void _reloadOnChanges() {
@@ -117,7 +130,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     List<int> strip(SoundMix mix) => _mixStrip(mix, lengthById, missingIds, sizes);
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();
-    final styleWords = await _mixStyleWords([...pick.shown, ...pick.others], missingIds, tuning);
+    final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    final styleWords = _mixStyleWords([...pick.shown, ...pick.others], missingIds, tuning, labels);
     return _AiRows(
       analysedCount: matrix.songCount,
       seedId: seedId,
@@ -138,17 +152,21 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
           : HomeMixReason.recentListening,
       exampleNames: ref.read(homeHostProvider).mixExampleNames,
       styleWords: styleWords,
+      recentStyle: recentStyleName(
+        recentIds.take(tuning.recentSongsForCloseness).toList(),
+        labels.stylesBySongId,
+      ),
     );
   }
 
   /// The style words that tell same-mood mixes apart, from every mix's present songs, so Home
   /// names a mix exactly as the Sound mixes pages do.
-  Future<Map<int, String>> _mixStyleWords(
+  Map<int, String> _mixStyleWords(
     List<ScoredMix> all,
     Set<int> missingIds,
     MixTuning tuning,
-  ) async {
-    final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    LibraryLabels labels,
+  ) {
     final words = mixStyleWords([
       for (final scored in all)
         if (scored.mix.songIds.where((id) => !missingIds.contains(id)).toList() case final present
@@ -207,6 +225,7 @@ class _AiRows {
     required this.reason,
     required this.exampleNames,
     required this.styleWords,
+    required this.recentStyle,
   });
 
   final int analysedCount;
@@ -219,6 +238,9 @@ class _AiRows {
   final HomeMixReason reason;
   final List<String> Function(List<String> titles) exampleNames;
   final Map<int, String> styleWords;
+
+  /// The style most of the last played songs share, for the line under the mixes.
+  final String? recentStyle;
 
   Set<int> get songIds => {?seedId, ...nearestIds, for (final mix in mixes) ...mix.strip};
 
@@ -263,6 +285,12 @@ List<String> mixRowNames(
 }) {
   final names = exampleNames(exampleTitles);
   return names.isNotEmpty ? names : exampleNames(otherTitles);
+}
+
+/// "Music/Anime/OST/" → "Anime/OST"; "Music/" → "" (the rule of Library › Folders).
+String homeFolderName(String relativePath) {
+  final parts = relativePath.split('/').where((p) => p.isNotEmpty).toList();
+  return parts.length <= 1 ? '' : parts.sublist(1).join('/');
 }
 
 final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);

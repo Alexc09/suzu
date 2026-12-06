@@ -696,7 +696,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mixesAllTitle => 'Sound mixes';
+  String get mixesAllTitle => 'All sound mixes';
 
   @override
   String mixesInfo(int count) {
@@ -769,11 +769,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesSoundsLike => 'Sounds like';
 
   @override
-  String mixesGuessChip(String name, int count) {
-    return '$name · $count';
-  }
-
-  @override
   String get mixesGuessNote =>
       'Grouped on your phone by how the songs sound. Style and language are guesses.';
 
@@ -806,6 +801,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixesTryAgain => 'Try again';
+
+  @override
+  String get mixesOneTitle => 'Sound mix';
 
   @override
   String get libraryScanFindingSongs => 'Looking for songs…';
@@ -1501,10 +1499,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMixWhyLibrary => 'Picked by sound from your library.';
 
   @override
-  String get homeMixWhyRecent => 'Close to how your last songs sound.';
+  String homeMixWhyRecent(String partOfDay) {
+    String _temp0 = intl.Intl.selectLogic(partOfDay, {
+      'morning': 'this morning',
+      'afternoon': 'this afternoon',
+      'other': 'this evening',
+    });
+    return 'Sound close to your last songs, for $_temp0.';
+  }
 
   @override
-  String get homeMixWhyLateNight => 'Close to how your last songs sound, calmer for late at night.';
+  String get homeMixWhyLateNight => 'Calmer mixes for late at night, after your last songs.';
 
   @override
   String homeSeeAllMixes(int count) {
@@ -1577,6 +1582,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTryAgain => 'Try again';
+
+  @override
+  String homeMixWhyRecentStyle(String style, String partOfDay) {
+    String _temp0 = intl.Intl.selectLogic(partOfDay, {
+      'morning': 'this morning',
+      'afternoon': 'this afternoon',
+      'other': 'this evening',
+    });
+    return 'Sound close to your last $style songs, for $_temp0.';
+  }
+
+  @override
+  String homeMixWhyLateNightStyle(String style) {
+    return 'Calmer mixes for late at night, after your $style songs.';
+  }
+
+  @override
+  String get homeYourLibrary => 'Your library';
+
+  @override
+  String get homeTileShuffleAll => 'Shuffle all';
+
+  @override
+  String get homeTileFavouritesHint => 'Your hearts';
+
+  @override
+  String get homeTileFolders => 'Folders';
+
+  @override
+  String homeTileFolderCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders',
+      one: '1 folder',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get playlistsMoreOptions => 'More options for Playlists';
@@ -3945,6 +3988,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statsLoadError => 'Couldn\'t load your listening stats';
+
+  @override
+  String get statsYourLibrary => 'Your library';
+
+  @override
+  String statsSongsOnPhone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs on this phone',
+      one: 'song on this phone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsVocalsTitle => 'Vocals and instrumental';
+
+  @override
+  String get statsWithVocals => 'with vocals';
+
+  @override
+  String get statsInstrumental => 'instrumental';
+
+  @override
+  String statsVocalsSplit(int vocals, int instrumental) {
+    return '$vocals with vocals, $instrumental instrumental';
+  }
+
+  @override
+  String get statsSoFar => 'So far';
+
+  @override
+  String get statsTopStyles => 'Top styles';
+
+  @override
+  String get statsTopLanguages => 'Top languages sung';
+
+  @override
+  String get statsNoneAnalysed => 'No songs analysed yet.';
 
   @override
   String searchShowingResultsFor(String words) {

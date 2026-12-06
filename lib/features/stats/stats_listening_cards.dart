@@ -32,10 +32,14 @@ class StatsCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+
+  /// Null is `surfaceContainer`; the hero card uses `secondaryContainer`.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -47,7 +51,7 @@ class StatsCard extends StatelessWidget {
     ),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: context.colors.surfaceContainer,
+        color: color ?? context.colors.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadii.large),
       ),
       child: Padding(padding: padding, child: child),
@@ -55,12 +59,13 @@ class StatsCard extends StatelessWidget {
   );
 }
 
-/// `.st-h`: the card's title, with optional small text at the end.
-class _CardTitle extends StatelessWidget {
-  const _CardTitle(this.title, {this.trailing});
+/// `.st-h`: the card's title, with optional small text or a [tag] at the end.
+class StatsCardTitle extends StatelessWidget {
+  const StatsCardTitle(this.title, {super.key, this.trailing, this.tag});
 
   final String title;
   final String? trailing;
+  final Widget? tag;
 
   @override
   Widget build(BuildContext context) {
@@ -83,13 +88,15 @@ class _CardTitle extends StatelessWidget {
             ),
           ),
           if (trailing != null)
+            // `.dev-sub`: 500 13.
             Text(
               trailing!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              style: context.appText.rowSubtitle.copyWith(
                 fontWeight: FontWeight.w500,
                 color: colors.onSurfaceVariant,
               ),
             ),
+          ?tag,
         ],
       ),
     );
@@ -123,7 +130,7 @@ class ListeningTimeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle(
+          StatsCardTitle(
             l10n.statsListeningTime,
             trailing: l10n.statsLastWeeks(listening.weekCount),
           ),
@@ -224,7 +231,7 @@ class MostPlayedSongsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle(l10n.statsMostPlayedSongs),
+          StatsCardTitle(l10n.statsMostPlayedSongs),
           for (var i = 0; i < songs.length; i++)
             _MostPlayedRow(
               rank: i + 1,
@@ -254,6 +261,7 @@ class _MostPlayedRow extends ConsumerWidget {
 
   static const double _minHeight = 56;
   static const double _rankWidth = 16;
+  static const double _titleLineHeight = 19;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -279,7 +287,11 @@ class _MostPlayedRow extends ConsumerWidget {
                 child: Text(
                   '$rank',
                   textAlign: TextAlign.center,
-                  style: context.appText.cardTitle.copyWith(color: muted),
+                  // `.dev-rank`: Figtree 650 14.
+                  style: context.appText.cardTitle.copyWith(
+                    fontWeight: AppFontWeights.semiBoldPlus,
+                    color: muted,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -308,8 +320,10 @@ class _MostPlayedRow extends ConsumerWidget {
                       song.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      // `.dev-top-m b`: 500 14/19.
                       style: textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
+                        height: _titleLineHeight / textTheme.bodyMedium!.fontSize!,
                         color: colors.onSurface,
                       ),
                     ),
@@ -353,7 +367,7 @@ class TopArtistsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CardTitle(l10n.statsTopArtists),
+          StatsCardTitle(l10n.statsTopArtists),
           for (final artist in artists)
             MergeSemantics(
               child: Padding(
@@ -385,7 +399,7 @@ class TopArtistsCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 2 + _barHeight / 2),
-                    _ShareBar(
+                    StatsShareBar(
                       fraction: artist.playCount / mostPlays,
                       height: _barHeight,
                     ),
@@ -400,8 +414,8 @@ class TopArtistsCard extends StatelessWidget {
 }
 
 /// `.bar`: a 4 dp `surfaceContainerHigh` track filled in `primary` up to [fraction].
-class _ShareBar extends StatelessWidget {
-  const _ShareBar({required this.fraction, required this.height});
+class StatsShareBar extends StatelessWidget {
+  const StatsShareBar({super.key, required this.fraction, required this.height});
 
   final double fraction;
   final double height;

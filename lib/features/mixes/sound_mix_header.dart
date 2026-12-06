@@ -13,13 +13,32 @@ import '../../platform/artwork_cache.dart';
 import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 
-/// The top of a sound mix page (spec §4.3): a large fan of 3 covers, the mood and "On Home now"
-/// badges, the title, the singing count, the "Sounds like" chips and the info line. The song
-/// count shows once, beside Play (review R3-A04).
+/// The top of a sound mix page (spec §4.3, design `.smx-hero`): a large fan of 3 covers with the
+/// mood and "On Home now" badges beside it, the title, the singing count, the "Sounds like" chips
+/// and the info line. The song count shows once, beside Play (review R3-A04).
 class SoundMixHeader extends ConsumerWidget {
   const SoundMixHeader({super.key, required this.mix});
 
   final MixView mix;
+
+  /// `.smx-hero`: padding 8 20 12, 16 between the fan and the badges, badges 10 off the bottom.
+  static const EdgeInsets _heroPadding = EdgeInsets.fromLTRB(
+    AppSpacing.textSide,
+    8,
+    AppSpacing.textSide,
+    12,
+  );
+  static const double _heroGap = 16;
+  static const double _badgesBottom = 10;
+  static const double _badgeGap = 6;
+
+  /// `.smx-h1`: 8 above; 24 from the title to the meta line (18 + 20 − 14) and 18 below it.
+  static const double _titleTop = 8;
+  static const double _titleToMeta = 24;
+  static const double _metaBottom = 18;
+
+  /// `.smx-guess-h` 8 below; `.rules` 8 apart and 16 below; `.why` 12 below.
+  static const double _chipsBottom = 16;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,108 +46,165 @@ class SoundMixHeader extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final guesses = [...mix.styleGuesses, ...mix.languageGuesses];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 8, AppSpacing.textSide, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: _BigCoverFan(
-              covers: [
-                for (final song in mix.exampleSongs)
-                  CoverArt(
-                    seedKey: '${song.id}',
-                    title: song.title,
-                    artworkBytes: ref
-                        .watch(
-                          artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: mixArtworkPx)),
-                        )
-                        .value,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+    const textSides = EdgeInsets.symmetric(horizontal: AppSpacing.textSide);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: _heroPadding,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _Badge(
-                icon: mix.mood == MixMood.calm ? AppIcons.spa : AppIcons.bolt,
-                label: mix.moodWord(l10n),
-                isFilled: true,
+              _BigCoverFan(
+                covers: [
+                  for (final song in mix.exampleSongs)
+                    CoverArt(
+                      seedKey: '${song.id}',
+                      title: song.title,
+                      artworkBytes: ref
+                          .watch(
+                            artworkProvider((
+                              mediaStoreId: song.mediaStoreId,
+                              sizePx: mixArtworkPx,
+                            )),
+                          )
+                          .value,
+                    ),
+                ],
               ),
-              if (mix.isOnHome)
-                _Badge(icon: AppIcons.home, label: l10n.mixesOnHomeNow, isFilled: false),
+              const SizedBox(width: _heroGap),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _badgesBottom),
+                  child: Wrap(
+                    spacing: _badgeGap,
+                    runSpacing: _badgeGap,
+                    children: [
+                      _Badge(
+                        icon: mix.mood == MixMood.calm ? AppIcons.spa : AppIcons.bolt,
+                        label: mix.moodWord(l10n),
+                        isFilled: true,
+                      ),
+                      if (mix.isOnHome)
+                        _Badge(icon: AppIcons.home, label: l10n.mixesOnHomeNow, isFilled: false),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
-          Semantics(
+        ),
+        Padding(
+          padding: textSides.copyWith(top: _titleTop),
+          child: Semantics(
             header: true,
             child: Text(
               mix.namesTitle(l10n),
-              style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.headlineMedium?.copyWith(color: colors.onSurface),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
+        ),
+        Padding(
+          padding: textSides.copyWith(top: _titleToMeta, bottom: _metaBottom),
+          child: Text(
             l10n.mixesPageMeta(mix.singingCount),
             style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
-          if (guesses.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
+        ),
+        if (guesses.isNotEmpty) ...[
+          Padding(
+            padding: textSides.copyWith(bottom: AppSpacing.sm),
+            child: Text(
               l10n.mixesSoundsLike,
-              style: context.appText.groupLabel.copyWith(color: colors.primary),
+              style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: AppSpacing.lg,
+          ),
+          Padding(
+            padding: textSides.copyWith(bottom: _chipsBottom),
+            child: Wrap(
+              spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
                 for (final guess in guesses)
-                  _GuessLabel(
-                    label: l10n.mixesGuessChip(guess.displayName, guess.songCount),
+                  _GuessChip(
+                    label: guess.displayName,
                     isLanguage: guess.kind == LabelKind.language,
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            l10n.mixesGuessNote,
-            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
-      ),
+        Padding(
+          padding: textSides.copyWith(bottom: AppSpacing.md),
+          child: MixInfoLine(text: l10n.mixesGuessNote),
+        ),
+      ],
     );
   }
 }
 
-/// One "Sounds like" guess as plain text with an icon. It is not tappable, so it has no chip
-/// border (R1-D06: the outlined look read as a tappable style chip).
-class _GuessLabel extends StatelessWidget {
-  const _GuessLabel({required this.label, required this.isLanguage});
+/// The design's `.why` line: an info icon (18) and 13/18 muted text, 10 apart.
+class MixInfoLine extends StatelessWidget {
+  const MixInfoLine({super.key, required this.text});
 
-  final String label;
-  final bool isLanguage;
+  final String text;
+
+  static const double _iconSize = 18;
+  static const double _gap = 10;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          isLanguage ? AppIcons.translate : AppIcons.graphicEq,
-          size: 16,
-          color: colors.onSurfaceVariant,
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(label, style: context.appText.filterChip.copyWith(color: colors.onSurface)),
+        Icon(AppIcons.info, size: _iconSize, color: colors.onSurfaceVariant),
+        const SizedBox(width: _gap),
+        Expanded(
+          child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
         ),
       ],
+    );
+  }
+}
+
+/// One "Sounds like" guess (design `.rule`): a 32 high `secondaryContainer` chip with the name;
+/// languages start with a translate icon. Not tappable.
+class _GuessChip extends StatelessWidget {
+  const _GuessChip({required this.label, required this.isLanguage});
+
+  final String label;
+  final bool isLanguage;
+
+  static const double _iconSize = 16;
+  static const double _iconGap = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: AppRadii.chipRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isLanguage) ...[
+            Icon(AppIcons.translate, size: _iconSize, color: colors.onSecondaryContainer),
+            const SizedBox(width: _iconGap),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              style: context.appText.rowSubtitle.copyWith(color: colors.onSecondaryContainer),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -173,25 +249,34 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Three 104 dp covers: the first in front, the other two rotated ±6° at 88% behind it.
+/// Three 104 dp covers in a 150 × 120 box (design `.smx-fan.lg`): the first in front, the other
+/// two rotated ±6° at 88 % behind it, 23 dp to each side.
 class _BigCoverFan extends StatelessWidget {
   const _BigCoverFan({required this.covers});
 
   final List<CoverArt> covers;
 
+  static const double _width = 150;
+  static const double _height = 120;
   static const double _coverSize = 104;
-  static const double _sideShift = 56;
+  static const double _coverTop = 8;
+  static const double _coverRadius = 20;
+  static const double _frontLeft = 23;
   static const double _sideScale = 0.88;
   static const double _sideTurnRadians = 6 * math.pi / 180;
 
   /// One cover in front, one turned to each side.
   static const int _shownCoverCount = 3;
 
-  Widget _side(CoverArt art, double turn) => Transform.rotate(
-    angle: turn,
-    child: Transform.scale(
-      scale: _sideScale,
-      child: SongCover(art: art, size: _coverSize, radius: AppRadii.cover),
+  Widget _cover(CoverArt art, {required double left, double turn = 0}) => Positioned(
+    left: left,
+    top: _coverTop,
+    child: Transform.rotate(
+      angle: turn,
+      child: Transform.scale(
+        scale: turn == 0 ? 1 : _sideScale,
+        child: SongCover(art: art, size: _coverSize, radius: _coverRadius),
+      ),
     ),
   );
 
@@ -200,23 +285,13 @@ class _BigCoverFan extends StatelessWidget {
     final shown = covers.take(_shownCoverCount).toList();
     return ExcludeSemantics(
       child: SizedBox(
-        width: _coverSize + _sideShift * 2,
-        height: _coverSize + 8,
+        width: _width,
+        height: _height,
         child: Stack(
-          alignment: Alignment.center,
           children: [
-            if (shown.length > 1)
-              Transform.translate(
-                offset: const Offset(-_sideShift, 4),
-                child: _side(shown[1], -_sideTurnRadians),
-              ),
-            if (shown.length > 2)
-              Transform.translate(
-                offset: const Offset(_sideShift, 4),
-                child: _side(shown[2], _sideTurnRadians),
-              ),
-            if (shown.isNotEmpty)
-              SongCover(art: shown[0], size: _coverSize, radius: AppRadii.cover),
+            if (shown.length > 1) _cover(shown[1], left: 0, turn: -_sideTurnRadians),
+            if (shown.length > 2) _cover(shown[2], left: 2 * _frontLeft, turn: _sideTurnRadians),
+            if (shown.isNotEmpty) _cover(shown[0], left: _frontLeft),
           ],
         ),
       ),

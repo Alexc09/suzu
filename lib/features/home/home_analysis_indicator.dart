@@ -14,8 +14,7 @@ import '../../data/analysis/analysis_running.dart';
 AnalysisIndicatorState? homeIndicatorState(AnalysisProgress progress) =>
     switch (progress.activity) {
       AnalysisActivity.running => AnalysisIndicatorState.running,
-      AnalysisActivity.waitingForCharging =>
-        AnalysisIndicatorState.waitingForCharging,
+      AnalysisActivity.waitingForCharging => AnalysisIndicatorState.waitingForCharging,
       AnalysisActivity.notRunning || AnalysisActivity.done => null,
     };
 
@@ -27,8 +26,7 @@ class HomeAnalysisIndicator extends ConsumerStatefulWidget {
   const HomeAnalysisIndicator({super.key});
 
   @override
-  ConsumerState<HomeAnalysisIndicator> createState() =>
-      _HomeAnalysisIndicatorState();
+  ConsumerState<HomeAnalysisIndicator> createState() => _HomeAnalysisIndicatorState();
 }
 
 class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
@@ -36,6 +34,16 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
 
   static const double _chevronSize = 20;
   static const double _iconGap = 10;
+
+  /// `.anx` margin 8 16 + padding 6 4 10: 20 at the sides, 14 above, 18 below.
+  static const EdgeInsets _outerPadding = EdgeInsets.fromLTRB(20, 14, 20, 18);
+
+  /// `.anx-chip` text 14/19. The design's chip is 44 high; the app keeps 48, the smallest touch
+  /// target (AppSizes.minTouchTarget).
+  static const double _lineHeight = 19;
+
+  /// `.anx-bar` margin-top 6.
+  static const double _barGap = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +57,7 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
     final total = progress.songCount;
     final isWaiting = state == AnalysisIndicatorState.waitingForCharging;
     final controls = ref.read(analysisControlsProvider);
-    final headline = analysisHeadline(
-      l10n,
-      state,
-      analysedCount: done,
-      songCount: total,
-    );
+    final headline = analysisHeadline(l10n, state, analysedCount: done, songCount: total);
     final chip = Semantics(
       button: true,
       expanded: _isExpanded,
@@ -62,14 +65,9 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
         onTap: () => setState(() => _isExpanded = !_isExpanded),
         borderRadius: BorderRadius.circular(AppRadii.cover),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.minTouchTarget,
-          ),
+          constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: AppSpacing.xs,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
             child: Row(
               children: [
                 AnalysisStatusIcon(state: state),
@@ -81,15 +79,14 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
                       Text(
                         headline,
                         style: textTheme.bodyMedium?.copyWith(
+                          height: _lineHeight / textTheme.bodyMedium!.fontSize!,
                           color: colors.onSurface,
                         ),
                       ),
                       if (isWaiting && done > 0)
                         Text(
                           l10n.analysisSongsDone(done, total),
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                         ),
                     ],
                   ),
@@ -113,12 +110,7 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide + AppSpacing.xs,
-        AppSpacing.md,
-        AppSpacing.listSide + AppSpacing.xs,
-        AppSpacing.md,
-      ),
+      padding: _outerPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -135,31 +127,18 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sm,
-              AppSpacing.xs,
-              AppSpacing.sm,
-              0,
-            ),
-            child: AnalysisProgressBar(
-              state: state,
-              analysedCount: done,
-              songCount: total,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.sm, _barGap, AppSpacing.sm, 0),
+            child: AnalysisProgressBar(state: state, analysedCount: done, songCount: total),
           ),
           if (_isExpanded)
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                AppSpacing.sm,
-                AppSpacing.sm,
-                0,
-              ),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
               child: Text(
                 isWaiting
                     ? l10n.homeAnalysisPausedDetail(done, total)
                     : l10n.homeAnalysisRunningDetail,
                 style: context.appText.note.copyWith(
+                  height: _lineHeight / context.appText.note.fontSize!,
                   color: colors.onSurfaceVariant,
                 ),
               ),

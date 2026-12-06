@@ -14,12 +14,7 @@ import 'home_view_model.dart';
 /// A horizontal strip of song items (spec §2 "Song strip item"): 196 wide, cover 44, title and a
 /// second line. Short (20 songs at most), so it is built at once.
 class HomeSongStrip extends StatelessWidget {
-  const HomeSongStrip({
-    super.key,
-    required this.songs,
-    required this.onPlay,
-    this.secondLines,
-  });
+  const HomeSongStrip({super.key, required this.songs, required this.onPlay, this.secondLines});
 
   final List<HomeSong> songs;
   final void Function(int index) onPlay;
@@ -37,9 +32,7 @@ class HomeSongStrip extends StatelessWidget {
         children: [
           for (var i = 0; i < songs.length; i++)
             Padding(
-              padding: EdgeInsetsDirectional.only(
-                end: i == songs.length - 1 ? 0 : AppSpacing.sm,
-              ),
+              padding: EdgeInsetsDirectional.only(end: i == songs.length - 1 ? 0 : AppSpacing.sm),
               child: _StripItem(
                 song: songs[i],
                 secondLine: secondLines?[i],
@@ -62,6 +55,12 @@ class _StripItem extends ConsumerWidget {
   static const double _width = 196;
   static const double _minHeight = 60;
 
+  /// `.sitem`: padding 8, 12 at the end.
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(8, 8, 12, 8);
+
+  /// `.sitem-t`: 13/17, weight 500.
+  static const double _titleLineHeight = 17;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -80,7 +79,7 @@ class _StripItem extends ConsumerWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _minHeight),
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
+              padding: _padding,
               child: Row(
                 children: [
                   SongCover(
@@ -109,8 +108,9 @@ class _StripItem extends ConsumerWidget {
                           song.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodyMedium?.copyWith(
+                          style: context.appText.rowSubtitle.copyWith(
                             fontWeight: FontWeight.w500,
+                            height: _titleLineHeight / context.appText.rowSubtitle.fontSize!,
                             color: colors.onSurface,
                           ),
                         ),
@@ -118,9 +118,7 @@ class _StripItem extends ConsumerWidget {
                           secondLine ?? artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                          style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ],
                     ),

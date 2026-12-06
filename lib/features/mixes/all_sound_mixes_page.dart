@@ -13,7 +13,9 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../platform/artwork_cache.dart';
+import 'mix_reason.dart';
 import 'mix_wording.dart';
+import 'sound_mix_header.dart' show MixInfoLine;
 import 'mixes_view_model.dart';
 import 'sound_mix_page.dart';
 
@@ -65,45 +67,62 @@ class _MixList extends StatelessWidget {
 
   final MixesState state;
 
+  /// `.smx-all > .smx-why`: 6 dp up into the heading's 12 below, 20 at the sides, 12 below;
+  /// 12/16 with a 16 dp schedule icon, 8 apart. Moved up by a translate, so the bottom padding
+  /// gives back the 6 dp.
+  static const EdgeInsets _whyPadding = EdgeInsets.fromLTRB(
+    AppSpacing.textSide,
+    0,
+    AppSpacing.textSide,
+    AppSpacing.md + _whyPullUp,
+  );
+  static const double _whyPullUp = -6;
+  static const double _whyIconSize = 16;
+
+  /// `.smx-note`: 6 above, 24 at the sides, 8 below, 12/17.
+  static const EdgeInsets _footnotePadding = EdgeInsets.fromLTRB(24, 6, 24, AppSpacing.sm);
+  static const double _footnoteLineHeight = 17;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final note = context.appText.note.copyWith(
-      color: context.colors.onSurfaceVariant,
-    );
+    final colors = context.colors;
+    final small = Theme.of(context).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant);
     return ListView(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            4,
-            AppSpacing.textSide,
-            16,
-          ),
-          child: Text(l10n.mixesInfo(state.groupedSongCount), style: note),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 16),
+          child: MixInfoLine(text: l10n.mixesInfo(state.groupedSongCount)),
         ),
         if (state.onHome.isNotEmpty) ...[
           SectionHeader(title: l10n.mixesOnHomeNow),
+          Transform.translate(
+            offset: const Offset(0, _whyPullUp),
+            child: Padding(
+              padding: _whyPadding,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.schedule, size: _whyIconSize, color: colors.onSurfaceVariant),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(mixReasonText(l10n, state.reason), style: small)),
+                ],
+              ),
+            ),
+          ),
           for (final mix in state.onHome) _MixCardItem(mix: mix),
         ],
         if (state.others.isNotEmpty) ...[
-          SectionHeader(
-            title: l10n.mixesMore,
-            trailing: '${state.others.length}',
-          ),
+          SectionHeader(title: l10n.mixesMore, trailing: '${state.others.length}'),
           for (final mix in state.others) _MixCardItem(mix: mix),
         ],
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            8,
-            AppSpacing.textSide,
-            0,
+          padding: _footnotePadding,
+          child: Text(
+            l10n.mixesFootnote,
+            style: small.copyWith(height: _footnoteLineHeight / small.fontSize!),
           ),
-          child: Text(l10n.mixesFootnote, style: note),
         ),
       ],
     );
@@ -131,20 +150,13 @@ class _MixCardItem extends ConsumerWidget {
             seedKey: '${song.id}',
             title: song.title,
             artworkBytes: ref
-                .watch(
-                  artworkProvider((
-                    mediaStoreId: song.mediaStoreId,
-                    sizePx: mixArtworkPx,
-                  )),
-                )
+                .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: mixArtworkPx)))
                 .value,
           ),
       ],
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SoundMixPage(mixIndex: mix.mixIndex),
-        ),
-      ),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: mix.mixIndex))),
     );
   }
 }

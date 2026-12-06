@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:music_player/features/home/home_host.dart';
+import 'package:music_player/features/home/home_library_links.dart';
 
 /// One `playSongs` call as the fake host saw it.
 typedef HomePlayCall = ({List<int> songIds, String listName, int startIndex});
@@ -13,19 +14,13 @@ class FakeHomeHost implements HomeHost {
   int openAllMixesCount = 0;
   int chooseFolderCount = 0;
   int scanAgainCount = 0;
+  int shuffleAllCount = 0;
 
   static String shortName(String title) => 'Short $title';
 
   @override
-  Future<void> playSongs(
-    List<int> songIds, {
-    required String listName,
-    int startIndex = 0,
-  }) async => playCalls.add((
-    songIds: songIds,
-    listName: listName,
-    startIndex: startIndex,
-  ));
+  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) async =>
+      playCalls.add((songIds: songIds, listName: listName, startIndex: startIndex));
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) {
@@ -34,8 +29,7 @@ class FakeHomeHost implements HomeHost {
   }
 
   @override
-  void openSoundMix(BuildContext context, int mixIndex) =>
-      openedMixIndexes.add(mixIndex);
+  void openSoundMix(BuildContext context, int mixIndex) => openedMixIndexes.add(mixIndex);
 
   @override
   void openAllSoundMixes(BuildContext context) => openAllMixesCount++;
@@ -45,4 +39,19 @@ class FakeHomeHost implements HomeHost {
 
   @override
   Future<void> scanAgain() async => scanAgainCount++;
+
+  @override
+  Future<void> shuffleWholeLibrary(BuildContext context) async => shuffleAllCount++;
+}
+
+/// Records which "Your library" tile opened what.
+class FakeHomeLibraryLinks implements HomeLibraryLinks {
+  int openFavouritesCount = 0;
+  int openFoldersCount = 0;
+
+  @override
+  void openFavourites(BuildContext context) => openFavouritesCount++;
+
+  @override
+  void openFolders(BuildContext context) => openFoldersCount++;
 }

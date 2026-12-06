@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// No description provided for @mixesAllTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sound mixes'**
+  /// **'All sound mixes'**
   String get mixesAllTitle;
 
   /// No description provided for @mixesInfo.
@@ -1208,12 +1208,6 @@ abstract class AppLocalizations {
   /// **'Sounds like'**
   String get mixesSoundsLike;
 
-  /// A style or language on a sound mix page, with how many of the mix's songs have it.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} · {count}'**
-  String mixesGuessChip(String name, int count);
-
   /// No description provided for @mixesGuessNote.
   ///
   /// In en, this message translates to:
@@ -1279,6 +1273,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get mixesTryAgain;
+
+  /// Bar title of one sound mix's page while it loads or fails to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mix'**
+  String get mixesOneTitle;
 
   /// No description provided for @libraryScanFindingSongs.
   ///
@@ -2258,16 +2258,16 @@ abstract class AppLocalizations {
   /// **'Picked by sound from your library.'**
   String get homeMixWhyLibrary;
 
-  /// No description provided for @homeMixWhyRecent.
+  /// Line under Home's sound mixes when they were picked from the last played songs and no style is shared by most of them.
   ///
   /// In en, this message translates to:
-  /// **'Close to how your last songs sound.'**
-  String get homeMixWhyRecent;
+  /// **'Sound close to your last songs, for {partOfDay, select, morning{this morning} afternoon{this afternoon} other{this evening}}.'**
+  String homeMixWhyRecent(String partOfDay);
 
   /// No description provided for @homeMixWhyLateNight.
   ///
   /// In en, this message translates to:
-  /// **'Close to how your last songs sound, calmer for late at night.'**
+  /// **'Calmer mixes for late at night, after your last songs.'**
   String get homeMixWhyLateNight;
 
   /// No description provided for @homeSeeAllMixes.
@@ -2371,6 +2371,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again'**
   String get homeTryAgain;
+
+  /// Line under Home's sound mixes: picked from the last played songs, most of which share one style.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound close to your last {style} songs, for {partOfDay, select, morning{this morning} afternoon{this afternoon} other{this evening}}.'**
+  String homeMixWhyRecentStyle(String style, String partOfDay);
+
+  /// No description provided for @homeMixWhyLateNightStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calmer mixes for late at night, after your {style} songs.'**
+  String homeMixWhyLateNightStyle(String style);
+
+  /// No description provided for @homeYourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get homeYourLibrary;
+
+  /// No description provided for @homeTileShuffleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle all'**
+  String get homeTileShuffleAll;
+
+  /// Small text on Home's Favourites tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your hearts'**
+  String get homeTileFavouritesHint;
+
+  /// No description provided for @homeTileFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get homeTileFolders;
+
+  /// No description provided for @homeTileFolderCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
+  String homeTileFolderCount(int count);
 
   /// No description provided for @playlistsMoreOptions.
   ///
@@ -5677,6 +5719,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your listening stats'**
   String get statsLoadError;
+
+  /// Section heading on the Your stats page, above the library cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library'**
+  String get statsYourLibrary;
+
+  /// Under the big song total on Your stats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song on this phone} other{songs on this phone}}'**
+  String statsSongsOnPhone(int count);
+
+  /// No description provided for @statsVocalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals and instrumental'**
+  String get statsVocalsTitle;
+
+  /// After a bold count: '412 with vocals'.
+  ///
+  /// In en, this message translates to:
+  /// **'with vocals'**
+  String get statsWithVocals;
+
+  /// After a bold count: '234 instrumental'.
+  ///
+  /// In en, this message translates to:
+  /// **'instrumental'**
+  String get statsInstrumental;
+
+  /// Screen-reader text for the vocals and instrumental bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{vocals} with vocals, {instrumental} instrumental'**
+  String statsVocalsSplit(int vocals, int instrumental);
+
+  /// Tag on an AI card while not every song is analysed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get statsSoFar;
+
+  /// No description provided for @statsTopStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Top styles'**
+  String get statsTopStyles;
+
+  /// No description provided for @statsTopLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Top languages sung'**
+  String get statsTopLanguages;
+
+  /// No description provided for @statsNoneAnalysed.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs analysed yet.'**
+  String get statsNoneAnalysed;
 
   /// Shown when the best result needed a typo fix. {words} is the typed text with the fixes, shown in bold.
   ///
