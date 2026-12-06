@@ -7,6 +7,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
 import 'playlist_names.dart';
+import 'sheet_action_row.dart';
 
 /// Opens "New playlist" or "Rename playlist" (spec §4.29). Returns the trimmed name, or null when
 /// the user cancels. A name another playlist already has is refused; pass [renamingPlaylistId]
@@ -107,13 +108,13 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
       subtitle: widget.subtitle,
       // Landscape with the keyboard up has room for the field and buttons only (review R3-A01).
       keepsEndInView: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Design `.pl-field`: 8 below the subtitle, 24 from the sides.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, 0),
+            child: TextField(
               controller: _name,
               autofocus: true,
               maxLength: maxPlaylistNameLength,
@@ -129,25 +130,21 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
                 errorMaxLines: 3,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                PillButton(
-                  label: l10n.playlistsCancel,
-                  style: PillButtonStyle.outline,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                PillButton(
-                  label: widget.confirmLabel,
-                  onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          SheetActionRow(
+            children: [
+              PillButton(
+                label: l10n.playlistsCancel,
+                style: PillButtonStyle.tonal,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              PillButton(
+                label: widget.confirmLabel,
+                onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

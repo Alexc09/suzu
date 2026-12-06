@@ -6,10 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
+import 'add_to_playlist_rows.dart';
+import 'sheet_list_card.dart';
 import 'add_to_playlist_view_model.dart';
 import 'playlist_editor.dart';
 import 'playlist_name_sheet.dart';
@@ -64,47 +65,46 @@ class AddToPlaylistSheet extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                  leading: const IconTile(icon: AppIcons.add),
-                  title: Text(l10n.playlistsNew),
-                  subtitle: Text(l10n.playlistsAddNewHint),
-                  onTap: () => _createWithSong(context, ref, viewModel),
+                SheetListCard(
+                  children: [
+                    AddToPlaylistRow(
+                      icon: AppIcons.add,
+                      title: l10n.playlistsNew,
+                      subtitle: l10n.playlistsAddNewHint,
+                      onTap: () => _createWithSong(context, ref, viewModel),
+                    ),
+                    AddToPlaylistRow(
+                      icon: AppIcons.favorite,
+                      isIconPrimary: true,
+                      tick: _tick(state.isFavourite),
+                      title: l10n.playlistsFavourites,
+                      subtitle: state.isFavourite
+                          ? l10n.playlistsCountAlreadyIn(state.favouriteCount)
+                          : l10n.playlistsRowSongs(state.favouriteCount),
+                      onTap: () =>
+                          _apply(context, ref, viewModel.toggleFavourite(l10n.playlistsFavourites)),
+                    ),
+                    for (final playlist in state.playlists)
+                      AddToPlaylistRow(
+                        icon: AppIcons.queueMusic,
+                        tick: _tick(state.holdingIds.contains(playlist.id)),
+                        title: playlist.name,
+                        subtitle: state.holdingIds.contains(playlist.id)
+                            ? l10n.playlistsCountAlreadyIn(playlist.songCount)
+                            : l10n.playlistsRowSongs(playlist.songCount),
+                        onTap: () => _apply(context, ref, viewModel.togglePlaylist(playlist)),
+                      ),
+                  ],
                 ),
-                _CheckRow(
-                  isChecked: state.isFavourite,
-                  title: l10n.playlistsFavourites,
-                  subtitle: state.isFavourite
-                      ? l10n.playlistsCountAlreadyIn(state.favouriteCount)
-                      : l10n.playlistsRowSongs(state.favouriteCount),
-                  onTap: () =>
-                      _apply(context, ref, viewModel.toggleFavourite(l10n.playlistsFavourites)),
-                ),
-                for (final playlist in state.playlists)
-                  _CheckRow(
-                    isChecked: state.holdingIds.contains(playlist.id),
-                    title: playlist.name,
-                    subtitle: state.holdingIds.contains(playlist.id)
-                        ? l10n.playlistsCountAlreadyIn(playlist.songCount)
-                        : l10n.playlistsRowSongs(playlist.songCount),
-                    onTap: () => _apply(context, ref, viewModel.togglePlaylist(playlist)),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.md,
-                    AppSpacing.xl,
-                    0,
-                  ),
-                  child: Text(
-                    l10n.playlistsTapAgain,
-                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-                  ),
-                ),
+                // Only a playlist can be tapped again; Favourites has its own heart.
+                if (state.playlists.isNotEmpty) AddToPlaylistTip(l10n.playlistsTapAgain),
               ],
             ),
     );
   }
+
+  static AddToPlaylistTick _tick(bool isIn) =>
+      isIn ? AddToPlaylistTick.all : AddToPlaylistTick.none;
 
   /// Tapping closes the sheet; the snackbar says what happened and offers Undo.
   Future<void> _apply(BuildContext context, WidgetRef ref, Future<PlaylistToggle> change) async {
@@ -176,30 +176,4 @@ class AddToPlaylistSheet extends ConsumerWidget {
       favourites.removeFavourite,
     );
   }
-}
-
-/// A row with a rounded checkbox on the left (spec §2 "Checkbox row").
-class _CheckRow extends StatelessWidget {
-  const _CheckRow({
-    required this.isChecked,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final bool isChecked;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => CheckboxListTile(
-    value: isChecked,
-    onChanged: (_) => onTap(),
-    controlAffinity: ListTileControlAffinity.leading,
-    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-    checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    title: Text(title),
-    subtitle: Text(subtitle),
-  );
 }

@@ -78,7 +78,16 @@ void main() {
     await _settle();
     final state = sub.read();
     expect(state.isLoading, isFalse);
-    expect(state.playlists, [PlaylistRowItem(id: id, name: 'Road trip', songCount: 2)]);
+    // The row keeps the length and the cover songs for "2 songs · 6 min" and its cover stack.
+    expect(state.playlists, [
+      PlaylistRowItem(
+        id: id,
+        name: 'Road trip',
+        songCount: 2,
+        totalDurationMs: 180000 + 181000,
+        coverSongIds: [songIds[0], songIds[1]],
+      ),
+    ]);
     expect(state.favouriteCount, 1);
     expect(state.canExportAll, isTrue);
     expect(

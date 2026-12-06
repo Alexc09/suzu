@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/delete/in_list_undo.dart';
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -23,8 +24,8 @@ import 'playlists_actions.dart';
 import 'playlists_page.dart';
 import 'remove_from_playlist.dart';
 
-/// A user playlist (spec §4.7, pushed view): name, "12 songs · 48 min", Play, the songs, and
-/// Edit order with ↑, ↓ and remove.
+/// A user playlist (spec §4.7, pushed view): name with "12 songs · 48 min" under it, a bar with
+/// "12 songs here" and Play, the songs, and Edit order with ↑, ↓ and remove.
 class PlaylistPage extends ConsumerStatefulWidget {
   const PlaylistPage({super.key, required this.playlistId, this.startEditing = false});
 
@@ -67,7 +68,16 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     return TabPageScaffold(
       title: state.name,
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(state.name)),
+        SliverToBoxAdapter(
+          child: state.isLoading || state.loadError != null
+              ? LargePageTitle(state.name)
+              : _TitleWithSubtitle(
+                  title: state.name,
+                  subtitle: state.songs.isEmpty
+                      ? l10n.playlistsYourPlaylist
+                      : l10n.playlistsSongsAndLength(state.songs.length, minutes),
+                ),
+        ),
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.loadError != null)
@@ -84,7 +94,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                     onButton: () => viewModel.setEditing(false),
                   )
                 : SongListHeader(
-                    label: l10n.playlistsSongsAndLength(state.songs.length, minutes),
+                    label: l10n.playlistsSongsHere(state.songs.length),
                     buttonLabel: l10n.play,
                     buttonIcon: AppIcons.playArrow,
                     onButton: viewModel.play,
@@ -216,6 +226,47 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   }
 }
 
+/// The big title with a muted line under it (design `.large-title` + `.large-sub`: 14/20, 6 under
+/// the title's text, 18 above the bar).
+class _TitleWithSubtitle extends StatelessWidget {
+  const _TitleWithSubtitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  /// `.large-sub { margin-top: -14px }`, against the title's 20 below.
+  static const double _lift = 14;
+  static const double _bottomGap = 18;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LargePageTitle(title),
+      // Drawn 14 higher, with 14 less below, so the space it takes matches where it shows.
+      Transform.translate(
+        offset: const Offset(0, -_lift),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.textSide,
+            0,
+            AppSpacing.textSide,
+            _bottomGap - _lift,
+          ),
+          child: Text(
+            subtitle,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// An empty playlist: the bar says "Empty" and keeps ⋮ (Rename, Delete), then "No songs yet"
+/// with a small "Go to your songs".
 class _EmptyPlaylist extends ConsumerWidget {
   const _EmptyPlaylist({required this.onMore});
 
@@ -224,20 +275,35 @@ class _EmptyPlaylist extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     final goToSongs = ref.watch(playlistsActionsProvider).onGoToSongs;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-            child: Builder(
-              builder: (buttonContext) => IconButton(
-                tooltip: l10n.moreOptions,
-                icon: Icon(AppIcons.moreVert, color: context.colors.onSurfaceVariant),
-                onPressed: () => showAnchoredMenu(buttonContext, onMore(buttonContext)),
+        // Design `.list-head`: padding 4 16 8 20, 13/18 muted.
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.textSide,
+            AppSpacing.xs,
+            AppSpacing.listSide,
+            AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.playlistsEmptyBar,
+                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                ),
               ),
-            ),
+              Builder(
+                builder: (buttonContext) => IconButton(
+                  tooltip: l10n.moreOptions,
+                  icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+                  onPressed: () => showAnchoredMenu(buttonContext, onMore(buttonContext)),
+                ),
+              ),
+            ],
           ),
         ),
         EmptyState(
@@ -248,7 +314,9 @@ class _EmptyPlaylist extends ConsumerWidget {
             if (goToSongs != null)
               PillButton(
                 label: l10n.playlistsGoToSongs,
+                icon: AppIcons.libraryMusic,
                 style: PillButtonStyle.tonal,
+                isSmall: true,
                 onPressed: () => goToSongs(context),
               ),
           ],
@@ -258,8 +326,9 @@ class _EmptyPlaylist extends ConsumerWidget {
   }
 }
 
-/// A song row in Edit order (spec §2 "Song row (edit mode)"): cover, title, ↑, ↓ and remove.
-/// The first row's ↑ and the last row's ↓ are disabled.
+/// A song row in Edit order (spec §2 "Song row (edit mode)", design `.pl-edit-row`): cover,
+/// title over artist, ↑, ↓ and remove (20 dp icons, 6 apart, 8 from the end). The first row's ↑
+/// and the last row's ↓ are disabled.
 class _EditRow extends StatelessWidget {
   const _EditRow({
     required this.song,
@@ -277,6 +346,13 @@ class _EditRow extends StatelessWidget {
   final VoidCallback onDown;
   final VoidCallback onRemove;
 
+  static const double _coverGap = 14;
+  static const double _buttonGap = 6;
+  static const double _iconSize = 20;
+
+  /// `.row-sub { margin-top: 1px }`.
+  static const double _artistGap = 1;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -289,7 +365,12 @@ class _EditRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
         child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: AppSpacing.listSide, end: AppSpacing.xs),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpacing.listSide,
+            AppSpacing.sm,
+            AppSpacing.sm,
+            AppSpacing.sm,
+          ),
           child: Row(
             children: [
               SongCover(
@@ -297,28 +378,48 @@ class _EditRow extends StatelessWidget {
                 size: AppSizes.rowCover,
                 radius: AppRadii.cover,
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: _coverGap),
               Expanded(
-                child: Text(
-                  song.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      song.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: _artistGap),
+                    Text(
+                      shownArtist(song.artist, l10n.unknownArtist),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: _buttonGap),
               IconButton(
                 tooltip: l10n.playlistsMoveUp(song.title),
                 onPressed: isFirst ? null : onUp,
+                iconSize: _iconSize,
+                color: colors.onSurfaceVariant,
                 icon: const Icon(AppIcons.arrowUpward),
               ),
+              const SizedBox(width: _buttonGap),
               IconButton(
                 tooltip: l10n.playlistsMoveDown(song.title),
                 onPressed: isLast ? null : onDown,
+                iconSize: _iconSize,
+                color: colors.onSurfaceVariant,
                 icon: const Icon(AppIcons.arrowDownward),
               ),
+              const SizedBox(width: _buttonGap),
               IconButton(
                 tooltip: l10n.playlistsRemoveSong(song.title),
                 onPressed: onRemove,
+                iconSize: _iconSize,
                 icon: Icon(AppIcons.removeCircleOutline, color: colors.error),
               ),
             ],

@@ -9,27 +9,40 @@ import '../../data/repositories/playlist_repository.dart';
 import 'playlist_editor.dart';
 import 'playlist_names.dart';
 
-/// One row of the Playlists page.
+/// One row of the Playlists page: name, "12 songs · 48 min" and a stack of up to two covers.
 @immutable
 class PlaylistRowItem {
   const PlaylistRowItem({
     required this.id,
     required this.name,
     required this.songCount,
+    this.totalDurationMs = 0,
+    this.coverSongIds = const [],
   });
   final int id;
   final String name;
   final int songCount;
+
+  /// Every entry's length added up (a song in the playlist twice counts twice).
+  final int totalDurationMs;
+
+  /// The first different songs in playlist order, for the cover stack.
+  final List<int> coverSongIds;
+
+  Duration get totalDuration => Duration(milliseconds: totalDurationMs);
 
   @override
   bool operator ==(Object other) =>
       other is PlaylistRowItem &&
       other.id == id &&
       other.name == name &&
-      other.songCount == songCount;
+      other.songCount == songCount &&
+      other.totalDurationMs == totalDurationMs &&
+      const ListEquality<int>().equals(other.coverSongIds, coverSongIds);
 
   @override
-  int get hashCode => Object.hash(id, name, songCount);
+  int get hashCode =>
+      Object.hash(id, name, songCount, totalDurationMs, Object.hashAll(coverSongIds));
 }
 
 @immutable
@@ -68,19 +81,11 @@ class PlaylistsState {
       other is PlaylistsState &&
       other.isLoading == isLoading &&
       other.loadError == loadError &&
-      const ListEquality<PlaylistRowItem>().equals(
-        other.playlists,
-        playlists,
-      ) &&
+      const ListEquality<PlaylistRowItem>().equals(other.playlists, playlists) &&
       other.favouriteCount == favouriteCount;
 
   @override
-  int get hashCode => Object.hash(
-    isLoading,
-    loadError,
-    Object.hashAll(playlists),
-    favouriteCount,
-  );
+  int get hashCode => Object.hash(isLoading, loadError, Object.hashAll(playlists), favouriteCount);
 }
 
 /// The Playlists page (spec §4.8): the user's playlists and the Favourites count, plus New,
@@ -120,6 +125,8 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
             id: s.playlist.id,
             name: s.playlist.name,
             songCount: s.songCount,
+            totalDurationMs: s.totalDurationMs,
+            coverSongIds: s.coverSongIds,
           ),
       ],
     );
@@ -127,27 +134,18 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
 
   void _onFavourites(List<int> songIds) {
     _hasFavourites = true;
-    state = state.copyWith(
-      isLoading: !_hasPlaylists,
-      favouriteCount: songIds.length,
-    );
+    state = state.copyWith(isLoading: !_hasPlaylists, favouriteCount: songIds.length);
   }
 
-  void _onError(Object error) =>
-      state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
   /// The name the New playlist sheet starts with ("New playlist", or "New playlist 2" if taken).
-  String suggestName(
-    String baseName,
-    String Function(int number) numberedName,
-  ) => suggestPlaylistName(baseName, numberedName, [
-    for (final p in state.playlists) p.name,
-  ]);
+  String suggestName(String baseName, String Function(int number) numberedName) =>
+      suggestPlaylistName(baseName, numberedName, [for (final p in state.playlists) p.name]);
 
   Future<int> create(String name) => _editor.create(name);
 
-  Future<void> rename(int playlistId, String name) =>
-      _editor.rename(playlistId, name);
+  Future<void> rename(int playlistId, String name) => _editor.rename(playlistId, name);
 
   Future<DeletedPlaylist> delete(PlaylistRowItem playlist) =>
       _editor.delete(playlist.id, playlist.name);
@@ -155,7 +153,6 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
   Future<int> undoDelete(DeletedPlaylist deleted) => _editor.restore(deleted);
 }
 
-final playlistsViewModelProvider =
-    NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(
-      PlaylistsViewModel.new,
-    );
+final playlistsViewModelProvider = NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(
+  PlaylistsViewModel.new,
+);

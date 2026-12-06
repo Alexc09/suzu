@@ -2663,7 +2663,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsTapAgain.
   ///
   /// In en, this message translates to:
-  /// **'Tap a ticked playlist to take the song out.'**
+  /// **'Tap a playlist again to take the song out.'**
   String get playlistsTapAgain;
 
   /// No description provided for @playlistsAddedTo.
@@ -2683,6 +2683,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String playlistsRemovedSongsFrom(int count, String name);
+
+  /// Under an empty playlist's big title, where a playlist with songs shows its song count and length.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlist'**
+  String get playlistsYourPlaylist;
+
+  /// The bar above an empty playlist's songs, where a playlist with songs says "12 songs here".
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get playlistsEmptyBar;
 
   /// No description provided for @exportPlaylistTitle.
   ///

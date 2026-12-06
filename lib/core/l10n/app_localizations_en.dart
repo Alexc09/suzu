@@ -1775,7 +1775,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsAddNewHint => 'Name it, then this song goes in first';
 
   @override
-  String get playlistsTapAgain => 'Tap a ticked playlist to take the song out.';
+  String get playlistsTapAgain => 'Tap a playlist again to take the song out.';
 
   @override
   String playlistsAddedTo(String name) {
@@ -1797,6 +1797,12 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Removed $_temp0 from “$name”';
   }
+
+  @override
+  String get playlistsYourPlaylist => 'Your playlist';
+
+  @override
+  String get playlistsEmptyBar => 'Empty';
 
   @override
   String get exportPlaylistTitle => 'Export playlist';

@@ -17,8 +17,9 @@ import 'add_to_playlist_sheet.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
 
-/// The bar above a song list: "12 songs here", a filled "Play", an optional Shuffle and ⋮
-/// (spec §4.6, §4.7). In edit mode it says "Move or remove songs" with a filled "Done".
+/// The bar above a song list (design `.list-head`: padding 4 16 8 20): "12 songs here", then ⋮,
+/// an optional Shuffle and a small filled "Play", in that order, Play at the end (user decision
+/// 2026-12-06, as in the design). In edit mode it says "Move or remove songs" with a small "Done".
 class SongListHeader extends StatelessWidget {
   const SongListHeader({
     super.key,
@@ -49,7 +50,12 @@ class SongListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 0, AppSpacing.listSide, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.textSide,
+        AppSpacing.xs,
+        AppSpacing.listSide,
+        AppSpacing.sm,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -58,12 +64,6 @@ class SongListHeader extends StatelessWidget {
               style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
-          // Play comes before Shuffle, as on style, language and sound pages (review R1-D12).
-          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton),
-          if (onShuffle != null) ...[
-            const SizedBox(width: AppSpacing.sm),
-            ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
-          ],
           if (onMore != null)
             Builder(
               builder: (buttonContext) => IconButton(
@@ -72,6 +72,11 @@ class SongListHeader extends StatelessWidget {
                 icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
               ),
             ),
+          if (onShuffle != null) ...[
+            ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton, isSmall: true),
         ],
       ),
     );

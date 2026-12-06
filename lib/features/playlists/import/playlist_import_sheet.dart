@@ -8,6 +8,8 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/playlist_import/playlist_file_parser.dart';
 import '../../../data/playlist_import/playlist_import_result.dart';
+import '../sheet_action_row.dart';
+import '../sheet_list_card.dart';
 
 /// What the user tapped on the result sheet. Null (the sheet dragged away) counts as Done.
 enum PlaylistImportSheetAction { done, openPlaylist, rename }
@@ -92,8 +94,9 @@ class _Layout extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // The design's sheet head ends 12 under its summary.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
             child: Text(summary, style: fine),
           ),
           if (nameClash != null)
@@ -103,48 +106,52 @@ class _Layout extends StatelessWidget {
             ),
           if (missing.isNotEmpty) ...[
             _GroupLabel(l10n.playlistImportMissingHeader),
-            for (final entry in missing) _MissingRow(entry: entry),
+            SheetListCard(
+              margin: SheetListCard.groupMargin,
+              children: [for (final entry in missing) _MissingRow(entry: entry)],
+            ),
+            // Design `.xp-fine`: 12/17, 24 from the sides, 16 under the card.
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, 0),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               child: Text(
                 isPlaylistMade
                     ? l10n.playlistImportMissingNoteMade
                     : l10n.playlistImportMissingNoteNothing,
-                style: fine,
+                style: _fineStyle(context),
               ),
             ),
           ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, 0),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: isPlaylistMade
-                  ? [
-                      PillButton(
-                        label: l10n.playlistImportDone,
-                        style: PillButtonStyle.tonal,
-                        onPressed: () => close(PlaylistImportSheetAction.done),
-                      ),
-                      PillButton(
-                        label: l10n.playlistImportOpen,
-                        icon: AppIcons.queueMusic,
-                        onPressed: () => close(PlaylistImportSheetAction.openPlaylist),
-                      ),
-                    ]
-                  : [
-                      PillButton(
-                        label: l10n.playlistImportOk,
-                        onPressed: () => close(PlaylistImportSheetAction.done),
-                      ),
-                    ],
-            ),
+          SheetActionRow(
+            children: isPlaylistMade
+                ? [
+                    PillButton(
+                      label: l10n.playlistImportDone,
+                      style: PillButtonStyle.tonal,
+                      onPressed: () => close(PlaylistImportSheetAction.done),
+                    ),
+                    PillButton(
+                      label: l10n.playlistImportOpen,
+                      icon: AppIcons.queueMusic,
+                      onPressed: () => close(PlaylistImportSheetAction.openPlaylist),
+                    ),
+                  ]
+                : [
+                    PillButton(
+                      label: l10n.playlistImportOk,
+                      onPressed: () => close(PlaylistImportSheetAction.done),
+                    ),
+                  ],
           ),
         ],
       ),
     );
   }
+
+  /// `.xp-fine`: 12/17 muted.
+  static TextStyle _fineStyle(BuildContext context) => Theme.of(context).textTheme.bodySmall!
+      .copyWith(height: _fineLineHeight / _fineFontSize, color: context.colors.onSurfaceVariant);
+  static const double _fineFontSize = 12;
+  static const double _fineLineHeight = 17;
 }
 
 class _NameClashNote extends StatelessWidget {
@@ -156,11 +163,15 @@ class _NameClashNote extends StatelessWidget {
   static const double _iconSize = 18;
   static const double _iconGap = 10;
 
+  /// `.im-clash .link-btn { min-height: 32px }`.
+  static const double _linkHeight = 32;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Design `.why.im-clash`: margin 0 24 12, the Rename link under the text.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -173,6 +184,12 @@ class _NameClashNote extends StatelessWidget {
                 Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
                 TextButton(
                   onPressed: onRename,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, _linkHeight),
+                    padding: EdgeInsets.zero,
+                    // The touch target stays 48 high; only the drawn link is 32.
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
                   child: Text(AppLocalizations.of(context).playlistImportRename),
                 ),
               ],
@@ -190,48 +207,69 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+    // Design `.xp-label`: padding 4 24 8, 600 13/18 muted.
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.sm),
     child: Semantics(
       header: true,
-      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
+      child: Text(
+        text,
+        style: context.appText.note.copyWith(
+          fontWeight: FontWeight.w600,
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
     ),
   );
 }
 
-/// One song not on this phone: the `#EXTINF` name over the path written in the file.
+/// One song not on this phone: the `#EXTINF` name over the path written in the file (design
+/// `.im-missing .srow`: min 56, padding 10 16, gap 16, path 12/16).
 class _MissingRow extends StatelessWidget {
   const _MissingRow({required this.entry});
 
   final PlaylistFileEntry entry;
 
-  static const double _iconGap = 16;
+  static const double _minHeight = 56;
+  static const double _verticalPadding = 10;
+
+  /// `.srow-main small { margin-top: 2px }`.
+  static const double _pathGap = 2;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
-        child: Row(
-          children: [
-            Icon(AppIcons.musicOff, color: colors.onSurfaceVariant),
-            const SizedBox(width: _iconGap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.displayName,
-                    style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                  ),
-                  Text(
-                    entry.location,
-                    style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _minHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: _verticalPadding,
+          ),
+          child: Row(
+            children: [
+              Icon(AppIcons.musicOff, color: colors.onSurfaceVariant),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.displayName,
+                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                    ),
+                    const SizedBox(height: _pathGap),
+                    Text(
+                      entry.location,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

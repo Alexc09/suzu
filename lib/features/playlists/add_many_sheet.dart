@@ -6,11 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'add_many_view_model.dart';
 import 'add_many_writer.dart';
+import 'add_to_playlist_rows.dart';
+import 'sheet_list_card.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_name_sheet.dart';
 import 'playlist_widgets.dart';
@@ -85,41 +86,36 @@ class AddManySheet extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                  leading: const IconTile(icon: AppIcons.add),
-                  title: Text(l10n.playlistsNew),
-                  subtitle: Text(l10n.addManyNewHint(_count)),
-                  onTap: () => _createWithSongs(context, ref, viewModel),
+                SheetListCard(
+                  children: [
+                    AddToPlaylistRow(
+                      icon: AppIcons.add,
+                      title: l10n.playlistsNew,
+                      subtitle: l10n.addManyNewHint(_count),
+                      onTap: () => _createWithSongs(context, ref, viewModel),
+                    ),
+                    _AddManyRow(
+                      icon: AppIcons.favorite,
+                      isIconPrimary: true,
+                      title: l10n.playlistsFavourites,
+                      songCount: state.favouriteCount,
+                      inCount: state.favouritesInCount,
+                      total: _count,
+                      onTap: () =>
+                          _apply(context, ref, viewModel.addToFavourites(l10n.playlistsFavourites)),
+                    ),
+                    for (final playlist in state.playlists)
+                      _AddManyRow(
+                        icon: AppIcons.queueMusic,
+                        title: playlist.name,
+                        songCount: playlist.songCount,
+                        inCount: state.inCountOf(playlist.id),
+                        total: _count,
+                        onTap: () => _apply(context, ref, viewModel.addToPlaylist(playlist)),
+                      ),
+                  ],
                 ),
-                _AddManyRow(
-                  title: l10n.playlistsFavourites,
-                  songCount: state.favouriteCount,
-                  inCount: state.favouritesInCount,
-                  total: _count,
-                  onTap: () =>
-                      _apply(context, ref, viewModel.addToFavourites(l10n.playlistsFavourites)),
-                ),
-                for (final playlist in state.playlists)
-                  _AddManyRow(
-                    title: playlist.name,
-                    songCount: playlist.songCount,
-                    inCount: state.inCountOf(playlist.id),
-                    total: _count,
-                    onTap: () => _apply(context, ref, viewModel.addToPlaylist(playlist)),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.md,
-                    AppSpacing.xl,
-                    0,
-                  ),
-                  child: Text(
-                    l10n.addManyTip,
-                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-                  ),
-                ),
+                AddToPlaylistTip(l10n.addManyTip),
               ],
             ),
     );
@@ -175,17 +171,21 @@ class AddManySheet extends ConsumerWidget {
   }
 }
 
-/// A list row with a rounded checkbox on the left, like the one-song sheet's rows. Screen
-/// readers hear it as a checkbox: checked when all picked songs are in, mixed when some are.
+/// A list row with a round tick at the end, like the one-song sheet's rows: ticked when all
+/// picked songs are in (screen readers hear "checked"), "mixed" when some are.
 class _AddManyRow extends StatelessWidget {
   const _AddManyRow({
+    required this.icon,
     required this.title,
     required this.songCount,
     required this.inCount,
     required this.total,
     required this.onTap,
+    this.isIconPrimary = false,
   });
 
+  final IconData icon;
+  final bool isIconPrimary;
   final String title;
   final int songCount;
   final int inCount;
@@ -203,24 +203,17 @@ class _AddManyRow extends StatelessWidget {
         : isSomeIn
         ? l10n.libraryJoined(songs, l10n.addManySomeIn(inCount, total))
         : songs;
-    return MergeSemantics(
-      child: Semantics(
-        checked: isAllIn,
-        mixed: isSomeIn,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          leading: ExcludeSemantics(
-            child: Checkbox(
-              value: isAllIn,
-              onChanged: (_) => onTap(),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            ),
-          ),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          onTap: onTap,
-        ),
-      ),
+    return AddToPlaylistRow(
+      icon: icon,
+      isIconPrimary: isIconPrimary,
+      title: title,
+      subtitle: subtitle,
+      tick: isAllIn
+          ? AddToPlaylistTick.all
+          : isSomeIn
+          ? AddToPlaylistTick.some
+          : AddToPlaylistTick.none,
+      onTap: onTap,
     );
   }
 }
