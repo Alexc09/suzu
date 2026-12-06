@@ -68,6 +68,8 @@ flutter:
 
   assets:
     - assets/config/
+    # AutoEq headphone corrections (MIT), built by tool/autoeq/; read when the sheet opens.
+    - assets/autoeq/
     - assets/labels/
     # Licence texts of native libraries (credits.json `licenceFile`), shown on About ›
     # "All open-source licences". The vendored ones are read from their upstream files.

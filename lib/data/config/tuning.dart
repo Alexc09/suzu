@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 // Milestone 2 sections, each in its own part file.
 part 'battery_helper_tuning.dart';
+part 'sound_tuning.dart';
 part 'speed_pitch_tuning.dart';
 
 /// Tunable numbers for the AI features, read once at start from
@@ -23,6 +26,7 @@ class Tuning {
     this.batteryHelper = const BatteryHelperTuning(),
     this.plays = const PlayTuning(),
     this.stats = const StatsTuning(),
+    this.sound = const SoundTuning(),
   });
 
   /// The asset path of the editable file.
@@ -42,6 +46,7 @@ class Tuning {
   final BatteryHelperTuning batteryHelper;
   final PlayTuning plays;
   final StatsTuning stats;
+  final SoundTuning sound;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -73,6 +78,7 @@ class Tuning {
       batteryHelper: BatteryHelperTuning._read(reader.section('batteryHelper')),
       plays: PlayTuning._read(reader.section('plays')),
       stats: StatsTuning._read(reader.section('stats')),
+      sound: SoundTuning._read(reader.section('sound')),
     );
     return TuningLoadResult(tuning, problems);
   }

@@ -300,6 +300,18 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the Sound quick action opens the Sound page through the host', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+
+    await tapText(tester, 'Sound');
+    expect(host.openSoundCount, 1);
+    expect(host.openQueueCount, 0);
+    await finish(tester);
+  });
+
   testWidgets(
     'the heart adds to Favourites with a snackbar, and Undo takes it out',
     (tester) async {

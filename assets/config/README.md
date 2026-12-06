@@ -4,7 +4,7 @@ Editable files the app reads once at start. Code holds only the logic and the de
 
 ## tuning.json
 
-Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
+Tunable numbers for the AI features and the Sound page. Read by `lib/data/config/tuning.dart`.
 
 - A missing, wrong-type or out-of-range value falls back to its built-in default (the same numbers as below). The app still starts; the problems are listed in the load result.
 - A different `version` than the app knows makes the app use all defaults.
@@ -74,6 +74,19 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `stats.listeningWeekCount` | 4 | 1–52 | Stats › Listening covers this many 7-day spans back from now ("Last 4 weeks"); one bar each. |
 | `stats.mostPlayedSongCount` | 5 | 1–100 | Songs in Stats' "Most played songs". |
 | `stats.topArtistCount` | 4 | 1–100 | Artists in Stats' "Top artists". |
+| `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
+| `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
+| `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |
+| `sound.snapToZeroWithinDb` | 0.5 | 0–2 | A slider value this close to 0 snaps to 0 (with a short vibration). |
+| `sound.preampMinDb` | −15 | −30–0 | Lowest preamp; "Lower preamp" never goes below it. |
+| `sound.preampMaxDb` | 6 | 0–12 | Highest preamp. |
+| `sound.maxPoints` | 10 | 1–20 | Most points in Advanced. |
+| `sound.minQ` | 0.3 | 0.1–1 | Widest a point can be (Width (Q) slider and pinch). |
+| `sound.maxQ` | 10 | 2–30 | Narrowest a point can be. |
+| `sound.newPointQ` | 1.4 | `minQ`–`maxQ` | Width of a point added by a tap. |
+| `sound.loudnessTargetsLufs` | `[-18, -14, -11]` | three rising numbers, −30–0 | Loudness levelling targets Quiet, Normal and Loud, in LUFS. |
+| `sound.autoEqResultLimit` | 50 | 5–500 | "Find your headphones" shows at most this many results; typing more narrows the list. |
+| `sound.autoEqPopularIds` | 8 well-known models | ids from `assets/autoeq/autoeq.json` | "Popular models", shown when the search is empty, in this order. The content test checks each id is in the AutoEq file. |
 
 ## not_music_folders.json
 

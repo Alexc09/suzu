@@ -15,6 +15,7 @@ import '../../features/now_playing/now_playing_host.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
+import '../../features/sound/sound_page.dart';
 import '../../features/tag_fixes/family_fix_flow.dart';
 import '../../features/tag_fixes/tag_fix_flow.dart';
 import '../../platform/providers.dart';
@@ -108,6 +109,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   @override
   void openQueue(BuildContext context) =>
       Navigator.of(context).push(QueuePage.route());
+
+  @override
+  void openSound(BuildContext context) =>
+      Navigator.of(context).push(SoundPage.route());
 
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>

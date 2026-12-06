@@ -33,6 +33,7 @@ void main() {
       activity: SettingsScanActivity.idle,
       songCount: 646,
     ),
+    bool hasSoundPage = false,
   }) => ProviderScope(
     overrides: [
       sharedSettingsStoreProvider.overrideWithValue(store),
@@ -41,6 +42,10 @@ void main() {
       settingsMusicFoldersPageProvider.overrideWithValue(
         (_) => const Text('Folders page stand-in'),
       ),
+      if (hasSoundPage)
+        settingsSoundPageProvider.overrideWithValue(
+          ({required showLevelling}) => Text('Sound page stand-in, levelling $showLevelling'),
+        ),
       appVersionProvider.overrideWithValue('1.0.0 (1)'),
       libraryCreditsProvider.overrideWith(
         (ref) =>
@@ -215,5 +220,26 @@ void main() {
     await tester.tap(find.text('Phone’s language'));
     await tester.pumpAndSettle();
     expect(AppSettings.fromJson(store.saved).appLanguage, isNull);
+  });
+
+  testWidgets('the Sound rows open the Sound page, the second at Loudness levelling', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const SettingsPage(), hasSoundPage: true));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Presets, bass and treble'), 300);
+    // Moves the group clear of the top bar.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Presets, bass and treble'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sound page stand-in, levelling false'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keeps every song at a similar volume'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sound page stand-in, levelling true'), findsOneWidget);
   });
 }

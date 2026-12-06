@@ -27,6 +27,7 @@ abstract final class AppIcons {
   static const IconData bedtime = IconData(0xf159, fontFamily: fontFamily); // bedtime
   static const IconData block = IconData(0xf08c, fontFamily: fontFamily); // block
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth
+  static const IconData bluetoothDisabled = IconData(0xe1a9, fontFamily: fontFamily); // bluetooth_disabled
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
   static const IconData check = IconData(0xe668, fontFamily: fontFamily); // check
@@ -133,6 +134,7 @@ abstract final class AppIcons {
   static const IconData smartphone = IconData(0xe7ba, fontFamily: fontFamily); // smartphone
   static const IconData sortByAlpha = IconData(0xe053, fontFamily: fontFamily); // sort_by_alpha
   static const IconData spa = IconData(0xeb4c, fontFamily: fontFamily); // spa
+  static const IconData speaker = IconData(0xe32d, fontFamily: fontFamily); // speaker
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star

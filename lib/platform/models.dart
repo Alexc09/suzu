@@ -14,4 +14,5 @@ export 'models/queue_item.dart';
 export 'models/song_analysis_result.dart';
 export 'models/song_play_event.dart';
 export 'models/song_record.dart';
+export 'models/sound_settings.dart';
 export 'models/text_file.dart';
