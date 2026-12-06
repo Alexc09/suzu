@@ -29,9 +29,6 @@ class QueueGroupHeading extends StatelessWidget {
   );
   static const double _bottomPadding = 6;
 
-  /// `.q-group-h h2`: 700 18/22.5 display.
-  static const double _titleSize = 18;
-  static const double _titleLineHeight = 22.5;
   static const double _countGap = 2;
   static const EdgeInsets _linkPadding = EdgeInsets.symmetric(horizontal: 14);
 
@@ -39,11 +36,7 @@ class QueueGroupHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final titleStyle = textTheme.titleLarge?.copyWith(
-      fontSize: _titleSize,
-      height: _titleLineHeight / _titleSize,
-      color: colors.onSurface,
-    );
+    final titleStyle = context.appText.groupHeading.copyWith(color: colors.onSurface);
     // `.q-group-h small`: 500 13/18 muted.
     final countStyle = context.appText.rowSubtitle.copyWith(
       fontWeight: FontWeight.w500,

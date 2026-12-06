@@ -55,7 +55,10 @@ class AiTagChip extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.appText.tagChip.copyWith(color: foreground),
+              style: context.appText.tagChip.copyWith(
+                fontWeight: FontWeight.w400,
+                color: foreground,
+              ),
             ),
           ),
         ],

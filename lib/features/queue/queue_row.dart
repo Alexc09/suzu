@@ -276,10 +276,6 @@ class _AddedByYouTag extends StatelessWidget {
   static const double gap = 6;
   static const BorderRadius _radius = BorderRadius.all(Radius.circular(6));
 
-  // The design's 11/16 tag text has no theme token yet (tonal-queue.css:64).
-  static const double _fontSize = 11;
-  static const double _lineHeight = 16;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -289,12 +285,7 @@ class _AddedByYouTag extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         child: Text(
           AppLocalizations.of(context).queueAddedByYouBadge,
-          style: context.appText.rowSubtitle.copyWith(
-            fontSize: _fontSize,
-            height: _lineHeight / _fontSize,
-            fontWeight: FontWeight.w600,
-            color: colors.onSecondaryContainer,
-          ),
+          style: context.appText.tag.copyWith(color: colors.onSecondaryContainer),
         ),
       ),
     );

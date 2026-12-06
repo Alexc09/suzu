@@ -73,7 +73,7 @@ class SoundSlider extends StatelessWidget {
     final colors = context.colors;
     final accent = SoundAccentScope.of(context);
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final markStyle = SoundText.sliderEnds(context).copyWith(color: colors.onSurfaceVariant);
+    final markStyle = context.appText.sliderEnds.copyWith(color: colors.onSurfaceVariant);
     final marksHeight =
         MediaQuery.textScalerOf(context).scale(markStyle.fontSize!) * markStyle.height!;
     return Padding(

@@ -7,7 +7,6 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../platform/models.dart';
 import 'sound_pills.dart';
-import 'sound_styles.dart';
 
 /// Loudness levelling: switch, then Target Quiet / Normal / Loud and its caption.
 class LevellingGroup extends StatefulWidget {
@@ -109,7 +108,7 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
                   padding: const EdgeInsets.only(top: AppSpacing.sm),
                   child: Text(
                     l10n.soundTargetCaption,
-                    style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
+                    style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),
               ],

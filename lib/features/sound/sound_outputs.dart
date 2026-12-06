@@ -7,7 +7,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../platform/models.dart';
 import 'sound_format.dart';
-import 'sound_styles.dart';
 
 /// "Playing on: …", the output chips (one line, scrolls sideways) and the note under them
 /// (design `outputsHTML`).
@@ -103,7 +102,7 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
     final format = SoundFormat(l10n);
     final colors = context.colors;
     final isReduced = AppMotion.isReduced(context);
-    final noteStyle = SoundText.caption(context).copyWith(color: colors.onSurfaceVariant);
+    final noteStyle = context.appText.caption.copyWith(color: colors.onSurfaceVariant);
     final boldStyle = TextStyle(color: colors.onSurface, fontWeight: FontWeight.w600);
     final pill = _pill;
     _placePill();

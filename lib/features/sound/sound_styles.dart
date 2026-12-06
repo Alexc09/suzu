@@ -30,17 +30,6 @@ abstract final class SoundSizes {
 /// The Sound page's text sizes that have no app-wide role (tonal-sound.css). Each is built
 /// from a theme role, so the font family and colour rules stay the theme's.
 abstract final class SoundText {
-  /// Notes and captions: 12 / 17 (`.snd-out-note`, `.snd-cap`, `.snd-foot`, `.credit`).
-  static TextStyle caption(BuildContext context) =>
-      Theme.of(context).textTheme.bodySmall!.copyWith(height: 17 / 12);
-
-  /// Body text at 13 / 19 (`.snd-hint`, `.snd-clip p`).
-  static TextStyle body13(BuildContext context) => context.appText.note.copyWith(height: 19 / 13);
-
-  /// Slider end marks: 11 / 14, tabular (`.snd-sl-ends`).
-  static TextStyle sliderEnds(BuildContext context) => Theme.of(context).textTheme.bodySmall!
-      .copyWith(fontSize: 11, height: 14 / 11, fontFeatures: AppFonts.tabularFigures);
-
   /// Slider value: Roboto Flex 600 14 / 20, tabular (`.snd-sl-h output`).
   static TextStyle sliderValue(BuildContext context) => Theme.of(context).textTheme.bodyMedium!
       .copyWith(fontWeight: FontWeight.w600, fontFeatures: AppFonts.tabularFigures);

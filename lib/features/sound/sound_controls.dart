@@ -469,7 +469,7 @@ class AdvancedEqPane extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.xs),
                 child: Text(
                   l10n.soundPreampCaption,
-                  style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
+                  style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
             ],
@@ -501,7 +501,7 @@ class _Hint extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: SoundText.body13(context).copyWith(color: colors.onSurfaceVariant),
+                style: context.appText.body13.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
           ],
@@ -548,7 +548,7 @@ class ClipWarningCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.soundClipBody(amount),
-                    style: SoundText.body13(context).copyWith(color: colors.onErrorContainer),
+                    style: context.appText.body13.copyWith(color: colors.onErrorContainer),
                   ),
                   const SizedBox(height: 10),
                   FilledButton(

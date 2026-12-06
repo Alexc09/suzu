@@ -298,7 +298,7 @@ class _SoundBody extends ConsumerWidget {
             child: Text(
               l10n.soundFooter,
               textAlign: TextAlign.center,
-              style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
+              style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
         ],

@@ -351,7 +351,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 /// The field's sizes (design `.sfield`): 56 high, the icon 16 from the start and 8 before the
 /// text, the × button 4 from the end; text 400 16.
 const double _fieldHeight = 56;
-const double _fieldFontSize = 16;
 const double _fieldLineHeight = 20;
 const double _fieldClearIconSize = 20;
 
@@ -378,12 +377,7 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
-    final textStyle = Theme.of(context).textTheme.bodyLarge!.copyWith(
-      fontSize: _fieldFontSize,
-      height: _fieldLineHeight / _fieldFontSize,
-      fontWeight: FontWeight.w400,
-      color: colors.onSurface,
-    );
+    final textStyle = context.appText.searchField.copyWith(color: colors.onSurface);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Semantics(

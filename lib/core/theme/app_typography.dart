@@ -94,6 +94,13 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.statsSection,
     required this.statsCardTitle,
     required this.statsBigNumber,
+    required this.caption,
+    required this.body13,
+    required this.sliderEnds,
+    required this.tag,
+    required this.groupHeading,
+    required this.searchField,
+    required this.tempoNumber,
   });
 
   factory AppTextStyles.standard() => AppTextStyles(
@@ -116,6 +123,13 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     statsSection: _display(20, 25, FontWeight.w700),
     statsCardTitle: _display(16, 22, AppFontWeights.semiBoldPlus),
     statsBigNumber: _display(34, 37.4, FontWeight.w700),
+    caption: _body(12, 17, FontWeight.w400),
+    body13: _body(13, 19, FontWeight.w400),
+    sliderEnds: _body(11, 14, FontWeight.w400).copyWith(fontFeatures: AppFonts.tabularFigures),
+    tag: _body(11, 16, FontWeight.w600),
+    groupHeading: _display(18, 22.5, FontWeight.w700),
+    searchField: _body(16, 20, FontWeight.w400),
+    tempoNumber: _display(32, 32, FontWeight.w700),
   );
 
   /// Top bar title after scroll: Figtree 650, 20 / 24.
@@ -167,6 +181,27 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
   /// Stats big number ("4 h 12 min"): Figtree 700, 34 / 37.4.
   final TextStyle statsBigNumber;
 
+  /// Notes and captions: Roboto Flex 400, 12 / 17 (Sound's `.snd-cap`, `.snd-foot`).
+  final TextStyle caption;
+
+  /// Body text: Roboto Flex 400, 13 / 19 (Sound's `.snd-hint`).
+  final TextStyle body13;
+
+  /// Slider end marks: Roboto Flex 400, 11 / 14, tabular figures.
+  final TextStyle sliderEnds;
+
+  /// Small tag ("Added by you"): Roboto Flex 600, 11 / 16.
+  final TextStyle tag;
+
+  /// Group heading with a count under it (Queue's "Up next"): Figtree 700, 18 / 22.5.
+  final TextStyle groupHeading;
+
+  /// The text typed in a search field: Roboto Flex 400, 16 / 20.
+  final TextStyle searchField;
+
+  /// A number typed in a big field (the tempo in Fix tempo): Figtree 700, 32 / 32.
+  final TextStyle tempoNumber;
+
   @override
   AppTextStyles copyWith() => this;
 
@@ -197,4 +232,33 @@ abstract final class AppLyricsText {
 
   /// The source line under the lyrics ("Lyrics from LRCLIB").
   static final TextStyle sourceLine = _body(12, 16, FontWeight.w400);
+}
+
+/// Now playing's text sizes from the design (tonal-app.css `.np-*`, tonal-nowplaying.css) that
+/// have no app-wide role yet.
+abstract final class NowPlayingText {
+  /// `.np-title`: Figtree 700 24/30.
+  static final TextStyle title = _display(24, 30, FontWeight.w700);
+
+  /// `.np-artist`: 15/21, weight 400.
+  static final TextStyle artist = _body(15, 21, FontWeight.w400);
+
+  /// Minimal style: title 38/44, −0.015 em; artist 18/26.
+  static final TextStyle minimalTitle = _display(38, 44, FontWeight.w700, letterSpacing: -0.57);
+  static final TextStyle minimalArtist = _body(18, 26, FontWeight.w400);
+
+  /// Lyrics first: the title beside the 52 cover, 16/21.
+  static final TextStyle dockTitle = _display(16, 21, FontWeight.w700);
+
+  /// `.np-from b`: the list name, Figtree 600 14/19.
+  static final TextStyle listName = _display(14, 19, FontWeight.w600);
+
+  /// `.q-btn`: the quick action labels, 11 px weight 400.
+  static final TextStyle quickLabel = _body(11, 15, FontWeight.w400);
+
+  /// The Karaoke and Translation chips' labels, 13 px weight 400 (`.np-ltools .chip`).
+  static final TextStyle chipLabel = _body(13, 18, FontWeight.w400);
+
+  /// Lyrics first: lyric lines 27/34 (`.player.st-lyrics.lyrmode .ll`).
+  static final TextStyle largeLyricLine = _display(27, 34, FontWeight.w700, letterSpacing: -0.135);
 }

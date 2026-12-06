@@ -414,7 +414,6 @@ class _BpmBox extends StatelessWidget {
   static const double _height = 64;
   static const double _radius = 16;
   static const double _sidePadding = 20;
-  static const double _numberFontSize = 32;
   static const double _gap = 6;
 
   /// Room for three digits (design `width: 3.2ch`).
@@ -443,12 +442,7 @@ class _BpmBox extends StatelessWidget {
               textAlign: TextAlign.center,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: textTheme.displaySmall?.copyWith(
-                fontSize: _numberFontSize,
-                height: 1,
-                letterSpacing: 0,
-                color: colors.onSurface,
-              ),
+              style: context.appText.tempoNumber.copyWith(color: colors.onSurface),
               decoration: InputDecoration.collapsed(
                 hintText: null,
               ).copyWith(semanticCounterText: l10n.tagFixTempoField),

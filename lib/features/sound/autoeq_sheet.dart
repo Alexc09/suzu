@@ -113,7 +113,7 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
               ),
               child: Text(
                 l10n.autoEqCredit,
-                style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
+                style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
           ],
