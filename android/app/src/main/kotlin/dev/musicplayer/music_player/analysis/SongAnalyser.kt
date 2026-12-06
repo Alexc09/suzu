@@ -124,16 +124,25 @@ class SongAnalyser(
         clock.lapMs()
 
         val isSung = tags?.hasVocals ?: true
-        val language = if (wantsLanguage && isSung) languageDetector.detect(LanguageClip.middle(audio!!)) else null
+        val failed = LinkedHashMap<SongPart, String>()
+        val language = if (wantsLanguage && isSung) {
+            part(SongPart.LANGUAGE, failed) { languageDetector.detect(LanguageClip.middle(audio!!)) }
+        } else {
+            null
+        }
         val languageMs = clock.lapMs()
-        val tempoKey = window?.let { tempoKeyDetector.detect(it.samples(), sampleRate) }
+        val tempoKey = window?.let { part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(it.samples(), sampleRate) } }
         val tempoKeyMs = clock.lapMs()
+        if (wantsLoudness && loudnessLufs == null) failed[SongPart.LOUDNESS] = EMPTY
+        // A part that failed or came out empty keeps version 0: it is not done, and the song keeps
+        // its old value. The job records it so it is not tried again until the app is updated.
+        fun versionOf(part: SongPart, wanted: Boolean, version: Int) = if (wanted && part !in failed) version else 0
         val extras = SongExtras(
-            languageVersion = if (wantsLanguage) languageDetector.version else 0,
+            languageVersion = versionOf(SongPart.LANGUAGE, wantsLanguage, languageDetector.version),
             language = language,
-            tempoKeyVersion = if (wantsTempoKey) tempoKeyDetector.version else 0,
+            tempoKeyVersion = versionOf(SongPart.TEMPO_KEY, wantsTempoKey, tempoKeyDetector.version),
             tempoKey = tempoKey,
-            loudnessVersion = if (wantsLoudness) R128Loudness.VERSION else 0,
+            loudnessVersion = versionOf(SongPart.LOUDNESS, wantsLoudness, R128Loudness.VERSION),
             loudnessLufs = loudnessLufs,
         )
         return AnalysedSong(
@@ -142,7 +151,26 @@ class SongAnalyser(
             extrasMs = languageMs + tempoKeyMs,
             tempoKeyMs = tempoKeyMs,
             loudnessMs = loudnessNs / NANOS_PER_MS,
+            failedParts = failed,
         )
+    }
+
+    /**
+     * Runs one detector. Its failure (a native error, out of memory) or empty answer only costs
+     * that part: it goes into [failed] with the reason, and the other parts are still saved.
+     */
+    private fun <T : Any> part(part: SongPart, failed: MutableMap<SongPart, String>, detect: () -> T?): T? {
+        val value = try {
+            detect()
+        } catch (e: RuntimeException) {
+            failed[part] = "${e.javaClass.simpleName} ${e.message}"
+            return null
+        } catch (e: OutOfMemoryError) {
+            failed[part] = "${e.javaClass.simpleName} ${e.message}"
+            return null
+        }
+        if (value == null) failed[part] = EMPTY
+        return value
     }
 
     private fun tagsOf(audio: FloatArray, sampleRate: Int, decodeMs: Long, resampleNs: Long, clock: Stopwatch): SongAnalysis {
@@ -224,5 +252,6 @@ class SongAnalyser(
         const val VOICE_CLASS = "voice"
         const val NANOS_PER_MS = 1_000_000L
         const val MS_PER_SECOND = 1000L
+        const val EMPTY = "no result"
     }
 }

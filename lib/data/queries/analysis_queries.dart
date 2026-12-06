@@ -40,27 +40,34 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  // A part saved with a version but no value is asked for again too: app builds before
+  // 2026-12-06 saved a failed fill-in (one that ran out of memory, say) that way. The job tries a
+  // failed part once per app build, so asking again never loops.
+
   /// MediaStore ids of present songs the phone tagged as sung whose language was not worked out
-  /// by detector [version] or newer: the language fill-ins.
-  Future<List<int>> presentPhoneSungMediaStoreIdsWithLanguageBefore(
-    int version,
-  ) => _presentPhoneMediaStoreIds(
-    songAnalysis.hasVocals.equals(true) &
-        songAnalysis.languageVersion.isSmallerThanValue(version),
-  );
+  /// by detector [version] or newer, or came out empty: the language fill-ins.
+  Future<List<int>> presentPhoneSungMediaStoreIdsNeedingLanguage(int version) =>
+      _presentPhoneMediaStoreIds(
+        songAnalysis.hasVocals.equals(true) &
+            (songAnalysis.languageVersion.isSmallerThanValue(version) |
+                songAnalysis.languageCode.isNull()),
+      );
 
   /// MediaStore ids of present songs tagged on the phone whose BPM and key were not worked out by
-  /// detector [version] or newer: the BPM/key fill-ins.
-  Future<List<int>> presentPhoneMediaStoreIdsWithTempoKeyBefore(int version) =>
+  /// detector [version] or newer, or came out empty: the BPM/key fill-ins.
+  Future<List<int>> presentPhoneMediaStoreIdsNeedingTempoKey(int version) =>
       _presentPhoneMediaStoreIds(
-        songAnalysis.tempoKeyVersion.isSmallerThanValue(version),
+        songAnalysis.tempoKeyVersion.isSmallerThanValue(version) |
+            songAnalysis.bpm.isNull(),
       );
 
   /// MediaStore ids of present songs with tags from either source (phone or imported) whose
-  /// loudness was not measured by meter [version] or newer: the loudness fill-ins.
-  Future<List<int>> presentMediaStoreIdsWithLoudnessBefore(int version) =>
+  /// loudness was not measured by meter [version] or newer, or came out empty: the loudness
+  /// fill-ins.
+  Future<List<int>> presentMediaStoreIdsNeedingLoudness(int version) =>
       _presentMediaStoreIds(
-        songAnalysis.loudnessVersion.isSmallerThanValue(version),
+        songAnalysis.loudnessVersion.isSmallerThanValue(version) |
+            songAnalysis.loudnessLufs.isNull(),
       );
 
   /// Instrumental songs tagged on the phone have no language to work out: marks them as done by

@@ -135,8 +135,9 @@ void main() {
         expect(row.languageVersion, 0);
         expect(row.tempoKeyVersion, 0);
         expect(
-          await db.analysisQueries
-              .presentPhoneSungMediaStoreIdsWithLanguageBefore(1),
+          await db.analysisQueries.presentPhoneSungMediaStoreIdsNeedingLanguage(
+            1,
+          ),
           [11],
         );
         await db.close();
@@ -255,7 +256,7 @@ void main() {
           expect(row.loudnessLufs, isNull);
         }
         expect(
-          await db.analysisQueries.presentMediaStoreIdsWithLoudnessBefore(1),
+          await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1),
           [11, 12],
         );
         await db.close();
