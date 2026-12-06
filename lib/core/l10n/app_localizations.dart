@@ -1538,6 +1538,90 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get libraryScanLeaveDiscard;
 
+  /// Settings › Music folders: group label above Music, Download and the folders the user added.
+  ///
+  /// In en, this message translates to:
+  /// **'Places to look for music'**
+  String get musicPlacesHeader;
+
+  /// Subtitle of the Music and Download rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal storage · {count, plural, =1{1 song} other{{count} songs}}'**
+  String musicPlacesInternalSongs(int count);
+
+  /// Subtitle of the Music or Download row when it holds no songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal storage · no songs found'**
+  String get musicPlacesInternalNone;
+
+  /// Subtitle of an added folder that holds no songs.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs found yet'**
+  String get musicPlacesNoneYet;
+
+  /// Screen-reader label of the × on an added folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop looking in {name}'**
+  String musicPlacesStop(String name);
+
+  /// Row that opens Android's folder picker (Settings › Music folders).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a folder'**
+  String get musicPlacesAdd;
+
+  /// Subtitle of the Add a folder rows.
+  ///
+  /// In en, this message translates to:
+  /// **'For example a folder on an SD card'**
+  String get musicPlacesAddHint;
+
+  /// Snackbar after a folder was added in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Now also looking in {name}. {count, plural, =0{No new songs found.} =1{1 song found.} other{{count} songs found.}}'**
+  String musicPlacesAddedSnack(String name, int count);
+
+  /// Snackbar after a folder was added on the first-start folders step.
+  ///
+  /// In en, this message translates to:
+  /// **'Now also looking in {name}. {count, plural, =0{No songs found there.} =1{1 song found there.} other{{count} songs found there.}}'**
+  String musicPlacesAddedSnackFirstStart(String name, int count);
+
+  /// Snackbar after the × on an added folder; has Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped looking in {name}'**
+  String musicPlacesStoppedSnack(String name);
+
+  /// Snackbar when the picked folder is already a place or inside one.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is already one of the places.'**
+  String musicPlacesAlready(String name);
+
+  /// Snackbar when the picked folder has no path (a cloud drive or a whole storage volume).
+  ///
+  /// In en, this message translates to:
+  /// **'That folder can\'t be used. Pick a folder on phone storage or an SD card.'**
+  String get musicPlacesNotSupported;
+
+  /// First-start folders step: group label above the folders the user added.
+  ///
+  /// In en, this message translates to:
+  /// **'Other places'**
+  String get musicPlacesOtherHeader;
+
+  /// First-start folders step: row that opens Android's folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder'**
+  String get musicPlacesOtherAdd;
+
   /// No description provided for @onboardingStepOf.
   ///
   /// In en, this message translates to:

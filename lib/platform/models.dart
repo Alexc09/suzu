@@ -2,6 +2,7 @@
 library;
 
 export 'audio_permission_denied_exception.dart';
+export 'music_place_not_supported_exception.dart';
 export 'file_export_exception.dart';
 export 'song_analysis_exception.dart';
 export 'models/analysis_job_status.dart';

@@ -3,6 +3,9 @@ package dev.musicplayer.music_player.bridge
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
+import dev.musicplayer.music_player.library.MusicPlacePath
+import dev.musicplayer.music_player.system.ExportFolderPicker
+import dev.musicplayer.music_player.system.PickerBusyException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -11,6 +14,7 @@ class LibraryBridge(
     private val permission: AudioPermission,
     private val scanner: MediaStoreScanner,
     private val artworkLoader: ArtworkLoader,
+    private val folderPicker: ExportFolderPicker,
 ) : LibraryHostApi {
 
     override fun hasAudioPermission(): Boolean = permission.isGranted()
@@ -30,6 +34,16 @@ class LibraryBridge(
         return withContext(Dispatchers.IO) { scanner.scanSongs(folderPaths) }
     }
 
+    override suspend fun pickMusicPlace(): String? {
+        val treeUri = try {
+            folderPicker.pick(initialRelativePath = null, keepAccess = false)
+        } catch (e: PickerBusyException) {
+            throw BridgeError(SystemBridge.PICKER_BUSY_CODE, e.message, null)
+        } ?: return null
+        return MusicPlacePath.relativePathOf(treeUri)
+            ?: throw BridgeError(FOLDER_NOT_SUPPORTED_CODE, "That folder can't be used as a music place", null)
+    }
+
     override suspend fun loadArtwork(mediaStoreId: Long, sizePx: Long): ByteArray? {
         requirePermission()
         return withContext(Dispatchers.IO) { artworkLoader.load(mediaStoreId, sizePx.toInt()) }
@@ -45,5 +59,8 @@ class LibraryBridge(
     companion object {
         /** Error code the Dart side turns into AudioPermissionDeniedException. */
         const val PERMISSION_DENIED_CODE = "permission-denied"
+
+        /** The picked folder has no path on phone storage or an SD card (a cloud drive, a whole volume). */
+        const val FOLDER_NOT_SUPPORTED_CODE = "folder-not-supported"
     }
 }

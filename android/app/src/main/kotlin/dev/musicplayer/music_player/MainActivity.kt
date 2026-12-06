@@ -100,6 +100,7 @@ class MainActivity : FlutterActivity() {
                 audioPermission,
                 MediaStoreScanner(applicationContext.contentResolver),
                 ArtworkLoader(applicationContext),
+                exportFolderPicker,
             ),
         )
         val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger))

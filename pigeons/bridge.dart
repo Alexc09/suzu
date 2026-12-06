@@ -173,6 +173,14 @@ abstract class LibraryHostApi {
   @async
   List<SongRecord> scanSongs(List<String> folderPaths);
 
+  /// Shows Android's folder picker and returns the picked folder as a music place: its path
+  /// from the storage root with a trailing slash, as MediaStore writes it (`Podcasts/`). Null
+  /// when the user cancels. No lasting access to the folder is kept; songs are read through
+  /// MediaStore. Error codes: `picker-busy`, `folder-not-supported` (a cloud drive or a whole
+  /// storage volume).
+  @async
+  String? pickMusicPlace();
+
   @async
   Uint8List? loadArtwork(int mediaStoreId, int sizePx);
 }

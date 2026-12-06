@@ -24,6 +24,12 @@ abstract interface class LibraryService {
   /// [MusicFolder.path] values; an empty list finds nothing.
   Future<List<SongRecord>> scanSongs(List<String> folderPaths);
 
+  /// Shows Android's folder picker and returns the picked folder as a music place: its path from
+  /// the storage root with a trailing slash (`Podcasts/`), or null when the user cancels. Throws
+  /// [MusicPlaceNotSupportedException] for a folder with no path (a cloud drive, a whole
+  /// storage volume).
+  Future<String?> pickMusicPlace();
+
   /// The cover as JPEG bytes, longer side at most [sizePx]; null when the song
   /// has no cover.
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx);

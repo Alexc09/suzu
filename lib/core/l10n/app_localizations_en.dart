@@ -1043,6 +1043,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryScanLeaveDiscard => 'Discard';
 
   @override
+  String get musicPlacesHeader => 'Places to look for music';
+
+  @override
+  String musicPlacesInternalSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Internal storage · $_temp0';
+  }
+
+  @override
+  String get musicPlacesInternalNone => 'Internal storage · no songs found';
+
+  @override
+  String get musicPlacesNoneYet => 'No songs found yet';
+
+  @override
+  String musicPlacesStop(String name) {
+    return 'Stop looking in $name';
+  }
+
+  @override
+  String get musicPlacesAdd => 'Add a folder';
+
+  @override
+  String get musicPlacesAddHint => 'For example a folder on an SD card';
+
+  @override
+  String musicPlacesAddedSnack(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs found.',
+      one: '1 song found.',
+      zero: 'No new songs found.',
+    );
+    return 'Now also looking in $name. $_temp0';
+  }
+
+  @override
+  String musicPlacesAddedSnackFirstStart(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs found there.',
+      one: '1 song found there.',
+      zero: 'No songs found there.',
+    );
+    return 'Now also looking in $name. $_temp0';
+  }
+
+  @override
+  String musicPlacesStoppedSnack(String name) {
+    return 'Stopped looking in $name';
+  }
+
+  @override
+  String musicPlacesAlready(String name) {
+    return '$name is already one of the places.';
+  }
+
+  @override
+  String get musicPlacesNotSupported =>
+      'That folder can\'t be used. Pick a folder on phone storage or an SD card.';
+
+  @override
+  String get musicPlacesOtherHeader => 'Other places';
+
+  @override
+  String get musicPlacesOtherAdd => 'Add folder';
+
+  @override
   String onboardingStepOf(int step, int count) {
     return 'Step $step of $count';
   }

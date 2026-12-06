@@ -2491,6 +2491,14 @@ interface LibraryHostApi {
   suspend fun requestNotificationPermission(): Boolean
   suspend fun listMusicFolders(): List<MusicFolder>
   suspend fun scanSongs(folderPaths: List<String>): List<SongRecord>
+  /**
+   * Shows Android's folder picker and returns the picked folder as a music place: its path
+   * from the storage root with a trailing slash, as MediaStore writes it (`Podcasts/`). Null
+   * when the user cancels. No lasting access to the folder is kept; songs are read through
+   * MediaStore. Error codes: `picker-busy`, `folder-not-supported` (a cloud drive or a whole
+   * storage volume).
+   */
+  suspend fun pickMusicPlace(): String?
   suspend fun loadArtwork(mediaStoreId: Long, sizePx: Long): ByteArray?
 
   companion object {
@@ -2577,6 +2585,23 @@ interface LibraryHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.scanSongs(folderPathsArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.LibraryHostApi.pickMusicPlace$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.pickMusicPlace())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

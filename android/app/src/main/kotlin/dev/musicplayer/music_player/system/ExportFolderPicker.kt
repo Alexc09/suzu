@@ -26,9 +26,10 @@ class ExportFolderPicker(private val activity: Activity) {
 
     /**
      * The picked tree URI, or null when the user cancelled. The start folder is made first when
-     * it is missing (see [PickerStartFolder]).
+     * it is missing (see [PickerStartFolder]). With [keepAccess] false (music places: only the
+     * folder's name is needed) no lasting access is requested or taken.
      */
-    suspend fun pick(initialRelativePath: String?): Uri? {
+    suspend fun pick(initialRelativePath: String?, keepAccess: Boolean = true): Uri? {
         if (pendingPick != null) throw PickerBusyException()
         if (initialRelativePath != null) {
             withContext(Dispatchers.IO) {
@@ -37,7 +38,9 @@ class ExportFolderPicker(private val activity: Activity) {
             }
         }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(ACCESS_FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            if (keepAccess) {
+                addFlags(ACCESS_FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            }
             if (initialRelativePath != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 putExtra(
                     DocumentsContract.EXTRA_INITIAL_URI,
@@ -53,7 +56,7 @@ class ExportFolderPicker(private val activity: Activity) {
             continuation.invokeOnCancellation { pendingPick = null }
             activity.startActivityForResult(intent, REQUEST_CODE)
         } ?: return null
-        activity.contentResolver.takePersistableUriPermission(treeUri, ACCESS_FLAGS)
+        if (keepAccess) activity.contentResolver.takePersistableUriPermission(treeUri, ACCESS_FLAGS)
         return treeUri
     }
 

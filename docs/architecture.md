@@ -34,6 +34,7 @@ A free, offline Android music player in Flutter. Playback and the music library 
 ## The bridge contract (Pigeon, defined in `pigeons/bridge.dart`)
 Library (Flutter → Kotlin):
 - `hasAudioPermission() → bool`, `requestAudioPermission() → bool`
+- `pickMusicPlace() → String?`: Android's folder picker (ACTION_OPEN_DOCUMENT_TREE, no lasting access kept); returns the folder as a MediaStore RELATIVE_PATH prefix (`Podcasts/`), null on cancel, error `folder-not-supported` for a cloud drive or a whole volume. The app looks for songs only in Music, Download and the folders added this way (`musicPlaces.added`, lib/features/library_scan/music_places.dart); the first run after this feature added every top folder of a current user's picked folders outside Music and Download.
 - `listMusicFolders() → List<MusicFolder{path, relativePath, songCount}>`: every folder that holds audio, for the folder picker.
 - `scanSongs(List<String> folderPaths) → List<SongRecord>`. `SongRecord` = `mediaStoreId (int)`, `path`, `relativePath` (from the storage root, e.g. `Music/K-Pop/`), `fileName`, `title`, `artist`, `album`, `albumArtist`, `albumId (int)`, `genre?`, `trackNumber?`, `year?`, `durationMs`, `sizeBytes`, `mimeType`, `dateAddedSec`, `dateModifiedSec`.
 - `loadArtwork(int mediaStoreId, int sizePx) → Uint8List?`: embedded cover or album art, scaled; null when there is none.

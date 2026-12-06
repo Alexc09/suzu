@@ -8,6 +8,7 @@ import 'package:music_player/platform/providers.dart';
 
 import 'library_scan_service.dart';
 import 'music_folder_choices.dart';
+import 'music_places.dart';
 import 'library_scan_state.dart';
 
 final libraryScanServiceProvider = Provider<LibraryScanService>(
@@ -15,6 +16,7 @@ final libraryScanServiceProvider = Provider<LibraryScanService>(
     ref.watch(libraryServiceProvider),
     ref.watch(libraryRepositoryProvider),
     ref.watch(musicFolderChoicesProvider),
+    ref.watch(musicPlacesProvider),
   ),
 );
 

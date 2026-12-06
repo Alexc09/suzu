@@ -36,6 +36,18 @@ class PigeonLibraryService implements LibraryService {
       );
 
   @override
+  Future<String?> pickMusicPlace() async {
+    try {
+      return await _hostApi.pickMusicPlace();
+    } on PlatformException catch (error) {
+      if (error.code == MusicPlaceNotSupportedException.platformCode) {
+        throw const MusicPlaceNotSupportedException();
+      }
+      rethrow;
+    }
+  }
+
+  @override
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) =>
       _withPermission(() => _hostApi.loadArtwork(mediaStoreId, sizePx));
 

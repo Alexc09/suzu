@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/music_folder_rules.dart';
 
 /// The folder checklist (onboarding step and Settings › Music folders).
 @immutable
@@ -29,6 +30,7 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     required this.tickedPaths,
     required this.savedPaths,
     this.notMusicKinds = const {},
+    this.addedPlaces = const [],
   });
 
   /// Every folder that directly holds songs, sorted by path.
@@ -43,6 +45,16 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
   /// On the first start: [MusicFolder.path] → what the folder looks like instead of music
   /// ("ringtones"). These folders start unticked. Empty once folders are saved.
   final Map<String, String> notMusicKinds;
+
+  /// The folders the user added to "Places to look for music" (`Podcasts/`). Music and Download
+  /// are always places and are not in this list.
+  final List<String> addedPlaces;
+
+  /// Songs in [place] and the folders inside it (the folder list holds only places' folders).
+  int songsInPlace(String place) => folders
+      .where((folder) => isInMusicPlaces(folder.relativePath, [place]))
+      .map((folder) => folder.songCount)
+      .sum;
 
   bool get hasUnsavedChanges => !const SetEquality<String>().equals(tickedPaths, savedPaths);
 
@@ -63,13 +75,18 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
 
   int get savedSkippedSongCount => folders.map((f) => f.songCount).sum - savedSongCount;
 
-  MusicFolderPickerLoaded copyWith({Set<String>? tickedPaths, Set<String>? savedPaths}) =>
-      MusicFolderPickerLoaded(
-        folders: folders,
-        tickedPaths: tickedPaths ?? this.tickedPaths,
-        savedPaths: savedPaths ?? this.savedPaths,
-        notMusicKinds: notMusicKinds,
-      );
+  MusicFolderPickerLoaded copyWith({
+    List<MusicFolder>? folders,
+    Set<String>? tickedPaths,
+    Set<String>? savedPaths,
+    List<String>? addedPlaces,
+  }) => MusicFolderPickerLoaded(
+    folders: folders ?? this.folders,
+    tickedPaths: tickedPaths ?? this.tickedPaths,
+    savedPaths: savedPaths ?? this.savedPaths,
+    notMusicKinds: notMusicKinds,
+    addedPlaces: addedPlaces ?? this.addedPlaces,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -77,7 +94,8 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
       const ListEquality<MusicFolder>().equals(other.folders, folders) &&
       const SetEquality<String>().equals(other.tickedPaths, tickedPaths) &&
       const SetEquality<String>().equals(other.savedPaths, savedPaths) &&
-      const MapEquality<String, String>().equals(other.notMusicKinds, notMusicKinds);
+      const MapEquality<String, String>().equals(other.notMusicKinds, notMusicKinds) &&
+      const ListEquality<String>().equals(other.addedPlaces, addedPlaces);
 
   @override
   int get hashCode => Object.hash(
@@ -85,5 +103,6 @@ class MusicFolderPickerLoaded extends MusicFolderPickerState {
     const SetEquality<String>().hash(tickedPaths),
     const SetEquality<String>().hash(savedPaths),
     const MapEquality<String, String>().hash(notMusicKinds),
+    const ListEquality<String>().hash(addedPlaces),
   );
 }

@@ -101,6 +101,7 @@ These keys are never saved in a backup, and a restore never replaces them:
 - `export.folder`: the folder playlists are exported to (its access grant works only on the
   phone that picked it).
 - `musicFolders.unticked`: the music folders the user unticked (folders differ per phone).
+- `musicPlaces.added`: the folders added to "Places to look for music" (paths differ per phone).
 
 The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 

@@ -16,10 +16,11 @@ import 'music_folder_checklist.dart';
 import 'music_folders_leave_sheet.dart';
 import 'music_folder_picker_state.dart';
 import 'music_folder_picker_view_model.dart';
+import 'music_places_groups.dart';
 
 /// Settings › Music folders (spec §4.21): a summary card, Rescan, and the folder checklist.
-/// "Places to look for music" and "Add a folder" need Android's folder picker, which the bridge
-/// does not offer yet, so they are left out.
+/// "Places to look for music" (Music, Download and the folders the user added) sit above the
+/// checklist.
 ///
 /// Ticking a box never moves the list or covers a row: the summary card shows the library as
 /// it is, and the rescan bar always sits at the bottom; a tick only changes its words and
@@ -69,12 +70,14 @@ class MusicFoldersPage extends ConsumerWidget {
         body: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: MusicAccessLostBanner()),
-            if (picker case final MusicFolderPickerLoaded loaded
-                when loaded.folders.isNotEmpty) ...[
-              SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
-              SliverToBoxAdapter(
-                child: SectionHeader(title: l10n.libraryScanFoldersHeader(loaded.folders.length)),
-              ),
+            if (picker case final MusicFolderPickerLoaded loaded) ...[
+              if (loaded.folders.isNotEmpty)
+                SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
+              SliverToBoxAdapter(child: MusicPlacesGroup(loaded: loaded)),
+              if (loaded.folders.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SectionHeader(title: l10n.libraryScanFoldersHeader(loaded.folders.length)),
+                ),
             ],
             const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
             SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),

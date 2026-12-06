@@ -82,6 +82,18 @@ class FakeLibraryService implements LibraryService {
         .toList();
   }
 
+  /// What the folder picker returns next, in order (null: the user cancels). A
+  /// [MusicPlaceNotSupportedException] in the list is thrown instead.
+  final List<Object?> pickedPlaces = [];
+
+  @override
+  Future<String?> pickMusicPlace() async {
+    if (pickedPlaces.isEmpty) return null;
+    final next = pickedPlaces.removeAt(0);
+    if (next is Exception) throw next;
+    return next as String?;
+  }
+
   @override
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async {
     _requirePermission();

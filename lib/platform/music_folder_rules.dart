@@ -25,3 +25,32 @@ String _trimTrailingSeparators(String path) {
   }
   return trimmed;
 }
+
+/// The places the app always looks for music: Music and Download (user decision, 2026-12-06).
+/// Each is a MediaStore relative path with a trailing slash.
+const List<String> defaultMusicPlaces = ['Music/', 'Download/'];
+
+/// [relativePath] (`Podcasts/Old/`, `podcasts`) with one trailing slash.
+String normalisePlacePath(String relativePath) {
+  final trimmed = _trimTrailingSeparators(relativePath.trim());
+  return trimmed.isEmpty ? '' : '$trimmed$_separator';
+}
+
+/// True when a folder (its [MusicFolder.relativePath]) is a place or inside one. Case does not
+/// matter, because MediaStore keeps the case the file system had. `Music/` does not match
+/// `Music Videos/`.
+bool isInMusicPlaces(String folderRelativePath, Iterable<String> places) {
+  final folder = normalisePlacePath(folderRelativePath).toLowerCase();
+  return places.any((place) {
+    final prefix = normalisePlacePath(place).toLowerCase();
+    return prefix.isNotEmpty && folder.startsWith(prefix);
+  });
+}
+
+/// The first folder of [relativePath] with a trailing slash (`Podcasts/Old/` gives `Podcasts/`),
+/// or null for a file at the storage root.
+String? topFolderOf(String relativePath) {
+  final folder = normalisePlacePath(relativePath);
+  if (folder.isEmpty) return null;
+  return folder.substring(0, folder.indexOf(_separator) + 1);
+}

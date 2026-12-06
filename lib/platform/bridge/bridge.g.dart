@@ -2574,6 +2574,29 @@ class LibraryHostApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<SongRecord>();
   }
 
+  /// Shows Android's folder picker and returns the picked folder as a music place: its path
+  /// from the storage root with a trailing slash, as MediaStore writes it (`Podcasts/`). Null
+  /// when the user cancels. No lasting access to the folder is kept; songs are read through
+  /// MediaStore. Error codes: `picker-busy`, `folder-not-supported` (a cloud drive or a whole
+  /// storage volume).
+  Future<String?> pickMusicPlace() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.pickMusicPlace$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+
   Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.loadArtwork$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

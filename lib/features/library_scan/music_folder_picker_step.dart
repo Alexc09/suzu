@@ -10,6 +10,7 @@ import 'music_folder_checklist.dart';
 import 'music_folder_picker_state.dart';
 import 'music_folder_picker_view_model.dart';
 import 'music_folders_page.dart';
+import 'music_places_groups.dart';
 
 /// Onboarding's "Pick music folders" step body (design item 17): [header], a summary card, a note
 /// about folders that look like audiobooks or ringtones, the checklist, and a button that saves
@@ -55,6 +56,8 @@ class MusicFolderPickerStep extends ConsumerWidget {
                 collapsedCount: MusicFoldersPage.collapsedFolderCount,
                 showsNotMusicHints: true,
               ),
+              if (state case final MusicFolderPickerLoaded loaded)
+                SliverToBoxAdapter(child: OtherPlacesGroup(loaded: loaded)),
               const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
             ],
           ),
