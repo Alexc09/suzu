@@ -51,7 +51,7 @@ class AnalysisStep extends StatelessWidget {
             (
               icon: AppIcons.bolt,
               title: l10n.onboardingAnalysisFactCharging,
-              hint: null,
+              hint: l10n.onboardingAnalysisFactChargingHint,
             ),
           ],
         ),
@@ -128,9 +128,7 @@ class _ChoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final textColor = isSelected
-        ? colors.onSecondaryContainer
-        : colors.onSurface;
+    final textColor = isSelected ? colors.onSecondaryContainer : colors.onSurface;
     final hintColor = isSelected
         ? colors.onSecondaryContainer.withValues(alpha: _hintOpacity)
         : colors.onSurfaceVariant;
@@ -147,9 +145,7 @@ class _ChoiceCard extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.isReduced(context) ? Duration.zero : _colorChange,
           decoration: BoxDecoration(
-            color: isSelected
-                ? colors.secondaryContainer
-                : colors.surfaceContainer,
+            color: isSelected ? colors.secondaryContainer : colors.surfaceContainer,
             borderRadius: AppRadii.cardRadius,
             border: Border.all(
               width: _borderWidth,
@@ -172,9 +168,7 @@ class _ChoiceCard extends StatelessWidget {
                     children: [
                       Icon(
                         icon,
-                        color: isSelected
-                            ? colors.onSecondaryContainer
-                            : colors.onSurfaceVariant,
+                        color: isSelected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
                       ),
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(
@@ -188,23 +182,14 @@ class _ChoiceCard extends StatelessWidget {
                                 color: textColor,
                               ),
                             ),
-                            Text(
-                              hint,
-                              style: context.appText.note.copyWith(
-                                color: hintColor,
-                              ),
-                            ),
+                            Text(hint, style: context.appText.note.copyWith(color: hintColor)),
                           ],
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Icon(
-                        isSelected
-                            ? AppIcons.radioButtonChecked
-                            : AppIcons.radioButtonUnchecked,
-                        color: isSelected
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
+                        isSelected ? AppIcons.radioButtonChecked : AppIcons.radioButtonUnchecked,
+                        color: isSelected ? colors.primary : colors.onSurfaceVariant,
                       ),
                     ],
                   ),

@@ -55,35 +55,23 @@ void main() {
     ),
   );
 
-  final audiobookHints = NotMusicFolderHints([
-    RegExp('audio ?books?', caseSensitive: false),
-  ]);
+  final audiobookHints = NotMusicFolderHints([RegExp('audio ?books?', caseSensitive: false)]);
 
   for (final variant in themeVariants) {
-    testWidgets('audiobook folders start unticked in ${variant.name}', (
-      tester,
-    ) async {
+    testWidgets('audiobook folders start unticked in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
       await tester.pumpWidget(
-        app(
-          hints: audiobookHints,
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(hints: audiobookHints, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          '1 folder looked like audiobooks or ringtones, so it starts unticked.',
-        ),
+        find.text('1 folder looked like audiobooks or ringtones, so it starts unticked.'),
         findsOneWidget,
       );
       expect(find.text('Folders · 3'), findsOneWidget);
       expect(
-        find.text(
-          '1 skipped. Their songs stay out of the app, but are not deleted.',
-        ),
+        find.text('1 folder skipped. Its songs stay out of the app, but are not deleted.'),
         findsOneWidget,
       );
       expect(find.textContaining('3 songs'), findsOneWidget);
@@ -93,31 +81,21 @@ void main() {
       );
       await tester.scrollUntilVisible(find.text('Audiobooks'), 200);
       expect(tester.widget<CheckboxListTile>(audiobooks).value, isFalse);
-      expect(
-        find.text('2 songs · skipped · looks like audiobooks'),
-        findsOneWidget,
-      );
+      expect(find.text('2 songs · skipped · looks like audiobooks'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
     });
   }
 
-  testWidgets('with no such folders, the note says none were found', (
-    tester,
-  ) async {
+  testWidgets('with no such folders, the note says none were found', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(
-      find.text('None of your folders look like audiobooks or ringtones.'),
-      findsOneWidget,
-    );
+    expect(find.text('None of your folders look like audiobooks or ringtones.'), findsOneWidget);
     expect(find.text('All ticked'), findsOneWidget);
     expect(find.textContaining('looks like'), findsNothing);
   });
 
-  testWidgets('Continue is off with nothing ticked and on again after a tick', (
-    tester,
-  ) async {
+  testWidgets('Continue is off with nothing ticked and on again after a tick', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(hints: audiobookHints));
     await tester.pumpAndSettle();
@@ -127,10 +105,7 @@ void main() {
     await tester.tap(find.text('Made-up Band'));
     await tester.pumpAndSettle();
     expect(find.text('Tick at least one folder.'), findsOneWidget);
-    final button = find.ancestor(
-      of: find.text('Continue'),
-      matching: find.byType(FilledButton),
-    );
+    final button = find.ancestor(of: find.text('Continue'), matching: find.byType(FilledButton));
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
 
     await tester.tap(find.text('Made-up Band'));
