@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /** Thrown when the folder picker is asked to open while it is already showing. */
@@ -21,9 +24,18 @@ class PickerBusyException : IllegalStateException("The folder picker is already 
 class ExportFolderPicker(private val activity: Activity) {
     private var pendingPick: CancellableContinuation<Uri?>? = null
 
-    /** The picked tree URI, or null when the user cancelled. */
+    /**
+     * The picked tree URI, or null when the user cancelled. The start folder is made first when
+     * it is missing (see [PickerStartFolder]).
+     */
     suspend fun pick(initialRelativePath: String?): Uri? {
         if (pendingPick != null) throw PickerBusyException()
+        if (initialRelativePath != null) {
+            withContext(Dispatchers.IO) {
+                @Suppress("DEPRECATION") // Only the path of phone storage is needed here.
+                PickerStartFolder.ensureExists(Environment.getExternalStorageDirectory(), initialRelativePath)
+            }
+        }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(ACCESS_FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             if (initialRelativePath != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
