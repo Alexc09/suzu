@@ -19,6 +19,7 @@ class PlaybackChoicesStoreTest {
         assertEquals(true, PlaybackChoices().isGapless)
         assertEquals(0L, PlaybackChoices().songFadeMs)
         assertEquals(true, PlaybackChoices().isResumeAfterCallOn)
+        assertEquals(0L, PlaybackChoices().pauseFadeMs)
     }
 
     @Test

@@ -22,7 +22,7 @@ data class PlaybackChoices(
 ) {
     companion object {
         /** Flutter sends its own value; this one is used only before the first send. */
-        const val DEFAULT_PAUSE_FADE_MS = 300L
+        const val DEFAULT_PAUSE_FADE_MS = 0L
     }
 }
 

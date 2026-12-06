@@ -7052,7 +7052,7 @@ abstract class AppLocalizations {
   /// **'The end of each song fades out and the next fades in, over 6 seconds.'**
   String get playbackSongFadeLongSubtitle;
 
-  /// Settings › Playback switch, on by default.
+  /// Settings › Playback switch, off by default.
   ///
   /// In en, this message translates to:
   /// **'Fade on pause and play'**

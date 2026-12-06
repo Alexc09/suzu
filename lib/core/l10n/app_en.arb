@@ -1664,7 +1664,7 @@
   "playbackSongFadeLongSubtitle": "The end of each song fades out and the next fades in, over 6 seconds.",
   "@playbackSongFadeLongSubtitle": {"description": "The songs do not overlap: the end of a song fades out for 3 seconds, then the next song fades in for 3 seconds."},
   "playbackFadeOnPause": "Fade on pause and play",
-  "@playbackFadeOnPause": {"description": "Settings › Playback switch, on by default."},
+  "@playbackFadeOnPause": {"description": "Settings › Playback switch, off by default."},
   "playbackFadeOnPauseSubtitle": "The volume eases out and in, instead of a hard stop",
   "playbackGroupStartStop": "Starting and stopping",
   "@playbackGroupStartStop": {"description": "Settings › Playback group label."},

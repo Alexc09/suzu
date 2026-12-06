@@ -64,7 +64,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(switchOf(tester, 'Gapless playback').value, isTrue);
-    expect(switchOf(tester, 'Fade on pause and play').value, isTrue);
+    expect(switchOf(tester, 'Fade on pause and play').value, isFalse);
     expect(switchOf(tester, 'Resume after a call').value, isTrue);
     expect(switchOf(tester, 'Play when headphones are plugged in').value, isFalse);
   });

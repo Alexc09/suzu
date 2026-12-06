@@ -23,7 +23,7 @@ class PlaybackSettings {
   const PlaybackSettings({
     this.isGapless = true,
     this.songFade = SongFade.off,
-    this.isFadeOnPauseOn = true,
+    this.isFadeOnPauseOn = false,
     this.startPage = StartPage.home,
     this.isResumeAfterCallOn = true,
     this.isPlayOnHeadphonesOn = false,

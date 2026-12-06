@@ -13,7 +13,7 @@ void main() {
       const settings = PlaybackSettings();
       expect(settings.isGapless, isTrue);
       expect(settings.songFade, SongFade.off);
-      expect(settings.isFadeOnPauseOn, isTrue);
+      expect(settings.isFadeOnPauseOn, isFalse);
       expect(settings.startPage, StartPage.home);
       expect(settings.isResumeAfterCallOn, isTrue);
       expect(settings.isPlayOnHeadphonesOn, isFalse);
@@ -73,7 +73,7 @@ void main() {
       expect(player.last, {
         'isGapless': true,
         'songFade': const Duration(seconds: 2),
-        'pauseFade': const Duration(milliseconds: 300),
+        'pauseFade': Duration.zero,
         'isResumeAfterCallOn': true,
         'isPlayOnHeadphonesOn': false,
         'isSkipSilenceOn': false,
@@ -84,15 +84,15 @@ void main() {
       await container.read(playbackSettingsProvider.future);
       final viewModel = container.read(playbackSettingsProvider.notifier);
 
-      await viewModel.setFadeOnPause(false);
+      await viewModel.setFadeOnPause(true);
       await viewModel.setSkipSilence(true);
       await viewModel.setSongFade(SongFade.long);
 
-      expect(player.last!['pauseFade'], Duration.zero);
+      expect(player.last!['pauseFade'], PlaybackSettings.pauseFadeLength);
       expect(player.last!['isSkipSilenceOn'], isTrue);
       expect(player.last!['songFade'], const Duration(seconds: 6));
       final saved = await store.read();
-      expect(saved[PlaybackSettings.fadeOnPauseKey], isFalse);
+      expect(saved[PlaybackSettings.fadeOnPauseKey], isTrue);
       expect(saved[PlaybackSettings.skipSilenceKey], isTrue);
       expect(saved[PlaybackSettings.songFadeKey], 'long');
     });
