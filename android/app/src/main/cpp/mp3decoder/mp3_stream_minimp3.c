@@ -64,6 +64,7 @@ void* mini_stream_open(int fd, mp3_stream_info* info) {
         return NULL;
     }
     s->channels = s->dec.info.channels;
+    info->has_encoder_delay = s->dec.start_delay > 0;
     info->sample_rate = (uint32_t)s->dec.info.hz;
     info->channels = (uint32_t)s->channels;
     if (s->dec.vbr_tag_found) {

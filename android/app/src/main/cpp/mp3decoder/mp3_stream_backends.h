@@ -8,6 +8,7 @@ typedef struct {
     uint32_t sample_rate;
     uint32_t channels;
     int64_t declared_frames;
+    int has_encoder_delay;  // a LAME/Xing header gave the delay, and the backend trims it
 } mp3_stream_info;
 
 void* dr_stream_open(int fd, mp3_stream_info* info);

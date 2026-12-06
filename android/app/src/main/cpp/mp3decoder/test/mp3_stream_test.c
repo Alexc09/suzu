@@ -135,15 +135,16 @@ static void run_all(void) {
     check_gapless("vbr-48k-mono.mp3", 48000, 1);
     check_gapless("vbr-32k-stereo.mp3", 32000, 2);
 
-    // No Xing/LAME frame: nothing says how long the encoder delay is, so the whole decoded output
-    // comes out (LAME's 576 + the decoder's 529 samples first) and the length is estimated.
+    // No Xing/LAME frame: nothing says how long the encoder delay is. As MediaCodec, only the
+    // decoder's own 529 samples are dropped (LAME's 576 stay) and 529 silent ones end the song.
     printf("cbr-44k-noxing.mp3\n");
     decoded d = decode("cbr-44k-noxing.mp3");
     CHECK(!d.error, "decode failed");
     if (!d.error) {
         double correlation;
         long lag = best_lag(&d, 1200, &correlation);
-        CHECK(lag == 1105, "starts %ld samples late, expected 1105", lag);
+        CHECK(lag == 576, "starts %ld samples late, expected 576", lag);
+        for (long n = d.frames - 529; n < d.frames; n++) CHECK(d.mono[n] == 0, "sample %ld of the tail is not silent", n);
         CHECK(correlation > 0.99, "correlation with the sweep %.4f", correlation);
         CHECK(d.frames % 1152 == 0, "frames %ld are not whole MP3 frames", d.frames);
         CHECK(llabs(d.declared - d.frames) <= 1152, "declared %lld, decoded %ld", d.declared, d.frames);

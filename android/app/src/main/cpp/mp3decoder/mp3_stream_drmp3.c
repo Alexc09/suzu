@@ -105,6 +105,7 @@ void* dr_stream_open(int fd, mp3_stream_info* info) {
     info->sample_rate = s->mp3.sampleRate;
     info->channels = s->mp3.channels;
     info->declared_frames = s->declared_frames;
+    info->has_encoder_delay = s->mp3.delayInPCMFrames > 0;
     return s;
 }
 
