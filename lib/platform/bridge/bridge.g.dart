@@ -3291,6 +3291,45 @@ class SoundHostApi {
     )
     ;
   }
+
+  /// The whole sound settings file (`filesDir/sound_settings.json`) as JSON text, for a backup.
+  Future<String> exportSoundSettings() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.exportSoundSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// Replaces every output's settings with [settingsJson] (text from [exportSoundSettings]) and
+  /// applies the playing output's at once. Throws (`invalid-sound-settings`) for text that is not
+  /// such a file; nothing changes then.
+  Future<void> importSoundSettings(String settingsJson) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.importSoundSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[settingsJson]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 /// Kotlin → Flutter: sent when the output changes or a new device connects.

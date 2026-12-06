@@ -17,4 +17,13 @@ abstract interface class SoundService {
   /// Forgets a Bluetooth or other device and its settings. Throws for Phone speaker, Wired, USB
   /// and the output that plays now.
   Future<void> forget(String outputId);
+
+  /// Every output's settings as Kotlin keeps them (`{"version": 1, "outputs": [...]}`), for a
+  /// backup. Dart does not look inside.
+  Future<Map<String, Object?>> exportSettings();
+
+  /// Replaces every output's settings with [settings] from [exportSettings] (a restore) and plays
+  /// the active output's at once. Throws a `PlatformException` (`invalid-sound-settings`) for
+  /// something that is not such settings; nothing changes then.
+  Future<void> importSettings(Map<String, Object?> settings);
 }

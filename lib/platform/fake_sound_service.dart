@@ -105,6 +105,27 @@ class FakeSoundService implements SoundService {
     }
   }
 
+  /// What [exportSettings] answers, standing in for Kotlin's settings file.
+  Map<String, Object?> exportedSettings = const {'version': 1, 'outputs': <Object?>[]};
+
+  /// Each [importSettings] call's settings.
+  final List<Map<String, Object?>> imported = [];
+
+  @override
+  Future<Map<String, Object?>> exportSettings() async => exportedSettings;
+
+  /// Refuses what Kotlin refuses (no `outputs` list, or an unknown version); else the settings
+  /// become what [exportSettings] answers.
+  @override
+  Future<void> importSettings(Map<String, Object?> settings) async {
+    final version = settings['version'];
+    if (version is! int || version != 1 || settings['outputs'] is! List) {
+      throw PlatformException(code: 'invalid-sound-settings', message: 'not sound settings');
+    }
+    imported.add(settings);
+    exportedSettings = settings;
+  }
+
   @override
   Future<void> forget(String outputId) async {
     final index = _outputs.indexWhere((known) => known.id == outputId);

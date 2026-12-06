@@ -22,6 +22,7 @@ import 'package:music_player/features/settings/backup/backup_view_model.dart';
 import 'package:music_player/features/settings/backup/backup_wiring.dart';
 import 'package:music_player/features/settings/backup/restore_actions.dart';
 import 'package:music_player/features/settings/backup/restore_page.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -57,12 +58,14 @@ class _Phone {
     ),
   );
   final _FakeBackupFilePicker picker = _FakeBackupFilePicker();
+  final FakeSoundService sound = FakeSoundService();
   final core.FixedClock clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
 
   List<Override> get overrides => [
     databaseProvider.overrideWithValue(db),
     sharedSettingsStoreProvider.overrideWithValue(store),
     backupFolderServiceProvider.overrideWithValue(folder),
+    soundServiceProvider.overrideWithValue(sound),
     systemServiceProvider.overrideWithValue(system),
     backupFilePickerProvider.overrideWithValue(picker),
     core.clockProvider.overrideWithValue(clock),

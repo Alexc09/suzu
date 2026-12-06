@@ -69,6 +69,7 @@ abstract final class AppIcons {
   static const IconData folder = IconData(0xe2c7, fontFamily: fontFamily); // folder
   static const IconData folderOff = IconData(0xeb83, fontFamily: fontFamily); // folder_off
   static const IconData folderOpen = IconData(0xe2c8, fontFamily: fontFamily); // folder_open
+  static const IconData folderZip = IconData(0xeb2c, fontFamily: fontFamily); // folder_zip
   static const IconData forkRight = IconData(0xebac, fontFamily: fontFamily); // fork_right
   static const IconData formatListNumbered = IconData(0xe242, fontFamily: fontFamily); // format_list_numbered
   static const IconData formatPaint = IconData(0xe243, fontFamily: fontFamily); // format_paint
@@ -99,6 +100,8 @@ abstract final class AppIcons {
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
   static const IconData musicNote = IconData(0xe405, fontFamily: fontFamily); // music_note
   static const IconData musicOff = IconData(0xe440, fontFamily: fontFamily); // music_off
+  // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
+  static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
@@ -121,6 +124,7 @@ abstract final class AppIcons {
     0xf08f,
     fontFamily: fontFamily,
   ); // remove_circle_outline
+  static const IconData recordVoiceOver = IconData(0xe91f, fontFamily: fontFamily); // record_voice_over
   static const IconData repeat = IconData(0xe040, fontFamily: fontFamily); // repeat
   static const IconData repeatOne = IconData(0xe041, fontFamily: fontFamily); // repeat_one
   static const IconData restartAlt = IconData(0xf053, fontFamily: fontFamily); // restart_alt

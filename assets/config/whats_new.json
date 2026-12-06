@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "releases": [
+    {
+      "version": "1.0",
+      "changes": [
+        {"en": "Plays the music on your phone. No ads, no account."},
+        {"en": "AI tags for style, language, mood, sound and instruments, made on your phone"},
+        {"en": "Tempo and key for every song, worked out on your phone"},
+        {"en": "Fix any AI tag in two taps. Your fixes are kept and backed up."},
+        {"en": "Mixes picked by how songs sound, and “Play more like this”"},
+        {"en": "Shuffle, or shuffle by similarity: each next song sounds like the last one"},
+        {"en": "Favourites, star ratings and listening stats"},
+        {"en": "Speed and pitch control"},
+        {"en": "Equalizer with headphone correction (AutoEq) and loudness levelling, set for each output"},
+        {"en": "Search that forgives typos, also in lyrics"},
+        {"en": "Lyrics from .lrc files and song tags, with karaoke. Online lyrics only if you turn them on."},
+        {"en": "Import and export playlists (M3U)"},
+        {"en": "Safe tag editor: a backup is kept, and you can undo"},
+        {"en": "Backup and restore of playlists, favourites, ratings, tag fixes and settings"}
+      ]
+    }
+  ]
+}

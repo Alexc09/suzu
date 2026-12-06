@@ -51,6 +51,22 @@ object SoundSettingsCodec {
         }
     }
 
+    /**
+     * Like [decode], but throws IllegalArgumentException when [text] is not a sound settings file
+     * at all (not JSON, no `outputs` list, or a newer format), so a restore never wipes the
+     * settings with nothing. Entries that can't be read are still skipped.
+     */
+    fun decodeStrict(text: String): List<KnownOutput> {
+        val json = try {
+            JSONObject(text)
+        } catch (e: JSONException) {
+            throw IllegalArgumentException("Sound settings are not JSON", e)
+        }
+        require(json.optInt("version", 0) in 1..FORMAT_VERSION) { "Unknown sound settings version" }
+        requireNotNull(json.optJSONArray("outputs")) { "Sound settings have no outputs list" }
+        return decode(text)
+    }
+
     private fun encodeOutput(output: KnownOutput): JSONObject = JSONObject()
         .put("id", output.id)
         .put("name", output.name)

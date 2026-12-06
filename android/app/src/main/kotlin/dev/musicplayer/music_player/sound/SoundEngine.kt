@@ -76,6 +76,20 @@ class SoundEngine private constructor(
         store.forget(outputId, activeOutputId)
     }
 
+    /** The whole sound settings file's text, for a backup. */
+    fun exportSettings(): String = store.exportJson()
+
+    /**
+     * Replaces every output's settings (a restore) and plays the active output's at once. Throws
+     * IllegalArgumentException, changing nothing, for text that is not a sound settings file.
+     */
+    fun importSettings(text: String) {
+        store.replaceAll(text)
+        pushSpec()
+        val state = soundState()
+        stateListeners.forEach { it(state) }
+    }
+
     private fun onOutputChanged(output: DetectedOutput) {
         activeOutputId = output.id
         try {

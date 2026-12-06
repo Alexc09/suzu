@@ -86,6 +86,7 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
       for (final pin in pins) {'kind': pin.kind.name, 'label': pin.label},
     ],
   'settings': ?document.settings,
+  'soundSettings': ?document.soundSettings,
 };
 
 /// Reads `backup.json`'s decoded JSON. Throws [BackupFileException]. An entry with an enum value
@@ -129,6 +130,8 @@ class _Reader {
     _songCount = songs.length;
     final settings = _json['settings'];
     if (settings != null && settings is! Map<String, Object?>) _damaged('settings');
+    final soundSettings = _json['soundSettings'];
+    if (soundSettings != null && soundSettings is! Map<String, Object?>) _damaged('soundSettings');
     final appVersion = _json['appVersion'];
     return BackupDocument(
       createdAt: _timeOf(_json['createdAt'], 'createdAt'),
@@ -142,6 +145,7 @@ class _Reader {
       tagFamilyFixes: _list('tagFamilyFixes', _tagFamilyFix),
       pinnedLabels: _list('pinnedLabels', _pin),
       settings: settings as Map<String, Object?>?,
+      soundSettings: soundSettings as Map<String, Object?>?,
     );
   }
 

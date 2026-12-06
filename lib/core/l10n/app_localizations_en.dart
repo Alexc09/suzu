@@ -5364,4 +5364,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tagEditorProblemRestore =>
       'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+
+  @override
+  String get whatsNewTitle => 'What’s new';
+
+  @override
+  String whatsNewRowSubtitle(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get whatsNewPromiseTitle => 'Our promise: no update removes a feature';
+
+  @override
+  String get whatsNewPromiseBody =>
+      'Big redesigns are always your choice, and your current layout stays until you switch.';
+
+  @override
+  String whatsNewVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get whatsNewFooter =>
+      'Every version is listed here, with what changed.';
 }

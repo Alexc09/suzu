@@ -1947,5 +1947,17 @@
   "tagEditorProblemVerify": "The new tags didn’t read back as expected.",
   "@tagEditorProblemVerify": {"description": "NEW wording, not in the design. Why a file couldn't be changed."},
   "tagEditorProblemRestore": "Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.",
-  "@tagEditorProblemRestore": {"description": "NEW wording, not in the design. Why a file couldn't be changed: the rare case where the old file had to be rescued."}
+  "@tagEditorProblemRestore": {"description": "NEW wording, not in the design. Why a file couldn't be changed: the rare case where the old file had to be rescued."},
+  "whatsNewTitle": "What’s new",
+  "@whatsNewTitle": {"description": "Settings › What's new: the row and the page title (design set-whatsnew)."},
+  "whatsNewRowSubtitle": "Version {version}",
+  "@whatsNewRowSubtitle": {"description": "Settings › What's new row subtitle: the newest version in whats_new.json. The design added '· new layouts are your choice', left out while there is no other layout.", "placeholders": {"version": {"type": "String", "example": "1.0"}}},
+  "whatsNewPromiseTitle": "Our promise: no update removes a feature",
+  "@whatsNewPromiseTitle": {"description": "What's new: the promise card's title (design whatsnew-promise)."},
+  "whatsNewPromiseBody": "Big redesigns are always your choice, and your current layout stays until you switch.",
+  "@whatsNewPromiseBody": {"description": "What's new: the promise card's text (design whatsnew-promise)."},
+  "whatsNewVersion": "Version {version}",
+  "@whatsNewVersion": {"description": "What's new: the header above one version's changes.", "placeholders": {"version": {"type": "String", "example": "1.0"}}},
+  "whatsNewFooter": "Every version is listed here, with what changed.",
+  "@whatsNewFooter": {"description": "What's new: the note under the list (design credit line)."}
 }

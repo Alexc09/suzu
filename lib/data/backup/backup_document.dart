@@ -18,6 +18,7 @@ class BackupDocument {
     this.tagFamilyFixes,
     this.pinnedLabels,
     this.settings,
+    this.soundSettings,
   });
 
   final DateTime createdAt;
@@ -37,6 +38,10 @@ class BackupDocument {
 
   /// The settings file's keys, without the ones kept per phone.
   final Map<String, Object?>? settings;
+
+  /// The sound engine's per-output settings as Kotlin keeps them (`sound_settings.json`). Null
+  /// in backups made before they were included: a restore then leaves the sound as it is.
+  final Map<String, Object?>? soundSettings;
 
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);

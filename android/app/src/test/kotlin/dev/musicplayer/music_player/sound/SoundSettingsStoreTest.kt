@@ -132,4 +132,31 @@ class SoundSettingsStoreTest {
         folder.root.resolve("sound_settings.json").writeText("{not json")
         assertEquals(DefaultOutputSounds.forOutput("phone"), store().soundOf("phone"))
     }
+
+    @Test
+    fun `a backup's export replaces every output on another phone, and is saved`() {
+        val oldPhone = SoundSettingsStore(folder.root.resolve("old.json")) { nowMs }
+        val sound = DefaultOutputSounds.flat.copy(bassDb = 4.5, targetLufs = -18.0)
+        oldPhone.save(SoundOutput(buds.id, buds.name, SoundOutputKind.BLUETOOTH, false, sound))
+        val exported = oldPhone.exportJson()
+
+        val newPhone = store()
+        newPhone.onConnected(hdmi)
+        newPhone.replaceAll(exported)
+
+        assertEquals(sound, newPhone.soundOf(buds.id))
+        assertFalse(newPhone.state("phone").outputs.any { it.id == hdmi.id })
+        assertEquals(sound, store().soundOf(buds.id))
+    }
+
+    @Test
+    fun `text that is not a sound settings file changes nothing`() {
+        val store = store()
+        val sound = DefaultOutputSounds.flat.copy(trebleDb = -3.0)
+        store.save(SoundOutput("wired", "", SoundOutputKind.WIRED, false, sound))
+        for (text in listOf("{not json", "{\"version\": 1}", "{\"version\": 99, \"outputs\": []}")) {
+            assertThrows(IllegalArgumentException::class.java) { store.replaceAll(text) }
+        }
+        assertEquals(sound, store().soundOf("wired"))
+    }
 }

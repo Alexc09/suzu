@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_codec.dart';
+import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
 import 'package:music_player/data/backup/backup_folder.dart';
 import 'package:music_player/data/backup/backup_song_matcher.dart';
@@ -266,6 +268,80 @@ void main() {
       expect(data['plays'], isEmpty);
       expect(newPhone.store.saved['themeMode'], 'light');
       expect(data['playlists'], hasLength(2));
+    });
+  });
+
+  group('sound settings', () {
+    const oldPhoneSound = <String, Object?>{
+      'version': 1,
+      'outputs': [
+        {
+          'id': 'bt:Test Buds',
+          'name': 'Test Buds',
+          'sound': {'bassDb': 4.5},
+        },
+      ],
+    };
+
+    test('go into the backup file and come back on the new phone', () async {
+      oldPhone.sound.exportedSettings = oldPhoneSound;
+      await oldPhone.pickFolder();
+      await oldPhone.service.backUpNow();
+
+      final document = await newPhone.service.read(await onlyBackupBytes(oldPhone));
+      expect(document.soundSettings, oldPhoneSound);
+      await newPhone.service.restore(document);
+
+      expect(newPhone.sound.imported, [oldPhoneSound]);
+      expect(await newPhone.sound.exportSettings(), oldPhoneSound);
+    });
+
+    test('Undo restore puts this phone’s sound settings back', () async {
+      const newPhoneSound = <String, Object?>{'version': 1, 'outputs': <Object?>[]};
+      newPhone.sound.exportedSettings = newPhoneSound;
+      oldPhone.sound.exportedSettings = oldPhoneSound;
+
+      final outcome = await newPhone.service.restore(await oldPhone.service.snapshot());
+      await newPhone.service.undo(outcome);
+
+      expect(await newPhone.sound.exportSettings(), newPhoneSound);
+    });
+
+    test('a backup without them leaves the sound as it is', () async {
+      final json = backupToJson(await oldPhone.service.snapshot())..remove('soundSettings');
+      final zip = ZipEncoder().encodeBytes(
+        Archive()..add(ArchiveFile.bytes(backupEntryName, utf8.encode(jsonEncode(json)))),
+      );
+      final document = await newPhone.service.read(zip);
+      expect(document.soundSettings, isNull);
+
+      await newPhone.service.restore(document);
+
+      expect(newPhone.sound.imported, isEmpty);
+    });
+
+    test('settings Kotlin refuses stop the restore before anything changes', () async {
+      final ids = await seedSongs(newPhone.db, [scannedSong(101, fileName: 'song 1.mp3')]);
+      await seedPlaylist(newPhone.db, 'Mine', [ids[0]]);
+      final before = await userDataOf(newPhone.db);
+      final document = await oldPhone.service.snapshot();
+      final broken = backupFromJson(backupToJson(document)..['soundSettings'] = {'version': 99});
+
+      await expectLater(newPhone.service.restore(broken), throwsA(isA<PlatformException>()));
+
+      expect(await userDataOf(newPhone.db), before);
+      expect(newPhone.store.saved['themeMode'], 'light');
+    });
+
+    test('a soundSettings value that is not an object is damaged', () {
+      final json = backupToJson(BackupDocument(createdAt: DateTime.utc(2026)))
+        ..['soundSettings'] = [1];
+      expect(
+        () => backupFromJson(json),
+        throwsA(
+          isA<BackupFileException>().having((e) => e.problem, 'problem', BackupFileProblem.damaged),
+        ),
+      );
     });
   });
 

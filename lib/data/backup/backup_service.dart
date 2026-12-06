@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import '../clock.dart';
+import '../../platform/sound_service.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../playlist_import/playlist_importer.dart' show BackgroundRunner;
@@ -55,6 +56,7 @@ class BackupService {
     required this._clock,
     required this._tuning,
     required this._isPerPhoneSetting,
+    required this._sound,
     this._appVersion,
     this.runInBackground = Isolate.run,
   });
@@ -66,6 +68,9 @@ class BackupService {
   final Clock _clock;
   final BackupTuning _tuning;
   final bool Function(String key) _isPerPhoneSetting;
+
+  /// The sound engine's per-output settings live in Kotlin, not in the settings file.
+  final SoundService _sound;
   final String? _appVersion;
 
   /// Zipping, unzipping and matching run away from the UI thread; tests may run them in place.
@@ -81,6 +86,7 @@ class BackupService {
         for (final MapEntry(:key, :value) in saved.entries)
           if (!_isPerPhoneSetting(key)) key: value,
       },
+      soundSettings: await _sound.exportSettings(),
     );
   }
 
@@ -123,12 +129,14 @@ class BackupService {
     return runInBackground(() => decodeBackupZip(bytes, maxJsonBytes: maxJsonBytes));
   }
 
-  /// Replaces playlists, favourites, ratings, tag fixes, pins and settings with [backup]'s, and
-  /// adds its plays to the history. How things were first is kept in the outcome for Undo, and
+  /// Replaces playlists, favourites, ratings, tag fixes, pins, settings and sound settings with
+  /// [backup]'s, and adds its plays to the history. How things were first is kept in the outcome for Undo, and
   /// saved in the folder too when one is picked.
   Future<RestoreOutcome> restore(BackupDocument backup) async {
     final before = await snapshot();
     await _saveBeforeRestore(before);
+    // Sound first: Kotlin refuses settings it can't read before anything else has changed.
+    if (backup.soundSettings case final sound?) await _sound.importSettings(sound);
     final songs = await _db.matchableSongs();
     final tolerance = _tuning.restoreDurationToleranceSeconds;
     final match = await runInBackground(
@@ -182,6 +190,7 @@ class BackupService {
       await _db.deletePlayEvents(outcome.addedPlayIds);
     });
     if (before.settings case final settings?) await _replaceSettings(settings);
+    if (before.soundSettings case final sound?) await _sound.importSettings(sound);
   }
 
   /// [restored] without per-phone keys, plus this phone's own per-phone keys as they are.
