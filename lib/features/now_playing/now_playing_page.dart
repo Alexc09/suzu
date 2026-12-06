@@ -25,6 +25,7 @@ import 'song_info_sheet.dart';
 import 'speed_pitch_badge.dart';
 import 'speed_pitch_sheet.dart';
 import 'song_tags_wording.dart';
+import 'snack_bar_place.dart';
 
 /// Drag-down-to-close thresholds (spec §6.12).
 abstract final class NowPlayingDrag {
@@ -58,6 +59,35 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// The Lyrics quick action's state; each opening starts without lyrics (design `beforeOpen`).
   late bool _isLyricsMode = widget.startsInLyrics;
 
+  /// Where the cover and the lyrics are on screen; Now playing's snackbars float over them.
+  Rect? _coverRect;
+  Rect? _lyricsRect;
+
+  void _onCoverRect(Rect rect) {
+    if (mounted && rect != _coverRect) setState(() => _coverRect = rect);
+  }
+
+  void _onLyricsRect(Rect rect) {
+    if (mounted && rect != _lyricsRect) setState(() => _lyricsRect = rect);
+  }
+
+  /// The theme with Now playing's snackbar place (see [nowPlayingSnackBarMargin]).
+  ThemeData _themeWithSnackBarPlace(BuildContext context) {
+    final theme = Theme.of(context);
+    final art = _isLyricsMode ? _lyricsRect : _coverRect;
+    if (art == null) return theme;
+    final base = theme.snackBarTheme.insetPadding ?? EdgeInsets.zero;
+    return theme.copyWith(
+      snackBarTheme: theme.snackBarTheme.copyWith(
+        insetPadding: nowPlayingSnackBarMargin(
+          art: art,
+          media: MediaQuery.of(context),
+          base: base.resolve(Directionality.of(context)),
+        ),
+      ),
+    );
+  }
+
   /// Dragging down at the top of the page pulls it down; far enough or fast enough closes it.
   bool _onScroll(ScrollNotification notification) {
     if (notification is OverscrollNotification &&
@@ -78,35 +108,48 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: AnimatedSlide(
-          offset: Offset(0, _dragOffset / MediaQuery.sizeOf(context).height),
-          duration: _dragOffset == 0 && !AppMotion.isReduced(context)
-              ? AppMotion.standard.settleDuration
-              : Duration.zero,
-          curve: AppMotion.standard.curve,
-          child: SafeArea(
-            child: songId == null
-                ? Column(
-                    children: [
-                      const _Head(),
-                      Expanded(
-                        child: Center(
-                          child: EmptyState(
-                            icon: AppIcons.musicNote,
-                            title: l10n.nowPlayingNothing,
+    // Back in lyrics mode goes back to the cover first, as Queue and Sound go back to Now playing
+    // (review R2-E02).
+    return PopScope(
+      canPop: !_isLyricsMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isLyricsMode) setState(() => _isLyricsMode = false);
+      },
+      child: Theme(
+        data: _themeWithSnackBarPlace(context),
+        child: Scaffold(
+          body: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: AnimatedSlide(
+              offset: Offset(0, _dragOffset / MediaQuery.sizeOf(context).height),
+              duration: _dragOffset == 0 && !AppMotion.isReduced(context)
+                  ? AppMotion.standard.settleDuration
+                  : Duration.zero,
+              curve: AppMotion.standard.curve,
+              child: SafeArea(
+                child: songId == null
+                    ? Column(
+                        children: [
+                          const _Head(),
+                          Expanded(
+                            child: Center(
+                              child: EmptyState(
+                                icon: AppIcons.musicNote,
+                                title: l10n.nowPlayingNothing,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
+                      )
+                    : _NowPlayingBody(
+                        songId: songId,
+                        isLyricsMode: _isLyricsMode,
+                        onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
+                        onCoverRect: _onCoverRect,
+                        onLyricsRect: _onLyricsRect,
                       ),
-                    ],
-                  )
-                : _NowPlayingBody(
-                    songId: songId,
-                    isLyricsMode: _isLyricsMode,
-                    onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
-                  ),
+              ),
+            ),
           ),
         ),
       ),
@@ -119,11 +162,15 @@ class _NowPlayingBody extends ConsumerWidget {
     required this.songId,
     required this.isLyricsMode,
     required this.onToggleLyrics,
+    required this.onCoverRect,
+    required this.onLyricsRect,
   });
 
   final int songId;
   final bool isLyricsMode;
   final VoidCallback onToggleLyrics;
+  final ValueChanged<Rect> onCoverRect;
+  final ValueChanged<Rect> onLyricsRect;
 
   /// Lyrics on/off cross-fade (spec §1.7: other parts fade in late, 420 ms).
   static const Duration _lyricsSwitch = Duration(milliseconds: 420);
@@ -180,6 +227,7 @@ class _NowPlayingBody extends ConsumerWidget {
               seekBar: const NowPlayingSeekBar(),
               controls: const NowPlayingControls(),
               quickActions: quickActions,
+              onLyricsRect: onLyricsRect,
             )
           : _coverMode(context, ref, quickActions),
     );
@@ -239,7 +287,10 @@ class _NowPlayingBody extends ConsumerWidget {
     gapAboveCover: AppSpacing.sm,
     gapBelowCover: AppSpacing.xl,
     top: const _Head(),
-    cover: _Cover(songId: songId),
+    cover: RectReporter(
+      onRect: onCoverRect,
+      child: _Cover(songId: songId),
+    ),
     bottom: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -286,7 +337,10 @@ class _NowPlayingBody extends ConsumerWidget {
               gapAboveCover: 0,
               gapBelowCover: AppSpacing.sm,
               top: const _Head(),
-              cover: _Cover(songId: songId),
+              cover: RectReporter(
+                onRect: onCoverRect,
+                child: _Cover(songId: songId),
+              ),
               bottom: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: quickActions,
