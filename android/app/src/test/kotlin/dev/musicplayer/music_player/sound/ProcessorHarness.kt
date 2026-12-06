@@ -50,6 +50,8 @@ class ProcessorHarness(
     /** Ends the stream, lets the limiter's last frames out and returns everything that came out. */
     fun finish(): FloatArray {
         processor.queueEndOfStream()
+        // Like Media3's pipeline: after the end, an empty input asks for what is left.
+        processor.queueInput(EMPTY)
         collect()
         check(processor.isEnded)
         return output.toFloatArray()
@@ -62,6 +64,8 @@ class ProcessorHarness(
     }
 
     companion object {
+        private val EMPTY: ByteBuffer = ByteBuffer.allocateDirect(0).order(ByteOrder.nativeOrder())
+
         /** An interleaved sine on every channel. */
         fun sine(frequencyHz: Double, amplitude: Double, seconds: Double, sampleRateHz: Int = 44_100, channelCount: Int = 2): FloatArray {
             val frames = (seconds * sampleRateHz).toInt()

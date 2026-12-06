@@ -54,6 +54,9 @@ class SoundAudioProcessor(
     private var frame = DoubleArray(0)
     private var limitedFrame = DoubleArray(0)
 
+    /** The stream ended and the limiter's last frames still have to go out. */
+    private var isTailPending = false
+
     /** Plays with [spec] from the next buffer on. Any thread. */
     fun setSpec(spec: SoundChainSpec) {
         pendingSpec = spec
@@ -77,6 +80,7 @@ class SoundAudioProcessor(
     }
 
     override fun onFlush(streamMetadata: StreamMetadata) {
+        isTailPending = false
         // Media3 may flush before the first configure; there is nothing to prepare yet.
         if (inputAudioFormat == AudioFormat.NOT_SET) return
         prepareFor(inputAudioFormat)
@@ -87,6 +91,7 @@ class SoundAudioProcessor(
     }
 
     override fun onReset() {
+        isTailPending = false
         sampleRateHz = 0
         channelCount = 0
         appliedSpec = null
@@ -97,6 +102,11 @@ class SoundAudioProcessor(
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val limiter = checkNotNull(limiter) { "Audio arrived before the first flush" }
+        if (isTailPending) {
+            // After the end of the stream the pipeline only asks for what is left.
+            writeTail(limiter)
+            return
+        }
         applyPendingChanges()
         val frameCount = inputBuffer.remaining() / inputAudioFormat.bytesPerFrame
         if (frameCount == 0) return
@@ -109,9 +119,24 @@ class SoundAudioProcessor(
         output.flip()
     }
 
-    /** Lets the last frames out of the limiter's delay line. */
+    /**
+     * Marks the limiter's last frames to go out at the next [queueInput]. Not written here: Media3's
+     * AudioProcessingPipeline calls this again on every pass while the step before this one has
+     * ended (an AAC or MP3 file's trimming, Sonic at a speed other than 1×), and its output slot
+     * may still hold this step's last buffer unread. Writing the tail here each time overwrote
+     * that buffer and sent 2 ms more of silence on every call, so the stream never ended: the
+     * clock ran past the song's end in silence and the queue never moved on (R1-A01).
+     */
     override fun onQueueEndOfStream() {
         val limiter = limiter ?: return
+        if (limiter.pendingFrameCount > 0) isTailPending = true
+    }
+
+    override fun isEnded(): Boolean = !isTailPending && super.isEnded()
+
+    /** Lets the last frames out of the limiter's delay line, once. */
+    private fun writeTail(limiter: PeakLimiter) {
+        isTailPending = false
         val pendingFrames = limiter.pendingFrameCount
         if (pendingFrames == 0) return
         val output = replaceOutputBuffer(pendingFrames * channelCount * Float.SIZE_BYTES)
@@ -120,6 +145,8 @@ class SoundAudioProcessor(
             if (limiter.process(frame, limitedFrame)) writeFrame(output)
         }
         output.flip()
+        // Emptied: a repeated end-of-stream call finds nothing left to send.
+        limiter.reset()
     }
 
     private fun readSample(input: ByteBuffer): Double =
