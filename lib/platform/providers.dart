@@ -1,14 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
-import 'analysis_service.dart';
 import 'automatic_backup_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
 import 'car_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
-import 'pigeon_analysis_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_car_service.dart';
@@ -50,9 +48,6 @@ final backupFolderServiceProvider = Provider<BackupFolderService>(
 final automaticBackupServiceProvider = Provider<AutomaticBackupService>(
   (ref) => PigeonAutomaticBackupService(),
 );
-
-/// On-phone song analysis. Tests override it with a `FakeAnalysisService`.
-final analysisServiceProvider = Provider<AnalysisService>((ref) => PigeonAnalysisService());
 
 /// The background song analysis job. Tests override it with a `FakeAnalysisJobService`.
 final analysisJobServiceProvider = Provider<AnalysisJobService>((ref) {

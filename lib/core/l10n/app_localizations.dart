@@ -170,12 +170,6 @@ abstract class AppLocalizations {
   /// **'Your stats'**
   String get pageStats;
 
-  /// Shown on an empty tab or page until its screen is built.
-  ///
-  /// In en, this message translates to:
-  /// **'The {screen} screen comes here.'**
-  String placeholderScreen(String screen);
-
   /// No description provided for @unknownArtist.
   ///
   /// In en, this message translates to:
@@ -703,18 +697,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{bpm} and up'**
   String libraryTempoPresetAndUp(int bpm);
-
-  /// No description provided for @libraryTempoSlowest.
-  ///
-  /// In en, this message translates to:
-  /// **'Slowest tempo, BPM'**
-  String get libraryTempoSlowest;
-
-  /// No description provided for @libraryTempoFastest.
-  ///
-  /// In en, this message translates to:
-  /// **'Fastest tempo, BPM'**
-  String get libraryTempoFastest;
 
   /// No description provided for @libraryFilterShowAll.
   ///
@@ -2053,12 +2035,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open source (GPL-3.0)'**
   String get settingsOpenSourceTitle;
-
-  /// No description provided for @settingsOpenSourceText.
-  ///
-  /// In en, this message translates to:
-  /// **'This app is free software under the GNU General Public License 3.0. Anyone can read the code, change it and share it.'**
-  String get settingsOpenSourceText;
 
   /// No description provided for @settingsCreditsHeader.
   ///
@@ -4496,12 +4472,6 @@ abstract class AppLocalizations {
   /// **'Not analysed yet'**
   String get nowPlayingNotAnalysed;
 
-  /// No description provided for @nowPlayingTagsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song.'**
-  String get nowPlayingTagsNote;
-
   /// No description provided for @nowPlayingStyleLabel.
   ///
   /// In en, this message translates to:
@@ -5246,12 +5216,6 @@ abstract class AppLocalizations {
   /// **'{field, select, style{The song shows under no style} language{No language is shown} vocals{Voice is not shown} mood{No mood is shown} bpm{No tempo is shown} other{No key is shown}}'**
   String tagFixNoneDetail(String field);
 
-  /// No description provided for @tagFixGuessedOnPhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song.'**
-  String get tagFixGuessedOnPhone;
-
   /// No description provided for @tagFixStaysInApp.
   ///
   /// In en, this message translates to:
@@ -5311,12 +5275,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Marked as having singing'**
   String get tagFixMarkedSinging;
-
-  /// No description provided for @tagFixFixedByYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Fixed by you'**
-  String get tagFixFixedByYou;
 
   /// No description provided for @tagFixAiSaid.
   ///
@@ -6056,12 +6014,6 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get appSongInfoChange;
 
-  /// Second sentence of the note under Song info's tags.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap “Wrong?” to fix a tag.'**
-  String get appSongInfoFixTip;
-
   /// Title of the Shuffle sheet, the Queue's shuffle row, and the Shuffle button on song list pages.
   ///
   /// In en, this message translates to:
@@ -6625,12 +6577,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{family, select, sound{No sound tag is shown} other{No instrument is shown}}'**
   String tagFamilyNoneDetail(String family);
-
-  /// Snackbar after a fix, like 'Sound set to Party · Electronic'.
-  ///
-  /// In en, this message translates to:
-  /// **'{family, select, sound{Sound set to {tags}} other{Instruments set to {tags}}}'**
-  String tagFamilySet(String family, String tags);
 
   /// Snackbar after a fix left the song with no tag of this kind.
   ///
@@ -9925,12 +9871,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cut and save'**
   String get trimSongConfirmCut;
-
-  /// NEW wording, not in the design (Trim song has no design yet). While the file is cut and saved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saving…'**
-  String get trimSongSaving;
 
   /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Snackbar after saving.
   ///

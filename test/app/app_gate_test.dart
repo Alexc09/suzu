@@ -26,7 +26,6 @@ import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
-import 'package:music_player/platform/fake_analysis_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -84,7 +83,6 @@ class _App {
           carServiceProvider.overrideWithValue(car),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
-          analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
           searchOnTestThread,
           searchFactsOnTestThread,

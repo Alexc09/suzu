@@ -48,11 +48,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageStats => 'Your stats';
 
   @override
-  String placeholderScreen(String screen) {
-    return 'The $screen screen comes here.';
-  }
-
-  @override
   String get unknownArtist => 'Unknown artist';
 
   @override
@@ -378,12 +373,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String libraryTempoPresetAndUp(int bpm) {
     return '$bpm and up';
   }
-
-  @override
-  String get libraryTempoSlowest => 'Slowest tempo, BPM';
-
-  @override
-  String get libraryTempoFastest => 'Fastest tempo, BPM';
 
   @override
   String libraryFilterShowAll(int count) {
@@ -1391,10 +1380,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsOpenSourceTitle => 'Open source (GPL-3.0)';
-
-  @override
-  String get settingsOpenSourceText =>
-      'This app is free software under the GNU General Public License 3.0. Anyone can read the code, change it and share it.';
 
   @override
   String get settingsCreditsHeader => 'Credits';
@@ -3360,9 +3345,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingNotAnalysed => 'Not analysed yet';
 
   @override
-  String get nowPlayingTagsNote => 'Guessed on your phone from the sound of the song.';
-
-  @override
   String get nowPlayingStyleLabel => 'Style';
 
   @override
@@ -3952,9 +3934,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagFixGuessedOnPhone => 'Guessed on your phone from the sound of the song.';
-
-  @override
   String get tagFixStaysInApp =>
       'Your fix stays in this app. It is not written into the music file.';
 
@@ -4004,9 +3983,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagFixMarkedSinging => 'Marked as having singing';
-
-  @override
-  String get tagFixFixedByYou => 'Fixed by you';
 
   @override
   String tagFixAiSaid(String value) {
@@ -4469,9 +4445,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appSongInfoChange => 'Change';
-
-  @override
-  String get appSongInfoFixTip => 'Tap “Wrong?” to fix a tag.';
 
   @override
   String get shuffleTitle => 'Shuffle';
@@ -4974,15 +4947,6 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(family, {
       'sound': 'No sound tag is shown',
       'other': 'No instrument is shown',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String tagFamilySet(String family, String tags) {
-    String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'Sound set to $tags',
-      'other': 'Instruments set to $tags',
     });
     return '$_temp0';
   }
@@ -7188,9 +7152,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trimSongConfirmCut => 'Cut and save';
-
-  @override
-  String get trimSongSaving => 'Saving…';
 
   @override
   String trimSongDone(String title, String oldLength, String newLength) {
