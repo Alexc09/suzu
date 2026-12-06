@@ -168,6 +168,49 @@ void main() {
     expect(find.byTooltip('Back'), findsNothing);
   });
 
+  // Review R1-D07: the Library root rebuilt while a style page was open over it (a label hidden,
+  // the phone rotated) and kept a dead Back arrow after that page closed.
+  testWidgets('a main tab rebuilt under a pushed page shows no Back once that page closes', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final rebuild = ValueNotifier(0);
+    addTearDown(rebuild.dispose);
+    await tester.pumpWidget(
+      themedApp(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuild,
+          builder: (context, count, _) => TabPageScaffold(
+            title: 'Library',
+            slivers: [
+              SliverToBoxAdapter(
+                child: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const Scaffold(body: Text('Style page')),
+                      ),
+                    ),
+                    child: Text('Open $count'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open 0'));
+    await tester.pumpAndSettle();
+    rebuild.value++;
+    await tester.pump();
+    Navigator.of(tester.element(find.text('Style page'))).pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open 1'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
+  });
+
   test('the AI switch is on unless the app overrides it', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
