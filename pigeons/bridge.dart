@@ -910,6 +910,19 @@ class SongTrashResult {
   bool isSupported;
 }
 
+/// Android 12's "Media management" special app access (`MANAGE_MEDIA`). While it is on,
+/// `createTrashRequest` moves files in and out of the trash without Android's prompt.
+enum MediaManagementAccess {
+  /// Android 11 and older: there is no such access, so every move asks.
+  notAvailable,
+
+  /// The user has not turned it on: each move shows Android's prompt.
+  off,
+
+  /// Turned on: moves go through without a prompt.
+  on,
+}
+
 // Async because each call may show Android's own "Allow … to move to trash?" prompt.
 @HostApi()
 abstract class SongTrashHostApi {
@@ -923,6 +936,14 @@ abstract class SongTrashHostApi {
   /// change the file, one system prompt for the rest).
   @async
   SongTrashResult restoreFromTrash(List<int> mediaStoreIds);
+
+  /// Whether "Media management" is on now; call again when the user comes back to the app.
+  MediaManagementAccess getMediaManagementAccess();
+
+  /// Opens Android's "Media management" page for this app (`Settings.ACTION_REQUEST_MANAGE_MEDIA`),
+  /// or this app's page in the Settings app where a phone has no such page. Android 12+ only.
+  @async
+  void openMediaManagementSettings();
 }
 
 // Queue edits that keep the current song playing. Implemented by the player bridge.

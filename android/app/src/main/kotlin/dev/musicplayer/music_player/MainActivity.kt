@@ -26,6 +26,7 @@ import dev.musicplayer.music_player.bridge.TagEditorHostApi
 import dev.musicplayer.music_player.bridge.QueueEditHostApi
 import dev.musicplayer.music_player.bridge.SongTrashBridge
 import dev.musicplayer.music_player.bridge.SongTrashHostApi
+import dev.musicplayer.music_player.trash.MediaManagement
 import dev.musicplayer.music_player.trash.MediaStoreTrashStore
 import dev.musicplayer.music_player.trash.SongTrash
 import android.os.Build
@@ -134,7 +135,10 @@ class MainActivity : FlutterActivity() {
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
         // Delete songs: files go to Android's trash and back (Undo).
-        SongTrashHostApi.setUp(messenger, SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT)))
+        SongTrashHostApi.setUp(
+            messenger,
+            SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT), MediaManagement(this)),
+        )
     }
 
     private fun tagEditorBridge(): TagEditorBridge {
