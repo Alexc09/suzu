@@ -40,26 +40,13 @@ void Function(List<int> songIds, {int startIndex, String? listName}) _playAs(
   final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
   ref
       .read(playerControllerProvider.notifier)
-      .playSongs(
-        songIds,
-        listName: listName ?? defaultName(l10n),
-        startIndex: startIndex,
-      );
+      .playSongs(songIds, listName: listName ?? defaultName(l10n), startIndex: startIndex);
 };
 
 /// A page's Shuffle button for [songIds]: named by the page's own list name, else by
 /// [defaultName] (the screen's name), or "Whole library" when the list holds every song.
-ShuffleSongsCallback _shuffleAs(
-  Ref ref,
-  String Function(AppLocalizations l10n) defaultName,
-) =>
-    (
-      context,
-      songIds, {
-      String? listName,
-      bool isWholeLibrary = false,
-      bool withOptions = false,
-    }) {
+ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) defaultName) =>
+    (context, songIds, {String? listName, bool isWholeLibrary = false, bool withOptions = false}) {
       final l10n = AppLocalizations.of(context);
       return ref
           .read(shuffleFlowProvider)
@@ -74,37 +61,18 @@ ShuffleSongsCallback _shuffleAs(
           );
     };
 
-Future<void> _addToPlaylist(
-  Ref ref,
-  BuildContext context,
-  List<int> songIds,
-) async {
+Future<void> _addToPlaylist(Ref ref, BuildContext context, List<int> songIds) async {
   if (songIds.isEmpty) return;
-  final songs = await ref.read(libraryRepositoryProvider).songsByIds([
-    songIds.first,
-  ]);
+  final songs = await ref.read(libraryRepositoryProvider).songsByIds([songIds.first]);
   if (songs.isEmpty || !context.mounted) return;
-  await showAddToPlaylistSheet(
-    context,
-    songId: songs.single.id,
-    songTitle: songs.single.title,
-  );
+  await showAddToPlaylistSheet(context, songId: songs.single.id, songTitle: songs.single.title);
 }
 
-Future<void> _goToSongGroup(
-  Ref ref,
-  BuildContext context,
-  int songId,
-  SongListKind kind,
-) async {
+Future<void> _goToSongGroup(Ref ref, BuildContext context, int songId, SongListKind kind) async {
   final songs = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
   if (songs.isEmpty || !context.mounted) return;
   final song = songs.single;
-  await openSongGroup(
-    context,
-    kind,
-    kind == SongListKind.album ? song.album : song.artist,
-  );
+  await openSongGroup(context, kind, kind == SongListKind.album ? song.album : song.artist);
 }
 
 void _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) {
@@ -134,8 +102,7 @@ List<Override> featureActionOverrides() => [
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) =>
-          queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
       editTags: _openTagEditor,
     ),
@@ -150,8 +117,7 @@ List<Override> featureActionOverrides() => [
       playSongs: _playAs(ref, (l10n) => l10n.navLibrary),
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
-      addToEndOfQueue: (ids) =>
-          queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
     ),
   ),
   playlistsActionsProvider.overrideWith(
@@ -160,42 +126,37 @@ List<Override> featureActionOverrides() => [
       onShuffleSongs: _shuffleAs(ref, (l10n) => l10n.navPlaylists),
       onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
-      onExportPlaylist: (context, id) =>
-          showExportSheet(context, ExportOnePlaylist(id)),
+      onExportPlaylist: (context, id) => showExportSheet(context, ExportOnePlaylist(id)),
       onExportFavourites: (context) => showExportSheet(
         context,
         ExportFavourites(AppLocalizations.of(context).playlistsFavourites),
       ),
-      onExportAllPlaylists: (context) =>
-          showExportSheet(context, const ExportAllPlaylists()),
-      onGoToSongs: (context) =>
-          ref.read(currentTabProvider.notifier).select(MainTab.library),
-      onGoToAlbum: (context, songId) =>
-          _goToSongGroup(ref, context, songId, SongListKind.album),
-      onGoToArtist: (context, songId) =>
-          _goToSongGroup(ref, context, songId, SongListKind.artist),
+      onExportAllPlaylists: (context) => showExportSheet(context, const ExportAllPlaylists()),
+      onGoToSongs: (context) => ref.read(currentTabProvider.notifier).select(MainTab.library),
+      onGoToAlbum: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.album),
+      onGoToArtist: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.artist),
     ),
   ),
   searchActionsProvider.overrideWith(
     (ref) => SearchActions(
       onPlaySongs: _playAs(ref, (l10n) => l10n.navSearch),
+      onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
+      onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      onAddToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
+      onEditTags: _openTagEditor,
       onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(
         ref,
         songId,
         startMs,
         listName: appL10nOf(ref.read(rootNavigatorKeyProvider)).navSearch,
       ),
-      onOpenArtist: (context, artist) =>
-          openSongGroup(context, SongListKind.artist, artist),
-      onOpenAlbum: (context, albumId, album) =>
-          openSongGroup(context, SongListKind.album, album),
-      onOpenPlaylist: (context, playlistId) =>
-          openPlaylistPage(context, playlistId),
+      onOpenArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
+      onOpenAlbum: (context, albumId, album) => openSongGroup(context, SongListKind.album, album),
+      onOpenPlaylist: (context, playlistId) => openPlaylistPage(context, playlistId),
       onOpenFavourites: (context) => Navigator.of(
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
-      onOpenLabel: (context, kind, label) =>
-          openLabelPage(context, LabelKey(kind, label)),
+      onOpenLabel: (context, kind, label) => openLabelPage(context, LabelKey(kind, label)),
     ),
   ),
 ];
