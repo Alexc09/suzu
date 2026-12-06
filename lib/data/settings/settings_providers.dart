@@ -11,6 +11,7 @@ import 'playback_session_store.dart';
 import 'recent_searches_store.dart';
 import 'settings_store.dart';
 import 'shown_mixes_store.dart';
+import 'sound_view_store.dart';
 import 'unticked_folders_store.dart';
 
 /// Where the data layer's settings are saved. The default keeps them in
@@ -49,3 +50,6 @@ final exportFolderStoreProvider = Provider<ExportFolderStore>(
 
 final untickedFoldersStoreProvider = Provider<UntickedFoldersStore>(
     (ref) => UntickedFoldersStore(ref.watch(keyValueSettingsProvider)));
+
+final soundViewStoreProvider = Provider<SoundViewStore>(
+    (ref) => SoundViewStore(ref.watch(keyValueSettingsProvider)));

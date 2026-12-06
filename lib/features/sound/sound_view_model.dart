@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../data/settings/settings_providers.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../data/sound/sound_edits.dart';
 import '../../platform/models.dart';
@@ -37,11 +38,13 @@ class SoundViewModel extends Notifier<SoundPageState> {
 
   Future<void> _load() async {
     final read = await _service.read();
+    final isAdvanced = await ref.read(soundViewStoreProvider).readIsAdvanced();
     if (!ref.mounted) return;
     final active = read.activeOutput;
     state = SoundPageState(
       sound: read,
       selectedOutputId: read.activeOutputId,
+      view: isAdvanced ? SoundView.advanced : SoundView.simple,
       newDeviceNoticeId: active != null && active.isNew ? active.id : null,
     );
   }
@@ -83,8 +86,11 @@ class SoundViewModel extends Notifier<SoundPageState> {
     state = state.copyWith(selectedOutputId: outputId, selectedPointIndex: () => null);
   }
 
-  void setView(SoundView view) =>
-      state = state.copyWith(view: view, selectedPointIndex: () => null);
+  /// Also kept for the next visit (review R2-E09).
+  void setView(SoundView view) {
+    state = state.copyWith(view: view, selectedPointIndex: () => null);
+    unawaited(ref.read(soundViewStoreProvider).saveIsAdvanced(view == SoundView.advanced));
+  }
 
   void selectPoint(int? index) => state = state.copyWith(selectedPointIndex: () => index);
 
