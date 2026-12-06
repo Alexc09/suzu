@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -255,8 +256,13 @@ class _StatusCard extends ConsumerWidget {
       icon: settings.isAutomatic ? AppIcons.verifiedUser : AppIcons.gppMaybe,
       title: settings.isAutomatic ? l10n.backupStatusSafeTitle : l10n.backupStatusOffTitle,
       body: l10n.backupStatusLastBody(backupWhen(context, madeAt, now), folder),
-      background: settings.isAutomatic ? colors.secondaryContainer : colors.surfaceContainerHigh,
-      foreground: settings.isAutomatic ? colors.onSecondaryContainer : colors.onSurface,
+      // Automatic backup off is the amber caution card (design `stg-safe off`).
+      background: settings.isAutomatic
+          ? colors.secondaryContainer
+          : AppColors.of(context).cautionContainer,
+      foreground: settings.isAutomatic
+          ? colors.onSecondaryContainer
+          : AppColors.of(context).onCautionContainer,
     );
   }
 }

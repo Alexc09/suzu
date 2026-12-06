@@ -13,6 +13,8 @@ part 'search_tuning.dart';
 // Milestone 4 sections.
 part 'playlist_import_tuning.dart';
 part 'backup_tuning.dart';
+// Milestone 6 sections.
+part 'car_tuning.dart';
 
 /// Tunable numbers for the AI features, read once at start from
 /// `assets/config/tuning.json` (README next to it).
@@ -37,6 +39,7 @@ class Tuning {
     this.sound = const SoundTuning(),
     this.playlistImport = const PlaylistImportTuning(),
     this.backup = const BackupTuning(),
+    this.car = const CarTuning(),
   });
 
   /// The asset path of the editable file.
@@ -60,6 +63,7 @@ class Tuning {
   final SoundTuning sound;
   final PlaylistImportTuning playlistImport;
   final BackupTuning backup;
+  final CarTuning car;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -97,6 +101,7 @@ class Tuning {
         reader.section('playlistImport'),
       ),
       backup: BackupTuning._read(reader.section('backup')),
+      car: CarTuning._read(reader.section('car')),
     );
     return TuningLoadResult(tuning, problems);
   }

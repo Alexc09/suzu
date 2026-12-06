@@ -141,5 +141,9 @@
     "keepCount": 10,
     "restoreDurationToleranceSeconds": 2,
     "maxBackupMegabytes": 64
+  },
+  "car": {
+    "snapshotDelayMs": 2000,
+    "recentSongCount": 50
   }
 }

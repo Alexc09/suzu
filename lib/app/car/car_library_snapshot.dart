@@ -1,0 +1,134 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import '../../data/config/tuning.dart';
+import '../../data/queries/library_song.dart';
+import '../../features/library/library_groups.dart';
+
+/// A playlist as the car lists it.
+@immutable
+class CarPlaylistInput {
+  const CarPlaylistInput({required this.id, required this.name, required this.songIds});
+
+  final int id;
+  final String name;
+
+  /// In playlist order; a song may appear more than once.
+  final List<int> songIds;
+}
+
+/// A sound mix as the car lists it.
+@immutable
+class CarMixInput {
+  const CarMixInput({required this.title, required this.songIds});
+
+  /// The app's own full mix title ("Energetic · Paper Lanterns, Ember Road & more").
+  final String title;
+
+  /// Most typical song first.
+  final List<int> songIds;
+}
+
+/// What the car's browse tree is made from, read from the app's database and mixes.
+@immutable
+class CarSnapshotInputs {
+  const CarSnapshotInputs({
+    required this.songs,
+    required this.recentSongIds,
+    required this.favouriteSongIds,
+    required this.playlists,
+    required this.mixes,
+    required this.isAiOn,
+    required this.playRule,
+    required this.recentLimit,
+  });
+
+  /// Every present song, in the order Shuffle all may start from.
+  final List<LibrarySong> songs;
+
+  /// Newest first.
+  final List<int> recentSongIds;
+
+  /// Newest first, as on the Favourites page.
+  final List<int> favouriteSongIds;
+  final List<CarPlaylistInput> playlists;
+
+  /// Empty when AI is off.
+  final List<CarMixInput> mixes;
+  final bool isAiOn;
+  final PlayTuning playRule;
+  final int recentLimit;
+}
+
+/// The format Kotlin reads (CarLibrary.FORMAT_VERSION in car/CarLibrary.kt).
+const int carSnapshotVersion = 1;
+
+/// The car library snapshot as JSON (docs/architecture.md › Android Auto). Folders and artists
+/// are grouped here, with the Library tab's own rules, so the car shows the same groups as the
+/// app: folders with the most songs first (the car design), artists with the most songs first
+/// and "Unknown artist" last. Lists only name present songs.
+String buildCarSnapshotJson(CarSnapshotInputs inputs) {
+  final presentIds = {for (final song in inputs.songs) song.id};
+  List<int> present(List<int> songIds) => [
+    for (final id in songIds)
+      if (presentIds.contains(id)) id,
+  ];
+  final songById = {for (final song in inputs.songs) song.id: song};
+  return jsonEncode({
+    'version': carSnapshotVersion,
+    'isAiOn': inputs.isAiOn,
+    'recentLimit': inputs.recentLimit,
+    'playRule': {
+      'countMinSeconds': inputs.playRule.countMinSeconds,
+      'countMinPercent': inputs.playRule.countMinPercent,
+    },
+    'songs': [
+      for (final song in inputs.songs)
+        {
+          'id': song.id,
+          'mediaStoreId': song.mediaStoreId,
+          'title': song.title,
+          'artist': song.artist.trim(),
+          'album': song.album.trim(),
+          'durationMs': song.durationMs,
+        },
+    ],
+    'recentSongIds': present(inputs.recentSongIds),
+    'favouriteSongIds': present(inputs.favouriteSongIds),
+    'playlists': [
+      for (final playlist in inputs.playlists)
+        {'id': playlist.id, 'name': playlist.name, 'songIds': present(playlist.songIds)},
+    ],
+    'mixes': [
+      if (inputs.isAiOn)
+        for (final mix in inputs.mixes) {'title': mix.title, 'songIds': present(mix.songIds)},
+    ],
+    'folders': [
+      for (final folder in _foldersBySongCount(inputs.songs))
+        {
+          'topFolder': _topFolder(songById[folder.songIds.first]!.relativePath),
+          'path': folder.name,
+          'songIds': folder.songIds,
+        },
+    ],
+    'artists': [
+      for (final artist in groupArtists(inputs.songs))
+        {'name': artist.name, 'songIds': artist.songIds},
+    ],
+  });
+}
+
+/// The Library tab's folders, most songs first, then by path.
+List<SongGroup> _foldersBySongCount(List<LibrarySong> songs) {
+  final folders = groupFolders(songs);
+  final pathOrder = {for (var i = 0; i < folders.length; i++) folders[i]: i};
+  return folders..sort((a, b) {
+    final bySongs = b.songCount.compareTo(a.songCount);
+    return bySongs != 0 ? bySongs : pathOrder[a]!.compareTo(pathOrder[b]!);
+  });
+}
+
+/// "Music/Anime/OST/" → "Music".
+String _topFolder(String relativePath) =>
+    relativePath.split('/').firstWhere((part) => part.isNotEmpty, orElse: () => '');

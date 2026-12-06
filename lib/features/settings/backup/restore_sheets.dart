@@ -179,8 +179,9 @@ class RestoreWrongFileSheet extends StatelessWidget {
             icon: AppIcons.checkCircle,
             title: l10n.backupNothingChangedTitle,
             body: l10n.backupNothingChangedBody,
-            background: colors.secondaryContainer,
-            foreground: colors.onSecondaryContainer,
+            // The plain promise card (design `stg-promise stg-nochange`).
+            background: colors.surfaceContainerHigh,
+            foreground: colors.onSurface,
           ),
           _Buttons([
             PillButton(

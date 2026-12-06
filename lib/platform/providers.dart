@@ -4,11 +4,13 @@ import 'analysis_job_service.dart';
 import 'analysis_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
+import 'car_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_analysis_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
+import 'pigeon_car_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
@@ -80,3 +82,6 @@ final soundServiceProvider = Provider<SoundService>((ref) {
 final tagEditorServiceProvider = Provider<TagEditorService>(
   (ref) => PigeonTagEditorService(),
 );
+/// Android Auto's browse tree and the Bluetooth auto-play switch (milestone 6). Tests override it
+/// with a `FakeCarService`.
+final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());

@@ -6,12 +6,16 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
+import dev.musicplayer.music_player.car.CarMediaId
+import dev.musicplayer.music_player.car.CarTestKit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -192,8 +196,96 @@ class PlaybackSessionCallbackTest {
             context.getSystemService(AudioManager::class.java),
             { 0L },
             Handler(Looper.getMainLooper()),
+            isAutoPlayOn = { false },
+            onAutoPlay = {},
         )
-        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf)
+        val store = CarTestKit.store(knownSongs).also { it.save(CarTestKit.snapshotJson) }
+        return PlaybackSessionCallback(guard, knownSongs::mediaStoreIdOf, CarTestKit.session(store)) { carGrants += it }
+    }
+
+    private val carGrants = mutableListOf<String>()
+
+    private fun carController(): MediaSession.ControllerInfo =
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+            "com.google.android.projection.gearhead",
+            /* pid= */ 2,
+            /* uid= */ 10_003,
+            /* libraryVersion= */ 0,
+            /* interfaceVersion= */ 0,
+            /* trusted= */ false,
+            Bundle.EMPTY,
+            /* isPackageNameVerified= */ true,
+        )
+
+    @Test
+    fun androidAutoMayBrowseAndQueueButGetsNoShuffleSwitch() {
+        val result = callback.onConnectAsync(session, carController()).get()
+
+        assertTrue(result.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN))
+        assertTrue(result.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
+        assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+        assertFalse(result.availablePlayerCommands.contains(Player.COMMAND_SET_SHUFFLE_MODE))
+        assertEquals(listOf("com.google.android.projection.gearhead"), carGrants)
+    }
+
+    @Test
+    fun aTappedCarRowBecomesItsWholeQueueInOneChange() {
+        val row = CarMediaId.Song(CarMediaId.Playlist(9), position = 1, songId = 3)
+
+        val queue = callback.onSetMediaItems(
+            session, carController(), mutableListOf(MediaItem.Builder().setMediaId(row.text).build()), C.INDEX_UNSET, C.TIME_UNSET,
+        ).get()
+
+        assertEquals(listOf("2", "3", "2", "1"), queue.mediaItems.map { it.mediaId })
+        assertEquals(1, queue.startIndex)
+        assertEquals("content://media/external/audio/media/103", queue.mediaItems[1].localConfiguration?.uri.toString())
+        assertEquals("Glass Harbour", queue.mediaItems[1].mediaMetadata.title)
+    }
+
+    @Test
+    fun aVoiceRequestPlaysWhatItNames() {
+        val request = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("road trip").build())
+            .build()
+
+        val queue = callback.onSetMediaItems(session, carController(), mutableListOf(request), C.INDEX_UNSET, C.TIME_UNSET).get()
+
+        assertEquals(listOf("2", "3", "2", "1"), queue.mediaItems.map { it.mediaId })
+        assertEquals(0, queue.startIndex)
+    }
+
+    @Test
+    fun aVoiceRequestThatMatchesNothingKeepsTheQueue() {
+        val request = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("no such song").build())
+            .build()
+
+        val result = runCatching {
+            callback.onSetMediaItems(session, carController(), mutableListOf(request), C.INDEX_UNSET, C.TIME_UNSET).get()
+        }
+
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun anUntrustedAppCannotPlayACarRow() {
+        val result = runCatching {
+            callback.onSetMediaItems(
+                session, controller(isTrusted = false),
+                mutableListOf(MediaItem.Builder().setMediaId(CarMediaId.ShuffleAll.text).build()), C.INDEX_UNSET, C.TIME_UNSET,
+            ).get()
+        }
+
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun theCarPagesThroughLongLists() {
+        val firstPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarMediaId.Folder(0).text, 0, 2, null).get()
+        val secondPage = callback.onGetChildren(session as MediaLibrarySession, carController(), CarMediaId.Folder(0).text, 1, 2, null).get()
+
+        assertEquals(listOf("Ember Road", "Paper Lanterns"), firstPage.value!!.map { it.mediaMetadata.title.toString() })
+        assertEquals(listOf("ほたる"), secondPage.value!!.map { it.mediaMetadata.title.toString() })
     }
 
     private companion object {
