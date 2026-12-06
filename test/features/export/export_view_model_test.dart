@@ -8,14 +8,11 @@ import 'package:music_player/features/export/m3u8_builder.dart';
 import 'package:music_player/features/export/playlist_file_exporter.dart';
 import 'package:music_player/platform/fake_system_service.dart';
 import 'package:music_player/platform/file_export_exception.dart';
-import 'package:music_player/platform/models.dart'
-    as platform
-    show ExportFolder;
+import 'package:music_player/platform/models.dart' as platform show ExportFolder;
 
 import '../playlists/playlist_test_kit.dart';
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 30));
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 30));
 
 void main() {
   late AppDatabase db;
@@ -67,10 +64,7 @@ void main() {
     expect(sub.read().previewLines[2], '../../Download/song 4.mp3');
 
     // The default folder has no Android access yet: Save opens the picker there first.
-    expect(
-      await container.read(provider.notifier).save(),
-      ExportOutcome.cancelled,
-    );
+    expect(await container.read(provider.notifier).save(), ExportOutcome.cancelled);
     expect(exporter.pickRequests.single, ExportFolder.musicPlaylists);
     exporter.pickedFolder = _pickedPlaylists;
     expect(await container.read(provider.notifier).save(), ExportOutcome.done);
@@ -101,10 +95,7 @@ void main() {
     await _settle();
 
     expect(fav.read().files.single.fileName, 'Favourites.m3u8');
-    expect(
-      [for (final f in all.read().files) f.fileName],
-      ['Mix.m3u8', 'mix (2).m3u8'],
-    );
+    expect([for (final f in all.read().files) f.fileName], ['Mix.m3u8', 'mix (2).m3u8']);
     expect(all.read().songCount, 3);
     expect(all.read().isAll, isTrue);
   });
@@ -138,14 +129,46 @@ void main() {
     expect(sub.read().isWorking, isFalse);
   });
 
+  test('the picked folder is remembered for the next export; a failed save forgets it '
+      '(R1-D03)', () async {
+    final repo = container.read(playlistRepositoryProvider);
+    final id = await repo.create('Road trip');
+    await repo.addSongs(id, [songIds[0]]);
+    final provider = exportViewModelProvider(request(ExportOnePlaylist(id)));
+    var sub = container.listen(provider, (_, _) {});
+    await _settle();
+    exporter.pickedFolder = _pickedExports;
+    expect(await container.read(provider.notifier).save(), ExportOutcome.done);
+    sub.close();
+    await _settle();
+
+    // The sheet opens again: it shows the remembered folder and saves there with no picker.
+    sub = container.listen(provider, (_, _) {});
+    await _settle();
+    expect(sub.read().folder, _pickedExports);
+    expect(sub.read().previewLines, isNotEmpty);
+    expect(await container.read(provider.notifier).save(), ExportOutcome.done);
+    expect(exporter.pickRequests, hasLength(1));
+    expect(exporter.saved.map((s) => s.folder), [_pickedExports, _pickedExports]);
+
+    // Access to it was taken back: the save fails and the default folder comes back.
+    exporter.failure = const FileExportException(
+      FileExportFailure.folderUnavailable,
+      'folder gone',
+    );
+    expect(await container.read(provider.notifier).save(), ExportOutcome.failed);
+    expect(sub.read().folder, ExportFolder.musicPlaylists);
+    sub.close();
+    await _settle();
+    sub = container.listen(provider, (_, _) {});
+    await _settle();
+    expect(sub.read().folder, ExportFolder.musicPlaylists);
+  });
+
   group('the real exporter over SystemService', () {
     late FakeSystemService system;
     late SystemPlaylistFileExporter real;
-    const file = PlaylistFile(
-      fileName: 'Mix.m3u8',
-      text: '#EXTM3U',
-      songCount: 0,
-    );
+    const file = PlaylistFile(fileName: 'Mix.m3u8', text: '#EXTM3U', songCount: 0);
 
     setUp(() {
       system = FakeSystemService();
@@ -159,39 +182,27 @@ void main() {
         relativePath: 'Music/Exports',
         label: 'Exports',
       );
-      final folder = await real.pickFolder(
-        initial: ExportFolder.musicPlaylists,
-      );
+      final folder = await real.pickFolder(initial: ExportFolder.musicPlaylists);
       expect(system.pickRequests.single, 'Music/Playlists');
       expect(folder!.absolutePath, '/storage/emulated/0/Music/Exports');
       expect(folder.label, 'Music/Exports');
 
       await real.saveFiles(folder, const [file]);
-      expect(system.savedFilesByFolder[folder.platformUri], {
-        'Mix.m3u8': '#EXTM3U',
-      });
+      expect(system.savedFilesByFolder[folder.platformUri], {'Mix.m3u8': '#EXTM3U'});
       await real.shareFiles(const [file]);
       expect(system.shares.single.single.fileName, 'Mix.m3u8');
     });
 
-    test(
-      'a cloud folder has no path; the default folder is never written blindly',
-      () async {
-        system.folderToPick = const platform.ExportFolder(
-          treeUri: 'content://cloud/tree/1',
-          label: 'My Drive',
-        );
-        final folder = await real.pickFolder(
-          initial: ExportFolder.musicPlaylists,
-        );
-        expect(folder!.label, 'My Drive');
-        expect(folder.absolutePath, isNull);
-        expect(
-          () => real.saveFiles(ExportFolder.musicPlaylists, const [file]),
-          throwsArgumentError,
-        );
-      },
-    );
+    test('a cloud folder has no path; the default folder is never written blindly', () async {
+      system.folderToPick = const platform.ExportFolder(
+        treeUri: 'content://cloud/tree/1',
+        label: 'My Drive',
+      );
+      final folder = await real.pickFolder(initial: ExportFolder.musicPlaylists);
+      expect(folder!.label, 'My Drive');
+      expect(folder.absolutePath, isNull);
+      expect(() => real.saveFiles(ExportFolder.musicPlaylists, const [file]), throwsArgumentError);
+    });
   });
 }
 
@@ -200,4 +211,11 @@ const _pickedPlaylists = ExportFolder(
   storageRoot: primaryStorageRoot,
   relativePath: 'Music/Playlists',
   platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
+);
+
+const _pickedExports = ExportFolder(
+  label: 'Music/Exports',
+  storageRoot: primaryStorageRoot,
+  relativePath: 'Music/Exports',
+  platformUri: 'content://test/tree/primary%3AMusic%2FExports',
 );

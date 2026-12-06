@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
+import '../../data/settings/export_folder_store.dart';
+import '../../data/settings/settings_providers.dart';
 import 'export_sources.dart';
 import 'm3u8_builder.dart';
 import 'playlist_file_exporter.dart';
@@ -12,10 +14,7 @@ import 'playlist_file_exporter.dart';
 /// (the view model has no BuildContext).
 @immutable
 class ExportRequest {
-  const ExportRequest({
-    required this.selection,
-    required this.fallbackFileName,
-  });
+  const ExportRequest({required this.selection, required this.fallbackFileName});
 
   final ExportSelection selection;
 
@@ -63,9 +62,8 @@ class ExportState {
   bool get hasSongs => songCount > 0;
 
   /// The first list's preview lines ("What the file looks like").
-  List<String> get previewLines => lists.isEmpty
-      ? const []
-      : previewLinesFor(lists.first.songs, target, folder);
+  List<String> get previewLines =>
+      lists.isEmpty ? const [] : previewLinesFor(lists.first.songs, target, folder);
 
   /// Songs of the first list not shown in the preview ("…and 43 more songs").
   int get songsAfterPreview =>
@@ -92,11 +90,8 @@ class ExportState {
 
 /// The builder's `previewLines`, under another name because [ExportState] has a getter called
 /// `previewLines`.
-List<String> previewLinesFor(
-  List<ExportSong> songs,
-  ExportTarget target,
-  ExportFolder folder,
-) => previewLines(songs, target, folder);
+List<String> previewLinesFor(List<ExportSong> songs, ExportTarget target, ExportFolder folder) =>
+    previewLines(songs, target, folder);
 
 /// What happened after Save or Share, for the snackbar.
 enum ExportOutcome { done, cancelled, failed }
@@ -109,6 +104,7 @@ class ExportViewModel extends Notifier<ExportState> {
   final ExportRequest request;
 
   PlaylistFileExporter get _exporter => ref.read(playlistFileExporterProvider);
+  ExportFolderStore get _folderStore => ref.read(exportFolderStoreProvider);
 
   @override
   ExportState build() {
@@ -123,8 +119,15 @@ class ExportViewModel extends Notifier<ExportState> {
         ref.read(favouritesRepositoryProvider),
         ref.read(libraryRepositoryProvider),
       ).load(request.selection);
+      final saved = await _folderStore.read();
       if (!ref.mounted) return;
-      state = _withFiles(state.copyWith(isLoading: false, lists: lists));
+      state = _withFiles(
+        state.copyWith(
+          isLoading: false,
+          lists: lists,
+          folder: saved == null ? null : _folderOf(saved),
+        ),
+      );
     } catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, loadError: error);
@@ -157,17 +160,36 @@ class ExportViewModel extends Notifier<ExportState> {
     final folder = await _exporter.pickFolder(initial: state.folder);
     if (folder == null || !ref.mounted) return ExportOutcome.cancelled;
     state = _withFiles(state.copyWith(folder: folder));
+    final treeUri = folder.platformUri;
+    if (treeUri != null) {
+      await _folderStore.save(
+        SavedExportFolder(
+          label: folder.label,
+          treeUri: treeUri,
+          storageRoot: folder.storageRoot,
+          relativePath: folder.relativePath,
+        ),
+      );
+    }
     return ExportOutcome.done;
   });
 
   /// Saves into the chosen folder. The default folder has no access from Android yet, so the
-  /// folder picker opens first, starting there.
+  /// folder picker opens first, starting there. The folder is remembered for the next export;
+  /// when saving there fails (the folder was deleted, or access was taken back), it is
+  /// forgotten, so the next Save asks again.
   Future<ExportOutcome> save() => _run(() async {
     if (state.folder.platformUri == null) {
       final picked = await changeFolder();
       if (picked != ExportOutcome.done) return picked;
     }
-    await _exporter.saveFiles(state.folder, state.files);
+    try {
+      await _exporter.saveFiles(state.folder, state.files);
+    } catch (_) {
+      await _folderStore.forget();
+      if (ref.mounted) state = _withFiles(state.copyWith(folder: ExportFolder.musicPlaylists));
+      rethrow;
+    }
     return ExportOutcome.done;
   });
 
@@ -197,6 +219,13 @@ class ExportViewModel extends Notifier<ExportState> {
     }
   }
 }
+
+ExportFolder _folderOf(SavedExportFolder saved) => ExportFolder(
+  label: saved.label,
+  storageRoot: saved.storageRoot,
+  relativePath: saved.relativePath,
+  platformUri: saved.treeUri,
+);
 
 Future<ExportOutcome> _attempt(Future<ExportOutcome> Function() action) async {
   try {
