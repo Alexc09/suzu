@@ -4,11 +4,13 @@ import 'analysis_job_service.dart';
 import 'analysis_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
+import 'car_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_analysis_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
+import 'pigeon_car_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
@@ -23,9 +25,7 @@ import 'system_service.dart';
 import 'tag_editor_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
-final libraryServiceProvider = Provider<LibraryService>(
-  (ref) => PigeonLibraryService(),
-);
+final libraryServiceProvider = Provider<LibraryService>((ref) => PigeonLibraryService());
 
 /// The player. Tests override it with a `FakePlayerService`.
 final playerServiceProvider = Provider<PlayerService>((ref) {
@@ -36,9 +36,7 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 
 /// App settings, the export folder and the share sheet. Tests override it
 /// with a `FakeSystemService`.
-final systemServiceProvider = Provider<SystemService>(
-  (ref) => PigeonSystemService(),
-);
+final systemServiceProvider = Provider<SystemService>((ref) => PigeonSystemService());
 
 /// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.
 final backupFolderServiceProvider = Provider<BackupFolderService>(
@@ -46,9 +44,7 @@ final backupFolderServiceProvider = Provider<BackupFolderService>(
 );
 
 /// On-phone song analysis. Tests override it with a `FakeAnalysisService`.
-final analysisServiceProvider = Provider<AnalysisService>(
-  (ref) => PigeonAnalysisService(),
-);
+final analysisServiceProvider = Provider<AnalysisService>((ref) => PigeonAnalysisService());
 
 /// The background song analysis job. Tests override it with a `FakeAnalysisJobService`.
 final analysisJobServiceProvider = Provider<AnalysisJobService>((ref) {
@@ -59,15 +55,11 @@ final analysisJobServiceProvider = Provider<AnalysisJobService>((ref) {
 
 /// The battery helper's checks and settings screen. Tests override it with a
 /// `FakeBatteryService`.
-final batteryServiceProvider = Provider<BatteryService>(
-  (ref) => PigeonBatteryService(),
-);
+final batteryServiceProvider = Provider<BatteryService>((ref) => PigeonBatteryService());
 
 /// The lyrics on the phone: `.lrc` files next to songs and lyrics in their tags. Tests override
 /// it with a `FakeSongLyricsService`.
-final songLyricsServiceProvider = Provider<SongLyricsService>(
-  (ref) => PigeonSongLyricsService(),
-);
+final songLyricsServiceProvider = Provider<SongLyricsService>((ref) => PigeonSongLyricsService());
 
 /// The sound engine's per-output settings. Tests override it with a `FakeSoundService`.
 final soundServiceProvider = Provider<SoundService>((ref) {
@@ -78,12 +70,12 @@ final soundServiceProvider = Provider<SoundService>((ref) {
 
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.
-final tagEditorServiceProvider = Provider<TagEditorService>(
-  (ref) => PigeonTagEditorService(),
-);
+final tagEditorServiceProvider = Provider<TagEditorService>((ref) => PigeonTagEditorService());
 
 // Delete songs: files go to Android's trash and back. Tests override it with a
 // `FakeSongTrashService`.
-final songTrashServiceProvider = Provider<SongTrashService>(
-  (ref) => PigeonSongTrashService(),
-);
+final songTrashServiceProvider = Provider<SongTrashService>((ref) => PigeonSongTrashService());
+
+/// Android Auto's browse tree and the Bluetooth auto-play switch (milestone 6). Tests override it
+/// with a `FakeCarService`.
+final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());

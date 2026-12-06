@@ -163,15 +163,18 @@ class _TagChip extends StatelessWidget {
             child: Container(
               height: _chipHeight,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: colors.secondaryContainer,
                 borderRadius: AppRadii.pillRadius,
               ),
-              child: Text(
-                name,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colors.onSecondaryContainer,
+              // widthFactor 1: the chip is as wide as its name, not the whole row.
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  name,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: colors.onSecondaryContainer,
+                  ),
                 ),
               ),
             ),

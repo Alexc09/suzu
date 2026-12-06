@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../platform/models.dart';
 import 'battery_helper_view_model.dart';
 import 'battery_status_card.dart';
 import 'battery_steps.dart';
+import 'battery_still_stops.dart';
 
 /// Settings › Battery helper (design `renderBattery`): why music can stop, the app's battery
 /// state, a button to the system settings, steps for the phone's brand, and how to check.
@@ -23,6 +26,9 @@ class BatteryHelperPage extends ConsumerStatefulWidget {
 }
 
 class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
+  /// Whether the folded steps are open (Unrestricted only); page-only state, not saved.
+  bool _isStepsOpen = false;
+
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onResume: () => ref.read(batteryHelperProvider.notifier).refresh(),
   );
@@ -41,9 +47,7 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
 
   Future<void> _openSettings() async {
     final l10n = AppLocalizations.of(context);
-    final isOpened = await ref
-        .read(batteryHelperProvider.notifier)
-        .openBatterySettings();
+    final isOpened = await ref.read(batteryHelperProvider.notifier).openBatterySettings();
     if (!isOpened && mounted) {
       showAppSnackBar(context, message: l10n.batteryOpenSettingsFailed);
     }
@@ -56,18 +60,36 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
     final state = ref.watch(batteryHelperProvider);
     final viewModel = ref.read(batteryHelperProvider.notifier);
     final muted = context.appText.note.copyWith(color: colors.onSurfaceVariant);
+    // Design: when Android already lets the app run, the button is outlined and the steps fold
+    // away under "Still stops? See the steps".
+    final isFine = state.batteryUse == BatteryUse.unrestricted;
+    final steps = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.listSide,
+            AppSpacing.lg,
+            AppSpacing.listSide,
+            AppSpacing.sm,
+          ),
+          child: PillButton(
+            label: l10n.batteryOpenSettings,
+            icon: AppIcons.openInNew,
+            style: isFine ? PillButtonStyle.outline : PillButtonStyle.filled,
+            onPressed: _openSettings,
+          ),
+        ),
+        BatterySteps(shownMaker: state.shownMaker, onPickMaker: viewModel.pickMaker),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
-        title: Text(
-          l10n.batteryHelperTitle,
-          style: context.appText.pageBarTitle,
-        ),
+        title: Text(l10n.batteryHelperTitle, style: context.appText.pageBarTitle),
       ),
       body: ListView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-        ),
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -78,27 +100,23 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
             ),
             child: Text(l10n.batteryHelperIntro, style: muted),
           ),
-          Semantics(
-            liveRegion: true,
-            child: BatteryStatusCard(batteryUse: state.batteryUse),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.listSide,
-              AppSpacing.lg,
-              AppSpacing.listSide,
-              AppSpacing.sm,
+          Semantics(liveRegion: true, child: BatteryStatusCard(batteryUse: state.batteryUse)),
+          if (isFine) ...[
+            BatteryStillStopsRow(
+              isOpen: _isStepsOpen,
+              onToggle: () => setState(() => _isStepsOpen = !_isStepsOpen),
             ),
-            child: PillButton(
-              label: l10n.batteryOpenSettings,
-              icon: AppIcons.openInNew,
-              onPressed: _openSettings,
-            ),
-          ),
-          BatterySteps(
-            shownMaker: state.shownMaker,
-            onPickMaker: viewModel.pickMaker,
-          ),
+            if (AppMotion.isReduced(context))
+              _isStepsOpen ? steps : const SizedBox.shrink()
+            else
+              AnimatedSize(
+                duration: AppMotion.standard.settleDuration,
+                curve: AppMotion.standard.curve,
+                alignment: Alignment.topCenter,
+                child: _isStepsOpen ? steps : const SizedBox(width: double.infinity),
+              ),
+          ] else
+            steps,
           SettingsGroup(
             label: l10n.batteryCheckHeader,
             children: [

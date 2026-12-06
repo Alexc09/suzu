@@ -11,13 +11,18 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.SessionCommands
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.car.CarLibrarySession
 
 /**
  * Session rules: who may control the player, how queue items become playable, and which media
@@ -28,16 +33,24 @@ import com.google.common.util.concurrent.ListenableFuture
  * only plays songs this app queued itself ([mediaStoreIdOf]), from a MediaStore URI built here.
  * A URI sent by a controller is never played, so another app can't use this app to open files,
  * web addresses or other apps' content.
+ *
+ * Android Auto and Android Automotive browse the library through [carLibrary] (the car's menu,
+ * search and voice requests).
  */
 class PlaybackSessionCallback(
     private val bluetoothGuard: BluetoothResumeGuard,
     private val mediaStoreIdOf: (songId: Long) -> Long?,
+    private val carLibrary: CarLibrarySession,
+    /** Lets a car's own app read the cover URIs of the browse rows. */
+    private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
 
     /**
      * Trusted controllers (this app, the system UI, apps with media-control permission or an
-     * enabled notification listener: see ControllerInfo.isTrusted) get Media3's full defaults.
-     * Other apps, Bluetooth and headset buttons included, get playback buttons only.
+     * enabled notification listener: see ControllerInfo.isTrusted) and the car's own app get
+     * Media3's full defaults; the car gets no shuffle switch, because shuffle in this app
+     * reorders the queue itself (USER_PREFERENCES.md › Shuffle; "Shuffle all" is in the car's
+     * Library tab). Other apps, Bluetooth and headset buttons included, get playback buttons only.
      */
     @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
     override fun onConnectAsync(
@@ -45,13 +58,56 @@ class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
     ): ListenableFuture<ConnectionResult> {
         val result = ConnectionResult.AcceptedResultBuilder(session, controller)
-        if (!controller.isTrusted) {
-            result
+        when {
+            isCar(session, controller) -> {
+                onCarConnected(controller.packageName)
+                result.setAvailablePlayerCommands(
+                    ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().remove(Player.COMMAND_SET_SHUFFLE_MODE).build(),
+                )
+            }
+            !controller.isTrusted -> result
                 .setAvailableSessionCommands(SessionCommands.EMPTY)
                 .setAvailablePlayerCommands(UNTRUSTED_PLAYER_COMMANDS)
         }
         return Futures.immediateFuture(result.build())
     }
+
+    override fun onGetLibraryRoot(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<MediaItem>> = carLibrary.onGetLibraryRoot()
+
+    override fun onGetChildren(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        parentId: String,
+        page: Int,
+        pageSize: Int,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = carLibrary.onGetChildren(parentId, page, pageSize)
+
+    override fun onGetItem(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        mediaId: String,
+    ): ListenableFuture<LibraryResult<MediaItem>> = carLibrary.onGetItem(mediaId)
+
+    override fun onSearch(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<Void>> = carLibrary.onSearch(session, browser, query, params)
+
+    override fun onGetSearchResult(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        page: Int,
+        pageSize: Int,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = carLibrary.onGetSearchResult(query, page, pageSize)
 
     @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
     override fun onAddMediaItems(
@@ -60,7 +116,7 @@ class PlaybackSessionCallback(
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<MutableList<MediaItem>> {
         // onConnectAsync already withholds the queue commands; this guards a later change there.
-        if (!controller.isTrusted) {
+        if (!mayQueue(mediaSession, controller)) {
             Log.w(TAG, "Dropped ${mediaItems.size} queue items from untrusted ${controller.packageName}")
             return Futures.immediateFuture(mutableListOf())
         }
@@ -69,8 +125,11 @@ class PlaybackSessionCallback(
         return Futures.immediateFuture(playable.toMutableList())
     }
 
-    /** Drops unknown items like [onAddMediaItems] and keeps the start on the requested song. */
-    @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
+    /**
+     * A car row or voice request becomes its whole queue in one change ([CarLibrarySession]).
+     * Other items: drops unknown ones like [onAddMediaItems] and keeps the start on the
+     * requested song.
+     */
     override fun onSetMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -78,7 +137,14 @@ class PlaybackSessionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaItemsWithStartPosition> {
-        val rebuilt = if (controller.isTrusted) mediaItems.map(::toPlayableSong) else emptyList()
+        val mayQueue = mayQueue(mediaSession, controller)
+        val carQueue = if (mayQueue) carLibrary.queueFor(mediaItems) else null
+        if (carQueue != null) {
+            return Futures.transform(carQueue, { queue ->
+                MediaItemsWithStartPosition(queue.mediaItems.map { requireNotNull(toPlayableSong(it)) }, queue.startIndex, queue.startPositionMs)
+            }, MoreExecutors.directExecutor())
+        }
+        val rebuilt = if (mayQueue) mediaItems.map(::toPlayableSong) else emptyList()
         val playable = rebuilt.filterNotNull()
         logDropped(mediaItems.size - playable.size, controller)
         if (playable.isEmpty()) {
@@ -130,6 +196,15 @@ class PlaybackSessionCallback(
             .setMediaMetadata(metadata)
             .build()
     }
+
+    @OptIn(UnstableApi::class) // ControllerInfo.isTrusted
+    private fun mayQueue(session: MediaSession, controller: MediaSession.ControllerInfo) =
+        controller.isTrusted || isCar(session, controller)
+
+    /** Android Auto's phone app, or the media centre of a car running Android Automotive. */
+    @OptIn(UnstableApi::class) // isAutoCompanionController, isAutomotiveController
+    private fun isCar(session: MediaSession, controller: MediaSession.ControllerInfo) =
+        session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)
 
     private fun logDropped(droppedCount: Int, controller: MediaSession.ControllerInfo) {
         if (droppedCount > 0) {

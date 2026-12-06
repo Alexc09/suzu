@@ -8,8 +8,10 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
 
     override fun load(): AnalysisJobState = AnalysisJobState(
         pending = ids(prefs.getString(PENDING, null)),
-        fillIn = fillIns(prefs.getString(FILL_IN, null)),
+        fillIn = parseMasks(prefs.getString(FILL_IN, null)),
         failed = ids(prefs.getString(FAILED, null)).toSet(),
+        failedParts = parseMasks(prefs.getString(FAILED_PARTS, null)),
+        failuresBuild = prefs.getLong(FAILURES_BUILD, 0L),
         doneCount = prefs.getInt(DONE, 0),
         totalCount = prefs.getInt(TOTAL, 0),
         onlyWhileCharging = prefs.getBoolean(ONLY_WHILE_CHARGING, true),
@@ -21,8 +23,10 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
     override fun save(state: AnalysisJobState) {
         prefs.edit()
             .putString(PENDING, state.pending.joinToString(SEPARATOR))
-            .putString(FILL_IN, state.fillIn.entries.joinToString(SEPARATOR) { "${it.key}$MASK_SEPARATOR${it.value}" })
+            .putString(FILL_IN, masks(state.fillIn))
             .putString(FAILED, state.failed.joinToString(SEPARATOR))
+            .putString(FAILED_PARTS, masks(state.failedParts))
+            .putLong(FAILURES_BUILD, state.failuresBuild)
             .putInt(DONE, state.doneCount)
             .putInt(TOTAL, state.totalCount)
             .putBoolean(ONLY_WHILE_CHARGING, state.onlyWhileCharging)
@@ -38,11 +42,14 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             edit.commit()
         }
 
+    private fun masks(byId: Map<Long, Int>): String =
+        byId.entries.joinToString(SEPARATOR) { "${it.key}$MASK_SEPARATOR${it.value}" }
+
     private fun ids(text: String?): List<Long> =
         text.orEmpty().split(SEPARATOR).mapNotNull { it.toLongOrNull() }
 
     /** "id:mask,id:mask" → map; malformed entries are skipped. */
-    private fun fillIns(text: String?): Map<Long, Int> =
+    private fun parseMasks(text: String?): Map<Long, Int> =
         text.orEmpty().split(SEPARATOR).mapNotNull { entry ->
             val (id, mask) = entry.split(MASK_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
             val parsedId = id.toLongOrNull() ?: return@mapNotNull null
@@ -56,6 +63,8 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val FILE = "analysis_job"
         const val PENDING = "pending"
         const val FAILED = "failed"
+        const val FAILED_PARTS = "failedParts"
+        const val FAILURES_BUILD = "failuresBuild"
         const val DONE = "doneCount"
         const val TOTAL = "totalCount"
         const val ONLY_WHILE_CHARGING = "onlyWhileCharging"

@@ -85,17 +85,26 @@ class SongAnalyser(
 
         val clock = Stopwatch()
         var resampler: LinearResampler? = null
+        var mel: MelSpectrogram.Stream? = null
+        var clipKeeper: LanguageClip.Keeper? = null
         var window: MiddleWindow? = null
         var resampleNs = 0L
         var meter: R128Loudness? = null
         var meterChannels = 0
         var decodedRate = 0
         var loudnessNs = 0L
+        // The 16 kHz audio is never held whole: it streams into the log-mel bands and the middle
+        // language clip as it is made (a 30-minute song was 115 MB at 16 kHz, plus copies).
         val sampleRate = decoder.decode(
             uri,
             onFormat = { format ->
                 decodedRate = format.sampleRate
-                if (wantsTags || wantsLanguage) resampler = LinearResampler(format.sampleRate)
+                if (wantsTags || wantsLanguage) {
+                    val expected16k = format.expectedFrames?.let { LinearResampler.outputCount(it, format.sampleRate) }
+                    mel = if (wantsTags) MelSpectrogram.Stream(expected16k) else null
+                    clipKeeper = if (wantsLanguage) LanguageClip.Keeper(expected16k) else null
+                    resampler = LinearResampler(format.sampleRate, sink = teeOf(mel, clipKeeper))
+                }
                 if (wantsTempoKey) window = MiddleWindow(format.sampleRate, format.expectedFrames)
             },
             onMono = { chunk, count ->
@@ -115,25 +124,49 @@ class SongAnalyser(
                 loudnessNs += System.nanoTime() - start
             },
         )
+        val finishStart = System.nanoTime()
+        resampler?.finish()
+        val bands = mel?.finish()
         val loudnessStart = System.nanoTime()
+        resampleNs += loudnessStart - finishStart
         val loudnessLufs = meter?.integratedLufs()
         loudnessNs += System.nanoTime() - loudnessStart
         val decodeMs = clock.lapMs() - (resampleNs + loudnessNs) / NANOS_PER_MS
-        val audio = resampler?.output()
-        val tags = if (wantsTags) tagsOf(audio!!, sampleRate, decodeMs, resampleNs, clock) else null
+        val samples16k = resampler?.outputCount ?: 0L
+        val tags = if (wantsTags) tagsOf(bands!!, samples16k, sampleRate, decodeMs, resampleNs, clock) else null
         clock.lapMs()
 
         val isSung = tags?.hasVocals ?: true
-        val language = if (wantsLanguage && isSung) languageDetector.detect(LanguageClip.middle(audio!!)) else null
+        val failed = LinkedHashMap<SongPart, String>()
+        val needsClip = wantsLanguage && isSung
+        val needsWindow = window?.isComplete == false
+        val again = if ((needsClip && clipKeeper?.clip() == null) || needsWindow) {
+            // The declared length was missing or wrong: decode again, now knowing it.
+            decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow })
+        } else {
+            null
+        }
+        val clip = if (needsClip) again?.first?.clip() ?: clipKeeper?.clip() else null
+        val tempoKeyWindow = again?.second ?: window
+        clock.lapMs()
+        val language = if (needsClip) {
+            part(SongPart.LANGUAGE, failed) { languageDetector.detect(checkNotNull(clip) { "No language clip" }) }
+        } else {
+            null
+        }
         val languageMs = clock.lapMs()
-        val tempoKey = window?.let { tempoKeyDetector.detect(it.samples(), sampleRate) }
+        val tempoKey = tempoKeyWindow?.let { part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(it.samples(), sampleRate) } }
         val tempoKeyMs = clock.lapMs()
+        if (wantsLoudness && loudnessLufs == null) failed[SongPart.LOUDNESS] = EMPTY
+        // A part that failed or came out empty keeps version 0: it is not done, and the song keeps
+        // its old value. The job records it so it is not tried again until the app is updated.
+        fun versionOf(part: SongPart, wanted: Boolean, version: Int) = if (wanted && part !in failed) version else 0
         val extras = SongExtras(
-            languageVersion = if (wantsLanguage) languageDetector.version else 0,
+            languageVersion = versionOf(SongPart.LANGUAGE, wantsLanguage, languageDetector.version),
             language = language,
-            tempoKeyVersion = if (wantsTempoKey) tempoKeyDetector.version else 0,
+            tempoKeyVersion = versionOf(SongPart.TEMPO_KEY, wantsTempoKey, tempoKeyDetector.version),
             tempoKey = tempoKey,
-            loudnessVersion = if (wantsLoudness) R128Loudness.VERSION else 0,
+            loudnessVersion = versionOf(SongPart.LOUDNESS, wantsLoudness, R128Loudness.VERSION),
             loudnessLufs = loudnessLufs,
         )
         return AnalysedSong(
@@ -142,11 +175,70 @@ class SongAnalyser(
             extrasMs = languageMs + tempoKeyMs,
             tempoKeyMs = tempoKeyMs,
             loudnessMs = loudnessNs / NANOS_PER_MS,
+            failedParts = failed,
         )
     }
 
-    private fun tagsOf(audio: FloatArray, sampleRate: Int, decodeMs: Long, resampleNs: Long, clock: Stopwatch): SongAnalysis {
-        val mel = MelSpectrogram.compute(audio)
+    /** Both sinks, when there are two. */
+    private fun teeOf(first: FloatSink?, second: FloatSink?): FloatSink? = when {
+        first == null -> second
+        second == null -> first
+        else -> FloatSink { samples, count ->
+            first.accept(samples, count)
+            second.accept(samples, count)
+        }
+    }
+
+    /**
+     * A second decode for a song whose declared length was missing or wrong: keeps the language
+     * clip of a song of [samples16k] (when not null) and the BPM/key window of a song of
+     * [frames] (when not null), now that the real length is known.
+     */
+    private fun decodeAgain(uri: Uri, samples16k: Long?, frames: Long?): Pair<LanguageClip.Keeper?, MiddleWindow?> {
+        val keeper = samples16k?.let { LanguageClip.Keeper(it, marginSeconds = 0) }
+        var resampler: LinearResampler? = null
+        var window: MiddleWindow? = null
+        decoder.decode(
+            uri,
+            onFormat = { format ->
+                if (keeper != null) resampler = LinearResampler(format.sampleRate, sink = keeper)
+                if (frames != null) window = MiddleWindow(format.sampleRate, frames)
+            },
+            onMono = { chunk, count ->
+                resampler?.push(chunk, count)
+                window?.push(chunk, count)
+            },
+        )
+        resampler?.finish()
+        return keeper to window
+    }
+
+    /**
+     * Runs one detector. Its failure (a native error, out of memory) or empty answer only costs
+     * that part: it goes into [failed] with the reason, and the other parts are still saved.
+     */
+    private fun <T : Any> part(part: SongPart, failed: MutableMap<SongPart, String>, detect: () -> T?): T? {
+        val value = try {
+            detect()
+        } catch (e: RuntimeException) {
+            failed[part] = "${e.javaClass.simpleName} ${e.message}"
+            return null
+        } catch (e: OutOfMemoryError) {
+            failed[part] = "${e.javaClass.simpleName} ${e.message}"
+            return null
+        }
+        if (value == null) failed[part] = EMPTY
+        return value
+    }
+
+    private fun tagsOf(
+        mel: FloatArray,
+        samples16k: Long,
+        sampleRate: Int,
+        decodeMs: Long,
+        resampleNs: Long,
+        clock: Stopwatch,
+    ): SongAnalysis {
         val patchStarts = MelPatches.starts(mel.size / MelSpectrogram.BANDS)
         if (patchStarts.isEmpty()) throw SongTooShortException("The song is shorter than one analysis window")
         val resampleMelMs = clock.lapMs() + resampleNs / NANOS_PER_MS
@@ -160,7 +252,7 @@ class SongAnalyser(
             meanEmbedding(patchEmbeddings, patchStarts.size),
             scores,
             sampleRate,
-            audio.size * MS_PER_SECOND / LinearResampler.OUTPUT_RATE,
+            samples16k * MS_PER_SECOND / LinearResampler.OUTPUT_RATE,
             patchStarts.size,
             AnalysisTimings(decodeMs, resampleMelMs, effnetMs, headsMs),
         )
@@ -224,5 +316,6 @@ class SongAnalyser(
         const val VOICE_CLASS = "voice"
         const val NANOS_PER_MS = 1_000_000L
         const val MS_PER_SECOND = 1000L
+        const val EMPTY = "no result"
     }
 }

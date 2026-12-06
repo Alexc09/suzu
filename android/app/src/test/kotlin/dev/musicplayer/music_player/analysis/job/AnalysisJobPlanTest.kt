@@ -171,4 +171,64 @@ class AnalysisJobPlanTest {
         assertEquals(1, state.totalCount)
         assertEquals(2, AnalysisJobPlan.fillInCount(state))
     }
+
+    @Test
+    fun aFailedFillInIsNotDoneAndIsNotAskedForAgainInTheSameBuild() {
+        // Song 5's BPM/key ran out of memory. Flutter keeps asking for it (its row is still below
+        // the detector's version) every time the app opens; the job must not loop on it.
+        val waiting = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(5L), emptyList(), emptySet(), true)
+        val failed = AnalysisJobPlan.finished(waiting, 5L, hasFailed = true)
+        assertEquals(emptyList<Long>(), failed.pending)
+        assertEquals(emptySet<Long>(), failed.failed)
+        assertEquals(mapOf(5L to (SongPart.LANGUAGE.mask or SongPart.TEMPO_KEY.mask)), failed.failedParts)
+
+        val askedAgain = AnalysisJobPlan.addFillIn(failed, listOf(5L), listOf(5L), listOf(5L), emptySet(), true)
+        assertEquals(listOf(5L), askedAgain.pending)
+        assertEquals(setOf(SongPart.LOUDNESS), AnalysisJobPlan.partsOf(askedAgain, 5L))
+    }
+
+    @Test
+    fun onlyThePartsThatFailedAreHeldBack() {
+        val waiting = AnalysisJobPlan.addFillIn(empty, listOf(5L), listOf(5L), emptyList(), emptySet(), true)
+        val done = AnalysisJobPlan.finished(waiting, 5L, hasFailed = false, failedParts = SongPart.LANGUAGE.mask)
+        assertEquals(mapOf(5L to SongPart.LANGUAGE.mask), done.failedParts)
+
+        val askedAgain = AnalysisJobPlan.addFillIn(done, listOf(5L), emptyList(), emptyList(), emptySet(), true)
+        assertEquals(emptyList<Long>(), askedAgain.pending)
+    }
+
+    @Test
+    fun aPartThatFailsInAFullAnalysisIsHeldBackFromItsFillIn() {
+        val running = AnalysisJobPlan.add(empty, listOf(1L), emptySet(), onlyWhileCharging = true)
+        val done = AnalysisJobPlan.finished(running, 1L, hasFailed = false, failedParts = SongPart.TEMPO_KEY.mask)
+        assertEquals(1, done.doneCount)
+        assertEquals(emptySet<Long>(), done.failed)
+        val askedAgain = AnalysisJobPlan.addFillIn(done, emptyList(), listOf(1L), emptyList(), emptySet(), true)
+        assertEquals(emptyList<Long>(), askedAgain.pending)
+    }
+
+    @Test
+    fun anAppUpdateRetriesEveryFailureOnce() {
+        val state = empty.copy(failed = setOf(3L), failedParts = mapOf(5L to SongPart.LANGUAGE.mask), failuresBuild = 100L)
+        assertEquals(state, AnalysisJobPlan.forgetFailuresOfOtherBuilds(state, 100L))
+
+        val updated = AnalysisJobPlan.forgetFailuresOfOtherBuilds(state, 200L)
+        assertEquals(emptySet<Long>(), updated.failed)
+        assertEquals(emptyMap<Long, Int>(), updated.failedParts)
+        assertEquals(200L, updated.failuresBuild)
+        val retried = AnalysisJobPlan.addFillIn(
+            AnalysisJobPlan.add(updated, listOf(3L), emptySet(), true),
+            listOf(5L), emptyList(), emptyList(), emptySet(), true,
+        )
+        assertEquals(listOf(3L, 5L), retried.pending)
+
+        // It fails again: held back until the next update.
+        val failedAgain = AnalysisJobPlan.finished(AnalysisJobPlan.finished(retried, 3L, true), 5L, true)
+        assertEquals(setOf(3L), failedAgain.failed)
+        assertEquals(emptyList<Long>(), AnalysisJobPlan.add(failedAgain, listOf(3L), emptySet(), true).pending)
+        assertEquals(
+            emptyList<Long>(),
+            AnalysisJobPlan.addFillIn(failedAgain, listOf(5L), emptyList(), emptyList(), emptySet(), true).pending,
+        )
+    }
 }

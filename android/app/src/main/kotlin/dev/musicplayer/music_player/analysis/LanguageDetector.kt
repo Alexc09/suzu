@@ -63,10 +63,46 @@ class WhisperLanguageDetector(private val assets: AssetManager, private val thre
 /** The clip Whisper hears, cut exactly as tag.py cuts it: the middle 30 s of the 16 kHz audio. */
 object LanguageClip {
     private const val HALF_SECONDS = 15
+    private const val HALF = HALF_SECONDS * LinearResampler.OUTPUT_RATE
 
     fun middle(audio16k: FloatArray): FloatArray {
-        val mid = audio16k.size / 2
-        val half = HALF_SECONDS * LinearResampler.OUTPUT_RATE
-        return audio16k.copyOfRange(maxOf(0, mid - half), minOf(audio16k.size, mid + half))
+        val total = audio16k.size.toLong()
+        return audio16k.copyOfRange(fromOf(total).toInt(), toOf(total).toInt())
+    }
+
+    private fun fromOf(total: Long) = maxOf(0L, total / 2 - HALF)
+    private fun toOf(total: Long) = minOf(total, total / 2 + HALF)
+
+    /**
+     * Keeps, as the 16 kHz audio streams in, only the samples around the middle of a song of
+     * [expectedTotal] samples (null: unknown), with a margin of [marginSeconds] on each side in
+     * case the declared length is a little off. [clip] then cuts the same clip as [middle] would
+     * from the whole song, or gives null when the real middle fell outside what was kept (the
+     * caller then decodes again, now knowing the length).
+     */
+    class Keeper(expectedTotal: Long?, marginSeconds: Int = 60) : FloatSink {
+        private val margin = marginSeconds.toLong() * LinearResampler.OUTPUT_RATE
+        private val keepFrom = expectedTotal?.let { maxOf(0L, fromOf(it) - margin) } ?: Long.MAX_VALUE
+        private val keepTo = expectedTotal?.let { toOf(it) + margin } ?: Long.MAX_VALUE
+        private val kept = FloatArrayBuilder(if (expectedTotal == null) 1 else (keepTo - keepFrom).toInt())
+        private var received = 0L
+
+        override fun accept(samples: FloatArray, count: Int) {
+            val from = maxOf(keepFrom - received, 0L)
+            val to = minOf(keepTo - received, count.toLong())
+            if (to > from) {
+                val slice = if (from == 0L) samples else samples.copyOfRange(from.toInt(), to.toInt())
+                kept.addAll(slice, (to - from).toInt())
+            }
+            received += count
+        }
+
+        /** The middle 30 s of the [received][accept] audio, or null when it was not all kept. */
+        fun clip(): FloatArray? {
+            val from = fromOf(received)
+            val to = toOf(received)
+            if (from < keepFrom || to > keepFrom + kept.size) return null
+            return kept.copyRange((from - keepFrom).toInt(), (to - keepFrom).toInt())
+        }
     }
 }

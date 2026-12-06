@@ -5,6 +5,7 @@ import dev.musicplayer.music_player.analysis.AnalysisTimings
 import dev.musicplayer.music_player.analysis.LanguageGuess
 import dev.musicplayer.music_player.analysis.SongAnalysis
 import dev.musicplayer.music_player.analysis.SongExtras
+import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.TempoKey
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -53,14 +54,14 @@ class AnalysisJobRepositoryTest {
         val storage = MemoryStorage()
         val inbox = AnalysisInbox(folder.newFolder("inbox"))
         val fillIns = AnalysisInbox(folder.newFolder("fill-ins"))
-        val repository = AnalysisJobRepository(storage, inbox, fillIns)
+        val repository = AnalysisJobRepository(storage, inbox, fillIns, appBuild = 1L)
         repository.update { AnalysisJobPlan.add(it, listOf(11L, 12L), emptySet(), true) }
 
         repository.saveResult(11L, SongAnalysisCodec.encode(full()), isFillIn = false)
 
         assertEquals(listOf(12L), storage.saved.pending)
         assertEquals(WaitingResults(1, 0), repository.waiting.value)
-        val restarted = AnalysisJobRepository(storage, inbox, fillIns)
+        val restarted = AnalysisJobRepository(storage, inbox, fillIns, appBuild = 1L)
         assertEquals(WaitingResults(1, 0), restarted.waiting.value)
         assertEquals(listOf(12L), restarted.state.value.pending)
         val (id, _) = restarted.inbox.read(10).single()
@@ -72,7 +73,7 @@ class AnalysisJobRepositoryTest {
     @Test
     fun aFillInWaitsInItsOwnInboxAndDoesNotCountAsAFullAnalysis() {
         val storage = MemoryStorage()
-        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")))
+        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)
         repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), emptyList(), emptyList(), emptySet(), true) }
 
         repository.saveResult(21L, SongAnalysisCodec.encode(AnalysedSong(null, extras(), 0)), isFillIn = true)
@@ -81,6 +82,35 @@ class AnalysisJobRepositoryTest {
         assertEquals(setOf(21L), repository.waitingIds())
         assertEquals(0, storage.saved.doneCount)
         assertEquals(emptyMap<Long, Int>(), storage.saved.fillIn)
+    }
+
+    @Test
+    fun failuresAreKeptAcrossRestartsButForgottenAfterAnAppUpdate() {
+        val storage = MemoryStorage()
+        val inbox = AnalysisInbox(folder.newFolder("a"))
+        val fillIns = AnalysisInbox(folder.newFolder("b"))
+        val repository = AnalysisJobRepository(storage, inbox, fillIns, appBuild = 1L)
+        repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), emptyList(), emptyList(), emptySet(), true) }
+        repository.update { AnalysisJobPlan.finished(it, 21L, hasFailed = true) }
+
+        val restarted = AnalysisJobRepository(storage, inbox, fillIns, appBuild = 1L)
+        assertEquals(mapOf(21L to SongPart.LANGUAGE.mask), restarted.state.value.failedParts)
+
+        val updated = AnalysisJobRepository(storage, inbox, fillIns, appBuild = 2L)
+        assertEquals(emptyMap<Long, Int>(), updated.state.value.failedParts)
+        assertEquals(2L, storage.saved.failuresBuild)
+    }
+
+    @Test
+    fun aResultWithAFailedPartRecordsIt() {
+        val storage = MemoryStorage()
+        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)
+        repository.update { AnalysisJobPlan.addFillIn(it, listOf(21L), listOf(21L), emptyList(), emptySet(), true) }
+
+        repository.saveResult(21L, SongAnalysisCodec.encode(AnalysedSong(null, SongExtras(languageVersion = 1), 0)), true, SongPart.TEMPO_KEY.mask)
+
+        assertEquals(mapOf(21L to SongPart.TEMPO_KEY.mask), storage.saved.failedParts)
+        assertEquals(setOf(21L), repository.waitingIds())
     }
 
     private fun extras() = SongExtras(1, LanguageGuess("ja", 0.93), 2, TempoKey(128.0, 3.1, "Eb major", 0.71), 1, -9.25)

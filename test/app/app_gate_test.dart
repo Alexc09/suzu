@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
@@ -59,6 +60,8 @@ class _App {
     isPermissionGranted: true,
   );
 
+  final FakeCarService car = FakeCarService();
+
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -82,6 +85,7 @@ class _App {
           libraryServiceProvider.overrideWithValue(library),
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
+          carServiceProvider.overrideWithValue(car),
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(
             FakeAnalysisJobService(),

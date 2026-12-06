@@ -25,6 +25,10 @@ class FakeAnalysisJobService implements AnalysisJobService {
   /// Pending songs that only need language ([FillInPart.language]), BPM/key or loudness filled in.
   final Map<int, Set<FillInPart>> fillIns = {};
   final Set<int> failed = {};
+
+  /// Parts that came out empty (no [extras] value) in this app build: saved with version 0 and not
+  /// queued again until [appUpdated], as the Kotlin job does.
+  final Map<int, Set<FillInPart>> failedParts = {};
   final Map<int, PhoneAnalysis> waitingResults = {};
   int doneCount = 0;
   int totalCount = 0;
@@ -64,8 +68,15 @@ class FakeAnalysisJobService implements AnalysisJobService {
     _emit();
   }
 
+  /// A new app build: failed songs and parts are tried once more.
+  void appUpdated() {
+    failed.clear();
+    failedParts.clear();
+  }
+
   /// Finishes the next song, like the worker does, if the job may run now. Returns its id. A
-  /// fill-in never fails: it gets its asked-for parts' versions with the [extras] values.
+  /// fill-in gets its asked-for parts' versions with the [extras] values; a part without a value
+  /// fails (see [failedParts]).
   int? finishNext() {
     if (!isRunning) return null;
     final id = pending.removeAt(0);
@@ -76,6 +87,7 @@ class FakeAnalysisJobService implements AnalysisJobService {
         result: null,
         extras: _extrasFor(
           id,
+          isSung: true,
           language: parts.contains(FillInPart.language),
           tempoKey: parts.contains(FillInPart.tempoKey),
           loudness: parts.contains(FillInPart.loudness),
@@ -92,7 +104,13 @@ class FakeAnalysisJobService implements AnalysisJobService {
       waitingResults[id] = PhoneAnalysis(
         mediaStoreId: id,
         result: result,
-        extras: _extrasFor(id, language: true, tempoKey: true, loudness: true),
+        extras: _extrasFor(
+          id,
+          isSung: result.hasVocals,
+          language: true,
+          tempoKey: true,
+          loudness: true,
+        ),
       );
     }
     _emit();
@@ -100,17 +118,43 @@ class FakeAnalysisJobService implements AnalysisJobService {
   }
 
   /// Like the worker: each asked-for part gets the detector's version (0 when there is none) and
-  /// the [extras] values.
+  /// the [extras] values. A part without a value (a language only for sung songs) gets version 0
+  /// and goes to [failedParts].
   SongExtras _extrasFor(
     int id, {
+    required bool isSung,
     required bool language,
     required bool tempoKey,
     required bool loudness,
   }) {
     final made = extras[id] ?? SongExtras.none;
-    final hasLanguage = language && versions.language > 0;
-    final hasTempoKey = tempoKey && versions.tempoKey > 0;
-    final hasLoudness = loudness && versions.loudness > 0;
+    bool worked(bool asked, int version, Object? value, FillInPart part) {
+      if (!asked || version <= 0) return false;
+      if (value != null) return true;
+      (failedParts[id] ??= {}).add(part);
+      return false;
+    }
+
+    final hasLanguage = isSung
+        ? worked(
+            language,
+            versions.language,
+            made.languageCode,
+            FillInPart.language,
+          )
+        : language && versions.language > 0;
+    final hasTempoKey = worked(
+      tempoKey,
+      versions.tempoKey,
+      made.bpm,
+      FillInPart.tempoKey,
+    );
+    final hasLoudness = worked(
+      loudness,
+      versions.loudness,
+      made.loudnessLufs,
+      FillInPart.loudness,
+    );
     return SongExtras(
       languageVersion: hasLanguage ? versions.language : 0,
       languageCode: hasLanguage ? made.languageCode : null,
@@ -154,19 +198,18 @@ class FakeAnalysisJobService implements AnalysisJobService {
   }) async {
     final known = {...pending, ...failed, ...waitingResults.keys};
     final added = <int, Set<FillInPart>>{};
-    for (final id in languageIds) {
-      if (!known.contains(id)) added[id] = {FillInPart.language};
-    }
-    for (final id in tempoKeyIds) {
-      if (!known.contains(id)) {
-        (added[id] ??= <FillInPart>{}).add(FillInPart.tempoKey);
+    void addPart(List<int> ids, FillInPart part) {
+      for (final id in ids) {
+        if (known.contains(id) || (failedParts[id]?.contains(part) ?? false)) {
+          continue;
+        }
+        (added[id] ??= <FillInPart>{}).add(part);
       }
     }
-    for (final id in loudnessIds) {
-      if (!known.contains(id)) {
-        (added[id] ??= <FillInPart>{}).add(FillInPart.loudness);
-      }
-    }
+
+    addPart(languageIds, FillInPart.language);
+    addPart(tempoKeyIds, FillInPart.tempoKey);
+    addPart(loudnessIds, FillInPart.loudness);
     pending.addAll(added.keys);
     fillIns.addAll(added);
     this.onlyWhileCharging = onlyWhileCharging;
