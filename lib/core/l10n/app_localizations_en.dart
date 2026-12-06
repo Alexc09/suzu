@@ -3178,7 +3178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAccessFactFilesKeptHint =>
-      'The app never changes or deletes them.';
+      'The app only changes or deletes a file when you ask.';
 
   @override
   String get onboardingAccessFactNothingSent => 'Nothing is sent anywhere';
@@ -3751,11 +3751,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Android stops the music when the app is in the background. Choose “Unrestricted”.';
 
   @override
-  String get batteryUseUnknownTitle => 'Battery use: unknown';
+  String get batteryUseUnknownTitle =>
+      'The app couldn’t check battery use on this phone';
 
   @override
   String get batteryUseUnknownBody =>
-      'The app could not check this phone’s battery setting.';
+      'If music stops when the screen is off, follow the steps below.';
 
   @override
   String get batteryOpenSettings => 'Open battery settings';
@@ -5388,4 +5389,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whatsNewFooter =>
       'Every version is listed here, with what changed.';
+
+  @override
+  String get batteryStillStopsTitle => 'Still stops? See the steps';
+
+  @override
+  String get batteryStillStopsSubtitle => 'Some phones also put apps to sleep';
 }

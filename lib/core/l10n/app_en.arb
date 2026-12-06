@@ -1003,7 +1003,7 @@
   "onboardingAccessFactOnlyAudio": "Only music and audio files",
   "onboardingAccessFactOnlyAudioHint": "Not your photos, videos or other files.",
   "onboardingAccessFactFilesKept": "Your files stay as they are",
-  "onboardingAccessFactFilesKeptHint": "The app never changes or deletes them.",
+  "onboardingAccessFactFilesKeptHint": "The app only changes or deletes a file when you ask.",
   "onboardingAccessFactNothingSent": "Nothing is sent anywhere",
   "onboardingAccessFactNothingSentHint": "Your music stays on this phone.",
   "onboardingDeniedBody": "Without it, the app can't find any songs. Tap Try again and choose Allow.",
@@ -1211,8 +1211,8 @@
   "batteryUseUnrestrictedBody": "Android won’t stop the music.",
   "batteryUseRestrictedTitle": "Battery use: Restricted",
   "batteryUseRestrictedBody": "Android stops the music when the app is in the background. Choose “Unrestricted”.",
-  "batteryUseUnknownTitle": "Battery use: unknown",
-  "batteryUseUnknownBody": "The app could not check this phone’s battery setting.",
+  "batteryUseUnknownTitle": "The app couldn’t check battery use on this phone",
+  "batteryUseUnknownBody": "If music stops when the screen is off, follow the steps below.",
   "batteryOpenSettings": "Open battery settings",
   "batteryOpenSettingsFailed": "Couldn’t open the battery settings. Open the Settings app, then Apps.",
   "batteryStepsHeader": "Steps for your phone",
@@ -1959,5 +1959,11 @@
   "whatsNewVersion": "Version {version}",
   "@whatsNewVersion": {"description": "What's new: the header above one version's changes.", "placeholders": {"version": {"type": "String", "example": "1.0"}}},
   "whatsNewFooter": "Every version is listed here, with what changed.",
-  "@whatsNewFooter": {"description": "What's new: the note under the list (design credit line)."}
+  "@whatsNewFooter": {"description": "What's new: the note under the list (design credit line)."},
+
+  "@@x_design_sync_2026_12_06": "Design states added to Tonal on 2026-12-06.",
+  "batteryStillStopsTitle": "Still stops? See the steps",
+  "@batteryStillStopsTitle": {"description": "Battery helper, battery use Unrestricted: the row that opens the folded button and brand steps."},
+  "batteryStillStopsSubtitle": "Some phones also put apps to sleep",
+  "@batteryStillStopsSubtitle": {"description": "Second line of the 'Still stops?' row."}
 }
