@@ -76,7 +76,7 @@ final _full = HomeState(
   moreLikeRow: _moreLike,
   mixRows: [_calmMix, _energeticMix],
   mixCount: 3,
-  mixReason: HomeMixReason.recentListening,
+  mixReason: MixReasonKind.recentListening,
 );
 
 final _fullWithoutMixes = HomeState(
@@ -512,7 +512,7 @@ void main() {
         hasHistory: true,
         mixRows: [_calmMix],
         mixCount: 3,
-        mixReason: HomeMixReason.recentListeningLateNight,
+        mixReason: MixReasonKind.recentListeningLateNight,
         recentStyle: 'K-pop',
       ),
     );

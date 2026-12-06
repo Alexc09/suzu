@@ -4,14 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import '../../core/format/mix_reason.dart';
 import '../../data/database/app_database.dart';
+import '../../data/logic/recent_style.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/settings_providers.dart';
 import 'mix_guesses.dart';
 import 'mix_names.dart';
-import 'mix_reason.dart';
 
 export '../../data/logic/sound_mixes.dart' show MixMood;
 export 'mix_guesses.dart' show MixGuess;
@@ -56,7 +57,7 @@ class MixesState {
     required this.groupedSongCount,
     required this.onHome,
     required this.others,
-    this.reason = (kind: MixReasonKind.library, recentStyle: null, partOfDay: 'evening'),
+    this.reason = (kind: MixReasonKind.library, recentStyle: null, partOfDay: PartOfDay.evening),
   });
 
   /// Songs that are in a mix (the analysed ones).
@@ -147,8 +148,8 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
           : tuning.mixes.isLateNight(hour)
           ? MixReasonKind.recentListeningLateNight
           : MixReasonKind.recentListening,
-      recentStyle: mixesRecentStyleName(recentIds, labels.stylesBySongId),
-      partOfDay: partOfDayWord(hour),
+      recentStyle: recentStyleName(recentIds, labels.stylesBySongId),
+      partOfDay: partOfDayAt(hour),
     );
     final facts = await ref.read(songFactsRepositoryProvider).factsForSongs(matrix.songIds);
     final singingSongIds = {

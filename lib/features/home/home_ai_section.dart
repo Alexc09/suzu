@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/mix_reason.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
@@ -95,22 +96,6 @@ class HomeAiSection extends ConsumerWidget {
   }
 }
 
-/// The line that says why Home shows these mixes, naming the style of the last songs when most
-/// of them share one: "Sound close to your last K-pop songs, for this evening."
-String homeMixWhyText(AppLocalizations l10n, HomeState state) {
-  final style = state.recentStyle;
-  final partOfDay = state.partOfDay.name;
-  return switch (state.mixReason) {
-    HomeMixReason.library => l10n.homeMixWhyLibrary,
-    HomeMixReason.recentListening =>
-      style == null
-          ? l10n.homeMixWhyRecent(partOfDay)
-          : l10n.homeMixWhyRecentStyle(style, partOfDay),
-    HomeMixReason.recentListeningLateNight =>
-      style == null ? l10n.homeMixWhyLateNight : l10n.homeMixWhyLateNightStyle(style),
-  };
-}
-
 /// `.smx-foot`: the reason line and "See all 8 mixes", 2 above, 12 below, 10 between.
 class _MixFooter extends StatelessWidget {
   const _MixFooter({required this.state, required this.onSeeAll});
@@ -154,7 +139,11 @@ class _MixFooter extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
-                    homeMixWhyText(l10n, state),
+                    mixReasonText(l10n, (
+                      kind: state.mixReason,
+                      recentStyle: state.recentStyle,
+                      partOfDay: state.partOfDay,
+                    )),
                     style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),

@@ -6,7 +6,7 @@ import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
-import 'package:music_player/features/mixes/mix_reason.dart';
+import 'package:music_player/core/format/mix_reason.dart';
 import 'package:music_player/features/mixes/mixes_view_model.dart';
 import 'package:music_player/features/mixes/sound_mix_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -423,7 +423,7 @@ void main() {
           groupedSongCount: 6,
           onHome: [_energeticMix()],
           others: [_calmMix()],
-          reason: (kind: MixReasonKind.recentListening, recentStyle: 'K-pop', partOfDay: 'evening'),
+          reason: (kind: MixReasonKind.recentListening, recentStyle: 'K-pop', partOfDay: PartOfDay.evening),
         ),
       ),
     );

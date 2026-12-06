@@ -13,7 +13,7 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../platform/artwork_cache.dart';
-import 'mix_reason.dart';
+import '../../core/format/mix_reason.dart';
 import 'mix_wording.dart';
 import 'sound_mix_header.dart' show MixInfoLine;
 import 'mixes_view_model.dart';

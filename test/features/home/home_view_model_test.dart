@@ -202,7 +202,7 @@ void main() {
     await seedLibrary();
     final state = await load(container());
     expect(state.hasHistory, isFalse);
-    expect(state.mixReason, HomeMixReason.library);
+    expect(state.mixReason, MixReasonKind.library);
     expect(state.mostPlayed, isEmpty);
     expect(state.moreLikeRow, isNull);
     expect(state.mixRows, hasLength(2)); // mixes still show, picked from the library
@@ -239,7 +239,7 @@ void main() {
     }
     expect(state.analysedSongCount, 36);
     expect(state.songCount, 38);
-    expect(state.mixReason, HomeMixReason.recentListening);
+    expect(state.mixReason, MixReasonKind.recentListening);
   });
 
   test(
@@ -312,7 +312,7 @@ void main() {
     final c = container();
     await seedHistory(c);
     final state = await load(c);
-    expect(state.mixReason, HomeMixReason.recentListeningLateNight);
+    expect(state.mixReason, MixReasonKind.recentListeningLateNight);
   });
 
   test('AI off → no AI rows and analysedSongCount 0', () async {

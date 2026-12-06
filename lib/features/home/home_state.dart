@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/logic/sound_mixes.dart';
-import 'home_mix_reason.dart';
+import '../../core/format/mix_reason.dart';
 
 export '../../data/logic/sound_mixes.dart' show MixMood;
-export 'home_mix_reason.dart' show PartOfDay;
+export '../../core/format/mix_reason.dart' show MixReasonKind, PartOfDay;
 
 /// A song as Home's rows show it.
 @immutable
@@ -70,9 +70,6 @@ class HomeMixRow {
   final List<HomeSong> songs;
 }
 
-/// Why Home picked its mixes, for the line under the rows.
-enum HomeMixReason { library, recentListening, recentListeningLateNight }
-
 @immutable
 class HomeState {
   const HomeState({
@@ -88,7 +85,7 @@ class HomeState {
     this.moreLikeRow,
     this.mixRows = const [],
     this.mixCount = 0,
-    this.mixReason = HomeMixReason.library,
+    this.mixReason = MixReasonKind.library,
     this.recentStyle,
     this.partOfDay = PartOfDay.evening,
   });
@@ -113,7 +110,7 @@ class HomeState {
 
   /// All mixes, for "See all 8 mixes".
   final int mixCount;
-  final HomeMixReason mixReason;
+  final MixReasonKind mixReason;
 
   /// The style most of the last played songs share ("K-pop"), or null; named in the reason line.
   final String? recentStyle;

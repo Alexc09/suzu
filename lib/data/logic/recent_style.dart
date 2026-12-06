@@ -1,18 +1,5 @@
-import '../../data/database/enums.dart' show LabelKind;
-import '../../data/logic/labels.dart' show labelDisplayName;
-
-/// The part of the day named in the line under Home's mixes ("for this evening").
-enum PartOfDay { morning, afternoon, evening }
-
-/// Clock hours where the afternoon and the evening start (noon and 6 pm).
-const int _afternoonStartHour = 12;
-const int _eveningStartHour = 18;
-
-PartOfDay partOfDayAt(int hour) => hour < _afternoonStartHour
-    ? PartOfDay.morning
-    : hour < _eveningStartHour
-    ? PartOfDay.afternoon
-    : PartOfDay.evening;
+import '../database/enums.dart' show LabelKind;
+import 'labels.dart' show labelDisplayName;
 
 /// The style most of the last played songs share ("K-pop" in "your last K-pop songs"), or null
 /// when no style covers more than half of them. [recentSongIds] are the last songs the mixes were

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import '../../core/format/mix_reason.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../data/analysis/analysis_running.dart';
@@ -13,13 +14,13 @@ import '../../data/database/app_database.dart';
 import '../../data/logic/home_mix_pick.dart' show ScoredMix;
 import '../../data/logic/labels.dart' show LibraryLabels;
 import '../../data/logic/mix_guesses.dart';
+import '../../data/logic/recent_style.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
-import 'home_mix_reason.dart';
 import 'home_state.dart';
 
 /// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
@@ -70,7 +71,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       moreLikeRow: ai?.moreLike(songs),
       mixRows: ai?.mixRows(songs) ?? const [],
       mixCount: ai?.mixCount ?? 0,
-      mixReason: ai?.reason ?? HomeMixReason.library,
+      mixReason: ai?.reason ?? MixReasonKind.library,
       recentStyle: ai?.recentStyle,
       partOfDay: partOfDayAt(ref.read(clockProvider).now().hour),
     );
@@ -147,10 +148,10 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       ],
       mixCount: pick.shown.length + pick.others.length,
       reason: recentIds.isEmpty
-          ? HomeMixReason.library
+          ? MixReasonKind.library
           : tuning.isLateNight(now.hour)
-          ? HomeMixReason.recentListeningLateNight
-          : HomeMixReason.recentListening,
+          ? MixReasonKind.recentListeningLateNight
+          : MixReasonKind.recentListening,
       exampleNames: ref.read(homeHostProvider).mixExampleNames,
       styleWords: styleWords,
       recentStyle: recentStyleName(
@@ -246,7 +247,7 @@ class _AiRows {
   /// Each shown mix, its strip, and how many of its songs are present.
   final List<({SoundMix mix, List<int> strip, int presentCount})> mixes;
   final int mixCount;
-  final HomeMixReason reason;
+  final MixReasonKind reason;
   final List<String> Function(List<String> titles) exampleNames;
   final Map<int, String> styleWords;
 

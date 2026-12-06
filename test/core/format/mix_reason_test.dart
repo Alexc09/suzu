@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/features/home/home_mix_reason.dart';
-import 'package:music_player/features/mixes/mix_reason.dart';
+import 'package:music_player/core/format/mix_reason.dart';
+import 'package:music_player/data/logic/recent_style.dart';
 
 void main() {
   group('recentStyleName', () {
@@ -12,8 +12,6 @@ void main() {
         4: <String>{}, // not analysed: does not count
       };
       expect(recentStyleName([1, 2, 3, 4, 5], styles), 'K-pop');
-      // The Sound mixes page uses the same rule.
-      expect(mixesRecentStyleName([1, 2, 3, 4, 5], styles), 'K-pop');
     });
 
     test('no style when none covers more than half', () {
@@ -22,7 +20,6 @@ void main() {
         2: {'Rock---Indie Rock'},
       };
       expect(recentStyleName([1, 2], styles), isNull);
-      expect(mixesRecentStyleName([1, 2], styles), isNull);
     });
 
     test('no songs with styles gives no style', () {
@@ -44,7 +41,6 @@ void main() {
     expect(partOfDayAt(12), PartOfDay.afternoon);
     expect(partOfDayAt(17), PartOfDay.afternoon);
     expect(partOfDayAt(18), PartOfDay.evening);
-    expect(partOfDayWord(9), 'morning');
-    expect(partOfDayWord(18), 'evening');
+    expect(PartOfDay.evening.name, 'evening');
   });
 }
