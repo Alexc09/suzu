@@ -5307,4 +5307,176 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get batteryStillStopsSubtitle => 'Some phones also put apps to sleep';
+
+  @override
+  String get deleteFromPhone => 'Delete from phone';
+
+  @override
+  String get deleteUndoDeleted => 'Deleted';
+
+  @override
+  String deleteUndoQuotedTitle(String title) {
+    return '“$title”';
+  }
+
+  @override
+  String deleteUndoSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteUndoRingHint => 'Until the ring runs out';
+
+  @override
+  String deleteUndoStrip(String title) {
+    return 'Deleted “$title”';
+  }
+
+  @override
+  String deleteUndoButtonLabel(String what) {
+    return 'Undo: put back $what';
+  }
+
+  @override
+  String deleteAnnounceOne(String title) {
+    return '“$title” moved to the phone’s trash. Undo button available.';
+  }
+
+  @override
+  String deleteAnnounceMany(int count) {
+    return '$count songs moved to the phone’s trash. Undo button available.';
+  }
+
+  @override
+  String deleteUndoClosedAnnounce(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Undo closed. The songs stay in the phone’s trash.',
+      one: 'Undo closed. The song stays in the phone’s trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteRestoredOne(String title) {
+    return 'Restored “$title”';
+  }
+
+  @override
+  String deleteRestoredMany(int count) {
+    return 'Restored $count songs';
+  }
+
+  @override
+  String get deleteNeedsAndroid11 => 'Deleting songs needs Android 11 or newer.';
+
+  @override
+  String selectionCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get selectionClose => 'Close selection';
+
+  @override
+  String get selectionSelectAll => 'Select all';
+
+  @override
+  String selectionSelectAllLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Select all $count songs in this list',
+      one: 'Select all 1 song in this list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectionDeselectAll => 'Deselect all';
+
+  @override
+  String get selectionDeselectAllLabel => 'Deselect all songs';
+
+  @override
+  String get selectionTopBarLabel => 'Selected songs';
+
+  @override
+  String get selectionActionsLabel => 'Actions for the selected songs';
+
+  @override
+  String get selectionAddToPlaylist => 'Add to playlist';
+
+  @override
+  String get selectionDelete => 'Delete';
+
+  @override
+  String get selectionMore => 'More';
+
+  @override
+  String addManyTitle(int count) {
+    return 'Add $count songs to…';
+  }
+
+  @override
+  String addManyNamesTwo(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String addManyNamesMore(String first, String second, int more) {
+    return '$first, $second and $more more';
+  }
+
+  @override
+  String addManyNewHint(int count) {
+    return 'Name it, then these $count songs go in first';
+  }
+
+  @override
+  String addManyAllIn(int count) {
+    return 'All $count already in';
+  }
+
+  @override
+  String addManySomeIn(int inCount, int count) {
+    return '$inCount of $count already in';
+  }
+
+  @override
+  String get addManyTip => 'Songs already in a playlist are not added twice.';
+
+  @override
+  String addManyAllAlreadyIn(int count, String name) {
+    return 'All $count songs are already in $name';
+  }
+
+  @override
+  String addManyAdded(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added $_temp0 to $name';
+  }
+
+  @override
+  String addManyAddedSomeIn(int count, String name, int already) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added $_temp0 to $name · $already already in';
+  }
 }
