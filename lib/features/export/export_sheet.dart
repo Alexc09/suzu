@@ -22,17 +22,12 @@ Future<void> showExportSheet(BuildContext context, ExportSelection selection) {
   );
   return showAppBottomSheet<void>(
     context: context,
-    builder: (sheetContext) =>
-        ExportSheet(request: request, pageContext: context),
+    builder: (sheetContext) => ExportSheet(request: request, pageContext: context),
   );
 }
 
 class ExportSheet extends ConsumerWidget {
-  const ExportSheet({
-    super.key,
-    required this.request,
-    required this.pageContext,
-  });
+  const ExportSheet({super.key, required this.request, required this.pageContext});
 
   final ExportRequest request;
 
@@ -54,16 +49,8 @@ class ExportSheet extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.xl),
           child: state.isLoading
-              ? Center(
-                  child: CircularProgressIndicator(
-                    semanticsLabel: l10n.loading,
-                  ),
-                )
-              : Text(
-                  state.loadError != null
-                      ? l10n.exportLoadFailed
-                      : l10n.exportNothing,
-                ),
+              ? Center(child: CircularProgressIndicator(semanticsLabel: l10n.loading))
+              : Text(state.loadError != null ? l10n.exportLoadFailed : l10n.exportNothing),
         ),
       );
     }
@@ -73,18 +60,32 @@ class ExportSheet extends ConsumerWidget {
       title: _title(l10n, state),
       subtitle: state.isAll
           ? l10n.exportAllSubtitle(state.files.length, state.songCount)
-          : l10n.exportPlaylistSubtitle(
-              state.lists.first.name,
-              state.songCount,
-            ),
+          : l10n.exportPlaylistSubtitle(state.lists.first.name, state.songCount),
+      footer: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          PillButton(
+            label: l10n.exportShare,
+            icon: AppIcons.share,
+            style: PillButtonStyle.tonal,
+            onPressed: state.isWorking ? null : () => _share(context, viewModel),
+          ),
+          PillButton(
+            label: l10n.exportSave,
+            icon: AppIcons.download,
+            onPressed: state.isWorking ? null : () => _save(context, ref, viewModel, state),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _GroupLabel(l10n.exportWhoOpens),
           RadioGroup<ExportTarget>(
             groupValue: state.target,
-            onChanged: (target) =>
-                target == null ? null : viewModel.setTarget(target),
+            onChanged: (target) => target == null ? null : viewModel.setTarget(target),
             child: Column(
               children: [
                 _TargetRow(
@@ -100,14 +101,10 @@ class ExportSheet extends ConsumerWidget {
               ],
             ),
           ),
-          _GroupLabel(
-            state.isAll ? l10n.exportFileNames : l10n.exportFileLooks,
-          ),
+          _GroupLabel(state.isAll ? l10n.exportFileNames : l10n.exportFileLooks),
           if (state.isAll)
             _FileNames(
-              names: [
-                for (final f in state.files.take(_shownFileNames)) f.fileName,
-              ],
+              names: [for (final f in state.files.take(_shownFileNames)) f.fileName],
               moreCount: state.files.length - _shownFileNames,
             )
           else
@@ -119,52 +116,13 @@ class ExportSheet extends ConsumerWidget {
           _GroupLabel(l10n.exportSaveTo),
           _SaveFolderRow(
             label: state.folder.label,
-            onChange: state.isWorking
-                ? null
-                : () => _changeFolder(context, viewModel),
+            onChange: state.isWorking ? null : () => _changeFolder(context, viewModel),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.md,
-              AppSpacing.xl,
-              0,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, 0),
             child: Text(
               l10n.exportUtf8Note,
-              style: context.appText.note.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.lg,
-              AppSpacing.xl,
-              0,
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                PillButton(
-                  label: l10n.exportShare,
-                  icon: AppIcons.share,
-                  style: PillButtonStyle.tonal,
-                  onPressed: state.isWorking
-                      ? null
-                      : () => _share(context, viewModel),
-                ),
-                PillButton(
-                  label: l10n.exportSave,
-                  icon: AppIcons.download,
-                  onPressed: state.isWorking
-                      ? null
-                      : () => _save(context, ref, viewModel, state),
-                ),
-              ],
+              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
         ],
@@ -173,14 +131,9 @@ class ExportSheet extends ConsumerWidget {
   }
 
   String _title(AppLocalizations l10n, ExportState state) =>
-      request.selection is ExportAllPlaylists
-      ? l10n.exportAllTitle
-      : l10n.exportPlaylistTitle;
+      request.selection is ExportAllPlaylists ? l10n.exportAllTitle : l10n.exportPlaylistTitle;
 
-  Future<void> _changeFolder(
-    BuildContext context,
-    ExportViewModel viewModel,
-  ) async {
+  Future<void> _changeFolder(BuildContext context, ExportViewModel viewModel) async {
     final outcome = await viewModel.changeFolder();
     if (pageContext.mounted) _reportProblem(outcome);
   }
@@ -211,11 +164,7 @@ class ExportSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(pageContext);
     final message = state.isAll
         ? l10n.exportSavedAll(state.files.length, state.songCount, folder.label)
-        : l10n.exportSaved(
-            state.lists.first.name,
-            state.songCount,
-            folder.label,
-          );
+        : l10n.exportSaved(state.lists.first.name, state.songCount, folder.label);
     if (context.mounted) Navigator.of(context).pop();
     showAppSnackBar(
       pageContext,
@@ -244,30 +193,16 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.lg,
-      AppSpacing.xl,
-      AppSpacing.xs,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
     child: Semantics(
       header: true,
-      child: Text(
-        text,
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
-      ),
+      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
     ),
   );
 }
 
 class _TargetRow extends StatelessWidget {
-  const _TargetRow({
-    required this.value,
-    required this.title,
-    required this.subtitle,
-  });
+  const _TargetRow({required this.value, required this.title, required this.subtitle});
 
   final ExportTarget value;
   final String title;
@@ -284,11 +219,7 @@ class _TargetRow extends StatelessWidget {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({
-    required this.fileName,
-    required this.lines,
-    required this.moreSongs,
-  });
+  const _Preview({required this.fileName, required this.lines, required this.moreSongs});
 
   final String fileName;
   final List<String> lines;
@@ -307,26 +238,18 @@ class _Preview extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppRadii.cardRadius,
-        ),
+        decoration: BoxDecoration(color: colors.surface, borderRadius: AppRadii.cardRadius),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              fileName,
-              style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-            ),
+            Text(fileName, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
             const SizedBox(height: AppSpacing.sm),
             for (final line in lines) Text(line, style: mono),
             if (moreSongs > 0) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
                 l10n.exportMoreSongs(moreSongs),
-                style: context.appText.note.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ],
@@ -355,17 +278,13 @@ class _FileNames extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(
                 name,
-                style: context.appText.rowSubtitle.copyWith(
-                  color: colors.onSurface,
-                ),
+                style: context.appText.rowSubtitle.copyWith(color: colors.onSurface),
               ),
             ),
           if (moreCount > 0)
             Text(
               AppLocalizations.of(context).exportMoreFiles(moreCount),
-              style: context.appText.note.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
         ],
       ),
@@ -384,26 +303,17 @@ class _SaveFolderRow extends StatelessWidget {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: AppSpacing.xl,
-        end: AppSpacing.sm,
-      ),
+      padding: const EdgeInsetsDirectional.only(start: AppSpacing.xl, end: AppSpacing.sm),
       child: Row(
         children: [
           Icon(AppIcons.folder, color: colors.onSurfaceVariant),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text(
-              label,
-              style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-            ),
+            child: Text(label, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
           ),
           TextButton(
             onPressed: onChange,
-            child: Text(
-              l10n.exportChange,
-              semanticsLabel: l10n.exportChangeFolder(label),
-            ),
+            child: Text(l10n.exportChange, semanticsLabel: l10n.exportChangeFolder(label)),
           ),
         ],
       ),

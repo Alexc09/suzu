@@ -8,13 +8,23 @@ import '../theme/app_theme.dart';
 /// a title with a 1–2 line muted subtitle, then [child]. The sheet's shape and colour come from
 /// the theme; open it with [showAppBottomSheet].
 class BottomSheetFrame extends StatelessWidget {
-  const BottomSheetFrame({super.key, required this.title, required this.child, this.subtitle});
+  const BottomSheetFrame({
+    super.key,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.footer,
+  });
 
   final String title;
   final String? subtitle;
 
   /// The sheet's content. Scrolls when it is taller than the space left.
   final Widget child;
+
+  /// The sheet's action buttons ("Done", "Save"), pinned under [child] so they always show,
+  /// however far the content scrolls (review R1-D04).
+  final Widget? footer;
 
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
@@ -78,6 +88,16 @@ class BottomSheetFrame extends StatelessWidget {
               child: child,
             ),
           ),
+          if (footer != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.lg,
+              ),
+              child: footer,
+            ),
         ],
       ),
     );
@@ -87,14 +107,22 @@ class BottomSheetFrame extends StatelessWidget {
 /// Opens a sheet with the design's shape, colour, scrim and 86% height limit. Drag down or tap
 /// the scrim to close (Flutter's own thresholds, close to the prototype's 110 dp / 0.5 dp/ms).
 /// Clears the snackbar first, so it never covers the sheet (design 2026-12-05).
+///
+/// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
+/// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
+/// so it stays right after a rotation.
 Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-  final maxHeight = MediaQuery.sizeOf(context).height * AppSizes.sheetMaxHeightFraction;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    constraints: BoxConstraints(maxHeight: maxHeight),
-    builder: builder,
+    useRootNavigator: true,
+    builder: (sheetContext) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(sheetContext).height * AppSizes.sheetMaxHeightFraction,
+      ),
+      child: builder(sheetContext),
+    ),
   );
 }
