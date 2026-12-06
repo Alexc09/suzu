@@ -46,15 +46,17 @@ double defaultCoverHue(String seedKey) {
   return tonalDefaultHue + ((hash % hueSteps) - (hueSteps ~/ 2)) * hueStepDegrees;
 }
 
-final _leadingNonLetters = RegExp(r'^[\s\p{P}\p{S}\p{N}]+', unicode: true);
+final _notALetter = RegExp(r'^[\s\p{P}\p{S}\p{N}\p{Cf}]', unicode: true);
 
-/// The letter on the default cover: the first character after leading spaces, punctuation,
-/// symbols and digits, upper-cased ("3-03. Song" → "S"). Falls back to the first character.
+/// The letter on every default cover and letter tile: the first character (a whole grapheme, so
+/// combining marks and joined emoji stay whole) that is not a space, punctuation, symbol or digit,
+/// upper-cased where the script has case ("3-03. Song" → "S", "أغنية" → "أ"). With no such
+/// character it is the first non-space character ("123" → "1"), and "?" for a blank title.
 String coverInitial(String title) {
-  final stripped = title.replaceFirst(_leadingNonLetters, '');
-  final source = stripped.isNotEmpty ? stripped : title;
-  if (source.isEmpty) return '?';
-  return String.fromCharCode(source.runes.first).toUpperCase();
+  final characters = title.characters;
+  final letter = characters.where((c) => !c.startsWith(_notALetter)).firstOrNull;
+  final fallback = characters.where((c) => c.trim().isNotEmpty).firstOrNull;
+  return (letter ?? fallback ?? '?').toUpperCase();
 }
 
 /// A square cover of [size] with rounded corners: the artwork, or the default cover.

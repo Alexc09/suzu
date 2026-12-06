@@ -23,6 +23,19 @@ void main() {
     expect(coverInitial(''), '?');
   });
 
+  test('cover letter is the same Unicode-aware first letter for every script (R1-D11)', () {
+    expect(coverInitial('Morning Light'), 'M');
+    expect(coverInitial('أغنية تجريبية'), 'أ');
+    expect(coverInitial('\u0627\u0654غنية'), '\u0627\u0654', reason: 'alef + combining hamza');
+    expect(coverInitial('한여름'), '한');
+    expect(coverInitial('\u1112\u1161\u11ab여름'), '\u1112\u1161\u11ab', reason: 'decomposed 한');
+    expect(coverInitial('e\u0301clair'), 'E\u0301');
+    expect(coverInitial('🎵'), '🎵');
+    expect(coverInitial('👩‍🎤'), '👩‍🎤', reason: 'a joined emoji stays whole');
+    expect(coverInitial('  "(hello)"'), 'H');
+    expect(coverInitial('   '), '?');
+  });
+
   test('song durations read like the design', () {
     expect(formatSongDuration(const Duration(minutes: 3, seconds: 16)), '3:16');
     expect(formatSongDuration(const Duration(seconds: 5)), '0:05');
