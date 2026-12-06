@@ -23,8 +23,7 @@ class StylesSongActions {
   });
 
   /// [listName] is what "Playing from" says (the label page's name).
-  final void Function(List<int> songIds, {int startIndex, String? listName})
-  playSongs;
+  final void Function(List<int> songIds, {int startIndex, String? listName}) playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
@@ -50,14 +49,14 @@ void _ignoreSongs(List<int> songIds) {
   // No player wired in (tests, previews).
 }
 
-final stylesSongActionsProvider = Provider<StylesSongActions>(
-  (ref) => const StylesSongActions(),
-);
+final stylesSongActionsProvider = Provider<StylesSongActions>((ref) => const StylesSongActions());
 
-/// Ticks when songs, tags, fixes or pins change, so the Styles screens reload.
-final _labelTablesChangedProvider = StreamProvider<void>((ref) {
+/// Loads again when songs, tags, fixes or pins change (a scan, Delete from phone and its Undo, a
+/// fix), so the Styles screens follow. A direct subscription, because watching a
+/// `StreamProvider<void>` of these ticks did not reload it (missing_songs_styles_test).
+void _reloadOnLabelTableChanges(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return db
+  final changes = db
       .tableUpdates(
         TableUpdateQuery.onAllTables([
           db.songs,
@@ -67,17 +66,17 @@ final _labelTablesChangedProvider = StreamProvider<void>((ref) {
           db.pinnedLabels,
         ]),
       )
-      .map((_) {});
-});
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+}
 
 final stylesStateProvider = FutureProvider<StylesState>((ref) async {
-  ref.watch(_labelTablesChangedProvider);
   final repository = ref.watch(labelsRepositoryProvider);
-  // Pins the default labels once, the first time the library has tags.
+  // Pins the default labels once, the first time the library has tags. Before listening for
+  // changes, so its own pins do not reload this load (everything below reads after it).
   await ref.read(defaultPinsSeederProvider).seedOnce();
-  final songCount = await ref
-      .watch(libraryRepositoryProvider)
-      .presentSongCount();
+  _reloadOnLabelTableChanges(ref);
+  final songCount = await ref.watch(libraryRepositoryProvider).presentSongCount();
   final labels = await repository.libraryLabels();
   final pinned = await repository.watchPinnedLabels().first;
   final fixes = await repository.allFixes();
@@ -106,18 +105,10 @@ StylesState _buildState(
 ) {
   final hidden = <LabelKey, int>{};
   final removed = <LabelKey, List<RemovedSong>>{};
-  void note(
-    LabelKey key,
-    LabelFixAction action,
-    int? songId,
-    int fixId, [
-    TagFamily? family,
-  ]) {
+  void note(LabelKey key, LabelFixAction action, int? songId, int fixId, [TagFamily? family]) {
     if (action == LabelFixAction.hide) hidden[key] = fixId;
     if (action == LabelFixAction.remove && songId != null) {
-      (removed[key] ??= []).add(
-        RemovedSong(songId: songId, fixId: fixId, family: family),
-      );
+      (removed[key] ??= []).add(RemovedSong(songId: songId, fixId: fixId, family: family));
     }
   }
 
@@ -188,35 +179,23 @@ class StylesActions {
   Future<int> _addFix(LabelKey key, LabelFixAction action, int? songId) {
     if (key.field case final field?) {
       return _labels.addFix(
-        UserLabelFix(
-          songId: songId,
-          field: field,
-          action: action,
-          value: key.label,
-        ),
+        UserLabelFix(songId: songId, field: field, action: action, value: key.label),
       );
     }
     return _labels.addTagFamilyFix(
-      TagFamilyFix(
-        songId: songId,
-        family: key.family!,
-        action: action,
-        value: key.label,
-      ),
+      TagFamilyFix(songId: songId, family: key.family!, action: action, value: key.label),
     );
   }
 
-  Future<void> _removeFix(LabelKey key, int fixId) => key.family == null
-      ? _labels.removeFix(fixId)
-      : _labels.removeTagFamilyFix(fixId);
+  Future<void> _removeFix(LabelKey key, int fixId) =>
+      key.family == null ? _labels.removeFix(fixId) : _labels.removeTagFamilyFix(fixId);
 
   Future<void> unpin(LabelKey key) => _labels.unpin(key.kind, key.label);
 
   Future<void> togglePin(LabelKey key) async =>
       (await _readState()).isPinned(key) ? unpin(key) : pin(key);
 
-  Future<void> movePinned(int fromIndex, int toIndex) =>
-      _labels.movePinned(fromIndex, toIndex);
+  Future<void> movePinned(int fromIndex, int toIndex) => _labels.movePinned(fromIndex, toIndex);
 
   /// "Hide this label": also unpins it. The undo shows it again and puts the
   /// pin back where it was.
