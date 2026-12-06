@@ -5,14 +5,9 @@ import '../../data/database/enums.dart';
 
 /// Plays [songIds] from [startIndex].
 /// Search leaves [listName] null: "Playing from" then says Search.
-typedef SearchPlaySongs =
-    void Function(List<int> songIds, {int startIndex, String? listName});
+typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex, String? listName});
 
-void _playNothing(
-  List<int> songIds, {
-  int startIndex = 0,
-  String? listName,
-}) {}
+void _playNothing(List<int> songIds, {int startIndex = 0, String? listName}) {}
 
 /// Plays [songId] from [startMs] (from the start when null) and opens its lyrics.
 typedef SearchPlayFromLyricLine = void Function(int songId, int? startMs);
@@ -34,6 +29,10 @@ class SearchActions {
     this.onOpenPlaylist,
     this.onOpenFavourites,
     this.onOpenLabel,
+    this.onPlayNext,
+    this.onAddToEnd,
+    this.onAddToPlaylist,
+    this.onEditTags,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -45,18 +44,21 @@ class SearchActions {
 
   /// Library's artist and album song lists.
   final void Function(BuildContext context, String artist)? onOpenArtist;
-  final void Function(BuildContext context, int albumId, String album)?
-  onOpenAlbum;
+  final void Function(BuildContext context, int albumId, String album)? onOpenAlbum;
 
   /// Playlists: `openPlaylistPage` and the Favourites page in features/playlists.
   final void Function(BuildContext context, int playlistId)? onOpenPlaylist;
   final void Function(BuildContext context)? onOpenFavourites;
 
   /// Styles: the style or language page.
-  final void Function(BuildContext context, LabelKind kind, String label)?
-  onOpenLabel;
+  final void Function(BuildContext context, LabelKind kind, String label)? onOpenLabel;
+
+  /// A song result's ⋮ menu (design tonal-search.js): the queue's Play next and Add to end of
+  /// queue, Playlists' Add to playlist sheet and the tag editor. A null one hides its item.
+  final void Function(List<int> songIds)? onPlayNext;
+  final void Function(List<int> songIds)? onAddToEnd;
+  final void Function(BuildContext context, List<int> songIds)? onAddToPlaylist;
+  final void Function(BuildContext context, List<int> songIds)? onEditTags;
 }
 
-final searchActionsProvider = Provider<SearchActions>(
-  (ref) => const SearchActions(),
-);
+final searchActionsProvider = Provider<SearchActions>((ref) => const SearchActions());

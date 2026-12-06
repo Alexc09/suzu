@@ -7,6 +7,7 @@ import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../delete_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
 
@@ -17,105 +18,165 @@ void main() {
   setUpAll(loadAppFonts);
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Search before typing, results, typo line, lyrics, no results (${variant.name})',
-      (tester) async {
-        usePhoneWindow(tester);
-        final (db, songIds) =
-            await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-        await tester.runAsync(() => seedLabels(db, songIds));
-        final lyricPlays = <(int, int?)>[];
-        await tester.pumpWidget(
-          pageApp(
-            db,
-            const SearchPage(),
-            overrides: [
-              searchOnTestThread,
-              searchLyricsSourceProvider.overrideWithValue(
-                FixedSearchLyrics([
-                  SearchLyricLine(
-                    songId: songIds[0],
-                    text: 'Lanterns on the water',
-                    startMs: 40000,
-                  ),
-                ]),
+    testWidgets('Search before typing, results, typo line, lyrics, no results (${variant.name})', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+      await tester.runAsync(() => seedLabels(db, songIds));
+      final lyricPlays = <(int, int?)>[];
+      await tester.pumpWidget(
+        pageApp(
+          db,
+          const SearchPage(),
+          overrides: [
+            searchOnTestThread,
+            searchLyricsSourceProvider.overrideWithValue(
+              FixedSearchLyrics([
+                SearchLyricLine(songId: songIds[0], text: 'Lanterns on the water', startMs: 40000),
+              ]),
+            ),
+            searchActionsProvider.overrideWithValue(
+              SearchActions(
+                onPlayFromLyricLine: (songId, startMs) => lyricPlays.add((songId, startMs)),
               ),
-              searchActionsProvider.overrideWithValue(
-                SearchActions(
-                  onPlayFromLyricLine: (songId, startMs) =>
-                      lyricPlays.add((songId, startMs)),
-                ),
-              ),
-            ],
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await settle(tester);
-        expect(find.text('Recent searches'), findsOneWidget);
-        expect(find.text('Browse by'), findsOneWidget);
-        expect(
-          find.text('Japanese'),
-          findsOneWidget,
-          reason: 'language filter chip',
-        );
-        await expectAccessibleTapTargets(tester);
+            ),
+          ],
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settle(tester);
+      expect(find.text('Recent searches'), findsOneWidget);
+      expect(find.text('Browse by'), findsOneWidget);
+      expect(find.text('Japanese'), findsOneWidget, reason: 'language filter chip');
+      await expectAccessibleTapTargets(tester);
 
-        expect(
-          find.text('Songs, artists, lyrics — 日本語, 한국어, romaji'),
-          findsOneWidget,
-        );
+      expect(find.text('Songs, artists, lyrics — 日本語, 한국어, romaji'), findsOneWidget);
 
-        await tester.enterText(find.byType(TextField), 'lantern');
-        await settle(tester);
-        expect(find.text('Songs'), findsOneWidget);
-        expect(find.text('Albums'), findsOneWidget);
-        await tester.scrollUntilVisible(
-          find.text('Lyrics'),
-          100,
-          scrollable: _results,
-        );
-        expect(find.text('Searching lyrics…'), findsOneWidget);
-        await settle(tester);
-        expect(find.text('Searching lyrics…'), findsNothing);
-        final line = find.text('“Lanterns on the water”', findRichText: true);
-        await tester.scrollUntilVisible(line, 100, scrollable: _results);
-        expect(
-          find.text('Paper Lanterns · 0:40', findRichText: true),
-          findsOneWidget,
-        );
-        await expectAccessibleTapTargets(tester);
-        await tester.tap(line);
-        expect(lyricPlays.single, (songIds[0], 40000));
+      await tester.enterText(find.byType(TextField), 'lantern');
+      await settle(tester);
+      expect(find.text('Songs'), findsOneWidget);
+      expect(find.text('Albums'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Lyrics'), 100, scrollable: _results);
+      expect(find.text('Searching lyrics…'), findsOneWidget);
+      await settle(tester);
+      expect(find.text('Searching lyrics…'), findsNothing);
+      final line = find.text('“Lanterns on the water”', findRichText: true);
+      await tester.scrollUntilVisible(line, 100, scrollable: _results);
+      expect(find.text('Paper Lanterns · 0:40', findRichText: true), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      await tester.tap(line);
+      expect(lyricPlays.single, (songIds[0], 40000));
 
-        await tester.enterText(find.byType(TextField), 'lantrens');
-        await settle(tester);
-        await tester.scrollUntilVisible(
-          find.text('Showing results for lanterns', findRichText: true),
-          -100,
-          scrollable: _results,
-        );
-        expect(
-          find.text('Showing results for lanterns', findRichText: true),
-          findsOneWidget,
-        );
+      await tester.enterText(find.byType(TextField), 'lantrens');
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('Showing results for lanterns', findRichText: true),
+        -100,
+        scrollable: _results,
+      );
+      expect(find.text('Showing results for lanterns', findRichText: true), findsOneWidget);
 
-        await tester.enterText(find.byType(TextField), 'zzzz');
-        await settle(tester);
-        expect(find.text("No results for 'zzzz'"), findsOneWidget);
-        await settle(tester);
-        await tester.scrollUntilVisible(
-          find.text('No lyrics on this phone match'),
-          100,
-          scrollable: _results,
-        );
-        await expectAccessibleTapTargets(tester);
-        expect(tester.takeException(), isNull);
-        await closeDatabase(tester, db);
-      },
-    );
+      await tester.enterText(find.byType(TextField), 'zzzz');
+      await settle(tester);
+      expect(find.text("No results for 'zzzz'"), findsOneWidget);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('No lyrics on this phone match'),
+        100,
+        scrollable: _results,
+      );
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
+      await closeDatabase(tester, db);
+    });
   }
+
+  group('a song result\'s ⋮', () {
+    Future<List<int>> showSearch(
+      WidgetTester tester,
+      SearchActions actions,
+      DeleteRecorder deletes,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+      addTearDown(() => closeDatabase(tester, db));
+      await tester.pumpWidget(
+        pageApp(
+          db,
+          const SearchPage(),
+          overrides: [
+            searchOnTestThread,
+            searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+            searchActionsProvider.overrideWithValue(actions),
+            deletes.override,
+          ],
+        ),
+      );
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'glass');
+      await settle(tester);
+      return songIds;
+    }
+
+    Future<void> pick(WidgetTester tester, String label) async {
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await settle(tester);
+      await tester.tap(find.text(label));
+      await settle(tester);
+    }
+
+    testWidgets('lists the song menu and runs each item on the song', (tester) async {
+      final calls = <String>[];
+      final deletes = DeleteRecorder();
+      final songIds = await showSearch(
+        tester,
+        SearchActions(
+          onPlayNext: (ids) => calls.add('play next $ids'),
+          onAddToEnd: (ids) => calls.add('add to end $ids'),
+          onAddToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
+          onEditTags: (context, ids) => calls.add('edit tags $ids'),
+        ),
+        deletes,
+      );
+      await expectAccessibleTapTargets(tester);
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await settle(tester);
+      expect(openMenuLabels(), [
+        'Play next',
+        'Add to end of queue',
+        'Add to playlist…',
+        'Edit tags',
+        'Delete from phone',
+      ]);
+      await tester.tapAt(Offset.zero); // Closes the menu.
+      await settle(tester);
+
+      for (final label in ['Play next', 'Add to end of queue', 'Add to playlist…', 'Edit tags']) {
+        await pick(tester, label);
+      }
+      await pick(tester, 'Delete from phone');
+      final glassRiver = [songIds[1]];
+      expect(calls, [
+        'play next $glassRiver',
+        'add to end $glassRiver',
+        'add to playlist $glassRiver',
+        'edit tags $glassRiver',
+      ]);
+      expect(deletes.calls, ['$glassRiver place:none']);
+    });
+
+    testWidgets('hides the items that are not wired; Delete from phone always shows', (
+      tester,
+    ) async {
+      await showSearch(tester, const SearchActions(), DeleteRecorder());
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await settle(tester);
+      expect(openMenuLabels(), ['Delete from phone']);
+      await tester.tapAt(Offset.zero);
+      await settle(tester);
+    });
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/song_menu.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/enums.dart';
@@ -21,6 +23,7 @@ import 'search_actions.dart';
 import 'search_engine.dart';
 import 'search_idle_parts.dart';
 import 'search_result_parts.dart';
+import 'search_song_menu.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -121,8 +124,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   browseBy: browseBy,
                   onOpenLabel: actions.onOpenLabel == null
                       ? null
-                      : (kind, label) =>
-                            actions.onOpenLabel!(context, kind, label),
+                      : (kind, label) => actions.onOpenLabel!(context, kind, label),
                 ),
               const SearchTipCard(),
             ],
@@ -157,10 +159,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     List<FuzzyHit> hits,
   ) {
     final l10n = AppLocalizations.of(context);
-    final collapsed = collapsedGroupSize(
-      ref.watch(tuningProvider).search,
-      kind,
-    );
+    final collapsed = collapsedGroupSize(ref.watch(tuningProvider).search, kind);
     final isExpanded = state.expandedGroups.contains(kind);
     final shown = isExpanded ? hits : hits.take(collapsed).toList();
     final title = switch (kind) {
@@ -184,8 +183,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       ),
       SliverList.builder(
         itemCount: shown.length,
-        itemBuilder: (context, index) =>
-            _resultRow(context, state, shown[index]),
+        itemBuilder: (context, index) => _resultRow(context, state, shown[index]),
       ),
     ];
   }
@@ -253,16 +251,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       case SearchKind.artist:
         final openArtist = actions.onOpenArtist;
         return SearchResultRow(
-          leading: SearchTile(
-            letter: doc.mainText.characters.first.toUpperCase(),
-            isRound: true,
-          ),
+          leading: SearchTile(letter: doc.mainText.characters.first.toUpperCase(), isRound: true),
           title: doc.mainText,
           titleRanges: nameRanges,
           subtitle: l10n.searchSongCount(doc.count),
-          onTap: open(
-            openArtist == null ? null : () => openArtist(context, doc.key),
-          ),
+          onTap: open(openArtist == null ? null : () => openArtist(context, doc.key)),
         );
       case SearchKind.album:
         final openAlbum = actions.onOpenAlbum;
@@ -272,11 +265,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           title: doc.mainText,
           titleRanges: nameRanges,
           subtitle: l10n.searchSongCount(doc.count),
-          onTap: open(
-            openAlbum == null
-                ? null
-                : () => openAlbum(context, albumId, doc.mainText),
-          ),
+          onTap: open(openAlbum == null ? null : () => openAlbum(context, albumId, doc.mainText)),
         );
       case SearchKind.playlist:
         final isFavourites = doc.key == favouritesKey;
@@ -284,9 +273,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         final openFavourites = actions.onOpenFavourites;
         final onTap = isFavourites
             ? (openFavourites == null ? null : () => openFavourites(context))
-            : (openPlaylist == null
-                  ? null
-                  : () => openPlaylist(context, int.parse(doc.key)));
+            : (openPlaylist == null ? null : () => openPlaylist(context, int.parse(doc.key)));
         return SearchResultRow(
           leading: SearchTile(
             icon: isFavourites ? AppIcons.favorite : AppIcons.queueMusic,
@@ -302,18 +289,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         final openLabel = actions.onOpenLabel;
         return SearchResultRow(
           leading: SearchTile(
-            icon: kind == LabelKind.style
-                ? AppIcons.styleIcon
-                : AppIcons.languageIcon,
+            icon: kind == LabelKind.style ? AppIcons.styleIcon : AppIcons.languageIcon,
           ),
           title: doc.mainText,
           titleRanges: nameRanges,
           subtitle: kind == LabelKind.style
               ? l10n.searchStyleCount(doc.count)
               : l10n.searchLanguageCount(doc.count),
-          onTap: open(
-            openLabel == null ? null : () => openLabel(context, kind, label),
-          ),
+          onTap: open(openLabel == null ? null : () => openLabel(context, kind, label)),
         );
     }
   }
@@ -335,12 +318,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final List<(int, int)> subtitleRanges;
     if (showsAlbum) {
       subtitle = l10n.searchArtistAndAlbum(artist, song.album);
-      final artistAt = placeholderOffset(
-        (value) => l10n.searchArtistAndAlbum(value, song.album),
-      );
-      final albumAt = placeholderOffset(
-        (value) => l10n.searchArtistAndAlbum(artist, value),
-      );
+      final artistAt = placeholderOffset((value) => l10n.searchArtistAndAlbum(value, song.album));
+      final albumAt = placeholderOffset((value) => l10n.searchArtistAndAlbum(artist, value));
       subtitleRanges = [
         ...shiftRanges(artistRanges, artistAt),
         ...shiftRanges(albumRanges, albumAt),
@@ -361,6 +340,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       subtitleRanges: subtitleRanges,
       trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
       onTap: () => ref.read(_provider.notifier).playSongResult(hit.doc.key),
+      onMore: (rowContext) => showSongMenu(
+        rowContext,
+        searchSongMenuItems(
+          pageContext: this.context,
+          actions: ref.read(searchActionsProvider),
+          deleteSongs: ref.read(deleteSongsProvider),
+          songId: song.id,
+        ),
+      ),
     );
   }
 }
@@ -383,10 +371,7 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    const pill = OutlineInputBorder(
-      borderRadius: AppRadii.pillRadius,
-      borderSide: BorderSide.none,
-    );
+    const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Semantics(
@@ -439,12 +424,7 @@ class _LanguageFilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.listSide,
-      AppSpacing.md,
-      AppSpacing.listSide,
-      0,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, AppSpacing.md, AppSpacing.listSide, 0),
     child: Row(
       children: [
         for (final MapEntry(key: code, value: count) in counts.entries)
@@ -453,9 +433,7 @@ class _LanguageFilterChips extends StatelessWidget {
             child: FilterChip(
               label: Text(labelDisplayName(LabelKind.language, code)),
               selected: selected.contains(code),
-              onSelected: count == 0 && !selected.contains(code)
-                  ? null
-                  : (_) => onToggle(code),
+              onSelected: count == 0 && !selected.contains(code) ? null : (_) => onToggle(code),
               materialTapTargetSize: MaterialTapTargetSize.padded,
             ),
           ),
@@ -483,14 +461,10 @@ class _NoResults extends StatelessWidget {
     final trimmed = query.trim();
     return EmptyState(
       icon: AppIcons.searchOff,
-      title: trimmed.isEmpty
-          ? l10n.searchNoResultsFiltered
-          : l10n.searchNoResults(trimmed),
+      title: trimmed.isEmpty ? l10n.searchNoResultsFiltered : l10n.searchNoResults(trimmed),
       message: filterNames.isEmpty
           ? l10n.searchNoResultsHint
-          : l10n.searchNoResultsWithFilters(
-              filterNames.join(l10n.searchFilterNamesSeparator),
-            ),
+          : l10n.searchNoResultsWithFilters(filterNames.join(l10n.searchFilterNamesSeparator)),
       actions: [
         if (filterNames.isNotEmpty)
           PillButton(
