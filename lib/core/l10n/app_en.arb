@@ -1110,6 +1110,8 @@
   "@queueRemoved": { "placeholders": { "title": { "type": "String" } } },
   "queuePlaysNext": "“{title}” plays next",
   "@queuePlaysNext": { "description": "Pop-up after Play next on one song (Queue ⋮, any song ⋮, selection of one), naming the song like Removed “{title}” does.", "placeholders": { "title": { "type": "String" } } },
+  "queuePlaysNextCount": "{count, plural, =1{1 song plays next} other{{count} songs play next}}",
+  "@queuePlaysNextCount": { "description": "Pop-up after Play next on several songs at once (selection mode, a list menu): '3 songs play next'.", "placeholders": { "count": { "type": "int" } } },
   "queueDragHandle": "Reorder {title}. Long-press and drag to move it.",
   "@queueDragHandle": { "placeholders": { "title": { "type": "String" } } },
   "queueEmptyTitle": "Nothing up next",

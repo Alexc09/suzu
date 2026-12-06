@@ -4856,6 +4856,12 @@ abstract class AppLocalizations {
   /// **'“{title}” plays next'**
   String queuePlaysNext(String title);
 
+  /// Pop-up after Play next on several songs at once (selection mode, a list menu): '3 songs play next'.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song plays next} other{{count} songs play next}}'**
+  String queuePlaysNextCount(int count);
+
   /// No description provided for @queueDragHandle.
   ///
   /// In en, this message translates to:

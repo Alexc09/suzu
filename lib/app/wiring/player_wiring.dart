@@ -172,7 +172,7 @@ Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool i
     final songs = await ref.read(libraryRepositoryProvider).songsByIds(songIds);
     message = songs.isEmpty ? l10n.mixesPlaysNext : l10n.queuePlaysNext(songs.single.title);
   } else {
-    message = l10n.mixesPlaysNext;
+    message = l10n.queuePlaysNextCount(songIds.length);
   }
   showRootSnackBar(key, message: message, onUndo: undo);
 }

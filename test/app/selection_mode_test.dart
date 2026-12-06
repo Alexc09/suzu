@@ -493,7 +493,7 @@ void main() {
     await shell.settleAsync(tester);
     expect(shell.h.queue, [shell.songIds[1], shell.songIds[0], shell.songIds[2]]);
     _expectNotSelecting(shell);
-    expect(find.text('Plays next'), findsOneWidget, reason: 'the usual snackbar');
+    expect(find.text('2 songs play next'), findsOneWidget, reason: 'the usual snackbar, with the count');
     expect(
       tester.getBottomLeft(find.byType(SnackBar)).dy,
       lessThanOrEqualTo(tester.getTopLeft(_nav).dy),
@@ -518,7 +518,7 @@ void main() {
   }
 
   for (final (menuItem, message) in [
-    ('Play next', 'Plays next'),
+    ('Play next', '3 songs play next'),
     ('Add to end of queue', 'Added to the end of the queue'),
   ]) {
     testWidgets('$menuItem with the playing song among the picks queues the others; '

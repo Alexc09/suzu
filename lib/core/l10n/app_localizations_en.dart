@@ -3602,6 +3602,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String queuePlaysNextCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs play next',
+      one: '1 song plays next',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String queueDragHandle(String title) {
     return 'Reorder $title. Long-press and drag to move it.';
   }
