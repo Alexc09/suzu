@@ -4,7 +4,7 @@
     "seedWeight": 0.5,
     "lastSongWeight": 0.5,
     "randomness": 0.02,
-    "recentlyPlayedSongCount": 30
+    "recentlyPlayedSongCount": 5
   },
   "mixes": {
     "mixCount": 8,

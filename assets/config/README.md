@@ -16,7 +16,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `moreLikeThis.seedWeight` | 0.5 | 0–1 | "Play more like this": weight of the similarity to the song the queue started from. |
 | `moreLikeThis.lastSongWeight` | 0.5 | 0–1 | Weight of the similarity to the last song in the queue. |
 | `moreLikeThis.randomness` | 0.02 | 0–1 | Largest random amount added to a score, so the queue is not always the same. 0 turns it off. |
-| `moreLikeThis.recentlyPlayedSongCount` | 30 | 0–10000 | The queue skips this many most recently played songs. |
+| `moreLikeThis.recentlyPlayedSongCount` | 5 | 0–10000 | The queue skips this many most recently played songs. |
 | `mixes.mixCount` | 8 | 1–100 | How many sound mixes the library is split into (k in k-means). |
 | `mixes.randomSeed` | 0 | ≥ 0 | Seed for the first mix centres, so mixes stay the same between runs. |
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |

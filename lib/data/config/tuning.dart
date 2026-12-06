@@ -121,7 +121,7 @@ class MoreLikeThisTuning {
     this.seedWeight = 0.5,
     this.lastSongWeight = 0.5,
     this.randomness = 0.02,
-    this.recentlyPlayedSongCount = 30,
+    this.recentlyPlayedSongCount = 5,
   });
 
   factory MoreLikeThisTuning._read(_Reader r) {
