@@ -200,6 +200,7 @@ List<MenuEntry> songMenuEntries(
   final addToEnd = actions.onAddToEnd;
   final goToAlbum = actions.onGoToAlbum;
   final goToArtist = actions.onGoToArtist;
+  final editTags = actions.onEditTags;
   final deleteSongs = ref.read(deleteSongsProvider);
   final place = SelectableSongList.readPlaceOf(context);
   return [
@@ -231,6 +232,12 @@ List<MenuEntry> songMenuEntries(
         icon: AppIcons.artist,
         label: l10n.playlistsGoToArtist,
         onSelected: () => goToArtist(context, song.songId),
+      ),
+    if (editTags != null)
+      (
+        icon: AppIcons.edit,
+        label: l10n.tagEditorMenuItem,
+        onSelected: () => editTags(context, [song.songId]),
       ),
     if (onRemoveFromPlaylist != null)
       (

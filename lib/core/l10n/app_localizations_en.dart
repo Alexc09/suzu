@@ -755,20 +755,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mixesPageMeta(int songCount, int singingCount) {
+  String mixesPageMeta(int singingCount) {
     String _temp0 = intl.Intl.pluralLogic(
-      songCount,
-      locale: localeName,
-      other: '$songCount songs',
-      one: '1 song',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
       singingCount,
       locale: localeName,
       other: '$singingCount with singing',
       zero: 'No singing',
     );
-    return '$_temp0 · $_temp1 · picked by sound';
+    return '$_temp0 · picked by sound';
   }
 
   @override
@@ -1122,7 +1116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAiOffSubtitle => 'Off. Tags, suggestions and sound mixes are hidden.';
 
   @override
-  String get settingsAiOffSnack => 'AI features off. Tags and suggestions are hidden.';
+  String get settingsAiOffSnack => 'AI features off. Tags, suggestions and sound mixes are hidden.';
 
   @override
   String get settingsAiOnSnack => 'AI features on';
@@ -4922,10 +4916,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count songs',
-      one: '1 song',
+      other: 'Edit tags for all $count songs',
+      one: 'Edit tags for this song',
     );
-    return 'Edit tags for all $_temp0';
+    return '$_temp0';
   }
 
   @override

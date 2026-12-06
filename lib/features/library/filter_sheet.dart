@@ -345,10 +345,10 @@ class _TempoPicker extends ConsumerWidget {
             spacing: AppSpacing.sm,
             children: [
               for (final preset in presets)
-                FilterChip(
-                  label: Text(l10n.libraryJoined(preset.name(l10n), preset.rangeText(l10n))),
-                  selected: selected == preset.range,
-                  onSelected: (_) => notifier.togglePreset(preset.range),
+                _SteadyChip(
+                  label: l10n.libraryJoined(preset.name(l10n), preset.rangeText(l10n)),
+                  isSelected: selected == preset.range,
+                  onSelected: () => notifier.togglePreset(preset.range),
                 ),
             ],
           ),
@@ -474,9 +474,31 @@ class _CountChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  Widget build(BuildContext context) => _SteadyChip(
+    label: AppLocalizations.of(context).libraryChipCount(label, count),
+    isSelected: isSelected,
+    onSelected: isSelected || count > 0 ? onTap : null,
+  );
+}
+
+/// A filter chip that keeps its width when picked (review R3-B03): the tick's space is always
+/// there, so picking a chip never moves the chips after it. The tick is drawn as the chip's
+/// avatar, which Flutter keeps at full width whether picked or not.
+class _SteadyChip extends StatelessWidget {
+  const _SteadyChip({required this.label, required this.isSelected, required this.onSelected});
+
+  final String label;
+  final bool isSelected;
+
+  /// Null shows the chip turned off.
+  final VoidCallback? onSelected;
+
+  @override
   Widget build(BuildContext context) => FilterChip(
-    label: Text(AppLocalizations.of(context).libraryChipCount(label, count)),
+    label: Text(label),
     selected: isSelected,
-    onSelected: isSelected || count > 0 ? (_) => onTap() : null,
+    showCheckmark: false,
+    avatar: isSelected ? const Icon(AppIcons.check) : const SizedBox.shrink(),
+    onSelected: onSelected == null ? null : (_) => onSelected!(),
   );
 }

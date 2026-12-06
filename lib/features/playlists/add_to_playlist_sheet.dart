@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,18 +17,20 @@ import 'playlist_widgets.dart';
 
 /// Opens "Add to playlist" for one song (spec §4.29). Any feature's song menu can reach it
 /// through the app's wiring; [context] is where the snackbar shows. True when a row was
-/// picked; false when the sheet was closed (Back, scrim, drag) with nothing picked.
+/// picked or a new playlist was made; false when the sheet, or the New playlist sheet after it,
+/// was closed (Back, scrim, drag) with nothing done (review R3-B01).
 Future<bool> showAddToPlaylistSheet(
   BuildContext context, {
   required int songId,
   required String songTitle,
-}) async =>
-    await showAppBottomSheet<bool>(
-      context: context,
-      builder: (sheetContext) =>
-          AddToPlaylistSheet(songId: songId, songTitle: songTitle, pageContext: context),
-    ) ??
-    false;
+}) async {
+  final isDone = await showAppBottomSheet<Future<bool>>(
+    context: context,
+    builder: (sheetContext) =>
+        AddToPlaylistSheet(songId: songId, songTitle: songTitle, pageContext: context),
+  );
+  return await isDone ?? false;
+}
 
 class AddToPlaylistSheet extends ConsumerWidget {
   const AddToPlaylistSheet({
@@ -106,7 +110,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
   Future<void> _apply(BuildContext context, WidgetRef ref, Future<PlaylistToggle> change) async {
     final editor = ref.read(playlistEditorProvider);
     final favourites = ref.read(favouritesRepositoryProvider);
-    if (context.mounted) Navigator.of(context).pop(true);
+    if (context.mounted) Navigator.of(context).pop(Future.value(true));
     final toggle = await change;
     if (!pageContext.mounted) return;
     _showToggleSnackBar(toggle, editor, favourites.addFavourite, favourites.removeFavourite);
@@ -144,15 +148,23 @@ class AddToPlaylistSheet extends ConsumerWidget {
     final editor = ref.read(playlistEditorProvider);
     final favourites = ref.read(favouritesRepositoryProvider);
     final suggested = viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered);
-    Navigator.of(context).pop(true);
-    if (!pageContext.mounted) return;
-    final name = await showPlaylistNameSheet(
-      pageContext,
-      title: l10n.playlistsNameNewTitle,
-      subtitle: l10n.playlistsNameWithSongSubtitle(songTitle),
-      initialName: suggested,
-      confirmLabel: l10n.playlistsCreate,
-    );
+    // The caller learns whether a playlist was made only once the New playlist sheet closes.
+    final isCreated = Completer<bool>();
+    Navigator.of(context).pop(isCreated.future);
+    if (!pageContext.mounted) return isCreated.complete(false);
+    String? name;
+    try {
+      name = await showPlaylistNameSheet(
+        pageContext,
+        title: l10n.playlistsNameNewTitle,
+        subtitle: l10n.playlistsNameWithSongSubtitle(songTitle),
+        initialName: suggested,
+        confirmLabel: l10n.playlistsCreate,
+      );
+    } finally {
+      // Always answers, so the caller never waits for ever.
+      isCreated.complete(name != null);
+    }
     if (name == null) return;
     // The sheet's view model closed with the sheet, so the editor makes the playlist.
     final id = await editor.createWithSong(name, songId);

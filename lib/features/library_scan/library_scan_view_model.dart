@@ -30,14 +30,32 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
   @override
   LibraryScanState build() {
     unawaited(_readSongCount());
+    // Delete from phone, its Undo and tag edits change the library between scans; the count
+    // shown with the last scan's result follows them (review round 3: Settings said "75 songs"
+    // while the Library had 78).
+    final changes = ref
+        .read(libraryRepositoryProvider)
+        .watchSongsChanged()
+        .listen((_) => unawaited(_readSongCount()));
+    ref.onDispose(changes.cancel);
     return const LibraryScanIdle();
   }
 
+  /// Puts the library's present song count into the state, unless a scan is running (it reads
+  /// the count itself when it ends).
   Future<void> _readSongCount() async {
     final count = await ref.read(libraryRepositoryProvider).presentSongCount();
-    if (ref.mounted && state is LibraryScanIdle) {
-      state = LibraryScanIdle(songCount: count);
-    }
+    if (!ref.mounted || count == state.songCount) return;
+    state = switch (state) {
+      LibraryScanIdle() => LibraryScanIdle(songCount: count),
+      LibraryScanFinished(:final outcome, :final finishedAt) => LibraryScanFinished(
+        outcome: LibraryScanOutcome(report: outcome.report, songCount: count),
+        finishedAt: finishedAt,
+      ),
+      LibraryScanAccessLost() => LibraryScanAccessLost(songCount: count),
+      LibraryScanFailed(:final error) => LibraryScanFailed(error: error, songCount: count),
+      LibraryScanRunning() => state,
+    };
   }
 
   /// Scans the picked folders. A call while a scan runs joins that scan.

@@ -119,6 +119,8 @@ int albumIdOfKey(String key) =>
 /// the labels.
 List<SearchDoc> buildSearchDocs(SearchSource source) {
   final artistCounts = <String, int>{};
+  // Albums group by name, as Library › Albums does (review R3-A03: one album's files can carry
+  // different MediaStore album ids). The key keeps the first song's album id for the opener.
   final albums = <String, (String, int)>{};
   for (final song in source.songs) {
     final artist = song.artist.trim();
@@ -128,9 +130,8 @@ List<SearchDoc> buildSearchDocs(SearchSource source) {
     }
     final album = song.album.trim();
     if (album.isNotEmpty) {
-      final key = albumKey(song.albumId, album);
-      final (_, count) = albums[key] ?? (album, 0);
-      albums[key] = (album, count + 1);
+      final (key, count) = albums[album] ?? (albumKey(song.albumId, album), 0);
+      albums[album] = (key, count + 1);
     }
   }
   SearchDoc named(SearchKind kind, String key, String name, int count) =>
@@ -154,7 +155,7 @@ List<SearchDoc> buildSearchDocs(SearchSource source) {
       ),
     for (final MapEntry(key: artist, value: count) in artistCounts.entries)
       named(SearchKind.artist, artist, artist, count),
-    for (final MapEntry(:key, value: (album, count)) in albums.entries)
+    for (final MapEntry(key: album, value: (key, count)) in albums.entries)
       named(SearchKind.album, key, album, count),
     for (final playlist in source.playlists)
       named(

@@ -198,7 +198,13 @@ class _MixSongRow extends ConsumerWidget {
     final place = SelectableSongList.readPlaceOf(context);
     Future<void> queue({required bool playsNext}) async {
       if (!context.mounted) return;
-      await queueSongFromMix(context, ref, songId: song.id, playsNext: playsNext);
+      await queueSongFromMix(
+        context,
+        ref,
+        songId: song.id,
+        songTitle: song.title,
+        playsNext: playsNext,
+      );
     }
 
     return showSongMenu(context, [

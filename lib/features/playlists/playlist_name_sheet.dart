@@ -105,6 +105,8 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
     return BottomSheetFrame(
       title: widget.title,
       subtitle: widget.subtitle,
+      // Landscape with the keyboard up has room for the field and buttons only (review R3-A01).
+      keepsEndInView: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         child: Column(

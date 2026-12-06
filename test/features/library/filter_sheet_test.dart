@@ -136,6 +136,23 @@ void main() {
     expect(tester.widget<FilterChip>(chip('Techno  3')).selected, isTrue);
   });
 
+  testWidgets('a picked chip keeps its width, so the chips after it stay put (R3-B03)', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    // Ambient is the first chip; its tick used to widen it and push the rest of the row along.
+    final ambient = tester.getRect(chip('Ambient  3'));
+    final house = tester.getTopLeft(chip('House  3'));
+
+    await tester.tap(chip('Ambient  3'));
+    await settle(tester);
+
+    expect(tester.widget<FilterChip>(chip('Ambient  3')).selected, isTrue);
+    expect(tester.getRect(chip('Ambient  3')), ambient);
+    expect(tester.getTopLeft(chip('House  3')), house);
+    expect(find.descendant(of: chip('Ambient  3'), matching: find.byType(Icon)), findsOneWidget);
+  });
+
   testWidgets('picking a style keeps the language chips in their order (R2-G03)', (tester) async {
     await openSheet(tester);
     final languages = ['Japanese', 'English', 'Korean', 'Chinese'];

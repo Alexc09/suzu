@@ -6,11 +6,11 @@ void main() {
 
   test('a mix with no singing reads "No singing", not "0 with singing" (R1-D12)', () {
     expect(l10n.mixMeta(5, 0), '5 songs · No singing');
-    expect(l10n.mixesPageMeta(5, 0), '5 songs · No singing · picked by sound');
+    expect(l10n.mixesPageMeta(0), 'No singing · picked by sound');
   });
 
   test('a mix with singing shows the count', () {
     expect(l10n.mixMeta(5, 1), '5 songs · 1 with singing');
-    expect(l10n.mixesPageMeta(1, 1), '1 song · 1 with singing · picked by sound');
+    expect(l10n.mixesPageMeta(1), '1 with singing · picked by sound');
   });
 }

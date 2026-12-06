@@ -7,6 +7,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_http.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/now_playing/lyrics/lyric_line_view.dart';
+import 'package:music_player/features/now_playing/lyrics/lyrics_pane.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -125,6 +126,45 @@ void main() {
       final file =
           'goldens/lyrics_synced_${variant.name.replaceAll(RegExp('[ %]+'), '_')}.png';
       await expectLater(find.byType(NowPlayingPage), matchesGoldenFile(file));
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  // Review R3-A02: landscape lyrics became one column and pushed every control below the screen.
+  for (final (name, lrc) in [('with lyrics', madeUpLrc), ('without lyrics', null)]) {
+    testWidgets('landscape on a Galaxy S23 ($name): two columns, every control on screen', (
+      tester,
+    ) async {
+      const bars = FakeViewPadding(left: 137, top: 90, bottom: 63);
+      usePhoneWindow(tester, size: const Size(2340, 1080) / 2.625, pixelRatio: 2.625);
+      tester.view.padding = bars;
+      tester.view.viewPadding = bars;
+      await start(tester, lrc: lrc, positionMs: 6500);
+      await tester.pumpWidget(app());
+      await settle(tester);
+
+      final window = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+      final visible = (const EdgeInsets.fromLTRB(137, 90, 0, 63) / 2.625).deflateRect(window);
+      for (final control in [
+        find.byTooltip('Previous'),
+        find.bySemanticsLabel('Play'),
+        find.byTooltip('Next'),
+        find.byType(Slider),
+        find.text('Queue'),
+        find.text('Lyrics'),
+      ]) {
+        expect(control, findsOneWidget, reason: '$control');
+        final rect = tester.getRect(control);
+        expect(
+          visible.contains(rect.topLeft) && visible.contains(rect.bottomRight - const Offset(1, 1)),
+          isTrue,
+          reason: '$control at $rect is outside $visible',
+        );
+      }
+      // The lyrics sit left of the controls, where the cover is in cover mode.
+      final lyrics = tester.getRect(find.byType(LyricsPane));
+      expect(lyrics.right, lessThan(tester.getRect(find.byTooltip('Next')).left));
       expect(tester.takeException(), isNull);
       await finish(tester);
     });

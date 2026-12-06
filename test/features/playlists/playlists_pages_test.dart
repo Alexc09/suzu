@@ -7,6 +7,7 @@ import 'package:music_player/data/clock.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
+import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -168,6 +169,38 @@ void main() {
     expect(find.text('2 songs · 6 min'), findsOneWidget);
     expect(find.textContaining('songs here'), findsNothing);
     expect(find.textContaining('2 songs'), findsOneWidget);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('a playlist page song ⋮ has Edit tags, as the Library has (R3-B05)', (tester) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final id = await tester.runAsync(() async {
+      final repo = PlaylistRepository(db, systemClock);
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, [songIds[0], songIds[3]]);
+      return id;
+    });
+    final edited = <List<int>>[];
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        PlaylistPage(playlistId: id!),
+        overrides: [
+          playlistsActionsProvider.overrideWithValue(
+            PlaylistsActions(onEditTags: (context, ids) => edited.add(ids)),
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byTooltip('More for Paper Lanterns'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit tags'));
+    await tester.pumpAndSettle();
+    expect(edited, [
+      [songIds[0]],
+    ]);
     await closeDatabase(tester, db);
   });
 

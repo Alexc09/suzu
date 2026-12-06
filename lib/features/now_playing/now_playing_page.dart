@@ -240,6 +240,7 @@ class _NowPlayingBody extends ConsumerWidget {
               seekBar: const NowPlayingSeekBar(),
               controls: const NowPlayingControls(),
               quickActions: quickActions,
+              landscapeLeftShare: _landscapeLeftShare,
               onLyricsRect: onLyricsRect,
             )
           : _coverMode(context, ref, quickActions),
