@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
@@ -19,28 +18,24 @@ import dev.musicplayer.music_player.R
 class AnalysisNotification(private val context: Context) {
 
     /**
-     * Asks WorkManager to run the worker as a foreground service. Android refuses this when the
-     * app is in the background (for example the charger was plugged in later); the worker then
-     * runs as normal background work, which WorkManager stops after about 10 minutes and starts
-     * again later. Returns whether it worked.
+     * Asks WorkManager to run the worker as a foreground service, showing [state]'s progress.
+     * Android refuses this while the app is in the background (for example the charger was
+     * plugged in later); the worker then runs as normal background work, which WorkManager stops
+     * after about 10 minutes and starts again later. The worker asks again before each song, so
+     * the notification shows up once the user opens the app. Returns whether it worked.
      */
     suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState): Boolean =
         try {
             worker.setForeground(info(state))
             true
         } catch (e: IllegalStateException) {
-            Log.i(TAG, "Runs without a foreground service: ${e.message}")
+            lastRefusal = e.message
             false
         }
 
-    suspend fun update(worker: CoroutineWorker, state: AnalysisJobState) {
-        try {
-            worker.setForeground(info(state))
-        } catch (e: IllegalStateException) {
-            // The progress text is a nicety; the work goes on without the new text.
-            Log.i(TAG, "Could not update the notification: ${e.message}")
-        }
-    }
+    /** Why Android last refused [tryPromote], for the log. */
+    var lastRefusal: String? = null
+        private set
 
     private fun info(state: AnalysisJobState): ForegroundInfo {
         createChannel()
@@ -106,7 +101,6 @@ class AnalysisNotification(private val context: Context) {
             }
         }
 
-        private const val TAG = "AnalysisNotification"
         private const val CHANNEL_ID = "song-analysis"
 
         /** Media3's playback notification uses 1001. */

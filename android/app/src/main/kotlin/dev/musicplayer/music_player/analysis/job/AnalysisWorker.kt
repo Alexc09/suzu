@@ -52,7 +52,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             Log.w(TAG, "No audio permission: songs stay queued until the app runs again")
             return Result.success()
         }
-        val isForeground = notification.tryPromote(this, repository.state.value)
+        var isForeground: Boolean? = null
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val tempoKeyThread = Executors.newSingleThreadExecutor { work -> Thread(work, TEMPO_KEY_THREAD_NAME) }
         // The priority is set again before each piece of work, as the charger comes and goes.
@@ -79,7 +79,11 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val id = AnalysisJobPlan.next(state) ?: break
                 val parts = AnalysisJobPlan.partsOf(state, id)
                 // Before each song, so the notification names the song being analysed now.
-                if (isForeground) notification.update(this, state)
+                val promoted = notification.tryPromote(this, state)
+                if (promoted != isForeground) {
+                    Log.i(TAG, if (promoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
+                    isForeground = promoted
+                }
                 priority = if (isPluggedIn()) PLUGGED_IN_PRIORITY else Process.THREAD_PRIORITY_BACKGROUND
                 try {
                     withContext(dispatcher) {
