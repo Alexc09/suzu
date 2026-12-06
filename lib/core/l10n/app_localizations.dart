@@ -4607,7 +4607,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAccessFactFilesKeptHint.
   ///
   /// In en, this message translates to:
-  /// **'The app never changes or deletes them.'**
+  /// **'The app only changes or deletes a file when you ask.'**
   String get onboardingAccessFactFilesKeptHint;
 
   /// No description provided for @onboardingAccessFactNothingSent.
@@ -5351,13 +5351,13 @@ abstract class AppLocalizations {
   /// No description provided for @batteryUseUnknownTitle.
   ///
   /// In en, this message translates to:
-  /// **'Battery use: unknown'**
+  /// **'The app couldn’t check battery use on this phone'**
   String get batteryUseUnknownTitle;
 
   /// No description provided for @batteryUseUnknownBody.
   ///
   /// In en, this message translates to:
-  /// **'The app could not check this phone’s battery setting.'**
+  /// **'If music stops when the screen is off, follow the steps below.'**
   String get batteryUseUnknownBody;
 
   /// No description provided for @batteryOpenSettings.
@@ -7759,6 +7759,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start playing when Bluetooth connects'**
   String get settingsBluetoothAutoPlay;
+
+  /// Battery helper, battery use Unrestricted: the row that opens the folded button and brand steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Still stops? See the steps'**
+  String get batteryStillStopsTitle;
+
+  /// Second line of the 'Still stops?' row.
+  ///
+  /// In en, this message translates to:
+  /// **'Some phones also put apps to sleep'**
+  String get batteryStillStopsSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
