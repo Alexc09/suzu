@@ -377,15 +377,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       subtitleRanges: subtitleRanges,
       trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
       onTap: () => ref.read(_provider.notifier).playSongResult(hit.doc.key),
-      onMore: (rowContext) => showSongMenu(
-        rowContext,
-        searchSongMenuItems(
-          pageContext: this.context,
-          actions: ref.read(searchActionsProvider),
-          deleteSongs: ref.read(deleteSongsProvider),
-          songId: song.id,
-        ),
-      ),
+      onMore: (rowContext) {
+        // The field lets go of focus first (review R2-F02): the field keeps focus while the
+        // keyboard is merely hidden, and Flutter hands it back when the menu or a sheet
+        // opened from it closes, which brings the keyboard back over the results.
+        _fieldFocus.unfocus();
+        showSongMenu(
+          rowContext,
+          searchSongMenuItems(
+            pageContext: this.context,
+            actions: ref.read(searchActionsProvider),
+            deleteSongs: ref.read(deleteSongsProvider),
+            song: song,
+          ),
+        );
+      },
     );
   }
 }

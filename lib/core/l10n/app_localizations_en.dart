@@ -1786,6 +1786,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String playlistsRemovedSongsFrom(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Removed $_temp0 from “$name”';
+  }
+
+  @override
   String get exportPlaylistTitle => 'Export playlist';
 
   @override

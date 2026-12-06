@@ -2666,6 +2666,12 @@ abstract class AppLocalizations {
   /// **'Removed from “{name}”'**
   String playlistsRemovedFrom(String name);
 
+  /// Snackbar after removing the ticked songs from a playlist in selection mode (the files stay on the phone).
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
+  String playlistsRemovedSongsFrom(int count, String name);
+
   /// No description provided for @exportPlaylistTitle.
   ///
   /// In en, this message translates to:

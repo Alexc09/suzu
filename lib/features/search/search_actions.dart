@@ -14,6 +14,8 @@ typedef SearchPlayFromLyricLine = void Function(int songId, int? startMs);
 
 void _playNoLine(int songId, int? startMs) {}
 
+bool _isBlank(String tag) => tag.trim().isEmpty;
+
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].
 ///
@@ -33,6 +35,8 @@ class SearchActions {
     this.onAddToEnd,
     this.onAddToPlaylist,
     this.onEditTags,
+    this.isUnknownAlbum = _isBlank,
+    this.isUnknownArtist = _isBlank,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -59,6 +63,11 @@ class SearchActions {
   final void Function(List<int> songIds)? onAddToEnd;
   final void Function(BuildContext context, List<int> songIds)? onAddToPlaylist;
   final void Function(BuildContext context, List<int> songIds)? onEditTags;
+
+  /// Library's rules for an album or artist tag that stands for "unknown" (empty, or a junk tag
+  /// like `<unknown>`): a song result's menu has no Go to album / Go to artist for those.
+  final bool Function(String album) isUnknownAlbum;
+  final bool Function(String artist) isUnknownArtist;
 }
 
 final searchActionsProvider = Provider<SearchActions>((ref) => const SearchActions());

@@ -5,23 +5,27 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/song_menu.dart';
 import 'search_actions.dart';
+import 'search_engine.dart';
 
-/// A song result's ⋮ menu (design tonal-search.js, the same song menu as elsewhere): Play next ·
-/// Add to end of queue · Add to playlist… · Edit tags · Delete from phone. Items whose
-/// [actions] callback is not wired are left out. [pageContext] runs the actions, because the
-/// result row may be gone by the time an item is picked. Search is not a song list, so a
-/// delete has no place: its Undo floats.
+/// A song result's ⋮ menu: the same items in the same order as the Library song menu (review
+/// R2-F08): Play next · Add to end of queue · Add to playlist… · Go to album (if known) · Go to
+/// artist (if known) · Edit tags · Delete from phone. Items whose [actions] callback is not
+/// wired are left out. [pageContext] runs the actions, because the result row may be gone by
+/// the time an item is picked. Search is not a song list, so a delete has no place: its Undo
+/// floats.
 List<SongMenuItem> searchSongMenuItems({
   required BuildContext pageContext,
   required SearchActions actions,
   required DeleteSongs deleteSongs,
-  required int songId,
+  required SearchSong song,
 }) {
   final l10n = AppLocalizations.of(pageContext);
-  final songIds = [songId];
+  final songIds = [song.id];
   final playNext = actions.onPlayNext;
   final addToEnd = actions.onAddToEnd;
   final addToPlaylist = actions.onAddToPlaylist;
+  final openAlbum = actions.onOpenAlbum;
+  final openArtist = actions.onOpenArtist;
   final editTags = actions.onEditTags;
   return [
     if (playNext != null)
@@ -41,6 +45,18 @@ List<SongMenuItem> searchSongMenuItems({
         icon: AppIcons.playlistAdd,
         label: l10n.libraryAddToPlaylist,
         onSelected: () => addToPlaylist(pageContext, songIds),
+      ),
+    if (openAlbum != null && !actions.isUnknownAlbum(song.album))
+      SongMenuItem(
+        icon: AppIcons.album,
+        label: l10n.libraryGoToAlbum,
+        onSelected: () => openAlbum(pageContext, song.albumId, song.album.trim()),
+      ),
+    if (openArtist != null && !actions.isUnknownArtist(song.artist))
+      SongMenuItem(
+        icon: AppIcons.person,
+        label: l10n.libraryGoToArtist,
+        onSelected: () => openArtist(pageContext, song.artist.trim()),
       ),
     if (editTags != null)
       SongMenuItem(

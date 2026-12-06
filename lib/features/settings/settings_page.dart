@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/format/clock_time_format.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -143,10 +144,7 @@ class _RescanRow extends ConsumerWidget {
       SettingsScanActivity.finishedNoChanges when songCount != null && checkedAt != null =>
         l10n.libraryScanNoChanges(
           songCount,
-          MaterialLocalizations.of(context).formatTimeOfDay(
-            TimeOfDay.fromDateTime(checkedAt),
-            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-          ),
+          formatClockTime(context, checkedAt),
         ),
       SettingsScanActivity.finishedWithChanges when songCount != null => l10n.libraryScanChanged(
         songCount,

@@ -13,9 +13,16 @@ class SongMenuItem {
 
 /// Opens a menu right-aligned under the widget of [anchorContext] (the song
 /// row), and runs the picked item's action.
+///
+/// The menu opens on the app's top navigator, like sheets, so it may cover the mini player and
+/// the bottom navigation instead of stopping above them. In landscape it drops its top and
+/// bottom padding too, so a full song menu fits on a phone without scrolling (review R2-F04).
 Future<void> showSongMenu(BuildContext anchorContext, List<SongMenuItem> items) async {
   final box = anchorContext.findRenderObject()! as RenderBox;
-  final overlay = Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
+  final overlay =
+      Overlay.of(anchorContext, rootOverlay: true).context.findRenderObject()! as RenderBox;
+  final screen = MediaQuery.sizeOf(anchorContext);
+  final isLandscape = screen.width > screen.height;
   final topRight = box.localToGlobal(
     Offset(box.size.width, box.size.height / 2),
     ancestor: overlay,
@@ -26,6 +33,8 @@ Future<void> showSongMenu(BuildContext anchorContext, List<SongMenuItem> items) 
     position: RelativeRect.fromLTRB(topRight.dx, topRight.dy, overlay.size.width - topRight.dx, 0),
     color: colors.surfaceContainerHigh,
     constraints: const BoxConstraints(minWidth: _menuMinWidth),
+    useRootNavigator: true,
+    menuPadding: isLandscape ? EdgeInsets.zero : null,
     items: [
       for (final item in items)
         PopupMenuItem<SongMenuItem>(
