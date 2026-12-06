@@ -172,6 +172,9 @@ void main() {
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Theme'), 300);
+    // The Backup group above Look leaves Theme at the bottom edge: bring it fully on screen.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('Follow system · now dark'), findsOneWidget);
     await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();

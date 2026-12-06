@@ -374,11 +374,11 @@ void main() {
 
     test('backing up notes the time and clears an earlier failure', () async {
       await oldPhone.pickFolder();
-      await oldPhone.service.noteAutomaticBackupFailed();
-      expect((await oldPhone.backupSettings.read()).lastAutomaticFailedAt, isNotNull);
+      await oldPhone.service.noteBackupFailed();
+      expect((await oldPhone.backupSettings.read()).lastFailedAt, isNotNull);
       await oldPhone.service.backUpNow();
       final settings = await oldPhone.backupSettings.read();
-      expect(settings.lastAutomaticFailedAt, isNull);
+      expect(settings.lastFailedAt, isNull);
       expect(settings.lastBackupAt, DateTime(2026, 12, 6, 9, 30));
     });
 

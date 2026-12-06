@@ -50,3 +50,7 @@ final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>(
 /// The app version, such as "1.0.0 (1)", read at start by lib/app. Null when the platform
 /// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);
+
+/// Called after a restore (or its undo) wrote the settings file, so other features' screens
+/// read their saved settings again. lib/app fills it in; the default does nothing.
+final settingsRestoredProvider = Provider<void Function()>((ref) => () {});

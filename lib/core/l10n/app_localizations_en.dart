@@ -4107,4 +4107,354 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistImportFailed => 'Couldn’t import the playlist. Try again.';
+
+  @override
+  String get backupSettingsGroup => 'Backup';
+
+  @override
+  String get backupSettingsRowTitle => 'Back up playlists and settings';
+
+  @override
+  String get backupSettingsRowSubtitle => 'To a folder you can see';
+
+  @override
+  String get backupSettingsRowFailed => 'Last backup failed. Tap to fix.';
+
+  @override
+  String get backupRestoreRowTitle => 'Restore from backup';
+
+  @override
+  String get backupPageTitle => 'Backup';
+
+  @override
+  String get backupStatusSafeTitle =>
+      'Your playlists and settings are backed up';
+
+  @override
+  String get backupStatusOffTitle => 'Automatic backup is off';
+
+  @override
+  String backupStatusLastBody(String when, String folder) {
+    return 'Last backup: $when. Files are in $folder, where any file manager can see them.';
+  }
+
+  @override
+  String get backupStatusNoneTitle => 'No backups yet';
+
+  @override
+  String get backupStatusNoneAutoBody =>
+      'The first one is made the next time you open the app. Or make one now.';
+
+  @override
+  String get backupStatusNoneNoFolderBody =>
+      'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.';
+
+  @override
+  String get backupStatusNoneOffBody =>
+      'Automatic backup is off. Make one now to keep your playlists and settings safe.';
+
+  @override
+  String get backupStatusFailedTitle => 'The last backup failed';
+
+  @override
+  String backupStatusFailedBody(String folder) {
+    return 'The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
+  }
+
+  @override
+  String get backupChooseFolder => 'Choose folder';
+
+  @override
+  String get backupTryAgain => 'Try again';
+
+  @override
+  String get backupNow => 'Back up now';
+
+  @override
+  String get backupNowBusy => 'Backing up…';
+
+  @override
+  String get backupAutoHeader => 'Automatic backup';
+
+  @override
+  String get backupAutoSwitch => 'Back up automatically';
+
+  @override
+  String backupAutoDailySubtitle(int count) {
+    return 'Once a day, when you open the app. The last $count backups are kept.';
+  }
+
+  @override
+  String backupAutoWeeklySubtitle(int count) {
+    return 'Once a week, when you open the app. The last $count backups are kept.';
+  }
+
+  @override
+  String get backupAutoOffSubtitle => 'Off. Use “Back up now” to make one.';
+
+  @override
+  String get backupHowOften => 'How often';
+
+  @override
+  String get backupEveryDay => 'Every day';
+
+  @override
+  String get backupEveryWeek => 'Every week';
+
+  @override
+  String get backupFolderSubtitle => 'Backup folder';
+
+  @override
+  String get backupFolderCantSave => 'Can’t save here';
+
+  @override
+  String get backupFolderNone => 'No folder chosen yet';
+
+  @override
+  String get backupFolderChange => 'Change';
+
+  @override
+  String get backupFolderChoose => 'Choose';
+
+  @override
+  String get backupHoldsHeader => 'What a backup holds';
+
+  @override
+  String get backupHoldsPlaylists => 'Playlists';
+
+  @override
+  String get backupHoldsFavourites => 'Favourites';
+
+  @override
+  String get backupHoldsRatings => 'Ratings';
+
+  @override
+  String get backupHoldsTagFixes => 'Tag fixes';
+
+  @override
+  String get backupHoldsSettings => 'Settings';
+
+  @override
+  String get backupHoldsAll => 'All';
+
+  @override
+  String get backupMusicNotCopied =>
+      'Your music files are not copied. They stay where they are.';
+
+  @override
+  String get backupRecentHeader => 'Recent backups';
+
+  @override
+  String backupRecentNone(String fileName) {
+    return 'Backups show here, named like $fileName.';
+  }
+
+  @override
+  String backupFileDetails(String fileName, String size) {
+    return '$fileName · $size';
+  }
+
+  @override
+  String backupSizeKb(int kilobytes) {
+    return '$kilobytes KB';
+  }
+
+  @override
+  String backupWhenToday(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String backupWhenYesterday(String time) {
+    return 'Yesterday, $time';
+  }
+
+  @override
+  String backupWhenDay(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String backupWhenTodayInSentence(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String backupWhenYesterdayInSentence(String time) {
+    return 'yesterday, $time';
+  }
+
+  @override
+  String get backupOpenRestoreSubtitle =>
+      'Pick a backup and see what it holds first';
+
+  @override
+  String backupSavedSnack(String folder, String fileName) {
+    return 'Backed up to $folder/$fileName';
+  }
+
+  @override
+  String backupFailedSnack(String folder) {
+    return 'Couldn’t back up. The app can’t save to $folder.';
+  }
+
+  @override
+  String get backupRestoreIntro =>
+      'Pick a backup. You see what it holds before anything changes.';
+
+  @override
+  String backupRestoreInFolder(String folder) {
+    return 'In $folder';
+  }
+
+  @override
+  String get backupChooseFile => 'Choose a backup file…';
+
+  @override
+  String get backupChooseFileSubtitle =>
+      'From another folder, or a backup from your old phone';
+
+  @override
+  String backupRestoreNoneTitle(String folder) {
+    return 'No backups in $folder';
+  }
+
+  @override
+  String get backupRestoreNoneBody =>
+      'A backup from your old phone may be in another folder, such as Download.';
+
+  @override
+  String get backupRestoreNoFolderTitle => 'No backup folder chosen yet';
+
+  @override
+  String backupRestoreListFailed(String folder) {
+    return 'The app can’t open $folder. Choose a backup file instead.';
+  }
+
+  @override
+  String get backupRestoreConfirmTitle => 'Restore this backup?';
+
+  @override
+  String backupRestoreFileLine(String when, String fileName) {
+    return '$when · $fileName';
+  }
+
+  @override
+  String get backupRestoreWarningStrong =>
+      'This replaces your current playlists, favourites, ratings, tag fixes and settings.';
+
+  @override
+  String get backupRestoreWarningRest =>
+      'Your music files are not touched. The app backs up how things are now first, so you can go back.';
+
+  @override
+  String get backupCancel => 'Cancel';
+
+  @override
+  String get backupRestoreAction => 'Restore';
+
+  @override
+  String get backupRestoring => 'Restoring…';
+
+  @override
+  String get backupWrongNotBackupTitle => 'This isn’t a backup from this app';
+
+  @override
+  String backupWrongNotBackupBody(String fileName) {
+    return '“$fileName” has no playlists or settings this app can read.';
+  }
+
+  @override
+  String get backupWrongDamagedTitle => 'This backup is damaged';
+
+  @override
+  String backupWrongDamagedBody(String fileName) {
+    return '“$fileName” can’t be opened. It may have been cut short while copying.';
+  }
+
+  @override
+  String get backupWrongNewerTitle =>
+      'This backup is from a newer version of the app';
+
+  @override
+  String backupWrongNewerBody(String fileName) {
+    return 'Update the app, then try “$fileName” again.';
+  }
+
+  @override
+  String get backupNothingChangedTitle => 'Nothing was changed';
+
+  @override
+  String get backupNothingChangedBody =>
+      'Your playlists, favourites, ratings, tag fixes and settings are as they were.';
+
+  @override
+  String get backupChooseAnother => 'Choose another';
+
+  @override
+  String get backupOk => 'OK';
+
+  @override
+  String backupOpenFailedSnack(String fileName) {
+    return 'Couldn’t open $fileName. Try again.';
+  }
+
+  @override
+  String get backupRestoreFailedSnack =>
+      'Couldn’t restore. Nothing was changed.';
+
+  @override
+  String get backupDoneTitle => 'Backup restored';
+
+  @override
+  String backupDoneFrom(String when, String fileName) {
+    return 'From $when · $fileName';
+  }
+
+  @override
+  String get backupDoneWhatCameBack => 'What came back';
+
+  @override
+  String get backupDoneMusicNotTouched => 'Your music files were not touched.';
+
+  @override
+  String get backupUndoRestore => 'Undo restore';
+
+  @override
+  String get backupDone => 'Done';
+
+  @override
+  String get backupUndoneSnack => 'Back to how things were before the restore';
+
+  @override
+  String get backupMissingHeader => 'Not on this phone';
+
+  @override
+  String backupMissingSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs in the backup aren’t on this phone. What belongs to them was left out:',
+      one:
+          '1 song in the backup isn’t on this phone. What belongs to it was left out:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupMissingPlaylistSongs => 'Songs in playlists';
+
+  @override
+  String get backupMissingPlays => 'Plays';
+
+  @override
+  String backupMissingSong(String title, String artist) {
+    return '$title · $artist';
+  }
+
+  @override
+  String backupMissingShowAll(int count) {
+    return 'Show all $count';
+  }
 }

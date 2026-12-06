@@ -21,7 +21,7 @@ class BackupSettings {
     this.isAutomatic = true,
     this.interval = BackupInterval.daily,
     this.lastBackupAt,
-    this.lastAutomaticFailedAt,
+    this.lastFailedAt,
   });
 
   final BackupFolderChoice? folder;
@@ -31,23 +31,23 @@ class BackupSettings {
   /// When the last backup (automatic or not) was saved in the folder.
   final DateTime? lastBackupAt;
 
-  /// Set when an automatic backup could not be saved; cleared by the next backup that is.
-  final DateTime? lastAutomaticFailedAt;
+  /// Set when a backup could not be saved; cleared by the next backup that is.
+  final DateTime? lastFailedAt;
 
   BackupSettings copyWith({
     BackupFolderChoice? Function()? folder,
     bool? isAutomatic,
     BackupInterval? interval,
     DateTime? Function()? lastBackupAt,
-    DateTime? Function()? lastAutomaticFailedAt,
+    DateTime? Function()? lastFailedAt,
   }) => BackupSettings(
     folder: folder == null ? this.folder : folder(),
     isAutomatic: isAutomatic ?? this.isAutomatic,
     interval: interval ?? this.interval,
     lastBackupAt: lastBackupAt == null ? this.lastBackupAt : lastBackupAt(),
-    lastAutomaticFailedAt: lastAutomaticFailedAt == null
-        ? this.lastAutomaticFailedAt
-        : lastAutomaticFailedAt(),
+    lastFailedAt: lastFailedAt == null
+        ? this.lastFailedAt
+        : lastFailedAt(),
   );
 
   @override
@@ -57,11 +57,11 @@ class BackupSettings {
       other.isAutomatic == isAutomatic &&
       other.interval == interval &&
       other.lastBackupAt == lastBackupAt &&
-      other.lastAutomaticFailedAt == lastAutomaticFailedAt;
+      other.lastFailedAt == lastFailedAt;
 
   @override
   int get hashCode =>
-      Object.hash(folder, isAutomatic, interval, lastBackupAt, lastAutomaticFailedAt);
+      Object.hash(folder, isAutomatic, interval, lastBackupAt, lastFailedAt);
 }
 
 class BackupSettingsStore {
@@ -76,7 +76,7 @@ class BackupSettingsStore {
   static const String isAutomaticKey = '${keyPrefix}automatic';
   static const String intervalKey = '${keyPrefix}interval';
   static const String lastBackupAtKey = '${keyPrefix}lastBackupAt';
-  static const String lastAutomaticFailedAtKey = '${keyPrefix}lastAutomaticFailedAt';
+  static const String lastFailedAtKey = '${keyPrefix}lastFailedAt';
 
   static bool isPerPhoneKey(String key) => key.startsWith(keyPrefix);
 
@@ -94,7 +94,7 @@ class BackupSettingsStore {
           BackupInterval.values.where((value) => value.name == interval).firstOrNull ??
           defaults.interval,
       lastBackupAt: _timeOf(await _settings.read(lastBackupAtKey)),
-      lastAutomaticFailedAt: _timeOf(await _settings.read(lastAutomaticFailedAtKey)),
+      lastFailedAt: _timeOf(await _settings.read(lastFailedAtKey)),
     );
   }
 
@@ -104,7 +104,7 @@ class BackupSettingsStore {
     isAutomaticKey: value.isAutomatic,
     intervalKey: value.interval.name,
     lastBackupAtKey: value.lastBackupAt?.toUtc().toIso8601String(),
-    lastAutomaticFailedAtKey: value.lastAutomaticFailedAt?.toUtc().toIso8601String(),
+    lastFailedAtKey: value.lastFailedAt?.toUtc().toIso8601String(),
   });
 
   static DateTime? _timeOf(Object? value) =>

@@ -1,0 +1,323 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/clock.dart' as core;
+import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/backup/backup_providers.dart';
+import 'package:music_player/data/backup/backup_zip.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/lyrics/lyrics_settings.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/settings/backup_settings_store.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
+import 'package:music_player/features/settings/backup/backup_file_picker.dart';
+import 'package:music_player/features/settings/backup/backup_page.dart';
+import 'package:music_player/features/settings/backup/backup_settings_group.dart';
+import 'package:music_player/features/settings/backup/backup_view_model.dart';
+import 'package:music_player/features/settings/backup/backup_wiring.dart';
+import 'package:music_player/features/settings/backup/restore_actions.dart';
+import 'package:music_player/features/settings/backup/restore_page.dart';
+import 'package:music_player/platform/fake_backup_folder_service.dart';
+import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/models.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../../../core/ui_test_kit.dart';
+import '../../../data/backup/backup_test_kit.dart' show seedPlaylist;
+import '../../../data/test_kit.dart';
+
+const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
+
+class _FakeBackupFilePicker implements BackupFilePicker {
+  final List<PickedBackupFile?> picks = [];
+
+  @override
+  Future<PickedBackupFile?> pick() async => picks.isEmpty ? null : picks.removeAt(0);
+}
+
+/// One phone for the screens: an in-memory database and settings file, a fake folder, picker
+/// and clock (6 Dec 2026, 09:30).
+class _Phone {
+  _Phone({Map<String, Object?> settings = const {}}) : store = InMemorySettingsStore(settings);
+
+  final AppDatabase db = inMemoryDatabase();
+  final InMemorySettingsStore store;
+  final FakeBackupFolderService folder = FakeBackupFolderService();
+  final FakeSystemService system = FakeSystemService(
+    folderToPick: const ExportFolder(
+      treeUri: _folderUri,
+      storageRoot: 'primary',
+      relativePath: 'Music/Backups',
+      label: 'Backups',
+    ),
+  );
+  final _FakeBackupFilePicker picker = _FakeBackupFilePicker();
+  final core.FixedClock clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
+
+  List<Override> get overrides => [
+    databaseProvider.overrideWithValue(db),
+    sharedSettingsStoreProvider.overrideWithValue(store),
+    backupFolderServiceProvider.overrideWithValue(folder),
+    systemServiceProvider.overrideWithValue(system),
+    backupFilePickerProvider.overrideWithValue(picker),
+    core.clockProvider.overrideWithValue(clock),
+    backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),
+  ];
+
+  static const Map<String, Object?> withFolder = {
+    BackupSettingsStore.folderUriKey: _folderUri,
+    BackupSettingsStore.folderLabelKey: 'Backups',
+  };
+}
+
+/// A backup zip made on another "phone": two songs in a playlist, dark theme.
+Future<Uint8List> _otherPhoneBackup() async {
+  final other = _Phone(settings: {'themeMode': 'dark', 'lyrics.onlineLookup': true});
+  final container = ProviderContainer(overrides: other.overrides);
+  final ids = await seedSongs(other.db, [
+    scannedSong(1, title: 'First song'),
+    scannedSong(2, title: 'Gone song', artist: 'Nobody'),
+  ]);
+  await seedPlaylist(other.db, 'Evening', ids);
+  final document = await container.read(backupServiceProvider).snapshot();
+  container.dispose();
+  await other.db.close();
+  return encodeBackupZip(document);
+}
+
+void main() {
+  late _Phone phone;
+  late Uint8List backupBytes;
+
+  setUp(() async {
+    phone = _Phone(settings: _Phone.withFolder);
+    backupBytes = await _otherPhoneBackup();
+    // This phone has only the first song.
+    await seedSongs(phone.db, [scannedSong(1, title: 'First song')]);
+  });
+  tearDown(() => phone.db.close());
+
+  group('restore takes effect without a restart', () {
+    test(
+      'the theme and the lyrics switch follow the restored settings, and Undo puts them back',
+      () async {
+        final container = ProviderContainer(overrides: phone.overrides);
+        addTearDown(container.dispose);
+        container.listen(appSettingsProvider, (_, _) {});
+        container.listen(lyricsSettingsProvider, (_, _) {});
+        await pumpEventQueue();
+        expect(container.read(appSettingsProvider).theme, AppThemeChoice.system);
+        expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
+
+        final actions = container.read(restoreActionsProvider);
+        phone.picker.picks.add((name: 'backup-2026-12-01-0300.zip', bytes: backupBytes));
+        final opening = await actions.pickFile() as RestoreReady;
+        final outcome = await actions.restore(opening.document);
+        await pumpEventQueue();
+
+        expect(container.read(appSettingsProvider).theme, AppThemeChoice.dark);
+        expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isTrue);
+        expect(outcome.skips.missingSongs.single.title, 'Gone song');
+        // The backup folder setting of this phone stayed.
+        expect(phone.store.saved[BackupSettingsStore.folderUriKey], _folderUri);
+
+        await actions.undo(outcome);
+        await pumpEventQueue();
+        expect(container.read(appSettingsProvider).theme, AppThemeChoice.system);
+        expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
+      },
+    );
+  });
+
+  group('automatic backup', () {
+    test('is made when due, by the app clock, and not again the same day', () async {
+      final container = ProviderContainer(overrides: phone.overrides);
+      addTearDown(container.dispose);
+      final viewModel = container.read(backupViewModelProvider.notifier);
+      await viewModel.backUpIfDue();
+      expect(phone.folder.filesByFolder[_folderUri]!.keys, ['backup-2026-12-06-0930.zip']);
+
+      phone.clock.time = DateTime(2026, 12, 6, 22);
+      await viewModel.backUpIfDue();
+      expect(phone.folder.filesByFolder[_folderUri], hasLength(1));
+
+      phone.clock.time = DateTime(2026, 12, 7, 8);
+      await viewModel.backUpIfDue();
+      expect(phone.folder.filesByFolder[_folderUri], hasLength(2));
+    });
+
+    test(
+      'never opens the folder picker, and a folder that is gone shows the failed state',
+      () async {
+        final noFolder = _Phone();
+        final container = ProviderContainer(overrides: noFolder.overrides);
+        addTearDown(() async {
+          container.dispose();
+          await noFolder.db.close();
+        });
+        await container.read(backupViewModelProvider.notifier).backUpIfDue();
+        expect(noFolder.system.pickRequests, isEmpty);
+
+        final withFolder = ProviderContainer(overrides: phone.overrides);
+        addTearDown(withFolder.dispose);
+        phone.folder.unavailableFolders.add(_folderUri);
+        await withFolder.read(backupViewModelProvider.notifier).backUpIfDue();
+        expect(withFolder.read(backupViewModelProvider).hasFailed, isTrue);
+        expect(withFolder.read(backupViewModelProvider).hasLastBackupFailed, isTrue);
+      },
+    );
+  });
+
+  group('screens', () {
+    setUpAll(loadAppFonts);
+
+    Future<void> show(
+      WidgetTester tester,
+      Widget page, {
+      Brightness brightness = Brightness.light,
+      double textScale = 1,
+    }) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: phone.overrides,
+          child: themedApp(page, brightness: brightness, textScale: textScale),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Backup page: no backups yet, then Back up now lists the new one', (tester) async {
+      await show(tester, const BackupPage());
+      expect(find.text('No backups yet'), findsOneWidget);
+      expect(
+        find.text('The first one is made the next time you open the app. Or make one now.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Once a day, when you open the app. The last 10 backups are kept.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Back up now'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
+      expect(find.text('Your playlists and settings are backed up'), findsOneWidget);
+      expect(find.text('Today, 09:30'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: a folder that is gone shows the failed card', (tester) async {
+      phone.folder.unavailableFolders.add(_folderUri);
+      await show(tester, const BackupPage());
+      expect(find.text('The last backup failed'), findsOneWidget);
+      expect(find.text('Can’t save here'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('Settings row says when the last backup failed', (tester) async {
+      phone.store.saved[BackupSettingsStore.lastFailedAtKey] = '2026-12-06T01:00:00.000Z';
+      await show(tester, const BackupSettingsGroup());
+      expect(find.text('Last backup failed. Tap to fix.'), findsOneWidget);
+    });
+
+    testWidgets('Restore page: the empty state offers a file', (tester) async {
+      await show(tester, const RestorePage());
+      expect(find.text('No backups in Backups'), findsOneWidget);
+      expect(find.text('Choose a backup file…'), findsOneWidget);
+    });
+
+    testWidgets('restore from the folder: confirm, done with what was left out, then Undo', (
+      tester,
+    ) async {
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      await show(tester, const RestorePage());
+      await tester.tap(find.text('Yesterday, 03:00'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore this backup?'), findsOneWidget);
+      expect(find.text('Yesterday, 03:00 · backup-2026-12-05-0300.zip'), findsOneWidget);
+      expect(find.textContaining('This replaces your current playlists'), findsOneWidget);
+
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backup restored'), findsOneWidget);
+      expect(find.text('From yesterday, 03:00 · backup-2026-12-05-0300.zip'), findsOneWidget);
+      expect(find.text('Not on this phone'), findsOneWidget);
+      expect(find.text('Gone song · Nobody'), findsOneWidget);
+      expect(await phone.db.select(phone.db.playlists).get(), hasLength(1));
+
+      await tester.tap(find.text('Undo restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Back to how things were before the restore'), findsOneWidget);
+      expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
+    });
+
+    testWidgets('a file that is not a backup changes nothing; Choose another picks again', (
+      tester,
+    ) async {
+      phone.picker.picks
+        ..add((name: 'Road photos.zip', bytes: Uint8List.fromList([1, 2, 3, 4, 5])))
+        ..add((name: 'backup-2026-11-28-0300.zip', bytes: backupBytes));
+      await show(tester, const RestorePage());
+      await tester.tap(find.text('Choose a backup file…'));
+      await tester.pumpAndSettle();
+      expect(find.text('This isn’t a backup from this app'), findsOneWidget);
+      expect(find.text('Nothing was changed'), findsOneWidget);
+
+      await tester.tap(find.text('Choose another'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore this backup?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('pages and sheets lay out without overflow in ${variant.name}', (tester) async {
+        phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+        await show(
+          tester,
+          const BackupPage(),
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.scrollUntilVisible(
+          find.text('Pick a backup and see what it holds first'),
+          300,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Yesterday, 03:00'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.text('Restore'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+        expect(find.text('Backup restored'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(find.text('Done'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+
+        phone.picker.picks.add((name: 'notes.zip', bytes: Uint8List.fromList([0, 1, 2, 3])));
+        await show(
+          tester,
+          const RestorePage(),
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        );
+        await tester.tap(find.text('Choose a backup file…'));
+        await tester.pumpAndSettle();
+        expect(find.text('This isn’t a backup from this app'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await expectAccessibleTapTargets(tester);
+      });
+    }
+  });
+}

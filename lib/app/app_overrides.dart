@@ -7,6 +7,7 @@ import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
 import '../data/settings/settings_providers.dart';
 import '../data/settings/settings_store.dart';
+import '../features/library/songs_tab_view_model.dart';
 import '../features/library_scan/library_scan_state.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folders_page.dart';
@@ -76,6 +77,11 @@ List<Override> appOverrides(StartupValues startup) => [
   settingsRescanProvider.overrideWith(
     (ref) =>
         () => ref.read(libraryScanProvider.notifier).scan(),
+  ),
+  // A restore wrote the settings file: Library's saved sort is read again.
+  settingsRestoredProvider.overrideWith(
+    (ref) =>
+        () => ref.invalidate(songSortProvider),
   ),
   settingsMusicFoldersPageProvider.overrideWith(
     (ref) =>

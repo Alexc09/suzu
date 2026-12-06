@@ -93,7 +93,7 @@ class BackupService {
     final saved = await _save(document.createdAt, bytes);
     final settings = await _store.read();
     await _store.save(
-      settings.copyWith(lastBackupAt: () => saved.madeAt, lastAutomaticFailedAt: () => null),
+      settings.copyWith(lastBackupAt: () => saved.madeAt, lastFailedAt: () => null),
     );
     return saved;
   }
@@ -111,10 +111,10 @@ class BackupService {
     return (fileName: name, sizeBytes: bytes.length, madeAt: madeAt);
   }
 
-  /// Notes that an automatic backup could not be saved (the "backup failed" state).
-  Future<void> noteAutomaticBackupFailed() async {
+  /// Notes that a backup could not be saved (the "backup failed" state).
+  Future<void> noteBackupFailed() async {
     final settings = await _store.read();
-    await _store.save(settings.copyWith(lastAutomaticFailedAt: () => _clock()));
+    await _store.save(settings.copyWith(lastFailedAt: () => _clock()));
   }
 
   /// Reads a backup file's bytes. Throws `BackupFileException` (not a backup, damaged, newer).

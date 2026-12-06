@@ -5880,6 +5880,558 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t import the playlist. Try again.'**
   String get playlistImportFailed;
+
+  /// Settings group header (design `set-backup`).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupSettingsGroup;
+
+  /// Settings row to the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up playlists and settings'**
+  String get backupSettingsRowTitle;
+
+  /// Subtitle of the Backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'To a folder you can see'**
+  String get backupSettingsRowSubtitle;
+
+  /// Subtitle of the Backup row after a backup could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup failed. Tap to fix.'**
+  String get backupSettingsRowFailed;
+
+  /// Settings row and Backup page row to the Restore page; also that page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get backupRestoreRowTitle;
+
+  /// Title of Settings › Backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupPageTitle;
+
+  /// Status card title: automatic backup on and a backup exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists and settings are backed up'**
+  String get backupStatusSafeTitle;
+
+  /// Status card title: a backup exists but automatic backup is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup is off'**
+  String get backupStatusOffTitle;
+
+  /// Status card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {when}. Files are in {folder}, where any file manager can see them.'**
+  String backupStatusLastBody(String when, String folder);
+
+  /// Status card title: no backup in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups yet'**
+  String get backupStatusNoneTitle;
+
+  /// NEW wording, not in the design. Replaces the design's “tonight while the phone charges”: backups are made when the app opens.
+  ///
+  /// In en, this message translates to:
+  /// **'The first one is made the next time you open the app. Or make one now.'**
+  String get backupStatusNoneAutoBody;
+
+  /// NEW wording, not in the design. No backup and no folder chosen yet, automatic backup on.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.'**
+  String get backupStatusNoneNoFolderBody;
+
+  /// Status card body: no backup, automatic backup off.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup is off. Make one now to keep your playlists and settings safe.'**
+  String get backupStatusNoneOffBody;
+
+  /// NEW wording, not in the design. Replaces the design's “Last night’s backup failed”: backups are not made at night.
+  ///
+  /// In en, this message translates to:
+  /// **'The last backup failed'**
+  String get backupStatusFailedTitle;
+
+  /// Failed card body.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
+  String backupStatusFailedBody(String folder);
+
+  /// Button in the failed card: pick the backup folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get backupChooseFolder;
+
+  /// Button in the failed card: back up again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get backupTryAgain;
+
+  /// Button that makes a backup at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get backupNow;
+
+  /// The Back up now button while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get backupNowBusy;
+
+  /// Group header.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup'**
+  String get backupAutoHeader;
+
+  /// Switch title.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up automatically'**
+  String get backupAutoSwitch;
+
+  /// NEW wording, not in the design. Replaces the design's “At night, while the phone charges.”
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, when you open the app. The last {count} backups are kept.'**
+  String backupAutoDailySubtitle(int count);
+
+  /// NEW wording, not in the design. Weekly variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a week, when you open the app. The last {count} backups are kept.'**
+  String backupAutoWeeklySubtitle(int count);
+
+  /// Switch subtitle when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Use “Back up now” to make one.'**
+  String get backupAutoOffSubtitle;
+
+  /// Row with the Every day / Every week choice.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get backupHowOften;
+
+  /// Choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get backupEveryDay;
+
+  /// Choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get backupEveryWeek;
+
+  /// Under the folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup folder'**
+  String get backupFolderSubtitle;
+
+  /// Under the folder's name when it can't be used.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t save here'**
+  String get backupFolderCantSave;
+
+  /// NEW wording, not in the design. The folder row before a folder is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder chosen yet'**
+  String get backupFolderNone;
+
+  /// Button to pick another backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get backupFolderChange;
+
+  /// NEW wording, not in the design. Button to pick the first backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get backupFolderChoose;
+
+  /// Group header with counts.
+  ///
+  /// In en, this message translates to:
+  /// **'What a backup holds'**
+  String get backupHoldsHeader;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get backupHoldsPlaylists;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get backupHoldsFavourites;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get backupHoldsRatings;
+
+  /// Count row: the user's fixes of AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag fixes'**
+  String get backupHoldsTagFixes;
+
+  /// Row; its value is “All”.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get backupHoldsSettings;
+
+  /// Value of the Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get backupHoldsAll;
+
+  /// Note under the counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files are not copied. They stay where they are.'**
+  String get backupMusicNotCopied;
+
+  /// Group header.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent backups'**
+  String get backupRecentHeader;
+
+  /// Before the first backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups show here, named like {fileName}.'**
+  String backupRecentNone(String fileName);
+
+  /// Subtitle of a backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} · {size}'**
+  String backupFileDetails(String fileName, String size);
+
+  /// File size, rounded, at least 1.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilobytes} KB'**
+  String backupSizeKb(int kilobytes);
+
+  /// When a backup was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String backupWhenToday(String time);
+
+  /// When a backup was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String backupWhenYesterday(String time);
+
+  /// When a backup was made, before yesterday; date like “28 Nov”.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String backupWhenDay(String date, String time);
+
+  /// Inside a sentence (“From today, 09:30 · …”).
+  ///
+  /// In en, this message translates to:
+  /// **'today, {time}'**
+  String backupWhenTodayInSentence(String time);
+
+  /// Inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday, {time}'**
+  String backupWhenYesterdayInSentence(String time);
+
+  /// Subtitle of the Restore row on the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a backup and see what it holds first'**
+  String get backupOpenRestoreSubtitle;
+
+  /// Snackbar after Back up now.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up to {folder}/{fileName}'**
+  String backupSavedSnack(String folder, String fileName);
+
+  /// NEW wording, not in the design. Snackbar when Back up now fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up. The app can’t save to {folder}.'**
+  String backupFailedSnack(String folder);
+
+  /// Restore page intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a backup. You see what it holds before anything changes.'**
+  String get backupRestoreIntro;
+
+  /// Header over the backups in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'In {folder}'**
+  String backupRestoreInFolder(String folder);
+
+  /// Opens Android's file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file…'**
+  String get backupChooseFile;
+
+  /// Subtitle of the row.
+  ///
+  /// In en, this message translates to:
+  /// **'From another folder, or a backup from your old phone'**
+  String get backupChooseFileSubtitle;
+
+  /// Restore page empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups in {folder}'**
+  String backupRestoreNoneTitle(String folder);
+
+  /// Restore page empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup from your old phone may be in another folder, such as Download.'**
+  String get backupRestoreNoneBody;
+
+  /// NEW wording, not in the design. Restore page empty state before a folder is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup folder chosen yet'**
+  String get backupRestoreNoFolderTitle;
+
+  /// NEW wording, not in the design. Restore page when the folder can't be listed.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can’t open {folder}. Choose a backup file instead.'**
+  String backupRestoreListFailed(String folder);
+
+  /// Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get backupRestoreConfirmTitle;
+
+  /// Under the confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'{when} · {fileName}'**
+  String backupRestoreFileLine(String when, String fileName);
+
+  /// Bold start of the warning.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, tag fixes and settings.'**
+  String get backupRestoreWarningStrong;
+
+  /// Rest of the warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files are not touched. The app backs up how things are now first, so you can go back.'**
+  String get backupRestoreWarningRest;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get backupCancel;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get backupRestoreAction;
+
+  /// Confirm button while restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get backupRestoring;
+
+  /// Wrong file sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn’t a backup from this app'**
+  String get backupWrongNotBackupTitle;
+
+  /// Wrong file sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'“{fileName}” has no playlists or settings this app can read.'**
+  String backupWrongNotBackupBody(String fileName);
+
+  /// Damaged file sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is damaged'**
+  String get backupWrongDamagedTitle;
+
+  /// Damaged file sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'“{fileName}” can’t be opened. It may have been cut short while copying.'**
+  String backupWrongDamagedBody(String fileName);
+
+  /// NEW wording, not in the design. The backup's format version is newer than this app.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer version of the app'**
+  String get backupWrongNewerTitle;
+
+  /// NEW wording, not in the design. Body of that sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the app, then try “{fileName}” again.'**
+  String backupWrongNewerBody(String fileName);
+
+  /// Card in the wrong file sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed'**
+  String get backupNothingChangedTitle;
+
+  /// Card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists, favourites, ratings, tag fixes and settings are as they were.'**
+  String get backupNothingChangedBody;
+
+  /// Button: pick another file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another'**
+  String get backupChooseAnother;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get backupOk;
+
+  /// NEW wording, not in the design. Snackbar when a backup in the folder can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {fileName}. Try again.'**
+  String backupOpenFailedSnack(String fileName);
+
+  /// NEW wording, not in the design. Snackbar when saving the restore failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t restore. Nothing was changed.'**
+  String get backupRestoreFailedSnack;
+
+  /// Done sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get backupDoneTitle;
+
+  /// Under the done sheet title; when is “today, 09:30” style.
+  ///
+  /// In en, this message translates to:
+  /// **'From {when} · {fileName}'**
+  String backupDoneFrom(String when, String fileName);
+
+  /// Header over the counts.
+  ///
+  /// In en, this message translates to:
+  /// **'What came back'**
+  String get backupDoneWhatCameBack;
+
+  /// Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files were not touched.'**
+  String get backupDoneMusicNotTouched;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo restore'**
+  String get backupUndoRestore;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get backupDone;
+
+  /// Snackbar after Undo restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were before the restore'**
+  String get backupUndoneSnack;
+
+  /// NEW wording, not in the design. Done sheet section: songs of the backup that were not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this phone'**
+  String get backupMissingHeader;
+
+  /// NEW wording, not in the design. Above the left-out counts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song in the backup isn’t on this phone. What belongs to it was left out:} other{{count} songs in the backup aren’t on this phone. What belongs to them was left out:}}'**
+  String backupMissingSummary(int count);
+
+  /// NEW wording, not in the design. Left-out count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in playlists'**
+  String get backupMissingPlaylistSongs;
+
+  /// NEW wording, not in the design. Left-out count row: listening history.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays'**
+  String get backupMissingPlays;
+
+  /// NEW wording, not in the design. A song that was not found.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {artist}'**
+  String backupMissingSong(String title, String artist);
+
+  /// NEW wording, not in the design. Shows the rest of the songs that were not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String backupMissingShowAll(int count);
 }
 
 class _AppLocalizationsDelegate
