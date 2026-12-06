@@ -77,6 +77,29 @@ class PlaylistEditor {
     return removeAt(playlistId, index);
   }
 
+  /// Removes every entry of [songIds] (Remove from playlist on ticked songs). The entries come
+  /// back in [restoreEntries]' order.
+  Future<List<RemovedEntry>> removeSongs(int playlistId, Set<int> songIds) async {
+    final entries = await _playlists.entries(playlistId);
+    final removed = <RemovedEntry>[];
+    // From the end, so the places of the entries still to remove do not move.
+    for (var index = entries.length - 1; index >= 0; index--) {
+      final entry = entries[index];
+      if (!songIds.contains(entry.songId)) continue;
+      await _playlists.removeEntry(playlistId, entry.id);
+      removed.add(RemovedEntry(playlistId: playlistId, songId: entry.songId, position: index));
+    }
+    return removed;
+  }
+
+  /// Undo of [removeSongs]: every song goes back to its old place.
+  Future<void> restoreEntries(List<RemovedEntry> removed) async {
+    final firstPlaceFirst = [...removed]..sort((a, b) => a.position.compareTo(b.position));
+    for (final entry in firstPlaceFirst) {
+      await restoreEntry(entry);
+    }
+  }
+
   /// Undo of a removal: the song goes back to its old place.
   Future<void> restoreEntry(RemovedEntry removed) async {
     await _playlists.addSongs(removed.playlistId, [removed.songId]);

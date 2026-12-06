@@ -2456,6 +2456,12 @@ abstract class AppLocalizations {
   /// **'Remove {title}'**
   String playlistsRemoveSong(String title);
 
+  /// Song ⋮ menu item and selection bar button on a playlist page: takes the song out of the playlist (the file stays), with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get playlistsRemoveFromPlaylist;
+
   /// No description provided for @playlistsEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -7933,6 +7939,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get selectionDelete;
+
+  /// Selection mode action bar button on a playlist page: takes the ticked songs out of the playlist (the files stay), with Undo. Delete from phone then moves into More.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get selectionRemove;
 
   /// Selection mode action bar button: opens Play next, Add to end of queue, Edit tags.
   ///

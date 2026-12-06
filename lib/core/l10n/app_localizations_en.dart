@@ -1643,6 +1643,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get playlistsRemoveFromPlaylist => 'Remove from playlist';
+
+  @override
   String get playlistsEmptyTitle => 'No songs yet';
 
   @override
@@ -5443,6 +5446,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectionDelete => 'Delete';
+
+  @override
+  String get selectionRemove => 'Remove';
 
   @override
   String get selectionMore => 'More';

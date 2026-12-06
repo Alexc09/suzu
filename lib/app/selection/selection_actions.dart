@@ -6,6 +6,8 @@ import '../../core/selection/selectable_song_list.dart';
 import '../../core/selection/song_selection.dart';
 import '../../data/providers.dart';
 import '../../features/playlists/add_many_sheet.dart';
+import '../../features/playlists/playlist_editor.dart';
+import '../../features/playlists/remove_from_playlist.dart';
 import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../wiring/player_wiring.dart';
@@ -52,6 +54,27 @@ class SelectionActions {
         ? SongListPlace(listKey, state.listSongIds)
         : null;
     await _ref.read(deleteSongsProvider)(context, songIds, place: place);
+  }
+
+  /// The playlist whose page selection started on, or null on any other list.
+  int? get selectingInPlaylist => playlistIdOfListKey(_ref.read(songSelectionProvider).listKey);
+
+  /// Remove from playlist (on a playlist page): the ticked songs leave the playlist, with Undo
+  /// on [context]; the files stay on the phone.
+  Future<void> removeFromPlaylist(BuildContext context) async {
+    final playlistId = selectingInPlaylist;
+    final songIds = _pickedSongIds;
+    if (playlistId == null || songIds.isEmpty) return;
+    _selection.exit();
+    final playlist = await _ref.read(playlistRepositoryProvider).playlistById(playlistId);
+    if (playlist == null || !context.mounted) return;
+    await removeSongsFromPlaylist(
+      context,
+      editor: _ref.read(playlistEditorProvider),
+      playlistId: playlistId,
+      playlistName: playlist.name,
+      songIds: songIds,
+    );
   }
 
   /// Play next (`isPlayNext`) or Add to end of queue, with the usual snackbar and Undo.
