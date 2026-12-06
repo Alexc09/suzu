@@ -81,7 +81,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'zzzz');
       await settle(tester);
-      expect(find.text("No results for 'zzzz'"), findsOneWidget);
+      expect(find.text('No results for “zzzz”'), findsOneWidget);
       await settle(tester);
       await tester.scrollUntilVisible(
         find.text('No lyrics on this phone match'),

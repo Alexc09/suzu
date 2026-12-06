@@ -30,18 +30,10 @@ class _FixedHomeViewModel extends HomeViewModel {
   }
 }
 
-HomeSong _song(int id, String title) => HomeSong(
-  id: id,
-  mediaStoreId: 1000 + id,
-  title: title,
-  artist: 'Made-up Band',
-);
+HomeSong _song(int id, String title) =>
+    HomeSong(id: id, mediaStoreId: 1000 + id, title: title, artist: 'Made-up Band');
 
-final _recent = [
-  _song(1, 'Paper Kites Fly'),
-  _song(2, 'Lantern Road'),
-  _song(3, 'Glass Harbour'),
-];
+final _recent = [_song(1, 'Paper Kites Fly'), _song(2, 'Lantern Road'), _song(3, 'Glass Harbour')];
 final _favourites = [_song(4, 'Copper Sky'), _song(5, 'Quiet Engine')];
 final _mostPlayed = [
   (song: _song(6, 'Moth Parade'), playCount: 23),
@@ -136,15 +128,11 @@ void main() {
     List<int>? failures,
   }) => ProviderScope(
     overrides: [
-      homeViewModelProvider.overrideWith(
-        () => _FixedHomeViewModel(state, failures ?? [0]),
-      ),
+      homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
       aiEnabledProvider.overrideWithValue(isAiOn),
       ...analysis.overrides,
-      libraryServiceProvider.overrideWithValue(
-        FakeLibraryService(isPermissionGranted: true),
-      ),
+      libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
     ],
     child: themedApp(
       const HomePage(),
@@ -154,11 +142,7 @@ void main() {
     ),
   );
 
-  Future<void> show(
-    WidgetTester tester,
-    HomeState state, {
-    bool isAiOn = true,
-  }) async {
+  Future<void> show(WidgetTester tester, HomeState state, {bool isAiOn = true}) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(state, isAiOn: isAiOn));
     await tester.pumpAndSettle();
@@ -172,17 +156,14 @@ void main() {
     double textScale = 1,
   }) async {
     usePhoneWindow(tester);
-    await tester.pumpWidget(
-      app(state, brightness: brightness, textScale: textScale),
-    );
+    await tester.pumpWidget(app(state, brightness: brightness, textScale: textScale));
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
   }
 
   final pageScroll = find.byWidgetPredicate(
-    (widget) =>
-        widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down,
   );
 
   Future<void> scrollTo(WidgetTester tester, Finder finder) async {
@@ -194,18 +175,12 @@ void main() {
     Future<void> showVariant(WidgetTester tester, HomeState state) async {
       usePhoneWindow(tester);
       await tester.pumpWidget(
-        app(
-          state,
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(state, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('history, favourites and Row 1 in ${variant.name}', (
-      tester,
-    ) async {
+    testWidgets('history, favourites and Row 1 in ${variant.name}', (tester) async {
       await showVariant(tester, _fullWithoutMixes);
       expect(find.text('Recently played'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
@@ -229,14 +204,11 @@ void main() {
       expect(find.text('Close to how your last songs sound.'), findsOneWidget);
     });
 
-    testWidgets(
-      'sound mix rows meet the tap-target guidelines in ${variant.name}',
-      (tester) async {
-        await showVariant(tester, _full);
-        await scrollTo(tester, find.text('See all 3 mixes'));
-        await expectAccessibleTapTargets(tester);
-      },
-    );
+    testWidgets('sound mix rows meet the tap-target guidelines in ${variant.name}', (tester) async {
+      await showVariant(tester, _full);
+      await scrollTo(tester, find.text('See all 3 mixes'));
+      await expectAccessibleTapTargets(tester);
+    });
 
     testWidgets('no history in ${variant.name}', (tester) async {
       await showVariant(tester, _noHistory);
@@ -245,14 +217,9 @@ void main() {
         tester,
         find.text('Your most-played songs show here once you start listening.'),
       );
+      expect(find.text('Tap the heart on any song to keep it here.'), findsOneWidget);
       expect(
-        find.text('Tap the heart on any song to keep it here.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text(
-          'Your most-played songs appear here after a few days of listening.',
-        ),
+        find.text('Your most-played songs appear here after a few days of listening.'),
         findsNothing,
       );
       await expectAccessibleTapTargets(tester);
@@ -312,16 +279,12 @@ void main() {
     });
   }
 
-  testWidgets('music access banner is not shown while access is on', (
-    tester,
-  ) async {
+  testWidgets('music access banner is not shown while access is on', (tester) async {
     await show(tester, _noHistory);
     expect(find.text('Music access was turned off'), findsNothing);
   });
 
-  testWidgets('tapping a strip item plays its row from that song', (
-    tester,
-  ) async {
+  testWidgets('tapping a strip item plays its row from that song', (tester) async {
     await show(tester, _full);
     await scrollTo(tester, find.text('Quiet Engine'));
     await tester.tap(find.text('Quiet Engine'));
@@ -331,9 +294,7 @@ void main() {
     expect(host.playCalls.single.listName, 'Favourites');
   });
 
-  testWidgets('AI row ⋮ › Hide this row hides it; Undo brings it back', (
-    tester,
-  ) async {
+  testWidgets('AI row ⋮ › Hide this row hides it; Undo brings it back', (tester) async {
     await show(tester, _full);
     await scrollTo(tester, find.text(_moreLikeTitle));
     await tester.tap(find.byTooltip('More for $_moreLikeTitle'));
@@ -342,7 +303,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_moreLikeTitle), findsNothing);
     expect(find.text('Tin Garden'), findsNothing);
-    expect(find.text("'$_moreLikeTitle' hidden"), findsOneWidget);
+    expect(find.text('“$_moreLikeTitle” hidden'), findsOneWidget);
     expect(find.text(_calmTitle), findsOneWidget); // only that row went
 
     await tester.tap(find.text('Undo'));
@@ -367,9 +328,7 @@ void main() {
   });
 
   for (final variant in themeVariants) {
-    testWidgets('analysis indicator while analysing (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('analysis indicator while analysing (${variant.name})', (tester) async {
       final semantics = tester.ensureSemantics();
       analysis.progress = runningProgress(25, 40);
       await showAnalysing(
@@ -392,17 +351,11 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('analysis indicator while waiting for charging (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('analysis indicator while waiting for charging (${variant.name})', (tester) async {
       analysis.progress = waitingProgress(25, 40);
       usePhoneWindow(tester);
       await tester.pumpWidget(
-        app(
-          _full,
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(_full, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle(); // A waiting bar is still.
       expect(find.text('Paused · waiting for charging'), findsOneWidget);
@@ -411,34 +364,24 @@ void main() {
 
       await tester.tap(find.text('Paused · waiting for charging'));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('25 of 40 songs are done.'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('25 of 40 songs are done.'), findsOneWidget);
 
       await tester.tap(find.text('Start now'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Analysing now, without waiting for charging'),
-        findsOneWidget,
-      );
+      expect(find.text('Analysing now, without waiting for charging'), findsOneWidget);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
     });
   }
 
-  testWidgets('with no song done yet, the indicator says it is starting', (
-    tester,
-  ) async {
+  testWidgets('with no song done yet, the indicator says it is starting', (tester) async {
     analysis.progress = runningProgress(0, 40);
     await showAnalysing(tester, _full);
     expect(find.text('Starting to analyse 40 songs'), findsOneWidget);
   });
 
-  testWidgets('the indicator follows the analysis job as it changes', (
-    tester,
-  ) async {
+  testWidgets('the indicator follows the analysis job as it changes', (tester) async {
     analysis.progress = waitingProgress(0, 40);
     usePhoneWindow(tester);
     await tester.pumpWidget(app(_full));
@@ -456,9 +399,7 @@ void main() {
     expect(find.textContaining('Analysing'), findsNothing);
   });
 
-  testWidgets('under "Remove animations" nothing moves, so Home settles', (
-    tester,
-  ) async {
+  testWidgets('under "Remove animations" nothing moves, so Home settles', (tester) async {
     analysis.progress = runningProgress(0, 40);
     usePhoneWindow(tester);
     await tester.pumpWidget(app(_full, disableAnimations: true));
@@ -481,9 +422,7 @@ void main() {
     });
   }
 
-  testWidgets('"See all 3 mixes" opens all mixes; a mix title opens its mix', (
-    tester,
-  ) async {
+  testWidgets('"See all 3 mixes" opens all mixes; a mix title opens its mix', (tester) async {
     await show(tester, _full);
     await scrollTo(tester, find.text('See all 3 mixes'));
     await tester.tap(find.text('See all 3 mixes'));
@@ -493,9 +432,7 @@ void main() {
     expect(host.openedMixIndexes, [4]);
   });
 
-  testWidgets('AI switch off hides the analysis indicator and AI rows', (
-    tester,
-  ) async {
+  testWidgets('AI switch off hides the analysis indicator and AI rows', (tester) async {
     analysis.progress = waitingProgress(25, 40);
     await show(tester, _full, isAiOn: false);
     await scrollTo(tester, find.text('Moth Parade'));

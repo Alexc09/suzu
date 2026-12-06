@@ -17,25 +17,18 @@ void main() {
   // so every test seeds its data before the page opens.
   testWidgets('Playlists page with no playlists', (tester) async {
     usePhoneWindow(tester);
-    final (db, _) =
-        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
     await tester.pumpWidget(pageApp(db, const PlaylistsPage()));
     await settle(tester);
-    expect(
-      find.text('No playlists yet. Tap New playlist to make one.'),
-      findsOneWidget,
-    );
+    expect(find.text('No playlists yet. Tap New playlist to make one.'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
     await closeDatabase(tester, db);
   });
 
   for (final variant in themeVariants) {
-    testWidgets('Playlists page with a playlist (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('Playlists page with a playlist (${variant.name})', (tester) async {
       usePhoneWindow(tester);
-      final (db, songIds) =
-          await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       await tester.runAsync(() async {
         final repo = PlaylistRepository(db, systemClock);
         final id = await repo.create('Road trip');
@@ -59,12 +52,9 @@ void main() {
     });
   }
 
-  testWidgets('New playlist sheet refuses a blank name, then creates', (
-    tester,
-  ) async {
+  testWidgets('New playlist sheet refuses a blank name, then creates', (tester) async {
     usePhoneWindow(tester);
-    final (db, _) =
-        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
     await tester.pumpWidget(pageApp(db, const PlaylistsPage()));
     await settle(tester);
     await tester.tap(find.text('New playlist'));
@@ -76,21 +66,16 @@ void main() {
     expect(find.text('Type a name first.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Road trip');
     await tester.tap(find.text('Create'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
-    expect(find.text("Created 'Road trip'"), findsOneWidget);
+    expect(find.text('Created “Road trip”'), findsOneWidget);
     await closeDatabase(tester, db);
   });
 
   for (final variant in themeVariants) {
-    testWidgets('playlist page and Edit order (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('playlist page and Edit order (${variant.name})', (tester) async {
       usePhoneWindow(tester);
-      final (db, songIds) =
-          await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       final id = await tester.runAsync(() async {
         final repo = PlaylistRepository(db, systemClock);
         final id = await repo.create('Road trip');
@@ -116,41 +101,26 @@ void main() {
 
   testWidgets('empty playlist page offers no dead buttons', (tester) async {
     usePhoneWindow(tester);
-    final (db, _) =
-        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-    final id = await tester.runAsync(
-      () => PlaylistRepository(db, systemClock).create('Empty'),
-    );
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final id = await tester.runAsync(() => PlaylistRepository(db, systemClock).create('Empty'));
     await tester.pumpWidget(pageApp(db, PlaylistPage(playlistId: id!)));
     await settle(tester);
     expect(find.text('No songs yet'), findsOneWidget);
-    expect(
-      find.text('Go to your songs'),
-      findsNothing,
-      reason: 'Library is not wired yet',
-    );
+    expect(find.text('Go to your songs'), findsNothing, reason: 'Library is not wired yet');
     await closeDatabase(tester, db);
   });
 
-  testWidgets('Add to playlist sheet lists Favourites and playlists', (
-    tester,
-  ) async {
+  testWidgets('Add to playlist sheet lists Favourites and playlists', (tester) async {
     usePhoneWindow(tester);
-    final (db, songIds) =
-        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-    await tester.runAsync(
-      () => PlaylistRepository(db, systemClock).create('Study'),
-    );
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    await tester.runAsync(() => PlaylistRepository(db, systemClock).create('Study'));
     await tester.pumpWidget(
       pageApp(
         db,
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => showAddToPlaylistSheet(
-              context,
-              songId: songIds[0],
-              songTitle: 'Paper Lanterns',
-            ),
+            onPressed: () =>
+                showAddToPlaylistSheet(context, songId: songIds[0], songTitle: 'Paper Lanterns'),
             child: const Text('open'),
           ),
         ),
@@ -161,10 +131,7 @@ void main() {
     await settle(tester);
     expect(find.text('Add to playlist'), findsOneWidget);
     expect(find.text('Study'), findsOneWidget);
-    expect(
-      find.text('Tap a playlist again to take the song out.'),
-      findsOneWidget,
-    );
+    expect(find.text('Tap a ticked playlist to take the song out.'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
     await closeDatabase(tester, db);
   });
