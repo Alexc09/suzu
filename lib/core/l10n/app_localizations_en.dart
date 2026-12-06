@@ -1073,7 +1073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteWithoutAskingOffSubtitle =>
-      'Songs go to the phone\'s trash without a pop-up each time. Turn on Media management for this app.';
+      'Songs go to the phone\'s trash without a pop-up each time. Allow this app in Media management (Samsung: Manage media).';
 
   @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
@@ -1081,7 +1081,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteWithoutAskingOpenFailed =>
-      'Couldn\'t open the settings. Open the Settings app and search for Media management.';
+      'Couldn\'t open the settings. Open the Settings app and search for Media management or Manage media.';
 
   @override
   String get settingsGroupAi => 'AI features';

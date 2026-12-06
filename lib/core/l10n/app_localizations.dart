@@ -1622,10 +1622,10 @@ abstract class AppLocalizations {
   /// **'Delete without asking'**
   String get settingsDeleteWithoutAsking;
 
-  /// Subtitle while Media management is off. 'Media management' is Android's own name for the setting.
+  /// Subtitle while Media management is off. Android names the page 'Media management apps' (Pixel); Samsung calls it 'Manage media'.
   ///
   /// In en, this message translates to:
-  /// **'Songs go to the phone\'s trash without a pop-up each time. Turn on Media management for this app.'**
+  /// **'Songs go to the phone\'s trash without a pop-up each time. Allow this app in Media management (Samsung: Manage media).'**
   String get settingsDeleteWithoutAskingOffSubtitle;
 
   /// Subtitle while Media management is on.
@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// Snackbar when the phone has no settings page to open.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open the settings. Open the Settings app and search for Media management.'**
+  /// **'Couldn\'t open the settings. Open the Settings app and search for Media management or Manage media.'**
   String get settingsDeleteWithoutAskingOpenFailed;
 
   /// No description provided for @settingsGroupAi.
