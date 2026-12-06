@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/settings/playback/playback_page.dart';
+import 'package:music_player/features/settings/playback/playback_settings.dart';
+import 'package:music_player/platform/fake_playback_settings_service.dart';
+import 'package:music_player/platform/playback_settings_service.dart';
+
+import '../../../core/ui_test_kit.dart';
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  late FakePlaybackSettingsService player;
+  late InMemorySettingsStore store;
+
+  setUp(() {
+    player = FakePlaybackSettingsService();
+    store = InMemorySettingsStore();
+  });
+
+  Widget app({Brightness brightness = Brightness.light, double textScale = 1}) => ProviderScope(
+    overrides: [
+      sharedSettingsStoreProvider.overrideWithValue(store),
+      playbackSettingsServiceProvider.overrideWithValue(player),
+    ],
+    child: themedApp(const PlaybackPage(), brightness: brightness, textScale: textScale),
+  );
+
+  Switch switchOf(WidgetTester tester, String title) => tester.widget<Switch>(
+    find.descendant(
+      of: find.ancestor(of: find.text(title), matching: find.byType(MergeSemantics)),
+      matching: find.byType(Switch),
+    ),
+  );
+
+  for (final variant in themeVariants) {
+    testWidgets('Playback page in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app(brightness: variant.brightness, textScale: variant.textScale));
+      await tester.pumpAndSettle();
+
+      for (final text in [
+        'Between songs',
+        'Gapless playback',
+        'Fade between songs',
+        'Songs play one after another.',
+        'Fade on pause and play',
+        'Starting and stopping',
+        'Open the app on',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      await tester.scrollUntilVisible(find.text('Skip silence'), 200);
+      expect(find.text('Advanced'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('switches start at the design defaults', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(switchOf(tester, 'Gapless playback').value, isTrue);
+    expect(switchOf(tester, 'Fade on pause and play').value, isTrue);
+    expect(switchOf(tester, 'Resume after a call').value, isTrue);
+    expect(switchOf(tester, 'Play when headphones are plugged in').value, isFalse);
+  });
+
+  testWidgets('picking Short fades and says how', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Short'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('The end of each song fades out and the next fades in, over 2 seconds.'),
+      findsOneWidget,
+    );
+    expect(player.last!['songFade'], const Duration(seconds: 2));
+    expect((await store.read())[PlaybackSettings.songFadeKey], 'short');
+  });
+
+  testWidgets('turning a switch off saves it and tells the player', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Gapless playback'));
+    await tester.pumpAndSettle();
+
+    expect(switchOf(tester, 'Gapless playback').value, isFalse);
+    expect(player.last!['isGapless'], isFalse);
+  });
+
+  testWidgets('picking a start page says where the app opens next time', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('Next time, the app opens on Library'), findsOneWidget);
+
+    await tester.tap(find.text('Last page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Next time, the app opens on the page you left'), findsOneWidget);
+    expect((await store.read())[PlaybackSettings.startPageKey], 'last');
+  });
+
+  testWidgets('shows what was saved', (tester) async {
+    usePhoneWindow(tester);
+    store = InMemorySettingsStore({
+      PlaybackSettings.songFadeKey: 'long',
+      PlaybackSettings.skipSilenceKey: true,
+    });
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The end of each song fades out and the next fades in, over 6 seconds.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('Skip silence'), 200);
+    expect(switchOf(tester, 'Skip silence').value, isTrue);
+  });
+}

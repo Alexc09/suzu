@@ -1,0 +1,183 @@
+package dev.musicplayer.music_player.playback
+
+import android.os.Handler
+import kotlin.math.abs
+
+/** The part of the player the fader drives; [PlayerFadeTarget] is the real one. */
+interface FadeTarget {
+    val isPlaying: Boolean
+    val playWhenReady: Boolean
+    val positionMs: Long
+
+    /** Null while the song's length is not known. */
+    val durationMs: Long?
+
+    /** Another song (or the same one, on repeat one) follows when this one ends. */
+    val hasNextSong: Boolean
+    fun setVolume(volume: Float)
+    fun play()
+    fun pause()
+}
+
+/**
+ * Settings › Playback › "Fade between songs" and "Fade on pause and play", through the player's
+ * own volume (the sound engine's levelling and equalizer are untouched). The volume is the song
+ * fade ([SongFadeRule]) times the pause fade ([PauseFadeRule]). Runs on the player's thread; the
+ * position is checked every [SLOW_CHECK_MS] while playing with a song fade on, and every frame
+ * while a fade is under way.
+ */
+class PlaybackFader(
+    private val target: FadeTarget,
+    private val handler: Handler,
+    private val nowMs: () -> Long,
+    private val choices: () -> PlaybackChoices,
+) {
+    private data class Ramp(val from: Float, val to: Float, val startMs: Long, val durationMs: Long, val pausesAtEnd: Boolean)
+
+    private var pauseVolume = 1f
+    private var ramp: Ramp? = null
+
+    /** Play was pressed while paused: the volume rises once the sound really starts. */
+    private var isWaitingToRampIn = false
+    private var startedByAutoAdvance = false
+    private var appliedVolume = Float.NaN
+    private val tick = Runnable { onTick() }
+
+    /** Play, easing the volume in when "Fade on pause and play" is on. */
+    fun play() {
+        val fadeMs = choices().pauseFadeMs
+        val current = ramp
+        when {
+            fadeMs <= 0 -> {
+                stopPauseFade()
+                target.play()
+            }
+            current != null && current.pausesAtEnd -> startRamp(to = 1f, pausesAtEnd = false) // Turns back.
+            target.playWhenReady -> target.play()
+            else -> {
+                pauseVolume = 0f
+                applyVolume()
+                isWaitingToRampIn = true
+                target.play()
+                if (target.isPlaying) onIsPlayingChanged(true)
+            }
+        }
+    }
+
+    /** Pause, easing the volume out first when "Fade on pause and play" is on and music plays. */
+    fun pause() {
+        val fadeMs = choices().pauseFadeMs
+        if (fadeMs <= 0 || !target.isPlaying) {
+            stopPauseFade()
+            target.pause()
+            return
+        }
+        if (ramp?.pausesAtEnd == true) return
+        isWaitingToRampIn = false
+        startRamp(to = 0f, pausesAtEnd = true)
+    }
+
+    fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying && isWaitingToRampIn) {
+            isWaitingToRampIn = false
+            startRamp(to = 1f, pausesAtEnd = false)
+            return
+        }
+        applyVolume()
+        schedule()
+    }
+
+    /** A new song started; [isAutoAdvance] when the last one ended by itself (or repeats). */
+    fun onSongChanged(isAutoAdvance: Boolean) {
+        startedByAutoAdvance = isAutoAdvance
+        applyVolume()
+        schedule()
+    }
+
+    /** A seek or a change of the settings: the volume is worked out again at once. */
+    fun refresh() {
+        if (choices().pauseFadeMs <= 0 && (ramp != null || isWaitingToRampIn)) {
+            val pausesAtEnd = ramp?.pausesAtEnd == true
+            stopPauseFade()
+            if (pausesAtEnd) target.pause()
+        }
+        applyVolume()
+        schedule()
+    }
+
+    /** Stops checking and leaves the player at full volume. */
+    fun release() {
+        handler.removeCallbacks(tick)
+        ramp = null
+        isWaitingToRampIn = false
+        pauseVolume = 1f
+        target.setVolume(1f)
+        appliedVolume = 1f
+    }
+
+    private fun stopPauseFade() {
+        ramp = null
+        isWaitingToRampIn = false
+        pauseVolume = 1f
+        applyVolume()
+        schedule()
+    }
+
+    private fun startRamp(to: Float, pausesAtEnd: Boolean) {
+        val durationMs = PauseFadeRule.durationFor(pauseVolume, to, choices().pauseFadeMs)
+        ramp = Ramp(pauseVolume, to, nowMs(), durationMs, pausesAtEnd)
+        onTick()
+    }
+
+    private fun onTick() {
+        val current = ramp
+        if (current != null) {
+            val elapsedMs = nowMs() - current.startMs
+            pauseVolume = PauseFadeRule.volume(elapsedMs, current.durationMs, current.from, current.to)
+            if (elapsedMs >= current.durationMs) {
+                ramp = null
+                if (current.pausesAtEnd) {
+                    target.pause()
+                    // Paused: nothing sounds, so the volume can go back for the next play.
+                    pauseVolume = 1f
+                }
+            }
+        }
+        applyVolume()
+        schedule()
+    }
+
+    private fun applyVolume() {
+        val songVolume = SongFadeRule.volume(
+            target.positionMs,
+            target.durationMs,
+            choices().songFadeMs,
+            target.hasNextSong,
+            startedByAutoAdvance,
+        )
+        val volume = songVolume * pauseVolume
+        if (appliedVolume.isNaN() || abs(volume - appliedVolume) > MIN_VOLUME_STEP) {
+            target.setVolume(volume)
+            appliedVolume = volume
+        }
+    }
+
+    private fun schedule() {
+        handler.removeCallbacks(tick)
+        val fadeMs = choices().songFadeMs
+        val delayMs = when {
+            ramp != null -> FAST_CHECK_MS
+            !target.isPlaying || fadeMs <= 0 -> return
+            SongFadeRule.isNearFade(target.positionMs, target.durationMs, fadeMs, startedByAutoAdvance) -> FAST_CHECK_MS
+            else -> SLOW_CHECK_MS
+        }
+        handler.postDelayed(tick, delayMs)
+    }
+
+    companion object {
+        /** About one frame: smooth enough that no steps can be heard. */
+        const val FAST_CHECK_MS = 16L
+        const val SLOW_CHECK_MS = 500L
+        private const val MIN_VOLUME_STEP = 0.001f
+    }
+}

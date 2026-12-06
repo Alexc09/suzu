@@ -80,6 +80,10 @@ void main() {
       expect(find.text('Pause song analysis'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 
+      // At 200% text the AI group sits below the screen (the Playback group above it has two rows).
+      // Scrolled to the middle, clear of the top bar.
+      await Scrollable.ensureVisible(tester.element(find.text('Pause')), alignment: 0.5);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Pause'));
       expect(analysis.calls, ['pause']);
     });

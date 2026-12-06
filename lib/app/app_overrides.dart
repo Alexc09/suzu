@@ -14,9 +14,12 @@ import '../features/library_scan/music_folders_page.dart';
 import '../features/library_scan/not_music_folder_hints.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
+import '../features/settings/playback/playback_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
 import '../features/sound/sound_page.dart';
 import 'analysis/analysis_wiring.dart';
+import 'shell/main_tab.dart';
+import 'wiring/app_navigation.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/lyrics_wiring.dart';
 import 'wiring/player_wiring.dart';
@@ -30,6 +33,7 @@ class StartupValues {
     required this.tuning,
     this.appVersion,
     this.notMusicFolderHints = NotMusicFolderHints.none,
+    this.startTab = MainTab.home,
   });
 
   final SettingsStore store;
@@ -41,6 +45,9 @@ class StartupValues {
 
   /// Folder names "Pick music folders" leaves unticked (not_music_folders.json).
   final NotMusicFolderHints notMusicFolderHints;
+
+  /// Settings › Playback › "Open the app on".
+  final MainTab startTab;
 }
 
 SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
@@ -63,6 +70,7 @@ SettingsScanStatus _scanStatus(LibraryScanState state) => SettingsScanStatus(
 List<Override> appOverrides(StartupValues startup) => [
   sharedSettingsStoreProvider.overrideWithValue(startup.store),
   initialAppSettingsProvider.overrideWithValue(startup.settings),
+  initialTabProvider.overrideWithValue(startup.startTab),
   data.tuningProvider.overrideWithValue(startup.tuning),
   appVersionProvider.overrideWithValue(startup.appVersion),
   notMusicFolderHintsProvider.overrideWith((ref) async => startup.notMusicFolderHints),
@@ -74,10 +82,13 @@ List<Override> appOverrides(StartupValues startup) => [
     (ref) =>
         () => ref.read(libraryScanProvider.notifier).scan(),
   ),
-  // A restore wrote the settings file: Library's saved sort is read again.
+  // A restore wrote the settings file: Library's saved sort and Settings › Playback (sent to the
+  // player again) are read again.
   settingsRestoredProvider.overrideWith(
-    (ref) =>
-        () => ref.invalidate(songSortProvider),
+    (ref) => () {
+      ref.invalidate(songSortProvider);
+      ref.invalidate(playbackSettingsProvider);
+    },
   ),
   settingsMusicFoldersPageProvider.overrideWith(
     (ref) =>

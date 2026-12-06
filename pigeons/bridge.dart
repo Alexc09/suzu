@@ -988,3 +988,47 @@ abstract class CarHostApi {
   @async
   void setBluetoothAutoPlay(bool isOn);
 }
+
+// ---- Settings › Playback ----
+
+/// What the Kotlin player does between songs and around pauses (Settings › Playback). Flutter
+/// saves the choices (they are backed up) and sends all of them after each change and at start;
+/// Kotlin keeps a copy, because the playback service also runs while Flutter is not running.
+class PlaybackSettings {
+  PlaybackSettings({
+    required this.isGapless,
+    required this.songFadeMs,
+    required this.pauseFadeMs,
+    required this.isResumeAfterCallOn,
+    required this.isPlayOnHeadphonesOn,
+    required this.isSkipSilenceOn,
+  });
+
+  /// On: the encoder's silence at the start and end of each file is cut (Media3's gapless
+  /// playback). Off: it is kept, so a short gap can be heard between songs.
+  bool isGapless;
+
+  /// Fade between songs: the whole change from one song to the next, in ms (0 = off). The end
+  /// of a song fades out over the first half, the next song fades in over the second half.
+  int songFadeMs;
+
+  /// Fade on pause and play: how long the volume eases out before a pause and in after play,
+  /// in ms (0 = a hard stop).
+  int pauseFadeMs;
+
+  /// Music paused by a phone call plays again when the call ends.
+  bool isResumeAfterCallOn;
+
+  /// Plugging in wired or USB headphones starts the loaded music.
+  bool isPlayOnHeadphonesOn;
+
+  /// Long quiet parts at the start and end of songs are skipped.
+  bool isSkipSilenceOn;
+}
+
+@HostApi()
+abstract class PlaybackSettingsHostApi {
+  /// Applies [settings] to the player at once and keeps them for the playback service.
+  @async
+  void setPlaybackSettings(PlaybackSettings settings);
+}

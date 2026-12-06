@@ -1,0 +1,82 @@
+package dev.musicplayer.music_player.playback
+
+import android.os.Handler
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+
+/**
+ * Settings › Playback › "Skip silence": "Skips long quiet parts at the start and end of songs".
+ * Media3's own silence skipping (SilenceSkippingAudioProcessor, already in the sound chain) would
+ * also shorten quiet moments in the middle of a song, so it is only switched on:
+ * - from the start of each song until the music begins: while it skips, Media3 reports each
+ *   skip, and once nothing was skipped for [START_SETTLE_MS] (and the song has played that long)
+ *   the start is over;
+ * - in the last [END_WINDOW_MS] of each song.
+ * Media3 does not drop the silence completely: it keeps a short part of it (at most 2 s).
+ */
+object EdgeSilenceRule {
+    const val START_SETTLE_MS = 1_000L
+    const val END_WINDOW_MS = 15_000L
+
+    /** Whether the song is still in its quiet start: [msSinceLastSkip] counts from the song's start or Media3's last skip. */
+    fun isStillStarting(positionMs: Long, msSinceLastSkip: Long): Boolean =
+        positionMs < START_SETTLE_MS || msSinceLastSkip < START_SETTLE_MS
+
+    fun shouldSkip(isOn: Boolean, isStarting: Boolean, positionMs: Long, durationMs: Long?): Boolean {
+        if (!isOn) return false
+        if (isStarting) return true
+        return durationMs != null && durationMs > 0 && durationMs - positionMs <= END_WINDOW_MS
+    }
+}
+
+/** Switches Media3's silence skipping on and off along [EdgeSilenceRule]. Runs on the player's thread. */
+class EdgeSilenceSkipper(
+    private val player: ExoPlayer,
+    private val handler: Handler,
+    private val nowMs: () -> Long,
+    private val isOn: () -> Boolean,
+) : Player.Listener {
+    private var isStarting = true
+    private var lastSkipAtMs = nowMs()
+    private val tick = Runnable { update() }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        isStarting = true
+        lastSkipAtMs = nowMs()
+        update()
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        if (reason == Player.DISCONTINUITY_REASON_SILENCE_SKIP) lastSkipAtMs = nowMs()
+        if (reason == Player.DISCONTINUITY_REASON_SEEK && newPosition.positionMs > EdgeSilenceRule.START_SETTLE_MS) {
+            isStarting = false // A seek into the song: its start is not played.
+        }
+        update()
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) lastSkipAtMs = maxOf(lastSkipAtMs, nowMs() - EdgeSilenceRule.START_SETTLE_MS / 2)
+        update()
+    }
+
+    /** Works out the switch again (also after the setting changed). */
+    fun update() {
+        handler.removeCallbacks(tick)
+        val positionMs = player.currentPosition
+        if (isStarting) isStarting = EdgeSilenceRule.isStillStarting(positionMs, nowMs() - lastSkipAtMs)
+        val durationMs = player.duration.takeIf { it > 0 }
+        val shouldSkip = EdgeSilenceRule.shouldSkip(isOn(), isStarting, positionMs, durationMs)
+        if (player.skipSilenceEnabled != shouldSkip) player.skipSilenceEnabled = shouldSkip
+        if (isOn() && player.isPlaying) handler.postDelayed(tick, CHECK_MS)
+    }
+
+    fun release() {
+        handler.removeCallbacks(tick)
+        if (player.skipSilenceEnabled) player.skipSilenceEnabled = false
+    }
+
+    private companion object {
+        const val CHECK_MS = 250L
+    }
+}

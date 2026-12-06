@@ -24,6 +24,7 @@ import 'open_source_sheet.dart';
 import 'reanalyse_sheet.dart';
 import 'car_section.dart';
 import 'lyrics_section.dart';
+import 'playback/playback_settings_row.dart';
 import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
 import 'whats_new/whats_new_row.dart';
@@ -238,6 +239,7 @@ class _PlaybackGroup extends StatelessWidget {
     return SettingsGroup(
       label: l10n.settingsGroupPlayback,
       children: [
+        const PlaybackSettingsRow(),
         SettingsRow(
           icon: AppIcons.batteryAlert,
           title: l10n.settingsBatteryHelper,
