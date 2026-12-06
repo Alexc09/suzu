@@ -152,6 +152,23 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
     );
   }
 
+  /// For each playlist holding any of [songIds]: which of them it holds, live (Add to playlist
+  /// for several songs).
+  Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) {
+    final query = selectOnly(playlistSongs, distinct: true)
+      ..addColumns([playlistSongs.playlistId, playlistSongs.songId])
+      ..where(playlistSongs.songId.isIn(songIds));
+    return query.watch().map((rows) {
+      final byPlaylist = <int, Set<int>>{};
+      for (final row in rows) {
+        final int playlistId = row.read(playlistSongs.playlistId)!;
+        final int songId = row.read(playlistSongs.songId)!;
+        (byPlaylist[playlistId] ??= <int>{}).add(songId);
+      }
+      return byPlaylist;
+    });
+  }
+
   /// Every entry of every playlist with the playlist's name, in one query:
   /// playlists by name (ties by id), entries in order. Empty playlists have
   /// no entries, so they are not in the list.
@@ -225,6 +242,9 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
 
   Future<int> deleteEntry(int entryId) =>
       (delete(playlistSongs)..where((e) => e.id.equals(entryId))).go();
+
+  Future<int> deleteEntries(List<int> entryIds) =>
+      (delete(playlistSongs)..where((e) => e.id.isIn(entryIds))).go();
 
   /// Writes `position = index` for each entry id, in one batch.
   Future<void> writePositions(List<int> entryIdsInOrder) {

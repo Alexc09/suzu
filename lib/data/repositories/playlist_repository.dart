@@ -42,6 +42,10 @@ class PlaylistRepository {
   /// Ids of the playlists that hold [songId], live (Add to playlist ticks).
   Stream<Set<int>> watchPlaylistIdsHolding(int songId) => _queries.watchPlaylistIdsHolding(songId);
 
+  /// For each playlist holding any of [songIds]: which of them it holds, live.
+  Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) =>
+      _queries.watchPlaylistsHoldingAny(songIds);
+
   /// Every playlist entry with its playlist's name, in one query (export).
   Future<List<PlaylistEntryWithName>> allEntriesWithPlaylistNames() =>
       _queries.allEntriesWithPlaylistNames();
@@ -66,6 +70,26 @@ class PlaylistRepository {
             position: firstPosition + i,
           ),
       ]);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  /// Adds [songIds] at the end, in the given order, and returns the new entries' ids (so Undo
+  /// can take out exactly these).
+  Future<List<int>> addSongsReturningEntryIds(int playlistId, List<int> songIds) =>
+      _db.transaction(() async {
+        final firstPosition = (await _queries.entries(playlistId)).length;
+        await addSongs(playlistId, songIds);
+        final entries = await _queries.entries(playlistId);
+        return [for (final e in entries.skip(firstPosition)) e.id];
+      });
+
+  /// Removes the entries [entryIds] and closes the gaps, in one transaction.
+  Future<void> removeEntries(int playlistId, List<int> entryIds) {
+    return _db.transaction(() async {
+      await _queries.deleteEntries(entryIds);
+      final remaining = await _queries.entries(playlistId);
+      await _queries.writePositions([for (final e in remaining) e.id]);
       await _queries.touch(playlistId, _clock());
     });
   }
