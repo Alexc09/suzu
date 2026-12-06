@@ -273,48 +273,54 @@ class _NowPlayingBody extends ConsumerWidget {
     List<Widget> pills,
   ) => ConstrainedBox(
     constraints: BoxConstraints(minHeight: constraints.maxHeight),
-    child: Row(
-      children: [
-        SizedBox(
-          width: (constraints.maxWidth - 2 * AppSpacing.xl) * _landscapeLeftShare,
-          child: CoverFitLayout(
-            viewportHeight: constraints.maxHeight,
-            maxCoverSize: constraints.maxHeight,
-            minCoverSize: _landscapeCoverMinSize,
-            gapAboveCover: 0,
-            gapBelowCover: AppSpacing.sm,
-            top: const _Head(),
-            cover: _Cover(songId: songId),
-            bottom: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: quickActions,
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: (constraints.maxWidth - 2 * AppSpacing.xl) * _landscapeLeftShare,
+            child: CoverFitLayout(
+              viewportHeight: constraints.maxHeight,
+              maxCoverSize: constraints.maxHeight,
+              minCoverSize: _landscapeCoverMinSize,
+              gapAboveCover: 0,
+              gapBelowCover: AppSpacing.sm,
+              top: const _Head(),
+              cover: _Cover(songId: songId),
+              bottom: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: quickActions,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.xl),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _TitleRow(songId: songId),
-              const SizedBox(height: AppSpacing.xs),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [?tagChip, ...pills],
+          const SizedBox(width: AppSpacing.xl),
+          // The title at the top and the controls at the bottom, so neither moves when the tags
+          // and buttons between them take one line or two.
+          Expanded(
+            child: Column(
+              children: [
+                const SizedBox(height: AppSpacing.sm),
+                _TitleRow(songId: songId),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [?tagChip, ...pills],
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const NowPlayingSeekBar(),
-              const SizedBox(height: AppSpacing.xs),
-              const NowPlayingControls(),
-            ],
+                const Spacer(),
+                const NowPlayingSeekBar(),
+                const SizedBox(height: AppSpacing.xs),
+                const NowPlayingControls(),
+                const SizedBox(height: AppSpacing.md),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -454,36 +460,42 @@ class _TitleRow extends ConsumerWidget {
     final titleStyle = (isCompact ? AppLyricsText.compactTitle : textTheme.headlineSmall)?.copyWith(
       color: colors.onSurface,
     );
+    final artistStyle = (isCompact ? AppLyricsText.compactArtist : textTheme.bodyLarge)?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              Stack(
-                children: [
-                  // Always 2 lines high in cover mode, so the controls below keep their place
-                  // when a 2-line title gives way to a 1-line one (review R1-A06).
-                  if (!isCompact)
-                    ExcludeSemantics(
-                      child: Opacity(opacity: 0, child: Text('\n', maxLines: 2, style: titleStyle)),
+              // In cover mode the block is always as high as a 2-line title and the artist, so
+              // the controls below keep their place when a 2-line title gives way to a 1-line
+              // one (review R1-A06). The spare line goes below the artist.
+              if (!isCompact)
+                ExcludeSemantics(
+                  child: Opacity(
+                    opacity: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('\n', maxLines: 2, style: titleStyle),
+                        Text(' ', maxLines: 1, style: artistStyle),
+                      ],
                     ),
+                  ),
+                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
                     song?.title ?? '',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: titleStyle,
                   ),
+                  Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: artistStyle),
                 ],
-              ),
-              Text(
-                artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: (isCompact ? AppLyricsText.compactArtist : textTheme.bodyLarge)?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
               ),
             ],
           ),
