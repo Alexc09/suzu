@@ -26,8 +26,8 @@ enum class SongPart(val mask: Int) {
 
 /**
  * Language, BPM, key and loudness of one song. A version is the detector's version when that part
- * was worked out (an empty value then means "not sung", "could not tell" or "silent"), or 0 when it
- * was not.
+ * was worked out (an empty language then means "not sung"), or 0 when it was not, failed or came
+ * out empty (see [AnalysedSong.failedParts]).
  */
 data class SongExtras(
     val languageVersion: Int = 0,
@@ -42,7 +42,8 @@ data class SongExtras(
 /**
  * What the job made for one song: all tags ([tags] set), or only a fill-in of [extras].
  * [extrasMs] is the time language and BPM/key took, [tempoKeyMs] the BPM/key part of it, and
- * [loudnessMs] the loudness meter's own time while decoding (all for the log).
+ * [loudnessMs] the loudness meter's own time while decoding (all for the log). [failedParts]: the
+ * parts that failed or came out empty, with the reason; their version in [extras] is 0.
  */
 class AnalysedSong(
     val tags: SongAnalysis?,
@@ -50,4 +51,5 @@ class AnalysedSong(
     val extrasMs: Long,
     val tempoKeyMs: Long = 0,
     val loudnessMs: Long = 0,
+    val failedParts: Map<SongPart, String> = emptyMap(),
 )

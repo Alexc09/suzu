@@ -11,8 +11,17 @@ data class AnalysisJobState(
      * ([SongPart] mask). Every other pending song gets a full analysis.
      */
     val fillIn: Map<Long, Int> = emptyMap(),
-    /** Songs that could not be analysed; they are never queued again. */
+    /** Songs whose full analysis failed in app build [failuresBuild]; not queued again in that build. */
     val failed: Set<Long> = emptySet(),
+    /**
+     * Parts ([SongPart] mask) that failed or came out empty (Whisper or the BPM/key detector gave
+     * nothing, a silent song) in app build [failuresBuild], by song. They are not "done": the song
+     * keeps its old values and Flutter keeps asking for them, but they are not tried again until
+     * the app is updated, so a broken file never loops.
+     */
+    val failedParts: Map<Long, Int> = emptyMap(),
+    /** The app build (its install or update time) [failed] and [failedParts] belong to. */
+    val failuresBuild: Long = 0L,
     /** Full analyses finished in this run (analysed or failed). Fill-ins are not counted. */
     val doneCount: Int = 0,
     /** Full analyses in this run. A run starts when songs are added while none waits. */
@@ -74,6 +83,7 @@ object AnalysisJobPlan {
      * already waiting for a full analysis, analysed but not yet taken, or known to fail are skipped.
      * A song already waiting for a fill-in gets the new parts added, so a new detector version does
      * not wait for the old fill-in queue to finish (it would save the song without the new part).
+     * Parts that failed in this app build ([AnalysisJobState.failedParts]) are skipped.
      */
     fun addFillIn(
         state: AnalysisJobState,
@@ -86,9 +96,12 @@ object AnalysisJobPlan {
         val waitingFullAnalysis = state.pending.filterNot { it in state.fillIn }
         val known = waitingFullAnalysis.toHashSet() + state.failed + waitingResults
         val masks = LinkedHashMap<Long, Int>(state.fillIn)
-        languageIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.LANGUAGE.mask }
-        tempoKeyIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.TEMPO_KEY.mask }
-        loudnessIds.filter { it !in known }.forEach { masks[it] = (masks[it] ?: 0) or SongPart.LOUDNESS.mask }
+        fun addPart(ids: List<Long>, part: SongPart) = ids
+            .filter { it !in known && (state.failedParts[it] ?: 0) and part.mask == 0 }
+            .forEach { masks[it] = (masks[it] ?: 0) or part.mask }
+        addPart(languageIds, SongPart.LANGUAGE)
+        addPart(tempoKeyIds, SongPart.TEMPO_KEY)
+        addPart(loudnessIds, SongPart.LOUDNESS)
         return state.copy(
             pending = state.pending + masks.keys.filterNot { it in state.fillIn },
             fillIn = masks,
@@ -109,19 +122,33 @@ object AnalysisJobPlan {
     private fun fullCount(state: AnalysisJobState): Int = state.pending.size - state.fillIn.size
 
     /**
-     * [id] is finished. A song that was cancelled meanwhile does not count. A fill-in never fails:
-     * the worker saves its parts as worked out with empty values instead, so it is not retried.
+     * [id] is finished. A song that was cancelled meanwhile does not count. [hasFailed]: nothing could
+     * be worked out; a failed full analysis goes to [AnalysisJobState.failed], a failed fill-in
+     * records all its parts as failed. [failedParts] (a [SongPart] mask): parts that failed or came
+     * out empty while the rest was saved.
      */
-    fun finished(state: AnalysisJobState, id: Long, hasFailed: Boolean): AnalysisJobState {
+    fun finished(state: AnalysisJobState, id: Long, hasFailed: Boolean, failedParts: Int = 0): AnalysisJobState {
         if (id !in state.pending) return state
-        val isFillIn = id in state.fillIn
+        val fillInMask = state.fillIn[id]
+        val isFillIn = fillInMask != null
+        val newlyFailedParts = failedParts or (if (hasFailed && isFillIn) fillInMask!! else 0)
         return state.copy(
             pending = state.pending - id,
             fillIn = state.fillIn - id,
             doneCount = if (isFillIn) state.doneCount else state.doneCount + 1,
             failed = if (hasFailed && !isFillIn) state.failed + id else state.failed,
+            failedParts = if (newlyFailedParts == 0) state.failedParts
+            else state.failedParts + (id to ((state.failedParts[id] ?: 0) or newlyFailedParts)),
         )
     }
+
+    /**
+     * Failures belong to one app build: after an update (a fix may have arrived) every failed song
+     * and part is tried once more. Within a build they are never retried, so nothing loops.
+     */
+    fun forgetFailuresOfOtherBuilds(state: AnalysisJobState, build: Long): AnalysisJobState =
+        if (state.failuresBuild == build) state
+        else state.copy(failed = emptySet(), failedParts = emptyMap(), failuresBuild = build)
 
     fun cancel(state: AnalysisJobState): AnalysisJobState =
         state.copy(pending = emptyList(), fillIn = emptyMap(), doneCount = 0, totalCount = 0, isPaused = false)

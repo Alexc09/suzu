@@ -30,8 +30,14 @@ class AnalysisJobRepository(
     val inbox: AnalysisInbox,
     /** Fill-ins (language, BPM/key of songs that have their tags) waiting for Flutter. */
     val fillInInbox: AnalysisInbox,
+    /** This app build (its install or update time): failures of other builds are tried again. */
+    appBuild: Long,
 ) {
-    private val mutableState = MutableStateFlow(storage.load())
+    private val mutableState = MutableStateFlow(
+        storage.load().let { loaded ->
+            AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild).also { if (it != loaded) storage.save(it) }
+        },
+    )
     private val mutableWaiting = MutableStateFlow(waitingCounts())
 
     val state: StateFlow<AnalysisJobState> = mutableState.asStateFlow()
@@ -58,12 +64,16 @@ class AnalysisJobRepository(
         return next
     }
 
-    /** Saves one analysed song (a full analysis or a fill-in) and marks it finished. */
+    /**
+     * Saves one analysed song (a full analysis or a fill-in) and marks it finished. [failedParts]
+     * ([SongPart][dev.musicplayer.music_player.analysis.SongPart] mask): parts that failed or came
+     * out empty; they are left out of [encoded] and not tried again in this app build.
+     */
     @Synchronized
-    fun saveResult(mediaStoreId: Long, encoded: ByteArray, isFillIn: Boolean) {
+    fun saveResult(mediaStoreId: Long, encoded: ByteArray, isFillIn: Boolean, failedParts: Int = 0) {
         (if (isFillIn) fillInInbox else inbox).write(mediaStoreId, encoded)
         mutableWaiting.value = waitingCounts()
-        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = false) }
+        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = false, failedParts = failedParts) }
     }
 
     @Synchronized
@@ -76,6 +86,13 @@ class AnalysisJobRepository(
     private fun waitingCounts() = WaitingResults(inbox.ids().size, fillInInbox.ids().size)
 
     companion object {
+        /**
+         * When this build was installed or updated. The version code alone would not change for
+         * builds that keep the same version number (every development install does).
+         */
+        private fun appBuild(context: Context): Long =
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+
         private const val INBOX_FOLDER = "analysis-results"
         private const val FILL_IN_INBOX_FOLDER = "analysis-fill-ins"
 
@@ -92,6 +109,7 @@ class AnalysisJobRepository(
                     PrefsAnalysisJobStorage(context.applicationContext),
                     AnalysisInbox(File(context.applicationContext.noBackupFilesDir, INBOX_FOLDER)),
                     AnalysisInbox(File(context.applicationContext.noBackupFilesDir, FILL_IN_INBOX_FOLDER)),
+                    appBuild(context.applicationContext),
                 ).also { shared = it }
             }
     }

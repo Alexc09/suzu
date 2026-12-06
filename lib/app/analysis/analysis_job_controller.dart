@@ -83,25 +83,25 @@ class AnalysisJobController implements AnalysisProgressSource {
   });
 
   /// Songs tagged on the phone whose language or BPM/key came from an older detector (or none),
-  /// and tagged songs of either source whose loudness came from an older meter (or none).
+  /// and tagged songs of either source whose loudness came from an older meter (or none); also
+  /// parts saved empty. The job skips parts that already failed in this app build.
   /// Instrumental songs have no language to work out, so they are marked done right here.
   Future<void> _queueFillIns({required bool onlyWhileCharging}) async {
     final versions = _versions ??= await _service.partVersions();
     var languageIds = const <int>[];
     if (versions.language > 0) {
       await _queries.markPhoneInstrumentalsLanguageDone(versions.language);
-      languageIds = await _queries
-          .presentPhoneSungMediaStoreIdsWithLanguageBefore(versions.language);
+      languageIds = await _queries.presentPhoneSungMediaStoreIdsNeedingLanguage(
+        versions.language,
+      );
     }
     final tempoKeyIds = versions.tempoKey > 0
-        ? await _queries.presentPhoneMediaStoreIdsWithTempoKeyBefore(
+        ? await _queries.presentPhoneMediaStoreIdsNeedingTempoKey(
             versions.tempoKey,
           )
         : const <int>[];
     final loudnessIds = versions.loudness > 0
-        ? await _queries.presentMediaStoreIdsWithLoudnessBefore(
-            versions.loudness,
-          )
+        ? await _queries.presentMediaStoreIdsNeedingLoudness(versions.loudness)
         : const <int>[];
     if (languageIds.isEmpty && tempoKeyIds.isEmpty && loudnessIds.isEmpty) {
       return;

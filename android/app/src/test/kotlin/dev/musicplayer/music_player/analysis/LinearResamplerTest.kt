@@ -55,4 +55,27 @@ class LinearResamplerTest {
         val input = floatArrayOf(0.1f, -0.2f, 0.3f)
         assertArrayEquals(input, LinearResampler.resample(input, 16_000), 0f)
     }
+
+    @Test
+    fun aSinkGetsTheSameOutputInChunksAndTheCountIsKnownAhead() {
+        val random = java.util.Random(7)
+        for (rate in listOf(8_000, 16_000, 22_050, 44_100, 48_000, 96_000)) {
+            for (length in listOf(1, 2, 3, 4_999, 123_457)) {
+                val input = FloatArray(length) { random.nextFloat() * 2 - 1 }
+                val whole = LinearResampler.resample(input, rate)
+                val streamed = FloatArrayBuilder(1)
+                val resampler = LinearResampler(rate, sink = FloatSink { samples, count -> streamed.addAll(samples, count) })
+                var start = 0
+                while (start < length) {
+                    val count = minOf(1 + random.nextInt(5_000), length - start)
+                    resampler.push(input.copyOfRange(start, start + count), count)
+                    start += count
+                }
+                resampler.finish()
+                assertArrayEquals("rate $rate length $length", whole, streamed.toArray(), 0f)
+                assertEquals(whole.size.toLong(), resampler.outputCount)
+                assertEquals("rate $rate length $length", whole.size.toLong(), LinearResampler.outputCount(length.toLong(), rate))
+            }
+        }
+    }
 }

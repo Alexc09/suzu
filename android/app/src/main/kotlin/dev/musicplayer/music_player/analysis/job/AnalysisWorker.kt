@@ -7,10 +7,7 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import dev.musicplayer.music_player.analysis.AnalysedSong
-import dev.musicplayer.music_player.analysis.AnalysisPartVersions
 import dev.musicplayer.music_player.analysis.AudioDecodeException
-import dev.musicplayer.music_player.analysis.SongExtras
 import dev.musicplayer.music_player.analysis.AudioDecoder
 import dev.musicplayer.music_player.analysis.EssentiaModels
 import dev.musicplayer.music_player.analysis.ModelsMissingException
@@ -85,7 +82,10 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             val song = analyser.analyse(uri, parts)
             // Playback levels songs from this store, also while Flutter is not running.
             if (song.extras.loudnessVersion > 0) loudnessStore.saveMeasured(mediaStoreId, song.extras.loudnessLufs)
-            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(song), isFillIn)
+            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(song), isFillIn, SongPart.toMask(song.failedParts.keys))
+            if (song.failedParts.isNotEmpty()) {
+                Log.w(TAG, "Song $mediaStoreId: ${song.failedParts.entries.joinToString { "${it.key} ${it.value}" }}; tried again after an app update")
+            }
             val tags = song.tags?.timings
             Log.i(
                 TAG,
@@ -116,26 +116,14 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     /**
-     * A full analysis that fails is never retried. A fill-in that fails is saved with its parts
-     * worked out and empty, so it is not retried either and its tags stay as they are.
+     * A failed full analysis, or every part of a failed fill-in, is not tried again until the app is
+     * updated ([AnalysisJobPlan.forgetFailuresOfOtherBuilds]). A failed fill-in saves nothing, so
+     * its song keeps its old values.
      */
     private fun markFailed(mediaStoreId: Long, error: Throwable) {
         Log.w(TAG, "Song $mediaStoreId could not be analysed: ${error.javaClass.simpleName} ${error.message}")
-        val state = repository.state.value
-        if (mediaStoreId in state.fillIn) {
-            val parts = AnalysisJobPlan.partsOf(state, mediaStoreId)
-            val empty = AnalysedSong(null, emptyExtras(parts), extrasMs = 0)
-            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(empty), isFillIn = true)
-        } else {
-            repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
-        }
+        repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
     }
-
-    private fun emptyExtras(parts: Set<SongPart>) = SongExtras(
-        languageVersion = if (SongPart.LANGUAGE in parts) AnalysisPartVersions.language(applicationContext.assets) else 0,
-        tempoKeyVersion = if (SongPart.TEMPO_KEY in parts) AnalysisPartVersions.tempoKey() else 0,
-        loudnessVersion = if (SongPart.LOUDNESS in parts) AnalysisPartVersions.loudness() else 0,
-    )
 
     private fun remaining(): Int = repository.state.value.pending.size
 

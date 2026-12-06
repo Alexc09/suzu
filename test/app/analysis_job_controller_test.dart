@@ -436,11 +436,95 @@ void main() {
         expect(after.style1, before.style1);
         expect(after.embedding, before.embedding);
         expect(after.tempoKeyVersion, 0);
-        expect((await row(1)).languageVersion, 1, reason: 'no language found');
+        expect((await row(1)).languageVersion, 0, reason: 'no language found');
         expect((await row(1)).languageCode, isNull);
 
         await c.apply(AnalysisWish.now);
-        expect(job.pending, isEmpty);
+        expect(job.pending, isEmpty, reason: 'failed parts wait for an update');
+        await c.dispose();
+      },
+    );
+
+    test('a failed language is tried once more after an app update', () async {
+      await seedOldPhoneRows();
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      while (job.finishNext() != null) {}
+      await settle();
+      await c.apply(AnalysisWish.now);
+      expect(job.pending, isEmpty);
+
+      job.appUpdated();
+      job.extras[101] = const SongExtras(
+        languageCode: 'ja',
+        languageProbability: 0.93,
+      );
+      await c.apply(AnalysisWish.now);
+      // 105–108 were analysed in full meanwhile, sung but with no language found either.
+      expect(job.fillIns.keys, [101, 102, 105, 106, 107, 108]);
+      expect(job.fillIns[101], {FillInPart.language});
+      while (job.finishNext() != null) {}
+      await settle();
+      expect((await row(0)).languageCode, 'ja');
+      expect((await row(0)).languageVersion, 1);
+      await c.dispose();
+    });
+
+    test(
+      'parts an older build saved empty (failed fill-ins) are asked for again',
+      () async {
+        // What builds before the fix saved for a fill-in that ran out of memory: every part
+        // "done" with no value.
+        await seedAnalysis(
+          db,
+          songIds[0],
+          embedding: axisEmbedding(0, Random(0)),
+          hasVocals: true,
+          languageCode: null,
+          languageProbability: null,
+          source: AnalysisSource.phone,
+        );
+        await (db.update(db.songAnalysis)
+              ..where((a) => a.songId.equals(songIds[0])))
+            .write(
+              const SongAnalysisCompanion(
+                languageVersion: Value(1),
+                tempoKeyVersion: Value(1),
+                loudnessVersion: Value(1),
+              ),
+            );
+        job.versions = const AnalysisPartVersions(
+          language: 1,
+          tempoKey: 1,
+          loudness: 1,
+        );
+        job.extras[101] = const SongExtras(
+          languageCode: 'ko',
+          languageProbability: 0.8,
+          bpm: 96,
+          bpmConfidence: 2.5,
+          musicalKey: 'A minor',
+          keyStrength: 0.6,
+          loudnessLufs: -10.5,
+        );
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        expect(job.fillIns[101], {
+          FillInPart.language,
+          FillInPart.tempoKey,
+          FillInPart.loudness,
+        });
+        while (job.finishNext() != null) {}
+        await settle();
+        final filled = await row(0);
+        expect(filled.languageCode, 'ko');
+        expect(filled.bpm, 96);
+        expect(filled.loudnessLufs, -10.5);
+        await c.apply(AnalysisWish.now);
+        expect(job.fillIns.containsKey(101), isFalse);
         await c.dispose();
       },
     );
@@ -575,6 +659,7 @@ void main() {
         );
         job.extras[101] = const SongExtras(loudnessLufs: -8.25);
         job.extras[102] = const SongExtras(loudnessLufs: -11.5);
+        job.extras[105] = const SongExtras(loudnessLufs: -12.0);
         final importedBefore = await row(1);
         final c = controller();
         await c.start();
@@ -604,9 +689,14 @@ void main() {
         expect(imported.embedding, importedBefore.embedding);
         expect((await row(2)).loudnessLufs, -9.5, reason: 'already measured');
         expect((await row(4)).loudnessVersion, 1, reason: 'full analysis');
+        expect((await row(5)).loudnessVersion, 0, reason: 'silent, not saved');
 
         await c.apply(AnalysisWish.now);
-        expect(job.pending, isEmpty, reason: 'nothing left to measure');
+        expect(
+          job.pending,
+          isEmpty,
+          reason: 'nothing left to measure; silent songs wait for an update',
+        );
         await c.dispose();
       },
     );
