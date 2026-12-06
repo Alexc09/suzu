@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/delete/delete_songs_seam.dart';
-import '../../core/format/artist_name.dart';
-import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -11,8 +8,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
-import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/song_menu.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/enums.dart';
@@ -21,10 +16,15 @@ import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
 import '../../data/providers.dart';
 import 'search_actions.dart';
+import 'search_block_words.dart';
+import 'search_blocks.dart';
+import 'search_blocks_parts.dart';
+import 'search_results_top.dart';
 import 'search_engine.dart';
 import 'search_idle_parts.dart';
+import 'search_picker_sheet.dart';
 import 'search_result_parts.dart';
-import 'search_song_menu.dart';
+import 'search_result_rows.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -96,34 +96,47 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(_provider);
     final viewModel = ref.read(_provider.notifier);
-    final actions = ref.watch(searchActionsProvider);
+    final labelSets = state.labelSets;
 
     return TabPageScaffold(
       title: l10n.navSearch,
       slivers: [
-        // The field stays under the top bar while results scroll (design
-        // `.search-top`: sticky, 8 dp below the field).
+        // The field and the building-blocks row stay under the top bar while results scroll
+        // (design `.search-top`: sticky, 12 above the field, 4 below the row).
         TabPagePinnedHeader(
           child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: _SearchField(
-              controller: _text,
-              focusNode: _fieldFocus,
-              canFocus: _fieldCanFocus,
-              onChanged: viewModel.setQuery,
-              onSubmitted: viewModel.rememberQuery,
-              onClear: () => _setText(''),
+            padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SearchField(
+                  controller: _text,
+                  focusNode: _fieldFocus,
+                  canFocus: _fieldCanFocus,
+                  onChanged: viewModel.setQuery,
+                  onSubmitted: viewModel.rememberQuery,
+                  onClear: () => _setText(''),
+                ),
+                if (state.isAiEnabled && labelSets != null)
+                  SearchBlocksRow(
+                    blocks: state.blocks,
+                    quickKeys: [
+                      for (final key in searchQuickBlocks)
+                        if (!labelSets.isHidden(key)) key,
+                    ],
+                    onAdd: viewModel.addBlock,
+                    onRemove: viewModel.removeBlock,
+                    onFlip: viewModel.flipJoin,
+                    onClear: viewModel.clearBlocks,
+                    onOpenPicker: () {
+                      _fieldFocus.unfocus();
+                      showSearchPickerSheet(context, _provider);
+                    },
+                  ),
+              ],
             ),
           ),
         ),
-        if (state.isAiEnabled && state.languageFilterCounts.isNotEmpty)
-          SliverToBoxAdapter(
-            child: _LanguageFilterChips(
-              counts: state.languageFilterCounts,
-              selected: state.languageFilters,
-              onToggle: viewModel.toggleLanguageFilter,
-            ),
-          ),
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton(rowCount: 4))
         else if (state.loadError != null)
@@ -159,33 +172,105 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               if (state.browseBy case final browseBy? when !browseBy.isEmpty)
                 BrowseBySection(
                   browseBy: browseBy,
-                  onOpenLabel: actions.onOpenLabel == null
-                      ? null
-                      : (kind, label) => actions.onOpenLabel!(context, kind, label),
+                  onAdd: (kind, label) => viewModel.addBlock(
+                    SearchBlockKey(
+                      kind == LabelKind.style ? SearchBlockKind.style : SearchBlockKind.language,
+                      label,
+                    ),
+                  ),
+                  onHideLanguage: _hideLanguage,
                 ),
               const SearchTipCard(),
             ],
           )
         else ...[
-          if (state.fixedQuery case final words?)
-            SliverToBoxAdapter(child: SearchFixedQueryLine(words: words)),
-          if (state.hasNoResults)
-            SliverToBoxAdapter(
-              child: _NoResults(
-                query: state.query,
-                filterNames: [
-                  for (final code in state.languageFilters)
-                    labelDisplayName(LabelKind.language, code),
-                ],
-                onClearFilters: viewModel.clearFilters,
-                onClearSearch: () => _setText(''),
-              ),
-            ),
-          for (final MapEntry(key: kind, value: hits) in state.groups.entries)
-            ..._group(context, state, kind, hits),
-          if (state.showsLyrics) ..._lyricsGroup(context, state),
+          ..._aboveResults(context, state),
+          for (final (index, MapEntry(key: kind, value: hits)) in state.groups.entries.indexed)
+            ..._group(context, state, kind, hits, isFirst: index == 0),
+          if (state.showsLyrics) ..._lyricsGroup(context, state, isFirst: state.groups.isEmpty),
         ],
       ],
+    );
+  }
+
+  /// "Add to search:", the blocks' sentence, "Showing results for …" and no results.
+  List<Widget> _aboveResults(BuildContext context, SearchState state) {
+    final l10n = AppLocalizations.of(context);
+    final viewModel = ref.read(_provider.notifier);
+    final actions = ref.read(searchActionsProvider);
+    final typed = state.query.trim();
+    final labelSets = state.labelSets;
+    final suggestions = state.isAiEnabled && labelSets != null && state.hasQuery
+        ? searchLabelSuggestions(
+            offers: labelSets.offers,
+            blocks: state.blocks,
+            query: state.query,
+            nameOf: l10n.searchBlockName,
+          )
+        : const <SearchLabelOffer>[];
+    final single = state.blocks.length == 1 ? state.blocks.single.key : null;
+    final openLabel = actions.onOpenLabel;
+    final pageKind = single?.labelKind;
+    return [
+      if (suggestions.isNotEmpty)
+        SliverToBoxAdapter(
+          child: SearchSuggestions(
+            offers: suggestions,
+            onAdd: (key) {
+              viewModel.addBlock(key);
+              _setText('');
+            },
+          ),
+        ),
+      if (state.hasBlocks && !state.isLoading)
+        SliverToBoxAdapter(
+          child: SearchBlocksSentence(
+            blocks: state.blocks,
+            typed: typed,
+            songCount: state.songCount,
+            onOpenPage: openLabel == null || pageKind == null
+                ? null
+                : () => openLabel(context, pageKind, single!.value),
+          ),
+        ),
+      if (state.fixedQuery case final words?)
+        SliverToBoxAdapter(child: SearchFixedQueryLine(words: words)),
+      if (state.hasNoResults)
+        SliverToBoxAdapter(
+          child: state.hasBlocks
+              ? SearchBlocksNoResults(
+                  blocks: state.blocks,
+                  typed: typed,
+                  onSwitchToOr: viewModel.flipJoin,
+                  onClear: viewModel.clearBlocks,
+                )
+              : SearchEmptyState(
+                  title: l10n.searchNoResults(typed),
+                  message: l10n.searchNoResultsHint,
+                  actions: [
+                    PillButton(
+                      label: l10n.searchClearSearch,
+                      style: PillButtonStyle.outline,
+                      onPressed: () => _setText(''),
+                    ),
+                  ],
+                ),
+        ),
+    ];
+  }
+
+  /// "Hid “Latin”. Its 12 songs stay." with Undo (design tonal-styles.js hold-to-hide).
+  Future<void> _hideLanguage(LabelCount language) async {
+    final l10n = AppLocalizations.of(context);
+    final undo = await ref.read(_provider.notifier).hideLanguage(language.label);
+    if (!mounted) return;
+    showAppSnackBar(
+      context,
+      message: l10n.searchHidLanguage(
+        labelDisplayName(LabelKind.language, language.label),
+        language.songCount,
+      ),
+      onUndo: undo,
     );
   }
 
@@ -193,10 +278,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     BuildContext context,
     SearchState state,
     SearchKind kind,
-    List<FuzzyHit> hits,
-  ) {
+    List<FuzzyHit> hits, {
+    required bool isFirst,
+  }) {
     final l10n = AppLocalizations.of(context);
-    final collapsed = collapsedGroupSize(ref.watch(tuningProvider).search, kind);
+    final collapsed = kind == SearchKind.song && state.hasBlocks && !state.hasQuery
+        ? blockSongsShown
+        : collapsedGroupSize(ref.watch(tuningProvider).search, kind);
     final isExpanded = state.expandedGroups.contains(kind);
     final shown = isExpanded ? hits : hits.take(collapsed).toList();
     final title = switch (kind) {
@@ -204,39 +292,51 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       SearchKind.artist => l10n.searchGroupArtists,
       SearchKind.album => l10n.searchGroupAlbums,
       SearchKind.playlist => l10n.searchGroupPlaylists,
-      SearchKind.label => l10n.searchGroupLabels,
+      SearchKind.label => '',
       SearchKind.lyric => l10n.searchGroupLyrics,
     };
     return [
       SliverToBoxAdapter(
-        child: SearchGroupHeader(
-          title: title,
-          count: hits.length,
-          isExpanded: isExpanded,
-          onToggle: hits.length > collapsed
-              ? () => ref.read(_provider.notifier).toggleGroup(kind)
-              : null,
+        child: Padding(
+          // 4 between groups (design `.ss-g + .ss-g`).
+          padding: EdgeInsets.only(top: isFirst ? 0 : AppSpacing.xs),
+          child: SearchGroupHeader(
+            title: title,
+            count: hits.length,
+            isExpanded: isExpanded,
+            onToggle: hits.length > collapsed
+                ? () => ref.read(_provider.notifier).toggleGroup(kind)
+                : null,
+          ),
         ),
       ),
       SliverList.builder(
         itemCount: shown.length,
-        itemBuilder: (context, index) => _resultRow(context, state, shown[index]),
+        itemBuilder: (context, index) => SearchResultTile(
+          provider: _provider,
+          hit: shown[index],
+          pageContext: this.context,
+          onMenuOpening: _fieldFocus.unfocus,
+        ),
       ),
     ];
   }
 
   /// Lyrics (spec §4.9): "Searching lyrics…" first, then the lines or "No lyrics on this phone
   /// match".
-  List<Widget> _lyricsGroup(BuildContext context, SearchState state) {
+  List<Widget> _lyricsGroup(BuildContext context, SearchState state, {required bool isFirst}) {
     if (state.lyricsSearch == LyricsSearch.done && state.lyricHits.isNotEmpty) {
-      return _group(context, state, SearchKind.lyric, state.lyricHits);
+      return _group(context, state, SearchKind.lyric, state.lyricHits, isFirst: isFirst);
     }
     return [
       SliverToBoxAdapter(
-        child: SearchGroupHeader(
-          title: AppLocalizations.of(context).searchGroupLyrics,
-          isExpanded: false,
-          onToggle: null,
+        child: Padding(
+          padding: EdgeInsets.only(top: isFirst ? 0 : AppSpacing.xs),
+          child: SearchGroupHeader(
+            title: AppLocalizations.of(context).searchGroupLyrics,
+            isExpanded: false,
+            onToggle: null,
+          ),
         ),
       ),
       SliverToBoxAdapter(
@@ -246,156 +346,14 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       ),
     ];
   }
-
-  Widget _resultRow(BuildContext context, SearchState state, FuzzyHit hit) {
-    final l10n = AppLocalizations.of(context);
-    final actions = ref.read(searchActionsProvider);
-    final viewModel = ref.read(_provider.notifier);
-    final doc = hit.doc;
-    final nameRanges = matchRanges(hit, 0);
-    VoidCallback? open(void Function()? action) => action == null
-        ? null
-        : () {
-            viewModel.rememberQuery();
-            action();
-          };
-
-    switch (doc.kind) {
-      case SearchKind.song:
-        return _songRow(context, state, hit);
-      case SearchKind.lyric:
-        final song = state.songsById[doc.songId!]!;
-        final startMs = doc.startMs;
-        final lineAt = placeholderOffset(l10n.searchLyricLine);
-        return SearchResultRow(
-          leading: SongCover(
-            art: CoverArt(seedKey: '${song.id}', title: song.title),
-            size: AppSizes.rowCover,
-            radius: AppRadii.cover,
-          ),
-          title: l10n.searchLyricLine(doc.mainText),
-          titleRanges: shiftRanges(nameRanges, lineAt),
-          isTitleItalic: true,
-          subtitle: startMs == null
-              ? song.title
-              : l10n.searchLyricSongAndTime(
-                  song.title,
-                  formatSongDuration(Duration(milliseconds: startMs)),
-                ),
-          trailingIcon: AppIcons.playArrow,
-          onTap: () => viewModel.playLyricResult(hit),
-        );
-      case SearchKind.artist:
-        final openArtist = actions.onOpenArtist;
-        return SearchResultRow(
-          leading: SearchTile(letter: coverInitial(doc.mainText), isRound: true),
-          title: doc.mainText,
-          titleRanges: nameRanges,
-          subtitle: l10n.searchSongCount(doc.count),
-          onTap: open(openArtist == null ? null : () => openArtist(context, doc.key)),
-        );
-      case SearchKind.album:
-        final openAlbum = actions.onOpenAlbum;
-        final albumId = albumIdOfKey(doc.key);
-        return SearchResultRow(
-          leading: const SearchTile(icon: AppIcons.album),
-          title: doc.mainText,
-          titleRanges: nameRanges,
-          subtitle: l10n.searchSongCount(doc.count),
-          onTap: open(openAlbum == null ? null : () => openAlbum(context, albumId, doc.mainText)),
-        );
-      case SearchKind.playlist:
-        final isFavourites = doc.key == favouritesKey;
-        final openPlaylist = actions.onOpenPlaylist;
-        final openFavourites = actions.onOpenFavourites;
-        final onTap = isFavourites
-            ? (openFavourites == null ? null : () => openFavourites(context))
-            : (openPlaylist == null ? null : () => openPlaylist(context, int.parse(doc.key)));
-        return SearchResultRow(
-          leading: SearchTile(
-            icon: isFavourites ? AppIcons.favorite : AppIcons.queueMusic,
-            isFilled: isFavourites,
-          ),
-          title: doc.mainText,
-          titleRanges: nameRanges,
-          // Same wording as the Playlists tab: an empty playlist reads "No songs yet".
-          subtitle: l10n.playlistsRowSongs(doc.count),
-          onTap: open(onTap),
-        );
-      case SearchKind.label:
-        final (kind, label) = viewModel.labelOf(doc.key);
-        final openLabel = actions.onOpenLabel;
-        return SearchResultRow(
-          leading: SearchTile(
-            icon: kind == LabelKind.style ? AppIcons.styleIcon : AppIcons.languageIcon,
-          ),
-          title: doc.mainText,
-          titleRanges: nameRanges,
-          subtitle: kind == LabelKind.style
-              ? l10n.searchStyleCount(doc.count)
-              : l10n.searchLanguageCount(doc.count),
-          onTap: open(openLabel == null ? null : () => openLabel(context, kind, label)),
-        );
-    }
-  }
-
-  /// A song: its artist under the title, or "Artist · Album" when the album matched.
-  Widget _songRow(BuildContext context, SearchState state, FuzzyHit hit) {
-    final l10n = AppLocalizations.of(context);
-    final song = state.songsById[int.parse(hit.doc.key)]!;
-    final hasArtist = !isUnknownArtist(song.artist);
-    final artist = shownArtist(song.artist, l10n.unknownArtist);
-    final artistRanges = hasArtist && hit.doc.fields.length > songArtistField
-        ? matchRanges(hit, songArtistField)
-        : const <(int, int)>[];
-    final albumRanges = hit.doc.fields.length > songAlbumField
-        ? matchRanges(hit, songAlbumField)
-        : const <(int, int)>[];
-    final showsAlbum = song.album.trim().isNotEmpty && albumRanges.isNotEmpty;
-    final String subtitle;
-    final List<(int, int)> subtitleRanges;
-    if (showsAlbum) {
-      subtitle = l10n.searchArtistAndAlbum(artist, song.album);
-      final artistAt = placeholderOffset((value) => l10n.searchArtistAndAlbum(value, song.album));
-      final albumAt = placeholderOffset((value) => l10n.searchArtistAndAlbum(artist, value));
-      subtitleRanges = [
-        ...shiftRanges(artistRanges, artistAt),
-        ...shiftRanges(albumRanges, albumAt),
-      ]..sort((a, b) => a.$1.compareTo(b.$1));
-    } else {
-      subtitle = artist;
-      subtitleRanges = artistRanges;
-    }
-    return SearchResultRow(
-      leading: SongCover(
-        art: CoverArt(seedKey: '${song.id}', title: song.title),
-        size: AppSizes.rowCover,
-        radius: AppRadii.cover,
-      ),
-      title: song.title,
-      titleRanges: matchRanges(hit, songTitleField),
-      subtitle: subtitle,
-      subtitleRanges: subtitleRanges,
-      trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
-      onTap: () => ref.read(_provider.notifier).playSongResult(hit.doc.key),
-      onMore: (rowContext) {
-        // The field lets go of focus first (review R2-F02): the field keeps focus while the
-        // keyboard is merely hidden, and Flutter hands it back when the menu or a sheet
-        // opened from it closes, which brings the keyboard back over the results.
-        _fieldFocus.unfocus();
-        showSongMenu(
-          rowContext,
-          searchSongMenuItems(
-            pageContext: this.context,
-            actions: ref.read(searchActionsProvider),
-            deleteSongs: ref.read(deleteSongsProvider),
-            song: song,
-          ),
-        );
-      },
-    );
-  }
 }
+
+/// The field's sizes (design `.sfield`): 56 high, the icon 16 from the start and 8 before the
+/// text, the × button 4 from the end; text 400 16.
+const double _fieldHeight = 56;
+const double _fieldFontSize = 16;
+const double _fieldLineHeight = 20;
+const double _fieldClearIconSize = 20;
 
 /// The 56 high pill search field (spec §2 "Search field") with a clear × once text is typed.
 class _SearchField extends StatelessWidget {
@@ -420,6 +378,12 @@ class _SearchField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
+    final textStyle = Theme.of(context).textTheme.bodyLarge!.copyWith(
+      fontSize: _fieldFontSize,
+      height: _fieldLineHeight / _fieldFontSize,
+      fontWeight: FontWeight.w400,
+      color: colors.onSurface,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       child: Semantics(
@@ -431,19 +395,36 @@ class _SearchField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: (_) => onSubmitted(),
           textInputAction: TextInputAction.search,
+          style: textStyle,
           decoration: InputDecoration(
             hintText: l10n.searchFieldHint,
+            hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
             filled: true,
             fillColor: colors.surfaceContainerHigh,
-            prefixIcon: const Icon(AppIcons.search),
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: (_fieldHeight - _fieldLineHeight) / 2,
+            ),
+            prefixIcon: Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.lg, end: AppSpacing.sm),
+              child: Icon(AppIcons.search, color: colors.onSurfaceVariant),
+            ),
+            prefixIconConstraints: const BoxConstraints(),
+            suffixIconConstraints: const BoxConstraints(),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: controller,
               builder: (context, value, _) => value.text.isEmpty
                   ? const SizedBox.shrink()
-                  : IconButton(
-                      tooltip: l10n.searchClearField,
-                      onPressed: onClear,
-                      icon: const Icon(AppIcons.close),
+                  : Padding(
+                      padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+                      child: IconButton(
+                        tooltip: l10n.searchClearField,
+                        onPressed: onClear,
+                        icon: Icon(
+                          AppIcons.close,
+                          size: _fieldClearIconSize,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
                     ),
             ),
             border: pill,
@@ -455,80 +436,6 @@ class _SearchField extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The AI filter chips (spec §2 "Filter chip"); a chip with no songs is disabled.
-class _LanguageFilterChips extends StatelessWidget {
-  const _LanguageFilterChips({
-    required this.counts,
-    required this.selected,
-    required this.onToggle,
-  });
-
-  final Map<String, int> counts;
-  final Set<String> selected;
-  final ValueChanged<String> onToggle;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, AppSpacing.md, AppSpacing.listSide, 0),
-    child: Row(
-      children: [
-        for (final MapEntry(key: code, value: count) in counts.entries)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-            child: FilterChip(
-              label: Text(labelDisplayName(LabelKind.language, code)),
-              selected: selected.contains(code),
-              onSelected: count == 0 && !selected.contains(code) ? null : (_) => onToggle(code),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class _NoResults extends StatelessWidget {
-  const _NoResults({
-    required this.query,
-    required this.filterNames,
-    required this.onClearFilters,
-    required this.onClearSearch,
-  });
-
-  final String query;
-  final List<String> filterNames;
-  final VoidCallback onClearFilters;
-  final VoidCallback onClearSearch;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final trimmed = query.trim();
-    return EmptyState(
-      icon: AppIcons.searchOff,
-      title: trimmed.isEmpty ? l10n.searchNoResultsFiltered : l10n.searchNoResults(trimmed),
-      message: filterNames.isEmpty
-          ? l10n.searchNoResultsHint
-          : l10n.searchNoResultsWithFilters(filterNames.join(l10n.searchFilterNamesSeparator)),
-      actions: [
-        if (filterNames.isNotEmpty)
-          PillButton(
-            label: l10n.searchClearFilters,
-            style: PillButtonStyle.tonal,
-            onPressed: onClearFilters,
-          ),
-        if (trimmed.isNotEmpty)
-          PillButton(
-            label: l10n.searchClearSearch,
-            style: PillButtonStyle.outline,
-            onPressed: onClearSearch,
-          ),
-      ],
     );
   }
 }

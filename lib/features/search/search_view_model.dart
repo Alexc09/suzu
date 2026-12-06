@@ -12,17 +12,17 @@ import '../../data/logic/search.dart';
 import '../../data/providers.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../data/repositories/playlist_repository.dart';
+import '../../data/repositories/song_facts_repository.dart' show LibraryFacts;
 import '../../data/settings/recent_searches_store.dart';
 import '../../data/settings/settings_providers.dart';
 import 'search_actions.dart';
 import 'search_backend.dart';
+import 'search_blocks.dart';
 import 'search_engine.dart';
 import 'search_lyrics_source.dart';
+import 'search_state.dart';
 
-/// The language filter chips (spec §4.9: Japanese, Korean). The Vocals, Instrumental, Relaxed
-/// and Energetic chips wait for a data-layer query that applies the user's voice and mood
-/// fixes (decision §0: every filter uses fixed tags); listed in the milestone-1 report.
-const List<String> searchLanguageFilterCodes = ['ja', 'ko'];
+export 'search_state.dart';
 
 /// How many recent searches are kept (spec §6.6).
 const int maxRecentSearches = 6;
@@ -33,130 +33,12 @@ const int browseStyleChipCount = 8;
 /// Browse by shows languages sung on at least this many songs (spec §4.9).
 const int browseLanguageMinSongs = 5;
 
-/// "Browse by" (an AI part): the biggest labels, and how many songs the counts cover.
-@immutable
-class BrowseBy {
-  const BrowseBy({
-    required this.styles,
-    required this.languages,
-    required this.analysedSongCount,
-    required this.songCount,
-    this.isAnalysisActive = false,
-  });
+/// Blocks alone (nothing typed) show this many songs before "See all": the songs are the whole
+/// answer (design tonal-search.js `cap`).
+const int blockSongsShown = 20;
 
-  final List<LabelCount> styles;
-  final List<LabelCount> languages;
-  final int analysedSongCount;
-  final int songCount;
-
-  /// The phone is analysing songs now (or waits for charging to go on).
-  final bool isAnalysisActive;
-
-  /// Some songs have no AI tags yet: still being analysed, or they couldn't be analysed.
-  bool get isAnalysing => analysedSongCount < songCount;
-  bool get isEmpty => styles.isEmpty && languages.isEmpty;
-}
-
-/// Where the Lyrics group is: it is searched a moment after typing stops (spec §4.9).
-enum LyricsSearch {
-  /// Nothing typed.
-  idle,
-
-  /// "Searching lyrics…".
-  searching,
-
-  /// The lines found (maybe none: "No lyrics on this phone match").
-  done,
-}
-
-@immutable
-class SearchState {
-  const SearchState({
-    this.isLoading = true,
-    this.loadError,
-    this.query = '',
-    this.languageFilters = const {},
-    this.languageFilterCounts = const {},
-    this.recent = const [],
-    this.groups = const {},
-    this.lyricsSearch = LyricsSearch.idle,
-    this.lyricHits = const [],
-    this.fixedQuery,
-    this.expandedGroups = const {},
-    this.songsById = const {},
-    this.browseBy,
-    this.isAiEnabled = true,
-  });
-
-  final bool isLoading;
-  final Object? loadError;
-  final String query;
-
-  /// Selected language filter chips (Whisper codes).
-  final Set<String> languageFilters;
-
-  /// Songs per filter chip language; a chip with 0 is disabled.
-  final Map<String, int> languageFilterCounts;
-  final List<String> recent;
-
-  /// Results by group, in the page's order, lyrics apart. Empty with no query and no filters.
-  final Map<SearchKind, List<FuzzyHit>> groups;
-  final LyricsSearch lyricsSearch;
-
-  /// The Lyrics group's lines, once [lyricsSearch] is done.
-  final List<FuzzyHit> lyricHits;
-
-  /// For "Showing results for …": the typed words as the best result read them, when that
-  /// needed a typo fix.
-  final String? fixedQuery;
-  final Set<SearchKind> expandedGroups;
-  final Map<int, SearchSong> songsById;
-  final BrowseBy? browseBy;
-  final bool isAiEnabled;
-
-  bool get hasQuery => query.trim().isNotEmpty;
-  bool get hasFilters => languageFilters.isNotEmpty;
-
-  /// Typing or a filter is on: the page shows results (or "No results") instead of recent
-  /// searches and Browse by.
-  bool get showsResults => hasQuery || hasFilters;
-  bool get hasNoResults => showsResults && !isLoading && groups.isEmpty && lyricHits.isEmpty;
-
-  /// The Lyrics group shows (searching, lines, or none) whenever text is typed.
-  bool get showsLyrics => hasQuery && !isLoading && loadError == null;
-
-  SearchState copyWith({
-    bool? isLoading,
-    Object? loadError,
-    String? query,
-    Set<String>? languageFilters,
-    Map<String, int>? languageFilterCounts,
-    List<String>? recent,
-    Map<SearchKind, List<FuzzyHit>>? groups,
-    LyricsSearch? lyricsSearch,
-    List<FuzzyHit>? lyricHits,
-    String? Function()? fixedQuery,
-    Set<SearchKind>? expandedGroups,
-    Map<int, SearchSong>? songsById,
-    BrowseBy? Function()? browseBy,
-    bool? isAiEnabled,
-  }) => SearchState(
-    isLoading: isLoading ?? this.isLoading,
-    loadError: loadError ?? this.loadError,
-    query: query ?? this.query,
-    languageFilters: languageFilters ?? this.languageFilters,
-    languageFilterCounts: languageFilterCounts ?? this.languageFilterCounts,
-    recent: recent ?? this.recent,
-    groups: groups ?? this.groups,
-    lyricsSearch: lyricsSearch ?? this.lyricsSearch,
-    lyricHits: lyricHits ?? this.lyricHits,
-    fixedQuery: fixedQuery == null ? this.fixedQuery : fixedQuery(),
-    expandedGroups: expandedGroups ?? this.expandedGroups,
-    songsById: songsById ?? this.songsById,
-    browseBy: browseBy == null ? this.browseBy : browseBy(),
-    isAiEnabled: isAiEnabled ?? this.isAiEnabled,
-  );
-}
+/// How many covers an album result tries, in song order, to find one that has art.
+const int albumCoverTries = 4;
 
 /// The Search tab (spec §4.9): one forgiving box over songs, artists, albums, playlists, labels
 /// and lyric lines; grouped results; recent searches; and the AI filters and Browse by. The
@@ -170,6 +52,9 @@ class SearchViewModel extends Notifier<SearchState> {
 
   bool _isIndexReady = false;
   LibraryLabels? _labels;
+  SearchLabelSets? _labelSets;
+  List<SearchListEntry> _soundMixes = const [];
+  List<SearchListEntry> _smartPlaylists = const [];
   List<SearchSong> _songs = const [];
   List<PlaylistSummary> _playlists = const [];
   List<SearchLyricLine> _lyricLines = const [];
@@ -255,6 +140,7 @@ class SearchViewModel extends Notifier<SearchState> {
           albumId: s.albumId,
           durationMs: s.durationMs,
           folder: searchFolderOf(s.relativePath),
+          mediaStoreId: s.mediaStoreId,
         ),
     ];
     _loaded.add('songs');
@@ -287,16 +173,38 @@ class SearchViewModel extends Notifier<SearchState> {
     final generation = ++_rebuildGeneration;
     try {
       if (state.isAiEnabled && (reloadLabels || _labels == null)) {
-        _labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+        await _loadAiParts();
+        if (!ref.mounted || generation != _rebuildGeneration) return;
       }
+      final isAi = state.isAiEnabled;
       final source = SearchSource(
         songs: _songs,
         playlists: [
-          SearchPlaylist(id: null, name: favouritesName, songCount: _favouriteCount),
+          SearchPlaylist(
+            id: null,
+            name: favouritesName,
+            songCount: _favouriteCount,
+            kind: SearchListKind.favourites,
+          ),
+          if (isAi)
+            for (final list in _smartPlaylists)
+              SearchPlaylist(
+                id: list.id,
+                name: list.name,
+                songCount: list.songCount,
+                kind: SearchListKind.smartPlaylist,
+              ),
+          if (isAi)
+            for (final mix in _soundMixes)
+              SearchPlaylist(
+                id: mix.id,
+                name: mix.name,
+                songCount: mix.songCount,
+                kind: SearchListKind.soundMix,
+              ),
           for (final p in _playlists)
             SearchPlaylist(id: p.playlist.id, name: p.playlist.name, songCount: p.songCount),
         ],
-        labels: state.isAiEnabled ? [...?_labels?.styleCounts, ...?_labels?.languageCounts] : null,
         lyricLines: _lyricLines,
       );
       await _backend.load(source);
@@ -307,7 +215,7 @@ class SearchViewModel extends Notifier<SearchState> {
       state = state.copyWith(
         isLoading: false,
         songsById: {for (final song in _songs) song.id: song},
-        languageFilterCounts: _languageFilterCounts(),
+        labelSets: () => state.isAiEnabled ? _labelSets : null,
         browseBy: () => state.isAiEnabled ? _browseBy() : null,
       );
       _search();
@@ -316,13 +224,33 @@ class SearchViewModel extends Notifier<SearchState> {
     }
   }
 
-  Map<String, int> _languageFilterCounts() {
-    final counts = {
-      for (final label in _labels?.languageCounts ?? const <LabelCount>[])
-        label.label: label.songCount,
-    };
-    return {for (final code in searchLanguageFilterCodes) code: counts[code] ?? 0};
+  /// The labels and each label's songs after the user's fixes, and the lists other features
+  /// make (sound mixes, smart playlists). A list that fails to load is left out.
+  Future<void> _loadAiParts() async {
+    final LibraryFacts facts = await ref.read(searchLibraryFactsProvider)();
+    _labels = facts.labels;
+    _labelSets = SearchLabelSets.fromFacts(facts);
+    final actions = ref.read(searchActionsProvider);
+    Future<List<SearchListEntry>> load(Future<List<SearchListEntry>> Function()? loader) async {
+      if (loader == null) return const [];
+      try {
+        return await loader();
+      } on Object catch (error) {
+        debugPrint('Search could not load a list group: $error');
+        return const [];
+      }
+    }
+
+    _soundMixes = await load(actions.loadSoundMixes);
+    _smartPlaylists = await load(actions.loadSmartPlaylists);
   }
+
+  /// Media store ids of an album's first songs, for its cover (design: the first song's cover
+  /// that has one).
+  List<int> albumCoverIds(String album) => [
+    for (final song in _songs)
+      if (song.album.trim() == album && song.mediaStoreId != null) song.mediaStoreId!,
+  ].take(albumCoverTries).toList();
 
   BrowseBy? _browseBy() {
     final labels = _labels;
@@ -339,10 +267,11 @@ class SearchViewModel extends Notifier<SearchState> {
     );
   }
 
-  bool _passesFilters(int songId, Set<String> filters) {
-    if (filters.isEmpty) return true;
-    final language = _labels?.languageBySongId[songId];
-    return language != null && filters.contains(language);
+  /// The songs that pass [next]'s blocks; null when no block is on.
+  Set<int>? _blockSongIds(SearchState next) {
+    if (!next.hasBlocks) return null;
+    final sets = _labelSets ?? SearchLabelSets.empty;
+    return evaluateSearchBlocks(next.blocks, sets.idsOf);
   }
 
   /// Asks the backend for the current query: the main results at once, the lyrics after the
@@ -392,11 +321,13 @@ class SearchViewModel extends Notifier<SearchState> {
         fixedQuery: () => null,
       );
     }
-    bool passes(int songId) => _passesFilters(songId, next.languageFilters);
+    final blockIds = _blockSongIds(next);
+    bool passes(int songId) => blockIds == null || blockIds.contains(songId);
     if (!next.hasQuery) {
-      // Filters alone: the songs that match them, by title.
+      // Blocks alone: the songs that pass them, A to Z by title.
+      final sorted = [..._songs]..sort((a, b) => a.title.compareTo(b.title));
       final songs = [
-        for (final song in _songs)
+        for (final song in sorted)
           if (passes(song.id))
             FuzzyHit(
               doc: SearchDoc(
@@ -423,7 +354,7 @@ class SearchViewModel extends Notifier<SearchState> {
     final lyricsAnswer = _lyrics?.request.query == next.query ? _lyrics : null;
     var groups = main?.groups ?? const <SearchKind, List<FuzzyHit>>{};
     var lyrics = lyricsAnswer?.groups ?? const <SearchKind, List<FuzzyHit>>{};
-    if (next.hasFilters) {
+    if (blockIds != null) {
       groups = filterSongHits(groups, passes);
       lyrics = filterSongHits(lyrics, passes);
     }
@@ -450,20 +381,49 @@ class SearchViewModel extends Notifier<SearchState> {
     _search();
   }
 
-  void toggleLanguageFilter(String code) {
-    final filters = {...state.languageFilters};
-    if (!filters.remove(code)) filters.add(code);
-    state = state.copyWith(languageFilters: filters);
-    _refilter();
-  }
+  /// Adds a block (a quick chip, a Browse by chip, a suggestion or the picker). A new block of
+  /// the same kind as the one before joins with "or", otherwise "and".
+  void addBlock(SearchBlockKey key) => _setBlocks(addSearchBlock(state.blocks, key));
 
-  void clearFilters() {
-    state = state.copyWith(languageFilters: const {});
-    _refilter();
-  }
+  void removeBlock(SearchBlockKey key) => _setBlocks(removeSearchBlock(state.blocks, key));
 
-  void _refilter() {
+  /// The picker: a tap adds a label, a tap on a picked one takes it out.
+  void toggleBlock(SearchBlockKey key) =>
+      state.blocks.any((b) => b.key == key) ? removeBlock(key) : addBlock(key);
+
+  /// Flips "and" ↔ "or" in front of the block at [index].
+  void flipJoin(int index) => _setBlocks(flipSearchJoin(state.blocks, index));
+
+  void clearBlocks() => _setBlocks(const []);
+
+  void _setBlocks(List<SearchBlock> blocks) {
+    if (identical(blocks, state.blocks)) return;
+    state = state.copyWith(blocks: blocks, expandedGroups: const {});
     if (_isIndexReady) state = _filtered(state);
+  }
+
+  /// "Hold a language to hide it" (design tonal-styles.js): the same as the label page's "Hide
+  /// this label", which also unpins it. Returns the undo, which shows it again and pins it back
+  /// (at the end).
+  Future<Future<void> Function()> hideLanguage(String code) async {
+    final labels = ref.read(labelsRepositoryProvider);
+    final pinned = await labels.watchPinnedLabels().first;
+    final wasPinned = pinned.any((p) => p.kind == LabelKind.language && p.label == code);
+    if (wasPinned) await labels.unpin(LabelKind.language, code);
+    final fixId = await labels.addFix(
+      UserLabelFix(
+        songId: null,
+        field: LabelField.language,
+        action: LabelFixAction.hide,
+        value: code,
+      ),
+    );
+    if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
+    return () async {
+      await labels.removeFix(fixId);
+      if (wasPinned) await labels.pin(LabelKind.language, code);
+      if (ref.mounted) unawaited(_rebuild(reloadLabels: true));
+    };
   }
 
   void toggleGroup(SearchKind kind) {
@@ -531,10 +491,13 @@ class SearchViewModel extends Notifier<SearchState> {
     rememberQuery();
     ref.read(searchActionsProvider).onPlayFromLyricLine(line.doc.songId!, line.doc.startMs);
   }
-
-  /// The label behind a Browse by chip or a label result.
-  (LabelKind, String) labelOf(String key) => parseLabelKey(key);
 }
+
+/// Loads every song's tags after the user's fixes (a background isolate); tests swap in one on
+/// their own thread.
+final searchLibraryFactsProvider = Provider<Future<LibraryFacts> Function()>(
+  (ref) => ref.watch(songFactsRepositoryProvider).libraryFacts,
+);
 
 final searchViewModelProvider = NotifierProvider.autoDispose
     .family<SearchViewModel, SearchState, String>(SearchViewModel.new);

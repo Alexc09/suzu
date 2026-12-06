@@ -27,6 +27,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           searchOnTestThread,
+          searchFactsOnTestThread,
           searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
         ],
         child: themedApp(

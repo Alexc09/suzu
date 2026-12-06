@@ -2,9 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/format/artist_name.dart';
 import '../../data/config/tuning.dart';
-import '../../data/database/enums.dart';
 import '../../data/logic/fuzzy_search.dart';
-import '../../data/logic/labels.dart';
 import '../../data/logic/search.dart';
 import '../../data/logic/search_fold.dart';
 
@@ -23,6 +21,7 @@ class SearchSong {
     required this.albumId,
     required this.durationMs,
     this.folder = '',
+    this.mediaStoreId,
   });
 
   final int id;
@@ -36,6 +35,9 @@ class SearchSong {
 
   /// The song's folder below the top music folder ("Anime/OST"); searched at a lower weight.
   final String folder;
+
+  /// For the cover; null when not known.
+  final int? mediaStoreId;
 }
 
 /// The folder a song is searched by: its path below the top folder ("Music/Anime/OST/" →
@@ -48,11 +50,7 @@ String searchFolderOf(String relativePath) {
 /// One line of a song's lyrics, as Search looks through it.
 @immutable
 class SearchLyricLine {
-  const SearchLyricLine({
-    required this.songId,
-    required this.text,
-    this.startMs,
-  });
+  const SearchLyricLine({required this.songId, required this.text, this.startMs});
 
   final int songId;
   final String text;
@@ -61,36 +59,34 @@ class SearchLyricLine {
   final int? startMs;
 }
 
-/// A playlist the box can find. [id] is null for Favourites.
+/// What a Playlists-group result is (design tonal-search.js: Favourites, smart playlists, sound
+/// mixes; the user's own playlists too).
+enum SearchListKind { favourites, playlist, smartPlaylist, soundMix }
+
+/// A playlist the box can find. [id] is null for Favourites; a sound mix's index or a smart
+/// playlist's id as text otherwise.
 @immutable
 class SearchPlaylist {
   const SearchPlaylist({
     required this.id,
     required this.name,
     required this.songCount,
+    this.kind = SearchListKind.playlist,
   });
-  final int? id;
+  final Object? id;
   final String name;
   final int songCount;
+  final SearchListKind kind;
 }
 
 /// Everything the index is built from.
 class SearchSource {
-  const SearchSource({
-    required this.songs,
-    required this.playlists,
-    this.labels,
-    this.lyricLines = const [],
-  });
+  const SearchSource({required this.songs, required this.playlists, this.lyricLines = const []});
 
   final List<SearchSong> songs;
 
-  /// Favourites first, then the user's playlists.
+  /// Favourites first, then smart playlists and sound mixes (AI on), then the user's playlists.
   final List<SearchPlaylist> playlists;
-
-  /// Style and language labels with the user's fixes applied; null when the AI parts are off
-  /// or nothing is analysed.
-  final List<LabelCount>? labels;
 
   /// Lyric lines of the songs that have lyrics on the phone.
   final List<SearchLyricLine> lyricLines;
@@ -99,20 +95,27 @@ class SearchSource {
 const String _keySeparator = '\u0000';
 
 /// Item keys: a song's id, an artist's name, `albumId␀album`, a playlist's id (or
-/// [favouritesKey]), and `kind␀label` for labels.
+/// [favouritesKey], or `kind␀id` for smart playlists and sound mixes), and `kind␀label` for
+/// labels.
 const String favouritesKey = 'favourites';
 
-String albumKey(int albumId, String album) => '$albumId$_keySeparator$album';
-String labelKey(LabelKind kind, String label) =>
-    '${kind.name}$_keySeparator$label';
+String playlistKey(SearchPlaylist playlist) => switch (playlist.kind) {
+  SearchListKind.favourites => favouritesKey,
+  SearchListKind.playlist => '${playlist.id}',
+  SearchListKind.smartPlaylist ||
+  SearchListKind.soundMix => '${playlist.kind.name}$_keySeparator${playlist.id}',
+};
 
-int albumIdOfKey(String key) =>
-    int.parse(key.substring(0, key.indexOf(_keySeparator)));
-
-(LabelKind, String) parseLabelKey(String key) {
+/// The kind and id behind a Playlists-group key ([playlistKey]).
+(SearchListKind, String) parsePlaylistKey(String key) {
+  if (key == favouritesKey) return (SearchListKind.favourites, '');
   final at = key.indexOf(_keySeparator);
-  return (LabelKind.values.byName(key.substring(0, at)), key.substring(at + 1));
+  if (at < 0) return (SearchListKind.playlist, key);
+  return (SearchListKind.values.byName(key.substring(0, at)), key.substring(at + 1));
 }
+
+String albumKey(int albumId, String album) => '$albumId$_keySeparator$album';
+int albumIdOfKey(String key) => int.parse(key.substring(0, key.indexOf(_keySeparator)));
 
 /// Builds the docs: one per song (title, then artist, album and folder, so every word may
 /// match in any of them), each artist and album once with its song count, the playlists, and
@@ -134,13 +137,12 @@ List<SearchDoc> buildSearchDocs(SearchSource source) {
       albums[album] = (key, count + 1);
     }
   }
-  SearchDoc named(SearchKind kind, String key, String name, int count) =>
-      SearchDoc(
-        kind: kind,
-        key: key,
-        count: count,
-        fields: [SearchField(name, SearchFieldRole.main)],
-      );
+  SearchDoc named(SearchKind kind, String key, String name, int count) => SearchDoc(
+    kind: kind,
+    key: key,
+    count: count,
+    fields: [SearchField(name, SearchFieldRole.main)],
+  );
   return [
     for (final song in source.songs)
       SearchDoc(
@@ -158,19 +160,7 @@ List<SearchDoc> buildSearchDocs(SearchSource source) {
     for (final MapEntry(key: album, value: (key, count)) in albums.entries)
       named(SearchKind.album, key, album, count),
     for (final playlist in source.playlists)
-      named(
-        SearchKind.playlist,
-        playlist.id?.toString() ?? favouritesKey,
-        playlist.name,
-        playlist.songCount,
-      ),
-    for (final label in source.labels ?? const <LabelCount>[])
-      named(
-        SearchKind.label,
-        labelKey(label.kind, label.label),
-        labelDisplayName(label.kind, label.label),
-        label.songCount,
-      ),
+      named(SearchKind.playlist, playlistKey(playlist), playlist.name, playlist.songCount),
   ];
 }
 
@@ -209,10 +199,7 @@ class SearchCatalog {
   SearchResults search(SearchRequest request) {
     if (request.isLyrics) {
       final hits = lyrics.search(request.query, limit: tuning.maxLyricResults);
-      return SearchResults(
-        request,
-        hits.isEmpty ? const {} : {SearchKind.lyric: hits},
-      );
+      return SearchResults(request, hits.isEmpty ? const {} : {SearchKind.lyric: hits});
     }
     return SearchResults(request, groupHits(main.search(request.query)));
   }
@@ -227,9 +214,7 @@ class SearchRequest {
 
   @override
   bool operator ==(Object other) =>
-      other is SearchRequest &&
-      other.query == query &&
-      other.isLyrics == isLyrics;
+      other is SearchRequest && other.query == query && other.isLyrics == isLyrics;
 
   @override
   int get hashCode => Object.hash(query, isLyrics);
@@ -302,9 +287,7 @@ String? fixedQueryOf(FuzzyHit? best, String query) {
   if (best == null || !best.usedTypo) return null;
   final words = searchWords(query);
   if (words.length != best.fixes.length) return null;
-  return [
-    for (var i = 0; i < words.length; i++) best.fixes[i] ?? words[i],
-  ].join(' ');
+  return [for (var i = 0; i < words.length; i++) best.fixes[i] ?? words[i]].join(' ');
 }
 
 /// The matched letters of [hit] in field [field], as `(start, end)` UTF-16 ranges of that
@@ -317,9 +300,8 @@ List<(int, int)> matchRanges(FuzzyHit hit, int field) {
   ];
   if (matches.isEmpty) return const [];
   final folded = foldForMatching(text, withOffsets: true);
-  final ranges = [
-    for (final match in matches) folded.originalRange(match.start, match.end),
-  ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+  final ranges = [for (final match in matches) folded.originalRange(match.start, match.end)]
+    ..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
   final merged = <(int, int)>[];
   for (final range in ranges) {
     if (merged.isNotEmpty && range.$1 <= merged.last.$2) {

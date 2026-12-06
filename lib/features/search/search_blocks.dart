@@ -1,0 +1,353 @@
+import 'package:flutter/foundation.dart';
+
+import '../../data/database/enums.dart';
+import '../../data/logic/labels.dart';
+import '../../data/logic/search_fold.dart';
+import '../../data/logic/song_facts.dart';
+
+/// Search "building blocks" (design tonal-search-query.js): labels added to a search, joined by
+/// "and" / "or" and evaluated strictly left to right: ((b1 op1 b2) op2 b3)… Song sets follow the
+/// user's fixes (they come from [LibraryFacts]). Blocks live in memory only: they are not saved
+/// across app restarts.
+
+/// What a block is about. Moods are not offered (the design has no way to add them).
+enum SearchBlockKind { style, language, voice, sound, instrument }
+
+/// One label a block stands for: a full style label ("Pop---K-pop"), a language code ("ja"),
+/// [vocalsYes] / [vocalsNo], a [SoundTag] name or an [InstrumentTag] name.
+@immutable
+class SearchBlockKey {
+  const SearchBlockKey(this.kind, this.value);
+
+  final SearchBlockKind kind;
+  final String value;
+
+  static const String vocalsYes = 'yes';
+  static const String vocalsNo = 'no';
+  static const SearchBlockKey vocals = SearchBlockKey(SearchBlockKind.voice, vocalsYes);
+  static const SearchBlockKey instrumental = SearchBlockKey(SearchBlockKind.voice, vocalsNo);
+
+  /// The Styles-tab label kind behind this block; null for voice blocks (no label page).
+  LabelKind? get labelKind => switch (kind) {
+    SearchBlockKind.style => LabelKind.style,
+    SearchBlockKind.language => LabelKind.language,
+    SearchBlockKind.sound => LabelKind.sound,
+    SearchBlockKind.instrument => LabelKind.instrument,
+    SearchBlockKind.voice => null,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchBlockKey && other.kind == kind && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(kind, value);
+
+  @override
+  String toString() => 'SearchBlockKey(${kind.name}, $value)';
+}
+
+/// The quick chips under the field before any block is on (design `QUICK`).
+const List<SearchBlockKey> searchQuickBlocks = [
+  SearchBlockKey.vocals,
+  SearchBlockKey.instrumental,
+  SearchBlockKey(SearchBlockKind.language, 'ja'),
+  SearchBlockKey(SearchBlockKind.language, 'ko'),
+];
+
+enum SearchJoin { and, or }
+
+/// A block and how it joins the blocks before it ([join] of the first block is unused).
+@immutable
+class SearchBlock {
+  const SearchBlock(this.key, this.join);
+
+  final SearchBlockKey key;
+  final SearchJoin join;
+
+  @override
+  bool operator ==(Object other) => other is SearchBlock && other.key == key && other.join == join;
+
+  @override
+  int get hashCode => Object.hash(key, join);
+}
+
+/// [blocks] with [key] added at the end; unchanged when it is already there. A block of the same
+/// kind as the one before joins with "or", any other with "and".
+List<SearchBlock> addSearchBlock(List<SearchBlock> blocks, SearchBlockKey key) {
+  if (blocks.any((b) => b.key == key)) return blocks;
+  final previous = blocks.isEmpty ? null : blocks.last;
+  final join = previous != null && previous.key.kind == key.kind ? SearchJoin.or : SearchJoin.and;
+  return [...blocks, SearchBlock(key, join)];
+}
+
+List<SearchBlock> removeSearchBlock(List<SearchBlock> blocks, SearchBlockKey key) => [
+  for (final b in blocks)
+    if (b.key != key) b,
+];
+
+/// Flips the join in front of the block at [index] ("and" ↔ "or").
+List<SearchBlock> flipSearchJoin(List<SearchBlock> blocks, int index) => [
+  for (var i = 0; i < blocks.length; i++)
+    if (i == index)
+      SearchBlock(blocks[i].key, blocks[i].join == SearchJoin.and ? SearchJoin.or : SearchJoin.and)
+    else
+      blocks[i],
+];
+
+/// The songs that pass [blocks], left to right; null when there are no blocks.
+Set<int>? evaluateSearchBlocks(List<SearchBlock> blocks, Set<int> Function(SearchBlockKey) idsOf) {
+  Set<int>? result;
+  for (final block in blocks) {
+    final ids = idsOf(block.key);
+    if (result == null) {
+      result = {...ids};
+    } else if (block.join == SearchJoin.or) {
+      result.addAll(ids);
+    } else {
+      result.retainAll(ids);
+    }
+  }
+  return result;
+}
+
+/// How the blocks' words join (design `build`): brackets only where plain reading would group
+/// differently. "J-pop or K-pop, and Japanese" when one or-group comes first; otherwise
+/// "(J-pop or K-pop) and Japanese or …". The functions word each join, so it translates.
+String joinSearchBlockWords(
+  List<String> words,
+  List<SearchJoin> joins, {
+  required String Function(String left, String right) or,
+  required String Function(String left, String right) and,
+  required String Function(String words) group,
+  required String Function(String either, String rest) eitherThenAll,
+}) {
+  var text = words.first;
+  var isLoose = false;
+  var wraps = 0;
+  var firstWrap = -1;
+  var hasOrAfterWrap = false;
+  for (var i = 1; i < words.length; i++) {
+    if (joins[i] == SearchJoin.or) {
+      text = or(text, words[i]);
+      isLoose = true;
+      if (wraps > 0) hasOrAfterWrap = true;
+    } else {
+      if (isLoose) {
+        text = group(text);
+        wraps++;
+        if (firstWrap < 0) firstWrap = i;
+      }
+      isLoose = false;
+      text = and(text, words[i]);
+    }
+  }
+  final isOrFirst =
+      firstWrap > 0 && joins.sublist(1, firstWrap).every((join) => join == SearchJoin.or);
+  if (wraps == 1 && !hasOrAfterWrap && isOrFirst) {
+    return eitherThenAll(
+      words.sublist(0, firstWrap).reduce(or),
+      words.sublist(firstWrap).reduce(and),
+    );
+  }
+  return text;
+}
+
+/// Whether the sentence reads "Songs that are …" (styles, languages, instrumental) rather than
+/// "Songs …" (with vocals, with a sound, with an instrument), by the first block.
+bool searchSentenceSaysThatAre(SearchBlockKey first) =>
+    first.kind == SearchBlockKind.style ||
+    first.kind == SearchBlockKind.language ||
+    first == SearchBlockKey.instrumental;
+
+/// A label the user can add, with its song count.
+@immutable
+class SearchLabelOffer {
+  const SearchLabelOffer(this.key, this.songCount);
+  final SearchBlockKey key;
+  final int songCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchLabelOffer && other.key == key && other.songCount == songCount;
+
+  @override
+  int get hashCode => Object.hash(key, songCount);
+}
+
+/// Each label's songs after the user's fixes and the counting rules (a style counts when it is
+/// in a song's top guesses with a high enough score), built from [LibraryFacts].
+class SearchLabelSets {
+  SearchLabelSets._(this._idsByKey, this.offers, this._hidden);
+
+  static final SearchLabelSets empty = SearchLabelSets._(const {}, const [], const {});
+
+  factory SearchLabelSets.fromFacts(LibraryFacts facts) {
+    final labels = facts.labels;
+    final ids = <SearchBlockKey, Set<int>>{};
+    final offers = <SearchLabelOffer>[];
+    final hidden = <SearchBlockKey>{};
+
+    // Styles merge by short name (spec §6.7): each merged count's label stands for all of them.
+    final keyByShortName = {
+      for (final count in labels.allStyleCounts)
+        shortStyleName(count.label): SearchBlockKey(SearchBlockKind.style, count.label),
+    };
+    for (final MapEntry(key: songId, value: styles) in labels.stylesBySongId.entries) {
+      for (final style in styles) {
+        final key = keyByShortName[shortStyleName(style)];
+        if (key != null) (ids[key] ??= {}).add(songId);
+      }
+    }
+    void addCounts(SearchBlockKind kind, Iterable<(String, int)> all, Set<String> shown) {
+      for (final (label, count) in all) {
+        final key = SearchBlockKey(kind, label);
+        if (shown.contains(label)) {
+          offers.add(SearchLabelOffer(key, count));
+        } else {
+          hidden.add(key);
+        }
+      }
+    }
+
+    addCounts(
+      SearchBlockKind.style,
+      [for (final c in labels.allStyleCounts) (c.label, c.songCount)],
+      {for (final c in labels.styleCounts) c.label},
+    );
+
+    for (final MapEntry(key: songId, value: code) in labels.languageBySongId.entries) {
+      (ids[SearchBlockKey(SearchBlockKind.language, code)] ??= {}).add(songId);
+    }
+    addCounts(
+      SearchBlockKind.language,
+      [for (final c in labels.allLanguageCounts) (c.label, c.songCount)],
+      {for (final c in labels.languageCounts) c.label},
+    );
+
+    final vocals = <int>{};
+    final instrumental = <int>{};
+    for (final fact in facts.factsBySongId.values) {
+      (fact.hasVocals ? vocals : instrumental).add(fact.songId);
+    }
+    ids[SearchBlockKey.vocals] = vocals;
+    ids[SearchBlockKey.instrumental] = instrumental;
+    offers
+      ..add(SearchLabelOffer(SearchBlockKey.vocals, vocals.length))
+      ..add(SearchLabelOffer(SearchBlockKey.instrumental, instrumental.length));
+
+    final families = labels.families;
+    for (final MapEntry(key: songId, value: tags) in families.soundsBySongId.entries) {
+      for (final tag in tags) {
+        (ids[SearchBlockKey(SearchBlockKind.sound, tag.name)] ??= {}).add(songId);
+      }
+    }
+    addCounts(
+      SearchBlockKind.sound,
+      [for (final c in families.allSoundCounts) (c.label, c.songCount)],
+      {for (final c in families.soundCounts) c.label},
+    );
+    for (final MapEntry(key: songId, value: tags) in families.instrumentsBySongId.entries) {
+      for (final tag in tags) {
+        (ids[SearchBlockKey(SearchBlockKind.instrument, tag.name)] ??= {}).add(songId);
+      }
+    }
+    addCounts(
+      SearchBlockKind.instrument,
+      [for (final c in families.allInstrumentCounts) (c.label, c.songCount)],
+      {for (final c in families.instrumentCounts) c.label},
+    );
+
+    return SearchLabelSets._(ids, offers, hidden);
+  }
+
+  final Map<SearchBlockKey, Set<int>> _idsByKey;
+  final Set<SearchBlockKey> _hidden;
+
+  /// Every label that can be added, biggest first inside each kind; hidden labels left out.
+  final List<SearchLabelOffer> offers;
+
+  Set<int> idsOf(SearchBlockKey key) => _idsByKey[key] ?? const {};
+
+  /// The user hid this label ("Hide this label"): it is not offered.
+  bool isHidden(SearchBlockKey key) => _hidden.contains(key);
+}
+
+/// "Add to search:" while typing (design `suggestHTML`): up to [limit] labels with a word that
+/// starts with [query] (accents and case ignored), names starting with it first, then the
+/// biggest, then by name. Labels already in [blocks] are left out.
+List<SearchLabelOffer> searchLabelSuggestions({
+  required List<SearchLabelOffer> offers,
+  required List<SearchBlock> blocks,
+  required String query,
+  required String Function(SearchBlockKey key) nameOf,
+  int limit = 4,
+}) {
+  final typed = foldForMatching(query).text;
+  if (typed.isEmpty) return const [];
+  final inBlocks = {for (final b in blocks) b.key};
+  final matches = <(SearchLabelOffer, String, bool)>[];
+  for (final offer in offers) {
+    if (inBlocks.contains(offer.key)) continue;
+    final name = nameOf(offer.key);
+    final folded = foldForMatching(name).text;
+    final startsWith = folded.startsWith(typed);
+    if (startsWith || folded.contains(' $typed')) matches.add((offer, name, startsWith));
+  }
+  matches.sort((a, b) {
+    if (a.$3 != b.$3) return a.$3 ? -1 : 1;
+    final byCount = b.$1.songCount.compareTo(a.$1.songCount);
+    return byCount != 0 ? byCount : a.$2.compareTo(b.$2);
+  });
+  return [for (final m in matches.take(limit)) m.$1];
+}
+
+/// The "Add to search" sheet shows this many styles until something is typed, then
+/// [searchPickerStyleCapTyping].
+const int searchPickerStyleCap = 16;
+const int searchPickerStyleCapTyping = 40;
+
+/// The "Add to search" sheet's list of one kind: with [query], the labels whose name matches
+/// (word starts first, then the biggest); styles show the picked ones plus the [styleCap]
+/// biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
+({List<SearchLabelOffer> shown, int total, bool hasMore}) searchPickerList({
+  required List<SearchLabelOffer> offers,
+  required SearchBlockKind kind,
+  required Set<SearchBlockKey> picked,
+  required String query,
+  required String Function(SearchBlockKey key) nameOf,
+  int styleCap = searchPickerStyleCap,
+  int styleCapTyping = searchPickerStyleCapTyping,
+}) {
+  final typed = foldForMatching(query).text;
+  int rank(SearchLabelOffer offer) {
+    final name = foldForMatching(nameOf(offer.key)).text;
+    if (name.startsWith(typed)) return 0;
+    if (name.contains(' $typed')) return 1;
+    return name.contains(typed) ? 2 : -1;
+  }
+
+  var list = [
+    for (final offer in offers)
+      if (offer.key.kind == kind && (typed.isEmpty || rank(offer) >= 0)) offer,
+  ];
+  if (typed.isNotEmpty) {
+    list.sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : b.songCount.compareTo(a.songCount);
+    });
+  }
+  final total = list.length;
+  if (kind != SearchBlockKind.style) return (shown: list, total: total, hasMore: false);
+  final cap = typed.isEmpty ? styleCap : styleCapTyping;
+  final rest = [
+    for (final o in list)
+      if (!picked.contains(o.key)) o,
+  ];
+  list = [
+    for (final o in list)
+      if (picked.contains(o.key)) o,
+    ...rest.take(cap),
+  ];
+  return (shown: list, total: total, hasMore: rest.length > cap);
+}

@@ -16,6 +16,28 @@ void _playNoLine(int songId, int? startMs) {}
 
 bool _isBlank(String tag) => tag.trim().isEmpty;
 
+/// A list another feature makes that the Playlists group can find: a sound mix (named as Home
+/// names it, "Calm · Paper Lanterns, Ember Road & more") or, later, a smart playlist.
+@immutable
+class SearchListEntry {
+  const SearchListEntry({required this.id, required this.name, required this.songCount});
+
+  /// The mix index, or the smart playlist's id, as text.
+  final String id;
+  final String name;
+  final int songCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchListEntry &&
+      other.id == id &&
+      other.name == name &&
+      other.songCount == songCount;
+
+  @override
+  int get hashCode => Object.hash(id, name, songCount);
+}
+
 /// What Search needs from other features (features never import each other). The app fills
 /// this in at start by overriding [searchActionsProvider].
 ///
@@ -31,6 +53,10 @@ class SearchActions {
     this.onOpenPlaylist,
     this.onOpenFavourites,
     this.onOpenLabel,
+    this.loadSoundMixes,
+    this.onOpenSoundMix,
+    this.loadSmartPlaylists,
+    this.onOpenSmartPlaylist,
     this.onPlayNext,
     this.onAddToEnd,
     this.onAddToPlaylist,
@@ -56,6 +82,19 @@ class SearchActions {
 
   /// Styles: the style or language page.
   final void Function(BuildContext context, LabelKind kind, String label)? onOpenLabel;
+
+  /// Sound mixes for the Playlists group (AI on), named as Home names them; loaded again when
+  /// new AI tags are saved. Null: no sound mixes in results.
+  final Future<List<SearchListEntry>> Function()? loadSoundMixes;
+
+  /// Opens a sound mix's page by its mix index ([SearchListEntry.id]).
+  final void Function(BuildContext context, String mixId)? onOpenSoundMix;
+
+  /// Hook for the smart-playlist feature (not built yet): its playlists show in the Playlists
+  /// group (AI on) as "Smart playlist · N songs" between Favourites and the sound mixes. Null:
+  /// none.
+  final Future<List<SearchListEntry>> Function()? loadSmartPlaylists;
+  final void Function(BuildContext context, String smartPlaylistId)? onOpenSmartPlaylist;
 
   /// A song result's ⋮ menu (design tonal-search.js): the queue's Play next and Add to end of
   /// queue, Playlists' Add to playlist sheet and the tag editor. A null one hides its item.
