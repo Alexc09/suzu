@@ -172,12 +172,26 @@ final carLibrarySyncProvider = Provider<CarLibrarySync>((ref) {
         .watchRecentlyPlayedSongIds(ref.read(tuningProvider).car.recentSongCount)
         .listen((_) => changed()),
   ];
-  ref.listen(aiEnabledProvider, (_, _) => changed());
-  // A smart playlist's songs change with its rules, tags, fixes, ratings and plays.
-  ref.listen(smartPlaylistSongsProvider, (_, _) => changed());
+  // A smart playlist's songs change with its rules, tags, fixes, ratings and plays. Followed
+  // only while the AI features are on: the car shows no smart playlists otherwise, and a
+  // listener would keep working out every playlist's songs in the background.
+  ProviderSubscription<AsyncValue<List<SmartPlaylistSongs>>>? smartPlaylistsFollow;
+  void followSmartPlaylists({required bool isAiOn}) {
+    smartPlaylistsFollow?.close();
+    smartPlaylistsFollow = isAiOn
+        ? ref.listen(smartPlaylistSongsProvider, (_, _) => changed())
+        : null;
+  }
+
+  followSmartPlaylists(isAiOn: ref.read(aiEnabledProvider));
+  ref.listen(aiEnabledProvider, (_, isAiOn) {
+    followSmartPlaylists(isAiOn: isAiOn);
+    changed();
+  });
   ref.listen(analysisResultsRevisionProvider, (_, _) => changed());
   ref.listen(appSettingsProvider.select((settings) => settings.appLanguage), (_, _) => changed());
   ref.onDispose(() {
+    smartPlaylistsFollow?.close();
     for (final subscription in subscriptions) {
       unawaited(subscription.cancel());
     }
