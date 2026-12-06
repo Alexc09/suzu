@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/folder_name.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
@@ -139,7 +140,7 @@ class SearchViewModel extends Notifier<SearchState> {
           album: s.album,
           albumId: s.albumId,
           durationMs: s.durationMs,
-          folder: searchFolderOf(s.relativePath),
+          folder: folderName(s.relativePath),
           mediaStoreId: s.mediaStoreId,
         ),
     ];

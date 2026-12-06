@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:music_player/data/queries/library_song.dart';
 
 import '../../core/format/artist_name.dart';
+import '../../core/format/folder_name.dart';
 import 'song_sort.dart';
 
 // The artist rule moved to core so shared widgets and Home use it too; kept for importers.
@@ -62,12 +63,6 @@ List<SongGroup> groupFolders(List<LibrarySong> songs) {
   }
   final names = byFolder.keys.toList()..sort((a, b) => compareSortText(sortText(a), sortText(b)));
   return [for (final name in names) SongGroup(name: name, songIds: _titleOrder(byFolder[name]!))];
-}
-
-/// "Music/Anime/OST/" → "Anime/OST"; "Music/" → "".
-String folderName(String relativePath) {
-  final parts = relativePath.split('/').where((p) => p.isNotEmpty).toList();
-  return parts.length <= 1 ? '' : parts.sublist(1).join('/');
 }
 
 List<SongGroup> _group(

@@ -40,13 +40,6 @@ class SearchSong {
   final int? mediaStoreId;
 }
 
-/// The folder a song is searched by: its path below the top folder ("Music/Anime/OST/" →
-/// "Anime/OST"), the same name Library › Folders shows.
-String searchFolderOf(String relativePath) {
-  final parts = relativePath.split('/').where((p) => p.isNotEmpty).toList();
-  return parts.length <= 1 ? '' : parts.sublist(1).join('/');
-}
-
 /// One line of a song's lyrics, as Search looks through it.
 @immutable
 class SearchLyricLine {

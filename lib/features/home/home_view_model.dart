@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import '../../core/format/folder_name.dart';
 import '../../core/format/mix_reason.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
@@ -81,7 +82,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
   /// itself included when songs sit there ("Music/Anime/OST/" and "Music/" are two).
   Future<int> _folderCount() async {
     final songs = await ref.read(libraryRepositoryProvider).watchLibrarySongs().first;
-    return {for (final song in songs) homeFolderName(song.relativePath)}.length;
+    return {for (final song in songs) folderName(song.relativePath)}.length;
   }
 
   void _reloadOnChanges() {
@@ -297,12 +298,6 @@ List<String> mixRowNames(
 }) {
   final names = exampleNames(exampleTitles);
   return names.isNotEmpty ? names : exampleNames(otherTitles);
-}
-
-/// "Music/Anime/OST/" → "Anime/OST"; "Music/" → "" (the rule of Library › Folders).
-String homeFolderName(String relativePath) {
-  final parts = relativePath.split('/').where((p) => p.isNotEmpty).toList();
-  return parts.length <= 1 ? '' : parts.sublist(1).join('/');
 }
 
 final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);

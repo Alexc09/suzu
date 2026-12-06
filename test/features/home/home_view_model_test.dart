@@ -219,11 +219,6 @@ void main() {
     expect(state.folderCount, 3);
   });
 
-  test('homeFolderName drops the music root', () {
-    expect(homeFolderName('Music/Anime/OST/'), 'Anime/OST');
-    expect(homeFolderName('Music/'), '');
-  });
-
   test('Row 1 seeds from the newest played song with sound tags', () async {
     await seedLibrary();
     final c = container();
