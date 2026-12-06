@@ -9836,29 +9836,17 @@ abstract class AppLocalizations {
   /// **'New length'**
   String get trimSongNewLength;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time 1 second earlier.
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time this many seconds earlier (“−1 s”, “−0.1 s”; the steps are in assets/config/tuning.json).
   ///
   /// In en, this message translates to:
-  /// **'−1 s'**
-  String get trimSongBack1s;
+  /// **'−{seconds} s'**
+  String trimSongStepBack(String seconds);
 
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time a tenth of a second earlier.
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time this many seconds later (“+0.1 s”, “+1 s”).
   ///
   /// In en, this message translates to:
-  /// **'−0.1 s'**
-  String get trimSongBackTenth;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time a tenth of a second later.
-  ///
-  /// In en, this message translates to:
-  /// **'+0.1 s'**
-  String get trimSongForwardTenth;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time 1 second later.
-  ///
-  /// In en, this message translates to:
-  /// **'+1 s'**
-  String get trimSongForward1s;
+  /// **'+{seconds} s'**
+  String trimSongStepForward(String seconds);
 
   /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of a nudge button, e.g. “Start: −1 s”.
   ///

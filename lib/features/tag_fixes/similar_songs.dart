@@ -2,12 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import 'tag_fix.dart';
 
-/// "Fix similar songs too?" is offered for a wrong language only when the AI
-/// guessed that language for fewer songs than this (spec §6.9: wrong tags
-/// cluster in rare languages). Belongs in `assets/config/tuning.json`; the
-/// screen report asks for that move.
-const int rareLanguageSongLimit = 30;
-
 /// What the "similar songs" rule needs to know about one analysed song.
 @immutable
 class SimilarSongFacts {
@@ -44,12 +38,15 @@ class SimilarSongFacts {
 
 /// Songs that probably carry the same wrong tag as [fixed] after the user
 /// made [choice] (spec §6.9), in [all] order. Empty when the choice does not
-/// remove a tag, or the song is in no sound mix.
+/// remove a tag, or the song is in no sound mix. A wrong language is only
+/// spread when the AI guessed it for fewer than [rareLanguageSongLimit] songs
+/// (`tagFixes.rareLanguageSongLimit` in `assets/config/tuning.json`).
 List<int> similarSongCandidates(
   SimilarSongFacts fixed,
   TagChoice choice,
-  List<SimilarSongFacts> all,
-) {
+  List<SimilarSongFacts> all, {
+  required int rareLanguageSongLimit,
+}) {
   final mix = fixed.mixIndex;
   if (mix == null || !removesTag(choice)) return const [];
   final sameMix = [

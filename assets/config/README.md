@@ -17,6 +17,8 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `moreLikeThis.lastSongWeight` | 0.5 | 0–1 | Weight of the similarity to the last song in the queue. |
 | `moreLikeThis.randomness` | 0.02 | 0–1 | Largest random amount added to a score, so the queue is not always the same. 0 turns it off. |
 | `moreLikeThis.recentlyPlayedSongCount` | 5 | 0–10000 | The queue skips this many most recently played songs. |
+| `moreLikeThis.sheetSongCount` | 5 | 1–100 | Now playing › More like this shows and queues this many songs. |
+| `moreLikeThis.emptyQueueSongCount` | 20 | 1–1000 | The empty queue's "Play more like this" adds this many songs. |
 | `mixes.mixCount` | 8 | 1–100 | How many sound mixes the library is split into (k in k-means). |
 | `mixes.randomSeed` | 0 | ≥ 0 | Seed for the first mix centres, so mixes stay the same between runs. |
 | `mixes.iterations` | 50 | 1–1000 | k-means rounds. |
@@ -96,6 +98,12 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `car.snapshotDelayMs` | 2000 | 0–60000 | Android Auto: after a change to the library, playlists, favourites, play history or mixes, the app waits this many milliseconds for more changes, then sends the car's browse tree to the playback service once. |
 | `car.recentSongCount` | 50 | 1–500 | Android Auto › Recently played shows this many songs, newest first. |
 | `library.rescanOnResumeMinGapSeconds` | 30 | 0–86400 | Each time the app comes back to the front it looks for new songs in the ticked music folders, unless the last scan finished less than this many seconds ago (so quick app switches don't scan again and again). 0 scans on every return. |
+| `playback.pauseFadeMs` | 300 | 0–5000 | Settings › Playback › "Fade on pause and play": the volume eases out and in over this many milliseconds. |
+| `tagFixes.rareLanguageSongLimit` | 30 | 1–100000 | After fixing a wrong language, "Fix similar songs too?" is offered only when the AI guessed that language for fewer songs than this (wrong tags cluster in rare languages). |
+| `trimSong.waveformSlices` | 400 | 50–2000 | Trim song: the waveform has this many slices (one is about 1 dp on a phone). |
+| `trimSong.previewLastSeconds` | 5 | 1–60 | "Play the last 5 s" plays this many seconds before the end handle (the button shows the number). |
+| `trimSong.smallStepMs` | 100 | 10–10000 | The small fine-adjust step ("−0.1 s", "+0.1 s"), in milliseconds; also a handle's keyboard and screen-reader step and the grid a dragged handle snaps to. The buttons show the number. |
+| `trimSong.bigStepMs` | 1000 | 10–60000 | The big fine-adjust step ("−1 s", "+1 s"), in milliseconds. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |

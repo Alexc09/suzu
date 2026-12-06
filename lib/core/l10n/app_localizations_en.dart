@@ -7129,16 +7129,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimSongNewLength => 'New length';
 
   @override
-  String get trimSongBack1s => '−1 s';
+  String trimSongStepBack(String seconds) {
+    return '−$seconds s';
+  }
 
   @override
-  String get trimSongBackTenth => '−0.1 s';
-
-  @override
-  String get trimSongForwardTenth => '+0.1 s';
-
-  @override
-  String get trimSongForward1s => '+1 s';
+  String trimSongStepForward(String seconds) {
+    return '+$seconds s';
+  }
 
   @override
   String trimSongNudgeLabel(String edge, String step) {

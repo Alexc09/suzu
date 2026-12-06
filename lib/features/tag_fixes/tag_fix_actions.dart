@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
@@ -19,8 +20,9 @@ class TagFixActions {
     this._labels,
     this._sound,
     this._facts,
-    this._library,
-  );
+    this._library, {
+    this.tuning = const TagFixTuning(),
+  });
 
   /// For the transactions around several fixes and the AI's own voice guess.
   final AppDatabase _db;
@@ -28,6 +30,7 @@ class TagFixActions {
   final SoundRepository _sound;
   final SongFactsRepository _facts;
   final LibraryRepository _library;
+  final TagFixTuning tuning;
 
   /// Applies [choice] to [songId]. The song's earlier fixes of the touched
   /// fields are replaced; the returned undo puts them back exactly.
@@ -99,7 +102,12 @@ class TagFixActions {
     final facts = await _loadFacts();
     final fixed = facts.where((f) => f.songId == songId).firstOrNull;
     if (fixed == null) return const [];
-    return similarSongCandidates(fixed, choice, facts);
+    return similarSongCandidates(
+      fixed,
+      choice,
+      facts,
+      rareLanguageSongLimit: tuning.rareLanguageSongLimit,
+    );
   }
 
   Future<List<SimilarSongFacts>> _loadFacts() async {
@@ -145,5 +153,6 @@ final tagFixActionsProvider = Provider<TagFixActions>(
     ref.watch(soundRepositoryProvider),
     ref.watch(songFactsRepositoryProvider),
     ref.watch(libraryRepositoryProvider),
+    tuning: ref.watch(tuningProvider).tagFixes,
   ),
 );

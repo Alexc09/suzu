@@ -57,6 +57,14 @@ void main() {
       expect(t.stats.listeningWeekCount, 4);
       expect(t.stats.mostPlayedSongCount, 5);
       expect(t.stats.topArtistCount, 4);
+      expect(t.moreLikeThis.sheetSongCount, 5);
+      expect(t.moreLikeThis.emptyQueueSongCount, 20);
+      expect(t.playback.pauseFadeMs, 300);
+      expect(t.tagFixes.rareLanguageSongLimit, 30);
+      expect(t.trimSong.waveformSlices, 400);
+      expect(t.trimSong.previewLastSeconds, 5);
+      expect(t.trimSong.smallStepMs, 100);
+      expect(t.trimSong.bigStepMs, 1000);
     });
 
     test('the play rule: 30 s, or half of a shorter song', () {
@@ -80,6 +88,14 @@ void main() {
       expect(t.labels.soundMinScore, d.labels.soundMinScore);
       expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);
       expect(t.labels.instrumentMinScore, d.labels.instrumentMinScore);
+      expect(t.moreLikeThis.sheetSongCount, d.moreLikeThis.sheetSongCount);
+      expect(t.moreLikeThis.emptyQueueSongCount, d.moreLikeThis.emptyQueueSongCount);
+      expect(t.playback.pauseFadeMs, d.playback.pauseFadeMs);
+      expect(t.tagFixes.rareLanguageSongLimit, d.tagFixes.rareLanguageSongLimit);
+      expect(t.trimSong.waveformSlices, d.trimSong.waveformSlices);
+      expect(t.trimSong.previewLastSeconds, d.trimSong.previewLastSeconds);
+      expect(t.trimSong.smallStepMs, d.trimSong.smallStepMs);
+      expect(t.trimSong.bigStepMs, d.trimSong.bigStepMs);
     });
 
     test('the search block matches the spec and the built-in defaults', () {

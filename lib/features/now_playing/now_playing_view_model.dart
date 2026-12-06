@@ -183,9 +183,6 @@ final nowPlayingActionsProvider = Provider.autoDispose<NowPlayingActions>(
   NowPlayingActions.new,
 );
 
-/// How many songs More like this shows and queues (spec §4.14).
-const int moreLikeThisSongCount = 5;
-
 /// A song in the More like this sheet with how close it sounds to the seed (cosine, 0–1).
 typedef SimilarSongRow = ({Song song, double similarity});
 
@@ -196,7 +193,7 @@ final moreLikeThisProvider = FutureProvider.autoDispose
       final sound = ref.read(soundRepositoryProvider);
       final ids = await sound.moreLikeThisQueue(
         seedSongId,
-        moreLikeThisSongCount,
+        ref.read(tuningProvider).moreLikeThis.sheetSongCount,
       );
       if (ids.isEmpty) return const [];
       final EmbeddingMatrix matrix = await sound.embeddingMatrix();

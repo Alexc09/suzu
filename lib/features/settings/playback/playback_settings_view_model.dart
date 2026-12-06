@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/settings_providers.dart';
 import '../../../platform/playback_settings_service.dart';
 import 'playback_settings.dart';
@@ -44,6 +45,10 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
     await _sendToPlayer(next);
   }
 
+  /// How long "Fade on pause and play" eases the volume out and in.
+  Duration get _pauseFadeLength =>
+      Duration(milliseconds: ref.read(tuningProvider).playback.pauseFadeMs);
+
   /// A failed send is reported; the choice stays saved and is sent again at the next start.
   Future<void> _sendToPlayer(PlaybackSettings settings) async {
     try {
@@ -52,7 +57,7 @@ class PlaybackSettingsViewModel extends AsyncNotifier<PlaybackSettings> {
           .apply(
             isGapless: settings.isGapless,
             songFade: settings.songFade.length,
-            pauseFade: settings.isFadeOnPauseOn ? PlaybackSettings.pauseFadeLength : Duration.zero,
+            pauseFade: settings.isFadeOnPauseOn ? _pauseFadeLength : Duration.zero,
             isResumeAfterCallOn: settings.isResumeAfterCallOn,
             isPlayOnHeadphonesOn: settings.isPlayOnHeadphonesOn,
             isSkipSilenceOn: settings.isSkipSilenceOn,

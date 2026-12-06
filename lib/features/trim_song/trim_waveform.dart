@@ -28,6 +28,7 @@ class TrimWaveform extends StatelessWidget {
     required this.selection,
     required this.onStartChanged,
     required this.onEndChanged,
+    required this.stepMs,
     this.isEnabled = true,
   });
 
@@ -35,6 +36,10 @@ class TrimWaveform extends StatelessWidget {
   final TrimSelection selection;
   final ValueChanged<int> onStartChanged;
   final ValueChanged<int> onEndChanged;
+
+  /// A handle's keyboard and screen-reader step, and the grid a dragged handle snaps to
+  /// (`trimSong.smallStepMs` in `assets/config/tuning.json`).
+  final int stepMs;
   final bool isEnabled;
 
   @override
@@ -73,6 +78,7 @@ class TrimWaveform extends StatelessWidget {
                 isEnabled: isEnabled,
                 positionMs: selection.startMs,
                 msPerDx: msPerDx,
+                stepMs: stepMs,
                 onChanged: onStartChanged,
               ),
               _Handle(
@@ -83,6 +89,7 @@ class TrimWaveform extends StatelessWidget {
                 isEnabled: isEnabled,
                 positionMs: selection.endMs,
                 msPerDx: msPerDx,
+                stepMs: stepMs,
                 onChanged: onEndChanged,
               ),
             ],
@@ -105,6 +112,7 @@ class _Handle extends StatefulWidget {
     required this.isEnabled,
     required this.positionMs,
     required this.msPerDx,
+    required this.stepMs,
     required this.onChanged,
   });
 
@@ -114,6 +122,7 @@ class _Handle extends StatefulWidget {
   final bool isEnabled;
   final int positionMs;
   final int Function(double dx) msPerDx;
+  final int stepMs;
   final ValueChanged<int> onChanged;
 
   @override
@@ -137,10 +146,10 @@ class _HandleState extends State<_Handle> {
         slider: true,
         enabled: widget.isEnabled,
         onIncrease: widget.isEnabled
-            ? () => widget.onChanged(widget.positionMs + trimSmallStepMs)
+            ? () => widget.onChanged(widget.positionMs + widget.stepMs)
             : null,
         onDecrease: widget.isEnabled
-            ? () => widget.onChanged(widget.positionMs - trimSmallStepMs)
+            ? () => widget.onChanged(widget.positionMs - widget.stepMs)
             : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -155,7 +164,7 @@ class _HandleState extends State<_Handle> {
                   _dragDx += details.delta.dx;
                   // Snapped to 0.1 s, so the times shown (0:06.0) are the times cut.
                   final ms = _dragStartMs + widget.msPerDx(_dragDx);
-                  widget.onChanged((ms / trimSmallStepMs).round() * trimSmallStepMs);
+                  widget.onChanged((ms / widget.stepMs).round() * widget.stepMs);
                 }
               : null,
           child: Center(

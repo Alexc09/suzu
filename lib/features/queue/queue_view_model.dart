@@ -11,9 +11,6 @@ import '../../platform/models.dart';
 import '../../platform/providers.dart';
 import 'queue_host.dart';
 
-/// Length of the queue "Play more like this" adds when the queue is empty.
-const int queueMoreLikeThisLength = 20;
-
 /// One song in the queue.
 @immutable
 class QueueEntry {
@@ -268,7 +265,10 @@ class QueueViewModel extends Notifier<QueueViewState?> {
     if (current == null) return;
     final ids = await ref
         .read(soundRepositoryProvider)
-        .moreLikeThisQueue(current, queueMoreLikeThisLength);
+        .moreLikeThisQueue(
+          current,
+          ref.read(tuningProvider).moreLikeThis.emptyQueueSongCount,
+        );
     if (ids.isNotEmpty) await ref.read(queueHostProvider).playAllNext(ids);
   }
 }

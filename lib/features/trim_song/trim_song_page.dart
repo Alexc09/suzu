@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -8,6 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../data/config/tuning.dart' show TrimSongTuning;
+import '../../data/providers.dart' show tuningProvider;
 import 'trim_flow.dart';
 import 'trim_selection.dart';
 import 'trim_view_model.dart';
@@ -69,6 +72,7 @@ class TrimSongPage extends ConsumerWidget {
       return [_Note(l10n.trimSongWaveformFailed)];
     }
     final viewModel = ref.read(trimSongViewModelProvider(songId).notifier);
+    final tuning = ref.watch(tuningProvider).trimSong;
     final peaks = state.peaks;
     return [
       _Note(l10n.trimSongHint),
@@ -88,6 +92,7 @@ class TrimSongPage extends ConsumerWidget {
                 peaks: peaks,
                 selection: selection,
                 isEnabled: !state.isSaving,
+                stepMs: tuning.smallStepMs,
                 onStartChanged: viewModel.setStart,
                 onEndChanged: viewModel.setEnd,
               ),
@@ -96,12 +101,14 @@ class TrimSongPage extends ConsumerWidget {
         label: l10n.trimSongStart,
         timeMs: selection.startMs,
         isEnabled: !state.isSaving,
+        steps: tuning,
         onNudge: viewModel.nudgeStart,
       ),
       _TimeRow(
         label: l10n.trimSongEnd,
         timeMs: selection.endMs,
         isEnabled: !state.isSaving,
+        steps: tuning,
         onNudge: viewModel.nudgeEnd,
       ),
       _TimeRow(label: l10n.trimSongNewLength, timeMs: selection.keptMs),
@@ -124,7 +131,7 @@ class TrimSongPage extends ConsumerWidget {
                   : () => viewModel.togglePreview(TrimPreviewKind.fromStart),
             ),
             _PreviewButton(
-              label: l10n.trimSongPlayLast(trimPreviewLastSeconds),
+              label: l10n.trimSongPlayLast(tuning.previewLastSeconds),
               isPlaying: state.preview == TrimPreviewKind.last,
               onPressed: state.isSaving
                   ? null
@@ -181,10 +188,19 @@ class _Note extends StatelessWidget {
 
 /// "Start  0:01.5", with −1 s, −0.1 s, +0.1 s and +1 s on the line below (none for New length).
 class _TimeRow extends StatelessWidget {
-  const _TimeRow({required this.label, required this.timeMs, this.onNudge, this.isEnabled = true});
+  const _TimeRow({
+    required this.label,
+    required this.timeMs,
+    this.steps,
+    this.onNudge,
+    this.isEnabled = true,
+  });
 
   final String label;
   final int timeMs;
+
+  /// The fine-adjust step sizes; needed only with [onNudge].
+  final TrimSongTuning? steps;
   final ValueChanged<int>? onNudge;
   final bool isEnabled;
 
@@ -193,11 +209,16 @@ class _TimeRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final nudge = onNudge;
-    final steps = [
-      (l10n.trimSongBack1s, -trimBigStepMs),
-      (l10n.trimSongBackTenth, -trimSmallStepMs),
-      (l10n.trimSongForwardTenth, trimSmallStepMs),
-      (l10n.trimSongForward1s, trimBigStepMs),
+    final sizes = steps;
+    final seconds = NumberFormat.decimalPattern(l10n.localeName);
+    String stepText(int ms) => seconds.format(ms / Duration.millisecondsPerSecond);
+    final buttons = [
+      if (sizes != null) ...[
+        (l10n.trimSongStepBack(stepText(sizes.bigStepMs)), -sizes.bigStepMs),
+        (l10n.trimSongStepBack(stepText(sizes.smallStepMs)), -sizes.smallStepMs),
+        (l10n.trimSongStepForward(stepText(sizes.smallStepMs)), sizes.smallStepMs),
+        (l10n.trimSongStepForward(stepText(sizes.bigStepMs)), sizes.bigStepMs),
+      ],
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.xs),
@@ -233,7 +254,7 @@ class _TimeRow extends StatelessWidget {
             Wrap(
               spacing: AppSpacing.xs,
               children: [
-                for (final (text, delta) in steps)
+                for (final (text, delta) in buttons)
                   Semantics(
                     label: l10n.trimSongNudgeLabel(label, text),
                     excludeSemantics: true,

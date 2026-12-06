@@ -24,8 +24,8 @@ void main() {
   test('previews: the kept part, and the last 5 s before the end handle', () {
     final moved = song.withStart(2000).withEnd(60000);
     expect(moved.previewFromStart, (fromMs: 2000, toMs: 60000));
-    expect(moved.previewLast, (fromMs: 55000, toMs: 60000));
-    expect(song.withStart(10000).withEnd(13000).previewLast, (fromMs: 10000, toMs: 13000));
+    expect(moved.previewLast(5), (fromMs: 55000, toMs: 60000));
+    expect(song.withStart(10000).withEnd(13000).previewLast(5), (fromMs: 10000, toMs: 13000));
   });
 
   test('times show tenths', () {

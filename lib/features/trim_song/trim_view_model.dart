@@ -10,9 +10,6 @@ import '../../platform/trim_service.dart';
 import 'trim_selection.dart';
 import 'trim_song_seams.dart';
 
-/// How many slices the waveform has (the brief's 300–500; one slice is about 1 dp on a phone).
-const int trimWaveformBins = 400;
-
 /// Which preview plays now.
 enum TrimPreviewKind { none, fromStart, last }
 
@@ -133,7 +130,10 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     );
     if (!info.isSupported) return;
     try {
-      final peaks = await _service.loadPeaks(song.mediaStoreId, trimWaveformBins);
+      final peaks = await _service.loadPeaks(
+        song.mediaStoreId,
+        ref.read(tuningProvider).trimSong.waveformSlices,
+      );
       if (ref.mounted) state = state.copyWith(peaks: peaks);
     } on Exception catch (error) {
       debugPrint('Trim song: no waveform for song $songId: $error');
@@ -167,7 +167,9 @@ class TrimSongViewModel extends Notifier<TrimSongState> {
     }
     final player = ref.read(playerServiceProvider);
     if (player.state.isPlaying) await player.pause();
-    final part = kind == TrimPreviewKind.last ? selection.previewLast : selection.previewFromStart;
+    final part = kind == TrimPreviewKind.last
+        ? selection.previewLast(ref.read(tuningProvider).trimSong.previewLastSeconds)
+        : selection.previewFromStart;
     state = state.copyWith(preview: kind);
     _mayBePreviewing = true;
     await _service.startPreview(song.mediaStoreId, fromMs: part.fromMs, toMs: part.toMs);

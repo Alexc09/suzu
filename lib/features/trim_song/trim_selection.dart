@@ -4,13 +4,6 @@ import 'dart:math' as math;
 /// shorter than 1 s").
 const int trimMinKeptMs = 1000;
 
-/// "Play the last 5 s" before the end handle (user's wording, 2026-12-06).
-const int trimPreviewLastSeconds = 5;
-
-/// The fine-adjust steps: ±0.1 s and ±1 s.
-const int trimSmallStepMs = 100;
-const int trimBigStepMs = 1000;
-
 /// Which part of a song the user keeps: from [startMs] to [endMs] of a [durationMs] long song.
 /// The handles never cross and always keep at least [trimMinKeptMs] between them.
 class TrimSelection {
@@ -43,9 +36,9 @@ class TrimSelection {
   /// "Play from start": the kept part from the start handle.
   ({int fromMs, int toMs}) get previewFromStart => (fromMs: startMs, toMs: endMs);
 
-  /// "Play the last 5 s": the seconds just before the end handle (all of a shorter kept part).
-  ({int fromMs, int toMs}) get previewLast =>
-      (fromMs: math.max(startMs, endMs - trimPreviewLastSeconds * 1000), toMs: endMs);
+  /// "Play the last 5 s": the [seconds] just before the end handle (all of a shorter kept part).
+  ({int fromMs, int toMs}) previewLast(int seconds) =>
+      (fromMs: math.max(startMs, endMs - seconds * 1000), toMs: endMs);
 
   @override
   bool operator ==(Object other) =>

@@ -191,7 +191,7 @@ void main() {
         final rows = await container().kept(
           moreLikeThisProvider(ids[0]).future,
         );
-        expect(rows, hasLength(moreLikeThisSongCount));
+        expect(rows, hasLength(const Tuning().moreLikeThis.sheetSongCount));
         final shownIds = [for (final row in rows) row.song.id];
         expect(shownIds, isNot(contains(ids[0])));
         expect(

@@ -18,6 +18,9 @@ part 'car_tuning.dart';
 
 // Later sections.
 part 'library_tuning.dart';
+part 'playback_tuning.dart';
+part 'tag_fix_tuning.dart';
+part 'trim_song_tuning.dart';
 
 /// Tunable numbers for the AI features, read once at start from
 /// `assets/config/tuning.json` (README next to it).
@@ -44,6 +47,9 @@ class Tuning {
     this.backup = const BackupTuning(),
     this.car = const CarTuning(),
     this.library = const LibraryTuning(),
+    this.playback = const PlaybackTuning(),
+    this.tagFixes = const TagFixTuning(),
+    this.trimSong = const TrimSongTuning(),
   });
 
   /// The asset path of the editable file.
@@ -69,6 +75,9 @@ class Tuning {
   final BackupTuning backup;
   final CarTuning car;
   final LibraryTuning library;
+  final PlaybackTuning playback;
+  final TagFixTuning tagFixes;
+  final TrimSongTuning trimSong;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -106,6 +115,9 @@ class Tuning {
       backup: BackupTuning._read(reader.section('backup')),
       car: CarTuning._read(reader.section('car')),
       library: LibraryTuning._read(reader.section('library')),
+      playback: PlaybackTuning._read(reader.section('playback')),
+      tagFixes: TagFixTuning._read(reader.section('tagFixes')),
+      trimSong: TrimSongTuning._read(reader.section('trimSong')),
     );
     return TuningLoadResult(tuning, problems);
   }
@@ -126,6 +138,8 @@ class MoreLikeThisTuning {
     this.lastSongWeight = 0.5,
     this.randomness = 0.02,
     this.recentlyPlayedSongCount = 5,
+    this.sheetSongCount = 5,
+    this.emptyQueueSongCount = 20,
   });
 
   factory MoreLikeThisTuning._read(_Reader r) {
@@ -139,6 +153,13 @@ class MoreLikeThisTuning {
         d.recentlyPlayedSongCount,
         min: 0,
         max: 10000,
+      ),
+      sheetSongCount: r.integer('sheetSongCount', d.sheetSongCount, min: 1, max: 100),
+      emptyQueueSongCount: r.integer(
+        'emptyQueueSongCount',
+        d.emptyQueueSongCount,
+        min: 1,
+        max: 1000,
       ),
     );
   }
@@ -154,6 +175,12 @@ class MoreLikeThisTuning {
 
   /// The queue skips this many most recently played songs.
   final int recentlyPlayedSongCount;
+
+  /// How many songs Now playing's More like this sheet shows and queues (spec §4.14).
+  final int sheetSongCount;
+
+  /// How many songs the empty queue's "Play more like this" adds (spec §4.17 "Empty").
+  final int emptyQueueSongCount;
 }
 
 /// Sound mixes and the Home pick.

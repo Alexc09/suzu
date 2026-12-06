@@ -38,9 +38,6 @@ class PlaybackSettings {
   final bool isPlayOnHeadphonesOn;
   final bool isSkipSilenceOn;
 
-  /// How long "Fade on pause and play" eases the volume out and in.
-  static const Duration pauseFadeLength = Duration(milliseconds: 300);
-
   static const String gaplessKey = 'playback.gapless';
   static const String songFadeKey = 'playback.songFade';
   static const String fadeOnPauseKey = 'playback.fadeOnPause';

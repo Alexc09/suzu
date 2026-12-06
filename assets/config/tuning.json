@@ -4,7 +4,9 @@
     "seedWeight": 0.5,
     "lastSongWeight": 0.5,
     "randomness": 0.02,
-    "recentlyPlayedSongCount": 5
+    "recentlyPlayedSongCount": 5,
+    "sheetSongCount": 5,
+    "emptyQueueSongCount": 20
   },
   "mixes": {
     "mixCount": 8,
@@ -149,5 +151,17 @@
   },
   "library": {
     "rescanOnResumeMinGapSeconds": 30
+  },
+  "playback": {
+    "pauseFadeMs": 300
+  },
+  "tagFixes": {
+    "rareLanguageSongLimit": 30
+  },
+  "trimSong": {
+    "waveformSlices": 400,
+    "previewLastSeconds": 5,
+    "smallStepMs": 100,
+    "bigStepMs": 1000
   }
 }

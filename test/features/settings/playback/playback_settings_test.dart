@@ -88,7 +88,7 @@ void main() {
       await viewModel.setSkipSilence(true);
       await viewModel.setSongFade(SongFade.long);
 
-      expect(player.last!['pauseFade'], PlaybackSettings.pauseFadeLength);
+      expect(player.last!['pauseFade'], const Duration(milliseconds: 300));
       expect(player.last!['isSkipSilenceOn'], isTrue);
       expect(player.last!['songFade'], const Duration(seconds: 6));
       final saved = await store.read();
