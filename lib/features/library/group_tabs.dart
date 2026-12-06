@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -18,7 +17,8 @@ import 'song_list_page.dart';
 const double _gridGap = 12;
 const int _albumColumns = 2;
 
-/// Library › Albums: a 2-column grid of album cards (spec §4.4).
+/// Library › Albums: a 2-column grid of album cards (spec §4.4). Each row is as tall as its
+/// tallest card, so two one-line titles leave no empty band under the counts (review R1-B17).
 class AlbumsTabSliver extends StatelessWidget {
   const AlbumsTabSliver({super.key, required this.albums});
 
@@ -26,47 +26,59 @@ class AlbumsTabSliver extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rowCount = (albums.length / _albumColumns).ceil();
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.sm),
-      sliver: SliverGrid.builder(
-        gridDelegate: _AlbumGridDelegate(
-          cardHeightFor: (width) => AlbumCard.heightFor(context, width),
-          textScaler: MediaQuery.textScalerOf(context),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final tileWidth =
+              (constraints.crossAxisExtent - _gridGap * (_albumColumns - 1)) / _albumColumns;
+          return SliverList.builder(
+            itemCount: rowCount,
+            itemBuilder: (context, row) => _albumRow(context, row, rowCount, tileWidth),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _albumRow(BuildContext context, int row, int rowCount, double tileWidth) {
+    final l10n = AppLocalizations.of(context);
+    final rowAlbums = albums.skip(row * _albumColumns).take(_albumColumns).toList();
+    var height = 0.0;
+    for (final album in rowAlbums) {
+      final cardHeight = AlbumCard.heightFor(
+        context,
+        tileWidth,
+        title: _albumTitle(l10n, album),
+        songCount: album.songCount,
+      );
+      if (cardHeight > height) height = cardHeight;
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: row < rowCount - 1 ? _gridGap : 0),
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var column = 0; column < _albumColumns; column++) ...[
+              if (column > 0) const SizedBox(width: _gridGap),
+              Expanded(
+                child: column < rowAlbums.length
+                    ? _AlbumTile(album: rowAlbums[column])
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ],
         ),
-        itemCount: albums.length,
-        itemBuilder: (context, index) => _AlbumTile(album: albums[index]),
       ),
     );
   }
 }
 
-/// Two columns of album cards, each as tall as [AlbumCard.heightFor] says.
-class _AlbumGridDelegate extends SliverGridDelegate {
-  const _AlbumGridDelegate({required this.cardHeightFor, required this.textScaler});
-
-  final double Function(double width) cardHeightFor;
-
-  /// The card height follows the text size; a new size lays the grid out again.
-  final TextScaler textScaler;
-
-  @override
-  SliverGridLayout getLayout(SliverConstraints constraints) {
-    final tileWidth =
-        (constraints.crossAxisExtent - _gridGap * (_albumColumns - 1)) / _albumColumns;
-    final tileHeight = cardHeightFor(tileWidth);
-    return SliverGridRegularTileLayout(
-      crossAxisCount: _albumColumns,
-      mainAxisStride: tileHeight + _gridGap,
-      crossAxisStride: tileWidth + _gridGap,
-      childMainAxisExtent: tileHeight,
-      childCrossAxisExtent: tileWidth,
-      reverseCrossAxis: axisDirectionIsReversed(constraints.crossAxisDirection),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_AlbumGridDelegate oldDelegate) => oldDelegate.textScaler != textScaler;
-}
+String _albumTitle(AppLocalizations l10n, SongGroup album) =>
+    album.isUnknown ? l10n.unknownAlbum : album.name;
 
 class _AlbumTile extends ConsumerWidget {
   const _AlbumTile({required this.album});
@@ -87,7 +99,7 @@ class _AlbumTile extends ConsumerWidget {
                 )),
               )
               .value;
-    final title = album.isUnknown ? l10n.unknownAlbum : album.name;
+    final title = _albumTitle(l10n, album);
     return AlbumCard(
       title: title,
       songCount: album.songCount,

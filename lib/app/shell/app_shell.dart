@@ -135,7 +135,8 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
   }
 
   /// Back pops the current tab's pushed views first; at the tab root Android handles it. While
-  /// selecting, Back leaves selection mode instead (the shell's PopScope).
+  /// selecting, Back leaves selection mode instead (the shell's PopScope), or first closes the
+  /// More menu if it is open.
   Widget _tabNavigator(MainTab tab, {required bool isSelecting}) {
     // Flutter tells every PopScope of the route when Back is blocked, enabled or not; the
     // captured value keeps the other tabs, and this tab while selecting, from popping too.
@@ -229,7 +230,8 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     return PopScope(
       canPop: !isSelecting,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _leaveSelection();
+        if (didPop || ref.read(selectionMenuProvider.notifier).closeIfOpen()) return;
+        _leaveSelection();
       },
       child: hasRail
           // The rail sits outside the Scaffold, so snackbars and the mini player start right of

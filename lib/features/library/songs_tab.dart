@@ -265,19 +265,19 @@ class _ActiveFilterChips extends ConsumerWidget {
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
+    // all" show with the page's side margin (review R2-G05).
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-      child: Row(
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final (label, onRemove) in chips)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-              child: InputChip(
-                label: Text(label),
-                onDeleted: onRemove,
-                deleteButtonTooltipMessage: l10n.libraryFilterRemove(label),
-              ),
+            InputChip(
+              label: Text(label),
+              onDeleted: onRemove,
+              deleteButtonTooltipMessage: l10n.libraryFilterRemove(label),
             ),
           TextButton(
             onPressed: () {

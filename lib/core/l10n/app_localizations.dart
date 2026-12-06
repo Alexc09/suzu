@@ -1679,7 +1679,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiOffSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Off. Tags, suggestions and smart playlists are hidden.'**
+  /// **'Off. Tags, suggestions and sound mixes are hidden.'**
   String get settingsAiOffSubtitle;
 
   /// No description provided for @settingsAiOffSnack.
@@ -1691,7 +1691,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiOnSnack.
   ///
   /// In en, this message translates to:
-  /// **'AI features on.'**
+  /// **'AI features on'**
   String get settingsAiOnSnack;
 
   /// No description provided for @settingsImportTags.
@@ -7343,13 +7343,13 @@ abstract class AppLocalizations {
   /// Design wording (tonal-tageditor.js). Under a changed field (several songs).
   ///
   /// In en, this message translates to:
-  /// **'For all {count} songs'**
+  /// **'{count, plural, =2{For both songs} other{For all {count} songs}}'**
   String tagEditorForAll(int count);
 
   /// Design wording (tonal-tageditor.js). Under a field whose value differs between the songs.
   ///
   /// In en, this message translates to:
-  /// **'Different on each song: {values}. Type to set one value for all {count}.'**
+  /// **'{count, plural, =2{Different on each song: {values}. Type to set one value for both.} other{Different on each song: {values}. Type to set one value for all {count}.}}'**
   String tagEditorMixed(String values, int count);
 
   /// Design wording (tonal-tageditor.js). The list of values when there are more than 3.
@@ -7373,7 +7373,7 @@ abstract class AppLocalizations {
   /// Design wording (tonal-tageditor.js). Under the Title field for several songs.
   ///
   /// In en, this message translates to:
-  /// **'Each song keeps its own title. Type only to give all {count} the same one.'**
+  /// **'{count, plural, =2{Each song keeps its own title. Type only to give both the same one.} other{Each song keeps its own title. Type only to give all {count} the same one.}}'**
   String tagEditorMixedTitle(int count);
 
   /// Design wording (tonal-tageditor.js). Hint in a field whose value differs between the songs.

@@ -94,7 +94,6 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final problem = _problemNow();
     final errorText = switch (problem) {
       PlaylistNameProblem.taken => l10n.playlistsNameTaken(
@@ -103,52 +102,49 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
       PlaylistNameProblem.empty when _showEmpty => l10n.playlistsNameEmpty,
       _ => null,
     };
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: BottomSheetFrame(
-        title: widget.title,
-        subtitle: widget.subtitle,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
-                controller: _name,
-                autofocus: true,
-                maxLength: maxPlaylistNameLength,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _confirm(),
-                onChanged: (_) => setState(() => _showEmpty = false),
-                decoration: InputDecoration(
-                  labelText: l10n.playlistsNameField,
-                  border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
-                  ),
-                  errorText: errorText,
-                  errorMaxLines: 3,
+    return BottomSheetFrame(
+      title: widget.title,
+      subtitle: widget.subtitle,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _name,
+              autofocus: true,
+              maxLength: maxPlaylistNameLength,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _confirm(),
+              onChanged: (_) => setState(() => _showEmpty = false),
+              decoration: InputDecoration(
+                labelText: l10n.playlistsNameField,
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
                 ),
+                errorText: errorText,
+                errorMaxLines: 3,
               ),
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  PillButton(
-                    label: l10n.playlistsCancel,
-                    style: PillButtonStyle.outline,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  PillButton(
-                    label: widget.confirmLabel,
-                    onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
-                  ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                PillButton(
+                  label: l10n.playlistsCancel,
+                  style: PillButtonStyle.outline,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                PillButton(
+                  label: widget.confirmLabel,
+                  onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

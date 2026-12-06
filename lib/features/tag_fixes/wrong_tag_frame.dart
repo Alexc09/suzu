@@ -8,12 +8,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 /// title. `BottomSheetFrame` has no leading slot yet (screen report), so the
 /// handle and head are drawn here with the same sizes.
 class WrongTagFrame extends StatelessWidget {
-  const WrongTagFrame({
-    super.key,
-    required this.title,
-    required this.child,
-    this.subtitle,
-  });
+  const WrongTagFrame({super.key, required this.title, required this.child, this.subtitle});
 
   final String title;
   final String? subtitle;
@@ -29,84 +24,68 @@ class WrongTagFrame extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            label: l10n.sheetDragHandle,
-            child: SizedBox(
-              height: _handleAreaHeight,
-              child: Center(
-                child: Container(
-                  width: _handleWidth,
-                  height: _handleHeight,
-                  decoration: BoxDecoration(
-                    color: colors.onSurfaceVariant.withValues(
-                      alpha: _handleOpacity,
-                    ),
-                    borderRadius: BorderRadius.circular(_handleHeight),
-                  ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: l10n.sheetDragHandle,
+          child: SizedBox(
+            height: _handleAreaHeight,
+            child: Center(
+              child: Container(
+                width: _handleWidth,
+                height: _handleHeight,
+                decoration: BoxDecoration(
+                  color: colors.onSurfaceVariant.withValues(alpha: _handleOpacity),
+                  borderRadius: BorderRadius.circular(_handleHeight),
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.sm,
-              0,
-              AppSpacing.xl,
-              AppSpacing.md,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton(
-                  tooltip: l10n.tagFixBackToSongInfo,
-                  icon: const Icon(AppIcons.arrowBack),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          style: textTheme.headlineSmall?.copyWith(
-                            color: colors.onSurface,
-                          ),
-                        ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.xl, AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconButton(
+                tooltip: l10n.tagFixBackToSongInfo,
+                icon: const Icon(AppIcons.arrowBack),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
                       ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.appText.note.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
               ),
-              child: child,
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom),
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 }

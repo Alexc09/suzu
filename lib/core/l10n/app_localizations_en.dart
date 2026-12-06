@@ -1119,13 +1119,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAiOnSubtitle => 'Tags, suggestions and sound mixes are shown.';
 
   @override
-  String get settingsAiOffSubtitle => 'Off. Tags, suggestions and smart playlists are hidden.';
+  String get settingsAiOffSubtitle => 'Off. Tags, suggestions and sound mixes are hidden.';
 
   @override
   String get settingsAiOffSnack => 'AI features off. Tags and suggestions are hidden.';
 
   @override
-  String get settingsAiOnSnack => 'AI features on.';
+  String get settingsAiOnSnack => 'AI features on';
 
   @override
   String get settingsImportTags => 'Import saved tags';
@@ -5008,12 +5008,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagEditorForAll(int count) {
-    return 'For all $count songs';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For all $count songs',
+      two: 'For both songs',
+    );
+    return '$_temp0';
   }
 
   @override
   String tagEditorMixed(String values, int count) {
-    return 'Different on each song: $values. Type to set one value for all $count.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Different on each song: $values. Type to set one value for all $count.',
+      two: 'Different on each song: $values. Type to set one value for both.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5031,7 +5043,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagEditorMixedTitle(int count) {
-    return 'Each song keeps its own title. Type only to give all $count the same one.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Each song keeps its own title. Type only to give all $count the same one.',
+      two: 'Each song keeps its own title. Type only to give both the same one.',
+    );
+    return '$_temp0';
   }
 
   @override

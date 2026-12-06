@@ -38,6 +38,10 @@ void main() {
   ];
   int songsOf(int styleIndex) => styleIndex < 5 ? 3 : (styleIndex < 10 ? 2 : 1);
 
+  /// Ambient songs are sung in Chinese, the rest in Japanese (10), English (8) or Korean (8).
+  String languageOf(int styleIndex) =>
+      styleIndex == 0 ? 'zh' : const ['en', 'ja', 'ko'][styleIndex % 3];
+
   setUpAll(loadAppFonts);
   setUp(() => db = inMemoryDatabase());
   tearDown(() => db.close());
@@ -54,6 +58,7 @@ void main() {
           ids.single,
           embedding: axisEmbedding(styleIndex % 8, random),
           styles: [(style, 0.8)],
+          languageCode: languageOf(styleIndex),
         );
       }
     }
@@ -129,6 +134,32 @@ void main() {
     }
     expect(tester.getTopLeft(chip('Techno  3')), techno);
     expect(tester.widget<FilterChip>(chip('Techno  3')).selected, isTrue);
+  });
+
+  testWidgets('picking a style keeps the language chips in their order (R2-G03)', (tester) async {
+    await openSheet(tester);
+    final languages = ['Japanese', 'English', 'Korean', 'Chinese'];
+    Finder languageChip(String name) =>
+        find.ancestor(of: find.textContaining(name), matching: find.byType(FilterChip));
+    // Reading order: row by row, left to right. Only a chip's width changes with its count.
+    List<String> shownOrder() {
+      final at = {for (final name in languages) name: tester.getTopLeft(languageChip(name))};
+      return [...languages]..sort((a, b) {
+        final byRow = at[a]!.dy.compareTo(at[b]!.dy);
+        return byRow != 0 ? byRow : at[a]!.dx.compareTo(at[b]!.dx);
+      });
+    }
+
+    expect(shownOrder(), languages, reason: 'most songs first when the sheet opens');
+    final firstChip = tester.getTopLeft(languageChip('Japanese'));
+
+    await tester.tap(chip('Ambient  3'));
+    await tester.pump();
+
+    expect(shownOrder(), languages);
+    expect(tester.getTopLeft(languageChip('Japanese')), firstChip);
+    expect(chip('Chinese  3'), findsOneWidget, reason: 'only the counts change');
+    expect(chip('Japanese  0'), findsOneWidget);
   });
 
   group('style chip order', () {

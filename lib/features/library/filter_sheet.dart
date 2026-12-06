@@ -45,6 +45,10 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   /// The Style chips with an empty search, set once the tags load (see [styleChipsAtOpen]).
   List<String>? _styleChipsAtOpen;
 
+  /// The Language chips' order, set once the tags load, so a chip never moves when a style or
+  /// another chip is picked; only the counts change (review R2-G03).
+  List<String>? _languagesAtOpen;
+
   @override
   void dispose() {
     _styleQuery.dispose();
@@ -117,7 +121,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
                   _GroupLabel(l10n.libraryFilterLanguage),
                   _ChipWrap(
                     children: [
-                      for (final language in _languagesByCount(
+                      for (final language in _languagesAtOpen ??= _languagesByCount(
                         counts.languageCounts,
                         tags.labels,
                         l10n,
@@ -192,7 +196,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     );
   }
 
-  /// Every language any song shows, most songs (with the other picks) first.
+  /// Every language any song shows, most songs (with the picks at open) first.
   List<String> _languagesByCount(
     Map<String, int> counts,
     LibraryLabels labels,

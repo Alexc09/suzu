@@ -111,6 +111,9 @@ class BottomSheetFrame extends StatelessWidget {
 /// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
 /// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
 /// so it stays right after a rotation.
+///
+/// Every sheet rises above the keyboard (review R2-G01): the keyboard's height is added under the
+/// sheet here, once, and removed from the sheet's own [MediaQuery], so a sheet never adds it twice.
 Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   return showModalBottomSheet<T>(
@@ -118,11 +121,18 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,
-    builder: (sheetContext) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(sheetContext).height * AppSizes.sheetMaxHeightFraction,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      child: MediaQuery.removeViewInsets(
+        context: sheetContext,
+        removeBottom: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * AppSizes.sheetMaxHeightFraction,
+          ),
+          child: Builder(builder: builder),
+        ),
       ),
-      child: builder(sheetContext),
     ),
   );
 }

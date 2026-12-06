@@ -159,7 +159,7 @@ void main() {
   testWidgets('AI switch off hides the analysis rows', (tester) async {
     analysis.progress = runningProgress(25, 40);
     await show(tester, isAiEnabled: false);
-    expect(find.text('Off. Tags, suggestions and smart playlists are hidden.'), findsOneWidget);
+    expect(find.text('Off. Tags, suggestions and sound mixes are hidden.'), findsOneWidget);
     expect(find.text('Analyse only while charging'), findsNothing);
     expect(find.text('Pause song analysis'), findsNothing);
   });
