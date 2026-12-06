@@ -112,9 +112,7 @@ void _openTagEditor(BuildContext context, List<int> songIds, {String? listName})
 }
 
 void _openTrimSong(BuildContext context, int songId) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
 }
 
 /// Fills the Library, Styles, Playlists, Search, tag editor, Trim song and Delete from phone
@@ -213,7 +211,7 @@ List<Override> featureActionOverrides() => [
       onOpenLabel: (context, kind, label) => openLabelPage(context, LabelKey(kind, label)),
       loadSoundMixes: () async {
         final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
-        final mixes = await ref.read(mixesViewModelProvider.future);
+        final mixes = await readMixesOnce(ref);
         return [
           for (final m in [...mixes.onHome, ...mixes.others])
             SearchListEntry(

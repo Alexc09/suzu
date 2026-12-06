@@ -119,14 +119,7 @@ Future<CarSnapshotInputs> readCarSnapshotInputs(Ref ref) async {
 
 /// The mixes in the app's order (Home's first) with the app's own titles.
 Future<List<CarMixInput>> _mixes(Ref ref) async {
-  // Held while it loads: the mixes view model frees itself when nobody listens.
-  final subscription = ref.listen(mixesViewModelProvider.future, (_, _) {});
-  final MixesState state;
-  try {
-    state = await subscription.read();
-  } finally {
-    subscription.close();
-  }
+  final state = await readMixesOnce(ref);
   final l10n = _appLocalizations(ref);
   return [
     for (final mix in [...state.onHome, ...state.others])

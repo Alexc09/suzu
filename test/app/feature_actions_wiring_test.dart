@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/mixes/mixes_view_model.dart';
 import 'package:music_player/features/now_playing/now_playing_add.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
@@ -83,4 +85,55 @@ void main() {
 
     expect(entries, [const SearchListEntry(id: '4', name: 'Quiet focus', songCount: 3)]);
   });
+
+  testWidgets('Search lists the sound mixes by their full titles while the mixes load (A06)', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [...featureActionOverrides(), mixesViewModelProvider.overrideWith(_SlowMixes.new)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: container.read(rootNavigatorKeyProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const SizedBox(),
+        ),
+      ),
+    );
+
+    final entries = await tester.runAsync(container.read(searchActionsProvider).loadSoundMixes!);
+
+    expect(entries, [const SearchListEntry(id: '2', name: 'Calm · Moon Pool', songCount: 1)]);
+  });
+}
+
+/// Mixes that take a moment to work out, as the real ones do (k-means over every song).
+class _SlowMixes extends MixesViewModel {
+  @override
+  Future<MixesState> build() async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // The real build reads more after each wait; a Ref freed meanwhile throws here.
+    ref.read(rootNavigatorKeyProvider);
+    return const MixesState(
+      groupedSongCount: 1,
+      onHome: [
+        MixView(
+          mixIndex: 2,
+          mood: MixMood.calm,
+          names: ['Moon Pool'],
+          songIds: [7],
+          singingCount: 0,
+          exampleSongs: [],
+          styleGuesses: [],
+          languageGuesses: [],
+          isOnHome: true,
+        ),
+      ],
+      others: [],
+    );
+  }
 }

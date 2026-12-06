@@ -223,6 +223,18 @@ final mixesViewModelProvider = AsyncNotifierProvider.autoDispose<MixesViewModel,
   MixesViewModel.new,
 );
 
+/// The mixes for code outside the pages (Search, Android Auto). The view model frees itself
+/// when nobody listens, and a build freed halfway fails, so this listens until it has loaded
+/// (design review A06: Search lost every mix that way).
+Future<MixesState> readMixesOnce(Ref ref) async {
+  final subscription = ref.listen(mixesViewModelProvider.future, (_, _) {});
+  try {
+    return await subscription.read();
+  } finally {
+    subscription.close();
+  }
+}
+
 /// Every present song of one mix as database rows, most typical first; loads again when the
 /// songs change (Delete from phone and its Undo).
 final soundMixSongsProvider = FutureProvider.autoDispose.family<List<Song>, int>((
