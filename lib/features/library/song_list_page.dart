@@ -261,10 +261,18 @@ Future<void> openGroupPage(BuildContext context, WidgetRef ref, SongListKind kin
 /// Pushes the song list of the album, artist or folder called [name]; does nothing when the
 /// library has no such group. For other features (through lib/app), which have no WidgetRef.
 Future<void> openSongGroup(BuildContext context, SongListKind kind, String name) async {
-  final groups = await ProviderScope.containerOf(
+  // Listened to while it loads: a provider nobody listens to pauses, so if the songs changed
+  // during the load (a scan, a delete) a plain read's future would never complete.
+  final groupsWhileLoading = ProviderScope.containerOf(
     context,
     listen: false,
-  ).read(libraryGroupsProvider.future);
+  ).listen(libraryGroupsProvider.future, (_, _) {});
+  final LibraryGroups groups;
+  try {
+    groups = await groupsWhileLoading.read();
+  } finally {
+    groupsWhileLoading.close();
+  }
   final list = switch (kind) {
     SongListKind.album => groups.albums,
     SongListKind.artist => groups.artists,

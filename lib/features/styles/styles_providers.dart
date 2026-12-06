@@ -235,6 +235,15 @@ class StylesActions {
 final stylesActionsProvider = Provider<StylesActions>(
   (ref) => StylesActions(
     ref.watch(labelsRepositoryProvider),
-    () => ref.read(stylesStateProvider.future),
+    // Listened to while it loads: a provider nobody listens to pauses, so if the tables changed
+    // during the load a plain read's future would never complete.
+    () async {
+      final whileLoading = ref.listen(stylesStateProvider.future, (_, _) {});
+      try {
+        return await whileLoading.read();
+      } finally {
+        whileLoading.close();
+      }
+    },
   ),
 );
