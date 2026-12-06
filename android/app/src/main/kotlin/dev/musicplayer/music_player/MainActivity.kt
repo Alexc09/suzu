@@ -5,6 +5,8 @@ import dev.musicplayer.music_player.bridge.AnalysisEvents
 import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
+import dev.musicplayer.music_player.bridge.CarBridge
+import dev.musicplayer.music_player.bridge.CarHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.LyricsBridge
@@ -19,6 +21,7 @@ import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
+import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
@@ -28,6 +31,7 @@ import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
 import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
+import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
@@ -96,6 +100,11 @@ class MainActivity : FlutterActivity() {
         val sound = SoundBridge(SoundEngine.inThisProcess(applicationContext), SoundEvents(messenger))
         SoundHostApi.setUp(messenger, sound)
         soundBridge = sound
+        // Android Auto and Bluetooth auto-play (milestone 6).
+        CarHostApi.setUp(
+            messenger,
+            CarBridge(CarLibraryStore.inThisProcess(applicationContext), BluetoothAutoPlaySetting(applicationContext)),
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -107,6 +116,7 @@ class MainActivity : FlutterActivity() {
         BatteryHostApi.setUp(messenger, null)
         LyricsHostApi.setUp(messenger, null)
         SoundHostApi.setUp(messenger, null)
+        CarHostApi.setUp(messenger, null)
         soundBridge?.release()
         soundBridge = null
         analysisBridge?.release()

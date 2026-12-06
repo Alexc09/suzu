@@ -17,7 +17,13 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
+import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
+import dev.musicplayer.music_player.car.CarArtwork
+import dev.musicplayer.music_player.car.CarLibrarySession
+import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.car.CarMediaId
+import dev.musicplayer.music_player.car.ResourceCarWords
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.sound.PlayingSongLeveller
 import dev.musicplayer.music_player.sound.SongLoudnessLookup
@@ -38,6 +44,16 @@ class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
     private var bluetoothGuard: BluetoothResumeGuard? = null
     private var artworkExecutor: ListeningExecutorService? = null
+    private var carExecutor: ListeningExecutorService? = null
+    private var carLibraryStore: CarLibraryStore? = null
+    private val carLibraryChanged: () -> Unit = {
+        // From the bridge's thread: tell connected cars on the session's thread.
+        ContextCompat.getMainExecutor(this).execute {
+            val session = session ?: return@execute
+            // The new count is not worked out here; the car asks for the rows again anyway.
+            REFRESHED_LISTS.forEach { session.notifyChildrenChanged(it.text, Int.MAX_VALUE, null) }
+        }
+    }
     private var playStats: PlayStatsTracker? = null
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
@@ -70,22 +86,62 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        val autoPlaySetting = BluetoothAutoPlaySetting(this)
         val guard = BluetoothResumeGuard(
             getSystemService(AudioManager::class.java),
             SystemClock::elapsedRealtime,
             Handler(Looper.getMainLooper()),
+            isAutoPlayOn = autoPlaySetting::isOn,
+            onAutoPlay = { resumeForBluetooth(player, autoPlaySetting) },
         )
         guard.start()
         bluetoothGuard = guard
         startPlayStats(player)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup).also(player::addListener)
-        val callback = PlaybackSessionCallback(guard, KnownSongs.inThisProcess::mediaStoreIdOf)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
+        val callback = PlaybackSessionCallback(
+            guard,
+            KnownSongs.inThisProcess::mediaStoreIdOf,
+            carLibrarySession(),
+            onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
+        )
         session = MediaLibrarySession.Builder(this, player, callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
+    }
+
+    /** The car's browse tree, read from the app's last snapshot, off the main thread. */
+    private fun carLibrarySession(): CarLibrarySession {
+        val store = CarLibraryStore.inThisProcess(this)
+        store.addListener(carLibraryChanged)
+        carLibraryStore = store
+        val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
+        carExecutor = executor
+        val inbox = PlayHistoryInbox.inThisProcess(this)
+        val artworkAuthority = CarArtwork.authority(this)
+        return CarLibrarySession(
+            store = store,
+            words = ResourceCarWords(this),
+            waitingPlays = { inbox.waiting(WAITING_PLAYS_FOR_RECENT) },
+            artworkUriOf = { mediaStoreId -> CarArtwork.uriOf(artworkAuthority, mediaStoreId) },
+            background = executor,
+            mainThread = ContextCompat.getMainExecutor(this),
+        )
+    }
+
+    private fun resumeForBluetooth(player: Player, setting: BluetoothAutoPlaySetting) {
+        val shouldResume = BluetoothResumeRule.shouldResume(
+            isAutoPlayOn = setting.isOn(),
+            isPlaying = player.isPlaying,
+            hasSong = player.currentMediaItem != null,
+            hasQueueEnded = player.playbackState == Player.STATE_ENDED,
+        )
+        if (!shouldResume) return
+        Log.i(TAG, "Bluetooth output connected: resuming (Start playing when Bluetooth connects is on)")
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
@@ -108,6 +164,10 @@ class PlaybackService : MediaLibraryService() {
         soundProcessor = null
         artworkExecutor?.shutdownNow()
         artworkExecutor = null
+        carLibraryStore?.removeListener(carLibraryChanged)
+        carLibraryStore = null
+        carExecutor?.shutdownNow()
+        carExecutor = null
         super.onDestroy()
     }
 
@@ -164,5 +224,17 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val TAG = "PlaybackService"
+
+        /**
+         * The lists the car reloads when the app sends a new snapshot. A folder or artist page
+         * that is open shows the new songs when it is opened again.
+         */
+        val REFRESHED_LISTS = listOf(
+            CarMediaId.Root, CarMediaId.RecentTab, CarMediaId.PlaylistsTab, CarMediaId.MixesTab,
+            CarMediaId.LibraryTab, CarMediaId.Favourites, CarMediaId.Folders, CarMediaId.Artists,
+        )
+
+        /** Unsaved plays read for the car's Recently played; the app saves them often. */
+        const val WAITING_PLAYS_FOR_RECENT = 200
     }
 }

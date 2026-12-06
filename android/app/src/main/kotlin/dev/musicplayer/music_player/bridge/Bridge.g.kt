@@ -3155,3 +3155,89 @@ class SoundEvents(private val binaryMessenger: BinaryMessenger, private val mess
     }
   }
 }
+/**
+ * The car's browse tree data and the Bluetooth auto-play switch. Kotlin owns both: the car and
+ * a Bluetooth connection may need them while Flutter is not running.
+ *
+ * Generated interface from Pigeon that represents a handler of messages from Flutter.
+ */
+interface CarHostApi {
+  /**
+   * Saves the car library snapshot (JSON, format in docs/architecture.md › Android Auto) and
+   * refreshes what the car shows. Error code `car-library-invalid` for a snapshot Kotlin can't
+   * read; the old one is kept.
+   */
+  suspend fun setCarLibrary(snapshotJson: String)
+  /** Settings › Car and Bluetooth › "Start playing when Bluetooth connects". Off by default. */
+  suspend fun isBluetoothAutoPlayOn(): Boolean
+  suspend fun setBluetoothAutoPlay(isOn: Boolean)
+
+  companion object {
+    /** The codec used by CarHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `CarHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: CarHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.CarHostApi.setCarLibrary$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val snapshotJsonArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setCarLibrary(snapshotJsonArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.CarHostApi.isBluetoothAutoPlayOn$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.isBluetoothAutoPlayOn())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.CarHostApi.setBluetoothAutoPlay$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val isOnArg = args[0] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setBluetoothAutoPlay(isOnArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}

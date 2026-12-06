@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "isAiOn": true,
+  "recentLimit": 50,
+  "playRule": {"countMinSeconds": 30, "countMinPercent": 50},
+  "songs": [
+    {"id": 1, "mediaStoreId": 101, "title": "Paper Lanterns", "artist": "Mira Vale", "album": "Night Market", "durationMs": 200000},
+    {"id": 2, "mediaStoreId": 102, "title": "Ember Road", "artist": "Mira Vale", "album": "Night Market", "durationMs": 180000},
+    {"id": 3, "mediaStoreId": 103, "title": "Glass Harbour", "artist": "The Quiet Hours", "album": "Hymns", "durationMs": 240000},
+    {"id": 4, "mediaStoreId": 104, "title": "Café Noir", "artist": "", "album": "", "durationMs": 150000},
+    {"id": 5, "mediaStoreId": 105, "title": "ほたる", "artist": "Aoi", "album": "Natsu", "durationMs": 210000}
+  ],
+  "recentSongIds": [3, 1],
+  "favouriteSongIds": [2],
+  "playlists": [{"id": 9, "name": "Road trip", "songIds": [2, 3, 2, 1]}],
+  "mixes": [{"title": "Calm · Glass Harbour, Ember Road & more", "songIds": [3, 2]}],
+  "folders": [
+    {"topFolder": "Music", "path": "Anime/OST", "songIds": [2, 1, 5]},
+    {"topFolder": "Music", "path": "", "songIds": [4, 3]}
+  ],
+  "artists": [
+    {"name": "Mira Vale", "songIds": [2, 1]},
+    {"name": "Aoi", "songIds": [5]},
+    {"name": "The Quiet Hours", "songIds": [3]},
+    {"name": "", "songIds": [4]}
+  ]
+}

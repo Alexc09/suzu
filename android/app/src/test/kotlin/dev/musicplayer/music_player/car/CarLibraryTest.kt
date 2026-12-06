@@ -1,0 +1,93 @@
+package dev.musicplayer.music_player.car
+
+import dev.musicplayer.music_player.playback.KnownSongs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+import java.nio.file.Files
+
+/** org.json is part of Android, so these run under Robolectric. */
+@RunWith(RobolectricTestRunner::class)
+class CarLibraryTest {
+    @Test
+    fun snapshotJsonReadsAsTheSameLibrary() {
+        val parsed = CarLibrary.parse(CarTestKit.snapshotJson)
+        val expected = CarTestKit.library()
+
+        assertEquals(expected.songs, parsed.songs)
+        assertEquals(expected.playlists, parsed.playlists)
+        assertEquals(expected.mixes, parsed.mixes)
+        assertEquals(expected.folders, parsed.folders)
+        assertEquals(expected.artists, parsed.artists)
+        assertEquals(expected.recentSongIds, parsed.recentSongIds)
+        assertEquals(expected.favouriteSongIds, parsed.favouriteSongIds)
+        assertEquals(expected.playRule, parsed.playRule)
+        assertTrue(parsed.isAiOn && parsed.isFromApp)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aSnapshotOfAnotherVersionIsRefused() {
+        assertTrue(CarTestKit.snapshotJson.contains("\"version\": 1"))
+        CarLibrary.parse(CarTestKit.snapshotJson.replace("\"version\": 1", "\"version\": 2"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aSnapshotWithAMissingListIsRefused() {
+        assertTrue(CarTestKit.snapshotJson.contains("\"favouriteSongIds\": [2],"))
+        CarLibrary.parse(CarTestKit.snapshotJson.replace("\"favouriteSongIds\": [2],", ""))
+    }
+
+    @Test
+    fun savedSnapshotSurvivesARestartAndItsSongsMayPlay() {
+        val knownSongs = KnownSongs()
+        val file = File(Files.createTempDirectory("car").toFile(), "car_library.json")
+        val store = CarLibraryStore(file, knownSongs)
+        var changes = 0
+        store.addListener { changes++ }
+
+        store.save(CarTestKit.snapshotJson)
+
+        assertEquals(1, changes)
+        assertEquals(103L, knownSongs.mediaStoreIdOf(3))
+        val reopened = CarLibraryStore(file, KnownSongs())
+        assertEquals(5, reopened.current().songs.size)
+    }
+
+    @Test
+    fun aBadSnapshotKeepsTheOldOne() {
+        val store = CarTestKit.store()
+        store.save(CarTestKit.snapshotJson)
+
+        val result = runCatching { store.save("{\"version\":1}") }
+
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(5, store.current().songs.size)
+    }
+
+    @Test
+    fun withNoSnapshotTheCarKnowsTheAppHasNotSentOne() {
+        val library = CarTestKit.store().current()
+
+        assertFalse(library.isFromApp)
+        assertTrue(library.songs.isEmpty())
+    }
+
+    @Test
+    fun carIdsRoundTripAndPlainSongIdsAreNotCarIds() {
+        val ids = listOf(
+            CarMediaId.Root, CarMediaId.RecentTab, CarMediaId.ShuffleAll, CarMediaId.Playlist(12),
+            CarMediaId.Mix(0), CarMediaId.Folder(3), CarMediaId.Artist(4),
+            CarMediaId.Song(CarMediaId.Folder(3), 7, 42), CarMediaId.Song(CarMediaId.SearchResults, 0, 5),
+        )
+        ids.forEach { assertEquals(it, CarMediaId.parse(it.text)) }
+        assertNull(CarMediaId.parse("123"))
+        assertNull(CarMediaId.parse("song:x@1@recent"))
+        assertNull(CarMediaId.parse("song:1@1@shuffle-all"))
+        assertNull(CarMediaId.parse("folder:-1"))
+    }
+}
