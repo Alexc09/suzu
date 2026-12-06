@@ -82,6 +82,8 @@ class _NoMusic extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return EmptyState(
+      // Design: 96 above the icon on an empty library.
+      padding: const EdgeInsets.fromLTRB(32, 96, 32, 48),
       icon: AppIcons.libraryMusic,
       title: l10n.homeNoMusicTitle,
       message: l10n.homeNoMusicMessage,

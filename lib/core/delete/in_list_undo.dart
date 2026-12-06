@@ -126,7 +126,6 @@ class InListUndoStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final text = context.appText;
     final isReduced = AppMotion.isReduced(context);
     final strip = UndoCountdown(
       duration: AppMotion.deleteUndoInList,
@@ -144,11 +143,13 @@ class InListUndoStrip extends ConsumerWidget {
             Icon(AppIcons.delete, size: _iconSize, color: colors.onSurfaceVariant),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text(
-                l10n.deleteUndoStrip(undo.title),
+              child: Text.rich(
+                _stripSpan(l10n.deleteUndoStrip(undo.title), undo.title, colors),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
             TextButton(
@@ -174,4 +175,20 @@ class InListUndoStrip extends ConsumerWidget {
       child: strip,
     );
   }
+}
+
+/// "Deleted “Title”" with the title in the normal text colour at weight 500 (design `.ut-strip b`).
+TextSpan _stripSpan(String full, String title, ColorScheme colors) {
+  final start = full.indexOf(title);
+  if (start < 0) return TextSpan(text: full);
+  return TextSpan(
+    children: [
+      TextSpan(text: full.substring(0, start)),
+      TextSpan(
+        text: title,
+        style: TextStyle(fontWeight: FontWeight.w500, color: colors.onSurface),
+      ),
+      TextSpan(text: full.substring(start + title.length)),
+    ],
+  );
 }

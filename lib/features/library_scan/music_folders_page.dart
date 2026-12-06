@@ -4,6 +4,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/section_header.dart';
 
@@ -118,12 +119,20 @@ class _SummaryCard extends ConsumerWidget {
           children: [
             Text(
               '$songCount',
-              style: textTheme.displaySmall?.copyWith(fontSize: _bigNumberSize, color: onCard),
+              style: textTheme.displaySmall?.copyWith(
+                fontSize: _bigNumberSize,
+                // Design `.stg-big`: 700 44/1, −0.02 em, tabular figures.
+                height: 1,
+                letterSpacing: -0.88,
+                fontFeatures: AppFonts.tabularFigures,
+                color: onCard,
+              ),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.libraryScanSummaryLabel(songCount),
-              style: textTheme.titleSmall?.copyWith(color: onCard),
+              // Design `.stg-big-l`: Roboto Flex 600 14/20.
+              style: textTheme.labelLarge?.copyWith(letterSpacing: 0, color: onCard),
             ),
             const SizedBox(height: 6),
             Text(
