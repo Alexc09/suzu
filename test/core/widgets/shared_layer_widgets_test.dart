@@ -128,6 +128,46 @@ void main() {
     expect(headerColor(), colors.surfaceContainer, reason: 'tinted like the scrolled top bar');
   });
 
+  // Review R1-B13: with a sheet open over the Library root, the top bar swapped its title for a
+  // Back arrow (the navigator could pop the sheet, not the page).
+  testWidgets('a main tab shows no Back while a sheet is open over it', (tester) async {
+    usePhoneWindow(tester);
+    final rebuild = ValueNotifier(0);
+    addTearDown(rebuild.dispose);
+    await tester.pumpWidget(
+      themedApp(
+        ValueListenableBuilder<int>(
+          valueListenable: rebuild,
+          builder: (context, count, _) => TabPageScaffold(
+            title: 'Library',
+            slivers: [
+              SliverToBoxAdapter(
+                child: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const SizedBox(height: 200, child: Text('Sheet')),
+                    ),
+                    child: Text('Open $count'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byTooltip('Back'), findsNothing);
+
+    await tester.tap(find.text('Open 0'));
+    await tester.pumpAndSettle();
+    rebuild.value++;
+    await tester.pump();
+
+    expect(find.text('Sheet'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
+  });
+
   test('the AI switch is on unless the app overrides it', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

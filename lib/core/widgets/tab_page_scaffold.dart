@@ -78,6 +78,8 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
   @override
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
+    // Asks this page's own route: a sheet open on top lets the navigator pop, but not the page.
+    final canGoBack = ModalRoute.of(context)?.canPop ?? navigator.canPop();
     final padding = MediaQuery.paddingOf(context);
     final topBarHeight = padding.top + AppSizes.topBarHeight;
     final showsStats = widget.buttons == TopBarButtons.statsAndSettings;
@@ -125,7 +127,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> {
               isScrolled: _isScrolled,
               isTitleVisible: _isTitleVisible,
               hasFixedTitle: !widget.hasLargeTitle,
-              onBack: navigator.canPop() ? () => navigator.maybePop() : null,
+              onBack: canGoBack ? () => navigator.maybePop() : null,
               onStats: showsStats ? () => navigator.pushNamed(ShellRoutes.stats) : null,
               onSettings: showsSettings ? () => navigator.pushNamed(ShellRoutes.settings) : null,
               actions: widget.topBarActions,
