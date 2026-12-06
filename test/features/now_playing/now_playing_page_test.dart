@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -494,14 +495,40 @@ void main() {
     await finish(tester);
   });
 
+  // Review R1-B09: taggers write "Unknown Artist" for a song with no artist.
+  testWidgets('a song tagged "Unknown Artist" shows "Unknown artist"', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.runAsync(
+      () => (db.update(db.songs)..where((s) => s.id.equals(ids[0]))).write(
+        const SongsCompanion(artist: Value('Unknown Artist')),
+      ),
+    );
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Unknown artist'), findsOneWidget);
+    expect(find.text('Unknown Artist'), findsNothing);
+    await finish(tester);
+  });
+
   // Review R2-E03: the snackbar after the heart or shuffle hid the Queue, Sound, Speed and Lyrics
   // buttons for 4 s. Now playing is opened as a page over another one, as in the app.
   const portrait = Size(1080, 2340);
   const portraitBars = FakeViewPadding(top: 110, bottom: 63);
   for (final (name, size, bars) in [
     ('portrait', portrait, portraitBars),
-    // The S23's camera cutout is on the left in landscape.
+    // The S23's camera cutout (137 px) is on the left when turned one way, on the right the other.
     ('landscape', const Size(2340, 1080), const FakeViewPadding(left: 137, top: 63, bottom: 63)),
+    (
+      'landscape turned the other way',
+      const Size(2340, 1080),
+      const FakeViewPadding(right: 137, top: 63, bottom: 63),
+    ),
+    (
+      'landscape without a cutout',
+      const Size(2340, 1080),
+      const FakeViewPadding(top: 63, bottom: 63),
+    ),
   ]) {
     testWidgets('on a Galaxy S23 in $name the heart\'s snackbar covers no button', (tester) async {
       // Opened in portrait, then turned, as on the phone where a stale place showed up.
@@ -548,9 +575,11 @@ void main() {
         final at = tester.getRect(control);
         expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
       }
-      final cover = tester.getRect(find.byType(RectReporter).first);
+      final cover = tester.getRect(
+        find.descendant(of: find.byType(AnimatedSlide), matching: find.byType(RectReporter)).first,
+      );
       expect(shown.bottom, lessThanOrEqualTo(cover.bottom), reason: 'floats over the cover');
-      if (name == 'landscape') {
+      if (name.startsWith('landscape')) {
         expect((shown.left, shown.right), (cover.left, cover.right), reason: 'cover column');
       }
       expect(shown.top, greaterThan(bars.top / 2.625), reason: 'under the status bar');

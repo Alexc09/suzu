@@ -9,23 +9,28 @@ import '../../core/theme/app_dimensions.dart';
 /// Where Now playing's snackbars float (review R2-E03: at the bottom they hid the Queue, Sound,
 /// Speed and Lyrics buttons for 4 s): their bottom edge sits just inside the bottom of [art] (the
 /// cover, or the lyrics), so they cover no button. In landscape they also keep to the art's
-/// column. [base] is the theme's usual margin.
+/// column. [art] and [page] (the page's Scaffold, which places the snackbar) are on-screen rects;
+/// the margin counts from [page], because in landscape the page already starts right of the
+/// camera cutout. [media] is the page's MediaQuery; [base] is the theme's usual margin.
 EdgeInsets nowPlayingSnackBarMargin({
   required Rect art,
+  required Rect page,
   required MediaQueryData media,
   required EdgeInsets base,
 }) {
-  final size = media.size;
+  final inPage = art.shift(-page.topLeft);
+  final size = page.size;
   // The Scaffold floats a snackbar on top of this line (the system navigation bar's top).
   final floor = size.height - media.padding.bottom;
   final highest = math.max(base.bottom, floor - media.padding.top - _roomAbove);
-  final bottom = (floor - art.bottom + _overlap).clamp(base.bottom, highest).toDouble();
+  final bottom = (floor - inPage.bottom + _overlap).clamp(base.bottom, highest).toDouble();
   if (size.width <= size.height) return base.copyWith(bottom: bottom);
-  // The snackbar adds the side system insets (a camera cutout, the navigation bar) itself.
+  // The snackbar adds the side insets the page still has (a cutout or navigation bar that no
+  // guard has taken off) itself.
   return EdgeInsets.fromLTRB(
-    math.max(base.left, art.left - media.padding.left),
+    math.max(base.left, inPage.left - media.padding.left),
     base.top,
-    math.max(base.right, size.width - art.right - media.padding.right),
+    math.max(base.right, size.width - inPage.right - media.padding.right),
     bottom,
   );
 }

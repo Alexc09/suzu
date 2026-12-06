@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/shuffle_choice.dart';
@@ -63,6 +64,13 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   Rect? _coverRect;
   Rect? _lyricsRect;
 
+  /// Where the page's Scaffold is on screen; the snackbar margin counts from it.
+  Rect? _pageRect;
+
+  void _onPageRect(Rect rect) {
+    if (mounted && rect != _pageRect) setState(() => _pageRect = rect);
+  }
+
   void _onCoverRect(Rect rect) {
     if (mounted && rect != _coverRect) setState(() => _coverRect = rect);
   }
@@ -75,12 +83,14 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   ThemeData _themeWithSnackBarPlace(BuildContext context) {
     final theme = Theme.of(context);
     final art = _isLyricsMode ? _lyricsRect : _coverRect;
-    if (art == null) return theme;
+    final page = _pageRect;
+    if (art == null || page == null) return theme;
     final base = theme.snackBarTheme.insetPadding ?? EdgeInsets.zero;
     return theme.copyWith(
       snackBarTheme: theme.snackBarTheme.copyWith(
         insetPadding: nowPlayingSnackBarMargin(
           art: art,
+          page: page,
           media: MediaQuery.of(context),
           base: base.resolve(Directionality.of(context)),
         ),
@@ -117,37 +127,40 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       },
       child: Theme(
         data: _themeWithSnackBarPlace(context),
-        child: Scaffold(
-          body: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: AnimatedSlide(
-              offset: Offset(0, _dragOffset / MediaQuery.sizeOf(context).height),
-              duration: _dragOffset == 0 && !AppMotion.isReduced(context)
-                  ? AppMotion.standard.settleDuration
-                  : Duration.zero,
-              curve: AppMotion.standard.curve,
-              child: SafeArea(
-                child: songId == null
-                    ? Column(
-                        children: [
-                          const _Head(),
-                          Expanded(
-                            child: Center(
-                              child: EmptyState(
-                                icon: AppIcons.musicNote,
-                                title: l10n.nowPlayingNothing,
+        child: RectReporter(
+          onRect: _onPageRect,
+          child: Scaffold(
+            body: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: AnimatedSlide(
+                offset: Offset(0, _dragOffset / MediaQuery.sizeOf(context).height),
+                duration: _dragOffset == 0 && !AppMotion.isReduced(context)
+                    ? AppMotion.standard.settleDuration
+                    : Duration.zero,
+                curve: AppMotion.standard.curve,
+                child: SafeArea(
+                  child: songId == null
+                      ? Column(
+                          children: [
+                            const _Head(),
+                            Expanded(
+                              child: Center(
+                                child: EmptyState(
+                                  icon: AppIcons.musicNote,
+                                  title: l10n.nowPlayingNothing,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      )
-                    : _NowPlayingBody(
-                        songId: songId,
-                        isLyricsMode: _isLyricsMode,
-                        onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
-                        onCoverRect: _onCoverRect,
-                        onLyricsRect: _onLyricsRect,
-                      ),
+                          ],
+                        )
+                      : _NowPlayingBody(
+                          songId: songId,
+                          isLyricsMode: _isLyricsMode,
+                          onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
+                          onCoverRect: _onCoverRect,
+                          onLyricsRect: _onLyricsRect,
+                        ),
+                ),
               ),
             ),
           ),
@@ -510,7 +523,7 @@ class _TitleRow extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
     final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
-    final artist = song == null || song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = shownArtist(song?.artist, l10n.unknownArtist);
     final titleStyle = (isCompact ? AppLyricsText.compactTitle : textTheme.headlineSmall)?.copyWith(
       color: colors.onSurface,
     );
