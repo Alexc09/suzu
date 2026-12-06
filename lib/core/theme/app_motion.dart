@@ -144,4 +144,13 @@ abstract final class AppGestures {
 
   /// …or flicked faster than this, in dp per second (0.45 dp/ms).
   static const double miniPlayerSkipVelocity = 450;
+
+  /// Now playing: a drag down further than this closes it…
+  static const double nowPlayingCloseDistance = 140;
+
+  /// …or a flick faster than this, in dp per second (0.55 dp/ms).
+  static const double nowPlayingCloseVelocity = 550;
+
+  /// Queue: swipe this share of a row's width to remove it.
+  static const double queueSwipeRemoveFraction = 0.35;
 }

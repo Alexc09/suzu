@@ -14,9 +14,6 @@ import '../../data/database/app_database.dart';
 import '../../platform/artwork_cache.dart';
 import 'queue_view_model.dart';
 
-/// Swipe this share of the row's width to remove it (spec §6.12).
-const double queueSwipeRemoveFraction = 0.35;
-
 /// Queue row sizes from the design (`tonal-queue.css` `.qrow-main`, `.qhandle`).
 abstract final class QueueRowSizes {
   /// Space above and below the cover and text inside the 72 high row.
@@ -135,7 +132,7 @@ class _QueueRowState extends State<QueueRow> {
       child: Dismissible(
         key: ValueKey('dismiss-${entry.queueIndex}-${song.id}'),
         direction: DismissDirection.endToStart,
-        dismissThresholds: const {DismissDirection.endToStart: queueSwipeRemoveFraction},
+        dismissThresholds: const {DismissDirection.endToStart: AppGestures.queueSwipeRemoveFraction},
         onUpdate: (details) => _swipe.value = details,
         onDismissed: (_) => widget.onRemove(),
         background: _SwipeBackground(swipe: _swipe),

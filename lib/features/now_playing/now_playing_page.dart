@@ -40,14 +40,6 @@ import 'speed_pitch_sheet.dart';
 import 'song_tags_wording.dart';
 import 'snack_bar_place.dart';
 
-/// Drag-down-to-close thresholds (spec §6.12).
-abstract final class NowPlayingDrag {
-  static const double closeDistance = 140;
-
-  /// dp per second (0.55 dp/ms).
-  static const double closeVelocity = 550;
-}
-
 /// Now playing (spec §4.10) in the chosen style (Big cover, Blurred cover, Minimal, Lyrics
 /// first), with its lyrics mode and the ⋮ menu (style, sleep timer, Song info, Edit tags).
 class NowPlayingPage extends ConsumerStatefulWidget {
@@ -119,7 +111,8 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       setState(() => _dragOffset -= notification.overscroll);
     } else if (notification is ScrollEndNotification && _dragOffset > 0) {
       final velocity = notification.dragDetails?.primaryVelocity ?? 0;
-      if (_dragOffset > NowPlayingDrag.closeDistance || velocity > NowPlayingDrag.closeVelocity) {
+      if (_dragOffset > AppGestures.nowPlayingCloseDistance ||
+          velocity > AppGestures.nowPlayingCloseVelocity) {
         Navigator.of(context).maybePop();
       }
       setState(() => _dragOffset = 0);
