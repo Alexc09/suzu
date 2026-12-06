@@ -1,7 +1,8 @@
-# Native code of the song analysis (Gradle allows one CMake entry point, so both libraries are here):
+# Native code of the song analysis (Gradle allows one CMake entry point, so all libraries are here):
 # - language detection: whisper.cpp (MIT) plus our small LanguageDetector and its JNI glue. whisper.cpp
 #   is fetched at build time from its tagged release (pinned by hash), not kept in git.
 # - BPM and key: libtempokey, a minimal Essentia build (AGPL-3.0) kept as source in tempokey/ (README there).
+# - MP3 decoding: libmp3decoder, dr_mp3 (public domain / MIT-0) kept as source in mp3decoder/ (README there).
 cmake_minimum_required(VERSION 3.22.1)
 project(language_detector C CXX)
 set(CMAKE_CXX_STANDARD 17)
@@ -45,3 +46,6 @@ target_link_options(language_detector PRIVATE "-Wl,-z,max-page-size=16384")
 set(TEMPOKEY_JNI ON CACHE BOOL "" FORCE)
 set(TEMPOKEY_CLI OFF CACHE BOOL "" FORCE)
 add_subdirectory(tempokey)
+
+# MP3 decoding for the analysis (AudioDecoder), in the app's own process instead of MediaCodec.
+add_subdirectory(mp3decoder)
