@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/delete/delete_flow.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/app/wiring/feature_actions.dart';
+import 'package:music_player/core/delete/delete_songs_seam.dart';
+import 'package:music_player/core/delete/delete_undo_card.dart';
+import 'package:music_player/core/delete/in_list_undo.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/selection/selectable_song_list.dart';
+import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/platform/fake_song_trash_service.dart';
+import 'package:music_player/platform/pigeon_system_service.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../core/ui_test_kit.dart';
+import '../features/player_bar/player_test_kit.dart';
+
+/// Acts like Android while another system prompt is open.
+class _BusyTrash extends FakeSongTrashService {
+  @override
+  Future<Never> moveToTrash(List<int> mediaStoreIds) async =>
+      throw PlatformException(code: PigeonSystemService.pickerBusyCode);
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  const listKey = 'library';
+  late PlayerHarness h;
+  late FakeSongTrashService trash;
+  late List<String> said;
+
+  /// The app with its root navigator and the real Delete wiring; the home page shows [songIds]
+  /// as a selectable list, below [spaceAbove] of empty list.
+  Future<void> start(
+    WidgetTester tester, {
+    FakeSongTrashService? trashService,
+    double spaceAbove = 0,
+  }) async {
+    usePhoneWindow(tester);
+    trash = trashService ?? FakeSongTrashService();
+    said = [];
+    h = (await tester.runAsync(
+      () => PlayerHarness.start(
+        songCount: 5,
+        overrides: [
+          ...featureActionOverrides(),
+          songTrashServiceProvider.overrideWithValue(trash),
+          screenReaderAnnounceProvider.overrideWithValue((context, message) => said.add(message)),
+        ],
+      ),
+    ))!;
+    addTearDown(() => tester.runAsync(h.dispose));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp(
+          navigatorKey: h.container.read(rootNavigatorKeyProvider),
+          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SelectableSongList(
+              listKey: listKey,
+              songIds: h.songIds,
+              child: ListView(
+                children: [
+                  SizedBox(height: spaceAbove),
+                  for (final (i, id) in h.songIds.indexed)
+                    SongRow(
+                      songId: id,
+                      title: harnessTitles[i],
+                      artist: harnessArtists.first,
+                      duration: const Duration(minutes: 3),
+                      cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  SongListPlace place() => SongListPlace(listKey, h.songIds);
+
+  /// Starts [action] (a tap, a delete) in the test's own time, then lets the database work
+  /// finish in real time while the UI catches up (snackbars come in).
+  Future<void> settle(WidgetTester tester, [void Function()? action]) async {
+    action?.call();
+    for (var step = 0; step < 5; step++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  Future<void> delete(WidgetTester tester, List<int> songIds, {SongListPlace? place}) {
+    final context = h.container.read(rootNavigatorKeyProvider).currentContext!;
+    return settle(
+      tester,
+      () => h.container.read(deleteSongsProvider)(context, songIds, place: place),
+    );
+  }
+
+  testWidgets('one song whose row is on screen: the In-list strip, not a card; its Undo '
+      'restores and only tells TalkBack', (tester) async {
+    await start(tester);
+    final song = h.songIds[1];
+    h.container.read(songSelectionProvider.notifier).longPress(listKey, h.songIds, song);
+
+    await delete(tester, [song], place: place());
+
+    expect(h.container.read(songSelectionProvider).isActive, isFalse, reason: 'selection ends');
+    final strip = h.container.read(inListUndoProvider)!;
+    expect((strip.listKey, strip.songId, strip.title), (listKey, song, 'Blue Static'));
+    expect(strip.songIdsBefore, h.songIds);
+    expect(find.byType(DeleteUndoSlimCard), findsNothing);
+    expect(find.byType(DeleteUndoTimerCard), findsNothing);
+    expect(said, ['“Blue Static” moved to the phone’s trash. Undo button available.']);
+    expect(trash.trashed, hasLength(1));
+
+    await settle(tester, strip.onUndo);
+
+    expect(trash.trashed, isEmpty);
+    expect(said.last, 'Restored “Blue Static”');
+    expect(find.byType(SnackBar), findsNothing, reason: 'the row simply comes back');
+  });
+
+  testWidgets('one song from outside a list (the queue): the Slim card; its Undo restores '
+      'with a "Restored" snackbar', (tester) async {
+    await start(tester);
+
+    await delete(tester, [h.songIds[0]]);
+
+    expect(h.container.read(inListUndoProvider), isNull);
+    expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+    expect(find.textContaining('Deleted “Paper Lanterns”', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+
+    expect(trash.trashed, isEmpty);
+    expect(find.byType(DeleteUndoSlimCard), findsNothing);
+    expect(find.text('Restored “Paper Lanterns”'), findsOneWidget);
+  });
+
+  testWidgets('one song whose row is scrolled out of sight: the Slim card', (tester) async {
+    await start(tester, spaceAbove: phoneSize.height * 2);
+
+    await delete(tester, [h.songIds[0]], place: place());
+
+    expect(h.container.read(inListUndoProvider), isNull);
+    expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+  });
+
+  testWidgets('several songs: the Card + timer with "3 songs"; it closes when the time is up', (
+    tester,
+  ) async {
+    await start(tester);
+
+    await delete(tester, h.songIds.sublist(0, 3), place: place());
+
+    expect(find.byType(DeleteUndoTimerCard), findsOneWidget);
+    expect(find.text('3 songs'), findsOneWidget);
+    expect(said, ['3 songs moved to the phone’s trash. Undo button available.']);
+
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DeleteUndoTimerCard), findsNothing);
+    expect(trash.trashed, hasLength(3), reason: 'the songs stay deleted');
+  });
+
+  testWidgets('swiping the card away closes it and tells TalkBack the songs stay in the trash', (
+    tester,
+  ) async {
+    await start(tester);
+    await delete(tester, h.songIds.sublist(0, 2));
+
+    await tester.drag(find.byType(DeleteUndoTimerCard), const Offset(400, 0));
+    await settle(tester);
+
+    expect(find.byType(DeleteUndoTimerCard), findsNothing);
+    expect(said.last, 'Undo closed. The songs stay in the phone’s trash.');
+    expect(trash.trashed, hasLength(2));
+  });
+
+  testWidgets('Android 10: says it needs Android 11 and deletes nothing', (tester) async {
+    await start(tester, trashService: FakeSongTrashService(isSupported: false));
+
+    await delete(tester, [h.songIds[0]]);
+
+    expect(find.text('Deleting songs needs Android 11 or newer.'), findsOneWidget);
+    expect(find.byType(DeleteUndoSlimCard), findsNothing);
+  });
+
+  testWidgets('the user says no to Android\'s prompt: nothing shows', (tester) async {
+    await start(tester);
+    trash.allowPrompt = false;
+
+    await delete(tester, [h.songIds[0]], place: place());
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(h.container.read(inListUndoProvider), isNull);
+    expect(said, isEmpty);
+  });
+
+  testWidgets('another Android prompt is open: nothing shows and nothing throws', (tester) async {
+    await start(tester, trashService: _BusyTrash());
+
+    await delete(tester, [h.songIds[0]]);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(said, isEmpty);
+  });
+}

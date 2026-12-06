@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/providers.dart';
@@ -23,6 +24,7 @@ import '../../features/styles/styles_state.dart';
 import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
+import '../delete/delete_flow.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
@@ -114,8 +116,13 @@ void _openTagEditor(BuildContext context, List<int> songIds, {String? listName})
   );
 }
 
-/// Fills the Library, Styles, Playlists, Search and tag editor seams.
+/// Fills the Library, Styles, Playlists, Search, tag editor and Delete from phone seams.
 List<Override> featureActionOverrides() => [
+  deleteSongsProvider.overrideWith(
+    (ref) =>
+        (context, songIds, {place}) =>
+            ref.read(deleteFlowProvider).delete(context, songIds, place: place),
+  ),
   statsPlaySongsProvider.overrideWith(
     (ref) =>
         (songIds, {required listName, startIndex = 0}) => ref
