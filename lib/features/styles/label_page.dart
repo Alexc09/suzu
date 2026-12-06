@@ -239,14 +239,19 @@ class LabelPage extends ConsumerWidget {
     }
   }
 
-  /// The song menu on a style page (spec §3): Not K-pop · Play next · Add to
-  /// end of queue · Delete from phone.
+  /// The song menu on a style page (spec §3): Not K-pop · Play next · Add to end of queue · Add
+  /// to playlist… · Go to album · Go to artist · Delete from phone, in the Library menu's order.
+  /// Items whose action the app has not wired in, and Go to items for unknown tags, are left out.
   Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) async {
     final l10n = AppLocalizations.of(rowContext);
     final songActions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
     final deleteSongs = ref.read(deleteSongsProvider);
     final place = SelectableSongList.readPlaceOf(rowContext);
+    final openAlbum = songActions.openAlbum;
+    final openArtist = songActions.openArtist;
+    final hasAlbum = openAlbum != null && !songActions.isUnknownAlbum(song.album);
+    final hasArtist = openArtist != null && !songActions.isUnknownArtist(song.artist);
     final box = rowContext.findRenderObject()! as RenderBox;
     final overlay = Overlay.of(rowContext).context.findRenderObject()! as RenderBox;
     final anchor = box.localToGlobal(
@@ -276,6 +281,22 @@ class LabelPage extends ConsumerWidget {
           AppIcons.queueMusic,
           l10n.libraryAddToEndOfQueue,
         ),
+        if (songActions.addToPlaylist != null)
+          _menuItem(
+            rowContext,
+            _SongMenuChoice.addToPlaylist,
+            AppIcons.playlistAdd,
+            l10n.libraryAddToPlaylist,
+          ),
+        if (hasAlbum)
+          _menuItem(rowContext, _SongMenuChoice.goToAlbum, AppIcons.album, l10n.libraryGoToAlbum),
+        if (hasArtist)
+          _menuItem(
+            rowContext,
+            _SongMenuChoice.goToArtist,
+            AppIcons.person,
+            l10n.libraryGoToArtist,
+          ),
         _menuItem(
           rowContext,
           _SongMenuChoice.deleteFromPhone,
@@ -294,6 +315,12 @@ class LabelPage extends ConsumerWidget {
         songActions.playNext([song.id]);
       case _SongMenuChoice.addToEnd:
         songActions.addToEndOfQueue([song.id]);
+      case _SongMenuChoice.addToPlaylist:
+        if (rowContext.mounted) songActions.addToPlaylist?.call(rowContext, [song.id]);
+      case _SongMenuChoice.goToAlbum:
+        if (rowContext.mounted) openAlbum?.call(rowContext, song.album.trim());
+      case _SongMenuChoice.goToArtist:
+        if (rowContext.mounted) openArtist?.call(rowContext, song.artist.trim());
       case _SongMenuChoice.deleteFromPhone:
         if (rowContext.mounted) await deleteSongs(rowContext, [song.id], place: place);
       case null:
@@ -319,7 +346,15 @@ class LabelPage extends ConsumerWidget {
   );
 }
 
-enum _SongMenuChoice { notThisLabel, playNext, addToEnd, deleteFromPhone }
+enum _SongMenuChoice {
+  notThisLabel,
+  playNext,
+  addToEnd,
+  addToPlaylist,
+  goToAlbum,
+  goToArtist,
+  deleteFromPhone,
+}
 
 class _ActionsRow extends ConsumerWidget {
   const _ActionsRow({required this.labelKey, required this.state, required this.songIds});
