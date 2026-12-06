@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/fuzzy_search.dart';
@@ -121,7 +122,8 @@ List<SearchDoc> buildSearchDocs(SearchSource source) {
   final albums = <String, (String, int)>{};
   for (final song in source.songs) {
     final artist = song.artist.trim();
-    if (artist.isNotEmpty) {
+    // "Unknown Artist" and "<unknown>" are no artist (R1-B09): no artist result for them.
+    if (!isUnknownArtist(artist)) {
       artistCounts[artist] = (artistCounts[artist] ?? 0) + 1;
     }
     final album = song.album.trim();

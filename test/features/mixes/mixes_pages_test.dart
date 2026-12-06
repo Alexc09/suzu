@@ -322,6 +322,15 @@ void main() {
       expectPlayedOnce(startIndex: 0, shuffle: false);
     });
 
+    testWidgets('Play comes before Shuffle, as on playlist and album pages (R2-F08)', (
+      tester,
+    ) async {
+      await openMix(tester);
+      final play = tester.getCenter(find.text('Play')).dx;
+      final shuffle = tester.getCenter(find.bySemanticsLabel('Shuffle')).dx;
+      expect(play, lessThan(shuffle));
+    });
+
     testWidgets('Shuffle plays every song shuffled', (tester) async {
       await openMix(tester);
       await tester.tap(find.bySemanticsLabel('Shuffle'));

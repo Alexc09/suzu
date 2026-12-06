@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/clock.dart';
+import '../../../core/format/artist_name.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -278,7 +279,10 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
                   horizontal: AppSpacing.xl,
                   vertical: AppSpacing.xs,
                 ),
-                child: Text(l10n.backupMissingSong(song.title, song.artist), style: muted),
+                child: Text(
+                  l10n.backupMissingSong(song.title, shownArtist(song.artist, l10n.unknownArtist)),
+                  style: muted,
+                ),
               ),
             if (!_isShowingAll && missing.length > shown.length)
               Align(

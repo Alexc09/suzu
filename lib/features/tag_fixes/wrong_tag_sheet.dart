@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/format/artist_name.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -45,9 +46,7 @@ class WrongTagSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(wrongTagDataProvider(songId));
     final data = state.value;
-    final artist = data == null || data.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : data.artist;
+    final artist = shownArtist(data?.artist, l10n.unknownArtist);
     return WrongTagFrame(
       title: l10n.tagFixTitle(field.name),
       subtitle: data == null ? null : l10n.tagFixSongLine(data.title, artist),

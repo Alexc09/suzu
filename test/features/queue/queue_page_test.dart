@@ -131,6 +131,27 @@ void main() {
     expect(tester.getRect(bars).left - columnRight, AppSpacing.sm);
   });
 
+  testWidgets('"Unknown Artist" and "<unknown>" tags show as "Unknown artist", as on Library, '
+      'and go to the media notification as no artist (R2-F09)', (tester) async {
+    final h = await showQueue(
+      tester,
+      play: (h) async {
+        await h.db.customStatement(
+          "UPDATE songs SET artist = 'Unknown Artist' WHERE id = ${h.songIds[0]}",
+        );
+        await h.db.customStatement(
+          "UPDATE songs SET artist = '<unknown>' WHERE id = ${h.songIds[1]}",
+        );
+        await h.controller.playSongs([h.songIds[0], h.songIds[1]], listName: 'Rainy Day Mix');
+      },
+    );
+    // The Now playing card and the Up next row.
+    expect(find.text('Unknown artist'), findsNWidgets(2));
+    expect(find.text('Unknown Artist'), findsNothing);
+    expect(find.text('<unknown>'), findsNothing);
+    expect([for (final item in h.player.queue) item.artist], ['', '']);
+  });
+
   testWidgets('a queue with only the current song shows Nothing up next', (tester) async {
     await showQueue(
       tester,

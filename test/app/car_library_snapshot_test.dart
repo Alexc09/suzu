@@ -55,6 +55,16 @@ Map<String, Object?> _snapshot(CarSnapshotInputs inputs) =>
     jsonDecode(buildCarSnapshotJson(inputs)) as Map<String, Object?>;
 
 void main() {
+  test('a "no artist" tag goes as no artist, so the car shows "Unknown artist" (R2-F09)', () {
+    final songs = [
+      _song(1, 'Paper Lanterns', 'Unknown Artist', '', 'Music/', 200000),
+      _song(2, 'Ember Road', '<unknown>', '', 'Music/', 180000),
+    ];
+    final snapshot = _snapshot(_inputs(songs: songs));
+    final sent = [for (final song in snapshot['songs']! as List) (song as Map)['artist']];
+    expect(sent, ['', '']);
+  });
+
   test('builds the same snapshot the Kotlin side is tested with', () {
     final expected = jsonDecode(File(_sharedFixture).readAsStringSync());
 

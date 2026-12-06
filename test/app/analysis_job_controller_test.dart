@@ -146,6 +146,17 @@ void main() {
     await c.dispose();
   });
 
+  test('the job gets the library song count Home uses, so the notification matches Home '
+      '(R2-F10)', () async {
+    final c = controller();
+    await c.start();
+    expect(job.librarySongCount, 8);
+    await seedSongs(db, [scannedSong(109)]);
+    await c.songsChanged();
+    expect(job.librarySongCount, 9);
+    await c.dispose();
+  });
+
   test('results are saved in batches, not per song, with source phone', () async {
     final c = controller();
     await c.start();

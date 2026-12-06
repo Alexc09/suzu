@@ -34,6 +34,9 @@ class FakeAnalysisJobService implements AnalysisJobService {
   int totalCount = 0;
   bool onlyWhileCharging = true;
   bool isPaused = false;
+
+  /// The last library song count the app sent (null: never sent).
+  int? librarySongCount;
   bool isCharging;
 
   /// Every `takeResults` call's maxCount, in order.
@@ -223,6 +226,11 @@ class FakeAnalysisJobService implements AnalysisJobService {
   Future<void> setOnlyWhileCharging(bool onlyWhileCharging) async {
     this.onlyWhileCharging = onlyWhileCharging;
     _emit();
+  }
+
+  @override
+  Future<void> setLibrarySongCount(int songCount) async {
+    librarySongCount = songCount;
   }
 
   @override

@@ -3061,6 +3061,25 @@ class AnalysisHostApi {
     ;
   }
 
+  /// Songs in the library, as Home counts them, so the analysis notification shows the same
+  /// "72 of 75 songs analysed" as Home.
+  Future<void> setLibrarySongCount(int songCount) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.setLibrarySongCount$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[songCount]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Stops after the current song; nothing runs until [resumeJob].
   Future<void> pauseJob() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.pauseJob$pigeonVar_messageChannelSuffix';

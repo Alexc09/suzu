@@ -214,6 +214,7 @@ void main() {
       addToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
       openAlbum: (context, album) => calls.add('album $album'),
       openArtist: (context, artist) => calls.add('artist $artist'),
+      editTags: (context, ids) => calls.add('edit tags $ids'),
     );
     await show(
       tester,
@@ -231,11 +232,12 @@ void main() {
       'Add to playlist…',
       'Go to album',
       'Go to artist',
+      'Edit tags',
       'Delete from phone',
     ]);
     await tester.tapAt(Offset.zero); // Closes the menu.
     await settle(tester);
-    for (final label in ['Add to playlist…', 'Go to album', 'Go to artist']) {
+    for (final label in ['Add to playlist…', 'Go to album', 'Go to artist', 'Edit tags']) {
       await tester.tap(find.byTooltip('More for Paper Lanterns'));
       await settle(tester);
       await tester.tap(find.text(label));
@@ -245,6 +247,7 @@ void main() {
       'add to playlist ${[seededIds[0]]}',
       'album Album A',
       'artist Made-up Band',
+      'edit tags ${[seededIds[0]]}',
     ]);
   });
 

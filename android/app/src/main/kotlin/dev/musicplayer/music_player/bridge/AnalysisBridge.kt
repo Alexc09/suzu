@@ -91,6 +91,11 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
+    override suspend fun setLibrarySongCount(songCount: Long) = onDisk {
+        job.update { it.copy(librarySongCount = songCount.toInt()) }
+        Unit
+    }
+
     override suspend fun pauseJob() = onDisk {
         job.update { it.copy(isPaused = true) }
         scheduler.apply()

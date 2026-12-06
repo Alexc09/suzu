@@ -10,6 +10,7 @@ import 'package:music_player/features/search/search_page.dart';
 import '../../core/ui_test_kit.dart';
 import '../delete_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
+import '../../data/test_kit.dart';
 import 'search_test_kit.dart';
 
 /// The results list (the filter chips scroll sideways too).
@@ -117,6 +118,36 @@ void main() {
     await settle(tester);
     expect(find.text('No songs yet'), findsOneWidget);
     expect(find.text('0 songs'), findsNothing);
+  });
+
+  testWidgets('a song tagged "Unknown Artist" shows "Unknown artist", as on Library (R2-F09)', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.runAsync(
+      () => seedSongs(db, [
+        scannedSong(901, title: 'Quiet Harbour', artist: 'Unknown Artist'),
+        scannedSong(902, title: 'Quiet Meadow', artist: '<unknown>'),
+      ]),
+    );
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        const SearchPage(),
+        overrides: [
+          searchOnTestThread,
+          searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+        ],
+      ),
+    );
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'quiet');
+    await settle(tester);
+    expect(find.text('Unknown artist', findRichText: true), findsNWidgets(2));
+    expect(find.text('Unknown Artist', findRichText: true), findsNothing);
+    expect(find.text('<unknown>', findRichText: true), findsNothing);
   });
 
   group('a song result\'s ⋮', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -42,7 +43,7 @@ class QueueRow extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final song = entry.song;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = shownArtist(song.artist, l10n.unknownArtist);
     final row = Material(
       color: colors.surface,
       child: InkWell(

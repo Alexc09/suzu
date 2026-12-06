@@ -109,9 +109,15 @@ class IconTile extends StatelessWidget {
 typedef MenuEntry = ({IconData icon, String label, VoidCallback onSelected});
 
 /// Opens the design's menu under [anchorContext]'s widget, right-aligned (spec §2 "Menu").
+/// Like the song menu, it opens on the app's top navigator, so a menu from a low row covers the
+/// mini player and the nav bar instead of going under them, and drops its top and bottom padding
+/// in landscape (review R2-F04).
 Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entries) async {
   final box = anchorContext.findRenderObject()! as RenderBox;
-  final overlay = Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
+  final overlay =
+      Overlay.of(anchorContext, rootOverlay: true).context.findRenderObject()! as RenderBox;
+  final screen = MediaQuery.sizeOf(anchorContext);
+  final isLandscape = screen.width > screen.height;
   final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
   final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
   final position = RelativeRect.fromRect(
@@ -122,6 +128,8 @@ Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entrie
   final picked = await showMenu<int>(
     context: anchorContext,
     position: position,
+    useRootNavigator: true,
+    menuPadding: isLandscape ? EdgeInsets.zero : null,
     items: [
       for (var i = 0; i < entries.length; i++)
         PopupMenuItem<int>(

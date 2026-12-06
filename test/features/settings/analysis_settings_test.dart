@@ -6,6 +6,8 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/settings_page.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../analysis_fakes.dart';
@@ -15,11 +17,13 @@ import '../analysis_fakes.dart';
 void main() {
   late InMemorySettingsStore store;
   late FakeAnalysis analysis;
+  late FakeLibraryService library;
 
   setUpAll(loadAppFonts);
   setUp(() {
     store = InMemorySettingsStore();
     analysis = FakeAnalysis();
+    library = FakeLibraryService();
   });
 
   Future<void> show(
@@ -34,6 +38,7 @@ void main() {
       ProviderScope(
         overrides: [
           ...analysis.overrides,
+          libraryServiceProvider.overrideWithValue(library),
           sharedSettingsStoreProvider.overrideWithValue(store),
           initialAppSettingsProvider.overrideWithValue(
             AppSettings(
@@ -108,6 +113,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(savedStart(), AnalysisStart.onlyWhileCharging);
     expect(find.text('Song analysis starts when the phone charges'), findsOneWidget);
+    // Like setup, turning analysis on asks for notifications (its progress shows there).
+    expect(library.notificationRequestCount, 1);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(savedStart(), AnalysisStart.notNow);
@@ -117,6 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(chargingSwitch(tester), isFalse);
     expect(savedStart(), AnalysisStart.notNow);
+    expect(library.notificationRequestCount, 1);
 
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();

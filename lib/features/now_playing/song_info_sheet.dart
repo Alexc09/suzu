@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/delete/delete_songs_seam.dart';
+import '../../core/format/artist_name.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -51,7 +52,7 @@ class SongInfoSheet extends ConsumerWidget {
       );
     }
     final song = details.song;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = shownArtist(song.artist, l10n.unknownArtist);
     final tags = details.tags;
     final isAiOn = ref.watch(aiEnabledProvider);
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);

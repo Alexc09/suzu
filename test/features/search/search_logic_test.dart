@@ -49,6 +49,20 @@ SearchCatalog _catalog({List<SearchLyricLine> lines = const []}) => SearchCatalo
 );
 
 void main() {
+  test('"Unknown Artist" and "<unknown>" make no artist result (R2-F09)', () {
+    final docs = buildSearchDocs(
+      const SearchSource(
+        songs: [
+          SearchSong(id: 1, title: 'A', artist: 'Unknown Artist', album: '', albumId: 1, durationMs: 1),
+          SearchSong(id: 2, title: 'B', artist: '<unknown>', album: '', albumId: 1, durationMs: 1),
+          SearchSong(id: 3, title: 'C', artist: 'Made-Up Band', album: '', albumId: 1, durationMs: 1),
+        ],
+        playlists: [],
+      ),
+    );
+    expect([for (final doc in docs) if (doc.kind == SearchKind.artist) doc.key], ['Made-Up Band']);
+  });
+
   test('highlights map back to the original text', () {
     final catalog = _catalog();
     final river = catalog.search(const SearchRequest('glass riv'));

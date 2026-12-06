@@ -39,6 +39,7 @@ class AnalysisJobController implements AnalysisProgressSource {
   AnalysisJobStatus _status = AnalysisJobStatus.idle;
   AnalysisWish _wish = AnalysisWish.notNow;
   int _songCount = 0;
+  int? _sentSongCount;
   int _savedCount = 0;
   AnalysisProgress _current = AnalysisProgress.done;
   bool _isDraining = false;
@@ -197,6 +198,11 @@ class AnalysisJobController implements AnalysisProgressSource {
   Future<void> _refreshCounts() async {
     _songCount = await _presentSongCount();
     _savedCount = await _queries.presentAnalysedSongCount();
+    // The job's notification counts like Home: "72 of 75 songs analysed" (R2-F10).
+    if (_songCount != _sentSongCount && !_isDisposed) {
+      _sentSongCount = _songCount;
+      await _service.setLibrarySongCount(_songCount);
+    }
   }
 
   void _publish() {

@@ -122,6 +122,7 @@ List<Override> featureActionOverrides() => [
       addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
       openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
       openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
+      editTags: _openTagEditor,
       isUnknownAlbum: isUnknownAlbum,
       isUnknownArtist: isUnknownArtist,
     ),
