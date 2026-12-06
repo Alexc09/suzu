@@ -361,6 +361,56 @@ void main() {
     );
   });
 
+  /// Ticks [rows] (the first by long-press) and picks [menuItem] under More.
+  Future<void> queuePicked(
+    WidgetTester tester,
+    _Shell shell,
+    List<int> rows,
+    String menuItem,
+  ) async {
+    await _longPress(tester, rows.first);
+    for (final row in rows.skip(1)) {
+      await _tap(tester, _row(row));
+    }
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('More')));
+    await tester.tap(find.text(menuItem));
+    await shell.settleAsync(tester);
+  }
+
+  for (final (menuItem, message) in [
+    ('Play next', 'Plays next'),
+    ('Add to end of queue', 'Added to the end of the queue'),
+  ]) {
+    testWidgets('$menuItem with the playing song among the picks queues the others; '
+        'Undo takes them all out', (tester) async {
+      final shell = _Shell();
+      await shell.pump(tester);
+      final ids = shell.songIds;
+      await tester.runAsync(() => shell.h.controller.playSongs([ids[1]], listName: 'Made-up list'));
+      await shell.settleAsync(tester);
+
+      await queuePicked(tester, shell, [0, 1, 2], menuItem);
+
+      expect(shell.h.queue, [ids[1], ids[0], ids[2]]);
+      expect(shell.h.player.state.currentSongId, ids[1]);
+      expect(find.text(message), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await shell.settleAsync(tester);
+      expect(shell.h.queue, [ids[1]], reason: 'all or nothing');
+    });
+  }
+
+  testWidgets('Play next of several songs with no queue plays them in list order', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final ids = shell.songIds;
+
+    await queuePicked(tester, shell, [0, 1, 2], 'Play next');
+
+    expect(shell.h.queue, [ids[0], ids[1], ids[2]]);
+    expect(shell.h.player.state.currentSongId, ids[0]);
+  });
+
   testWidgets('a snackbar while selecting sits above the action bar', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);

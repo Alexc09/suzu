@@ -31,19 +31,11 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
 
   final Ref _ref;
 
-  PlayerController get _controller =>
-      _ref.read(playerControllerProvider.notifier);
+  PlayerController get _controller => _ref.read(playerControllerProvider.notifier);
 
   @override
-  Future<void> playSongs(
-    List<int> songIds, {
-    required String listName,
-    int startIndex = 0,
-  }) => _controller.playSongs(
-    songIds,
-    listName: listName,
-    startIndex: startIndex,
-  );
+  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) =>
+      _controller.playSongs(songIds, listName: listName, startIndex: startIndex);
 
   @override
   Future<void> shuffleSongs(
@@ -53,35 +45,26 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     bool withOptions = false,
   }) => _ref
       .read(shuffleFlowProvider)
-      .shuffleList(
-        context,
-        songIds,
-        listName: listName,
-        withOptions: withOptions,
-      );
+      .shuffleList(context, songIds, listName: listName, withOptions: withOptions);
 
   @override
-  List<String> mixExampleNames(List<String> exampleTitles) =>
-      mixes.mixExampleNames(exampleTitles);
+  List<String> mixExampleNames(List<String> exampleTitles) => mixes.mixExampleNames(exampleTitles);
 
   @override
   void openSoundMix(BuildContext context, int mixIndex) =>
       _push(context, (_) => SoundMixPage(mixIndex: mixIndex));
 
   @override
-  void openAllSoundMixes(BuildContext context) =>
-      _push(context, (_) => const AllSoundMixesPage());
+  void openAllSoundMixes(BuildContext context) => _push(context, (_) => const AllSoundMixesPage());
 
   @override
-  void chooseMusicFolder(BuildContext context) =>
-      _push(context, (_) => const MusicFoldersPage());
+  void chooseMusicFolder(BuildContext context) => _push(context, (_) => const MusicFoldersPage());
 
   @override
   Future<void> scanAgain() => _ref.read(libraryScanProvider.notifier).scan();
 
   @override
-  Future<Future<void> Function()> playNext(int songId) =>
-      _controller.playNext(songId);
+  Future<Future<void> Function()> playNext(int songId) => _controller.playNext(songId);
 
   @override
   Future<Future<void> Function()> addToEnd(int songId) async =>
@@ -95,24 +78,20 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
       _ref.read(shuffleFlowProvider).changeShuffle(context);
 
   @override
-  Future<void> toggleShuffle() =>
-      _ref.read(shuffleFlowProvider).toggleShuffle();
+  Future<void> toggleShuffle() => _ref.read(shuffleFlowProvider).toggleShuffle();
 
   @override
   Future<void> shuffleWholeLibrary(BuildContext context) =>
       _ref.read(shuffleFlowProvider).shuffleWholeLibrary(context);
 
   @override
-  Future<void> playAllNext(List<int> songIds) =>
-      _controller.playAllNext(songIds);
+  Future<void> playAllNext(List<int> songIds) => _controller.playAllNext(songIds);
 
   @override
-  void openQueue(BuildContext context) =>
-      Navigator.of(context).push(QueuePage.route());
+  void openQueue(BuildContext context) => Navigator.of(context).push(QueuePage.route());
 
   @override
-  void openSound(BuildContext context) =>
-      Navigator.of(context).push(SoundPage.route());
+  void openSound(BuildContext context) => Navigator.of(context).push(SoundPage.route());
 
   @override
   void openWrongTag(BuildContext context, int songId, LabelField field) =>
@@ -124,20 +103,14 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     int songId,
     TagFamily family, {
     String? tappedTag,
-  }) => showWrongFamilySheet(
-    context,
-    songId: songId,
-    family: family,
-    tappedTag: tappedTag,
-  );
+  }) => showWrongFamilySheet(context, songId: songId, family: family, tappedTag: tappedTag);
 
   @override
   void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
       backToFamilyAiGuess(context, songId: songId, family: family);
 
   @override
-  Future<Future<void> Function()> removeAt(int queueIndex) =>
-      _controller.removeAt(queueIndex);
+  Future<Future<void> Function()> removeAt(int queueIndex) => _controller.removeAt(queueIndex);
 }
 
 final playerHostsProvider = Provider<PlayerHosts>(PlayerHosts.new);
@@ -150,10 +123,7 @@ List<Override> playerOverrides() => [
   queueHostProvider.overrideWith((ref) => ref.watch(playerHostsProvider)),
   nowPlayingSessionProvider.overrideWith((ref) {
     final session = ref.watch(playerControllerProvider);
-    return NowPlayingSession(
-      listName: session.listName,
-      shuffleKind: session.shuffleKind,
-    );
+    return NowPlayingSession(listName: session.listName, shuffleKind: session.shuffleKind);
   }),
   queueSessionProvider.overrideWith((ref) {
     final session = ref.watch(playerControllerProvider);
@@ -166,31 +136,22 @@ List<Override> playerOverrides() => [
   // Speed and pitch (milestone 2): one bridge call per change.
   sendSpeedPitchProvider.overrideWith(
     (ref) =>
-        (value) => ref
-            .read(playerServiceProvider)
-            .setSpeedAndPitch(value.speed, value.pitchSemitones),
+        (value) =>
+            ref.read(playerServiceProvider).setSpeedAndPitch(value.speed, value.pitchSemitones),
   ),
 ];
 
-/// Plays next or adds to the end, one song after another, and says so in a snackbar with Undo
-/// (spec §6.10). Used by the screens whose seams carry no context (Library, Styles, Playlists).
-Future<void> queueSongsWithSnackBar(
-  Ref ref,
-  List<int> songIds, {
-  required bool isPlayNext,
-}) async {
+/// Plays next or adds to the end in one queue change, in the order given, and says so in a
+/// snackbar with Undo (spec §6.10). The song playing now is skipped; if it was the only one,
+/// "This song is playing now" shows instead. Used by the screens whose seams carry no context
+/// (Library, Styles, Playlists) and selection mode.
+Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool isPlayNext}) async {
   final key = ref.read(rootNavigatorKeyProvider);
   final controller = ref.read(playerControllerProvider.notifier);
-  final undos = <Future<void> Function()>[];
-  try {
-    for (final songId in isPlayNext ? songIds.reversed : songIds) {
-      undos.add(
-        isPlayNext
-            ? await controller.playNext(songId)
-            : (await controller.addToEnd(songId)).$2,
-      );
-    }
-  } on SongIsPlayingException {
+  final undo = isPlayNext
+      ? await controller.playAllNext(songIds)
+      : await controller.addAllToEnd(songIds);
+  if (undo == null) {
     showRootSnackBar(key, message: appL10nOf(key).mixesSongIsPlaying);
     return;
   }
@@ -198,10 +159,6 @@ Future<void> queueSongsWithSnackBar(
   showRootSnackBar(
     key,
     message: isPlayNext ? l10n.mixesPlaysNext : l10n.mixesAddedToEnd,
-    onUndo: () async {
-      for (final undo in undos.reversed) {
-        await undo();
-      }
-    },
+    onUndo: undo,
   );
 }

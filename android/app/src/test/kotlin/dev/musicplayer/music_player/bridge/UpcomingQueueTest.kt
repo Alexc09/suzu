@@ -86,6 +86,17 @@ class UpcomingQueueTest {
         assertEquals("the current song must not restart or change", emptyList<MediaItem?>(), transitions)
     }
 
+    /** Play next of several songs with nothing queued: they become the queue in the given order. */
+    @Test
+    fun anEmptyQueueTakesTheSongsInOrderWithTheFirstCurrent() {
+        UpcomingQueue.replace(controller, fromIndex = 0, items = NEW_SONG_IDS.map(::songItem))
+        idle()
+
+        val player = session.player
+        assertEquals(NEW_SONG_IDS, (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId.toLong() })
+        assertEquals(0, player.currentMediaItemIndex)
+    }
+
     @Test
     fun unknownSongsAreDroppedAndCallerUrisAreNeverPlayed() {
         controller.setMediaItems(SONG_IDS.map(::songItem), /* startIndex= */ 0, /* startPositionMs= */ 0L)
