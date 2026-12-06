@@ -28,7 +28,8 @@ class LibrarySyncReport {
   final int missingCount;
 
   @override
-  String toString() => 'LibrarySyncReport(added $addedCount, updated '
+  String toString() =>
+      'LibrarySyncReport(added $addedCount, updated '
       '$updatedCount, unchanged $unchangedCount, missing $missingCount)';
 }
 
@@ -67,19 +68,28 @@ class LibraryRepository {
     );
   }
 
-  Stream<List<Song>> watchPresentSongs() =>
-      _db.songQueries.watchPresentSongs();
+  Stream<List<Song>> watchPresentSongs() => _db.songQueries.watchPresentSongs();
 
   /// Present songs with only the list-row columns, live, by id.
-  Stream<List<LibrarySong>> watchLibrarySongs() =>
-      _db.songQueries.watchLibrarySongs();
+  Stream<List<LibrarySong>> watchLibrarySongs() => _db.songQueries.watchLibrarySongs();
 
   /// Present songs of [songIds] with the list-row columns, in that order.
   Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) =>
       _db.songQueries.librarySongsByIds(songIds);
 
-  Future<List<Song>> songsByIds(Iterable<int> songIds) =>
-      _db.songQueries.songsByIds(songIds);
+  Future<List<Song>> songsByIds(Iterable<int> songIds) => _db.songQueries.songsByIds(songIds);
+
+  /// The rows of [songIds] that lists may show (missing and deleted songs left out).
+  Future<List<Song>> presentSongsByIds(Iterable<int> songIds) =>
+      _db.songQueries.presentSongsByIds(songIds);
+
+  /// Ids of the songs lists leave out (files gone or deleted from the phone).
+  Future<Set<int>> missingSongIds() => _db.songQueries.missingSongIds();
+
+  /// Ticks after every change to the songs table (a scan, a tag edit, Delete from phone and its
+  /// Undo), so lists built from song ids can load again.
+  Stream<void> watchSongsChanged() =>
+      _db.tableUpdates(TableUpdateQuery.onTable(_db.songs)).map((_) {});
 
   /// Hides (Delete from phone) or shows again (Undo) these songs in every list. See
   /// `SongQueries.setSongsMissing`.
@@ -93,46 +103,44 @@ class LibraryRepository {
   Future<void> updateSongRows(Map<int, SongsCompanion> rowsBySongId) =>
       _db.songQueries.updateSongRows(rowsBySongId);
 
-  Future<List<MusicFolder>> pickedFolders() =>
-      _db.songQueries.pickedMusicFolders();
+  Future<List<MusicFolder>> pickedFolders() => _db.songQueries.pickedMusicFolders();
 
   Future<void> setPickedFolders(List<PickedFolder> folders) {
     final now = _clock();
     return _db.songQueries.replaceMusicFolders([
       for (final folder in folders)
         MusicFoldersCompanion.insert(
-            path: folder.path,
-            relativePath: folder.relativePath,
-            addedAt: now),
+          path: folder.path,
+          relativePath: folder.relativePath,
+          addedAt: now,
+        ),
     ]);
   }
 }
 
 /// Top-level so the isolate closure captures only its arguments, never the
 /// repository (which holds the database and cannot be sent).
-Future<LibrarySyncPlan> _planInBackground(
-        List<Song> existing, List<ScannedSong> scan) =>
+Future<LibrarySyncPlan> _planInBackground(List<Song> existing, List<ScannedSong> scan) =>
     Isolate.run(() => planLibrarySync(existing, scan));
 
 SongsCompanion _insertRow(ScannedSong s) => SongsCompanion.insert(
-      mediaStoreId: s.mediaStoreId,
-      path: s.path,
-      relativePath: s.relativePath,
-      fileName: s.fileName,
-      title: s.title,
-      artist: s.artist,
-      album: s.album,
-      albumArtist: s.albumArtist,
-      albumId: s.albumId,
-      genre: Value(s.genre),
-      trackNumber: Value(s.trackNumber),
-      year: Value(s.year),
-      durationMs: s.durationMs,
-      sizeBytes: s.sizeBytes,
-      mimeType: s.mimeType,
-      dateAddedSec: s.dateAddedSec,
-      dateModifiedSec: s.dateModifiedSec,
-    );
+  mediaStoreId: s.mediaStoreId,
+  path: s.path,
+  relativePath: s.relativePath,
+  fileName: s.fileName,
+  title: s.title,
+  artist: s.artist,
+  album: s.album,
+  albumArtist: s.albumArtist,
+  albumId: s.albumId,
+  genre: Value(s.genre),
+  trackNumber: Value(s.trackNumber),
+  year: Value(s.year),
+  durationMs: s.durationMs,
+  sizeBytes: s.sizeBytes,
+  mimeType: s.mimeType,
+  dateAddedSec: s.dateAddedSec,
+  dateModifiedSec: s.dateModifiedSec,
+);
 
-SongsCompanion _updateRow(ScannedSong s) =>
-    _insertRow(s).copyWith(isMissing: const Value(false));
+SongsCompanion _updateRow(ScannedSong s) => _insertRow(s).copyWith(isMissing: const Value(false));

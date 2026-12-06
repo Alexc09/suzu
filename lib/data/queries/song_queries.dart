@@ -22,8 +22,7 @@ class SongFileKey {
 }
 
 @DriftAccessor(tables: [Songs, MusicFolders])
-class SongQueries extends DatabaseAccessor<AppDatabase>
-    with _$SongQueriesMixin {
+class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin {
   SongQueries(super.attachedDatabase);
 
   /// Every song row, missing ones included (the library sync needs them all).
@@ -56,36 +55,44 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
   Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) async {
     if (songIds.isEmpty) return const [];
     final query = _librarySongColumns()..where(songs.id.isIn(songIds.toSet()));
-    final byId = {
-      for (final row in await query.get())
-        row.read(songs.id)!: _librarySong(row),
-    };
+    final byId = {for (final row in await query.get()) row.read(songs.id)!: _librarySong(row)};
     return [for (final id in songIds) ?byId[id]];
   }
 
-  JoinedSelectStatement<HasResultSet, dynamic> _librarySongColumns() =>
-      selectOnly(songs)
-        ..addColumns([
-          songs.id, songs.mediaStoreId, songs.title, songs.artist, //
-          songs.album, songs.relativePath, songs.durationMs, //
-          songs.dateAddedSec, songs.year,
-        ])
-        ..where(songs.isMissing.equals(false));
+  JoinedSelectStatement<HasResultSet, dynamic> _librarySongColumns() => selectOnly(songs)
+    ..addColumns([
+      songs.id, songs.mediaStoreId, songs.title, songs.artist, //
+      songs.album, songs.relativePath, songs.durationMs, //
+      songs.dateAddedSec, songs.year,
+    ])
+    ..where(songs.isMissing.equals(false));
 
   LibrarySong _librarySong(TypedResult row) => LibrarySong(
-        id: row.read(songs.id)!,
-        mediaStoreId: row.read(songs.mediaStoreId)!,
-        title: row.read(songs.title)!,
-        artist: row.read(songs.artist)!,
-        album: row.read(songs.album)!,
-        relativePath: row.read(songs.relativePath)!,
-        durationMs: row.read(songs.durationMs)!,
-        dateAddedSec: row.read(songs.dateAddedSec)!,
-        year: row.read(songs.year),
-      );
+    id: row.read(songs.id)!,
+    mediaStoreId: row.read(songs.mediaStoreId)!,
+    title: row.read(songs.title)!,
+    artist: row.read(songs.artist)!,
+    album: row.read(songs.album)!,
+    relativePath: row.read(songs.relativePath)!,
+    durationMs: row.read(songs.durationMs)!,
+    dateAddedSec: row.read(songs.dateAddedSec)!,
+    year: row.read(songs.year),
+  );
 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();
+
+  /// The rows of [songIds] whose files are present (missing and deleted songs left out).
+  Future<List<Song>> presentSongsByIds(Iterable<int> songIds) =>
+      (select(songs)..where((s) => s.id.isIn(songIds) & s.isMissing.equals(false))).get();
+
+  /// Ids of the songs whose files are gone (a rescan) or deleted from the phone.
+  Future<Set<int>> missingSongIds() async {
+    final query = selectOnly(songs)
+      ..addColumns([songs.id])
+      ..where(songs.isMissing.equals(true));
+    return {for (final row in await query.get()) row.read(songs.id)!};
+  }
 
   Future<int> presentSongCount() async {
     final count = songs.id.count();
@@ -98,12 +105,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
   /// Path keys of present songs, for matching saved tags.
   Future<List<SongFileKey>> presentSongFileKeys() async {
     final query = selectOnly(songs)
-      ..addColumns([
-        songs.id,
-        songs.relativePath,
-        songs.fileName,
-        songs.durationMs,
-      ])
+      ..addColumns([songs.id, songs.relativePath, songs.fileName, songs.durationMs])
       ..where(songs.isMissing.equals(false));
     final rows = await query.get();
     return [
@@ -127,12 +129,14 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
       await batch((b) {
         b.insertAll(songs, inserts);
         for (final entry in updatesById.entries) {
-          b.update(songs, entry.value,
-              where: (s) => s.id.equals(entry.key));
+          b.update(songs, entry.value, where: (s) => s.id.equals(entry.key));
         }
         if (missingIds.isNotEmpty) {
-          b.update(songs, const SongsCompanion(isMissing: Value(true)),
-              where: (s) => s.id.isIn(missingIds));
+          b.update(
+            songs,
+            const SongsCompanion(isMissing: Value(true)),
+            where: (s) => s.id.isIn(missingIds),
+          );
         }
       });
     });
@@ -149,10 +153,9 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
   /// Hides or shows songs in every list at once (Delete from phone and its Undo), through the
   /// same `isMissing` flag a rescan sets for a file that is gone. Their playlist entries,
   /// favourites, ratings and plays stay, so Undo brings everything back.
-  Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) =>
-      (update(songs)..where((s) => s.id.isIn(songIds))).write(
-        SongsCompanion(isMissing: Value(isMissing)),
-      );
+  Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) => (update(
+    songs,
+  )..where((s) => s.id.isIn(songIds))).write(SongsCompanion(isMissing: Value(isMissing)));
 
   // Music folders.
 

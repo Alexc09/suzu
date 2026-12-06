@@ -15,11 +15,7 @@ class DeletedPlaylist {
 /// A song taken out of a playlist, kept for "Undo".
 @immutable
 class RemovedEntry {
-  const RemovedEntry({
-    required this.playlistId,
-    required this.songId,
-    required this.position,
-  });
+  const RemovedEntry({required this.playlistId, required this.songId, required this.position});
   final int playlistId;
   final int songId;
 
@@ -36,17 +32,13 @@ class PlaylistEditor {
 
   Future<int> create(String name) => _playlists.create(name);
 
-  Future<void> rename(int playlistId, String name) =>
-      _playlists.rename(playlistId, name);
+  Future<void> rename(int playlistId, String name) => _playlists.rename(playlistId, name);
 
   /// Deletes the playlist and returns what Undo needs.
   Future<DeletedPlaylist> delete(int playlistId, String name) async {
     final entries = await _playlists.entries(playlistId);
     await _playlists.delete(playlistId);
-    return DeletedPlaylist(
-      name: name,
-      songIds: [for (final e in entries) e.songId],
-    );
+    return DeletedPlaylist(name: name, songIds: [for (final e in entries) e.songId]);
   }
 
   /// Undo of [delete]: a new playlist with the same name and songs in the same order.
@@ -65,8 +57,7 @@ class PlaylistEditor {
     return id;
   }
 
-  Future<void> addSong(int playlistId, int songId) =>
-      _playlists.addSongs(playlistId, [songId]);
+  Future<void> addSong(int playlistId, int songId) => _playlists.addSongs(playlistId, [songId]);
 
   /// Removes the entry at [index] (in the playlist's order).
   Future<RemovedEntry> removeAt(int playlistId, int index) async {
@@ -74,11 +65,7 @@ class PlaylistEditor {
     RangeError.checkValidIndex(index, entries, 'index');
     final entry = entries[index];
     await _playlists.removeEntry(playlistId, entry.id);
-    return RemovedEntry(
-      playlistId: playlistId,
-      songId: entry.songId,
-      position: index,
-    );
+    return RemovedEntry(playlistId: playlistId, songId: entry.songId, position: index);
   }
 
   /// Removes the last time [songId] appears in the playlist (Add to playlist's "take the song
@@ -100,8 +87,10 @@ class PlaylistEditor {
     }
   }
 
-  Future<void> move(int playlistId, int fromIndex, int toIndex) =>
-      _playlists.moveEntry(playlistId, fromIndex, toIndex);
+  /// Swaps the entries at [firstIndex] and [secondIndex] (places in the whole playlist); the
+  /// entries between them stay where they are.
+  Future<void> swap(int playlistId, int firstIndex, int secondIndex) =>
+      _playlists.swapEntries(playlistId, firstIndex, secondIndex);
 }
 
 final playlistEditorProvider = Provider<PlaylistEditor>(
