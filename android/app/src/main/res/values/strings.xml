@@ -5,6 +5,8 @@
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
     <string name="analysis_notification_title">Analysing songs</string>
+    <!-- Shown with a progress bar while songs are analysed: "Song 3 of 120". -->
+    <string name="analysis_notification_song_of">Song %1$d of %2$d</string>
     <plurals name="analysis_notification_remaining">
         <item quantity="one">%d song to go</item>
         <item quantity="other">%d songs to go</item>

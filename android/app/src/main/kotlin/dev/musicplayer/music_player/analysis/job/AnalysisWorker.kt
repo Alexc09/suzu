@@ -52,7 +52,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             Log.w(TAG, "No audio permission: songs stay queued until the app runs again")
             return Result.success()
         }
-        val isForeground = notification.tryPromote(this, remaining())
+        val isForeground = notification.tryPromote(this, repository.state.value)
         val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
         val tempoKeyThread = Executors.newSingleThreadExecutor { work -> Thread(work, TEMPO_KEY_THREAD_NAME) }
         // The priority is set again before each piece of work, as the charger comes and goes.
@@ -78,6 +78,8 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val state = repository.state.value
                 val id = AnalysisJobPlan.next(state) ?: break
                 val parts = AnalysisJobPlan.partsOf(state, id)
+                // Before each song, so the notification names the song being analysed now.
+                if (isForeground) notification.update(this, state)
                 priority = if (isPluggedIn()) PLUGGED_IN_PRIORITY else Process.THREAD_PRIORITY_BACKGROUND
                 try {
                     withContext(dispatcher) {
@@ -88,7 +90,6 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     Log.e(TAG, "Analysis models are missing", e)
                     return Result.failure()
                 }
-                if (isForeground) notification.update(this, remaining())
             }
         } finally {
             withContext(dispatcher) {
@@ -161,8 +162,6 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val battery = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         return (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
     }
-
-    private fun remaining(): Int = repository.state.value.pending.size
 
     private companion object {
         const val TAG = "AnalysisWorker"

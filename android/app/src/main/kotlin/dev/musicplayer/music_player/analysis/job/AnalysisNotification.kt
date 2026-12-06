@@ -24,30 +24,39 @@ class AnalysisNotification(private val context: Context) {
      * runs as normal background work, which WorkManager stops after about 10 minutes and starts
      * again later. Returns whether it worked.
      */
-    suspend fun tryPromote(worker: CoroutineWorker, remaining: Int): Boolean =
+    suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState): Boolean =
         try {
-            worker.setForeground(info(remaining))
+            worker.setForeground(info(state))
             true
         } catch (e: IllegalStateException) {
             Log.i(TAG, "Runs without a foreground service: ${e.message}")
             false
         }
 
-    suspend fun update(worker: CoroutineWorker, remaining: Int) {
+    suspend fun update(worker: CoroutineWorker, state: AnalysisJobState) {
         try {
-            worker.setForeground(info(remaining))
+            worker.setForeground(info(state))
         } catch (e: IllegalStateException) {
             // The progress text is a nicety; the work goes on without the new text.
             Log.i(TAG, "Could not update the notification: ${e.message}")
         }
     }
 
-    private fun info(remaining: Int): ForegroundInfo {
+    private fun info(state: AnalysisJobState): ForegroundInfo {
         createChannel()
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_analysis_notification)
             .setContentTitle(context.getString(R.string.analysis_notification_title))
-            .setContentText(context.resources.getQuantityString(R.plurals.analysis_notification_remaining, remaining, remaining))
+        val progress = progressOf(state)
+        if (progress != null) {
+            builder
+                .setContentText(context.getString(R.string.analysis_notification_song_of, progress.song, progress.total))
+                .setProgress(progress.total, progress.done, false)
+        } else {
+            val remaining = state.pending.size
+            builder.setContentText(context.resources.getQuantityString(R.plurals.analysis_notification_remaining, remaining, remaining))
+        }
+        val notification = builder
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -74,11 +83,27 @@ class AnalysisNotification(private val context: Context) {
         )
     }
 
-    private companion object {
-        const val TAG = "AnalysisNotification"
-        const val CHANNEL_ID = "song-analysis"
+    /** Full analyses in this run: [done] finished, [song] is the one being analysed now. */
+    data class Progress(val done: Int, val total: Int) {
+        val song get() = done + 1
+    }
+
+    companion object {
+        /**
+         * The same run counts as Home's "Analysing 3 of 120 songs". Null when no full analysis is
+         * left, as when only fill-ins (BPM/key, language) run; they are not counted in the run.
+         */
+        fun progressOf(state: AnalysisJobState): Progress? =
+            if (state.totalCount > 0 && state.doneCount < state.totalCount) {
+                Progress(state.doneCount, state.totalCount)
+            } else {
+                null
+            }
+
+        private const val TAG = "AnalysisNotification"
+        private const val CHANNEL_ID = "song-analysis"
 
         /** Media3's playback notification uses 1001. */
-        const val NOTIFICATION_ID = 2001
+        private const val NOTIFICATION_ID = 2001
     }
 }
