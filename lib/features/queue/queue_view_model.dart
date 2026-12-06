@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -19,23 +20,26 @@ class QueueEntry {
   const QueueEntry({
     required this.queueIndex,
     required this.song,
-    required this.isAddedByYou,
+    this.hasAddedTag = false,
   });
 
   /// Its place in the whole queue, for the player's commands.
   final int queueIndex;
   final Song song;
-  final bool isAddedByYou;
+
+  /// An Up next song the user put there with Add to end of queue: its row shows the "Added by
+  /// you" tag. Play next songs have no tag; their group heading already says it.
+  final bool hasAddedTag;
 
   @override
   bool operator ==(Object other) =>
       other is QueueEntry &&
       other.queueIndex == queueIndex &&
       other.song == song &&
-      other.isAddedByYou == isAddedByYou;
+      other.hasAddedTag == hasAddedTag;
 
   @override
-  int get hashCode => Object.hash(queueIndex, song, isAddedByYou);
+  int get hashCode => Object.hash(queueIndex, song, hasAddedTag);
 }
 
 @immutable
@@ -46,10 +50,22 @@ class QueueViewState {
     required this.addedByYou,
     required this.upNext,
     required this.hiddenUpNextCount,
+    this.history = const [],
+    this.historyCount = 0,
+    this.isHistoryOpen = false,
   });
 
   final Song? current;
   final bool isPlaying;
+
+  /// The last songs played before the current one (at most a page), oldest first.
+  final List<QueueEntry> history;
+
+  /// All songs played before the current one in this queue.
+  final int historyCount;
+
+  /// The History list is open (it starts closed each time the page opens).
+  final bool isHistoryOpen;
 
   /// The "Added by you" group right after the current song.
   final List<QueueEntry> addedByYou;
@@ -67,6 +83,9 @@ class QueueViewState {
       other is QueueViewState &&
       other.current == current &&
       other.isPlaying == isPlaying &&
+      listEquals(other.history, history) &&
+      other.historyCount == historyCount &&
+      other.isHistoryOpen == isHistoryOpen &&
       listEquals(other.addedByYou, addedByYou) &&
       listEquals(other.upNext, upNext) &&
       other.hiddenUpNextCount == hiddenUpNextCount;
@@ -75,6 +94,9 @@ class QueueViewState {
   int get hashCode => Object.hash(
     current,
     isPlaying,
+    Object.hashAll(history),
+    historyCount,
+    isHistoryOpen,
     Object.hashAll(addedByYou),
     Object.hashAll(upNext),
     hiddenUpNextCount,
@@ -86,6 +108,7 @@ class QueueViewState {
 class QueueViewModel extends Notifier<QueueViewState?> {
   final Map<int, Song> _songs = {};
   late int _shownUpNext;
+  bool _isHistoryOpen = false;
   PlayerState _playerState = PlayerState.empty;
 
   @override
@@ -140,16 +163,17 @@ class QueueViewModel extends Notifier<QueueViewState?> {
       );
       return;
     }
-    final added = ref.read(queueSessionProvider).addedByYouSongIds;
+    final session = ref.read(queueSessionProvider);
+    final historyStart = max(0, currentIndex - pageSize);
+    final history = [
+      for (var i = historyStart; i < currentIndex; i++)
+        if (_songs[queue[i]] case final song?) QueueEntry(queueIndex: i, song: song),
+    ];
     final addedEntries = <QueueEntry>[];
     var index = currentIndex + 1;
-    for (; index < queue.length && added.contains(queue[index]); index++) {
+    for (; index < queue.length && session.addedByYouSongIds.contains(queue[index]); index++) {
       final song = _songs[queue[index]];
-      if (song != null) {
-        addedEntries.add(
-          QueueEntry(queueIndex: index, song: song, isAddedByYou: true),
-        );
-      }
+      if (song != null) addedEntries.add(QueueEntry(queueIndex: index, song: song));
     }
     final upNext = <QueueEntry>[];
     final upNextEnd = index + _shownUpNext;
@@ -157,13 +181,20 @@ class QueueViewModel extends Notifier<QueueViewState?> {
       final song = _songs[queue[index]];
       if (song != null) {
         upNext.add(
-          QueueEntry(queueIndex: index, song: song, isAddedByYou: false),
+          QueueEntry(
+            queueIndex: index,
+            song: song,
+            hasAddedTag: session.addedToEndSongIds.contains(song.id),
+          ),
         );
       }
     }
     state = QueueViewState(
       current: _songs[queue[currentIndex]],
       isPlaying: _playerState.isPlaying,
+      history: history,
+      historyCount: currentIndex,
+      isHistoryOpen: _isHistoryOpen,
       addedByYou: addedEntries,
       upNext: upNext,
       hiddenUpNextCount: queue.length - index,
@@ -177,6 +208,37 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   void showMore() {
     _shownUpNext += pageSize;
     _publish();
+  }
+
+  /// Opens or closes the History list.
+  void toggleHistory() {
+    _isHistoryOpen = !_isHistoryOpen;
+    _publish();
+  }
+
+  /// "Clear" on the "Added by you" heading: takes every Play next song out of the queue. Returns
+  /// how many went and one undo that puts them all back in their places. Stops early if the
+  /// queue moves under it (a song ended meanwhile).
+  Future<(int count, QueueUndo undo)> clearAddedByYou() async {
+    final entries = state?.addedByYou ?? const <QueueEntry>[];
+    final host = ref.read(queueHostProvider);
+    final player = ref.read(playerServiceProvider);
+    final undos = <QueueUndo>[];
+    // From the last one back, so the places of the others stay the same.
+    for (final entry in entries.reversed) {
+      final queue = player.state.queueSongIds;
+      if (entry.queueIndex >= queue.length || queue[entry.queueIndex] != entry.song.id) break;
+      undos.add(await host.removeAt(entry.queueIndex));
+    }
+    return (
+      undos.length,
+      () async {
+        // Each undo puts its song back at its old place: first place first.
+        for (final undo in undos.reversed) {
+          await undo();
+        }
+      },
+    );
   }
 
   Future<void> playAt(QueueEntry entry) =>

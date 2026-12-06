@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bottom_sheet_frame.dart';
 import '../widgets/pill_button.dart';
@@ -81,14 +82,68 @@ class ShuffleSheet extends StatefulWidget {
 class _ShuffleSheetState extends State<ShuffleSheet> {
   // Only which row is picked; nothing plays until "Play" or "Done".
   late ShuffleKind _picked = widget.options.firstPick;
+  final _reason = _ReasonSnackBar();
+
+  /// `.sgroup` margin (0 16 16) around the rows, and `.sheet-actions` padding (16 16 4).
+  static const EdgeInsets _groupMargin = EdgeInsets.fromLTRB(
+    AppSpacing.listSide,
+    0,
+    AppSpacing.listSide,
+    AppSpacing.lg,
+  );
+  static const EdgeInsets _actionsPadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.xs,
+  );
+
+  /// `.srow + .srow` rule: 1 px of the outline colour at 55%.
+  static const double _dividerOpacity = 0.55;
 
   void _pick(ShuffleKind kind) => setState(() => _picked = kind);
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final options = widget.options;
     final isFromPage = options.place == ShuffleSheetPlace.listPage;
+    final similarityText = similarityDetail(l10n, options.similarity);
+    final rows = [
+      if (!isFromPage)
+        _KindRow(
+          kind: ShuffleKind.off,
+          title: l10n.shuffleKindOff,
+          subtitle: l10n.shuffleKindOffDetail,
+          onPick: _pick,
+        ),
+      _KindRow(
+        kind: ShuffleKind.random,
+        title: l10n.shuffleKindRandom,
+        subtitle: l10n.shuffleKindRandomDetail,
+        onPick: _pick,
+      ),
+      _KindRow(
+        kind: ShuffleKind.similarity,
+        title: l10n.shuffleKindSimilarity,
+        subtitle: similarityText,
+        onPick: _pick,
+        isEnabled: options.similarity.isAvailable,
+        // A greyed row says why in a pop-up (design `shf-pick` on an `aria-disabled` row).
+        onDisabledTap: () => _reason.show(context, similarityText),
+      ),
+    ];
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      color: context.colors.outline.withValues(alpha: _dividerOpacity),
+    );
     return BottomSheetFrame(
       title: l10n.shuffleTitle,
       subtitle: switch ((isFromPage, options.isWholeLibrary)) {
@@ -99,44 +154,25 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RadioGroup<ShuffleKind>(
-            groupValue: _picked,
-            onChanged: (kind) {
-              if (kind != null) _pick(kind);
-            },
-            child: Column(
-              children: [
-                if (!isFromPage)
-                  _KindRow(
-                    kind: ShuffleKind.off,
-                    title: l10n.shuffleKindOff,
-                    subtitle: l10n.shuffleKindOffDetail,
-                    picked: _picked,
-                    onPick: _pick,
-                  ),
-                _KindRow(
-                  kind: ShuffleKind.random,
-                  title: l10n.shuffleKindRandom,
-                  subtitle: l10n.shuffleKindRandomDetail,
-                  picked: _picked,
-                  onPick: _pick,
-                ),
-                _KindRow(
-                  kind: ShuffleKind.similarity,
-                  title: l10n.shuffleKindSimilarity,
-                  subtitle: similarityDetail(l10n, options.similarity),
-                  picked: _picked,
-                  onPick: _pick,
-                  isEnabled: options.similarity.isAvailable,
-                ),
-              ],
+          Padding(
+            padding: _groupMargin,
+            child: RadioGroup<ShuffleKind>(
+              groupValue: _picked,
+              onChanged: (kind) {
+                if (kind != null) _pick(kind);
+              },
+              child: Column(
+                children: [
+                  for (final (index, row) in rows.indexed) ...[if (index > 0) divider, row],
+                ],
+              ),
             ),
           ),
           if (_picked != ShuffleKind.off) _CoverNote(options: options),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 0),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
+            padding: _actionsPadding,
+            child: SizedBox(
+              width: double.infinity,
               child: PillButton(
                 label: isFromPage ? l10n.play : l10n.shuffleDone,
                 icon: isFromPage ? AppIcons.playArrow : AppIcons.check,
@@ -147,6 +183,45 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
         ],
       ),
     );
+  }
+}
+
+/// A pop-up shown above the sheet. The page's own snackbars sit under a modal sheet, so this one
+/// gets its own messenger in an overlay layer over the sheet; it takes no touches (it has no
+/// action) and goes away with the sheet.
+class _ReasonSnackBar {
+  OverlayEntry? _entry;
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  void show(BuildContext context, String message) {
+    final messenger = _messengerKey.currentState;
+    if (messenger != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(_snackBar(message));
+      return;
+    }
+    _entry = OverlayEntry(
+      builder: (_) => IgnorePointer(
+        child: ScaffoldMessenger(
+          key: _messengerKey,
+          child: const Scaffold(backgroundColor: Colors.transparent),
+        ),
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(_entry!);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _messengerKey.currentState?.showSnackBar(_snackBar(message));
+    });
+  }
+
+  SnackBar _snackBar(String message) =>
+      SnackBar(content: Text(message), duration: AppMotion.snackbarVisible);
+
+  void dispose() {
+    _entry?.remove();
+    _entry?.dispose();
+    _entry = null;
   }
 }
 
@@ -172,19 +247,20 @@ class _KindRow extends StatelessWidget {
     required this.kind,
     required this.title,
     required this.subtitle,
-    required this.picked,
     required this.onPick,
     this.isEnabled = true,
+    this.onDisabledTap,
   });
 
   final ShuffleKind kind;
 
-  /// The kind picked now.
-  final ShuffleKind picked;
   final ValueChanged<ShuffleKind> onPick;
   final String title;
   final String subtitle;
   final bool isEnabled;
+
+  /// A tap on the row while it can't be picked.
+  final VoidCallback? onDisabledTap;
 
   static const double _minHeight = 64;
   static const double _verticalPadding = 10;
@@ -195,16 +271,15 @@ class _KindRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isPicked = picked == kind;
     final dimmed = isEnabled ? 1.0 : _disabledOpacity;
     return MergeSemantics(
       child: InkWell(
-        onTap: isEnabled ? () => onPick(kind) : null,
+        onTap: isEnabled ? () => onPick(kind) : onDisabledTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: _minHeight),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
+              horizontal: AppSpacing.lg,
               vertical: _verticalPadding,
             ),
             child: Row(
@@ -213,9 +288,8 @@ class _KindRow extends StatelessWidget {
                   opacity: dimmed,
                   child: ShuffleKindIcon(
                     kind: kind,
-                    color: isPicked && kind != ShuffleKind.off
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
+                    // Shuffle and Shuffle by similarity are always in primary; Off is muted.
+                    color: kind == ShuffleKind.off ? colors.onSurfaceVariant : colors.primary,
                     badgeColor: colors.primary,
                   ),
                 ),

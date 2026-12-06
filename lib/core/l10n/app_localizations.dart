@@ -3434,11 +3434,17 @@ abstract class AppLocalizations {
   /// **'Playing from {listName}'**
   String queuePlayingFrom(String listName);
 
-  /// No description provided for @queueAddedByYou.
+  /// Queue heading over the songs the user added with Play next; the count line under it is queueAddedByYouCount.
   ///
   /// In en, this message translates to:
-  /// **'Added by you · play next'**
+  /// **'Added by you'**
   String get queueAddedByYou;
+
+  /// Line under the Added by you heading: '3 songs · play next'.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} · play next'**
+  String queueAddedByYouCount(String songs);
 
   /// No description provided for @queueUpNext.
   ///
@@ -3452,11 +3458,17 @@ abstract class AppLocalizations {
   /// **'Then from {listName}'**
   String queueThenFrom(String listName);
 
-  /// No description provided for @queueShowMore.
+  /// Left side of the Show more card under Up next: how many songs are not shown yet.
   ///
   /// In en, this message translates to:
-  /// **'{hidden, plural, =1{1 more song} other{{hidden} more songs}} · Show {page} more'**
-  String queueShowMore(int hidden, int page);
+  /// **'{hidden, plural, =1{1 more song} other{{hidden} more songs}}'**
+  String queueMoreSongs(int hidden);
+
+  /// Right side of the Show more card: how many songs a tap adds (the page size, or fewer when fewer are left).
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count} more'**
+  String queueShowMore(int count);
 
   /// No description provided for @queuePlayNext.
   ///
@@ -3505,6 +3517,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play more like this'**
   String get queuePlayMoreLikeThis;
+
+  /// Button above Now playing on the Queue page that shows or hides the songs played before this one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{History · 1 song played} other{History · {count} songs played}}'**
+  String queueHistory(int count);
+
+  /// The History button, greyed out, when no song played before this one.
+  ///
+  /// In en, this message translates to:
+  /// **'No history yet'**
+  String get queueNoHistory;
+
+  /// Under the History list when more songs played than it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last {shown} of {total}'**
+  String queueHistoryShowingLast(int shown, int total);
+
+  /// Screen reader label of a History row: a tap plays that song again.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}'**
+  String queuePlaySong(String title);
+
+  /// Link at the right of the Added by you heading: takes every song the user added with Play next out of the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get queueClear;
+
+  /// Pop-up after Clear on the Added by you heading, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cleared 1 song you added} other{Cleared {count} songs you added}}'**
+  String queueCleared(int count);
 
   /// Between the example song names in a Home mix title: 'Paper Lanterns, Ember Road'.
   ///
