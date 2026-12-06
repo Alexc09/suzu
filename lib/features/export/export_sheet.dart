@@ -58,6 +58,21 @@ class ExportSheet extends ConsumerWidget {
       subtitle: state.isAll
           ? l10n.exportAllSubtitle(state.files.length, state.songCount)
           : l10n.exportPlaylistSubtitle(state.lists.first.name, state.songCount),
+      footer: SheetActions(
+        children: [
+          PillButton(
+            label: l10n.exportShare,
+            icon: AppIcons.share,
+            style: PillButtonStyle.tonal,
+            onPressed: state.isWorking ? null : () => _share(context, viewModel),
+          ),
+          PillButton(
+            label: l10n.exportSave,
+            icon: AppIcons.download,
+            onPressed: state.isWorking ? null : () => _save(context, ref, viewModel, state),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -116,23 +131,6 @@ class ExportSheet extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
             child: Text(l10n.exportUtf8Note, style: _fineStyle(context)),
-          ),
-          // Design `.sheet-actions.xp-actions`: in the sheet under the note, the two buttons
-          // sharing the width.
-          _ActionRow(
-            children: [
-              PillButton(
-                label: l10n.exportShare,
-                icon: AppIcons.share,
-                style: PillButtonStyle.tonal,
-                onPressed: state.isWorking ? null : () => _share(context, viewModel),
-              ),
-              PillButton(
-                label: l10n.exportSave,
-                icon: AppIcons.download,
-                onPressed: state.isWorking ? null : () => _save(context, ref, viewModel, state),
-              ),
-            ],
           ),
         ],
       ),
@@ -527,26 +525,4 @@ class _SaveFolderRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The sheet's buttons side by side, sharing the width (design `.sheet-actions.xp-actions`:
-/// padding 16 16 4, buttons flex 1, 8 apart). Same as the playlists feature's
-/// `SheetActionRow`; features do not import each other.
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
-    child: Row(
-      children: [
-        for (final (index, child) in children.indexed) ...[
-          if (index > 0) const SizedBox(width: AppSpacing.sm),
-          Expanded(child: child),
-        ],
-      ],
-    ),
-  );
 }

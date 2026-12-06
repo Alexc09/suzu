@@ -83,29 +83,6 @@ class SettingsInfoCard extends StatelessWidget {
   }
 }
 
-/// A sheet's buttons (design `.sheet-actions.stg-actions`, tonal-app.css:396-397 and
-/// tonal-settings.css:58): equal widths filling the row, gap 12, padding 16 16 4.
-class SettingsSheetActions extends StatelessWidget {
-  const SettingsSheetActions(this.children, {super.key});
-
-  final List<Widget> children;
-
-  static const double _gap = 12;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
-    child: Row(
-      children: [
-        for (final (index, child) in children.indexed) ...[
-          if (index > 0) const SizedBox(width: _gap),
-          Expanded(child: child),
-        ],
-      ],
-    ),
-  );
-}
-
 /// Small pill buttons on Settings sub-pages are 44 high (design `[data-page^="stg-"]
 /// .pill-btn.sm`, tonal-settings.css:72); on the main Settings list they stay 40.
 const double settingsSubPageSmallButtonHeight = 44;

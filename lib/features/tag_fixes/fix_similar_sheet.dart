@@ -45,6 +45,22 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
     return BottomSheetFrame(
       title: l10n.tagFixSimilarTitle,
       subtitle: _intro(l10n, request),
+      subtitleMaxLines: 4,
+      isSubtitleProminent: true,
+      // Design `.sheet-actions.sty-simact`: two equal halves, 8 apart.
+      footer: SheetActions(
+        children: [
+          PillButton(
+            label: l10n.tagFixNotNow,
+            style: PillButtonStyle.outline,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          PillButton(
+            label: l10n.tagFixFixSongs(ticked.length),
+            onPressed: () => Navigator.of(context).pop(ticked),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -69,33 +85,6 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
               ],
             ),
           SheetNote(icon: AppIcons.lightbulb, text: l10n.tagFixSimilarNote, top: 0),
-          // Design `.sheet-actions.sty-simact`: two equal halves, 8 apart, padding 16 16 4.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: PillButton(
-                    label: l10n.tagFixNotNow,
-                    style: PillButtonStyle.outline,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PillButton(
-                    label: l10n.tagFixFixSongs(ticked.length),
-                    onPressed: () => Navigator.of(context).pop(ticked),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

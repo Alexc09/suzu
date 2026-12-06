@@ -203,6 +203,28 @@ void main() {
     expect(tester.getTopLeft(find.byIcon(Icons.search_off)).dy, greaterThanOrEqualTo(40));
   });
 
+  testWidgets('sheet subtitle: a prominent intro may take four lines at 14 / 20', (tester) async {
+    usePhoneWindow(tester);
+    final text = List.filled(40, 'word').join(' ');
+    await tester.pumpWidget(
+      themedApp(
+        Scaffold(
+          body: BottomSheetFrame(
+            title: 'Fix',
+            subtitle: text,
+            subtitleMaxLines: 4,
+            isSubtitleProminent: true,
+            child: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    final widget = tester.widget<Text>(find.text(text));
+    expect(widget.maxLines, 4);
+    expect(widget.style!.fontSize, 14);
+    expect(widget.style!.height! * 14, closeTo(20, 0.01));
+  });
+
   testWidgets('a snackbar floats 8 above what is under it', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(

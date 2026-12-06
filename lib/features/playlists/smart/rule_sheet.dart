@@ -11,7 +11,6 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
 import '../../../data/smart_playlist_providers.dart';
-import '../sheet_action_row.dart';
 import 'rule_draft.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
@@ -117,7 +116,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     return BottomSheetFrame(
       title: wording.fieldName(_field),
       subtitle: _field.ai ? null : (hint.isEmpty ? l10n.smartFromFiles : hint),
-      footer: SheetActionRow(
+      footer: SheetActions(
         children: [
           PillButton(
             label: l10n.smartCancel,

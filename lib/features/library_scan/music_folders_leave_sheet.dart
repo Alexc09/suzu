@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -29,26 +28,21 @@ class MusicFoldersLeaveSheet extends StatelessWidget {
     return BottomSheetFrame(
       title: l10n.libraryScanLeaveTitle,
       subtitle: l10n.libraryScanLeaveMessage(songCountAfterRescan),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, 0),
-        child: Wrap(
-          alignment: WrapAlignment.end,
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            PillButton(
-              label: l10n.libraryScanLeaveDiscard,
-              style: PillButtonStyle.outline,
-              onPressed: () => Navigator.of(context).pop(MusicFoldersLeaveChoice.discard),
-            ),
-            PillButton(
-              label: l10n.libraryScanLeaveRescan,
-              icon: AppIcons.refresh,
-              onPressed: () => Navigator.of(context).pop(MusicFoldersLeaveChoice.rescan),
-            ),
-          ],
-        ),
+      footer: SheetActions(
+        children: [
+          PillButton(
+            label: l10n.libraryScanLeaveDiscard,
+            style: PillButtonStyle.outline,
+            onPressed: () => Navigator.of(context).pop(MusicFoldersLeaveChoice.discard),
+          ),
+          PillButton(
+            label: l10n.libraryScanLeaveRescan,
+            icon: AppIcons.refresh,
+            onPressed: () => Navigator.of(context).pop(MusicFoldersLeaveChoice.rescan),
+          ),
+        ],
       ),
+      child: const SizedBox.shrink(),
     );
   }
 }

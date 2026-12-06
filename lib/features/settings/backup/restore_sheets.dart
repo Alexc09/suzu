@@ -13,7 +13,6 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
-import '../settings_parts.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
 
@@ -67,6 +66,18 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
         backupWhen(context, widget.madeAt, widget.clock.now()),
         widget.fileName,
       ),
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            PillButton(
+              label: l10n.backupCancel,
+              style: PillButtonStyle.tonal,
+              onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
+            ),
+            PillButton(
+              label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
+              icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
+              onPressed: _isRestoring ? null : _restore,
+            ),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -115,18 +126,6 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               ],
             ),
           ),
-          SettingsSheetActions([
-            PillButton(
-              label: l10n.backupCancel,
-              style: PillButtonStyle.tonal,
-              onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
-            ),
-            PillButton(
-              label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
-              icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
-              onPressed: _isRestoring ? null : _restore,
-            ),
-          ]),
         ],
       ),
     );
@@ -164,6 +163,17 @@ class RestoreWrongFileSheet extends StatelessWidget {
     };
     return BottomSheetFrame(
       title: title,
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            PillButton(
+              label: l10n.backupChooseAnother,
+              style: PillButtonStyle.tonal,
+              onPressed: () => Navigator.of(context).pop(WrongFileAction.chooseAnother),
+            ),
+            PillButton(
+              label: l10n.backupOk,
+              onPressed: () => Navigator.of(context).pop(WrongFileAction.ok),
+            ),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -182,17 +192,6 @@ class RestoreWrongFileSheet extends StatelessWidget {
             bodyColor: colors.onSurfaceVariant,
             style: BackupCardStyle.inSheet,
           ),
-          SettingsSheetActions([
-            PillButton(
-              label: l10n.backupChooseAnother,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(WrongFileAction.chooseAnother),
-            ),
-            PillButton(
-              label: l10n.backupOk,
-              onPressed: () => Navigator.of(context).pop(WrongFileAction.ok),
-            ),
-          ]),
         ],
       ),
     );
@@ -245,6 +244,18 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
         backupWhen(context, widget.madeAt, widget.clock.now(), isInSentence: true),
         widget.fileName,
       ),
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            PillButton(
+              label: l10n.backupUndoRestore,
+              icon: AppIcons.history,
+              style: PillButtonStyle.tonal,
+              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.undo),
+            ),
+            PillButton(
+              label: l10n.backupDone,
+              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.done),
+            ),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -302,18 +313,6 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
                 ),
               ),
           ],
-          SettingsSheetActions([
-            PillButton(
-              label: l10n.backupUndoRestore,
-              icon: AppIcons.history,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.undo),
-            ),
-            PillButton(
-              label: l10n.backupDone,
-              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.done),
-            ),
-          ]),
         ],
       ),
     );

@@ -8,7 +8,6 @@ import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
 import '../../data/smart_playlist_providers.dart';
 import 'playlist_names.dart';
-import 'sheet_action_row.dart';
 
 /// Opens "New playlist" or "Rename playlist" (spec §4.29). Returns the trimmed name, or null when
 /// the user cancels. A name another playlist already has, normal or smart, is refused (user
@@ -130,6 +129,19 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
       subtitle: widget.subtitle,
       // Landscape with the keyboard up has room for the field and buttons only (review R3-A01).
       keepsEndInView: true,
+      footer: SheetActions(
+        children: [
+          PillButton(
+            label: l10n.playlistsCancel,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          PillButton(
+            label: widget.confirmLabel,
+            onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -155,19 +167,6 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
                 errorMaxLines: 3,
               ),
             ),
-          ),
-          SheetActionRow(
-            children: [
-              PillButton(
-                label: l10n.playlistsCancel,
-                style: PillButtonStyle.tonal,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              PillButton(
-                label: widget.confirmLabel,
-                onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
-              ),
-            ],
           ),
         ],
       ),

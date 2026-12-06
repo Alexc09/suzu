@@ -8,7 +8,6 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/playlist_import/playlist_file_parser.dart';
 import '../../../data/playlist_import/playlist_import_result.dart';
-import '../sheet_action_row.dart';
 import '../sheet_list_card.dart';
 
 /// What the user tapped on the result sheet. Null (the sheet dragged away) counts as Done.
@@ -91,6 +90,27 @@ class _Layout extends StatelessWidget {
     void close(PlaylistImportSheetAction action) => Navigator.of(context).pop(action);
     return BottomSheetFrame(
       title: title,
+      footer: SheetActions(
+        children: isPlaylistMade
+            ? [
+                PillButton(
+                  label: l10n.playlistImportDone,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () => close(PlaylistImportSheetAction.done),
+                ),
+                PillButton(
+                  label: l10n.playlistImportOpen,
+                  icon: AppIcons.queueMusic,
+                  onPressed: () => close(PlaylistImportSheetAction.openPlaylist),
+                ),
+              ]
+            : [
+                PillButton(
+                  label: l10n.playlistImportOk,
+                  onPressed: () => close(PlaylistImportSheetAction.done),
+                ),
+              ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -121,27 +141,6 @@ class _Layout extends StatelessWidget {
               ),
             ),
           ],
-          SheetActionRow(
-            children: isPlaylistMade
-                ? [
-                    PillButton(
-                      label: l10n.playlistImportDone,
-                      style: PillButtonStyle.tonal,
-                      onPressed: () => close(PlaylistImportSheetAction.done),
-                    ),
-                    PillButton(
-                      label: l10n.playlistImportOpen,
-                      icon: AppIcons.queueMusic,
-                      onPressed: () => close(PlaylistImportSheetAction.openPlaylist),
-                    ),
-                  ]
-                : [
-                    PillButton(
-                      label: l10n.playlistImportOk,
-                      onPressed: () => close(PlaylistImportSheetAction.done),
-                    ),
-                  ],
-          ),
         ],
       ),
     );

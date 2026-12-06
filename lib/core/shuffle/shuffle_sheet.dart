@@ -91,12 +91,6 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
     AppSpacing.listSide,
     AppSpacing.lg,
   );
-  static const EdgeInsets _actionsPadding = EdgeInsets.fromLTRB(
-    AppSpacing.lg,
-    AppSpacing.lg,
-    AppSpacing.lg,
-    AppSpacing.xs,
-  );
 
   /// `.srow + .srow` rule: 1 px of the outline colour at 55%.
   static const double _dividerOpacity = 0.55;
@@ -145,6 +139,15 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
       color: context.colors.outline.withValues(alpha: _dividerOpacity),
     );
     return BottomSheetFrame(
+      footer: SheetActions(
+        children: [
+          PillButton(
+            label: isFromPage ? l10n.play : l10n.shuffleDone,
+            icon: isFromPage ? AppIcons.playArrow : AppIcons.check,
+            onPressed: () => widget.onConfirmed(_picked),
+          ),
+        ],
+      ),
       title: l10n.shuffleTitle,
       subtitle: switch ((isFromPage, options.isWholeLibrary)) {
         (true, true) => l10n.shuffleSheetStartLibrary,
@@ -169,17 +172,6 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
             ),
           ),
           if (_picked != ShuffleKind.off) _CoverNote(options: options),
-          Padding(
-            padding: _actionsPadding,
-            child: SizedBox(
-              width: double.infinity,
-              child: PillButton(
-                label: isFromPage ? l10n.play : l10n.shuffleDone,
-                icon: isFromPage ? AppIcons.playArrow : AppIcons.check,
-                onPressed: () => widget.onConfirmed(_picked),
-              ),
-            ),
-          ),
         ],
       ),
     );

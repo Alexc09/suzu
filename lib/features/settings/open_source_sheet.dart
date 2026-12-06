@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
@@ -25,6 +26,22 @@ class OpenSourceSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.aboutSourceSheetTitle,
       subtitle: l10n.aboutSourceSheetSubtitle,
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            PillButton(
+              label: l10n.aboutSourceClose,
+              style: PillButtonStyle.tonal,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            if (openCode != null)
+              PillButton(
+                label: l10n.aboutSourceOpenCode,
+                icon: AppIcons.openInNew,
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  openCode();
+                },
+              ),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -42,22 +59,6 @@ class OpenSourceSheet extends ConsumerWidget {
               ),
             ],
           ),
-          SettingsSheetActions([
-            PillButton(
-              label: l10n.aboutSourceClose,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            if (openCode != null)
-              PillButton(
-                label: l10n.aboutSourceOpenCode,
-                icon: AppIcons.openInNew,
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  openCode();
-                },
-              ),
-          ]),
         ],
       ),
     );

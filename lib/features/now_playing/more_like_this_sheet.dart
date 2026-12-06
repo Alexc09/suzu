@@ -42,6 +42,25 @@ class MoreLikeThisSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.nowPlayingMoreLikeThis,
       subtitle: l10n.nowPlayingMoreLikeSubtitle(title),
+      // Design `.sheet-actions`: full width, once the list is there.
+      footer: switch (songs) {
+        AsyncData(:final value) when value.isNotEmpty => SheetActions(
+          children: [
+            PillButton(
+              label: l10n.nowPlayingPlayTheseNext,
+              icon: AppIcons.playlistPlay,
+              onPressed: () async {
+                await host.playAllNext([for (final row in value) row.song.id]);
+                if (!context.mounted) return;
+                final messengerContext = Navigator.of(context).context;
+                Navigator.of(context).pop();
+                showAppSnackBar(messengerContext, message: l10n.nowPlayingUpNext(value.length));
+              },
+            ),
+          ],
+        ),
+        _ => null,
+      },
       child: switch (songs) {
         AsyncData(:final value) when value.isEmpty => Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -78,26 +97,6 @@ class MoreLikeThisSheet extends ConsumerWidget {
                   const SizedBox(width: _noteIconGap),
                   Expanded(child: Text(l10n.nowPlayingMoreLikeNote, style: note)),
                 ],
-              ),
-            ),
-            // Design `.sheet-actions`: padding 16 16 4, full width.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.xs,
-              ),
-              child: PillButton(
-                label: l10n.nowPlayingPlayTheseNext,
-                icon: AppIcons.playlistPlay,
-                onPressed: () async {
-                  await host.playAllNext([for (final row in value) row.song.id]);
-                  if (!context.mounted) return;
-                  final messengerContext = Navigator.of(context).context;
-                  Navigator.of(context).pop();
-                  showAppSnackBar(messengerContext, message: l10n.nowPlayingUpNext(value.length));
-                },
               ),
             ),
           ],

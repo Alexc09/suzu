@@ -15,10 +15,19 @@ class BottomSheetFrame extends StatelessWidget {
     this.subtitle,
     this.footer,
     this.keepsEndInView = false,
+    this.subtitleMaxLines = 2,
+    this.isSubtitleProminent = false,
   });
 
   final String title;
   final String? subtitle;
+
+  /// How many lines the subtitle may take before "…" (design `.sheet-head p`: 2).
+  final int subtitleMaxLines;
+
+  /// A longer intro in the normal text colour at 14 / 20 instead of the muted 13 / 18 (design
+  /// `.sty-simp`, Fix similar songs: 4 lines).
+  final bool isSubtitleProminent;
 
   /// The sheet's content. Scrolls when it is taller than the space left.
   final Widget child;
@@ -123,9 +132,11 @@ class BottomSheetFrame extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              maxLines: 2,
+              maxLines: subtitleMaxLines,
               overflow: TextOverflow.ellipsis,
-              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+              style: isSubtitleProminent
+                  ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface)
+                  : context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ],

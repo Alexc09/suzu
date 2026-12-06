@@ -26,30 +26,6 @@ const EdgeInsets _sheetNoteMargin = EdgeInsets.fromLTRB(
   AppSpacing.sm,
 );
 
-class _Buttons extends StatelessWidget {
-  const _Buttons(this.children);
-  final List<Widget> children;
-
-  /// `.sheet-actions`: padding 16 16 4, the buttons share the width equally, 12 apart.
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.listSide,
-      AppSpacing.lg,
-      AppSpacing.listSide,
-      AppSpacing.xs,
-    ),
-    child: Row(
-      children: [
-        for (final (index, child) in children.indexed) ...[
-          if (index > 0) const SizedBox(width: AppSpacing.md),
-          Expanded(child: child),
-        ],
-      ],
-    ),
-  );
-}
-
 /// One row of the confirm sheet's change card (`.irow`): icon, label, value.
 class _ChangeRow extends StatelessWidget {
   const _ChangeRow({required this.icon, required this.label, required this.value});
@@ -125,6 +101,18 @@ class TagConfirmSheet extends ConsumerWidget {
         subtitle: plan.alreadyMatchCount > 0
             ? l10n.tagEditorAlreadyMatch(what, plan.alreadyMatchCount)
             : what,
+        footer: progress != null ? null : SheetActions(gap: AppSpacing.md, children: [
+                PillButton(
+                  label: l10n.tagEditorCancel,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                PillButton(
+                  label: fileCount == 1 ? l10n.tagEditorSave : l10n.tagEditorSaveFiles(fileCount),
+                  icon: AppIcons.save,
+                  onPressed: () => _save(context),
+                ),
+              ]),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -177,20 +165,7 @@ class TagConfirmSheet extends ConsumerWidget {
                     ),
                   ],
                 ),
-              )
-            else
-              _Buttons([
-                PillButton(
-                  label: l10n.tagEditorCancel,
-                  style: PillButtonStyle.tonal,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                PillButton(
-                  label: fileCount == 1 ? l10n.tagEditorSave : l10n.tagEditorSaveFiles(fileCount),
-                  icon: AppIcons.save,
-                  onPressed: () => _save(context),
-                ),
-              ]),
+              ),
           ],
         ),
       ),
@@ -209,17 +184,7 @@ class TagDiscardSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return BottomSheetFrame(
       title: l10n.tagEditorDiscardTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Text(
-              l10n.tagEditorDiscardBody(changedSongCount),
-              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-            ),
-          ),
-          _Buttons([
+      footer: SheetActions(gap: AppSpacing.md, children: [
             PillButton(
               label: l10n.tagEditorKeepEditing,
               style: PillButtonStyle.tonal,
@@ -230,6 +195,16 @@ class TagDiscardSheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(true),
             ),
           ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Text(
+              l10n.tagEditorDiscardBody(changedSongCount),
+              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+            ),
+          ),
         ],
       ),
     );
@@ -248,17 +223,7 @@ class TagBackupFolderSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return BottomSheetFrame(
       title: isFolderUnavailable ? l10n.tagEditorFolderFailedTitle : l10n.tagEditorNoFolderTitle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Text(
-              isFolderUnavailable ? l10n.tagEditorFolderFailedBody : l10n.tagEditorNoFolderBody,
-              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-            ),
-          ),
-          _Buttons([
+      footer: SheetActions(gap: AppSpacing.md, children: [
             PillButton(
               label: l10n.tagEditorCancel,
               style: PillButtonStyle.tonal,
@@ -270,6 +235,16 @@ class TagBackupFolderSheet extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(true),
             ),
           ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Text(
+              isFolderUnavailable ? l10n.tagEditorFolderFailedBody : l10n.tagEditorNoFolderBody,
+              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+            ),
+          ),
         ],
       ),
     );
@@ -295,6 +270,16 @@ class TagResultSheet extends StatelessWidget {
       title: savedCount > 0
           ? l10n.tagEditorResultTitle(savedCount, outcome.total)
           : l10n.tagEditorNothingChangedTitle,
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            if (savedCount > 0)
+              PillButton(
+                label: l10n.undo,
+                icon: AppIcons.undo,
+                style: PillButtonStyle.tonal,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+            PillButton(label: l10n.tagEditorOk, onPressed: () => Navigator.of(context).pop(false)),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -369,16 +354,6 @@ class TagResultSheet extends StatelessWidget {
               ),
               margin: _sheetNoteMargin,
             ),
-          _Buttons([
-            if (savedCount > 0)
-              PillButton(
-                label: l10n.undo,
-                icon: AppIcons.undo,
-                style: PillButtonStyle.tonal,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            PillButton(label: l10n.tagEditorOk, onPressed: () => Navigator.of(context).pop(false)),
-          ]),
         ],
       ),
     );

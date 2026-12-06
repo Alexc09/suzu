@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
@@ -66,6 +67,18 @@ class ReanalyseSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.settingsReanalyseTitle,
       subtitle: counts == null ? null : l10n.settingsReanalyseBody(counts.songCount),
+      footer: SheetActions(gap: AppSpacing.md, children: [
+            PillButton(
+              label: l10n.settingsReanalyseCancel,
+              style: PillButtonStyle.tonal,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            PillButton(
+              label: l10n.settingsReanalyseConfirm,
+              icon: AppIcons.restartAlt,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -90,18 +103,6 @@ class ReanalyseSheet extends ConsumerWidget {
               ),
             ],
           ),
-          SettingsSheetActions([
-            PillButton(
-              label: l10n.settingsReanalyseCancel,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-            PillButton(
-              label: l10n.settingsReanalyseConfirm,
-              icon: AppIcons.restartAlt,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-          ]),
         ],
       ),
     );
