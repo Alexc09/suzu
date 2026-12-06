@@ -79,6 +79,7 @@ class _App {
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
           searchOnTestThread,
+          searchFactsOnTestThread,
           lyricsCacheFolderProvider.overrideWithValue(() async => lyricsCacheFolder),
         ],
         child: const MusicPlayerApp(),

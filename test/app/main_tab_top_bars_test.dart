@@ -213,7 +213,7 @@ void main() {
         pageApp(
           db,
           const SearchPage(),
-          overrides: [searchOnTestThread],
+          overrides: [searchOnTestThread, searchFactsOnTestThread],
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
@@ -221,7 +221,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await settle(tester);
       _expectSmallTopBar(tester, 'Search');
-      expect(tester.getTopLeft(find.byType(TextField)).dy, _topBarBottom(tester));
+      // 12 under the bar (design `#v-search .search-top` padding-top).
+      expect(tester.getTopLeft(find.byType(TextField)).dy, _topBarBottom(tester) + 12);
       await expectAccessibleTapTargets(tester);
 
       _useShortWindow(tester);
@@ -231,7 +232,7 @@ void main() {
       await _settleScroll(tester);
       expect(
         tester.getTopLeft(find.byType(TextField)).dy,
-        _topBarBottom(tester),
+        _topBarBottom(tester) + 12,
         reason: 'the field stays under the bar',
       );
       expect(
@@ -263,7 +264,9 @@ void main() {
     expect(_inTopBar(find.byTooltip('Back')), findsOneWidget);
   });
 
-  testWidgets('Stats (pushed, no large title) shows its title in the bar from the start', (tester) async {
+  testWidgets('Stats (pushed, no large title) shows its title in the bar from the start', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(themedApp(const SizedBox()));
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);

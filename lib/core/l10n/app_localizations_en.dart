@@ -1417,9 +1417,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchFilterNamesSeparator => ', ';
-
-  @override
   String onboardingStepNumber(int number) {
     return '$number.';
   }
@@ -1937,10 +1934,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFallbackFileName => 'Playlist';
 
   @override
-  String get searchFieldLabel => 'Search songs, artists, albums, playlists, labels and lyrics';
+  String get searchFieldLabel => 'Search songs, artists, albums, playlists and lyrics';
 
   @override
-  String get searchFieldHint => 'Songs, artists, lyrics — 日本語, 한국어, romaji';
+  String get searchFieldHint => 'Songs, artists, albums, lyrics';
 
   @override
   String get searchClearField => 'Clear search';
@@ -1966,28 +1963,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchBrowseBy => 'Browse by';
 
   @override
-  String get searchAiGuesses => 'AI guesses';
-
-  @override
   String get searchBrowseStyles => 'Styles';
 
   @override
   String get searchBrowseLanguages => 'Languages sung';
-
-  @override
-  String searchBrowseNote(int count) {
-    return 'Guessed on your phone from the sound of each song. Counts cover all $count songs.';
-  }
-
-  @override
-  String searchBrowseNoteTagged(int count, int total) {
-    return 'Guessed on your phone from the sound of each song. Counts cover the $count of $total songs with AI tags.';
-  }
-
-  @override
-  String searchBrowseNoteSoFar(int count) {
-    return 'Guessed on your phone from the sound of each song. Counts cover the $count songs analysed so far.';
-  }
 
   @override
   String searchChipLabel(String label, int count) {
@@ -2002,7 +1981,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchTip =>
-      'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.';
+      'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.';
 
   @override
   String get searchGroupSongs => 'Songs';
@@ -2017,46 +1996,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchGroupPlaylists => 'Playlists';
 
   @override
-  String get searchGroupLabels => 'Styles and languages';
-
-  @override
   String get searchSeeAll => 'See all';
 
   @override
   String get searchShowLess => 'Show less';
-
-  @override
-  String searchSongCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String searchStyleCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Style · $_temp0';
-  }
-
-  @override
-  String searchLanguageCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs',
-      one: '1 song',
-    );
-    return 'Language sung · $_temp0';
-  }
 
   @override
   String searchArtistAndAlbum(String artist, String album) {
@@ -2069,25 +2012,320 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchNoResultsFiltered => 'No songs match these filters';
-
-  @override
   String get searchNoResultsHint =>
       'Check the spelling, or try fewer words, an artist name or one line of the lyrics.';
-
-  @override
-  String searchNoResultsWithFilters(String filters) {
-    return 'Filters on: $filters. Try clearing them, or try fewer words, an artist name or one line of the lyrics.';
-  }
-
-  @override
-  String get searchClearFilters => 'Clear filters';
 
   @override
   String get searchClearSearch => 'Clear search';
 
   @override
   String get searchLoadFailed => 'Couldn\'t load your library for search';
+
+  @override
+  String searchArtistRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Artist · $_temp0';
+  }
+
+  @override
+  String searchAlbumRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Album · $_temp0';
+  }
+
+  @override
+  String searchFavouritesRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'Your hearted songs',
+    );
+    return 'Playlist · $_temp0';
+  }
+
+  @override
+  String searchPlaylistRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'No songs yet',
+    );
+    return 'Playlist · $_temp0';
+  }
+
+  @override
+  String searchSmartPlaylistRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Smart playlist · $_temp0';
+  }
+
+  @override
+  String searchSoundMixRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Sound mix · $_temp0';
+  }
+
+  @override
+  String get searchBrowseNoteAnalysing => 'Counts cover the songs analysed so far.';
+
+  @override
+  String get searchBrowseHoldHint => 'Hold a language to hide it.';
+
+  @override
+  String searchHidLanguage(String label, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs stay',
+      one: '1 song stays',
+    );
+    return 'Hid “$label”. Its $_temp0.';
+  }
+
+  @override
+  String get searchVocals => 'Vocals';
+
+  @override
+  String get searchInstrumental => 'Instrumental';
+
+  @override
+  String searchQuickAddLabel(String label) {
+    return 'Add $label to the search';
+  }
+
+  @override
+  String get searchAddBlock => 'Add';
+
+  @override
+  String get searchAddBlockLabel => 'Add a style, language or more to the search';
+
+  @override
+  String get searchClearBlocks => 'Clear all';
+
+  @override
+  String searchJoin(String join) {
+    String _temp0 = intl.Intl.selectLogic(join, {'and': 'and', 'other': 'or'});
+    return '$_temp0';
+  }
+
+  @override
+  String searchJoinLabel(String join) {
+    String _temp0 = intl.Intl.selectLogic(join, {
+      'and': 'Joined with and. Change to or',
+      'other': 'Joined with or. Change to and',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchBlockKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'style': 'style',
+      'language': 'language',
+      'voice': 'voice',
+      'sound': 'sound',
+      'other': 'instrument',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchRemoveBlock(String label, String kind) {
+    return 'Remove $label ($kind) from the search';
+  }
+
+  @override
+  String searchPhraseLanguage(String language) {
+    return 'sung in $language';
+  }
+
+  @override
+  String get searchPhraseVocals => 'with vocals';
+
+  @override
+  String get searchPhraseInstrumental => 'instrumental';
+
+  @override
+  String searchPhraseSound(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'party': 'with a Party sound',
+      'acoustic': 'with an Acoustic sound',
+      'other': 'with an Electronic sound',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchPhraseInstrument(String instrument) {
+    return 'with $instrument';
+  }
+
+  @override
+  String searchWordsOr(String left, String right) {
+    return '$left or $right';
+  }
+
+  @override
+  String searchWordsAnd(String left, String right) {
+    return '$left and $right';
+  }
+
+  @override
+  String searchWordsGroup(String words) {
+    return '($words)';
+  }
+
+  @override
+  String searchWordsEitherThenAll(String either, String rest) {
+    return '$either, and $rest';
+  }
+
+  @override
+  String searchSentenceThatAre(String words) {
+    return 'Songs that are $words';
+  }
+
+  @override
+  String searchSentence(String words) {
+    return 'Songs $words';
+  }
+
+  @override
+  String searchSentenceWithText(String sentence, String text) {
+    return '$sentence, and match “$text”';
+  }
+
+  @override
+  String searchSentenceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '· $_temp0';
+  }
+
+  @override
+  String searchOpenLabelPage(String label) {
+    return 'Open $label page';
+  }
+
+  @override
+  String get searchAddToSearch => 'Add to search:';
+
+  @override
+  String searchSuggestionMeta(String kind, int count) {
+    return '· $kind · $count';
+  }
+
+  @override
+  String searchSuggestionLabel(String label, String kind, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Add $label, $kind, $_temp0, to the search';
+  }
+
+  @override
+  String searchBlocksNoMatch(String blocks) {
+    return 'No songs match $blocks';
+  }
+
+  @override
+  String searchBlocksNoMatchWithText(String blocks, String text) {
+    return 'No songs match $blocks and “$text”';
+  }
+
+  @override
+  String get searchBlocksNoMatchHintMany => 'Remove a block above, or join them with “or”.';
+
+  @override
+  String get searchBlocksNoMatchHintOne => 'Try another word, or remove the block above.';
+
+  @override
+  String get searchSwitchToOr => 'Switch to or';
+
+  @override
+  String get searchPickerTitle => 'Add to search';
+
+  @override
+  String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
+
+  @override
+  String get searchPickerField => 'Find a style, language, sound…';
+
+  @override
+  String get searchPickerFieldLabel => 'Find a label to add';
+
+  @override
+  String searchPickerSection(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'style': 'Styles',
+      'language': 'Languages sung',
+      'voice': 'Voice',
+      'sound': 'Sound',
+      'other': 'Instruments',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchPickerStylesCapped(int shown, int total) {
+    return 'Showing the $shown biggest of $total styles. Type to find the rest.';
+  }
+
+  @override
+  String get searchPickerKeepTyping => 'Keep typing to see more.';
+
+  @override
+  String searchPickerNone(String query) {
+    return 'No label starts with “$query”';
+  }
+
+  @override
+  String get searchPickerNoneHint => 'Only labels your songs have are listed.';
+
+  @override
+  String searchPickerShowSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String get searchPickerDone => 'Done';
 
   @override
   String get nowPlayingPlayingFrom => 'Playing from';

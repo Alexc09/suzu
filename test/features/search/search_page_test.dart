@@ -6,6 +6,11 @@ import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_page.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/widgets/playing_indicator.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models/queue_item.dart';
+import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../delete_test_kit.dart';
@@ -33,6 +38,7 @@ void main() {
           const SearchPage(),
           overrides: [
             searchOnTestThread,
+            searchFactsOnTestThread,
             searchLyricsSourceProvider.overrideWithValue(
               FixedSearchLyrics([
                 SearchLyricLine(songId: songIds[0], text: 'Lanterns on the water', startMs: 40000),
@@ -52,10 +58,11 @@ void main() {
       await settle(tester);
       expect(find.text('Recent searches'), findsOneWidget);
       expect(find.text('Browse by'), findsOneWidget);
-      expect(find.text('Japanese'), findsOneWidget, reason: 'language filter chip');
+      expect(find.text('Japanese'), findsOneWidget, reason: 'quick chip');
+      expect(find.text('AI guesses'), findsNothing, reason: 'the design has no such tag');
       await expectAccessibleTapTargets(tester);
 
-      expect(find.text('Songs, artists, lyrics — 日本語, 한국어, romaji'), findsOneWidget);
+      expect(find.text('Songs, artists, albums, lyrics'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'lantern');
       await settle(tester);
@@ -109,6 +116,7 @@ void main() {
         const SearchPage(),
         overrides: [
           searchOnTestThread,
+          searchFactsOnTestThread,
           searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
         ],
       ),
@@ -116,7 +124,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'shelf');
     await settle(tester);
-    expect(find.text('No songs yet'), findsOneWidget);
+    expect(find.text('Playlist · No songs yet'), findsOneWidget);
     expect(find.text('0 songs'), findsNothing);
   });
 
@@ -138,6 +146,7 @@ void main() {
         const SearchPage(),
         overrides: [
           searchOnTestThread,
+          searchFactsOnTestThread,
           searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
         ],
       ),
@@ -148,6 +157,116 @@ void main() {
     expect(find.text('Unknown artist', findRichText: true), findsNWidgets(2));
     expect(find.text('Unknown Artist', findRichText: true), findsNothing);
     expect(find.text('<unknown>', findRichText: true), findsNothing);
+  });
+
+  Future<List<int>> showBlocks(
+    WidgetTester tester, {
+    List<dynamic> overrides = const [],
+    TextScaler? unused,
+  }) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.runAsync(() => seedLabels(db, songIds));
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        const SearchPage(),
+        overrides: [
+          searchOnTestThread,
+          searchFactsOnTestThread,
+          searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+          ...overrides,
+        ],
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settle(tester);
+    return songIds;
+  }
+
+  testWidgets('building blocks: quick chip, sentence, and/or, no results, Clear all', (
+    tester,
+  ) async {
+    await showBlocks(tester);
+    expect(find.text('Vocals'), findsOneWidget);
+    expect(find.text('Instrumental'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Add Vocals to the search'));
+    await settle(tester);
+    expect(find.text('Songs with vocals · 4 songs', findRichText: true), findsOneWidget);
+    expect(find.text('Vocals'), findsOneWidget, reason: 'now a block');
+
+    await tester.tap(find.bySemanticsLabel('Add a style, language or more to the search'));
+    await settle(tester);
+    expect(find.text('Add to search'), findsOneWidget);
+    expect(find.text('Tap to add. Tap a picked one to take it out.'), findsOneWidget);
+    expect(find.text('Show 4 songs'), findsOneWidget);
+    await tester.tap(find.text('Baroque  1'));
+    await settle(tester);
+    expect(find.text('Show 0 songs'), findsOneWidget, reason: 'vocals and Baroque');
+    await tester.tap(find.text('Show 0 songs'));
+    await settle(tester);
+
+    expect(find.text('No songs match Vocals and Baroque'), findsOneWidget);
+    expect(find.text('Remove a block above, or join them with “or”.'), findsOneWidget);
+    await tester.tap(find.text('Switch to or'));
+    await settle(tester);
+    expect(find.text('Songs with vocals or Baroque · 5 songs', findRichText: true), findsOneWidget);
+    await expectAccessibleTapTargets(tester);
+    await tester.tap(find.text('Clear all').first);
+    await settle(tester);
+    expect(find.text('Recent searches'), findsOneWidget);
+  });
+
+  testWidgets('"Add to search:" turns a typed label into a block and clears the text', (
+    tester,
+  ) async {
+    await showBlocks(tester);
+    await tester.enterText(find.byType(TextField), 'k-p');
+    await settle(tester);
+    expect(find.text('Add to search:'), findsOneWidget);
+    expect(find.text('Styles and languages'), findsNothing, reason: 'replaced by suggestions');
+    await tester.tap(find.bySemanticsLabel('Add K-pop, style, 3 songs, to the search'));
+    await settle(tester);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text('Songs that are K-pop · 3 songs', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a Browse by chip adds a block; the row is hidden with AI off', (tester) async {
+    await showBlocks(tester);
+    await tester.tap(find.bySemanticsLabel('K-pop, 3 songs'));
+    await settle(tester);
+    expect(find.text('Songs that are K-pop · 3 songs', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('with AI off there are no quick chips or Browse by', (tester) async {
+    await showBlocks(tester, overrides: [aiEnabledProvider.overrideWithValue(false)]);
+    expect(find.text('Vocals'), findsNothing);
+    expect(find.text('Browse by'), findsNothing);
+  });
+
+  testWidgets('the song that plays shows the playing bars instead of its length', (tester) async {
+    final player = FakePlayerService();
+    final songIds = await showBlocks(
+      tester,
+      overrides: [playerServiceProvider.overrideWithValue(player)],
+    );
+    await tester.runAsync(
+      () => player.setQueue([
+        QueueItem(
+          songId: songIds[1],
+          mediaStoreId: 1,
+          uri: 'made-up',
+          title: 'Glass River',
+          artist: 'Made-Up Band',
+          album: 'Night Market',
+          durationMs: 1000,
+        ),
+      ]),
+    );
+    await tester.enterText(find.byType(TextField), 'glass');
+    await settle(tester);
+    expect(find.byType(PlayingIndicator), findsOneWidget);
   });
 
   group('a song result\'s ⋮', () {
@@ -165,6 +284,7 @@ void main() {
           const SearchPage(),
           overrides: [
             searchOnTestThread,
+            searchFactsOnTestThread,
             searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
             searchActionsProvider.overrideWithValue(actions),
             deletes.override,

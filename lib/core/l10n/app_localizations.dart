@@ -2150,12 +2150,6 @@ abstract class AppLocalizations {
   /// **'{first} {second}'**
   String sentencesJoined(String first, String second);
 
-  /// Between filter names in Search's no-results hint: 'Filters on: J-pop, Piano.'
-  ///
-  /// In en, this message translates to:
-  /// **', '**
-  String get searchFilterNamesSeparator;
-
   /// The number before each step on the music access page: '1.'
   ///
   /// In en, this message translates to:
@@ -2837,13 +2831,13 @@ abstract class AppLocalizations {
   /// No description provided for @searchFieldLabel.
   ///
   /// In en, this message translates to:
-  /// **'Search songs, artists, albums, playlists, labels and lyrics'**
+  /// **'Search songs, artists, albums, playlists and lyrics'**
   String get searchFieldLabel;
 
   /// No description provided for @searchFieldHint.
   ///
   /// In en, this message translates to:
-  /// **'Songs, artists, lyrics — 日本語, 한국어, romaji'**
+  /// **'Songs, artists, albums, lyrics'**
   String get searchFieldHint;
 
   /// No description provided for @searchClearField.
@@ -2888,12 +2882,6 @@ abstract class AppLocalizations {
   /// **'Browse by'**
   String get searchBrowseBy;
 
-  /// No description provided for @searchAiGuesses.
-  ///
-  /// In en, this message translates to:
-  /// **'AI guesses'**
-  String get searchAiGuesses;
-
   /// No description provided for @searchBrowseStyles.
   ///
   /// In en, this message translates to:
@@ -2906,24 +2894,6 @@ abstract class AppLocalizations {
   /// **'Languages sung'**
   String get searchBrowseLanguages;
 
-  /// No description provided for @searchBrowseNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of each song. Counts cover all {count} songs.'**
-  String searchBrowseNote(int count);
-
-  /// Search › Browse by note when analysis is not running but some songs have no AI tags (not analysed yet, or couldn't be read).
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of each song. Counts cover the {count} of {total} songs with AI tags.'**
-  String searchBrowseNoteTagged(int count, int total);
-
-  /// No description provided for @searchBrowseNoteSoFar.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of each song. Counts cover the {count} songs analysed so far.'**
-  String searchBrowseNoteSoFar(int count);
-
   /// No description provided for @searchChipLabel.
   ///
   /// In en, this message translates to:
@@ -2933,7 +2903,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchTip.
   ///
   /// In en, this message translates to:
-  /// **'One box finds songs, artists, albums, playlists, styles, languages and lines of lyrics. Small typos are fine.'**
+  /// **'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.'**
   String get searchTip;
 
   /// No description provided for @searchGroupSongs.
@@ -2960,12 +2930,6 @@ abstract class AppLocalizations {
   /// **'Playlists'**
   String get searchGroupPlaylists;
 
-  /// No description provided for @searchGroupLabels.
-  ///
-  /// In en, this message translates to:
-  /// **'Styles and languages'**
-  String get searchGroupLabels;
-
   /// No description provided for @searchSeeAll.
   ///
   /// In en, this message translates to:
@@ -2977,24 +2941,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show less'**
   String get searchShowLess;
-
-  /// No description provided for @searchSongCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
-  String searchSongCount(int count);
-
-  /// No description provided for @searchStyleCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Style · {count, plural, =1{1 song} other{{count} songs}}'**
-  String searchStyleCount(int count);
-
-  /// No description provided for @searchLanguageCount.
-  ///
-  /// In en, this message translates to:
-  /// **'Language sung · {count, plural, =1{1 song} other{{count} songs}}'**
-  String searchLanguageCount(int count);
 
   /// No description provided for @searchArtistAndAlbum.
   ///
@@ -3008,29 +2954,11 @@ abstract class AppLocalizations {
   /// **'No results for “{query}”'**
   String searchNoResults(String query);
 
-  /// No description provided for @searchNoResultsFiltered.
-  ///
-  /// In en, this message translates to:
-  /// **'No songs match these filters'**
-  String get searchNoResultsFiltered;
-
   /// No description provided for @searchNoResultsHint.
   ///
   /// In en, this message translates to:
   /// **'Check the spelling, or try fewer words, an artist name or one line of the lyrics.'**
   String get searchNoResultsHint;
-
-  /// No description provided for @searchNoResultsWithFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Filters on: {filters}. Try clearing them, or try fewer words, an artist name or one line of the lyrics.'**
-  String searchNoResultsWithFilters(String filters);
-
-  /// No description provided for @searchClearFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear filters'**
-  String get searchClearFilters;
 
   /// No description provided for @searchClearSearch.
   ///
@@ -3043,6 +2971,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your library for search'**
   String get searchLoadFailed;
+
+  /// No description provided for @searchArtistRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchArtistRow(int count);
+
+  /// No description provided for @searchAlbumRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Album · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchAlbumRow(int count);
+
+  /// No description provided for @searchFavouritesRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist · {count, plural, =0{Your hearted songs} =1{1 song} other{{count} songs}}'**
+  String searchFavouritesRow(int count);
+
+  /// No description provided for @searchPlaylistRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist · {count, plural, =0{No songs yet} =1{1 song} other{{count} songs}}'**
+  String searchPlaylistRow(int count);
+
+  /// No description provided for @searchSmartPlaylistRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlist · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchSmartPlaylistRow(int count);
+
+  /// No description provided for @searchSoundMixRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound mix · {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchSoundMixRow(int count);
+
+  /// No description provided for @searchBrowseNoteAnalysing.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts cover the songs analysed so far.'**
+  String get searchBrowseNoteAnalysing;
+
+  /// No description provided for @searchBrowseHoldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a language to hide it.'**
+  String get searchBrowseHoldHint;
+
+  /// No description provided for @searchHidLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hid “{label}”. Its {count, plural, =1{1 song stays} other{{count} songs stay}}.'**
+  String searchHidLanguage(String label, int count);
+
+  /// No description provided for @searchVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals'**
+  String get searchVocals;
+
+  /// No description provided for @searchInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrumental'**
+  String get searchInstrumental;
+
+  /// No description provided for @searchQuickAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {label} to the search'**
+  String searchQuickAddLabel(String label);
+
+  /// No description provided for @searchAddBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get searchAddBlock;
+
+  /// No description provided for @searchAddBlockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a style, language or more to the search'**
+  String get searchAddBlockLabel;
+
+  /// No description provided for @searchClearBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get searchClearBlocks;
+
+  /// No description provided for @searchJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'{join, select, and{and} other{or}}'**
+  String searchJoin(String join);
+
+  /// No description provided for @searchJoinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{join, select, and{Joined with and. Change to or} other{Joined with or. Change to and}}'**
+  String searchJoinLabel(String join);
+
+  /// No description provided for @searchBlockKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, style{style} language{language} voice{voice} sound{sound} other{instrument}}'**
+  String searchBlockKind(String kind);
+
+  /// No description provided for @searchRemoveBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {label} ({kind}) from the search'**
+  String searchRemoveBlock(String label, String kind);
+
+  /// No description provided for @searchPhraseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'sung in {language}'**
+  String searchPhraseLanguage(String language);
+
+  /// No description provided for @searchPhraseVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'with vocals'**
+  String get searchPhraseVocals;
+
+  /// No description provided for @searchPhraseInstrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'instrumental'**
+  String get searchPhraseInstrumental;
+
+  /// No description provided for @searchPhraseSound.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag, select, party{with a Party sound} acoustic{with an Acoustic sound} other{with an Electronic sound}}'**
+  String searchPhraseSound(String tag);
+
+  /// No description provided for @searchPhraseInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'with {instrument}'**
+  String searchPhraseInstrument(String instrument);
+
+  /// No description provided for @searchWordsOr.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} or {right}'**
+  String searchWordsOr(String left, String right);
+
+  /// No description provided for @searchWordsAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} and {right}'**
+  String searchWordsAnd(String left, String right);
+
+  /// No description provided for @searchWordsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'({words})'**
+  String searchWordsGroup(String words);
+
+  /// No description provided for @searchWordsEitherThenAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{either}, and {rest}'**
+  String searchWordsEitherThenAll(String either, String rest);
+
+  /// No description provided for @searchSentenceThatAre.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs that are {words}'**
+  String searchSentenceThatAre(String words);
+
+  /// No description provided for @searchSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs {words}'**
+  String searchSentence(String words);
+
+  /// No description provided for @searchSentenceWithText.
+  ///
+  /// In en, this message translates to:
+  /// **'{sentence}, and match “{text}”'**
+  String searchSentenceWithText(String sentence, String text);
+
+  /// No description provided for @searchSentenceCount.
+  ///
+  /// In en, this message translates to:
+  /// **'· {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchSentenceCount(int count);
+
+  /// No description provided for @searchOpenLabelPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {label} page'**
+  String searchOpenLabelPage(String label);
+
+  /// No description provided for @searchAddToSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to search:'**
+  String get searchAddToSearch;
+
+  /// No description provided for @searchSuggestionMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'· {kind} · {count}'**
+  String searchSuggestionMeta(String kind, int count);
+
+  /// No description provided for @searchSuggestionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {label}, {kind}, {count, plural, =1{1 song} other{{count} songs}}, to the search'**
+  String searchSuggestionLabel(String label, String kind, int count);
+
+  /// No description provided for @searchBlocksNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match {blocks}'**
+  String searchBlocksNoMatch(String blocks);
+
+  /// No description provided for @searchBlocksNoMatchWithText.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match {blocks} and “{text}”'**
+  String searchBlocksNoMatchWithText(String blocks, String text);
+
+  /// No description provided for @searchBlocksNoMatchHintMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a block above, or join them with “or”.'**
+  String get searchBlocksNoMatchHintMany;
+
+  /// No description provided for @searchBlocksNoMatchHintOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another word, or remove the block above.'**
+  String get searchBlocksNoMatchHintOne;
+
+  /// No description provided for @searchSwitchToOr.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to or'**
+  String get searchSwitchToOr;
+
+  /// No description provided for @searchPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to search'**
+  String get searchPickerTitle;
+
+  /// No description provided for @searchPickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to add. Tap a picked one to take it out.'**
+  String get searchPickerHint;
+
+  /// No description provided for @searchPickerField.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a style, language, sound…'**
+  String get searchPickerField;
+
+  /// No description provided for @searchPickerFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a label to add'**
+  String get searchPickerFieldLabel;
+
+  /// No description provided for @searchPickerSection.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, style{Styles} language{Languages sung} voice{Voice} sound{Sound} other{Instruments}}'**
+  String searchPickerSection(String kind);
+
+  /// No description provided for @searchPickerStylesCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the {shown} biggest of {total} styles. Type to find the rest.'**
+  String searchPickerStylesCapped(int shown, int total);
+
+  /// No description provided for @searchPickerKeepTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep typing to see more.'**
+  String get searchPickerKeepTyping;
+
+  /// No description provided for @searchPickerNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No label starts with “{query}”'**
+  String searchPickerNone(String query);
+
+  /// No description provided for @searchPickerNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only labels your songs have are listed.'**
+  String get searchPickerNoneHint;
+
+  /// No description provided for @searchPickerShowSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 song} other{{count} songs}}'**
+  String searchPickerShowSongs(int count);
+
+  /// No description provided for @searchPickerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get searchPickerDone;
 
   /// No description provided for @nowPlayingPlayingFrom.
   ///

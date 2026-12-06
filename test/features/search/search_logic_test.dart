@@ -12,6 +12,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_backend.dart';
+import 'package:music_player/features/search/search_blocks.dart';
 import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_view_model.dart';
@@ -21,6 +22,9 @@ import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
 
 Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+
+const korean = SearchBlockKey(SearchBlockKind.language, 'ko');
+const japanese = SearchBlockKey(SearchBlockKind.language, 'ja');
 
 const _songs = [
   SearchSong(
@@ -53,19 +57,45 @@ void main() {
     final docs = buildSearchDocs(
       const SearchSource(
         songs: [
-          SearchSong(id: 1, title: 'A', artist: 'Unknown Artist', album: '', albumId: 1, durationMs: 1),
+          SearchSong(
+            id: 1,
+            title: 'A',
+            artist: 'Unknown Artist',
+            album: '',
+            albumId: 1,
+            durationMs: 1,
+          ),
           SearchSong(id: 2, title: 'B', artist: '<unknown>', album: '', albumId: 1, durationMs: 1),
-          SearchSong(id: 3, title: 'C', artist: 'Made-Up Band', album: '', albumId: 1, durationMs: 1),
+          SearchSong(
+            id: 3,
+            title: 'C',
+            artist: 'Made-Up Band',
+            album: '',
+            albumId: 1,
+            durationMs: 1,
+          ),
         ],
         playlists: [],
       ),
     );
-    expect([for (final doc in docs) if (doc.kind == SearchKind.artist) doc.key], ['Made-Up Band']);
+    expect(
+      [
+        for (final doc in docs)
+          if (doc.kind == SearchKind.artist) doc.key,
+      ],
+      ['Made-Up Band'],
+    );
   });
 
   test('one album with two MediaStore album ids is one result, as in Library (R3-A03)', () {
-    SearchSong song(int id, String album, int albumId) =>
-        SearchSong(id: id, title: 'T$id', artist: 'X', album: album, albumId: albumId, durationMs: 1);
+    SearchSong song(int id, String album, int albumId) => SearchSong(
+      id: id,
+      title: 'T$id',
+      artist: 'X',
+      album: album,
+      albumId: albumId,
+      durationMs: 1,
+    );
     final docs = buildSearchDocs(
       SearchSource(
         songs: [
@@ -77,7 +107,10 @@ void main() {
         playlists: const [],
       ),
     );
-    final albums = [for (final doc in docs) if (doc.kind == SearchKind.album) doc];
+    final albums = [
+      for (final doc in docs)
+        if (doc.kind == SearchKind.album) doc,
+    ];
     expect([for (final album in albums) (album.mainText, album.count)], [('Made-Up Suite', 4)]);
     expect(albumIdOfKey(albums.single.key), 4, reason: 'the first song\'s album id opens it');
   });
@@ -178,6 +211,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           searchOnTestThread,
+          searchFactsOnTestThread,
           searchActionsProvider.overrideWithValue(
             SearchActions(
               onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
@@ -240,30 +274,74 @@ void main() {
       expect(sub.read().hasNoResults, isTrue);
     });
 
-    test('language filter keeps only songs sung in that language, fixes applied', () async {
+    test('a language block keeps only songs sung in that language, fixes applied', () async {
       final provider = searchViewModelProvider('Favourites');
       final sub = container.listen(provider, (_, _) {});
       await _settle();
       final viewModel = container.read(provider.notifier);
-      expect(sub.read().languageFilterCounts, {'ja': 1, 'ko': 2});
+      final sets = sub.read().labelSets!;
+      expect(sets.idsOf(korean), {songIds[0], songIds[1]}, reason: 'song 5 is unsure');
+      expect(sets.idsOf(SearchBlockKey.instrumental), {songIds[2]});
 
-      viewModel.toggleLanguageFilter('ko');
-      expect(sub.read().groups[SearchKind.song]!.length, 2);
+      viewModel.addBlock(korean);
+      expect(sub.read().songCount, 2);
       viewModel.setQuery('paper');
       expect(sub.read().groups[SearchKind.song]!.single.doc.key, '${songIds[0]}');
       viewModel.setQuery('glass');
       expect(sub.read().groups[SearchKind.song]!.single.doc.key, '${songIds[1]}');
       viewModel.setQuery('sunday');
       expect(sub.read().hasNoResults, isTrue);
-      viewModel.clearFilters();
+      viewModel.clearBlocks();
       expect(sub.read().groups[SearchKind.song], isNotNull);
     });
 
-    test('with the AI switch off there are no labels, filters or Browse by', () async {
+    test('blocks join left to right; a block of the same kind joins with "or"', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = container.read(provider.notifier);
+      ids() => {for (final hit in sub.read().groups[SearchKind.song] ?? []) int.parse(hit.doc.key)};
+
+      viewModel.addBlock(korean);
+      viewModel.addBlock(japanese);
+      expect(sub.read().blocks.last.join, SearchJoin.or);
+      expect(ids(), {songIds[0], songIds[1], songIds[3]});
+      viewModel.addBlock(SearchBlockKey.instrumental);
+      expect(sub.read().blocks.last.join, SearchJoin.and);
+      expect(sub.read().hasNoResults, isTrue, reason: '(Korean or Japanese) and instrumental');
+      viewModel.flipJoin(2);
+      expect(ids(), {songIds[0], songIds[1], songIds[2], songIds[3]});
+      viewModel.removeBlock(korean);
+      expect(ids(), {songIds[2], songIds[3]});
+    });
+
+    test(
+      'hiding a language takes it out of Browse by and the offers; Undo brings it back',
+      () async {
+        final provider = searchViewModelProvider('Favourites');
+        final sub = container.listen(provider, (_, _) {});
+        await _settle();
+        final viewModel = container.read(provider.notifier);
+        expect(sub.read().labelSets!.offers.map((o) => o.key), contains(korean));
+
+        final undo = await viewModel.hideLanguage('ko');
+        await _settle();
+        expect(sub.read().labelSets!.isHidden(korean), isTrue);
+        expect(sub.read().labelSets!.offers.map((o) => o.key), isNot(contains(korean)));
+        expect(sub.read().labelSets!.idsOf(korean), hasLength(2), reason: 'its songs stay');
+
+        await undo();
+        await _settle();
+        expect(sub.read().labelSets!.isHidden(korean), isFalse);
+      },
+    );
+
+    test('with the AI switch off there are no labels, blocks or Browse by', () async {
       final off = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
           searchOnTestThread,
+          searchFactsOnTestThread,
           aiEnabledProvider.overrideWithValue(false),
         ],
       );
@@ -273,7 +351,9 @@ void main() {
       await _settle();
       off.read(provider.notifier).setQuery('k-pop');
       expect(sub.read().browseBy, isNull);
-      expect(sub.read().groups[SearchKind.label], isNull);
+      expect(sub.read().labelSets, isNull);
+      off.read(provider.notifier).addBlock(korean);
+      expect(sub.read().hasBlocks, isFalse, reason: 'blocks are not applied with AI off');
     });
 
     test('lyrics come after a pause, follow the filters, and play from the line', () async {
@@ -283,6 +363,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           searchOnTestThread,
+          searchFactsOnTestThread,
           tuningProvider.overrideWithValue(const Tuning(search: SearchTuning(lyricsDelayMs: 200))),
           searchLyricsSourceProvider.overrideWithValue(_LyricsFrom(lines.stream)),
           searchActionsProvider.overrideWithValue(
@@ -319,12 +400,12 @@ void main() {
       );
       expect(sub.read().hasNoResults, isFalse);
 
-      viewModel.toggleLanguageFilter('ko'); // songs 1 and 2 are Korean
+      viewModel.addBlock(korean); // songs 1 and 2 are Korean
       expect(sub.read().lyricHits, hasLength(2));
-      viewModel.toggleLanguageFilter('ko');
-      viewModel.toggleLanguageFilter('ja');
+      viewModel.removeBlock(korean);
+      viewModel.addBlock(japanese);
       expect(sub.read().lyricHits, isEmpty);
-      viewModel.clearFilters();
+      viewModel.clearBlocks();
 
       viewModel.playLyricResult(sub.read().lyricHits.first);
       expect(lyricPlays.single, (songIds[1], 40000));
