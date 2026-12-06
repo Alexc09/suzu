@@ -20,6 +20,7 @@ import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/play_recorder.dart';
+import 'wiring/player_failure_messages.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
   OnboardingAnalysisChoice.startNow => AnalysisStart.now,
@@ -79,6 +80,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(speedPitchProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
+    // A song that can't be played: says so in a snackbar (the service skips it).
+    ref.read(playerFailureMessagesProvider);
     // Automatic backup when one is due (Settings › Backup), now and when the app comes back.
     ref.read(autoBackupRunnerProvider);
     // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).

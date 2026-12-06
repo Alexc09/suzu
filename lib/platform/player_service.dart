@@ -14,6 +14,10 @@ abstract interface class PlayerService {
   /// A song finished or was skipped and is waiting in [takeFinishedPlays].
   Stream<SongPlayEvent> get playEvents;
 
+  /// A song could not be played. The playback service has already moved on to the next song
+  /// when [SongFailure.isSkipped] is true.
+  Stream<SongFailure> get failures;
+
   /// Replaces the queue. An empty [items] list clears it and stops.
   Future<void> setQueue(
     List<QueueItem> items, {
