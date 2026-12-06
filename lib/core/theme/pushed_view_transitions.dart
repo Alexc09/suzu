@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/side_insets_guard.dart';
 import 'app_motion.dart';
 
 /// "Push a view" from spec §1.7: the new view fades in and slides 56 dp in from the right on the
 /// Standard spring. Under "Remove animations" it is a plain fade. Set as the theme's page
 /// transition, so every `MaterialPageRoute` inside the shell looks the same.
+///
+/// Every page also gets its [SideInsetsGuard] here, not around the whole navigator, so the dim
+/// layer of sheets and menus still covers the strip at the side in landscape (review R2-F05).
 class PushedViewTransitionsBuilder extends PageTransitionsBuilder {
   const PushedViewTransitionsBuilder();
 
@@ -16,6 +20,7 @@ class PushedViewTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    child = SideInsetsGuard(child: child);
     // The view underneath fades out quickly while the new one fades in a little later, so the
     // two never show through each other (prototype: out 90 ms, in 210 ms after 60 ms).
     final fadeOutUnderneath = ReverseAnimation(

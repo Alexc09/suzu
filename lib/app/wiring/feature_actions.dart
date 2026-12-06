@@ -158,6 +158,8 @@ List<Override> featureActionOverrides() => [
       ),
       onOpenArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
       onOpenAlbum: (context, albumId, album) => openSongGroup(context, SongListKind.album, album),
+      isUnknownAlbum: isUnknownAlbum,
+      isUnknownArtist: isUnknownArtist,
       onOpenPlaylist: (context, playlistId) => openPlaylistPage(context, playlistId),
       onOpenFavourites: (context) => Navigator.of(
         context,

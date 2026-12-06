@@ -581,6 +581,8 @@
   "@playlistsAddedTo": { "placeholders": { "name": { "type": "String" } } },
   "playlistsRemovedFrom": "Removed from “{name}”",
   "@playlistsRemovedFrom": { "placeholders": { "name": { "type": "String" } } },
+  "playlistsRemovedSongsFrom": "Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”",
+  "@playlistsRemovedSongsFrom": { "description": "Snackbar after removing the ticked songs from a playlist in selection mode (the files stay on the phone).", "placeholders": { "count": { "type": "int" }, "name": { "type": "String" } } },
 
   "exportPlaylistTitle": "Export playlist",
   "exportAllTitle": "Export all playlists",

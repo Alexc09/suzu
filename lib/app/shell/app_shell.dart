@@ -221,33 +221,37 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         ),
       ],
     );
+    final scaffold = Scaffold(
+      extendBody: true,
+      body: tabs,
+      bottomNavigationBar: _bottomBars(isSelecting: isSelecting, hasRail: hasRail),
+    );
     return PopScope(
       canPop: !isSelecting,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _leaveSelection();
       },
-      child: Scaffold(
-        extendBody: true,
-        body: hasRail
-            ? Row(
-                children: [
-                  AppNavRail(
-                    items: [for (final tab in MainTab.values) tab.navItem(l10n)],
-                    selectedIndex: _currentTab.index,
-                    onSelected: _onTabSelected,
-                  ),
-                  Expanded(child: tabs),
-                ],
-              )
-            : tabs,
-        bottomNavigationBar: _bottomBars(isSelecting: isSelecting, hasRail: hasRail),
-      ),
+      child: hasRail
+          // The rail sits outside the Scaffold, so snackbars and the mini player start right of
+          // it instead of covering its items (review R2-F03).
+          ? Row(
+              children: [
+                AppNavRail(
+                  items: [for (final tab in MainTab.values) tab.navItem(l10n)],
+                  selectedIndex: _currentTab.index,
+                  onSelected: _onTabSelected,
+                ),
+                Expanded(child: scaffold),
+              ],
+            )
+          : scaffold,
     );
   }
 
   /// The mini player and the nav bar; while selecting, the action bar slides up over them and
   /// they hide. Floating snackbars sit above whichever shows.
-  /// With the landscape rail ([hasRail]) only the mini player shows here, beside the rail.
+  /// With the landscape rail ([hasRail]) only the mini player shows here (the Scaffold is
+  /// beside the rail).
   Widget _bottomBars({required bool isSelecting, required bool hasRail}) {
     final l10n = AppLocalizations.of(context);
     final miniPlayer = widget.miniPlayer;
@@ -263,8 +267,8 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
             children: [
               if (miniPlayer != null)
                 Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    AppSizes.miniPlayerSideMargin + (hasRail ? AppSizes.navRailWidth : 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSizes.miniPlayerSideMargin,
                     0,
                     AppSizes.miniPlayerSideMargin,
                     AppSizes.miniPlayerGapAboveNav,

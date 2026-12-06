@@ -351,7 +351,8 @@ void main() {
     _expectNotSelecting(shell);
     Future<List<int>> entries() async => [for (final e in await repo.entries(id)) e.songId];
     expect(await tester.runAsync(entries), [shell.songIds[1], shell.songIds[3]]);
-    expect(find.text('Removed from “Road trip”'), findsOneWidget);
+    // Says how many (review R2-F07).
+    expect(find.text('Removed 2 songs from “Road trip”'), findsOneWidget);
     expect(shell.deletes, isEmpty, reason: 'no file is deleted');
 
     await _tap(tester, find.text('Undo'));

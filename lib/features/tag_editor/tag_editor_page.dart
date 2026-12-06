@@ -63,7 +63,11 @@ class TagEditorPage extends ConsumerWidget {
         body: state.isLoading
             ? const ListSkeleton()
             : ListView(
-                padding: const EdgeInsets.only(bottom: AppSizes.scrollEndGap),
+                // Inside the shell the bottom padding is the mini player and the nav bar
+                // (review R2-F01), so the last field and the note scroll clear of them.
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom + AppSizes.scrollEndGap,
+                ),
                 children: [
                   TagEditorHead(request: request),
                   TagBackupNote(

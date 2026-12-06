@@ -210,7 +210,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
       expect(find.text('Your playlists and settings are backed up'), findsOneWidget);
-      expect(find.text('Today, 09:30'), findsOneWidget);
+      // The phone's clock is on 12-hour time here (the test default), like the S23 in review
+      // R2-F06; Settings › Rescan says "Checked at 2:29 PM." the same way.
+      expect(find.text('Today, 9:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: times follow a phone set to 24-hour time', (tester) async {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
+      addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      await show(tester, const RestorePage());
+      expect(find.text('Yesterday, 03:00'), findsOneWidget);
     });
 
     testWidgets('Backup page: a folder that is gone shows the failed card', (tester) async {
@@ -238,16 +248,16 @@ void main() {
     ) async {
       phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
       await show(tester, const RestorePage());
-      await tester.tap(find.text('Yesterday, 03:00'));
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
       await tester.pumpAndSettle();
       expect(find.text('Restore this backup?'), findsOneWidget);
-      expect(find.text('Yesterday, 03:00 · backup-2026-12-05-0300.zip'), findsOneWidget);
+      expect(find.text('Yesterday, 3:00 AM · backup-2026-12-05-0300.zip'), findsOneWidget);
       expect(find.textContaining('This replaces your current playlists'), findsOneWidget);
 
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
       expect(find.text('Backup restored'), findsOneWidget);
-      expect(find.text('From yesterday, 03:00 · backup-2026-12-05-0300.zip'), findsOneWidget);
+      expect(find.text('From yesterday, 3:00 AM · backup-2026-12-05-0300.zip'), findsOneWidget);
       expect(find.text('Not on this phone'), findsOneWidget);
       expect(find.text('Gone song · Nobody'), findsOneWidget);
       expect(await phone.db.select(phone.db.playlists).get(), hasLength(1));
@@ -264,8 +274,8 @@ void main() {
       phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
       phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300-before-restore.zip', backupBytes);
       await show(tester, const RestorePage());
-      expect(find.text('Yesterday, 03:00 · Before restore'), findsOneWidget);
-      expect(find.text('Yesterday, 03:00'), findsOneWidget);
+      expect(find.text('Yesterday, 3:00 AM · Before restore'), findsOneWidget);
+      expect(find.text('Yesterday, 3:00 AM'), findsOneWidget);
       expect(find.textContaining('backup-2026-12-05-0300.zip ·\u00a0'), findsOneWidget);
       expect(find.textContaining('\u00a0KB'), findsNWidgets(2));
     });
@@ -306,7 +316,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.text('Yesterday, 03:00'));
+        await tester.tap(find.text('Yesterday, 3:00 AM'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.text('Restore'));

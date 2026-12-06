@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 /// Android puts the navigation bar (and the cutout) at the left or right; the app draws edge to
 /// edge, so without this the Home analysis bar and lists ran under it. The strip behind the bar
 /// gets the page colour. Top and bottom insets stay with each screen (its bars and lists pad
-/// themselves).
+/// themselves). The theme's page transition puts it around every page, so routes over the pages
+/// (sheets, menus) still reach the screen edges.
 class SideInsetsGuard extends StatelessWidget {
   const SideInsetsGuard({super.key, required this.child});
 

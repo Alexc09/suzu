@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/search/search_actions.dart';
 import 'package:music_player/features/search/search_engine.dart';
@@ -161,6 +162,8 @@ void main() {
           onPlayNext: (ids) => calls.add('play next $ids'),
           onAddToEnd: (ids) => calls.add('add to end $ids'),
           onAddToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
+          onOpenAlbum: (context, albumId, album) => calls.add('album $album'),
+          onOpenArtist: (context, artist) => calls.add('artist $artist'),
           onEditTags: (context, ids) => calls.add('edit tags $ids'),
         ),
         deletes,
@@ -168,17 +171,20 @@ void main() {
       await expectAccessibleTapTargets(tester);
       await tester.tap(find.byTooltip('More for Glass River'));
       await settle(tester);
-      expect(openMenuLabels(), [
+      // The Library song menu's items, in its order (review R2-F08).
+      const items = [
         'Play next',
         'Add to end of queue',
         'Add to playlist…',
+        'Go to album',
+        'Go to artist',
         'Edit tags',
-        'Delete from phone',
-      ]);
+      ];
+      expect(openMenuLabels(), [...items, 'Delete from phone']);
       await tester.tapAt(Offset.zero); // Closes the menu.
       await settle(tester);
 
-      for (final label in ['Play next', 'Add to end of queue', 'Add to playlist…', 'Edit tags']) {
+      for (final label in items) {
         await pick(tester, label);
       }
       await pick(tester, 'Delete from phone');
@@ -187,9 +193,58 @@ void main() {
         'play next $glassRiver',
         'add to end $glassRiver',
         'add to playlist $glassRiver',
+        'album Night Market',
+        'artist Made-Up Band',
         'edit tags $glassRiver',
       ]);
       expect(deletes.calls, ['$glassRiver place:none']);
+    });
+
+    testWidgets('no Go to album or Go to artist for a song without them', (tester) async {
+      await showSearch(
+        tester,
+        SearchActions(
+          onOpenAlbum: (context, albumId, album) {},
+          onOpenArtist: (context, artist) {},
+        ),
+        DeleteRecorder(),
+      );
+      await tester.enterText(find.byType(TextField), '夜の散歩');
+      await settle(tester);
+      await tester.tap(find.byTooltip('More for 夜の散歩'));
+      await settle(tester);
+      expect(openMenuLabels(), ['Delete from phone']);
+      await tester.tapAt(Offset.zero);
+      await settle(tester);
+    });
+
+    testWidgets('closing a sheet opened from the menu does not bring the keyboard back', (
+      tester,
+    ) async {
+      // Review R2-F02: Add to playlist… opens a sheet; when it closes, the field stays without
+      // focus, even though it had focus (keyboard hidden) when ⋮ was tapped.
+      await showSearch(
+        tester,
+        SearchActions(
+          onAddToPlaylist: (context, ids) => showAppBottomSheet<void>(
+            context: context,
+            builder: (sheetContext) => TextButton(
+              onPressed: () => Navigator.of(sheetContext).pop(),
+              child: const Text('Made-up playlist'),
+            ),
+          ),
+        ),
+        DeleteRecorder(),
+      );
+      bool fieldHasFocus() =>
+          tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+      expect(fieldHasFocus(), isTrue);
+      await pick(tester, 'Add to playlist…');
+      await tester.tap(find.text('Made-up playlist'));
+      await settle(tester);
+      expect(find.text('Made-up playlist'), findsNothing);
+      expect(fieldHasFocus(), isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('hides the items that are not wired; Delete from phone always shows', (

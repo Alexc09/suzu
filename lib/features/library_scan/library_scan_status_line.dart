@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/format/clock_time_format.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -29,13 +30,6 @@ String libraryScanStatusText(
   LibraryScanIdle(:final songCount) =>
     songCount == null ? '' : l10n.libraryScanSongsFound(songCount),
 };
-
-/// "14:29" or "2:29 PM", as the phone's clock shows times.
-String formatClockTime(BuildContext context, DateTime time) =>
-    MaterialLocalizations.of(context).formatTimeOfDay(
-      TimeOfDay.fromDateTime(time),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
 
 /// One line under the Rescan button: what the scan is doing, with a thin bar while it runs.
 /// Announced to screen readers as it changes.

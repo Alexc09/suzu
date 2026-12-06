@@ -197,6 +197,11 @@ void main() {
         ),
       );
       await settle(tester);
+      // Play, then Shuffle, then Edit tags, as on a playlist page (review R2-F08).
+      final playX = tester.getCenter(find.text('Play')).dx;
+      final shuffleX = tester.getCenter(find.bySemanticsLabel('Shuffle')).dx;
+      expect(playX, lessThan(shuffleX));
+      expect(shuffleX, lessThan(tester.getCenter(find.text('Edit tags')).dx));
       await tester.tap(find.bySemanticsLabel('Shuffle'));
       await tester.longPress(find.bySemanticsLabel('Shuffle'));
       expect(shuffled, [
