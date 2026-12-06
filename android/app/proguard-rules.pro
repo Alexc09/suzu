@@ -12,3 +12,7 @@
     native <methods>;
 }
 -keep class dev.musicplayer.music_player.analysis.EssentiaTempoKeyDetector { *; }
+
+# In-app MP3 decoding (src/main/cpp/mp3decoder): libmp3decoder.so's JNI functions are looked up by
+# class and method name (Java_dev_musicplayer_music_1player_analysis_NativeMp3_*), so keep both.
+-keep class dev.musicplayer.music_player.analysis.NativeMp3 { *; }

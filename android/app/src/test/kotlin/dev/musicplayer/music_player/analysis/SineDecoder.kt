@@ -18,7 +18,7 @@ class SineDecoder(
     private val rate: Int = 44_100,
     private val levelDb: Double? = -23.0,
     private val declaresLength: Boolean = true,
-) : AudioDecoder(context) {
+) : AudioDecoder(context, mp3 = null) {
     var decodeCount = 0
 
     override fun decode(

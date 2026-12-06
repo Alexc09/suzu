@@ -1,0 +1,48 @@
+// Streaming MP3 decoding from an open file descriptor, with dr_mp3 (public domain / MIT-0) or
+// minimp3 (CC0).
+// Used by the app's song analysis instead of MediaCodec for MP3 files (AudioDecoder.kt).
+#ifndef MP3_STREAM_H
+#define MP3_STREAM_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct mp3_stream mp3_stream;
+
+enum { MP3_BACKEND_DR_MP3 = 0, MP3_BACKEND_MINIMP3 = 1 };
+
+/*
+ * Opens the MP3 in [fd] (read with pread from offset 0; the caller keeps owning the descriptor and
+ * closes it after mp3_stream_close) with [backend]. Skips ID3v2, ID3v1 and APE tags and the Xing/Info frame, and
+ * trims the encoder delay and padding a LAME/Xing header declares. Returns NULL when the file is not
+ * an MP3 the decoder can read.
+ */
+mp3_stream* mp3_stream_open_fd(int fd, int backend);
+
+uint32_t mp3_stream_sample_rate(const mp3_stream* s);
+uint32_t mp3_stream_channels(const mp3_stream* s);
+
+/*
+ * Length in frames (samples per channel) after trimming: exact when a Xing/Info header gives the
+ * frame count, else estimated from the first frame's bitrate and the file size (as Android's
+ * MediaExtractor does for constant-bitrate files). -1 when neither is known (free-format bitrate).
+ */
+int64_t mp3_stream_declared_frames(const mp3_stream* s);
+
+/*
+ * Decodes up to [max_frames] frames into [out] (interleaved float, channels * max_frames values).
+ * Returns the frames written, 0 at the end, or -1 on a read error or when the channel count changes
+ * mid-stream.
+ */
+int64_t mp3_stream_read(mp3_stream* s, float* out, int64_t max_frames);
+
+void mp3_stream_close(mp3_stream* s);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

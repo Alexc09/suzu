@@ -6,6 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.util.Log
 import java.nio.ByteOrder
 
 /** The song could not be decoded (no audio track, unsupported encoding, codec error). */
@@ -18,12 +19,17 @@ data class DecodedFormat(val sampleRate: Int, val expectedFrames: Long?)
 typealias InterleavedChunk = (FloatArray, Int, Int) -> Unit
 
 /**
- * Decodes a song with the platform decoder (MediaExtractor + MediaCodec) to float PCM at the
- * file's own rate, averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
+ * Decodes a song to float PCM at the file's own rate: MP3 files in the app's own process with
+ * [mp3] (libmp3decoder.so; MediaCodec's software MP3 decoder runs in another process and was about
+ * 10x slower per song), everything else, and any MP3 [mp3] can't open or decode from its start, with
+ * the platform decoder (MediaExtractor + MediaCodec). It averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
  * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory. A caller
  * that needs every channel (the loudness meter) also gets each chunk before mixing, interleaved.
  */
-open class AudioDecoder(private val context: Context) {
+open class AudioDecoder(
+    private val context: Context,
+    private val mp3: Mp3Opener? = NativeMp3.opener(context),
+) {
 
     /**
      * Returns the file's sample rate after the last chunk went to [onMono]. [onInterleaved] gets
@@ -34,6 +40,58 @@ open class AudioDecoder(private val context: Context) {
         onFormat: (DecodedFormat) -> Unit,
         onMono: (FloatArray, Int) -> Unit,
         onInterleaved: InterleavedChunk? = null,
+    ): Int {
+        mp3?.let { opener -> decodeMp3(opener, uri, onFormat, onMono, onInterleaved)?.let { return it } }
+        return decodeWithMediaCodec(uri, onFormat, onMono, onInterleaved)
+    }
+
+    /**
+     * Decodes with [opener]; null when the song is not an MP3 or the decoder failed before sending any
+     * audio (the caller then uses MediaCodec). A failure after that throws [AudioDecodeException]:
+     * the callbacks already have part of the song.
+     */
+    private fun decodeMp3(
+        opener: Mp3Opener,
+        uri: Uri,
+        onFormat: (DecodedFormat) -> Unit,
+        onMono: (FloatArray, Int) -> Unit,
+        onInterleaved: InterleavedChunk?,
+    ): Int? {
+        val stream = try {
+            opener.open(uri)
+        } catch (e: Exception) {
+            Log.w(TAG, "The in-app MP3 decoder could not open the song; using MediaCodec", e)
+            null
+        } ?: return null
+        stream.use {
+            val channels = it.channels
+            val interleaved = FloatArray(MP3_CHUNK_FRAMES * channels)
+            val mono = FloatArray(MP3_CHUNK_FRAMES)
+            val first = try {
+                it.read(interleaved, MP3_CHUNK_FRAMES)
+            } catch (e: AudioDecodeException) {
+                Log.w(TAG, "The in-app MP3 decoder failed at the start; using MediaCodec", e)
+                return null
+            }
+            if (first == 0) return null
+            onFormat(DecodedFormat(it.sampleRate, it.declaredFrames))
+            var frames = first
+            while (frames > 0) {
+                onInterleaved?.invoke(interleaved, frames, channels)
+                mixToMono(interleaved, frames, channels, mono)
+                onMono(mono, frames)
+                frames = it.read(interleaved, MP3_CHUNK_FRAMES)
+            }
+            return it.sampleRate
+        }
+    }
+
+    /** The platform decoder; open so tests can see when it is used. */
+    protected open fun decodeWithMediaCodec(
+        uri: Uri,
+        onFormat: (DecodedFormat) -> Unit,
+        onMono: (FloatArray, Int) -> Unit,
+        onInterleaved: InterleavedChunk?,
     ): Int {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -152,19 +210,7 @@ open class AudioDecoder(private val context: Context) {
         }
 
         /** Averages the channels of [floats] (from [read]) into [mono]. */
-        fun mixToMono(floats: FloatArray, frames: Int, mono: FloatArray) {
-            if (channels == 1) {
-                System.arraycopy(floats, 0, mono, 0, frames)
-                return
-            }
-            for (f in 0 until frames) {
-                var sum = 0f
-                val base = f * channels
-                for (c in 0 until channels) sum += floats[base + c]
-                // Two channels: (L+R)/2 in float32, exactly as numpy's mean over float32.
-                mono[f] = sum / channels
-            }
-        }
+        fun mixToMono(floats: FloatArray, frames: Int, mono: FloatArray) = mixToMono(floats, frames, channels, mono)
 
         companion object {
             fun from(format: MediaFormat, fallback: MediaFormat): OutputLayout {
@@ -185,6 +231,21 @@ open class AudioDecoder(private val context: Context) {
     }
 
     companion object {
+        /** Averages the [channels] of interleaved [floats] into [mono]. */
+        fun mixToMono(floats: FloatArray, frames: Int, channels: Int, mono: FloatArray) {
+            if (channels == 1) {
+                System.arraycopy(floats, 0, mono, 0, frames)
+                return
+            }
+            for (f in 0 until frames) {
+                var sum = 0f
+                val base = f * channels
+                for (c in 0 until channels) sum += floats[base + c]
+                // Two channels: (L+R)/2 in float32, exactly as numpy's mean over float32.
+                mono[f] = sum / channels
+            }
+        }
+
         /**
          * Whether to ask the decoder for float output (as ffmpeg gives Essentia). Only for the lossy
          * formats whose decoders really send float. Others (seen on a Galaxy S23, Android 16: WAV
@@ -196,6 +257,9 @@ open class AudioDecoder(private val context: Context) {
         fun asksForFloat(mime: String): Boolean = mime in FLOAT_OUTPUT_MIMES
 
         private val FLOAT_OUTPUT_MIMES = setOf("audio/mpeg", "audio/mp4a-latm")
+        private const val TAG = "AudioDecoder"
+        /** Frames per chunk from the in-app MP3 decoder (about 0.1 s). */
+        private const val MP3_CHUNK_FRAMES = 4096
         private const val AUDIO_MIME_PREFIX = "audio/"
         /** How long to wait for decoded audio; input buffers are only polled. */
         private const val TIMEOUT_US = 10_000L
