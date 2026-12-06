@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import 'backup_settings_store.dart';
 import 'default_pins.dart';
+import 'export_folder_store.dart';
 import 'home_rows_store.dart';
 import 'key_value_settings.dart';
 import 'library_sort_store.dart';
@@ -41,3 +42,6 @@ final backupSettingsStoreProvider = Provider<BackupSettingsStore>(
 
 final playbackSessionStoreProvider = Provider<PlaybackSessionStore>(
     (ref) => PlaybackSessionStore(ref.watch(keyValueSettingsProvider)));
+
+final exportFolderStoreProvider = Provider<ExportFolderStore>(
+    (ref) => ExportFolderStore(ref.watch(keyValueSettingsProvider)));

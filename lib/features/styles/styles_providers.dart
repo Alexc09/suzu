@@ -20,6 +20,11 @@ class StylesSongActions {
     this.shuffleSongs = _ignoreShuffle,
     this.playNext = _ignoreSongs,
     this.addToEndOfQueue = _ignoreSongs,
+    this.addToPlaylist,
+    this.openAlbum,
+    this.openArtist,
+    this.isUnknownAlbum = _isBlank,
+    this.isUnknownArtist = _isBlank,
   });
 
   /// [listName] is what "Playing from" says (the label page's name).
@@ -29,7 +34,22 @@ class StylesSongActions {
   final ShuffleSongsCallback shuffleSongs;
   final void Function(List<int> songIds) playNext;
   final void Function(List<int> songIds) addToEndOfQueue;
+
+  /// Opens the "Add to playlist" sheet. Null (not wired) hides the song menu's item.
+  final void Function(BuildContext context, List<int> songIds)? addToPlaylist;
+
+  /// Opens the album or artist page called by that name. Null hides "Go to album" / "Go to
+  /// artist".
+  final void Function(BuildContext context, String album)? openAlbum;
+  final void Function(BuildContext context, String artist)? openArtist;
+
+  /// Whether a tag means "no album" / "no artist" (the Library's rule, passed in because
+  /// features do not import each other); the menu then has no Go to item for it.
+  final bool Function(String album) isUnknownAlbum;
+  final bool Function(String artist) isUnknownArtist;
 }
+
+bool _isBlank(String tag) => tag.trim().isEmpty;
 
 void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName}) {
   // No player wired in (tests, previews): playing does nothing.

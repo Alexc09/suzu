@@ -21,6 +21,7 @@ import 'playlist_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
 import 'playlists_page.dart';
+import 'remove_from_playlist.dart';
 
 /// A user playlist (spec §4.7, pushed view): name, "12 songs · 48 min", Play, the songs, and
 /// Edit order with ↑, ↓ and remove.
@@ -135,7 +136,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   /// The songs outside Edit order: selectable, with the In-list Undo strip where a deleted
   /// song was. A song may be in the playlist twice.
   Widget _songList(List<PlaylistSongItem> songs, PlaylistViewModel viewModel) {
-    final listKey = ('playlist', widget.playlistId);
+    final listKey = playlistListKey(widget.playlistId);
     final songIds = viewModel.songIds;
     final withStrip = SongListWithStrip.of(ref, listKey, songIds);
     final undo = ref.watch(inListUndoProvider);
@@ -150,6 +151,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           return PlaylistSongRow(
             song: songs[index],
             onTap: () => viewModel.play(startIndex: index),
+            onRemoveFromPlaylist: () => _remove(index, songs[index]),
           );
         },
       ),

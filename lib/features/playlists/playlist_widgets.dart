@@ -10,13 +10,14 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/song_menu.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
 
-/// The bar above a song list: "12 songs here", an optional Shuffle and ⋮, and a filled "Play"
+/// The bar above a song list: "12 songs here", a filled "Play", an optional Shuffle and ⋮
 /// (spec §4.6, §4.7). In edit mode it says "Move or remove songs" with a filled "Done".
 class SongListHeader extends StatelessWidget {
   const SongListHeader({
@@ -57,8 +58,12 @@ class SongListHeader extends StatelessWidget {
               style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
-          if (onShuffle != null)
+          // Play comes before Shuffle, as on style, language and sound pages (review R1-D12).
+          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton),
+          if (onShuffle != null) ...[
+            const SizedBox(width: AppSpacing.sm),
             ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
+          ],
           if (onMore != null)
             Builder(
               builder: (buttonContext) => IconButton(
@@ -67,8 +72,6 @@ class SongListHeader extends StatelessWidget {
                 icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
               ),
             ),
-          const SizedBox(width: AppSpacing.xs),
-          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton),
         ],
       ),
     );
@@ -137,13 +140,22 @@ Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entrie
 }
 
 /// A song row with the song menu (spec §3 "Song ⋮"): Play next · Add to end of queue · Add to
-/// playlist… · Go to album · Go to artist · Delete from phone. Entries whose callback is not
-/// wired yet are hidden. Selectable inside a [SelectableSongList].
+/// playlist… · Go to album · Go to artist · Remove from playlist (on a playlist page) · Delete
+/// from phone. Entries whose callback is not wired yet are hidden. Selectable inside a
+/// [SelectableSongList]. The menu opens next to the ⋮, like every other song menu.
 class PlaylistSongRow extends ConsumerWidget {
-  const PlaylistSongRow({super.key, required this.song, required this.onTap});
+  const PlaylistSongRow({
+    super.key,
+    required this.song,
+    required this.onTap,
+    this.onRemoveFromPlaylist,
+  });
 
   final PlaylistSongItem song;
   final VoidCallback onTap;
+
+  /// Takes this row out of the playlist (with Undo); null outside a user playlist.
+  final VoidCallback? onRemoveFromPlaylist;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Builder(
@@ -153,14 +165,27 @@ class PlaylistSongRow extends ConsumerWidget {
       duration: Duration(milliseconds: song.durationMs),
       cover: CoverArt(seedKey: '${song.songId}', title: song.title),
       onTap: onTap,
-      onMore: () => showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
+      onMore: () => showSongMenu(rowContext, [
+        for (final entry in songMenuEntries(
+          rowContext,
+          ref,
+          song,
+          onRemoveFromPlaylist: onRemoveFromPlaylist,
+        ))
+          SongMenuItem(icon: entry.icon, label: entry.label, onSelected: entry.onSelected),
+      ]),
       songId: song.songId,
     ),
   );
 }
 
 /// [context] is the row's, inside its list, so a delete knows where the row was.
-List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSongItem song) {
+List<MenuEntry> songMenuEntries(
+  BuildContext context,
+  WidgetRef ref,
+  PlaylistSongItem song, {
+  VoidCallback? onRemoveFromPlaylist,
+}) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(playlistsActionsProvider);
   final playNext = actions.onPlayNext;
@@ -198,6 +223,12 @@ List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSon
         icon: AppIcons.artist,
         label: l10n.playlistsGoToArtist,
         onSelected: () => goToArtist(context, song.songId),
+      ),
+    if (onRemoveFromPlaylist != null)
+      (
+        icon: AppIcons.removeCircleOutline,
+        label: l10n.playlistsRemoveFromPlaylist,
+        onSelected: onRemoveFromPlaylist,
       ),
     (
       icon: AppIcons.delete,

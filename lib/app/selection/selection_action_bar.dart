@@ -5,6 +5,8 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/selection/song_selection.dart';
+import '../../features/playlists/remove_from_playlist.dart';
 import 'selection_actions.dart';
 
 /// Selection mode's action bar (design tonal-select.css `.sel-acts`): replaces the mini player
@@ -25,6 +27,11 @@ class SelectionActionBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final actions = ref.read(selectionActionsProvider);
+    // On a playlist page the second button takes songs out of the playlist, and Delete from
+    // phone moves into More, so the easy tap never deletes files (review R1-D05).
+    final isPlaylist = ref.watch(
+      songSelectionProvider.select((state) => playlistIdOfListKey(state.listKey) != null),
+    );
     return Semantics(
       container: true,
       label: l10n.selectionActionsLabel,
@@ -46,12 +53,19 @@ class SelectionActionBar extends ConsumerWidget {
                   ),
                 ),
                 Expanded(
-                  child: _ActionButton(
-                    icon: AppIcons.delete,
-                    label: l10n.selectionDelete,
-                    color: colors.error,
-                    onTap: () => actions.delete(shellContext),
-                  ),
+                  child: isPlaylist
+                      ? _ActionButton(
+                          icon: AppIcons.removeCircleOutline,
+                          label: l10n.selectionRemove,
+                          color: colors.onSurface,
+                          onTap: () => actions.removeFromPlaylist(shellContext),
+                        )
+                      : _ActionButton(
+                          icon: AppIcons.delete,
+                          label: l10n.selectionDelete,
+                          color: colors.error,
+                          onTap: () => actions.delete(shellContext),
+                        ),
                 ),
                 Expanded(
                   child: _MoreButton(
@@ -59,6 +73,7 @@ class SelectionActionBar extends ConsumerWidget {
                     onPlayNext: () => actions.queue(isPlayNext: true),
                     onAddToEnd: () => actions.queue(isPlayNext: false),
                     onEditTags: () => actions.editTags(tabNavigator()),
+                    onDeleteFromPhone: isPlaylist ? () => actions.delete(shellContext) : null,
                   ),
                 ),
               ],
@@ -131,24 +146,47 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// More: a menu with Play next, Add to end of queue and Edit tags. It flips above the bar
-/// because there is no room below (design: "lift it above the action bar").
-class _MoreButton extends StatelessWidget {
+/// More: a menu with Play next, Add to end of queue and Edit tags (and Delete from phone on a
+/// playlist page). It flips above the bar because there is no room below (design: "lift it
+/// above the action bar"), and keeps 16 dp from the screen's edge, like the Save pill.
+class _MoreButton extends StatefulWidget {
   const _MoreButton({
     required this.label,
     required this.onPlayNext,
     required this.onAddToEnd,
     required this.onEditTags,
+    this.onDeleteFromPhone,
   });
 
   final String label;
   final VoidCallback onPlayNext;
   final VoidCallback onAddToEnd;
   final VoidCallback onEditTags;
+  final VoidCallback? onDeleteFromPhone;
 
+  @override
+  State<_MoreButton> createState() => _MoreButtonState();
+}
+
+class _MoreButtonState extends State<_MoreButton> {
   // Same look as the song ⋮ menu (core/widgets/song_menu.dart).
   static const double _menuMinWidth = 196;
   static const double _menuIconSize = 20;
+
+  /// Moves the menu from the button's start edge to end AppSpacing.lg before the button's end
+  /// edge, which is the screen's (review B18, like the Save pill). Set when the menu opens: the
+  /// bar sizes itself from its buttons, so the width can't be read while it lays out.
+  double _menuShift = 0;
+
+  void _toggle(MenuController controller, BuildContext buttonContext) {
+    if (controller.isOpen) {
+      controller.close();
+      return;
+    }
+    final buttonWidth = buttonContext.size?.width ?? _menuMinWidth;
+    setState(() => _menuShift = buttonWidth - _menuMinWidth - AppSpacing.lg);
+    controller.open();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -162,18 +200,21 @@ class _MoreButton extends StatelessWidget {
       leadingIcon: Icon(icon, size: _menuIconSize, color: colors.onSurfaceVariant),
       child: Text(text),
     );
+    final deleteFromPhone = widget.onDeleteFromPhone;
     return MenuAnchor(
+      alignmentOffset: Offset(_menuShift, 0),
       style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh)),
       menuChildren: [
-        item(AppIcons.playlistPlay, l10n.libraryPlayNext, onPlayNext),
-        item(AppIcons.queueMusic, l10n.libraryAddToEndOfQueue, onAddToEnd),
-        item(AppIcons.edit, l10n.tagEditorMenuItem, onEditTags),
+        item(AppIcons.playlistPlay, l10n.libraryPlayNext, widget.onPlayNext),
+        item(AppIcons.queueMusic, l10n.libraryAddToEndOfQueue, widget.onAddToEnd),
+        item(AppIcons.edit, l10n.tagEditorMenuItem, widget.onEditTags),
+        if (deleteFromPhone != null) item(AppIcons.delete, l10n.deleteFromPhone, deleteFromPhone),
       ],
-      builder: (context, controller, _) => _ActionButton(
+      builder: (buttonContext, controller, _) => _ActionButton(
         icon: AppIcons.moreVert,
-        label: label,
+        label: widget.label,
         color: colors.onSurface,
-        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+        onTap: () => _toggle(controller, buttonContext),
       ),
     );
   }

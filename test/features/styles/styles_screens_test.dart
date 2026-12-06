@@ -12,6 +12,7 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
+import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -202,6 +203,74 @@ void main() {
     // Songs 1 and 2 are K-pop, listed by title: Blue Static (2), Paper Lanterns (1).
     expect(deletes.calls, [
       '${[seededIds[1]]} place:(label, LabelKind.style, Pop---K-pop) ${[seededIds[1], seededIds[0]]}',
+    ]);
+  });
+
+  testWidgets('label page: ⋮ has the Library menu\'s items, in its order, and runs them', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    final actions = StylesSongActions(
+      addToPlaylist: (context, ids) => calls.add('add to playlist $ids'),
+      openAlbum: (context, album) => calls.add('album $album'),
+      openArtist: (context, artist) => calls.add('artist $artist'),
+    );
+    await show(
+      tester,
+      app(
+        const LabelPage(labelKey: kpop),
+        overrides: [stylesSongActionsProvider.overrideWithValue(actions)],
+      ),
+    );
+    await tester.tap(find.byTooltip('More for Paper Lanterns'));
+    await settle(tester);
+    expect(openMenuLabels(), [
+      'Not K-pop',
+      'Play next',
+      'Add to end of queue',
+      'Add to playlist…',
+      'Go to album',
+      'Go to artist',
+      'Delete from phone',
+    ]);
+    await tester.tapAt(Offset.zero); // Closes the menu.
+    await settle(tester);
+    for (final label in ['Add to playlist…', 'Go to album', 'Go to artist']) {
+      await tester.tap(find.byTooltip('More for Paper Lanterns'));
+      await settle(tester);
+      await tester.tap(find.text(label));
+      await settle(tester);
+    }
+    expect(calls, [
+      'add to playlist ${[seededIds[0]]}',
+      'album Album A',
+      'artist Made-up Band',
+    ]);
+  });
+
+  testWidgets('label page: ⋮ leaves out Go to artist for an unknown artist, and unwired items', (
+    tester,
+  ) async {
+    final actions = StylesSongActions(
+      openAlbum: (context, album) {},
+      openArtist: (context, artist) {},
+      isUnknownArtist: (artist) => artist == 'Made-up Band',
+    );
+    await show(
+      tester,
+      app(
+        const LabelPage(labelKey: kpop),
+        overrides: [stylesSongActionsProvider.overrideWithValue(actions)],
+      ),
+    );
+    await tester.tap(find.byTooltip('More for Paper Lanterns'));
+    await settle(tester);
+    expect(openMenuLabels(), [
+      'Not K-pop',
+      'Play next',
+      'Add to end of queue',
+      'Go to album',
+      'Delete from phone',
     ]);
   });
 

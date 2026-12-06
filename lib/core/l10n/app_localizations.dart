@@ -197,7 +197,7 @@ abstract class AppLocalizations {
   /// Sound mix card: how many songs, and how many of them have singing.
   ///
   /// In en, this message translates to:
-  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing'**
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}}'**
   String mixMeta(int songCount, int singingCount);
 
   /// No description provided for @mixMoodCalm.
@@ -971,7 +971,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesPickerSearch.
   ///
   /// In en, this message translates to:
-  /// **'Type a style or language, like K'**
+  /// **'Type a style or language, like K-pop'**
   String get stylesPickerSearch;
 
   /// No description provided for @stylesPickerMostSongs.
@@ -1187,7 +1187,7 @@ abstract class AppLocalizations {
   /// No description provided for @mixesPageMeta.
   ///
   /// In en, this message translates to:
-  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing · picked by sound'**
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound'**
   String mixesPageMeta(int songCount, int singingCount);
 
   /// No description provided for @mixesSoundsLike.
@@ -2455,6 +2455,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove {title}'**
   String playlistsRemoveSong(String title);
+
+  /// Song ⋮ menu item and selection bar button on a playlist page: takes the song out of the playlist (the file stays), with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from playlist'**
+  String get playlistsRemoveFromPlaylist;
 
   /// No description provided for @playlistsEmptyTitle.
   ///
@@ -7927,6 +7933,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get selectionDelete;
+
+  /// Selection mode action bar button on a playlist page: takes the ticked songs out of the playlist (the files stay), with Undo. Delete from phone then moves into More.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get selectionRemove;
 
   /// Selection mode action bar button: opens Play next, Add to end of queue, Edit tags.
   ///

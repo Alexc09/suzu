@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/search/search_lyrics_source.dart';
+import 'package:music_player/features/search/search_page.dart';
+
+import '../../core/ui_test_kit.dart';
+import '../playlists/playlist_test_kit.dart';
+import 'search_test_kit.dart';
+
+/// Keyboard rule (R1-D09): the field takes focus the first time the Search tab is shown with an
+/// empty query, and never again when you come back to the page.
+void main() {
+  setUpAll(loadAppFonts);
+
+  /// Shows the Search page inside a TickerMode that [isTabShown] switches, like the app's tabs.
+  Future<ValueNotifier<bool>> showSearchTab(WidgetTester tester, {bool startsShown = true}) async {
+    usePhoneWindow(tester);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    final isTabShown = ValueNotifier(startsShown);
+    addTearDown(isTabShown.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          searchOnTestThread,
+          searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+        ],
+        child: themedApp(
+          ValueListenableBuilder<bool>(
+            valueListenable: isTabShown,
+            builder: (context, isShown, child) => TickerMode(enabled: isShown, child: child!),
+            child: const SearchPage(),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    return isTabShown;
+  }
+
+  bool fieldHasFocus(WidgetTester tester) =>
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus;
+
+  testWidgets('a hidden Search tab does not take focus; it does when first shown, empty', (
+    tester,
+  ) async {
+    final isTabShown = await showSearchTab(tester, startsShown: false);
+    expect(fieldHasFocus(tester), isFalse);
+    isTabShown.value = true;
+    await settle(tester);
+    expect(fieldHasFocus(tester), isTrue);
+  });
+
+  testWidgets('switching tabs away and back does not bring the keyboard back', (tester) async {
+    final isTabShown = await showSearchTab(tester);
+    await tester.enterText(find.byType(TextField), 'glass');
+    await settle(tester);
+    expect(fieldHasFocus(tester), isTrue);
+
+    isTabShown.value = false;
+    await settle(tester);
+    expect(fieldHasFocus(tester), isFalse);
+    isTabShown.value = true;
+    await settle(tester);
+    expect(fieldHasFocus(tester), isFalse);
+  });
+
+  testWidgets('Back from a page opened from the results does not focus the field again', (
+    tester,
+  ) async {
+    await showSearchTab(tester);
+    await tester.enterText(find.byType(TextField), 'glass');
+    await settle(tester);
+    expect(fieldHasFocus(tester), isTrue);
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Result'))));
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Result'), findsNothing);
+    expect(fieldHasFocus(tester), isFalse);
+    // Tapping the field still opens the keyboard.
+    await tester.tap(find.byType(TextField));
+    await settle(tester);
+    expect(fieldHasFocus(tester), isTrue);
+  });
+}

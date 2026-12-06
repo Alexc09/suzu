@@ -78,7 +78,13 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$songCount songs',
       one: '1 song',
     );
-    return '$_temp0 · $singingCount with singing';
+    String _temp1 = intl.Intl.pluralLogic(
+      singingCount,
+      locale: localeName,
+      other: '$singingCount with singing',
+      zero: 'No singing',
+    );
+    return '$_temp0 · $_temp1';
   }
 
   @override
@@ -585,7 +591,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pinned labels show first on the Styles tab. Only labels your songs have are listed.';
 
   @override
-  String get stylesPickerSearch => 'Type a style or language, like K';
+  String get stylesPickerSearch => 'Type a style or language, like K-pop';
 
   @override
   String get stylesPickerMostSongs => 'Most songs';
@@ -746,7 +752,13 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$songCount songs',
       one: '1 song',
     );
-    return '$_temp0 · $singingCount with singing · picked by sound';
+    String _temp1 = intl.Intl.pluralLogic(
+      singingCount,
+      locale: localeName,
+      other: '$singingCount with singing',
+      zero: 'No singing',
+    );
+    return '$_temp0 · $_temp1 · picked by sound';
   }
 
   @override
@@ -1629,6 +1641,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String playlistsRemoveSong(String title) {
     return 'Remove $title';
   }
+
+  @override
+  String get playlistsRemoveFromPlaylist => 'Remove from playlist';
 
   @override
   String get playlistsEmptyTitle => 'No songs yet';
@@ -5432,6 +5447,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectionDelete => 'Delete';
+
+  @override
+  String get selectionRemove => 'Remove';
 
   @override
   String get selectionMore => 'More';

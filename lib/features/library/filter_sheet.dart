@@ -262,13 +262,17 @@ class _StyleChips extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.sm),
-          child: SearchBar(
-            controller: query,
-            hintText: l10n.libraryFilterFindStyle,
-            leading: const Icon(AppIcons.search),
-            elevation: const WidgetStatePropertyAll(0),
-            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-            onChanged: (_) => onQueryChanged(),
+          // One node named by the hint: the bar's own tap area has no label (R1-D01 made it
+          // show when the sheet grows with the screen).
+          child: MergeSemantics(
+            child: SearchBar(
+              controller: query,
+              hintText: l10n.libraryFilterFindStyle,
+              leading: const Icon(AppIcons.search),
+              elevation: const WidgetStatePropertyAll(0),
+              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+              onChanged: (_) => onQueryChanged(),
+            ),
           ),
         ),
         _ChipWrap(

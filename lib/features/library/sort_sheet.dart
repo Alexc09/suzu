@@ -35,29 +35,25 @@ extension SongSortKeyWords on SongSortKey {
   String directionName(AppLocalizations l10n, SortDirection direction) {
     final isAscending = direction == SortDirection.ascending;
     return switch (this) {
-      SongSortKey.title || SongSortKey.artist || SongSortKey.album =>
-        isAscending ? l10n.librarySortAToZ : l10n.librarySortZToA,
-      SongSortKey.dateAdded || SongSortKey.year =>
-        isAscending ? l10n.librarySortOldestFirst : l10n.librarySortNewestFirst,
+      SongSortKey.title ||
+      SongSortKey.artist ||
+      SongSortKey.album => isAscending ? l10n.librarySortAToZ : l10n.librarySortZToA,
+      SongSortKey.dateAdded ||
+      SongSortKey.year => isAscending ? l10n.librarySortOldestFirst : l10n.librarySortNewestFirst,
       SongSortKey.length =>
-        isAscending
-            ? l10n.librarySortShortestFirst
-            : l10n.librarySortLongestFirst,
+        isAscending ? l10n.librarySortShortestFirst : l10n.librarySortLongestFirst,
     };
   }
 }
 
 /// "Title · A to Z".
-String sortChoiceLabel(AppLocalizations l10n, SongSortChoice choice) =>
-    l10n.librarySortChoice(
-      choice.key.label(l10n),
-      choice.key.directionName(l10n, choice.direction),
-    );
-
-Future<void> showSortSheet(BuildContext context) => showAppBottomSheet<void>(
-  context: context,
-  builder: (_) => const SortSheet(),
+String sortChoiceLabel(AppLocalizations l10n, SongSortChoice choice) => l10n.librarySortChoice(
+  choice.key.label(l10n),
+  choice.key.directionName(l10n, choice.direction),
 );
+
+Future<void> showSortSheet(BuildContext context) =>
+    showAppBottomSheet<void>(context: context, builder: (_) => const SortSheet());
 
 /// "Sort songs" (spec §4.28): radio rows for what to sort by, an Order
 /// switch, and Done. Changes apply at once.
@@ -84,6 +80,10 @@ class SortSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.librarySortSheetTitle,
       subtitle: l10n.songCount(songs.length),
+      footer: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: PillButton(label: l10n.libraryDone, onPressed: () => Navigator.of(context).pop()),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -98,10 +98,7 @@ class SortSheet extends ConsumerWidget {
                   RadioListTile<SongSortKey>(
                     value: key,
                     controlAffinity: ListTileControlAffinity.trailing,
-                    secondary: Icon(
-                      key.icon,
-                      color: context.colors.onSurfaceVariant,
-                    ),
+                    secondary: Icon(key.icon, color: context.colors.onSurfaceVariant),
                     title: Text(key.label(l10n)),
                     subtitle: Text(hint(key)),
                   ),
@@ -119,9 +116,7 @@ class SortSheet extends ConsumerWidget {
               header: true,
               child: Text(
                 l10n.librarySortOrder,
-                style: context.appText.groupLabel.copyWith(
-                  color: context.colors.primary,
-                ),
+                style: context.appText.groupLabel.copyWith(color: context.colors.primary),
               ),
             ),
           ),
@@ -136,23 +131,7 @@ class SortSheet extends ConsumerWidget {
                   ),
               ],
               selected: {choice.direction},
-              onSelectionChanged: (picked) =>
-                  notifier.setDirection(picked.single),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              0,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: PillButton(
-                label: l10n.libraryDone,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
+              onSelectionChanged: (picked) => notifier.setDirection(picked.single),
             ),
           ),
         ],

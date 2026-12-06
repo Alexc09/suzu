@@ -15,6 +15,8 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/playlists/remove_from_playlist.dart';
 
 import '../core/ui_test_kit.dart';
 import '../features/player_bar/player_test_kit.dart';
@@ -31,6 +33,9 @@ typedef _DeleteCall = ({List<int> songIds, SongListPlace? place});
 
 class _Shell {
   late PlayerHarness h;
+
+  /// Every tab's list key; a playlist's key makes the tabs show a playlist page's list.
+  Object? listKeyForAllTabs;
   final List<_DeleteCall> deletes = [];
 
   List<int> get songIds => h.songIds;
@@ -86,7 +91,7 @@ class _Shell {
     required ScrollController rootScrollController,
   }) => MaterialPageRoute<void>(
     settings: settings,
-    builder: (_) => _SongsPage(listKey: ('test', tab.name), songIds: songIds),
+    builder: (_) => _SongsPage(listKey: listKeyForAllTabs ?? ('test', tab.name), songIds: songIds),
   );
 
   /// Pushes a page with its own list on the current tab's navigator.
@@ -305,6 +310,53 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(shell.selection.isActive, isFalse);
+  });
+
+  testWidgets('on a playlist page: Remove takes the songs out, with Undo; Delete from phone is '
+      'in More (R1-D05)', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final repo = shell.h.container.read(playlistRepositoryProvider);
+    final id = (await tester.runAsync(() async {
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, shell.songIds);
+      return id;
+    }))!;
+    shell.listKeyForAllTabs = playlistListKey(id);
+    // Rebuild the tab page with the playlist's list key.
+    _tabNavigator(tester).pushReplacement(
+      shell._tabRoute(
+        const RouteSettings(),
+        tab: MainTab.home,
+        rootScrollController: ScrollController(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _longPress(tester, 0);
+    await _tap(tester, _row(2));
+    expect(find.descendant(of: _actionBar, matching: find.text('Delete')), findsNothing);
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('More')));
+    expect(find.text('Delete from phone'), findsOneWidget);
+    // The menu keeps 16 dp from the screen's edge (review B18).
+    final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final menuRight = tester.getRect(find.byType(MenuItemButton).first).right;
+    expect(menuRight, lessThanOrEqualTo(screenWidth - 16 + 0.01));
+    expect(menuRight, greaterThan(screenWidth - 40));
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('Remove')));
+    await shell.settleAsync(tester);
+    _expectNotSelecting(shell);
+    Future<List<int>> entries() async => [for (final e in await repo.entries(id)) e.songId];
+    expect(await tester.runAsync(entries), [shell.songIds[1], shell.songIds[3]]);
+    expect(find.text('Removed from “Road trip”'), findsOneWidget);
+    expect(shell.deletes, isEmpty, reason: 'no file is deleted');
+
+    await _tap(tester, find.text('Undo'));
+    await shell.settleAsync(tester);
+    expect(await tester.runAsync(entries), shell.songIds);
   });
 
   testWidgets('Delete sends the ticked songs in list order', (tester) async {
