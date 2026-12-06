@@ -33,6 +33,7 @@ import android.os.Build
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.extras.NowPlayingExtrasChannel
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.library.MediaStoreScanner
@@ -71,6 +72,7 @@ class MainActivity : FlutterActivity() {
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
+    private var nowPlayingExtras: NowPlayingExtrasChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -139,6 +141,8 @@ class MainActivity : FlutterActivity() {
             messenger,
             SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT), MediaManagement(this)),
         )
+        // Like and Shuffle on the notification, lock screen and widgets (temporary channel).
+        nowPlayingExtras = NowPlayingExtrasChannel.create(applicationContext, messenger)
     }
 
     private fun tagEditorBridge(): TagEditorBridge {
@@ -166,6 +170,8 @@ class MainActivity : FlutterActivity() {
         TagEditorHostApi.setUp(messenger, null)
         SongTrashHostApi.setUp(messenger, null)
         QueueEditHostApi.setUp(messenger, null)
+        nowPlayingExtras?.release()
+        nowPlayingExtras = null
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.

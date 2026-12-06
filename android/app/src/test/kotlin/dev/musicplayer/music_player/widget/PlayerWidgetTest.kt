@@ -1,0 +1,175 @@
+package dev.musicplayer.music_player.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
+import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.extras.ExtrasFromApp
+import dev.musicplayer.music_player.extras.ExtrasTap
+import dev.musicplayer.music_player.extras.NowPlayingExtras
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The home-screen widgets: their state, what each size shows, and the heart. */
+@RunWith(RobolectricTestRunner::class)
+class PlayerWidgetTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @Test
+    fun nothingPlayingOffersShuffleAllWithTheSongCount() {
+        assertEquals(PlayerWidgetState.NothingPlayed(312), PlayerWidgetState.of(null, null, isAppConnected = false, songCount = 312))
+        val emptyQueue = playing.copy(songId = null)
+        assertEquals(PlayerWidgetState.NothingPlayed(312), PlayerWidgetState.of(emptyQueue, null, isAppConnected = true, songCount = 312))
+    }
+
+    @Test
+    fun aSongShowsItsProgressAndTheHeartTheAppSentForIt() {
+        val state = PlayerWidgetState.of(playing, ExtrasFromApp(7, isFavourite = true, isShuffleOn = false), isAppConnected = true, songCount = 3)
+
+        assertEquals(
+            PlayerWidgetState.Song(7, 70, "Paper Lanterns", "Made-up Band", isPlaying = true, progress = 380, isFavourite = true, canLike = true),
+            state,
+        )
+    }
+
+    @Test
+    fun theHeartOfAnotherSongIsNotShown() {
+        val state = PlayerWidgetState.of(playing, ExtrasFromApp(8, isFavourite = true, isShuffleOn = false), isAppConnected = true, songCount = 3)
+
+        assertFalse((state as PlayerWidgetState.Song).isFavourite)
+    }
+
+    @Test
+    fun unknownLengthGivesAnEmptyBar() {
+        val state = PlayerWidgetState.of(playing.copy(durationMs = 0), null, isAppConnected = false, songCount = 3)
+
+        assertEquals(0, (state as PlayerWidgetState.Song).progress)
+    }
+
+    @Test
+    fun smallWidgetPlayingShowsTitleArtistPauseAndNext() {
+        val content = content(PlayerWidgetSize.SMALL, song(isPlaying = true))
+
+        assertEquals("Paper Lanterns", content.title)
+        assertEquals("Made-up Band", content.subtitle)
+        assertEquals(R.drawable.widget_ic_pause, content.playIcon)
+        assertEquals("Pause", content.playLabel)
+        assertEquals(WidgetTap.PlayPause(isPlaying = true), content.playTap)
+        assertEquals(WidgetTap.OpenApp, content.openTap)
+        assertTrue(content.showsNext)
+        assertFalse(content.showsSongControls)
+    }
+
+    @Test
+    fun aSongWithNoCoverShowsTheDefaultCover() {
+        val content = content(PlayerWidgetSize.SMALL, song(), hasCover = false)
+
+        assertFalse(content.showsCover)
+        assertEquals(R.drawable.widget_ic_music_note, content.tileIcon)
+    }
+
+    @Test
+    fun smallWidgetBeforeTheFirstSongSaysShuffleAll() {
+        val content = content(PlayerWidgetSize.SMALL, PlayerWidgetState.NothingPlayed(312))
+
+        assertEquals("Shuffle all", content.title)
+        assertEquals("312 songs", content.subtitle)
+        assertEquals("Shuffle all", content.playLabel)
+        assertEquals(R.drawable.widget_ic_play, content.playIcon)
+        assertEquals(R.drawable.widget_ic_shuffle, content.tileIcon)
+        assertEquals(WidgetTap.ShuffleAll, content.playTap)
+        assertFalse(content.showsCover)
+        assertFalse(content.showsNext)
+    }
+
+    @Test
+    fun largeWidgetHasLikePreviousPlayNextAndTheHeartsWords() {
+        val notLiked = content(PlayerWidgetSize.LARGE, song(isPlaying = false))
+        val liked = content(PlayerWidgetSize.LARGE, song(isPlaying = false, isFavourite = true))
+
+        assertTrue(notLiked.showsSongControls)
+        assertTrue(notLiked.showsNext)
+        assertEquals(380, notLiked.progress)
+        assertEquals("Play", notLiked.playLabel)
+        assertEquals(R.drawable.widget_ic_favourite, notLiked.likeIcon)
+        assertEquals("Add to Favourites", notLiked.likeLabel)
+        assertEquals(WidgetTap.Like(7), notLiked.likeTap)
+        assertEquals(R.drawable.widget_ic_favourite_filled, liked.likeIcon)
+        assertEquals("Remove from Favourites", liked.likeLabel)
+    }
+
+    @Test
+    fun largeWidgetBeforeTheFirstSongShowsOnlyThePlayButton() {
+        val content = content(PlayerWidgetSize.LARGE, PlayerWidgetState.NothingPlayed(1))
+
+        assertEquals("1 song", content.subtitle)
+        assertFalse(content.showsSongControls)
+        assertFalse(content.showsNext)
+        assertEquals(WidgetTap.ShuffleAll, content.playTap)
+    }
+
+    @Test
+    fun theHeartOpensTheAppWhileTheAppIsNotRunning() {
+        assertEquals(WidgetTap.OpenApp, content(PlayerWidgetSize.LARGE, song(canLike = false)).likeTap)
+    }
+
+    @Test
+    fun withNoSongsShuffleAllOpensTheApp() {
+        val content = content(PlayerWidgetSize.SMALL, PlayerWidgetState.NothingPlayed(0))
+
+        assertEquals(WidgetTap.OpenApp, content.playTap)
+        assertEquals(WidgetTap.OpenApp, content.openTap)
+    }
+
+    @Test
+    fun aHeartTapOnTheWidgetGoesToTheApp() {
+        val taps = mutableListOf<ExtrasTap>()
+        NowPlayingExtras.inThisProcess.connect(taps::add)
+        try {
+            LargePlayerWidget().onReceive(
+                context,
+                Intent(PlayerWidgetProvider.ACTION_LIKE).putExtra(PlayerWidgetProvider.EXTRA_SONG_ID, 7L),
+            )
+        } finally {
+            NowPlayingExtras.inThisProcess.disconnect()
+        }
+
+        assertEquals(listOf(ExtrasTap.Like(7)), taps)
+    }
+
+    @Test
+    fun coloursSurviveSavingAndLoading() {
+        val store = ExtrasColourStore(context.getSharedPreferences("test_colours", Context.MODE_PRIVATE))
+        val light = ExtrasColourStore.FALLBACK_LIGHT.copy(primary = 0xFF123456.toInt())
+        store.save(light, ExtrasColourStore.FALLBACK_DARK, dev.musicplayer.music_player.extras.ExtrasThemeMode.DARK)
+
+        assertEquals(light to ExtrasColourStore.FALLBACK_DARK, store.load())
+        assertEquals(dev.musicplayer.music_player.extras.ExtrasThemeMode.DARK, store.loadMode())
+        assertNull(ExtrasColourStore.decode("1,2,3"))
+    }
+
+    private val playing = PlayerSnapshot(
+        songId = 7, mediaStoreId = 70, title = "Paper Lanterns", artist = "Made-up Band",
+        isPlaying = true, positionMs = 76_000, durationMs = 200_000,
+    )
+
+    private fun song(isPlaying: Boolean = true, isFavourite: Boolean = false, canLike: Boolean = true) =
+        PlayerWidgetState.Song(7, 70, "Paper Lanterns", "Made-up Band", isPlaying, progress = 380, isFavourite = isFavourite, canLike = canLike)
+
+    private fun content(size: PlayerWidgetSize, state: PlayerWidgetState, hasCover: Boolean = true) =
+        PlayerWidgetContent.of(size, state, hasCover, FakeWords)
+
+    private object FakeWords : PlayerWidgetWords {
+        override val play = "Play"
+        override val pause = "Pause"
+        override val shuffleAll = "Shuffle all"
+        override val addToFavourites = "Add to Favourites"
+        override val removeFromFavourites = "Remove from Favourites"
+        override fun songCount(count: Int) = if (count == 1) "1 song" else "$count songs"
+    }
+}

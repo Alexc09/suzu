@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.playback
 import android.content.ContentUris
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
@@ -17,12 +18,16 @@ import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import dev.musicplayer.music_player.car.CarLibrarySession
+import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.SessionButtons
 
 /**
  * Session rules: who may control the player, how queue items become playable, and which media
@@ -41,6 +46,8 @@ class PlaybackSessionCallback(
     private val bluetoothGuard: BluetoothResumeGuard,
     private val mediaStoreIdOf: (songId: Long) -> Long?,
     private val carLibrary: CarLibrarySession,
+    /** Like and Shuffle on the notification and lock screen, carried out by the app (extras/). */
+    private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
     /** Lets a car's own app read the cover URIs of the browse rows. */
     private val onCarConnected: (packageName: String) -> Unit,
 ) : MediaLibrarySession.Callback {
@@ -64,10 +71,13 @@ class PlaybackSessionCallback(
                 result.setAvailablePlayerCommands(
                     ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon().remove(Player.COMMAND_SET_SHUFFLE_MODE).build(),
                 )
+                offerExtraButtons(result, isCar = true)
             }
             !controller.isTrusted -> result
                 .setAvailableSessionCommands(SessionCommands.EMPTY)
                 .setAvailablePlayerCommands(UNTRUSTED_PLAYER_COMMANDS)
+                .setMediaButtonPreferences(emptyList())
+            else -> offerExtraButtons(result, isCar = false)
         }
         return Futures.immediateFuture(result.build())
     }
@@ -165,6 +175,29 @@ class PlaybackSessionCallback(
             MediaItemsWithStartPosition(playable, keptBeforeStart.coerceAtMost(playable.lastIndex), C.TIME_UNSET)
         }
         return Futures.immediateFuture(start)
+    }
+
+    /** Like and Shuffle (place 4 and 5): see [offerExtraButtons]. */
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        val songId = session.player.currentMediaItem?.mediaId?.toLongOrNull()
+        val result = SessionButtons.onCustomCommand(extras, customCommand, songId)
+            ?: SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED)
+        return Futures.immediateFuture(result)
+    }
+
+    /**
+     * Trusted controllers may tap Like and Shuffle; both run the app's own rules (Shuffle is not
+     * Media3's shuffle switch, which the car is denied above). The car may carry the commands
+     * out but is not shown the buttons: its menu is the car design's.
+     */
+    private fun offerExtraButtons(result: ConnectionResult.AcceptedResultBuilder, isCar: Boolean) {
+        SessionButtons.offerTo(result)
+        if (isCar) SessionButtons.hideFrom(result)
     }
 
     @OptIn(UnstableApi::class) // onMediaButtonEvent

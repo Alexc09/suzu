@@ -71,6 +71,30 @@
             android:authorities="${applicationId}.carartwork"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Home-screen widgets 4x1 and 4x2 (widget/PlayerWidgets). Not exported beyond what
+             Android needs to place and update them. -->
+        <receiver
+            android:name=".widget.SmallPlayerWidget"
+            android:exported="false"
+            android:label="@string/widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_player_small_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.LargePlayerWidget"
+            android:exported="false"
+            android:label="@string/widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_player_large_info" />
+        </receiver>
         <!-- WorkManager's own service, given the analysis worker's foreground service types. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

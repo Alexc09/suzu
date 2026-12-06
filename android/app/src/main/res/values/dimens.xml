@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget sizes, from the design (tonal-android-extras.css, design px = dp). -->
+<resources>
+    <!-- .ax-w: border-radius 24, gap 12. -->
+    <dimen name="widget_corner_radius">24dp</dimen>
+    <dimen name="widget_gap">12dp</dimen>
+    <!-- .ax-w41: height 76, padding 10 8 10 10. -->
+    <dimen name="widget_small_height">76dp</dimen>
+    <dimen name="widget_small_padding_start">10dp</dimen>
+    <dimen name="widget_small_padding_vertical">10dp</dimen>
+    <dimen name="widget_small_padding_end">8dp</dimen>
+    <!-- .ax-w41-cv: 56 x 56, radius 14. -->
+    <dimen name="widget_small_cover">56dp</dimen>
+    <dimen name="widget_small_cover_radius">14dp</dimen>
+    <!-- .ax-play.sm: 48 x 48, radius 16. -->
+    <dimen name="widget_small_play">48dp</dimen>
+    <dimen name="widget_small_play_radius">16dp</dimen>
+    <!-- .ax-w42: padding 14. .ax-w42-cv: 104 x 104, radius 18. -->
+    <dimen name="widget_large_padding">14dp</dimen>
+    <dimen name="widget_large_cover">104dp</dimen>
+    <dimen name="widget_large_cover_radius">18dp</dimen>
+    <!-- .ax-play: 52 x 52, radius 18. -->
+    <dimen name="widget_large_play">52dp</dimen>
+    <dimen name="widget_large_play_radius">18dp</dimen>
+    <!-- .ax-ib: 44 x 44 round; .ms icons are 24. -->
+    <dimen name="widget_icon_button">44dp</dimen>
+    <dimen name="widget_icon_button_padding">10dp</dimen>
+    <dimen name="widget_icon">24dp</dimen>
+    <!-- .ax-bar: height 4, margin 12 0 8, radius 4. -->
+    <dimen name="widget_progress_height">4dp</dimen>
+    <dimen name="widget_progress_margin_top">12dp</dimen>
+    <dimen name="widget_progress_margin_bottom">8dp</dimen>
+    <dimen name="widget_progress_radius">4dp</dimen>
+    <!-- .ax-w b: 15/20; .ax-w small: 13/18. -->
+    <dimen name="widget_title_text">15sp</dimen>
+    <dimen name="widget_title_line">20sp</dimen>
+    <dimen name="widget_artist_text">13sp</dimen>
+    <dimen name="widget_artist_line">18sp</dimen>
+</resources>
