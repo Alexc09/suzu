@@ -13,6 +13,7 @@ import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/songs_toolbar_buttons.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
+import 'package:music_player/features/library/song_sort.dart';
 import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -218,6 +219,27 @@ void main() {
       expect(tester.getSize(badgeBox), const Size(20, 20));
     });
   }
+
+  testWidgets('Sort sheet: 64 dp rows, so Order and its switch show without scrolling (A07)', (
+    tester,
+  ) async {
+    useS23Window(tester);
+    await tester.runAsync(seedLibrary);
+    await tester.pumpWidget(app(brightness: Brightness.light));
+    await settle(tester);
+    await tester.tap(find.byType(SongsToolbarButton).first);
+    await tester.pumpAndSettle();
+
+    final titleRow = find.ancestor(
+      of: find.text('The song name'),
+      matching: find.byType(RadioListTile<SongSortKey>),
+    );
+    expect(tester.getSize(titleRow).height, 64);
+    final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final order = find.byType(SegmentedButton<SortDirection>);
+    expect(tester.getRect(order).bottom, lessThan(tester.getRect(find.text('Done')).top));
+    expect(tester.getRect(order).bottom, lessThan(screenHeight));
+  });
 
   testWidgets('the Styles tab is hidden when AI is off', (tester) async {
     usePhoneWindow(tester);

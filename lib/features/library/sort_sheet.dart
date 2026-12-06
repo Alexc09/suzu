@@ -107,7 +107,7 @@ class SortSheet extends ConsumerWidget {
             // The row group's 16 dp margin under it plus 8 dp (design tonal-sort.css `.srt-oh`).
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.xl,
-              AppSpacing.xl,
+              AppSpacing.sm,
               AppSpacing.xl,
               AppSpacing.sm,
             ),

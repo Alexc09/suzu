@@ -7,7 +7,11 @@ import 'package:music_player/core/theme/app_theme.dart';
 /// 10 / 16 dp padding, 16 dp between the parts, and 1 dp lines between rows.
 abstract final class SortRowSizes {
   static const double rowMinHeight = 64;
-  static const EdgeInsetsDirectional rowPadding = EdgeInsetsDirectional.fromSTEB(16, 10, 14, 10);
+  static const EdgeInsetsDirectional rowPadding = EdgeInsetsDirectional.only(start: 16, end: 14);
+
+  /// The 10 dp above and below go in ListTile's own vertical padding: its content padding comes
+  /// on top of [rowMinHeight], which made the rows 84 dp (design review A07).
+  static const double rowVerticalPadding = 10;
   static const double gap = 16;
   static const double dividerOpacity = 0.55;
 
@@ -79,6 +83,7 @@ class SortRadioRow<T> extends StatelessWidget {
       controlAffinity: ListTileControlAffinity.trailing,
       contentPadding: SortRowSizes.rowPadding,
       minTileHeight: SortRowSizes.rowMinHeight,
+      minVerticalPadding: SortRowSizes.rowVerticalPadding,
       horizontalTitleGap: SortRowSizes.gap,
       visualDensity: SortRowSizes.radioDensity,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

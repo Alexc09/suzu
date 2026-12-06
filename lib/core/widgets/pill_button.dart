@@ -75,9 +75,15 @@ class PillButton extends StatelessWidget {
         onPressed: onPressed,
         icon: iconWidget,
         label: child,
+        // Disabled falls back to the usual disabled colours, so a disabled tonal pill (Filter's
+        // Clear all with nothing picked) no longer looks tappable (design review A10).
         style: buttonStyle.copyWith(
-          backgroundColor: WidgetStatePropertyAll(colors.secondaryContainer),
-          foregroundColor: WidgetStatePropertyAll(colors.onSecondaryContainer),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? null : colors.secondaryContainer,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? null : colors.onSecondaryContainer,
+          ),
         ),
       ),
       PillButtonStyle.outline => OutlinedButton.icon(
