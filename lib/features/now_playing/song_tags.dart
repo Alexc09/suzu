@@ -3,8 +3,7 @@ import 'dart:math';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
-import '../../data/logic/song_facts.dart'
-    show songEnergy, songEnergyScalePosition;
+import '../../data/logic/song_facts.dart' show songEnergy, songEnergyScalePosition;
 import '../../data/queries/analysis_queries.dart' show soundInstrumentScoresOf;
 
 /// How a song's AI tags are worded, with the honesty rules of spec §6.2–6.5 and the user's fixes
@@ -41,7 +40,28 @@ class LanguageUnsure extends LanguageTag {
 }
 
 class LanguageNoSinging extends LanguageTag {
-  const LanguageNoSinging();
+  const LanguageNoSinging({this.removedWithInstrumental = false});
+
+  /// The AI showed a language, and the user's "Instrumental" fix took it away
+  /// ("Removed when you marked it Instrumental").
+  final bool removedWithInstrumental;
+}
+
+/// The user picked "None of these / don't tag" in "Wrong language?".
+class LanguageClearedByYou extends LanguageTag {
+  const LanguageClearedByYou();
+}
+
+/// The song's language is hidden library-wide ("You hid Japanese").
+class LanguageHiddenByYou extends LanguageTag {
+  const LanguageHiddenByYou(this.code);
+  final String code;
+}
+
+/// The user said the song is not in [code] ("You said: not Japanese").
+class LanguageRemovedByYou extends LanguageTag {
+  const LanguageRemovedByYou(this.code);
+  final String code;
 }
 
 class SongTags {
@@ -50,6 +70,7 @@ class SongTags {
     required this.styleNames,
     required this.hasVocals,
     required this.isVocalsFixed,
+    this.isVocalsCleared = false,
     required this.language,
     required this.bpm,
     required this.tempo,
@@ -61,6 +82,11 @@ class SongTags {
     required this.energyWord,
     this.sounds,
     this.instruments,
+    this.isTempoFixed = false,
+    this.isKeyFixed = false,
+    this.isMoodFixed = false,
+    this.fixedMood,
+    this.ai = const SongAiGuess(),
   });
 
   final StyleConfidence styleConfidence;
@@ -69,6 +95,9 @@ class SongTags {
   final List<String> styleNames;
   final bool hasVocals;
   final bool isVocalsFixed;
+
+  /// The user picked "don't tag" in "Singing or instrumental?" ("Not tagged").
+  final bool isVocalsCleared;
   final LanguageTag language;
   final int? bpm;
   final Tempo? tempo;
@@ -95,19 +124,56 @@ class SongTags {
 
   /// Instrument tags (Piano, Synth …) after the rules and fixes.
   final SongFamilyTagView? instruments;
+
+  /// The user set or cleared the tempo; [bpm] and [tempo] then hold the fix
+  /// (null for "don't tag").
+  final bool isTempoFixed;
+
+  /// The user set or cleared the key; [musicalKey] then holds the fix.
+  final bool isKeyFixed;
+
+  /// The user set or cleared the mood: [fixedMood] is the pick, null for
+  /// "don't tag". [mood], [moodLevel] and [secondMood] stay the AI's.
+  final bool isMoodFixed;
+  final Mood? fixedMood;
+
+  /// The AI's own guesses, for "AI said: …" on a fixed row.
+  final SongAiGuess ai;
+}
+
+/// What the AI guessed before any fix, for "AI said: …" in Song info.
+class SongAiGuess {
+  const SongAiGuess({
+    this.styleName,
+    this.hasVocals = true,
+    this.languageCode,
+    this.bpm,
+    this.musicalKey,
+  });
+
+  /// The top style's short name ("K-pop"); null when there is none.
+  final String? styleName;
+  final bool hasVocals;
+
+  /// The AI's language guess, shown or not; null when there is none.
+  final String? languageCode;
+  final int? bpm;
+  final String? musicalKey;
 }
 
 /// How many style names the chip and Song info show.
 const int shownStyleCount = 2;
 
 /// The tags of [analysis] with [fixes] and [familyFixes] (this song's,
-/// oldest first) applied.
+/// oldest first) applied. [hiddenLanguages] are the language codes the user
+/// hid library-wide ("Hide this label").
 SongTags songTags(
   SongAnalysisRow analysis,
   List<LabelFix> fixes,
   LabelTuning tuning,
   SongTagTuning words, {
   List<TagFamilyFix> familyFixes = const [],
+  Set<String> hiddenLanguages = const {},
 }) {
   final guesses = [
     (analysis.style1, analysis.style1Score),
@@ -120,29 +186,10 @@ SongTags songTags(
   ];
   final userFixes = [
     for (final fix in fixes)
-      UserLabelFix(
-        songId: fix.songId,
-        field: fix.field,
-        action: fix.action,
-        value: fix.value,
-      ),
+      UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value),
   ];
   final scores = soundInstrumentScoresOf(analysis);
-  final labels = computeLibraryLabels(
-    [
-      SongLabelGuesses(
-        songId: analysis.songId,
-        styles: [for (final g in present) g.$1],
-        styleScores: [for (final g in present) g.$2],
-        hasVocals: analysis.hasVocals,
-        languageCode: analysis.languageCode,
-        languageProbability: analysis.languageProbability,
-        soundInstrument: scores,
-      ),
-    ],
-    userFixes,
-    tuning,
-  );
+  final labels = computeLibraryLabels([_guessesOf(analysis, present, scores)], userFixes, tuning);
   final styles = labels.stylesBySongId[analysis.songId] ?? const <String>{};
   final orderedStyles = [
     for (final (label, _) in present)
@@ -165,14 +212,38 @@ SongTags songTags(
   final isInstrumental = vocalsFixes.isEmpty
       ? !analysis.hasVocals
       : _isInstrumentalAfter(vocalsFixes.last, analysis.hasVocals);
-  final LanguageTag language = shownLanguage != null
-      ? LanguageShown(
-          shownLanguage,
-          isFixed: fixes.any((f) => f.field == LabelField.language),
-        )
-      : isInstrumental
-      ? const LanguageNoSinging()
-      : LanguageUnsure(_unsureGuess(analysis, fixes));
+  final languageSheetFix = _lastSheetFix(fixes, LabelField.language);
+  final isLanguageFixed = fixes.any((f) => f.field == LabelField.language);
+  final aiShownLanguage = computeLibraryLabels(
+    [_guessesOf(analysis, present, scores)],
+    const [],
+    tuning,
+  ).languageBySongId[analysis.songId];
+  final guess = analysis.languageCode;
+  final LanguageTag language;
+  if (languageSheetFix?.action == LabelFixAction.clear) {
+    language = const LanguageClearedByYou();
+  } else if (shownLanguage != null && !isLanguageFixed && hiddenLanguages.contains(shownLanguage)) {
+    language = LanguageHiddenByYou(shownLanguage);
+  } else if (shownLanguage != null) {
+    language = LanguageShown(shownLanguage, isFixed: isLanguageFixed);
+  } else if (isInstrumental) {
+    language = LanguageNoSinging(
+      removedWithInstrumental: vocalsFixes.isNotEmpty && aiShownLanguage != null,
+    );
+  } else if (guess != null &&
+      fixes.any(
+        (f) =>
+            f.field == LabelField.language && f.action == LabelFixAction.remove && f.value == guess,
+      )) {
+    language = LanguageRemovedByYou(guess);
+  } else {
+    language = LanguageUnsure(_unsureGuess(analysis, fixes));
+  }
+
+  final moodFix = _lastSheetFix(fixes, LabelField.mood);
+  final bpmFix = _lastSheetFix(fixes, LabelField.bpm);
+  final keyFix = _lastSheetFix(fixes, LabelField.key);
 
   final moods = {
     Mood.happy: analysis.moodHappy,
@@ -181,7 +252,12 @@ SongTags songTags(
     Mood.aggressive: analysis.moodAggressive,
   }.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   final strongest = moods.first.value;
-  final bpm = analysis.bpm;
+  final aiBpm = analysis.bpm?.round();
+  final bpm = bpmFix == null
+      ? aiBpm
+      : bpmFix.action == LabelFixAction.set
+      ? int.tryParse(bpmFix.value ?? '')
+      : null;
   final energy = songEnergy(
     danceability: analysis.danceability,
     moodHappy: analysis.moodHappy,
@@ -190,14 +266,12 @@ SongTags songTags(
   );
   return SongTags(
     styleConfidence: confidence,
-    styleNames: [
-      for (final label in orderedStyles.take(shownStyleCount))
-        shortStyleName(label),
-    ],
+    styleNames: [for (final label in orderedStyles.take(shownStyleCount)) shortStyleName(label)],
     hasVocals: !isInstrumental,
     isVocalsFixed: vocalsFixes.isNotEmpty,
+    isVocalsCleared: vocalsFixes.isNotEmpty && vocalsFixes.last.action == LabelFixAction.clear,
     language: language,
-    bpm: bpm?.round(),
+    bpm: bpm,
     tempo: bpm == null
         ? null
         : bpm < words.tempoMediumFromBpm
@@ -205,7 +279,24 @@ SongTags songTags(
         : bpm < words.tempoFastFromBpm
         ? Tempo.medium
         : Tempo.fast,
-    musicalKey: analysis.musicalKey,
+    musicalKey: keyFix == null
+        ? analysis.musicalKey
+        : keyFix.action == LabelFixAction.set
+        ? keyFix.value
+        : null,
+    isTempoFixed: bpmFix != null,
+    isKeyFixed: keyFix != null,
+    isMoodFixed: moodFix != null,
+    fixedMood: moodFix?.action == LabelFixAction.set
+        ? Mood.values.asNameMap()[moodFix!.value]
+        : null,
+    ai: SongAiGuess(
+      styleName: present.isEmpty ? null : shortStyleName(present.first.$1),
+      hasVocals: analysis.hasVocals,
+      languageCode: guess,
+      bpm: aiBpm,
+      musicalKey: analysis.musicalKey,
+    ),
     mood: moods.first.key,
     moodLevel: strongest >= words.moodVeryFrom
         ? MoodLevel.very
@@ -220,14 +311,32 @@ SongTags songTags(
         ? EnergyWord.energetic
         : EnergyWord.steady,
     sounds: songFamilyTagView(TagFamily.sound, scores, familyFixes, tuning),
-    instruments: songFamilyTagView(
-      TagFamily.instrument,
-      scores,
-      familyFixes,
-      tuning,
-    ),
+    instruments: songFamilyTagView(TagFamily.instrument, scores, familyFixes, tuning),
   );
 }
+
+SongLabelGuesses _guessesOf(
+  SongAnalysisRow analysis,
+  List<(String, double)> present,
+  SoundInstrumentScores scores,
+) => SongLabelGuesses(
+  songId: analysis.songId,
+  styles: [for (final g in present) g.$1],
+  styleScores: [for (final g in present) g.$2],
+  hasVocals: analysis.hasVocals,
+  languageCode: analysis.languageCode,
+  languageProbability: analysis.languageProbability,
+  soundInstrument: scores,
+);
+
+/// The latest "Wrong tag?" pick (set or "don't tag") for [field], or null
+/// when the field still shows the AI's guess.
+LabelFix? _lastSheetFix(List<LabelFix> fixes, LabelField field) => fixes
+    .where(
+      (f) =>
+          f.field == field && (f.action == LabelFixAction.set || f.action == LabelFixAction.clear),
+    )
+    .lastOrNull;
 
 /// The model's language guess, unless the user said it is wrong.
 String? _unsureGuess(SongAnalysisRow analysis, List<LabelFix> fixes) {
@@ -243,10 +352,9 @@ String? _unsureGuess(SongAnalysisRow analysis, List<LabelFix> fixes) {
 }
 
 /// The same vocals rule as `computeLibraryLabels`: the latest vocals fix decides.
-bool _isInstrumentalAfter(LabelFix fix, bool aiHasVocals) =>
-    switch (fix.action) {
-      LabelFixAction.clear => true,
-      LabelFixAction.set => fix.value == VocalsValue.instrumental,
-      LabelFixAction.remove => fix.value == VocalsValue.voice,
-      LabelFixAction.hide => !aiHasVocals,
-    };
+bool _isInstrumentalAfter(LabelFix fix, bool aiHasVocals) => switch (fix.action) {
+  LabelFixAction.clear => true,
+  LabelFixAction.set => fix.value == VocalsValue.instrumental,
+  LabelFixAction.remove => fix.value == VocalsValue.voice,
+  LabelFixAction.hide => !aiHasVocals,
+};

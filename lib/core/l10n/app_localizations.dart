@@ -5450,6 +5450,78 @@ abstract class AppLocalizations {
   /// **'{family, select, sound{Sound is wrong? Change it} other{Instruments are wrong? Change it}}'**
   String songInfoTagRowWrongLabel(String family);
 
+  /// Song info value after the user picked 'None of these / don't tag' for Voice, Tempo, Key or Mood.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tagged'**
+  String get songInfoNotTagged;
+
+  /// Song info Style value after the user picked 'None of these / don't tag'.
+  ///
+  /// In en, this message translates to:
+  /// **'No style'**
+  String get songInfoNoStyle;
+
+  /// Song info Language value after the user picked 'None of these / don't tag'.
+  ///
+  /// In en, this message translates to:
+  /// **'No language'**
+  String get songInfoNoLanguage;
+
+  /// Song info Language value when the user hid the song's language from Styles.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown'**
+  String get songInfoLanguageNotShown;
+
+  /// No description provided for @songInfoLanguageHiddenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You hid {language}. Show it again in Library › Styles.'**
+  String songInfoLanguageHiddenHint(String language);
+
+  /// Hint under 'No singing' when the user's Instrumental fix took the language away.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed when you marked it Instrumental'**
+  String get songInfoLanguageRemovedHint;
+
+  /// The AI's tempo in 'AI said: 120 BPM'.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} BPM'**
+  String songInfoBpm(int bpm);
+
+  /// Song info button under the AI tags that opens the tag editor for this song.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get songInfoEditTags;
+
+  /// Screen reader label of a Song info tag row's Wrong? button.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is wrong? Change it'**
+  String songInfoRowWrongLabel(String label);
+
+  /// Snackbar after removing one Sound or Instrument tag, like 'Party removed'.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} removed'**
+  String tagFixFamilyTagRemoved(String tag);
+
+  /// Snackbar after adding one Sound or Instrument tag, like 'Violin added'.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} added'**
+  String tagFixFamilyTagAdded(String tag);
+
+  /// Subtitle of 'Instrumental' in 'Singing or instrumental?' when the AI called the song instrumental.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI’s guess. Also removes the language ({language})'**
+  String tagFixAiGuessAlsoRemovesLanguage(String language);
+
   /// Styles tab section with the Sound and Instrument labels.
   ///
   /// In en, this message translates to:

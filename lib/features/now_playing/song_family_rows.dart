@@ -10,11 +10,10 @@ import 'song_info_parts.dart';
 
 /// "Party" or "Piano". (The "Wrong tag?" sheets word tags the same way;
 /// features never import each other, and the words live once in the ARB.)
-String _tagName(AppLocalizations l10n, TagFamily family, String tag) =>
-    switch (family) {
-      TagFamily.sound => l10n.soundTagName(tag),
-      TagFamily.instrument => l10n.instrumentTagName(tag),
-    };
+String _tagName(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
+  TagFamily.sound => l10n.soundTagName(tag),
+  TagFamily.instrument => l10n.instrumentTagName(tag),
+};
 
 /// Song info's "Sound" or "Instruments" row (design 2026-12-04): each tag
 /// is a filled AI chip that opens "Wrong tag?" for that tag, and the row has
@@ -29,12 +28,7 @@ Widget? songFamilyRow({
   required VoidCallback onUndo,
 }) {
   if (view.tags.isEmpty && !view.isFixed) return null;
-  return _SongFamilyRow(
-    family: family,
-    view: view,
-    onWrong: onWrong,
-    onUndo: onUndo,
-  );
+  return _SongFamilyRow(family: family, view: view, onWrong: onWrong, onUndo: onUndo);
 }
 
 class _SongFamilyRow extends StatelessWidget {
@@ -54,7 +48,6 @@ class _SongFamilyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
     final (icon, label) = switch (family) {
       TagFamily.sound => (AppIcons.surroundSound, l10n.songInfoSoundLabel),
       TagFamily.instrument => (AppIcons.piano, l10n.songInfoInstrumentsLabel),
@@ -64,83 +57,61 @@ class _SongFamilyRow extends StatelessWidget {
         : [
             for (final tag in view.aiTags) _tagName(l10n, family, tag),
           ].join(l10n.nowPlayingStyleSeparator);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (view.tags.isEmpty)
-                Text(
-                  l10n.tagFamilyNone,
-                  style: textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: colors.onSurface,
-                  ),
-                )
-              else
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  children: [
-                    for (final tag in view.tags)
-                      _TagChip(
-                        name: _tagName(l10n, family, tag),
-                        onTap: () => onWrong(tag),
-                      ),
-                  ],
-                ),
-              if (view.isFixed)
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SongInfoFixedMark(label: l10n.nowPlayingFixedByYou),
-                    Text(
-                      l10n.tagFixAiSaid(aiSaid),
-                      style: context.appText.note.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    TextButton(onPressed: onUndo, child: Text(l10n.undo)),
-                  ],
-                ),
-            ],
+    return Padding(
+      padding: songInfoTagRowPadding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
           ),
-        ),
-        Semantics(
-          label: l10n.songInfoTagRowWrongLabel(family.name),
-          button: true,
-          excludeSemantics: true,
-          child: TextButton(
-            onPressed: () => onWrong(null),
-            child: Text(
-              view.isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong,
+          const SizedBox(width: songInfoRowIconGap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: songInfoLabelStyle(context)),
+                if (view.tags.isEmpty)
+                  Text(
+                    l10n.tagFamilyNone,
+                    style: songInfoValueStyle(context, isFixed: view.isFixed),
+                  )
+                else
+                  // Design `.sty-tchips`: 4 above, 8 between chips and lines.
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final tag in view.tags)
+                          _TagChip(name: _tagName(l10n, family, tag), onTap: () => onWrong(tag)),
+                      ],
+                    ),
+                  ),
+                if (view.isFixed) SongInfoFixLine(aiSaid: aiSaid, onUndo: onUndo),
+              ],
             ),
           ),
-        ),
-      ],
+          SongInfoWrongButton(
+            isFixed: view.isFixed,
+            semanticLabel: l10n.songInfoTagRowWrongLabel(family.name),
+            onPressed: () => onWrong(null),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// A filled AI chip (spec §2 "AI tag chip"): 32 high inside a 48 dp touch
-/// target.
+/// A filled AI chip (design `.sty-tchip`): 32 high, padding 0 12, radius 8,
+/// 13 w600.
 class _TagChip extends StatelessWidget {
   const _TagChip({required this.name, required this.onTap});
 
   final String name;
   final VoidCallback onTap;
-
-  static const double _chipHeight = 32;
 
   @override
   Widget build(BuildContext context) {
@@ -150,31 +121,23 @@ class _TagChip extends StatelessWidget {
       button: true,
       label: l10n.songInfoTagChipLabel(name),
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadii.pillRadius,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.minTouchTarget,
-            minWidth: AppSizes.minTouchTarget,
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              height: _chipHeight,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              decoration: BoxDecoration(
-                color: colors.secondaryContainer,
-                borderRadius: AppRadii.pillRadius,
-              ),
-              // widthFactor 1: the chip is as wide as its name, not the whole row.
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  name,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: colors.onSecondaryContainer,
-                  ),
+      child: Material(
+        color: colors.secondaryContainer,
+        borderRadius: AppRadii.chipRadius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadii.chipRadius,
+          child: Container(
+            height: AppSizes.chipHeight,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            // widthFactor 1: the chip is as wide as its name, not the whole row.
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                name,
+                style: context.appText.note.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: colors.onSecondaryContainer,
                 ),
               ),
             ),
@@ -186,8 +149,10 @@ class _TagChip extends StatelessWidget {
 }
 
 /// "Add a sound tag" / "Add an instrument": quiet links for the families
-/// whose row is hidden. Null when there is nothing to offer (both rows show,
-/// or the song has no Sound or Instrument scores).
+/// whose row is hidden, at the end of the card with no line above (design
+/// `.sty-addtags`: padding 0 8 4 44, links 44 high, 13 px, icon 18, gap 4).
+/// Null when there is nothing to offer (both rows show, or the song has no
+/// Sound or Instrument scores).
 Widget? addFamilyTagLinks({
   required List<SongFamilyTagView> views,
   required void Function(TagFamily family) onAdd,
@@ -200,17 +165,41 @@ Widget? addFamilyTagLinks({
   return Builder(
     builder: (context) {
       final l10n = AppLocalizations.of(context);
-      return Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          for (final family in missing)
-            TextButton.icon(
-              onPressed: () => onAdd(family),
-              icon: const Icon(AppIcons.add),
-              label: Text(l10n.songInfoAddTag(family.name)),
-            ),
-        ],
+      return Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          _addLinksStart,
+          0,
+          AppSpacing.sm,
+          AppSpacing.xs,
+        ),
+        child: Wrap(
+          spacing: AppSpacing.xs,
+          children: [
+            for (final family in missing)
+              TextButton(
+                onPressed: () => onAdd(family),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, _addLinkHeight),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(AppIcons.add, size: _addLinkIconSize),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(l10n.songInfoAddTag(family.name)),
+                  ],
+                ),
+              ),
+          ],
+        ),
       );
     },
   );
 }
+
+const double _addLinksStart = 44;
+const double _addLinkHeight = 44;
+const double _addLinkIconSize = 18;

@@ -43,19 +43,19 @@ void main() {
       expect(removeTagText(l10n, TagFamily.sound, 'party'), 'Not Party');
       expect(removeTagText(l10n, TagFamily.instrument, 'violin'), 'No violin');
       expect(
-        familyFixDoneText(l10n, TagFamily.sound, ['party', 'electronic']),
-        'Sound set to Party · Electronic',
+        familyFixDoneText(l10n, TagFamily.sound, const RemoveFamilyTag('party')),
+        'Party removed',
       );
       expect(
-        familyFixDoneText(l10n, TagFamily.instrument, ['synth', 'drums']),
-        'Instruments set to Synth · Drums',
+        familyFixDoneText(l10n, TagFamily.instrument, const AddFamilyTag('violin')),
+        'Violin added',
       );
       expect(
-        familyFixDoneText(l10n, TagFamily.sound, const []),
+        familyFixDoneText(l10n, TagFamily.sound, const ClearFamilyTags()),
         'Sound tags removed',
       );
       expect(
-        familyFixDoneText(l10n, TagFamily.instrument, const []),
+        familyFixDoneText(l10n, TagFamily.instrument, const ClearFamilyTags()),
         'Instrument tags removed',
       );
       expect(familyTagsText(l10n, TagFamily.sound, const []), 'None');

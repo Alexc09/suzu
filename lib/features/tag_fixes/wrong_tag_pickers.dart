@@ -77,12 +77,13 @@ class _SearchPickerState extends State<_SearchPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Design `.sty-search`: padding 0 16 4, a 56 high field, text 16 w400.
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.listSide,
             0,
             AppSpacing.listSide,
-            AppSpacing.sm,
+            AppSpacing.xs,
           ),
           child: Semantics(
             label: l10n.tagFixSearchLabel(widget.field.name),
@@ -92,7 +93,8 @@ class _SearchPickerState extends State<_SearchPicker> {
               hintText: l10n.tagFixSearchHint(widget.field.name),
               leading: const Icon(AppIcons.search),
               elevation: const WidgetStatePropertyAll(0),
-              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+              textStyle: WidgetStatePropertyAll(_searchTextStyle(context)),
+              constraints: const BoxConstraints(minHeight: _searchFieldHeight),
               trailing: [
                 if (_query.text.isNotEmpty)
                   IconButton(
@@ -117,7 +119,6 @@ class _SearchPickerState extends State<_SearchPicker> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
         ],
         Semantics(
           liveRegion: true,
@@ -198,6 +199,16 @@ class _SearchPickerState extends State<_SearchPicker> {
   }
 }
 
+/// The search field is 56 high (design `.sfield`).
+const double _searchFieldHeight = 56;
+
+/// The search text is 16 w400 (design `.sfield input`).
+const double _searchFontSize = 16;
+
+TextStyle? _searchTextStyle(BuildContext context) => Theme.of(
+  context,
+).textTheme.bodyLarge?.copyWith(fontSize: _searchFontSize, fontWeight: FontWeight.w400);
+
 /// The " · " between parts of a row's muted line.
 String _dot(AppLocalizations l10n) => l10n.libraryJoined('', '');
 
@@ -231,10 +242,12 @@ class _VoicePicker extends StatelessWidget {
         ),
         ChoiceRow(
           title: l10n.tagFixInstrumental,
-          subtitle: [
-            if (!data.aiHasVocals) l10n.tagFixTheAisGuess,
-            if (language != null) l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n)),
-          ].join(_dot(l10n)).nullIfEmpty,
+          // "The AI’s guess. Also removes the language (Japanese)" (design).
+          subtitle: language == null
+              ? (data.aiHasVocals ? null : l10n.tagFixTheAisGuess)
+              : data.aiHasVocals
+              ? l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n))
+              : l10n.tagFixAiGuessAlsoRemovesLanguage(languageName(language, l10n)),
           isSelected: current == const VoiceChoice(hasSinging: false),
           onTap: () => onChoose(const VoiceChoice(hasSinging: false)),
         ),
@@ -312,12 +325,18 @@ class _TempoPickerState extends State<_TempoPicker> {
     final colors = context.colors;
     final aiBpm = widget.data.aiBpm;
     final suggestions = aiBpm == null ? null : tempoSuggestions(aiBpm);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Design `.sty-tempo`: centred, 12 apart, padding 4 16 0.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.listSide,
+            AppSpacing.xs,
+            AppSpacing.listSide,
+            0,
+          ),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconButton(
@@ -325,25 +344,9 @@ class _TempoPickerState extends State<_TempoPicker> {
                 icon: const Icon(AppIcons.remove),
                 onPressed: () => _set(_value - 1),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              SizedBox(
-                width: _fieldWidth,
-                child: TextField(
-                  controller: _bpm,
-                  textAlign: TextAlign.center,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: Theme.of(context).textTheme.titleLarge,
-                  decoration: InputDecoration(
-                    labelText: l10n.tagFixTempoField,
-                    suffixText: l10n.tagFixBpm,
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: AppSpacing.md),
+              _BpmBox(controller: _bpm),
+              const SizedBox(width: AppSpacing.md),
               IconButton(
                 tooltip: l10n.tagFixTempoFaster,
                 icon: const Icon(AppIcons.add),
@@ -351,15 +354,33 @@ class _TempoPickerState extends State<_TempoPicker> {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
+        ),
+        // Design `.sty-help` after the tempo row: centred, padding 8 24 8.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.sm,
+            AppSpacing.xl,
+            AppSpacing.sm,
+          ),
+          child: Text(
             l10n.tagFixTempoHelp,
+            textAlign: TextAlign.center,
             style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
-          if (suggestions != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
+        ),
+        if (suggestions != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.listSide,
+              0,
+              AppSpacing.listSide,
+              AppSpacing.xs,
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.center,
               spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               children: [
                 if (suggestions.half != null)
                   ActionChip(
@@ -373,21 +394,90 @@ class _TempoPickerState extends State<_TempoPicker> {
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: PillButton(
-              label: l10n.tagFixSaveTempo,
-              onPressed: () => widget.onChoose(TempoChoice(_value)),
+          ),
+        _SaveButton(
+          label: l10n.tagFixSaveTempo,
+          onPressed: () => widget.onChoose(TempoChoice(_value)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The tempo number (design `.sty-bpm`): a 64 high `surface` box, radius 16,
+/// padding 0 20, the number 32 w700 in the display font, then "BPM" 14 muted.
+class _BpmBox extends StatelessWidget {
+  const _BpmBox({required this.controller});
+
+  final TextEditingController controller;
+
+  static const double _height = 64;
+  static const double _radius = 16;
+  static const double _sidePadding = 20;
+  static const double _numberFontSize = 32;
+  static const double _gap = 6;
+
+  /// Room for three digits (design `width: 3.2ch`).
+  static const double _numberWidth = 64;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      height: _height,
+      padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(_radius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: _numberWidth,
+            // No visible label in the design; TalkBack still names the field.
+            child: TextField(
+              controller: controller,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: textTheme.displaySmall?.copyWith(
+                fontSize: _numberFontSize,
+                height: 1,
+                letterSpacing: 0,
+                color: colors.onSurface,
+              ),
+              decoration: InputDecoration.collapsed(
+                hintText: null,
+              ).copyWith(semanticCounterText: l10n.tagFixTempoField),
             ),
+          ),
+          const SizedBox(width: _gap),
+          Text(
+            l10n.tagFixBpm,
+            style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),
     );
   }
+}
 
-  static const double _fieldWidth = 148;
+/// "Save tempo" / "Save key": full width (design `.sheet-actions`, padding
+/// 16 16 4).
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
+    child: PillButton(label: label, onPressed: onPressed),
+  );
 }
 
 /// Key: 12 note chips, Major / Minor, and "Save key".
@@ -420,28 +510,53 @@ class _KeyPickerState extends State<_KeyPicker> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final note = _note;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Design `.sty-notes`: 6 columns, 8 apart, padding 0 16, no tick.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+          child: Semantics(
             label: l10n.tagFixKeyNote,
             container: true,
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final keyNote in keyNotes)
-                  FilterChip(
-                    label: Text(noteText(l10n, keyNote)),
-                    selected: keyNote == note,
-                    onSelected: (_) => setState(() => _note = keyNote),
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width =
+                    (constraints.maxWidth - AppSpacing.sm * (_noteColumns - 1)) / _noteColumns;
+                return Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final keyNote in keyNotes)
+                      SizedBox(
+                        width: width,
+                        child: FilterChip(
+                          label: SizedBox(
+                            width: double.infinity,
+                            child: Text(noteText(l10n, keyNote), textAlign: TextAlign.center),
+                          ),
+                          showCheckmark: false,
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                          labelPadding: EdgeInsets.zero,
+                          selected: keyNote == note,
+                          onSelected: (_) => setState(() => _note = keyNote),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Center(
+        ),
+        // Design `.sty-scale`: centred, padding 12 16 0.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.listSide,
+            AppSpacing.md,
+            AppSpacing.listSide,
+            0,
+          ),
+          child: Center(
             child: SegmentedButton<KeyScale>(
               segments: [
                 for (final scale in KeyScale.values)
@@ -451,22 +566,14 @@ class _KeyPickerState extends State<_KeyPicker> {
               onSelectionChanged: (picked) => setState(() => _scale = picked.single),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: PillButton(
-              label: l10n.tagFixSaveKey,
-              onPressed: note == null
-                  ? null
-                  : () => widget.onChoose(KeyChoice(keyValue(note, _scale))),
-            ),
-          ),
-        ],
-      ),
+        ),
+        _SaveButton(
+          label: l10n.tagFixSaveKey,
+          onPressed: note == null ? null : () => widget.onChoose(KeyChoice(keyValue(note, _scale))),
+        ),
+      ],
     );
   }
-}
 
-extension on String {
-  String? get nullIfEmpty => isEmpty ? null : this;
+  static const int _noteColumns = 6;
 }
