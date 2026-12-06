@@ -19,13 +19,16 @@ class HomeCarousel extends StatelessWidget {
 
   static const double _height = 220;
 
+  /// Landscape: lower, so the whole row shows above the mini player (review R1-D08).
+  static const double _landscapeHeight = 160;
+
   /// Large, medium and small item. The small item stays at least 48 dp wide at 412 dp so it is
   /// still a fair touch target.
   static const List<int> _flexWeights = [6, 3, 2];
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: _height,
+    height: MediaQuery.orientationOf(context) == Orientation.landscape ? _landscapeHeight : _height,
     child: CarouselView.weighted(
       flexWeights: _flexWeights,
       itemSnapping: true,
@@ -55,9 +58,7 @@ class _CarouselItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final artist = song.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : song.artist;
+    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
     return Semantics(
       label: l10n.homePlaySong(song.title),
       button: true,
@@ -65,9 +66,8 @@ class _CarouselItem extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Text fades out as the item shrinks to the small size.
-          final textOpacity =
-              ((constraints.maxWidth - _textHiddenBelowWidth) / _textFadeWidth)
-                  .clamp(0.0, 1.0);
+          final textOpacity = ((constraints.maxWidth - _textHiddenBelowWidth) / _textFadeWidth)
+              .clamp(0.0, 1.0);
           return Stack(
             fit: StackFit.expand,
             children: [
@@ -79,10 +79,7 @@ class _CarouselItem extends ConsumerWidget {
                     title: song.title,
                     artworkBytes: ref
                         .watch(
-                          artworkProvider((
-                            mediaStoreId: song.mediaStoreId,
-                            sizePx: homeArtworkPx,
-                          )),
+                          artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: homeArtworkPx)),
                         )
                         .value,
                   ),
@@ -117,17 +114,13 @@ class _CarouselItem extends ConsumerWidget {
                         song.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
-                          color: Colors.white,
-                        ),
+                        style: textTheme.titleSmall?.copyWith(color: Colors.white),
                       ),
                       Text(
                         artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: Colors.white70,
-                        ),
+                        style: textTheme.bodySmall?.copyWith(color: Colors.white70),
                       ),
                     ],
                   ),
