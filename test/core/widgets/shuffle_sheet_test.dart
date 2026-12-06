@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/shuffle/shuffle_sheet.dart';
+import 'package:music_player/core/shuffle/shuffle_kind_icon.dart';
 import 'package:music_player/core/shuffle/similarity_check.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 
 import '../ui_test_kit.dart';
 
@@ -284,5 +286,92 @@ void main() {
       ),
     );
     handle.dispose();
+  });
+
+  testWidgets('Shuffle and Shuffle by similarity icons are primary even when not picked; '
+      'Off is muted', (tester) async {
+    await show(
+      tester,
+      const ShuffleSheetOptions(
+        place: ShuffleSheetPlace.playing,
+        listName: 'Late night',
+        songCount: 6,
+        similarity: _allAnalysed,
+      ),
+    );
+    final colors = Theme.of(tester.element(find.byType(ShuffleSheet))).colorScheme;
+    Color iconColor(ShuffleKind kind) => tester
+        .widget<ShuffleKindIcon>(
+          find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == kind),
+        )
+        .color;
+    expect(iconColor(ShuffleKind.off), colors.onSurfaceVariant);
+    expect(iconColor(ShuffleKind.random), colors.primary);
+    expect(iconColor(ShuffleKind.similarity), colors.primary);
+  });
+
+  testWidgets('Done fills the width inside 16 dp sides; rows start 32 dp in', (tester) async {
+    await show(tester, fromNowPlaying);
+    final sheet = tester.getRect(find.byType(ShuffleSheet));
+    final button = tester.getRect(find.byType(PillButton));
+    expect(button.left - sheet.left, 16);
+    expect(sheet.right - button.right, 16);
+    final offIcon = find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == ShuffleKind.off);
+    expect(tester.getRect(offIcon).left - sheet.left, 32);
+  });
+
+  testWidgets('tapping the greyed similarity row says why in a pop-up over the sheet', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      themedApp(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showShuffleSheet(
+                context,
+                const ShuffleSheetOptions(
+                  place: ShuffleSheetPlace.playing,
+                  listName: 'Late night',
+                  songCount: 6,
+                  similarity: SimilarityCheck(
+                    isAiOn: false,
+                    libraryAnalysedCount: 40,
+                    analysedCount: 6,
+                    songCount: 6,
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    const reason = 'Needs AI features. They are off in Settings.';
+    expect(find.text(reason), findsOneWidget);
+
+    await tester.tap(find.text('Shuffle by similarity'));
+    await tester.pumpAndSettle();
+    final snack = find.descendant(of: find.byType(SnackBar), matching: find.text(reason));
+    expect(snack, findsOneWidget);
+    // The page's own Scaffold sits under the sheet; this pop-up has its own, above the sheet.
+    final page = find.ancestor(of: find.text('open'), matching: find.byType(Scaffold));
+    expect(find.descendant(of: page, matching: snack), findsNothing);
+    expect(
+      tester.element(snack).findAncestorWidgetOfExactType<Scaffold>()!.backgroundColor,
+      Colors.transparent,
+    );
+    final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getRect(snack).bottom, lessThan(screenHeight));
+
+    // Nothing was picked; closing the sheet takes the pop-up with it.
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ShuffleSheet), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

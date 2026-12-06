@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/features/queue/queue_view_model.dart';
 
 import '../player_bar/player_test_kit.dart';
@@ -8,8 +9,8 @@ void main() {
   late PlayerHarness h;
   late List<int> ids;
 
-  Future<void> start({int? pageSize}) async {
-    h = await startQueueHarness(pageSize: pageSize);
+  Future<void> start({int? pageSize, Set<int> addedToEndSongIds = const {}}) async {
+    h = await startQueueHarness(pageSize: pageSize, addedToEndSongIds: addedToEndSongIds);
     ids = h.songIds;
     h.container.listen(queueViewModelProvider, (_, _) {});
     addTearDown(h.dispose);
@@ -59,13 +60,14 @@ void main() {
     expect(state().isPlaying, isTrue);
     expect(songIdsOf(state().addedByYou), [ids[6], ids[7]]);
     expect([for (final e in state().addedByYou) e.queueIndex], [1, 2]);
-    expect(state().addedByYou.every((e) => e.isAddedByYou), isTrue);
+    // The group heading says "Added by you"; its rows carry no tag of their own.
+    expect(state().addedByYou.any((e) => e.hasAddedTag), isFalse);
     // Default page size 30: all 7 other songs show.
     expect(songIdsOf(state().upNext), [
       for (final i in [1, 2, 3, 4, 5, 8, 9]) ids[i],
     ]);
     expect(state().upNext.first.queueIndex, 3);
-    expect(state().upNext.any((e) => e.isAddedByYou), isFalse);
+    expect(state().upNext.any((e) => e.hasAddedTag), isFalse);
     expect(state().hiddenUpNextCount, 0);
   });
 
@@ -132,5 +134,74 @@ void main() {
     await pumpEventQueue();
     expect(h.host.calls, ['playNext(${ids[3]})']);
     expect(songIdsOf(state().addedByYou), [ids[3], ids[6], ids[7]]);
+  });
+
+  test('History holds the songs played before this one, oldest first, and starts closed', () async {
+    await start();
+    await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 4);
+    await pumpEventQueue();
+    expect(state().historyCount, 4);
+    expect(songIdsOf(state().history), [ids[0], ids[1], ids[2], ids[3]]);
+    expect([for (final e in state().history) e.queueIndex], [0, 1, 2, 3]);
+    expect(state().isHistoryOpen, isFalse);
+
+    viewModel().toggleHistory();
+    expect(state().isHistoryOpen, isTrue);
+
+    // A tap on a History row plays that song again, from its place in the queue.
+    await viewModel().playAt(state().history[1]);
+    await pumpEventQueue();
+    expect(h.player.state.currentSongId, ids[1]);
+    expect(state().historyCount, 1);
+    expect(songIdsOf(state().history), [ids[0]]);
+  });
+
+  test('History shows only the last page of songs, with the full count', () async {
+    await start(pageSize: 3);
+    await h.controller.playSongs(ids, listName: 'Rainy Day Mix', startIndex: 7);
+    await pumpEventQueue();
+    expect(state().historyCount, 7);
+    expect(songIdsOf(state().history), [ids[4], ids[5], ids[6]]);
+  });
+
+  test('the first song has no history', () async {
+    await start();
+    await h.controller.playSongs(ids, listName: 'Rainy Day Mix');
+    await pumpEventQueue();
+    expect(state().historyCount, 0);
+    expect(state().history, isEmpty);
+  });
+
+  test('Clear takes every Play next song out; one Undo puts them all back in place', () async {
+    await start();
+    await playWithTwoAdded();
+    h.host.calls.clear();
+
+    final (count, undo) = await viewModel().clearAddedByYou();
+    await pumpEventQueue();
+    expect(count, 2);
+    // From the last one back, so each place is still right when it is removed.
+    expect(h.host.calls, ['removeAt(2)', 'removeAt(1)']);
+    expect(h.queue, [
+      for (final i in [0, 1, 2, 3, 4, 5, 8, 9]) ids[i],
+    ]);
+    expect(state().addedByYou, isEmpty);
+    expect(h.container.read(playerControllerProvider).addedByYouSongIds, isEmpty);
+
+    await undo();
+    await pumpEventQueue();
+    expect(h.queue, [
+      for (final i in [0, 6, 7, 1, 2, 3, 4, 5, 8, 9]) ids[i],
+    ]);
+    expect(songIdsOf(state().addedByYou), [ids[6], ids[7]]);
+  });
+
+  test('songs added to the end carry the tag in Up next', () async {
+    final addedToEnd = <int>{};
+    await start(addedToEndSongIds: addedToEnd);
+    addedToEnd.add(ids[9]);
+    await playWithTwoAdded();
+    expect(state().addedByYou.any((e) => e.hasAddedTag), isFalse);
+    expect([for (final e in state().upNext) if (e.hasAddedTag) e.song.id], [ids[9]]);
   });
 }

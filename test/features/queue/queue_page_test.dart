@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
-import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/playing_indicator.dart';
 import 'package:music_player/features/queue/queue_now_playing_card.dart';
 import 'package:music_player/features/queue/queue_page.dart';
@@ -72,12 +71,14 @@ void main() {
       expect(find.text('Songs play in list order'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 
-      await tester.scrollUntilVisible(find.text('Added by you · play next'), 200);
-      // Salt Kite: the "Added by you" badge sits before its artist.
-      expect(find.text('Added by you'), findsNWidgets(2));
+      await tester.scrollUntilVisible(find.text('2 songs · play next'), 200);
+      // The heading only: Play next rows carry no tag of their own.
+      expect(find.text('Added by you'), findsOneWidget);
+      expect(find.text('Clear'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Then from Rainy Day Mix'), 200);
       expect(find.text('7 songs'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('4 more songs · Show 3 more'), 200);
+      await tester.scrollUntilVisible(find.text('Show 3 more'), 200);
+      expect(find.text('4 more songs'), findsOneWidget);
       await tester.pumpAndSettle();
       await expectAccessibleTapTargets(tester);
     });
@@ -86,10 +87,12 @@ void main() {
   testWidgets('Show more uses the tuned page size', (tester) async {
     await showQueue(tester, play: playWithTwoAdded, pageSize: 3);
     expect(find.text('Velvet Tram'), findsNothing);
-    await tester.scrollUntilVisible(find.text('4 more songs · Show 3 more'), 200);
-    await tester.tap(find.text('4 more songs · Show 3 more'));
+    await tester.scrollUntilVisible(find.text('Show 3 more'), 200);
+    await tester.tap(find.text('Show 3 more'));
     await settle(tester);
-    await tester.scrollUntilVisible(find.text('1 more song · Show 3 more'), 200);
+    // One song is left, so the card offers one, not the page size.
+    await tester.scrollUntilVisible(find.text('Show 1 more'), 200);
+    expect(find.text('1 more song'), findsOneWidget);
     expect(find.text('Velvet Tram'), findsOneWidget);
   });
 
@@ -115,7 +118,7 @@ void main() {
     expect(find.text('Each next song sounds like the one before'), findsOneWidget);
   });
 
-  testWidgets('the Now playing card keeps a gap between the title and the playing bars', (
+  testWidgets('the Now playing card keeps the design\'s 14 dp between the title and the bars', (
     tester,
   ) async {
     await showQueue(
@@ -128,7 +131,12 @@ void main() {
     final columnRight = tester
         .getRect(find.descendant(of: card, matching: titleColumn).first)
         .right;
-    expect(tester.getRect(bars).left - columnRight, AppSpacing.sm);
+    expect(tester.getRect(bars).left - columnRight, 14);
+    // Paused: the bars are hidden but keep their place.
+    expect(
+      tester.widget<Visibility>(find.ancestor(of: bars, matching: find.byType(Visibility))).visible,
+      isFalse,
+    );
   });
 
   testWidgets('"Unknown Artist" and "<unknown>" tags show as "Unknown artist", as on Library, '
@@ -232,6 +240,68 @@ void main() {
     await tester.tap(find.text('Play next'));
     await settle(tester);
     expect(find.text('“Neon Orchard” plays next'), findsOneWidget);
+  });
+
+  testWidgets('History opens above Now playing; a tap plays that song again', (tester) async {
+    final h = await showQueue(
+      tester,
+      play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix', startIndex: 2),
+    );
+    final history = find.text('History · 2 songs played');
+    expect(history, findsOneWidget);
+    expect(find.text('Paper Lanterns'), findsNothing, reason: 'History starts closed');
+    final card = find.byType(QueueNowPlayingCard);
+    expect(tester.getRect(history).bottom, lessThan(tester.getRect(card).top));
+
+    await tester.tap(history);
+    await settle(tester);
+    expect(find.text('Paper Lanterns'), findsOneWidget);
+    expect(find.text('Blue Static'), findsOneWidget);
+    // Oldest first, above the card.
+    expect(
+      tester.getRect(find.text('Paper Lanterns')).top,
+      lessThan(tester.getRect(find.text('Blue Static')).top),
+    );
+    expect(tester.getRect(find.text('Blue Static')).bottom, lessThan(tester.getRect(card).top));
+    await expectAccessibleTapTargets(tester);
+
+    await tester.tap(find.text('Blue Static'));
+    await settle(tester);
+    expect(h.player.state.currentSongId, h.songIds[1]);
+    expect(find.text('History · 1 song played'), findsOneWidget);
+  });
+
+  testWidgets('the first song shows a greyed "No history yet"', (tester) async {
+    await showQueue(
+      tester,
+      play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
+    );
+    expect(find.text('No history yet'), findsOneWidget);
+    await tester.tap(find.text('No history yet'));
+    await settle(tester);
+    expect(find.text('No history yet'), findsOneWidget);
+  });
+
+  testWidgets('Clear empties "Added by you"; Undo puts the songs back', (tester) async {
+    final h = await showQueue(tester, play: playWithTwoAdded);
+    final before = h.queue;
+    await tester.scrollUntilVisible(find.text('Clear'), 200);
+    await tester.tap(find.text('Clear'));
+    await settle(tester);
+    expect(find.text('Cleared 2 songs you added'), findsOneWidget);
+    expect(find.text('2 songs · play next'), findsNothing);
+    expect(h.queue, hasLength(before.length - 2));
+
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(h.queue, before);
+    await tester.scrollUntilVisible(find.text('2 songs · play next'), 200);
+  });
+
+  test('the Removed pop-up cuts titles past 28 characters', () {
+    expect(shortSnackTitle('Blue Static'), 'Blue Static');
+    expect(shortSnackTitle('a' * 28), 'a' * 28);
+    expect(shortSnackTitle('${'a' * 27}bc'), '${'a' * 27}…');
   });
 
   testWidgets('⋮ › Delete from phone (last) passes the song with no list place', (tester) async {

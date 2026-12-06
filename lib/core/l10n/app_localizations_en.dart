@@ -2532,7 +2532,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get queueAddedByYou => 'Added by you · play next';
+  String get queueAddedByYou => 'Added by you';
+
+  @override
+  String queueAddedByYouCount(String songs) {
+    return '$songs · play next';
+  }
 
   @override
   String get queueUpNext => 'Up next';
@@ -2543,14 +2548,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String queueShowMore(int hidden, int page) {
+  String queueMoreSongs(int hidden) {
     String _temp0 = intl.Intl.pluralLogic(
       hidden,
       locale: localeName,
       other: '$hidden more songs',
       one: '1 more song',
     );
-    return '$_temp0 · Show $page more';
+    return '$_temp0';
+  }
+
+  @override
+  String queueShowMore(int count) {
+    return 'Show $count more';
   }
 
   @override
@@ -2582,6 +2592,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get queuePlayMoreLikeThis => 'Play more like this';
+
+  @override
+  String queueHistory(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'History · $count songs played',
+      one: 'History · 1 song played',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get queueNoHistory => 'No history yet';
+
+  @override
+  String queueHistoryShowingLast(int shown, int total) {
+    return 'Showing the last $shown of $total';
+  }
+
+  @override
+  String queuePlaySong(String title) {
+    return 'Play $title';
+  }
+
+  @override
+  String get queueClear => 'Clear';
+
+  @override
+  String queueCleared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cleared $count songs you added',
+      one: 'Cleared 1 song you added',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get homeMixNamesSeparator => ', ';

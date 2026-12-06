@@ -7,19 +7,27 @@ import '../../core/shuffle/shuffle_choice.dart';
 /// Undoes one queue change.
 typedef QueueUndo = Future<void> Function();
 
-/// What the Queue page shows beyond the player: the list name, the shuffle kind, and the songs the
-/// user added with Play next. The app fills it from the player bar's `PlaybackSession`.
+/// What the Queue page shows beyond the player: the list name, the shuffle kind, the songs the
+/// user added with Play next and the songs added with Add to end of queue. The app fills it from
+/// the player bar's `PlaybackSession`.
 @immutable
 class QueueSession {
   const QueueSession({
     this.listName,
     this.shuffleKind = ShuffleKind.off,
     this.addedByYouSongIds = const {},
+    this.addedToEndSongIds = const {},
   });
 
   final String? listName;
   final ShuffleKind shuffleKind;
+
+  /// Play next songs: the "Added by you" group right after the current song.
   final Set<int> addedByYouSongIds;
+
+  /// Add to end of queue songs: their Up next rows carry the "Added by you" tag (design
+  /// `tonal-queue.js` row(): `Q.added[id] === 'end'`).
+  final Set<int> addedToEndSongIds;
 
   @override
   bool operator ==(Object other) =>
@@ -29,6 +37,10 @@ class QueueSession {
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
         addedByYouSongIds,
+      ) &&
+      const SetEquality<int>().equals(
+        other.addedToEndSongIds,
+        addedToEndSongIds,
       );
 
   @override
@@ -36,6 +48,7 @@ class QueueSession {
     listName,
     shuffleKind,
     const SetEquality<int>().hash(addedByYouSongIds),
+    const SetEquality<int>().hash(addedToEndSongIds),
   );
 }
 

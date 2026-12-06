@@ -51,8 +51,13 @@ class ControllerQueueHost implements QueueHost {
 }
 
 /// Wires the queue's host and session to the player bar's controller, with a [pageSize] for
-/// Up next and the AI switch.
-List<Override> queueOverrides({int? pageSize, bool isAiOn = true}) => [
+/// Up next and the AI switch. [addedToEndSongIds] is read each time the session changes, so a
+/// test may fill it after the songs are seeded.
+List<Override> queueOverrides({
+  int? pageSize,
+  bool isAiOn = true,
+  Set<int> addedToEndSongIds = const {},
+}) => [
   queueHostProvider.overrideWith(
     (ref) => ControllerQueueHost(ref.read(playerControllerProvider.notifier)),
   ),
@@ -62,6 +67,8 @@ List<Override> queueOverrides({int? pageSize, bool isAiOn = true}) => [
       listName: session.listName,
       shuffleKind: session.shuffleKind,
       addedByYouSongIds: session.addedByYouSongIds,
+      // The player bar does not note Add to end songs yet: tests fill this set themselves.
+      addedToEndSongIds: {...addedToEndSongIds},
     );
   }),
   if (pageSize != null)
@@ -76,9 +83,14 @@ Future<PlayerHarness> startQueueHarness({
   int songCount = 10,
   int? pageSize,
   bool isAiOn = true,
+  Set<int> addedToEndSongIds = const {},
 }) => PlayerHarness.start(
   songCount: songCount,
-  overrides: queueOverrides(pageSize: pageSize, isAiOn: isAiOn),
+  overrides: queueOverrides(
+    pageSize: pageSize,
+    isAiOn: isAiOn,
+    addedToEndSongIds: addedToEndSongIds,
+  ),
 );
 
 extension QueueHarness on PlayerHarness {

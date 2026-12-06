@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,13 +14,15 @@ import '../../core/shuffle/shuffle_kind_icon.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
-import '../../core/widgets/section_header.dart';
 import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
+import 'queue_group_heading.dart';
+import 'queue_history.dart';
 import 'queue_host.dart';
 import 'queue_now_playing_card.dart';
 import 'queue_row.dart';
+import 'queue_show_more.dart';
 import 'queue_view_model.dart';
 
 /// The Queue page, opened from the bottom (spec §4.17): the song that plays, Shuffle, the
@@ -29,19 +33,35 @@ class QueuePage extends ConsumerWidget {
   static Route<void> route() =>
       MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const QueuePage());
 
+  /// The page bar's close button: 48 at 4 from the edge, then 4 to the title, so the title starts
+  /// at 56 (`tonal-app.css` `.opage-bar`).
+  static const double _leadingWidth = 56;
+
+  /// Space under the last row: `.q` 24 plus `.opage-body` 24, above the gesture area.
+  static const double _endSpace = 48;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(queueViewModelProvider);
     final session = ref.watch(queueSessionProvider);
     final viewModel = ref.read(queueViewModelProvider.notifier);
+    final pageSize = ref.watch(tuningProvider).queue.pageSize;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          tooltip: l10n.queueClose,
-          icon: const Icon(AppIcons.keyboardArrowDown),
+        leadingWidth: _leadingWidth,
+        titleSpacing: 0,
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(start: AppSizes.topBarSidePadding),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              tooltip: l10n.queueClose,
+              icon: const Icon(AppIcons.keyboardArrowDown),
+            ),
+          ),
         ),
         title: Text(l10n.queueTitle),
         titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
@@ -50,7 +70,34 @@ class QueuePage extends ConsumerWidget {
           ? const SingleChildScrollView(child: ListSkeleton())
           : CustomScrollView(
               slivers: [
-                if (state.current != null)
+                if (state.current != null) ...[
+                  SliverToBoxAdapter(
+                    child: QueueHistoryButton(
+                      count: state.historyCount,
+                      isOpen: state.isHistoryOpen,
+                      onToggle: viewModel.toggleHistory,
+                    ),
+                  ),
+                  if (state.isHistoryOpen && state.history.isNotEmpty) ...[
+                    SliverList.builder(
+                      itemCount: state.history.length,
+                      itemBuilder: (context, index) {
+                        final entry = state.history[index];
+                        return QueueHistoryRow(
+                          key: ValueKey('history-${entry.queueIndex}-${entry.song.id}'),
+                          entry: entry,
+                          onTap: () => viewModel.playAt(entry),
+                        );
+                      },
+                    ),
+                    if (state.historyCount > state.history.length)
+                      SliverToBoxAdapter(
+                        child: QueueHistoryNote(
+                          shown: state.history.length,
+                          total: state.historyCount,
+                        ),
+                      ),
+                  ],
                   SliverToBoxAdapter(
                     child: QueueNowPlayingCard(
                       song: state.current!,
@@ -58,6 +105,7 @@ class QueuePage extends ConsumerWidget {
                       listName: session.listName,
                     ),
                   ),
+                ],
                 SliverToBoxAdapter(
                   child: _ShuffleRow(
                     kind: session.shuffleKind,
@@ -74,48 +122,63 @@ class QueuePage extends ConsumerWidget {
                 else ...[
                   if (state.addedByYou.isNotEmpty) ...[
                     SliverToBoxAdapter(
-                      child: SectionHeader(
+                      child: QueueGroupHeading(
                         title: l10n.queueAddedByYou,
-                        trailing: l10n.songCount(state.addedByYou.length),
+                        count: l10n.queueAddedByYouCount(l10n.songCount(state.addedByYou.length)),
+                        actionLabel: l10n.queueClear,
+                        onAction: () => _clearAddedByYou(context, viewModel),
                       ),
                     ),
                     _Group(entries: state.addedByYou),
                   ],
-                  SliverToBoxAdapter(
-                    child: SectionHeader(
-                      title: state.addedByYou.isEmpty || session.listName == null
-                          ? l10n.queueUpNext
-                          : l10n.queueThenFrom(session.listName!),
-                      trailing: _upNextCount(
-                        l10n,
-                        state.upNext.length + state.hiddenUpNextCount,
-                        session.shuffleKind,
+                  if (state.upNext.isNotEmpty || state.hiddenUpNextCount > 0) ...[
+                    SliverToBoxAdapter(
+                      child: QueueGroupHeading(
+                        title: state.addedByYou.isEmpty || session.listName == null
+                            ? l10n.queueUpNext
+                            : l10n.queueThenFrom(session.listName!),
+                        count: _upNextCount(
+                          l10n,
+                          state.upNext.length + state.hiddenUpNextCount,
+                          session.shuffleKind,
+                        ),
                       ),
                     ),
-                  ),
-                  _Group(entries: state.upNext),
+                    _Group(entries: state.upNext),
+                  ],
                   if (state.hiddenUpNextCount > 0)
                     SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: PillButton(
-                          label: l10n.queueShowMore(
-                            state.hiddenUpNextCount,
-                            ref.watch(tuningProvider).queue.pageSize,
-                          ),
-                          style: PillButtonStyle.outline,
-                          onPressed: viewModel.showMore,
-                        ),
+                      child: QueueShowMore(
+                        hiddenCount: state.hiddenUpNextCount,
+                        nextCount: min(pageSize, state.hiddenUpNextCount),
+                        onPressed: viewModel.showMore,
                       ),
                     ),
                 ],
                 SliverToBoxAdapter(
-                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + _endSpace),
                 ),
               ],
             ),
     );
   }
+
+  Future<void> _clearAddedByYou(BuildContext context, QueueViewModel viewModel) async {
+    final (count, undo) = await viewModel.clearAddedByYou();
+    if (count == 0 || !context.mounted) return;
+    final l10n = AppLocalizations.of(context);
+    showAppSnackBar(context, message: l10n.queueCleared(count), onUndo: undo);
+  }
+}
+
+/// Songs titles longer than this are cut in the Removed pop-up (`tonal-queue.js` removeAt()).
+const int _snackTitleMax = 28;
+
+/// "Removed “A very long song title that goes…”": the first 27 characters and "…" past 28.
+String shortSnackTitle(String title) {
+  final characters = title.characters;
+  if (characters.length <= _snackTitleMax) return title;
+  return '${characters.take(_snackTitleMax - 1)}…';
 }
 
 /// "12 songs", with " · shuffled" or " · shuffled by similarity" while a shuffle is on.
@@ -160,7 +223,11 @@ class _ShuffleRow extends StatelessWidget {
           ),
           title: title,
           subtitle: subtitle,
-          trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+          // The row puts 12 before it; the design has 16 (`.srow` gap).
+          trailing: Padding(
+            padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+            child: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+          ),
           onTap: onTap,
         ),
       ),
@@ -201,7 +268,7 @@ class _Group extends ConsumerWidget {
           entry: entry,
           onTap: () => viewModel.playAt(entry),
           onRemove: () =>
-              withUndo(() => viewModel.remove(entry), l10n.queueRemoved(entry.song.title)),
+              withUndo(() => viewModel.remove(entry), l10n.queueRemoved(shortSnackTitle(entry.song.title))),
           onPlayNext: () =>
               withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext(entry.song.title)),
           // The queue is not a song list of its own: the Undo floats (no place).
@@ -214,6 +281,9 @@ class _Group extends ConsumerWidget {
 
 class _EmptyQueue extends ConsumerWidget {
   const _EmptyQueue({required this.onShuffle, required this.onMoreLikeThis});
+
+  static const double _hintFontSize = 12;
+  static const double _hintLineHeight = 17;
 
   final VoidCallback onShuffle;
   final VoidCallback onMoreLikeThis;
@@ -249,7 +319,11 @@ class _EmptyQueue extends ConsumerWidget {
           textAlign: TextAlign.center,
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+          ).textTheme.bodySmall?.copyWith(
+            // `.q-hint`: 12/17.
+            height: _hintLineHeight / _hintFontSize,
+            color: context.colors.onSurfaceVariant,
+          ),
         ),
       ],
     );
