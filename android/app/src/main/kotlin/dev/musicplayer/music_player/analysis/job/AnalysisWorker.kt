@@ -33,11 +33,13 @@ import java.util.concurrent.Executors
  * it goes on with the next song. Songs are analysed on one low-priority thread, with BPM/key on a
  * second one alongside EffNet and Whisper, so playback and the screen keep their CPU.
  *
- * Priority: on battery both threads run at [Process.THREAD_PRIORITY_BACKGROUND], which also puts
- * them in Android's background CPU group (on a Galaxy S23 that kept the job on the small cores:
- * 45-75 s per fill-in). While the phone is plugged in they run one step above it, still below
- * normal apps but out of that group, so the job uses the big cores. The choice is made again
- * before each song. Native threads take the priority of the thread that starts them: whisper.cpp
+ * Priority: on battery both threads run at [Process.THREAD_PRIORITY_BACKGROUND] (10); while the
+ * phone is plugged in one step above it (9), still below normal apps. The choice is made again
+ * before each song. Which cores the job gets is decided by Android per process, not by this
+ * priority: on a Galaxy S23 with the screen off the app's process is in the
+ * "moderate" CPU set, the three small cores, and a fill-in takes 40-65 s; with the app open it
+ * gets every core and takes 10-20 s. The second thread is what helps on the small cores.
+ * Native threads take the priority of the thread that starts them: whisper.cpp
  * starts its threads for each song, ONNX Runtime once when EffNet loads.
  */
 class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
