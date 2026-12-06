@@ -10,6 +10,7 @@ import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 
 import 'styles_state.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// What the style pages ask other parts of the app to do with songs. The app
 /// fills this in at start with the player bar's `PlayerController`; the
@@ -29,7 +30,8 @@ class StylesSongActions {
   });
 
   /// [listName] is what "Playing from" says (the label page's name).
-  final void Function(List<int> songIds, {int startIndex, String? listName}) playSongs;
+  final void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source})
+  playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
@@ -55,7 +57,7 @@ class StylesSongActions {
 
 bool _isBlank(String tag) => tag.trim().isEmpty;
 
-void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName}) {
+void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName, ListSource? source}) {
   // No player wired in (tests, previews): playing does nothing.
 }
 
@@ -65,6 +67,7 @@ Future<void> _ignoreShuffle(
   String? listName,
   bool isWholeLibrary = false,
   bool withOptions = false,
+  ListSource? source,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

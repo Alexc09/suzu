@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 
 /// What the app knows about the queue beyond the player's own state: which list it came from,
@@ -15,6 +16,7 @@ class PlaybackSession {
     this.listSongIds = const [],
     this.addedByYouSongIds = const {},
     this.addedToEndSongIds = const {},
+    this.source = ListSource.other,
   });
 
   /// "Playing from" this list name. Null before anything was played.
@@ -24,6 +26,9 @@ class PlaybackSession {
   /// The list played holds every library song (user decision 2026-12-05: a shuffle covers the
   /// list the user started from, and only Library › Songs with no filter is the whole library).
   final bool isWholeLibrary;
+
+  /// What kind of list it is, for the shuffle snackbar ("6 songs from playlist “Late night”").
+  final ListSource source;
 
   bool get isShuffleOn => shuffleKind != ShuffleKind.off;
 
@@ -48,6 +53,7 @@ class PlaybackSession {
     listSongIds: listSongIds,
     addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
     addedToEndSongIds: addedToEndSongIds ?? this.addedToEndSongIds,
+    source: source,
   );
 
   @override
@@ -56,6 +62,7 @@ class PlaybackSession {
       other.listName == listName &&
       other.shuffleKind == shuffleKind &&
       other.isWholeLibrary == isWholeLibrary &&
+      other.source == source &&
       const ListEquality<int>().equals(other.listSongIds, listSongIds) &&
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
@@ -68,6 +75,7 @@ class PlaybackSession {
     listName,
     shuffleKind,
     isWholeLibrary,
+    source,
     const ListEquality<int>().hash(listSongIds),
     const SetEquality<int>().hash(addedByYouSongIds),
     const SetEquality<int>().hash(addedToEndSongIds),

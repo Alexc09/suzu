@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// What the sound mix pages need from the player, filled in by the app (an adapter over the
 /// player bar's `PlayerController`). Features never import each other, so this seam stands in.
@@ -9,6 +10,7 @@ abstract interface class MixesHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
+    ListSource source = ListSource.mix,
   });
 
   /// The Shuffle button: plays [songIds] in a plain Shuffle, or opens the Shuffle sheet first
@@ -18,6 +20,7 @@ abstract interface class MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
+    ListSource source = ListSource.mix,
   });
 
   /// Puts the song right after the current one. Returns the undo. Throws when the song is the
@@ -44,6 +47,7 @@ class UnwiredMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     int startIndex = 0,
+    ListSource source = ListSource.mix,
   }) async => _unwired();
 
   @override
@@ -52,6 +56,7 @@ class UnwiredMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
+    ListSource source = ListSource.mix,
   }) async => _unwired();
 
   @override

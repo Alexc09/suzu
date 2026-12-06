@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_sheet.dart';
 import '../../core/shuffle/similarity_check.dart';
@@ -12,6 +13,7 @@ import '../../data/providers.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
+import 'shuffle_message.dart';
 
 /// Every way into shuffle (design 2026-12-05): a list page's Shuffle button (tap = plain
 /// Shuffle, ▾ = the Shuffle sheet), Now playing's button (tap = on / off, long-press = sheet),
@@ -34,6 +36,7 @@ class ShuffleFlow {
     required String listName,
     bool isWholeLibrary = false,
     bool withOptions = false,
+    ListSource source = ListSource.other,
   }) async {
     if (songIds.isEmpty) return;
     var kind = ShuffleKind.random;
@@ -55,8 +58,9 @@ class ShuffleFlow {
       listName: listName,
       kind: kind,
       isWholeLibrary: isWholeLibrary,
+      source: source,
     );
-    _announce(kind);
+    await _announce(kind);
   }
 
   /// The Shuffle sheet for what plays now (Queue › Shuffle row, Now playing's long-press, a
@@ -91,7 +95,7 @@ class ShuffleFlow {
         picked == _ref.read(playerControllerProvider).shuffleKind;
     if (picked == null || isUnchanged) return;
     await _controller.setShuffle(picked);
-    _announce(picked);
+    await _announce(picked);
   }
 
   /// Now playing's shuffle button: a tap turns plain Shuffle on, or any shuffle off.
@@ -100,7 +104,7 @@ class ShuffleFlow {
         ? ShuffleKind.off
         : ShuffleKind.random;
     await _controller.setShuffle(kind);
-    _announce(kind);
+    await _announce(kind);
   }
 
   /// The empty Queue's "Shuffle whole library": every other library song after the current one,
@@ -113,7 +117,7 @@ class ShuffleFlow {
       listName: wholeLibraryName,
       kind: ShuffleKind.random,
     );
-    _announce(ShuffleKind.random);
+    await _announce(ShuffleKind.random);
   }
 
   /// The AI features were turned off: "Shuffle by similarity" becomes plain Shuffle (design
@@ -166,21 +170,36 @@ class ShuffleFlow {
     );
   }
 
-  /// The snackbar after a shuffle change: "Shuffle on" with "Options" (opens the sheet for what
-  /// plays now), or "Shuffle off · back to the list order".
-  void _announce(ShuffleKind kind) {
+  /// The snackbar after a shuffle change: "Shuffling 6 songs from playlist “Late night”" with
+  /// "Options" (opens the sheet for what plays now), or "Shuffle off · back to the list order".
+  Future<void> _announce(ShuffleKind kind) async {
     final key = _ref.read(rootNavigatorKeyProvider);
-    final context = key.currentContext;
     // The app is not on screen yet: nobody to tell.
-    if (context == null) return;
+    if (key.currentContext == null) return;
+    final session = _ref.read(playerControllerProvider);
+    final library = _ref.read(libraryRepositoryProvider);
+    final libraryCount = await library.presentSongCount();
+    final count = kind == ShuffleKind.similarity
+        ? await _ref
+              .read(soundRepositoryProvider)
+              .analysedSongCount(
+                session.isWholeLibrary ? null : session.listSongIds,
+              )
+        : session.listSongIds.length;
+    final context = key.currentContext;
+    if (context == null || !context.mounted) return;
     final l10n = AppLocalizations.of(context);
     showAppSnackBar(
       context,
-      message: switch (kind) {
-        ShuffleKind.off => l10n.shuffleOffSnack,
-        ShuffleKind.random => l10n.shuffleOn,
-        ShuffleKind.similarity => l10n.shuffleSimilarityOn,
-      },
+      message: shuffleMessage(
+        l10n,
+        kind: kind,
+        source: session.source,
+        name: session.listName ?? '',
+        count: count,
+        isWholeLibrary: session.isWholeLibrary,
+        libraryCount: libraryCount,
+      ),
       actionLabel: l10n.shuffleOptions,
       onUndo: kind == ShuffleKind.off
           ? null

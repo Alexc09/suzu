@@ -22,6 +22,7 @@ import '../../features/tag_fixes/tag_fix_flow.dart';
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
 import 'shuffle_wiring.dart';
+import '../../core/shuffle/list_source.dart';
 
 void _push(BuildContext context, WidgetBuilder builder) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
@@ -35,8 +36,12 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   PlayerController get _controller => _ref.read(playerControllerProvider.notifier);
 
   @override
-  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) =>
-      _controller.playSongs(songIds, listName: listName, startIndex: startIndex);
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    ListSource source = ListSource.other,
+  }) => _controller.playSongs(songIds, listName: listName, startIndex: startIndex, source: source);
 
   @override
   Future<void> shuffleSongs(
@@ -44,9 +49,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
+    ListSource source = ListSource.other,
   }) => _ref
       .read(shuffleFlowProvider)
-      .shuffleList(context, songIds, listName: listName, withOptions: withOptions);
+      .shuffleList(context, songIds, listName: listName, withOptions: withOptions, source: source);
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) => mixes.mixExampleNames(exampleTitles);

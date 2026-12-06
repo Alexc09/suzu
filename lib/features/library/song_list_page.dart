@@ -19,6 +19,7 @@ import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 import 'library_song_row.dart';
 import 'song_menu.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// Which list a song list page shows, so a song's menu can leave out
 /// "Go to album" on that album's own page.
@@ -34,6 +35,13 @@ class SongListPage extends ConsumerWidget {
   /// In list order.
   final List<int> songIds;
   final SongListKind kind;
+
+  /// What the shuffle snackbar calls this list.
+  ListSource get _source => switch (kind) {
+    SongListKind.album => ListSource.album,
+    SongListKind.artist => ListSource.artist,
+    SongListKind.folder => ListSource.folder,
+  };
 
   /// Tells this page's list apart for selection mode and the In-list Undo strip.
   Object get listKey => (kind.name, title);
@@ -120,15 +128,21 @@ class SongListPage extends ConsumerWidget {
                   ),
                 ),
               ShuffleSplitButton(
-                onShuffle: () => actions.shuffleSongs(context, ids, listName: title),
-                onOptions: () =>
-                    actions.shuffleSongs(context, ids, listName: title, withOptions: true),
+                onShuffle: () =>
+                    actions.shuffleSongs(context, ids, listName: title, source: _source),
+                onOptions: () => actions.shuffleSongs(
+                  context,
+                  ids,
+                  listName: title,
+                  withOptions: true,
+                  source: _source,
+                ),
               ),
               PillButton(
                 label: l10n.play,
                 icon: AppIcons.playArrow,
                 isSmall: true,
-                onPressed: () => actions.playSongs(ids, listName: title),
+                onPressed: () => actions.playSongs(ids, listName: title, source: _source),
               ),
             ],
           ),
@@ -146,7 +160,8 @@ class SongListPage extends ConsumerWidget {
             return Builder(
               builder: (rowContext) => LibrarySongRow(
                 song: song,
-                onTap: () => actions.playSongs(ids, startIndex: index, listName: title),
+                onTap: () =>
+                    actions.playSongs(ids, startIndex: index, listName: title, source: _source),
                 onMore: () => showLibrarySongMenu(rowContext, ref, song, from: kind),
               ),
             );

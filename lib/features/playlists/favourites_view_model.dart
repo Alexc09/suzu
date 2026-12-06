@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
+import '../../core/shuffle/list_source.dart';
 
 @immutable
 class FavouritesState {
@@ -74,6 +75,7 @@ class FavouritesViewModel extends Notifier<FavouritesState> {
       [for (final s in state.songs) s.songId],
       startIndex: startIndex,
       listName: listName,
+      source: ListSource.favourites,
     );
   }
 

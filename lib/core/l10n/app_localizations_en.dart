@@ -4610,6 +4610,164 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shuffleOptions => 'Options';
 
   @override
+  String shuffleSnackFromPlaylist(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from playlist “$name”';
+  }
+
+  @override
+  String shuffleSnackFromSmartPlaylist(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from smart playlist “$name”';
+  }
+
+  @override
+  String shuffleSnackFromMix(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from the mix “$name”';
+  }
+
+  @override
+  String shuffleSnackFromAlbum(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from album “$name”';
+  }
+
+  @override
+  String shuffleSnackByArtist(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 by $name';
+  }
+
+  @override
+  String shuffleSnackFromFolder(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from folder “$name”';
+  }
+
+  @override
+  String shuffleSnackFromStyle(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from style “$name”';
+  }
+
+  @override
+  String shuffleSnackFromLanguage(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from songs sung in $name';
+  }
+
+  @override
+  String shuffleSnackFromFavourites(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from Favourites';
+  }
+
+  @override
+  String shuffleSnackFromSearch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from your search results';
+  }
+
+  @override
+  String shuffleSnackFromRecent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from Recently played';
+  }
+
+  @override
+  String shuffleSnackFromMostPlayed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from Most played';
+  }
+
+  @override
+  String shuffleSnackFromOther(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from “$name”';
+  }
+
+  @override
+  String shuffleSnackWholeLibrary(int count) {
+    return 'all $count songs in your library';
+  }
+
+  @override
+  String shuffleSnackRandom(String what) {
+    return 'Shuffling $what';
+  }
+
+  @override
+  String shuffleSnackSimilarity(String what) {
+    return 'Shuffling by similarity · $what';
+  }
+
+  @override
   String get shuffleMoreWays => 'More ways to shuffle';
 
   @override

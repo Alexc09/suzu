@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/data/logic/song_facts.dart';
@@ -78,7 +79,7 @@ void main() {
           brightness: variant.brightness,
           textScale: variant.textScale,
           actions: LibrarySongActions(
-            playSongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
+            playSongs: (ids, {startIndex = 0, shuffle = false, listName, source}) =>
                 played.add((ids, startIndex)),
           ),
         ),
@@ -215,8 +216,9 @@ void main() {
             String? listName,
             bool isWholeLibrary = false,
             bool withOptions = false,
+            ListSource? source,
           }) async => shuffled.add('$ids $listName whole:$isWholeLibrary options:$withOptions'),
-      playSongs: (ids, {startIndex = 0, listName}) =>
+      playSongs: (ids, {startIndex = 0, listName, source}) =>
           shuffled.add('play $ids from $startIndex in $listName'),
     );
 

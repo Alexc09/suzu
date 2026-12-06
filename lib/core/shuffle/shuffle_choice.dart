@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'list_source.dart';
+
 /// How the songs after the current one are ordered (user decision, 2026-12-04).
 enum ShuffleKind {
   /// The list's own order.
@@ -16,7 +18,8 @@ enum ShuffleKind {
 /// from" (null: the seam's own name). The shuffle covers only this list (user decision,
 /// 2026-12-05); [isWholeLibrary] says the list holds every song (Library › Songs with no filter).
 /// A tap plays a plain Shuffle at once; [withOptions] (the ▾ part or a long-press) opens the
-/// Shuffle sheet first. Filled in by the app; features never import each other.
+/// Shuffle sheet first. [source] is the kind of list, for the snackbar's wording. Filled in by
+/// the app; features never import each other.
 typedef ShuffleSongsCallback =
     Future<void> Function(
       BuildContext context,
@@ -24,4 +27,5 @@ typedef ShuffleSongsCallback =
       String? listName,
       bool isWholeLibrary,
       bool withOptions,
+      ListSource? source,
     });

@@ -1,0 +1,42 @@
+import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/list_source.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+
+/// The shuffle snackbar's text (design tonal-queue.js shuffleMsg): "Shuffling 6 songs from
+/// playlist “Late night”", "Shuffling by similarity · all 646 songs in your library", or
+/// "Shuffle off · back to the list order".
+///
+/// [name] is the list's name ("Playing from"), [count] how many of its songs the shuffle covers
+/// (for similarity only the analysed ones), [libraryCount] every library song, used when
+/// [isWholeLibrary] or [source] is the library.
+String shuffleMessage(
+  AppLocalizations l10n, {
+  required ShuffleKind kind,
+  required ListSource source,
+  required String name,
+  required int count,
+  required bool isWholeLibrary,
+  required int libraryCount,
+}) {
+  if (kind == ShuffleKind.off) return l10n.shuffleOffSnack;
+  final what = isWholeLibrary || source == ListSource.library
+      ? l10n.shuffleSnackWholeLibrary(libraryCount)
+      : switch (source) {
+          ListSource.playlist => l10n.shuffleSnackFromPlaylist(count, name),
+          ListSource.smartPlaylist => l10n.shuffleSnackFromSmartPlaylist(count, name),
+          ListSource.mix => l10n.shuffleSnackFromMix(count, name),
+          ListSource.album => l10n.shuffleSnackFromAlbum(count, name),
+          ListSource.artist => l10n.shuffleSnackByArtist(count, name),
+          ListSource.folder => l10n.shuffleSnackFromFolder(count, name),
+          ListSource.style => l10n.shuffleSnackFromStyle(count, name),
+          ListSource.language => l10n.shuffleSnackFromLanguage(count, name),
+          ListSource.favourites => l10n.shuffleSnackFromFavourites(count),
+          ListSource.search => l10n.shuffleSnackFromSearch(count),
+          ListSource.recentlyPlayed => l10n.shuffleSnackFromRecent(count),
+          ListSource.mostPlayed => l10n.shuffleSnackFromMostPlayed(count),
+          ListSource.library || ListSource.other => l10n.shuffleSnackFromOther(count, name),
+        };
+  return kind == ShuffleKind.similarity
+      ? l10n.shuffleSnackSimilarity(what)
+      : l10n.shuffleSnackRandom(what);
+}

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart' show Song;
+import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/logic/shuffle_orders.dart';
 import '../../data/providers.dart';
@@ -56,6 +57,7 @@ class PlayerController extends Notifier<PlaybackSession> {
             listSongIds: next.listSongIds,
             addedByYouSongIds: next.addedByYouSongIds.toList(),
             addedToEndSongIds: next.addedToEndSongIds.toList(),
+            source: next.source,
           ),
         )
         .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
@@ -82,6 +84,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       listSongIds: saved.listSongIds,
       addedByYouSongIds: saved.addedByYouSongIds.toSet(),
       addedToEndSongIds: saved.addedToEndSongIds.toSet(),
+      source: saved.source,
     );
   }
 
@@ -107,6 +110,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     required String listName,
     int startIndex = 0,
     int startPositionMs = 0,
+    ListSource source = ListSource.other,
   }) async {
     if (songIds.isEmpty) throw ArgumentError('There are no songs to play.');
     RangeError.checkValidIndex(startIndex, songIds, 'startIndex');
@@ -117,7 +121,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       startIndex: max(0, order.indexOf(songIds[startIndex])),
       startPositionMs: startPositionMs,
     );
-    state = PlaybackSession(listName: listName, listSongIds: order);
+    state = PlaybackSession(listName: listName, listSongIds: order, source: source);
   }
 
   /// Replaces the queue with [songIds] in a [kind] shuffled order and plays from its first song
@@ -128,6 +132,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     required String listName,
     required ShuffleKind kind,
     bool isWholeLibrary = false,
+    ListSource source = ListSource.other,
   }) async {
     final songs = await _songsToPlay(songIds);
     final listIds = [for (final song in songs) song.id];
@@ -138,6 +143,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       shuffleKind: kind,
       isWholeLibrary: isWholeLibrary,
       listSongIds: listIds,
+      source: isWholeLibrary ? ListSource.library : source,
     );
   }
 
@@ -276,6 +282,7 @@ class PlayerController extends Notifier<PlaybackSession> {
       shuffleKind: kind,
       isWholeLibrary: true,
       listSongIds: [for (final song in library) song.id],
+      source: ListSource.library,
     );
   }
 

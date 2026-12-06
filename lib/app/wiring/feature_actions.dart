@@ -41,23 +41,36 @@ import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
 import 'shuffle_wiring.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// Plays [songIds] as a list named by the page's own list name ("Playing from" an album, a
 /// playlist or a label page), else by [defaultName] (the screen's name: Library, Search).
-void Function(List<int> songIds, {int startIndex, String? listName}) _playAs(
+void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source}) _playAs(
   Ref ref,
   String Function(AppLocalizations l10n) defaultName,
-) => (songIds, {startIndex = 0, listName}) {
+) => (songIds, {startIndex = 0, listName, source}) {
   final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
   ref
       .read(playerControllerProvider.notifier)
-      .playSongs(songIds, listName: listName ?? defaultName(l10n), startIndex: startIndex);
+      .playSongs(
+        songIds,
+        listName: listName ?? defaultName(l10n),
+        startIndex: startIndex,
+        source: source ?? ListSource.other,
+      );
 };
 
 /// A page's Shuffle button for [songIds]: named by the page's own list name, else by
 /// [defaultName] (the screen's name), or "Whole library" when the list holds every song.
 ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) defaultName) =>
-    (context, songIds, {String? listName, bool isWholeLibrary = false, bool withOptions = false}) {
+    (
+      context,
+      songIds, {
+      String? listName,
+      bool isWholeLibrary = false,
+      bool withOptions = false,
+      ListSource? source,
+    }) {
       final l10n = AppLocalizations.of(context);
       return ref
           .read(shuffleFlowProvider)
@@ -69,6 +82,7 @@ ShuffleSongsCallback _shuffleAs(Ref ref, String Function(AppLocalizations l10n) 
                 : listName ?? defaultName(l10n),
             isWholeLibrary: isWholeLibrary,
             withOptions: withOptions,
+            source: source ?? ListSource.other,
           );
     };
 

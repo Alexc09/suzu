@@ -54,7 +54,7 @@ void main() {
         databaseProvider.overrideWithValue(db),
         playlistsActionsProvider.overrideWithValue(
           PlaylistsActions(
-            onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName}) {
+            onPlaySongs: (ids, {startIndex = 0, shuffle = false, listName, source}) {
               played.add((ids, startIndex, shuffle));
               playedFrom.add(listName);
             },

@@ -8,6 +8,7 @@ import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/shuffle_wiring.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -68,13 +69,18 @@ void main() {
 
   group('a list page\'s Shuffle tap', () {
     testWidgets(
-      'plays only that list, shuffled, and says "Shuffle on" with Options',
+      'plays only that list, shuffled, and says what it shuffles with Options',
       (tester) async {
         final context = await start(tester);
         final list = h.songIds.sublist(0, 5);
         await run(
           tester,
-          () => flow().shuffleList(context, list, listName: 'Late night'),
+          () => flow().shuffleList(
+            context,
+            list,
+            listName: 'Late night',
+            source: ListSource.playlist,
+          ),
         );
         expect(h.queue, unorderedEquals(list));
         expect(
@@ -85,7 +91,11 @@ void main() {
         expect(h.session.listName, 'Late night');
         expect(h.session.shuffleKind, ShuffleKind.random);
         expect(h.session.isWholeLibrary, isFalse);
-        expect(find.text('Shuffle on'), findsOneWidget);
+        expect(h.session.source, ListSource.playlist);
+        expect(
+          find.text('Shuffling 5 songs from playlist “Late night”'),
+          findsOneWidget,
+        );
         expect(find.text('Options'), findsOneWidget);
 
         // Options opens the sheet for what plays now, and the sheet clears the snackbar.
@@ -99,7 +109,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Shuffles the 5 songs in Late night'), findsOneWidget);
-        expect(find.text('Shuffle on'), findsNothing);
+        expect(find.textContaining('Shuffling'), findsNothing);
       },
     );
 
@@ -203,7 +213,7 @@ void main() {
       await run(tester, () => flow().toggleShuffle());
       expect(h.session.shuffleKind, ShuffleKind.random);
       expect(h.queue, isNot(h.songIds));
-      expect(find.text('Shuffle on'), findsOneWidget);
+      expect(find.text('Shuffling 8 songs from “Late night”'), findsOneWidget);
 
       await run(tester, () => flow().toggleShuffle());
       expect(h.session.shuffleKind, ShuffleKind.off);
@@ -289,7 +299,8 @@ void main() {
     expect(h.queue.toSet(), h.songIds.toSet());
     expect(h.session.listName, 'Whole library');
     expect(h.session.isWholeLibrary, isTrue);
-    expect(find.text('Shuffle on'), findsOneWidget);
+    expect(h.session.source, ListSource.library);
+    expect(find.text('Shuffling all 8 songs in your library'), findsOneWidget);
   });
 
   // Each queue command reaches the phone's media notification (LESSONS.md): these must cost the

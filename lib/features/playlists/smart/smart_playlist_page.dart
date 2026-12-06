@@ -16,6 +16,7 @@ import 'smart_navigation.dart';
 import 'smart_playlist_data.dart';
 import 'smart_widgets.dart';
 import 'smart_wording.dart';
+import '../../../core/shuffle/list_source.dart';
 
 /// A smart playlist's songs (design `tonal-rules.js` `renderList`): its name, "Smart playlist ·
 /// Built from rules you set", its rules as chips, Edit rules, the AI note when a rule uses AI
@@ -137,10 +138,18 @@ class SmartPlaylistPage extends ConsumerWidget {
       buttonLabel: l10n.play,
       buttonIcon: AppIcons.playArrow,
       onButton: () => _play(ref, data),
-      onShuffle: shuffleSongs == null ? null : () => shuffleSongs(context, songIds, listName: name),
+      onShuffle: shuffleSongs == null
+          ? null
+          : () => shuffleSongs(context, songIds, listName: name, source: ListSource.smartPlaylist),
       onShuffleOptions: shuffleSongs == null
           ? null
-          : () => shuffleSongs(context, songIds, listName: name, withOptions: true),
+          : () => shuffleSongs(
+              context,
+              songIds,
+              listName: name,
+              withOptions: true,
+              source: ListSource.smartPlaylist,
+            ),
       moreLabel: l10n.playlistsMoreFor(name),
       onMore: (buttonContext) => showAnchoredMenu(buttonContext, [
         (
@@ -170,6 +179,7 @@ class SmartPlaylistPage extends ConsumerWidget {
         [for (final song in data.songs) song.songId],
         startIndex: startIndex,
         listName: data.playlist.playlist.name,
+        source: ListSource.smartPlaylist,
       );
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

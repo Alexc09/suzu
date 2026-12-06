@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// What the Library asks other parts of the app to do with songs. Features
 /// never import each other, so the app fills this in at start (the player
@@ -19,7 +20,8 @@ class LibrarySongActions {
 
   /// Replaces the queue with [songIds] and plays from [startIndex]. [listName] is what
   /// "Playing from" says (an album, artist or folder page's name); null names the Library.
-  final void Function(List<int> songIds, {int startIndex, String? listName}) playSongs;
+  final void Function(List<int> songIds, {int startIndex, String? listName, ListSource? source})
+  playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;
@@ -34,7 +36,7 @@ class LibrarySongActions {
   final void Function(BuildContext context, List<int> songIds, {String? listName}) editTags;
 }
 
-void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName}) {
+void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName, ListSource? source}) {
   // No player wired in (tests, previews): playing does nothing.
 }
 
@@ -44,6 +46,7 @@ Future<void> _ignoreShuffle(
   String? listName,
   bool isWholeLibrary = false,
   bool withOptions = false,
+  ListSource? source,
 }) async {
   // No player wired in (tests, previews): shuffling does nothing.
 }

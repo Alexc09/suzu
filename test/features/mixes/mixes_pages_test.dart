@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
@@ -105,7 +106,12 @@ class _RecordingMixesHost implements MixesHost {
   Set<int> playingNow = {};
 
   @override
-  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) async =>
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    ListSource source = ListSource.mix,
+  }) async =>
       played.add((
         songIds: songIds,
         listName: listName,
@@ -120,6 +126,7 @@ class _RecordingMixesHost implements MixesHost {
     List<int> songIds, {
     required String listName,
     bool withOptions = false,
+    ListSource source = ListSource.mix,
   }) async => played.add((
     songIds: songIds,
     listName: listName,

@@ -27,6 +27,7 @@ import 'song_sort.dart';
 import 'songs_tab_view_model.dart';
 import 'songs_toolbar_buttons.dart';
 import 'sort_sheet.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// The Songs tab's list, for selection mode and the In-list Undo strip.
 const Object librarySongsListKey = 'library-songs';
@@ -125,7 +126,11 @@ class SongsTabSliver extends ConsumerWidget {
                   SongEntry(:final song, :final indexInSongs) => Builder(
                     builder: (rowContext) => LibrarySongRow(
                       song: song,
-                      onTap: () => actions.playSongs(view.songIdsInOrder, startIndex: indexInSongs),
+                      onTap: () => actions.playSongs(
+                        view.songIdsInOrder,
+                        startIndex: indexInSongs,
+                        source: view.isFilterActive ? ListSource.other : ListSource.library,
+                      ),
                       onMore: () => showLibrarySongMenu(rowContext, ref, song),
                     ),
                   ),

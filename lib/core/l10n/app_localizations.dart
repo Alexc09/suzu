@@ -6290,6 +6290,102 @@ abstract class AppLocalizations {
   /// **'Options'**
   String get shuffleOptions;
 
+  /// Shuffle snackbar: what a shuffle covers, a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from playlist “{name}”'**
+  String shuffleSnackFromPlaylist(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, a smart playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from smart playlist “{name}”'**
+  String shuffleSnackFromSmartPlaylist(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, a mix.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from the mix “{name}”'**
+  String shuffleSnackFromMix(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, an album.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from album “{name}”'**
+  String shuffleSnackFromAlbum(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, an artist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} by {name}'**
+  String shuffleSnackByArtist(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from folder “{name}”'**
+  String shuffleSnackFromFolder(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, a style.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from style “{name}”'**
+  String shuffleSnackFromStyle(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, a language page.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from songs sung in {name}'**
+  String shuffleSnackFromLanguage(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, the Favourites list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from Favourites'**
+  String shuffleSnackFromFavourites(int count);
+
+  /// Shuffle snackbar: what a shuffle covers, search results.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from your search results'**
+  String shuffleSnackFromSearch(int count);
+
+  /// Shuffle snackbar: what a shuffle covers, the Recently played list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from Recently played'**
+  String shuffleSnackFromRecent(int count);
+
+  /// Shuffle snackbar: what a shuffle covers, the Most played list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from Most played'**
+  String shuffleSnackFromMostPlayed(int count);
+
+  /// Shuffle snackbar: what a shuffle covers, any other list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
+  String shuffleSnackFromOther(int count, String name);
+
+  /// Shuffle snackbar: what a shuffle covers, the whole library.
+  ///
+  /// In en, this message translates to:
+  /// **'all {count} songs in your library'**
+  String shuffleSnackWholeLibrary(int count);
+
+  /// Snackbar when a plain shuffle starts or is turned on. {what} says which songs, e.g. '6 songs from playlist “Late night”'.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffling {what}'**
+  String shuffleSnackRandom(String what);
+
+  /// Snackbar when Shuffle by similarity starts or is turned on. {what} says which songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffling by similarity · {what}'**
+  String shuffleSnackSimilarity(String what);
+
   /// Screen-reader label of the ▾ part of a Shuffle button, and the long-press hint of Shuffle buttons.
   ///
   /// In en, this message translates to:

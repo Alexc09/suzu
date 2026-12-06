@@ -9,6 +9,7 @@ import '../../data/repositories/playlist_repository.dart';
 import 'playlist_editor.dart';
 import 'playlist_song.dart';
 import 'playlists_actions.dart';
+import '../../core/shuffle/list_source.dart';
 
 @immutable
 class PlaylistState {
@@ -129,7 +130,12 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
     if (state.songs.isEmpty) return;
     ref
         .read(playlistsActionsProvider)
-        .onPlaySongs(songIds, startIndex: startIndex, listName: state.name);
+        .onPlaySongs(
+          songIds,
+          startIndex: startIndex,
+          listName: state.name,
+          source: ListSource.playlist,
+        );
   }
 
   void setEditing(bool isEditing) => state = state.copyWith(isEditing: isEditing);

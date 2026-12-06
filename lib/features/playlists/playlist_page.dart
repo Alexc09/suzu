@@ -23,6 +23,7 @@ import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
 import 'playlists_page.dart';
 import 'remove_from_playlist.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// A user playlist (spec §4.7, pushed view): name with "12 songs · 48 min" under it, a bar with
 /// "12 songs here" and Play, the songs, and Edit order with ↑, ↓ and remove.
@@ -179,7 +180,13 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   }) {
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
     if (shuffleSongs == null || songIds.isEmpty) return null;
-    return () => shuffleSongs(context, songIds, listName: listName, withOptions: withOptions);
+    return () => shuffleSongs(
+      context,
+      songIds,
+      listName: listName,
+      withOptions: withOptions,
+      source: ListSource.playlist,
+    );
   }
 
   Future<void> _remove(int index, PlaylistSongItem song) async {

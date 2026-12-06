@@ -11,6 +11,7 @@ import '../../core/widgets/tab_page_scaffold.dart';
 import 'favourites_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// The Favourites list, for selection mode and the In-list Undo strip.
 const Object favouritesListKey = 'favourites';
@@ -59,7 +60,12 @@ class FavouritesPage extends ConsumerWidget {
               onButton: () => viewModel.play(listName: title),
               onShuffle: shuffleSongs == null || state.songs.isEmpty
                   ? null
-                  : () => shuffleSongs(context, viewModel.songIds, listName: title),
+                  : () => shuffleSongs(
+                      context,
+                      viewModel.songIds,
+                      listName: title,
+                      source: ListSource.favourites,
+                    ),
               onShuffleOptions: shuffleSongs == null || state.songs.isEmpty
                   ? null
                   : () => shuffleSongs(
@@ -67,6 +73,7 @@ class FavouritesPage extends ConsumerWidget {
                       viewModel.songIds,
                       listName: title,
                       withOptions: true,
+                      source: ListSource.favourites,
                     ),
               moreLabel: l10n.playlistsMoreFor(title),
               onMore: exportFavourites == null

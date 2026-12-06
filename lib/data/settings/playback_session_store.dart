@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import 'key_value_settings.dart';
 
@@ -15,6 +16,7 @@ class SavedPlaybackSession {
     this.listSongIds = const [],
     this.addedByYouSongIds = const [],
     this.addedToEndSongIds = const [],
+    this.source = ListSource.other,
   });
 
   final String listName;
@@ -25,6 +27,9 @@ class SavedPlaybackSession {
 
   /// Songs added with Add to end of queue (optional: older saves have none).
   final List<int> addedToEndSongIds;
+
+  /// The kind of list (optional: older saves read as [ListSource.other]).
+  final ListSource source;
 }
 
 /// Keeps the playback session across app restarts. The queue itself lives in the Kotlin playback
@@ -44,6 +49,7 @@ class PlaybackSessionStore {
   static const String _listSongIdsField = 'listSongIds';
   static const String _addedByYouSongIdsField = 'addedByYouSongIds';
   static const String _addedToEndSongIdsField = 'addedToEndSongIds';
+  static const String _sourceField = 'source';
 
   /// The saved session, or null when none is saved or it is damaged. An unknown shuffle kind
   /// reads as off and wrong-type ids are skipped.
@@ -63,6 +69,9 @@ class PlaybackSessionStore {
       listSongIds: _intsOf(saved[_listSongIdsField]),
       addedByYouSongIds: _intsOf(saved[_addedByYouSongIdsField]),
       addedToEndSongIds: _intsOf(saved[_addedToEndSongIdsField]),
+      source:
+          ListSource.values.where((kind) => kind.name == saved[_sourceField]).firstOrNull ??
+          ListSource.other,
     );
   }
 
@@ -78,6 +87,7 @@ class PlaybackSessionStore {
             _listSongIdsField: session.listSongIds,
             _addedByYouSongIdsField: session.addedByYouSongIds,
             _addedToEndSongIdsField: session.addedToEndSongIds,
+            _sourceField: session.source.name,
           },
   );
 

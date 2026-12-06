@@ -15,6 +15,7 @@ import 'package:music_player/core/widgets/song_menu.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
+import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
 import 'label_row.dart';
@@ -22,6 +23,7 @@ import 'styles_analysis_card.dart';
 import 'style_song.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
+import '../../core/shuffle/list_source.dart';
 
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
 /// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
@@ -162,6 +164,7 @@ class LabelPage extends ConsumerWidget {
                     shownIds,
                     startIndex: index,
                     listName: labelName(l10n, labelKey),
+                    source: _sourceOf(labelKey),
                   ),
                   onMore: () => _showSongMenu(rowContext, ref, song),
                 ),
@@ -291,6 +294,7 @@ class _ActionsRow extends ConsumerWidget {
           songIds,
           listName: labelName(l10n, labelKey),
           withOptions: withOptions,
+          source: _sourceOf(labelKey),
         );
     return Padding(
       padding: _PageSizes.actionsPadding,
@@ -304,7 +308,11 @@ class _ActionsRow extends ConsumerWidget {
                 ? null
                 : () => ref
                       .read(stylesSongActionsProvider)
-                      .playSongs(songIds, listName: labelName(l10n, labelKey)),
+                      .playSongs(
+                        songIds,
+                        listName: labelName(l10n, labelKey),
+                        source: _sourceOf(labelKey),
+                      ),
           ),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(
@@ -494,3 +502,10 @@ class _Note extends StatelessWidget {
     );
   }
 }
+
+/// What the shuffle snackbar calls a label's list: a style, a language, or any other kind.
+ListSource _sourceOf(LabelKey key) => switch (key.kind) {
+  LabelKind.style => ListSource.style,
+  LabelKind.language => ListSource.language,
+  LabelKind.sound || LabelKind.instrument => ListSource.other,
+};
