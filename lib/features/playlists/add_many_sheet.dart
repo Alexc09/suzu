@@ -74,7 +74,11 @@ class AddManySheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.addManyTitle(_count),
       subtitle: _count > 2
-          ? l10n.addManyNamesMore(songTitles[0], songTitles[1], _count - 2)
+          ? l10n.addManyNamesMore(
+              addManyShortTitle(songTitles[0]),
+              addManyShortTitle(songTitles[1]),
+              _count - 2,
+            )
           : l10n.addManyNamesTwo(songTitles[0], songTitles[1]),
       child: state.isLoading
           ? Padding(
@@ -216,4 +220,16 @@ class _AddManyRow extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+/// The longest song title the subtitle names before "…". Two long titles cut by the subtitle's
+/// own two-line limit lost "and N more" (design review B06); 24 + 24 characters and the count fit
+/// in two lines at 412 dp, also at text size 1.3.
+const int addManyTitleMaxChars = 24;
+
+/// [title] cut to [addManyTitleMaxChars] characters with "…" when longer.
+String addManyShortTitle(String title) {
+  final characters = title.characters;
+  if (characters.length <= addManyTitleMaxChars) return title;
+  return '${characters.take(addManyTitleMaxChars - 1).toString().trimRight()}…';
 }

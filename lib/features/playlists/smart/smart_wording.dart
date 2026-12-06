@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../core/format/artist_name.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
@@ -63,7 +64,8 @@ class SmartWording {
     SmartField.folder => folderLabel(value),
     SmartField.liked => value == SmartYesNo.yes ? l10n.smartLikedYes : l10n.smartLikedNo,
     SmartField.rating => l10n.smartRatingValue(value),
-    SmartField.key || SmartField.artist || SmartField.album => value,
+    SmartField.artist => shownArtist(value, l10n.unknownArtist),
+    SmartField.key || SmartField.album => value,
     SmartField.bpm || SmartField.year || SmartField.plays => value,
   };
 

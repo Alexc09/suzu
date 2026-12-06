@@ -89,6 +89,17 @@ void main() {
   });
 
   group('the rule being changed', () {
+    test('a "between" typed high to low is saved low to high (design review B04)', () {
+      final typed = SmartRuleDraft.of(
+        SmartRule.start(SmartField.bpm),
+      ).withOp(SmartOp.between).withNumber(100).withSecondNumber(90);
+      expect(typed.finishedRule.number, 90);
+      expect(typed.finishedRule.secondNumber, 100);
+      expect(wording.ruleText(typed.finishedRule), 'BPM between 90 and 100');
+      final inOrder = typed.withNumber(80);
+      expect(inOrder.finishedRule, inOrder.rule);
+    });
+
     test('between starts from the design numbers; ticks toggle; one-value fields replace', () {
       final bpm = SmartRuleDraft.of(SmartRule.start(SmartField.bpm)).withOp(SmartOp.between);
       expect((bpm.rule.number, bpm.rule.secondNumber), (100, 130));

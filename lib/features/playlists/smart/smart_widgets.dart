@@ -19,14 +19,19 @@ class RuleChip extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
       padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
-      alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: colors.secondaryContainer,
         borderRadius: AppRadii.chipRadius,
       ),
-      child: Text.rich(
-        span,
-        style: context.appText.rowSubtitle.copyWith(color: colors.onSecondaryContainer),
+      // widthFactor 1 keeps the chip as wide as its text (design `.rule` is inline-flex); a
+      // Container alignment would stretch it across the page (design review B02).
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        child: Text.rich(
+          span,
+          style: context.appText.rowSubtitle.copyWith(color: colors.onSecondaryContainer),
+        ),
       ),
     );
   }

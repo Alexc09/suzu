@@ -102,7 +102,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
       );
       return;
     }
-    Navigator.of(context).pop(_draft.rule);
+    Navigator.of(context).pop(_draft.finishedRule);
   }
 
   @override
@@ -401,13 +401,19 @@ class _ValueRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.lg),
+                // A 24 dp icon, not a Checkbox: its own 48 dp tap area made rows 68 dp, not 56
+                // (design `.pl-check`; design review B03). The whole row takes the tap.
                 ExcludeSemantics(
-                  child: isRadio
-                      ? Icon(
-                          isPicked ? AppIcons.radioButtonChecked : AppIcons.radioButtonUnchecked,
-                          color: isPicked ? colors.primary : colors.onSurfaceVariant,
-                        )
-                      : Checkbox(value: isPicked, onChanged: (_) => onTap()),
+                  child: Icon(
+                    switch ((isRadio, isPicked)) {
+                      (true, true) => AppIcons.radioButtonChecked,
+                      (true, false) => AppIcons.radioButtonUnchecked,
+                      (false, true) => AppIcons.checkBox,
+                      (false, false) => AppIcons.checkBoxOutlineBlank,
+                    },
+                    fill: !isRadio && isPicked ? 1 : 0,
+                    color: isPicked ? colors.primary : colors.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

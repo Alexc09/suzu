@@ -79,6 +79,16 @@ void main() {
         () => FavouritesRepository(db, systemClock).watchFavouriteSongIds().first,
       ))!.toSet();
 
+  test(
+    'long titles are cut before "and N more", so the count always shows (design review B06)',
+    () {
+      const long = 'An Extremely Long Made Up Song Title That Goes On';
+      expect(addManyShortTitle(long), 'An Extremely Long Made…');
+      expect(addManyShortTitle(long).characters.length, lessThanOrEqualTo(addManyTitleMaxChars));
+      expect(addManyShortTitle('Paper Lanterns'), 'Paper Lanterns');
+    },
+  );
+
   testWidgets('two songs: the title counts them and the subtitle names both', (tester) async {
     final (db, _) = await open(tester, count: 2);
     expect(find.text('Add 2 songs to…'), findsOneWidget);

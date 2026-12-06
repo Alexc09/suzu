@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/format/artist_name.dart';
 import '../queries/library_song.dart';
 import 'labels.dart';
 import 'smart_rules.dart';
@@ -125,7 +126,8 @@ class SmartRuleMatcher {
       case SmartField.language:
         return _wanted.contains(facts!.languageCode);
       case SmartField.artist:
-        return rule.values.any((v) => v.trim() == song.artist.trim());
+        final artist = smartArtistValue(song.artist);
+        return rule.values.any((v) => smartArtistValue(v) == artist);
       case SmartField.album:
         return rule.values.any((v) => v.trim() == song.album.trim());
       case SmartField.folder:
@@ -252,6 +254,16 @@ List<SmartValueCount> smartValueCounts(SmartField field, SmartLibrary library) {
   return list;
 }
 
+/// The Artist rule's value for [artist]: songs with no artist (blank or a "no artist" tag such as
+/// "Unknown Artist") are one value, [smartUnknownArtist], shown as "Unknown artist" like the
+/// Library's Artists tab (design review B05).
+String smartArtistValue(String artist) =>
+    isUnknownArtist(artist) ? smartUnknownArtist : artist.trim();
+
+/// The stored value for "Unknown artist": not empty, so a saved rule keeps it, and itself a "no
+/// artist" tag, so older rules saved with "Unknown Artist" still match the same songs.
+const String smartUnknownArtist = '<unknown>';
+
 Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary library) sync* {
   final facts = library.factsBySongId[song.id];
   if (field.ai && facts == null) return;
@@ -271,7 +283,7 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
     case SmartField.language:
       if (facts!.languageCode case final code?) yield code;
     case SmartField.artist:
-      if (song.artist.trim() case final artist when artist.isNotEmpty) yield artist;
+      yield smartArtistValue(song.artist);
     case SmartField.album:
       if (song.album.trim() case final album when album.isNotEmpty) yield album;
     case SmartField.folder:

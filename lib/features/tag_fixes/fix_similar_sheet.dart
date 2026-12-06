@@ -15,7 +15,6 @@ import 'package:music_player/platform/artwork_cache.dart';
 import 'choice_rows.dart';
 import 'fix_similar_data.dart';
 import 'tag_fix.dart';
-import 'tag_fix_icons.dart';
 import 'tag_fix_wording.dart';
 
 /// "Fix similar songs too?" (spec §4.13, §6.9): the suggested songs, all
@@ -148,7 +147,7 @@ class _SimilarRow extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  isTicked ? AppIcons.checkBox : TagFixIcons.checkBoxOutlineBlank,
+                  isTicked ? AppIcons.checkBox : AppIcons.checkBoxOutlineBlank,
                   fill: isTicked ? 1 : 0,
                   color: isTicked ? colors.primary : colors.onSurfaceVariant,
                 ),

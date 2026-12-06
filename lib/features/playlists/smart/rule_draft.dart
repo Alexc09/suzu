@@ -52,6 +52,14 @@ class SmartRuleDraft {
 
   bool isPicked(String value) => rule.values.contains(value);
 
+  /// The rule to save: a "between" typed high to low is put low to high, so it reads "BPM
+  /// between 90 and 100", not "between 100 and 90" (design review B04).
+  SmartRule get finishedRule {
+    final (from, to) = (rule.number, rule.secondNumber);
+    if (rule.op != SmartOp.between || from == null || to == null || from <= to) return rule;
+    return rule.copyWith(number: () => to, secondNumber: () => from);
+  }
+
   @override
   bool operator ==(Object other) => other is SmartRuleDraft && other.rule == rule;
 

@@ -10,7 +10,10 @@ abstract final class AppIcons {
 
   static const IconData add = IconData(0xe145, fontFamily: fontFamily); // add
   static const IconData addCircle = IconData(0xe147, fontFamily: fontFamily); // add_circle
-  static const IconData addPhotoAlternate = IconData(0xe43e, fontFamily: fontFamily); // add_photo_alternate
+  static const IconData addPhotoAlternate = IconData(
+    0xe43e,
+    fontFamily: fontFamily,
+  ); // add_photo_alternate
   static const IconData album = IconData(0xe019, fontFamily: fontFamily); // album
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
@@ -23,15 +26,24 @@ abstract final class AppIcons {
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
   static const IconData batteryAlert = IconData(0xe19c, fontFamily: fontFamily); // battery_alert
-  static const IconData batteryChargingFull = IconData(0xe1a3, fontFamily: fontFamily); // battery_charging_full
+  static const IconData batteryChargingFull = IconData(
+    0xe1a3,
+    fontFamily: fontFamily,
+  ); // battery_charging_full
   static const IconData batteryError = IconData(0xf7ea, fontFamily: fontFamily); // battery_error
   static const IconData batteryFull = IconData(0xe1a5, fontFamily: fontFamily); // battery_full
   static const IconData batterySaver = IconData(0xefde, fontFamily: fontFamily); // battery_saver
-  static const IconData batteryUnknown = IconData(0xe1a6, fontFamily: fontFamily); // battery_unknown
+  static const IconData batteryUnknown = IconData(
+    0xe1a6,
+    fontFamily: fontFamily,
+  ); // battery_unknown
   static const IconData bedtime = IconData(0xf159, fontFamily: fontFamily); // bedtime
   static const IconData block = IconData(0xf08c, fontFamily: fontFamily); // block
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth
-  static const IconData bluetoothDisabled = IconData(0xe1a9, fontFamily: fontFamily); // bluetooth_disabled
+  static const IconData bluetoothDisabled = IconData(
+    0xe1a9,
+    fontFamily: fontFamily,
+  ); // bluetooth_disabled
   static const IconData blurLinear = IconData(0xe3a3, fontFamily: fontFamily); // blur_linear
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
@@ -40,6 +52,10 @@ abstract final class AppIcons {
   static const IconData category = IconData(0xe574, fontFamily: fontFamily); // category
   static const IconData check = IconData(0xe668, fontFamily: fontFamily); // check
   static const IconData checkBox = IconData(0xe9de, fontFamily: fontFamily); // check_box
+  static const IconData checkBoxOutlineBlank = IconData(
+    0xe835,
+    fontFamily: fontFamily,
+  ); // check_box_outline_blank
   static const IconData checkCircle = IconData(0xf0be, fontFamily: fontFamily); // check_circle
   static const IconData chevronRight = IconData(0xe5cc, fontFamily: fontFamily); // chevron_right
   static const IconData close = IconData(0xe5cd, fontFamily: fontFamily); // close
@@ -82,7 +98,10 @@ abstract final class AppIcons {
   static const IconData folderOpen = IconData(0xe2c8, fontFamily: fontFamily); // folder_open
   static const IconData folderZip = IconData(0xeb2c, fontFamily: fontFamily); // folder_zip
   static const IconData forkRight = IconData(0xebac, fontFamily: fontFamily); // fork_right
-  static const IconData formatListNumbered = IconData(0xe242, fontFamily: fontFamily); // format_list_numbered
+  static const IconData formatListNumbered = IconData(
+    0xe242,
+    fontFamily: fontFamily,
+  ); // format_list_numbered
   static const IconData formatPaint = IconData(0xe243, fontFamily: fontFamily); // format_paint
   static const IconData gppMaybe = IconData(0xf014, fontFamily: fontFamily); // gpp_maybe
   static const IconData graphicEq = IconData(0xe1b8, fontFamily: fontFamily); // graphic_eq
@@ -128,17 +147,29 @@ abstract final class AppIcons {
   static const IconData playlistAdd = IconData(0xe03b, fontFamily: fontFamily); // playlist_add
   static const IconData playlistPlay = IconData(0xe05f, fontFamily: fontFamily); // playlist_play
   static const IconData pushPin = IconData(0xf10d, fontFamily: fontFamily); // push_pin
-  static const IconData radioButtonChecked = IconData(0xe837, fontFamily: fontFamily); // radio_button_checked
-  static const IconData radioButtonUnchecked = IconData(0xe836, fontFamily: fontFamily); // radio_button_unchecked
+  static const IconData radioButtonChecked = IconData(
+    0xe837,
+    fontFamily: fontFamily,
+  ); // radio_button_checked
+  static const IconData radioButtonUnchecked = IconData(
+    0xe836,
+    fontFamily: fontFamily,
+  ); // radio_button_unchecked
   static const IconData queueMusic = IconData(0xe03d, fontFamily: fontFamily); // queue_music
   static const IconData refresh = IconData(0xe5d5, fontFamily: fontFamily); // refresh
   static const IconData remove = IconData(0xe15b, fontFamily: fontFamily); // remove
-  static const IconData removeCircle = IconData(0xe15c, fontFamily: fontFamily); // remove_circle (do_not_disturb_on in Material Symbols)
+  static const IconData removeCircle = IconData(
+    0xe15c,
+    fontFamily: fontFamily,
+  ); // remove_circle (do_not_disturb_on in Material Symbols)
   static const IconData removeCircleOutline = IconData(
     0xf08f,
     fontFamily: fontFamily,
   ); // remove_circle_outline
-  static const IconData recordVoiceOver = IconData(0xe91f, fontFamily: fontFamily); // record_voice_over
+  static const IconData recordVoiceOver = IconData(
+    0xe91f,
+    fontFamily: fontFamily,
+  ); // record_voice_over
   static const IconData repeat = IconData(0xe040, fontFamily: fontFamily); // repeat
   static const IconData repeatOne = IconData(0xe041, fontFamily: fontFamily); // repeat_one
   static const IconData restartAlt = IconData(0xf053, fontFamily: fontFamily); // restart_alt

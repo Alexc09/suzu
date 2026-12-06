@@ -12,12 +12,13 @@ import '../../core/ui_test_kit.dart';
 import 'playlist_test_kit.dart';
 
 /// "Add to playlist" remembers the last pick for the Now playing Add button (settings key
-/// `nowPlaying.addPlaylistId`) and says which row it is: "Last used · Add puts songs here in one
-/// tap" (design tonal-nowplaying.js:354).
+/// `nowPlaying.addPlaylistId`) and says which row it is: "Last used · " before the row's song
+/// count (design tonal-export.js `openAdd` with favSub; design review B07).
 void main() {
   setUpAll(loadAppFonts);
 
-  const hint = 'Last used · Add puts songs here in one tap';
+  // Favourites and Study are empty in the seed.
+  const hint = 'Last used · No songs yet';
   const key = NowPlayingAddTargetStore.key;
 
   Future<(AppDatabase, List<int>, int)> seed(WidgetTester tester) async {

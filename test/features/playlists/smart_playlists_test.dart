@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -16,6 +18,7 @@ import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/playlists/smart/smart_builder_page.dart';
 import 'package:music_player/features/playlists/smart/smart_section.dart';
+import 'package:music_player/features/playlists/smart/smart_widgets.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -182,6 +185,35 @@ void main() {
   });
 
   group('rule builder', () {
+    testWidgets(
+      'opens over the tab bar and mini player: on the root navigator (design review B01)',
+      (tester) async {
+        usePhoneWindow(tester);
+        final (db, _) = await seeded(tester);
+        // The Playlists tab inside its own tab navigator, as in the app shell.
+        await tester.pumpWidget(
+          pageApp(
+            db,
+            Navigator(
+              onGenerateRoute: (_) =>
+                  MaterialPageRoute<void>(builder: (_) => const PlaylistsPage()),
+            ),
+            overrides: [
+              libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+              aiEnabledProvider.overrideWithValue(true),
+            ],
+          ),
+        );
+        await settleSmart(tester);
+        await scrollTo(tester, find.text('New smart playlist'));
+        await tester.tap(find.text('New smart playlist'));
+        await settleSmart(tester);
+        final builder = tester.element(find.byType(SmartBuilderPage));
+        expect(Navigator.of(builder), same(Navigator.of(builder, rootNavigator: true)));
+        await closeDatabase(tester, db);
+      },
+    );
+
     testWidgets('new: no rules, a list rule found by search, live counts, Save', (tester) async {
       usePhoneWindow(tester);
       final (db, _) = await seeded(tester);
@@ -402,7 +434,12 @@ void main() {
       expect(find.text('The song’s strongest mood.'), findsOneWidget);
       expect(find.text('Mood is'), findsOneWidget);
       expect(find.text('Mood is not'), findsOneWidget);
-      expect(find.byType(Checkbox), findsNWidgets(4));
+      final ticked = find.byIcon(AppIcons.checkBox);
+      expect(ticked, findsOneWidget);
+      expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNWidgets(3));
+      // Value rows are the design's 56 dp (design review B03: a Checkbox made them 68).
+      final row = find.ancestor(of: ticked, matching: find.byType(InkWell)).first;
+      expect(tester.getSize(row).height, 56);
       expect(find.text('2 songs match with this rule'), findsOneWidget);
       await tester.tap(find.text('Mood is not'));
       await tester.pump();
@@ -471,7 +508,7 @@ void main() {
       await openField(tester, 'Favourite');
       expect(find.text('Liked'), findsOneWidget);
       expect(find.text('Not liked'), findsOneWidget);
-      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNothing);
       await tester.tap(find.text('Add rule'));
       await tester.pump();
       expect(find.text('Pick at least one first'), findsOneWidget);
@@ -498,6 +535,10 @@ void main() {
       await tester.tap(find.text('Calm band'));
       await settleSmart(tester);
       expect(find.text('Smart playlist · Built from rules you set'), findsOneWidget);
+      // The rule chip is as wide as "Mood is relaxed", not the page (design review B02).
+      final chip = tester.getRect(find.byType(RuleChip));
+      expect(chip.left, AppSpacing.textSide);
+      expect(chip.width, lessThan(160));
       expect(
         find.text('Uses AI tags, with your fixes. It updates by itself when tags change.'),
         findsOneWidget,

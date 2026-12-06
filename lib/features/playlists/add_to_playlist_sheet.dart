@@ -79,11 +79,12 @@ class AddToPlaylistSheet extends ConsumerWidget {
                       isIconPrimary: true,
                       tick: _tick(state.isFavourite),
                       title: l10n.playlistsFavourites,
-                      subtitle: state.lastUsedPlaylistId == null
-                          ? l10n.playlistsLastUsedHint
-                          : state.isFavourite
-                          ? l10n.playlistsCountAlreadyIn(state.favouriteCount)
-                          : l10n.playlistsRowSongs(state.favouriteCount),
+                      subtitle: _songsLine(
+                        l10n,
+                        count: state.favouriteCount,
+                        isIn: state.isFavourite,
+                        isLastUsed: state.lastUsedPlaylistId == null,
+                      ),
                       onTap: () =>
                           _apply(context, ref, viewModel.toggleFavourite(l10n.playlistsFavourites)),
                     ),
@@ -92,11 +93,12 @@ class AddToPlaylistSheet extends ConsumerWidget {
                         icon: AppIcons.queueMusic,
                         tick: _tick(state.holdingIds.contains(playlist.id)),
                         title: playlist.name,
-                        subtitle: playlist.id == state.lastUsedPlaylistId
-                            ? l10n.playlistsLastUsedHint
-                            : state.holdingIds.contains(playlist.id)
-                            ? l10n.playlistsCountAlreadyIn(playlist.songCount)
-                            : l10n.playlistsRowSongs(playlist.songCount),
+                        subtitle: _songsLine(
+                          l10n,
+                          count: playlist.songCount,
+                          isIn: state.holdingIds.contains(playlist.id),
+                          isLastUsed: playlist.id == state.lastUsedPlaylistId,
+                        ),
                         onTap: () => _apply(context, ref, viewModel.togglePlaylist(playlist)),
                       ),
                   ],
@@ -106,6 +108,18 @@ class AddToPlaylistSheet extends ConsumerWidget {
               ],
             ),
     );
+  }
+
+  /// "3 songs", "3 songs · Already in", with "Last used · " first on the row Now playing's Add
+  /// uses (design tonal-export.js `openAdd`: favSub, then the count; design review B07).
+  static String _songsLine(
+    AppLocalizations l10n, {
+    required int count,
+    required bool isIn,
+    required bool isLastUsed,
+  }) {
+    final songs = isIn ? l10n.playlistsCountAlreadyIn(count) : l10n.playlistsRowSongs(count);
+    return isLastUsed ? l10n.playlistsLastUsed(songs) : songs;
   }
 
   static AddToPlaylistTick _tick(bool isIn) =>

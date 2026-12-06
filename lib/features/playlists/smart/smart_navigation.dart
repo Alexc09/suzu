@@ -57,7 +57,9 @@ Future<void> openSmartBuilder(
   // the message goes through the navigator, which stays.
   final navigator = Navigator.of(context);
   final hostContext = navigator.context;
-  final outcome = await navigator.push<SmartBuilderOutcome>(
+  // The builder is a full page over the tab bar and mini player (design `.opage`), so it opens
+  // on the root navigator; Open still pushes the song page in the tab (design review B01).
+  final outcome = await Navigator.of(context, rootNavigator: true).push<SmartBuilderOutcome>(
     MaterialPageRoute(
       builder: (_) => SmartBuilderPage(playlistId: playlistId, focusName: focusName),
     ),

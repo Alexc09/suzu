@@ -401,6 +401,37 @@ void main() {
       expect(smartValueCounts(SmartField.year, library), isEmpty);
     });
 
+    test('songs with no artist are one "Unknown artist" value, and the rule finds them (B05)', () {
+      final library = SmartLibrary(
+        songs: [
+          _song(1, 'Blank', artist: ''),
+          _song(2, 'Tagged', artist: 'Unknown Artist'),
+          _song(3, 'Android', artist: '<unknown>'),
+          _song(4, 'Named', artist: 'Kim'),
+        ],
+        labels: const LibraryLabels(
+          stylesBySongId: {},
+          languageBySongId: {},
+          styleCounts: [],
+          languageCounts: [],
+        ),
+        factsBySongId: const {},
+      );
+      expect(smartValueCounts(SmartField.artist, library), const [
+        SmartValueCount(smartUnknownArtist, 3),
+        SmartValueCount('Kim', 1),
+      ]);
+      expect(
+        songIdsMatchingSmartRule(_list(SmartField.artist, [smartUnknownArtist]), library),
+        unorderedEquals([1, 2, 3]),
+      );
+      // A rule saved before with the tag itself still matches every song with no artist.
+      expect(
+        songIdsMatchingSmartRule(_list(SmartField.artist, ['Unknown Artist']), library),
+        unorderedEquals([1, 2, 3]),
+      );
+    });
+
     test('choice fields keep their order, with 0 for unused values', () {
       expect(smartValueCounts(SmartField.vocals, _library()), const [
         SmartValueCount('yes', 2),
