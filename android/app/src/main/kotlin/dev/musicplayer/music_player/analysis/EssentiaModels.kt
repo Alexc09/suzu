@@ -35,7 +35,7 @@ class EssentiaModels(
     assets: AssetManager,
     /** CPU threads for one model run; the background job uses fewer, to leave room for playback. */
     intraOpThreads: Int = INTRA_OP_THREADS,
-) : Closeable {
+) : PatchModels, Closeable {
     private val env = OrtTelemetryOff.environment()
     private val options = OrtSession.SessionOptions().apply {
         setIntraOpNumThreads(intraOpThreads)
@@ -46,44 +46,31 @@ class EssentiaModels(
     private val effnetInput = effnet.inputNames.first()
     private val heads: Map<Head, OrtSession> = Head.entries.associateWith { session(assets, headFile(it, ONNX)) }
 
-    /** Each head's class names, in output order. */
-    val classes: Map<Head, List<String>> = Head.entries.associateWith { readClasses(assets, it) }
+    override val classes: Map<Head, List<String>> = Head.entries.associateWith { readClasses(assets, it) }
 
-    /** EffNet's 1,280-value embedding for every patch: [patchCount] × 1280, row-major. */
-    fun embed(mel: FloatArray, patchStarts: IntArray): FloatArray {
-        val out = FloatArray(patchStarts.size * EMBEDDING_SIZE)
+    override fun embed(patches: FloatArray, count: Int): FloatArray {
         val patchValues = MelPatches.PATCH_FRAMES * MelSpectrogram.BANDS
-        var done = 0
-        while (done < patchStarts.size) {
-            val batch = minOf(BATCH_SIZE, patchStarts.size - done)
-            val input = FloatBuffer.allocate(batch * patchValues)
-            for (p in 0 until batch) input.put(mel, patchStarts[done + p] * MelSpectrogram.BANDS, patchValues)
-            input.rewind()
-            val shape = longArrayOf(batch.toLong(), MelPatches.PATCH_FRAMES.toLong(), MelSpectrogram.BANDS.toLong())
-            OnnxTensor.createTensor(env, input, shape).use { tensor ->
-                effnet.run(mapOf(effnetInput to tensor), setOf(EFFNET_EMBEDDINGS)).use { result ->
-                    val values = (result.get(EFFNET_EMBEDDINGS).get() as OnnxTensor).floatBuffer
-                    values.get(out, done * EMBEDDING_SIZE, batch * EMBEDDING_SIZE)
-                }
+        val input = FloatBuffer.wrap(patches, 0, count * patchValues)
+        val shape = longArrayOf(count.toLong(), MelPatches.PATCH_FRAMES.toLong(), MelSpectrogram.BANDS.toLong())
+        return OnnxTensor.createTensor(env, input, shape).use { tensor ->
+            effnet.run(mapOf(effnetInput to tensor), setOf(EFFNET_EMBEDDINGS)).use { result ->
+                val values = (result.get(EFFNET_EMBEDDINGS).get() as OnnxTensor).floatBuffer
+                check(values.remaining() == count * EMBEDDING_SIZE) { "EffNet gave ${values.remaining()} values" }
+                FloatArray(count * EMBEDDING_SIZE).also { values.get(it) }
             }
-            done += batch
         }
-        return out
     }
 
-    /** Runs every head on every patch embedding and averages each head's output over the patches. */
-    fun classify(patchEmbeddings: FloatArray, patchCount: Int): Map<Head, DoubleArray> {
-        val shape = longArrayOf(patchCount.toLong(), EMBEDDING_SIZE.toLong())
-        return OnnxTensor.createTensor(env, FloatBuffer.wrap(patchEmbeddings), shape).use { tensor ->
+    override fun runHeads(embeddings: FloatArray, count: Int): Map<Head, FloatArray> {
+        val shape = longArrayOf(count.toLong(), EMBEDDING_SIZE.toLong())
+        val input = FloatBuffer.wrap(embeddings, 0, count * EMBEDDING_SIZE)
+        return OnnxTensor.createTensor(env, input, shape).use { tensor ->
             heads.mapValues { (head, session) ->
                 session.run(mapOf(session.inputNames.first() to tensor)).use { result ->
                     val values = (result.get(0) as OnnxTensor).floatBuffer
                     val classCount = classes.getValue(head).size
-                    check(values.remaining() == patchCount * classCount) { "${head.modelName} gave ${values.remaining()} values" }
-                    val mean = DoubleArray(classCount)
-                    for (i in 0 until patchCount * classCount) mean[i % classCount] += values.get(i).toDouble()
-                    for (c in mean.indices) mean[c] /= patchCount
-                    mean
+                    check(values.remaining() == count * classCount) { "${head.modelName} gave ${values.remaining()} values" }
+                    FloatArray(count * classCount).also { values.get(it) }
                 }
             }
         }
@@ -120,9 +107,6 @@ class EssentiaModels(
         private const val ONNX = ".onnx"
         private const val JSON = ".json"
         private const val CLASSES_KEY = "classes"
-
-        /** Patches per EffNet run; bounds the memory ONNX Runtime needs for one run. */
-        private const val BATCH_SIZE = 16
 
         /** CPU threads for one model run when Flutter asks for one song. */
         private const val INTRA_OP_THREADS = 4

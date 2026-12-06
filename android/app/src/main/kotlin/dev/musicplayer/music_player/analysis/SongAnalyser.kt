@@ -60,6 +60,8 @@ class SongAnalysis(
  * Turns one song into its AI tags: platform decode → mono → Essentia's linear resample to 16 kHz →
  * log-mel → EffNet per patch → heads averaged over patches (the reference is music-lora
  * research/on-phone-tagging/run_effnet.py, which matched the computer's tags on 20 of 20 songs).
+ * The log-mel streams into [PatchTagger], which holds at most 10 minutes of it, so memory does not
+ * grow with the song's length.
  * Then, as tag.py does, the sung language (Whisper on the middle 30 s, only for songs the voice head
  * calls sung) and BPM and key, and the EBU R128 loudness of all channels (measured while decoding,
  * so it costs no second decode). A fill-in works out only some parts, decoding the song once; one
@@ -71,7 +73,7 @@ class SongAnalysis(
  */
 class SongAnalyser(
     private val decoder: AudioDecoder,
-    private val models: Lazy<EssentiaModels>,
+    private val models: Lazy<PatchModels>,
     private val languageDetector: LanguageDetector = NoLanguageDetector,
     private val tempoKeyDetector: TempoKeyDetector = NoTempoKeyDetector,
     private val tempoKeyExecutor: Executor? = null,
@@ -96,6 +98,7 @@ class SongAnalyser(
         val clock = Stopwatch()
         var resampler: LinearResampler? = null
         var mel: MelSpectrogram.Stream? = null
+        var tagger: PatchTagger? = null
         var clipKeeper: LanguageClip.Keeper? = null
         var window: MiddleWindow? = null
         var resampleNs = 0L
@@ -103,15 +106,22 @@ class SongAnalyser(
         var meterChannels = 0
         var decodedRate = 0
         var loudnessNs = 0L
-        // The 16 kHz audio is never held whole: it streams into the log-mel bands and the middle
-        // language clip as it is made (a 30-minute song was 115 MB at 16 kHz, plus copies).
+        // Neither the 16 kHz audio nor its log-mel is ever held whole: the audio streams into the
+        // log-mel and the middle language clip as it is made, and the log-mel into EffNet's patches
+        // (a 30-minute song was 115 MB at 16 kHz; a 103-minute song's log-mel was 149 MB and ran
+        // out of the phone's 256 MB heap).
         val sampleRate = decoder.decode(
             uri,
             onFormat = { format ->
                 decodedRate = format.sampleRate
                 if (wantsTags || wantsLanguage) {
                     val expected16k = format.expectedFrames?.let { LinearResampler.outputCount(it, format.sampleRate) }
-                    mel = if (wantsTags) MelSpectrogram.Stream(expected16k) else null
+                    if (wantsTags) {
+                        val expectedFrames = expected16k?.let { MelSpectrogram.frameCount(it) }
+                        val patches = PatchTagger(expectedFrames) { models.value }
+                        tagger = patches
+                        mel = MelSpectrogram.Stream(patches)
+                    }
                     clipKeeper = if (wantsLanguage) LanguageClip.Keeper(expected16k) else null
                     resampler = LinearResampler(format.sampleRate, sink = teeOf(mel, clipKeeper))
                 }
@@ -136,17 +146,21 @@ class SongAnalyser(
         )
         val finishStart = System.nanoTime()
         resampler?.finish()
-        val bands = mel?.finish()
+        mel?.finish()
         val loudnessStart = System.nanoTime()
-        resampleNs += loudnessStart - finishStart
+        // A song longer than the log-mel the tagger holds ran some EffNet batches inside the
+        // resampler's pushes: that time is counted as EffNet's, not the decode's.
+        val modelsNs = (tagger?.effnetNs ?: 0L) + (tagger?.headsNs ?: 0L)
+        resampleNs += loudnessStart - finishStart - modelsNs
         val loudnessLufs = meter?.integratedLufs()
         loudnessNs += System.nanoTime() - loudnessStart
-        val decodeMs = clock.lapMs() - (resampleNs + loudnessNs) / NANOS_PER_MS
+        val decodeMs = clock.lapMs() - (resampleNs + loudnessNs + modelsNs) / NANOS_PER_MS
         val samples16k = resampler?.outputCount ?: 0L
+        val patchTagger = tagger
         // A window that is already complete goes to BPM/key now, alongside EffNet and Whisper.
         var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, sampleRate) }
         try {
-            val tags = if (wantsTags) tagsOf(bands!!, samples16k, sampleRate, decodeMs, resampleNs, clock) else null
+            val tags = patchTagger?.let { tagsOf(it, samples16k, sampleRate, decodeMs, resampleNs, clock) }
             clock.lapMs()
 
             val isSung = tags?.hasVocals ?: true
@@ -277,36 +291,36 @@ class SongAnalyser(
     }
 
     private fun tagsOf(
-        mel: FloatArray,
+        tagger: PatchTagger,
         samples16k: Long,
         sampleRate: Int,
         decodeMs: Long,
         resampleNs: Long,
         clock: Stopwatch,
     ): SongAnalysis {
-        val patchStarts = MelPatches.starts(mel.size / MelSpectrogram.BANDS)
-        if (patchStarts.isEmpty()) throw SongTooShortException("The song is shorter than one analysis window")
         val resampleMelMs = clock.lapMs() + resampleNs / NANOS_PER_MS
-        val essentia = models.value
-        val patchEmbeddings = essentia.embed(mel, patchStarts)
-        val effnetMs = clock.lapMs()
-        val scores = essentia.classify(patchEmbeddings, patchStarts.size)
-        val headsMs = clock.lapMs()
+        val patchTags = tagger.finish()
+            ?: throw SongTooShortException("The song is shorter than one analysis window")
         val analysis = toAnalysis(
-            essentia,
-            meanEmbedding(patchEmbeddings, patchStarts.size),
-            scores,
+            models.value,
+            patchTags.embedding,
+            patchTags.scores,
             sampleRate,
             samples16k * MS_PER_SECOND / LinearResampler.OUTPUT_RATE,
-            patchStarts.size,
-            AnalysisTimings(decodeMs, resampleMelMs, effnetMs, headsMs),
+            patchTags.patchCount,
+            AnalysisTimings(
+                decodeMs,
+                resampleMelMs,
+                tagger.effnetNs / NANOS_PER_MS,
+                tagger.headsNs / NANOS_PER_MS,
+            ),
         )
         if (!analysis.hasOnlyFiniteValues()) throw NonFiniteAnalysisException("The models gave NaN or infinite values")
         return analysis
     }
 
     private fun toAnalysis(
-        models: EssentiaModels,
+        models: PatchModels,
         embedding: FloatArray,
         scores: Map<Head, DoubleArray>,
         sampleRate: Int,
@@ -337,13 +351,6 @@ class SongAnalyser(
             patchCount = patchCount,
             timings = timings,
         )
-    }
-
-    private fun meanEmbedding(patchEmbeddings: FloatArray, patchCount: Int): FloatArray {
-        val size = EssentiaModels.EMBEDDING_SIZE
-        val sum = DoubleArray(size)
-        for (i in 0 until patchCount * size) sum[i % size] += patchEmbeddings[i].toDouble()
-        return FloatArray(size) { (sum[it] / patchCount).toFloat() }
     }
 
     private class Stopwatch {

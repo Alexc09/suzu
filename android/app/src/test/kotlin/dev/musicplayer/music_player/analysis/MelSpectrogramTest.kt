@@ -49,14 +49,16 @@ class MelSpectrogramTest {
         for (length in listOf(0, 1, 255, 256, 511, 512, 513, 20_000, 160_007)) {
             val audio = FloatArray(length) { random.nextFloat() * 2 - 1 }
             val whole = MelSpectrogram.compute(audio)
-            val stream = MelSpectrogram.Stream(expectedSamples = length.toLong())
+            val frames = FloatArrayBuilder(1)
+            val stream = MelSpectrogram.Stream { row -> frames.addAll(row, row.size) }
             var start = 0
             while (start < length) {
                 val count = minOf(1 + random.nextInt(3_000), length - start)
                 stream.accept(audio.copyOfRange(start, start + count), count)
                 start += count
             }
-            assertArrayEquals("length $length", whole, stream.finish(), 0f)
+            stream.finish()
+            assertArrayEquals("length $length", whole, frames.toArray(), 0f)
         }
     }
 }

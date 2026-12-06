@@ -38,6 +38,9 @@ object MelSpectrogram {
     /** Number of frames Essentia's FrameCutter makes for [sampleCount] samples. */
     fun frameCount(sampleCount: Int): Int = ceil(sampleCount / HOP_SIZE.toDouble()).toInt() + 1
 
+    /** [frameCount] for a stream of any length. */
+    fun frameCount(sampleCount: Long): Long = (sampleCount + HOP_SIZE - 1) / HOP_SIZE + 1
+
     /** Log-mel bands, frame by frame: [frameCount] × [BANDS] values, row-major. */
     fun compute(audio: FloatArray): FloatArray {
         val frames = frameCount(audio.size)
@@ -69,14 +72,11 @@ object MelSpectrogram {
 
     /**
      * [compute] as the 16 kHz audio streams in ([accept] chunks, then [finish]): it keeps only the
-     * last frame's samples and the bands, about 1.5 bytes per sample instead of the audio's 4, so a
-     * long song's 16 kHz audio is never held. Gives exactly [compute]'s values.
-     * [expectedSamples] (when known) sizes the output once.
+     * last frame's samples and hands each frame's bands to [frames] as soon as the frame is ready,
+     * so neither the song's 16 kHz audio nor its log-mel is ever held. Gives exactly [compute]'s
+     * values, frame by frame.
      */
-    class Stream(expectedSamples: Long? = null) : FloatSink {
-        private val bands = FloatArrayBuilder(
-            expectedSamples?.let { frameCount(minOf(it, Int.MAX_VALUE.toLong()).toInt()) * BANDS } ?: (1 shl 16),
-        )
+    class Stream(private val frames: MelFrameSink) : FloatSink {
         // Samples from index [bufferStart] on, enough for the next frame.
         private var buffer = FloatArray(FRAME_SIZE * 4)
         private var buffered = 0
@@ -105,11 +105,10 @@ object MelSpectrogram {
             while (frameStart(nextFrame) + FRAME_SIZE <= received) addFrame(total = null)
         }
 
-        /** The bands of every frame ([frameCount] of the samples received). Call once, after the last chunk. */
-        fun finish(): FloatArray {
-            val frames = frameCount(received.toInt())
-            while (nextFrame < frames) addFrame(total = received)
-            return bands.takeArray()
+        /** Sends the last frames ([frameCount] of the samples received in all). Call once, after the last chunk. */
+        fun finish() {
+            val total = frameCount(received)
+            while (nextFrame < total) addFrame(total = received)
         }
 
         private fun frameStart(k: Long) = k * HOP_SIZE - FRAME_SIZE / 2
@@ -122,8 +121,8 @@ object MelSpectrogram {
                 frame[j] = (sample * window[j]).toDouble()
             }
             bandsOf(frame, power, row, 0)
-            bands.addAll(row, BANDS)
             nextFrame++
+            frames.accept(row)
         }
     }
 
@@ -167,6 +166,11 @@ object MelSpectrogram {
     private fun melToHz(mel: Double): Double =
         if (mel < SLANEY_LINEAR_LIMIT_MEL) mel / (3.0 / 200.0)
         else SLANEY_LINEAR_LIMIT_HZ * exp((mel - SLANEY_LINEAR_LIMIT_MEL) * SLANEY_LOG_STEP)
+}
+
+/** Takes the log-mel bands of one frame at a time ([MelSpectrogram.BANDS] values, reused after the call). */
+fun interface MelFrameSink {
+    fun accept(row: FloatArray)
 }
 
 /** EffNet's input patches: 128 frames, hop 62; the last incomplete patch is dropped. */
