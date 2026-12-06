@@ -90,6 +90,19 @@ void main() {
     });
   }
 
+  testWidgets('the licence list uses the app\'s British spelling', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const AboutPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('All open-source licences'), 300);
+    await tester.ensureVisible(find.text('All open-source licences'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All open-source licences'));
+    await tester.pumpAndSettle();
+    expect(find.text('Licences'), findsWidgets);
+    expect(find.text('Licenses'), findsNothing);
+  });
+
   testWidgets('turning AI off hides Import saved tags, saves, and offers Undo', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage()));
@@ -211,9 +224,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppSettings.fromJson(store.saved).appLanguage, 'en');
 
-    await tester.enterText(find.byType(TextField), 'Klingon');
-    await tester.pumpAndSettle();
-    expect(find.text('No language matches “Klingon”'), findsOneWidget);
+    // With one language there is nothing to search (review R1-C14).
+    expect(find.byType(TextField), findsNothing);
 
     await tester.tap(find.text('Phone’s language'));
     await tester.pumpAndSettle();
