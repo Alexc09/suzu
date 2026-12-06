@@ -25,21 +25,20 @@ abstract final class SortRowSizes {
 
 /// The rounded card holding a sort sheet's rows, with a line between rows.
 class SortRowGroup extends StatelessWidget {
-  const SortRowGroup({super.key, required this.children});
+  const SortRowGroup({super.key, required this.children, this.bottomGap = AppSpacing.lg});
 
   final List<Widget> children;
+
+  /// Space under the card (the Library sheet's Order section sits below it; Sort styles has
+  /// nothing below).
+  final double bottomGap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final line = colors.outline.withValues(alpha: SortRowSizes.dividerOpacity);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        AppSpacing.lg,
-      ),
+      padding: EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, bottomGap),
       child: Material(
         color: colors.surfaceContainer,
         borderRadius: AppRadii.cardRadius,

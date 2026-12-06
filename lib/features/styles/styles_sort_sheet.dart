@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
-import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
+import 'package:music_player/core/widgets/sort_rows.dart';
 
 import 'styles_sort.dart';
 
@@ -40,17 +39,10 @@ Future<void> showStylesSortSheet(BuildContext context) =>
 class StylesSortSheet extends ConsumerWidget {
   const StylesSortSheet({super.key});
 
-  static const double _rowMinHeight = 64;
-  static const EdgeInsetsDirectional _rowPadding = EdgeInsetsDirectional.fromSTEB(16, 10, 14, 10);
-  static const double _gap = 16;
-  static const double _dividerOpacity = 0.55;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final picked = ref.watch(stylesSortProvider);
-    final line = colors.outline.withValues(alpha: _dividerOpacity);
     return BottomSheetFrame(
       title: l10n.stylesSortTitle,
       subtitle: l10n.stylesSortSubtitle,
@@ -61,38 +53,18 @@ class StylesSortSheet extends ConsumerWidget {
           ref.read(stylesSortProvider.notifier).pick(sort);
           Navigator.of(context).pop();
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-          child: Material(
-            color: colors.surfaceContainer,
-            borderRadius: AppRadii.cardRadius,
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final sort in StylesSort.values) ...[
-                  if (sort.index > 0) Divider(height: 1, thickness: 1, color: line),
-                  RadioListTile<StylesSort>(
-                    value: sort,
-                    controlAffinity: ListTileControlAffinity.trailing,
-                    contentPadding: _rowPadding,
-                    minTileHeight: _rowMinHeight,
-                    horizontalTitleGap: _gap,
-                    visualDensity: const VisualDensity(
-                      horizontal: VisualDensity.minimumDensity,
-                      vertical: VisualDensity.minimumDensity,
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    secondary: Icon(
-                      sort.icon,
-                      color: sort == picked ? colors.primary : colors.onSurfaceVariant,
-                    ),
-                    title: Text(sort.label(l10n), style: context.appText.rowTitle),
-                    subtitle: Text(sort.hint(l10n), style: context.appText.rowSubtitle),
-                  ),
-                ],
-              ],
-            ),
-          ),
+        child: SortRowGroup(
+          bottomGap: 0,
+          children: [
+            for (final sort in StylesSort.values)
+              SortRadioRow<StylesSort>(
+                value: sort,
+                icon: sort.icon,
+                isPicked: sort == picked,
+                title: sort.label(l10n),
+                subtitle: sort.hint(l10n),
+              ),
+          ],
         ),
       ),
     );
