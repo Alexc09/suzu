@@ -32,6 +32,7 @@ class FakePlayerService implements PlayerService {
   final StreamController<SongFailure> _failures = StreamController.broadcast();
   final StreamController<NowPlayingExtrasTap> _extrasTaps = StreamController.broadcast(sync: true);
   final StreamController<void> _openRequests = StreamController.broadcast(sync: true);
+  final StreamController<ServiceQueueChange> _queueChanges = StreamController.broadcast(sync: true);
 
   final List<QueueItem> _queue = [];
   int _currentIndex = PlayerState.noIndex;
@@ -67,6 +68,27 @@ class FakePlayerService implements PlayerService {
 
   @override
   Stream<void> get openRequests => _openRequests.stream;
+
+  @override
+  Stream<ServiceQueueChange> get queueChanges => _queueChanges.stream;
+
+  ServiceQueueChange? _waitingQueueChange;
+
+  /// Test helper: the playback service replaced the queue by itself, with the app running. Like
+  /// Kotlin, it also puts [songIds] in the queue (in that order, from the first song).
+  void emitQueueChange(ServiceQueueChange change, {required List<QueueItem> items}) {
+    _queue
+      ..clear()
+      ..addAll(items);
+    _currentIndex = items.isEmpty ? PlayerState.noIndex : 0;
+    _positionMs = 0;
+    _playWhenReady = true;
+    _changed();
+    _queueChanges.add(change);
+  }
+
+  /// Test helper: a change made while the app was not running, for [takeQueueChange].
+  void leaveQueueChange(ServiceQueueChange change) => _waitingQueueChange = change;
 
   /// Test helper: a tap on Like or Shuffle in the notification or a widget.
   void emitExtrasTap(NowPlayingExtrasTap tap) => _extrasTaps.add(tap);
@@ -322,6 +344,13 @@ class FakePlayerService implements PlayerService {
   }
 
   @override
+  Future<ServiceQueueChange?> takeQueueChange() async {
+    final change = _waitingQueueChange;
+    _waitingQueueChange = null;
+    return change;
+  }
+
+  @override
   Future<String?> takeOpenRequest() async {
     final request = _openRequest;
     _openRequest = null;
@@ -343,6 +372,7 @@ class FakePlayerService implements PlayerService {
     _failures.close();
     _extrasTaps.close();
     _openRequests.close();
+    _queueChanges.close();
   }
 
   void _onTick(Timer timer) {

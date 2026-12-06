@@ -268,6 +268,12 @@ abstract class PlayerHostApi {
   /// [PlayerEvents.onOpenRequested] arrives.
   String? takeOpenRequest();
 
+  /// The queue the playback service set up by itself and the app has not heard about: the
+  /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
+  /// running. Asking clears it. The app asks at start-up; while it runs it gets
+  /// [PlayerEvents.onQueueReplacedByService] instead.
+  ServiceQueueReplacement? takeQueueReplacement();
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   @async
@@ -326,6 +332,10 @@ abstract class PlayerEvents {
 
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
   void onOpenRequested();
+
+  /// The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
+  /// all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
+  void onQueueReplacedByService(List<int> songIds, String source);
 }
 
 // Async because each call starts or waits on another screen, or writes files.
@@ -1118,4 +1128,15 @@ abstract class PlaybackSettingsHostApi {
   /// Applies [settings] to the player at once and keeps them for the playback service.
   @async
   void setPlaybackSettings(PlaybackSettings settings);
+}
+
+/// A queue the playback service replaced by itself, as the whole library in random order.
+class ServiceQueueReplacement {
+  ServiceQueueReplacement({required this.songIds, required this.source});
+
+  /// The app's song ids in queue order.
+  List<int> songIds;
+
+  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
+  String source;
 }

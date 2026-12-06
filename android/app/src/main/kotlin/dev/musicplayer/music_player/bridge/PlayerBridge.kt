@@ -14,6 +14,7 @@ import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
+import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
@@ -42,6 +43,7 @@ class PlayerBridge(
     private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
     private val colourStore: ExtrasColourStore = ExtrasColourStore.inThisProcess(context),
     private val openRequests: OpenRequests = OpenRequests.inThisProcess,
+    private val queueReplacements: QueueReplacements = QueueReplacements.inThisProcess,
 ) : PlayerHostApi, QueueEditHostApi {
     private val scope: CoroutineScope = MainScope()
     private val controllerFuture = MediaController.Builder(
@@ -80,6 +82,13 @@ class PlayerBridge(
         // Like and Shuffle taps from the notification, the lock screen and the widgets go to Flutter.
         extras.connect(::sendTap)
         openRequests.onChanged = { send { events.onOpenRequested() } }
+        queueReplacements.onChanged = { change ->
+            send {
+                events.onQueueReplacedByService(change.songIds, change.source)
+                // Delivered: a later start must not hand the same change over again.
+                queueReplacements.clear(change)
+            }
+        }
         playInbox.addListener(playRecorded)
         PlaybackFailures.inThisProcess.addListener(songFailed)
         scope.launch {
@@ -204,6 +213,9 @@ class PlayerBridge(
     }
 
     override fun takeOpenRequest(): String? = openRequests.take()
+
+    override fun takeQueueReplacement(): ServiceQueueReplacement? =
+        queueReplacements.take()?.let { ServiceQueueReplacement(it.songIds, it.source) }
 
     private fun sendTap(tap: ExtrasTap) = send {
         when (tap) {

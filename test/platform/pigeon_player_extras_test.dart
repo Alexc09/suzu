@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
 import 'package:music_player/platform/pigeon_player_service.dart';
 
@@ -10,6 +11,14 @@ class _HostApi extends pg.PlayerHostApi {
   final List<(int?, bool, bool)> extras = [];
   final List<(List<int>, List<int>, String)> colours = [];
   String? openRequest;
+  pg.ServiceQueueReplacement? queueReplacement;
+
+  @override
+  Future<pg.ServiceQueueReplacement?> takeQueueReplacement() async {
+    final replacement = queueReplacement;
+    queueReplacement = null;
+    return replacement;
+  }
 
   @override
   Future<void> setNowPlayingExtras(int? songId, bool isFavourite, bool isShuffleOn) async =>
@@ -78,5 +87,36 @@ void main() {
     expect(announced, 1);
     expect(await player.takeOpenRequest(), 'now_playing');
     expect(await player.takeOpenRequest(), isNull);
+  });
+
+  test('a queue the service replaced while the app runs reaches the queueChanges stream', () async {
+    final changes = <ServiceQueueChange>[];
+    player.queueChanges.listen(changes.add);
+    await kotlinSends('onQueueReplacedByService', [
+      [3, 1, 2],
+      'widgetShuffleAll',
+    ]);
+    await kotlinSends('onQueueReplacedByService', [
+      [5],
+      'carShuffleAll',
+    ]);
+    // A source this app version does not know is dropped.
+    await kotlinSends('onQueueReplacedByService', [
+      [9],
+      'somethingNew',
+    ]);
+    expect(changes, [
+      const ServiceQueueChange(songIds: [3, 1, 2], source: ServiceQueueSource.widgetShuffleAll),
+      const ServiceQueueChange(songIds: [5], source: ServiceQueueSource.carShuffleAll),
+    ]);
+  });
+
+  test('a queue replaced while the app was closed is taken once at start-up', () async {
+    host.queueReplacement = pg.ServiceQueueReplacement(songIds: [4, 2], source: 'carShuffleAll');
+    expect(
+      await player.takeQueueChange(),
+      const ServiceQueueChange(songIds: [4, 2], source: ServiceQueueSource.carShuffleAll),
+    );
+    expect(await player.takeQueueChange(), isNull);
   });
 }

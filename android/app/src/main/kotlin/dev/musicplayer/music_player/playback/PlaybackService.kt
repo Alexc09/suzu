@@ -31,6 +31,7 @@ import dev.musicplayer.music_player.extras.SessionButtons
 import dev.musicplayer.music_player.widget.PlayerSnapshot
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
 import dev.musicplayer.music_player.widget.ShuffleAllToken
+import dev.musicplayer.music_player.widget.WidgetShuffleAll
 import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
@@ -222,8 +223,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * The widgets' "Shuffle all" (nothing played yet): every song the app last listed, in plain
-     * random order, like the car's Library › Shuffle all. False for any other intent.
+     * The widgets' "Shuffle all" (nothing played yet): see [WidgetShuffleAll]. False for any other
+     * intent.
      */
     private fun startWidgetShuffleAll(intent: Intent?): Boolean {
         if (intent?.action != WidgetActionReceiver.ACTION_SHUFFLE_ALL) return false
@@ -232,13 +233,14 @@ class PlaybackService : MediaLibraryService() {
         val executor = carExecutor ?: return true
         val store = CarLibraryStore.inThisProcess(this)
         executor.execute {
-            val songs = store.current().songs.shuffled()
+            val songs = store.current().songs
             ContextCompat.getMainExecutor(this).execute {
                 val player = session?.player ?: return@execute
-                if (songs.isEmpty()) return@execute
-                player.setMediaItems(songs.map(::shuffleAllItemOf), 0, 0L)
-                player.prepare()
-                player.play()
+                WidgetShuffleAll.start(songs, replaceQueue = { shuffled ->
+                    player.setMediaItems(shuffled.map(::shuffleAllItemOf), 0, 0L)
+                    player.prepare()
+                    player.play()
+                })
             }
         }
         return true

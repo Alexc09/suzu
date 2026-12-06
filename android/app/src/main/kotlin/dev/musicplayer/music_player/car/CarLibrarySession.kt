@@ -17,6 +17,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import dev.musicplayer.music_player.playback.RecordedPlay
 import java.util.concurrent.Executor
+import dev.musicplayer.music_player.extras.QueueReplacements
 import kotlin.random.Random
 
 /**
@@ -32,6 +33,8 @@ class CarLibrarySession(
     private val background: ListeningExecutorService,
     private val mainThread: Executor,
     private val random: Random = Random.Default,
+    /** Told when Shuffle all (a row or a voice request) replaces the queue, so the app shows it. */
+    private val replacements: QueueReplacements = QueueReplacements.inThisProcess,
 ) {
     fun onGetLibraryRoot(): ListenableFuture<LibraryResult<MediaItem>> =
         background.submit<LibraryResult<MediaItem>> {
@@ -87,14 +90,17 @@ class CarLibrarySession(
         if (searchQuery == null && carId == null) return null
         return background.submit<MediaItemsWithStartPosition> {
             val tree = tree()
+            var isShuffleAll = carId == CarMediaId.ShuffleAll
             val queue = if (searchQuery != null) {
-                CarSearch(store.current(), words.favourites)
+                val match = CarSearch(store.current(), words.favourites)
                     .resolve(voiceRequestOf(searchQuery, item.requestMetadata.extras))
-                    ?.let { tree.queueFor(it, random) }
+                isShuffleAll = match == VoiceMatch.ShuffleAll
+                match?.let { tree.queueFor(it, random) }
             } else {
                 tree.queueFor(requireNotNull(carId), random)
             }
             queue ?: throw IllegalArgumentException("Nothing to play for ${searchQuery?.let { "a voice request" } ?: item.mediaId}")
+            if (isShuffleAll) replacements.report(queue.songs.map { it.id }, QueueReplacements.CAR_SHUFFLE_ALL)
             MediaItemsWithStartPosition(queue.songs.map(::queueItemOf), queue.startIndex, C.TIME_UNSET)
         }
     }

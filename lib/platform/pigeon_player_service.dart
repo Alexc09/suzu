@@ -20,6 +20,7 @@ class PigeonPlayerService implements PlayerService {
   final StreamController<SongFailure> _failures = StreamController.broadcast();
   final StreamController<NowPlayingExtrasTap> _extrasTaps = StreamController.broadcast();
   final StreamController<void> _openRequests = StreamController.broadcast();
+  final StreamController<ServiceQueueChange> _queueChanges = StreamController.broadcast();
   PlayerState _state = PlayerState.empty;
 
   @override
@@ -39,6 +40,9 @@ class PigeonPlayerService implements PlayerService {
 
   @override
   Stream<void> get openRequests => _openRequests.stream;
+
+  @override
+  Stream<ServiceQueueChange> get queueChanges => _queueChanges.stream;
 
   @override
   Future<void> setQueue(
@@ -124,6 +128,12 @@ class PigeonPlayerService implements PlayerService {
   Future<String?> takeOpenRequest() => _hostApi.takeOpenRequest();
 
   @override
+  Future<ServiceQueueChange?> takeQueueChange() async {
+    final change = await _hostApi.takeQueueReplacement();
+    return change == null ? null : _queueChangeOf(change.songIds, change.source);
+  }
+
+  @override
   Future<PlayerState> getState() async {
     _publish(playerStateFromBridge(await _hostApi.getState()));
     return _state;
@@ -146,6 +156,7 @@ class PigeonPlayerService implements PlayerService {
     _failures.close();
     _extrasTaps.close();
     _openRequests.close();
+    _queueChanges.close();
   }
 
   void _publish(PlayerState newState) {
@@ -163,6 +174,17 @@ class PigeonPlayerService implements PlayerService {
 
   void _publishExtrasTap(NowPlayingExtrasTap tap) {
     if (!_extrasTaps.isClosed) _extrasTaps.add(tap);
+  }
+
+  /// Null for a source this app version does not know.
+  static ServiceQueueChange? _queueChangeOf(List<int> songIds, String sourceName) {
+    final source = ServiceQueueSource.fromWireName(sourceName);
+    return source == null ? null : ServiceQueueChange(songIds: songIds, source: source);
+  }
+
+  void _publishQueueChange(List<int> songIds, String sourceName) {
+    final change = _queueChangeOf(songIds, sourceName);
+    if (change != null && !_queueChanges.isClosed) _queueChanges.add(change);
   }
 
   void _publishOpenRequest() {
@@ -202,4 +224,8 @@ class _PlayerEventsReceiver implements pg.PlayerEvents {
 
   @override
   void onOpenRequested() => _service._publishOpenRequest();
+
+  @override
+  void onQueueReplacedByService(List<int> songIds, String source) =>
+      _service._publishQueueChange(songIds, source);
 }

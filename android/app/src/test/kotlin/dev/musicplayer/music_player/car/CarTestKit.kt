@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.car
 
 import android.net.Uri
 import com.google.common.util.concurrent.MoreExecutors
+import dev.musicplayer.music_player.extras.QueueReplacements
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.RecordedPlay
 import java.io.File
@@ -54,7 +55,11 @@ object CarTestKit {
         return CarLibraryStore(File(folder, "car_library.json"), knownSongs)
     }
 
-    fun session(store: CarLibraryStore, waitingPlays: List<RecordedPlay> = emptyList()) = CarLibrarySession(
+    fun session(
+        store: CarLibraryStore,
+        waitingPlays: List<RecordedPlay> = emptyList(),
+        replacements: QueueReplacements = QueueReplacements(),
+    ) = CarLibrarySession(
         store = store,
         words = FakeCarWords,
         waitingPlays = { waitingPlays },
@@ -62,6 +67,7 @@ object CarTestKit {
         background = MoreExecutors.newDirectExecutorService(),
         mainThread = MoreExecutors.directExecutor(),
         random = Random(1),
+        replacements = replacements,
     )
 }
 

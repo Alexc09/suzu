@@ -2136,6 +2136,53 @@ data class PlaybackSettings (
     return "PlaybackSettings(isGapless=$isGapless, songFadeMs=$songFadeMs, pauseFadeMs=$pauseFadeMs, isResumeAfterCallOn=$isResumeAfterCallOn, isPlayOnHeadphonesOn=$isPlayOnHeadphonesOn, isSkipSilenceOn=$isSkipSilenceOn)"
   }
 }
+
+/**
+ * A queue the playback service replaced by itself, as the whole library in random order.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ServiceQueueReplacement (
+  /** The app's song ids in queue order. */
+  val songIds: List<Long>,
+  /** `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto). */
+  val source: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ServiceQueueReplacement {
+      val songIds = pigeonVar_list[0] as List<Long>
+      val source = pigeonVar_list[1] as String
+      return ServiceQueueReplacement(songIds, source)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      songIds,
+      source,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ServiceQueueReplacement
+    return BridgePigeonUtils.deepEquals(this.songIds, other.songIds) && BridgePigeonUtils.deepEquals(this.source, other.source)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songIds)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.source)
+    return result
+  }
+  override fun toString(): String {
+    return "ServiceQueueReplacement(songIds=$songIds, source=$source)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -2324,6 +2371,11 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           PlaybackSettings.fromList(it)
         }
       }
+      166.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ServiceQueueReplacement.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -2475,6 +2527,10 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is PlaybackSettings -> {
         stream.write(165)
+        writeValue(stream, value.toList())
+      }
+      is ServiceQueueReplacement -> {
+        stream.write(166)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2692,6 +2748,13 @@ interface PlayerHostApi {
    * [PlayerEvents.onOpenRequested] arrives.
    */
   fun takeOpenRequest(): String?
+  /**
+   * The queue the playback service set up by itself and the app has not heard about: the
+   * widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
+   * running. Asking clears it. The app asks at start-up; while it runs it gets
+   * [PlayerEvents.onQueueReplacedByService] instead.
+   */
+  fun takeQueueReplacement(): ServiceQueueReplacement?
   /**
    * Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
    * until [confirmFinishedPlays], so none is lost when Flutter is not running.
@@ -3100,6 +3163,21 @@ interface PlayerHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeQueueReplacement$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.takeQueueReplacement())
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeFinishedPlays$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -3285,6 +3363,29 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
       val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onOpenRequested$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /**
+   * The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
+   * all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
+   */
+  suspend fun onQueueReplacedByService(songIdsArg: List<Long>, sourceArg: String)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onQueueReplacedByService$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(songIdsArg, sourceArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

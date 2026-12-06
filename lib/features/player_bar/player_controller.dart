@@ -147,6 +147,23 @@ class PlayerController extends Notifier<PlaybackSession> {
     );
   }
 
+  /// The playback service replaced the queue by itself with every library song in random order
+  /// (the widget's or Android Auto's Shuffle all). The player already plays it; this only brings
+  /// the session in step: the list is the whole library (in the library's own order, so turning
+  /// shuffle off puts that order back), shuffle is on (plain random), "Playing from" is
+  /// [listName], and the "added" marks are gone.
+  Future<void> adoptServiceShuffleAll({required String listName}) async {
+    final library = await _librarySongs();
+    if (!ref.mounted) return;
+    state = PlaybackSession(
+      listName: listName,
+      shuffleKind: ShuffleKind.random,
+      isWholeLibrary: true,
+      listSongIds: [for (final song in library) song.id],
+      source: ListSource.library,
+    );
+  }
+
   /// Plays every library song in a [kind] shuffled order, as [listName] (the whole library's
   /// name). Does nothing for an empty library.
   Future<void> playWholeLibraryShuffled({

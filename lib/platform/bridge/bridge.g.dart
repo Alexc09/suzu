@@ -2252,6 +2252,59 @@ class PlaybackSettings {
   }
 }
 
+/// A queue the playback service replaced by itself, as the whole library in random order.
+class ServiceQueueReplacement {
+  ServiceQueueReplacement({
+    required this.songIds,
+    required this.source,
+  });
+
+  /// The app's song ids in queue order.
+  List<int> songIds;
+
+  /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
+  String source;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      songIds,
+      source,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static ServiceQueueReplacement decode(Object result) {
+    result as List<Object?>;
+    return ServiceQueueReplacement(
+      songIds: (result[0]! as List<Object?>).cast<int>(),
+      source: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ServiceQueueReplacement || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(songIds, other.songIds) && _deepEquals(source, other.source);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ServiceQueueReplacement(songIds: $songIds, source: $source)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2371,6 +2424,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is PlaybackSettings) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
+    }    else if (value is ServiceQueueReplacement) {
+      buffer.putUint8(166);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -2460,6 +2516,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SongTrashResult.decode(readValue(buffer)!);
       case 165:
         return PlaybackSettings.decode(readValue(buffer)!);
+      case 166:
+        return ServiceQueueReplacement.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2996,6 +3054,28 @@ class PlayerHostApi {
     return pigeonVar_replyValue as String?;
   }
 
+  /// The queue the playback service set up by itself and the app has not heard about: the
+  /// widget's "Shuffle all" or Android Auto's Library › Shuffle all pressed while the app was not
+  /// running. Asking clears it. The app asks at start-up; while it runs it gets
+  /// [PlayerEvents.onQueueReplacedByService] instead.
+  Future<ServiceQueueReplacement?> takeQueueReplacement() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.takeQueueReplacement$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as ServiceQueueReplacement?;
+  }
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {
@@ -3060,6 +3140,10 @@ abstract class PlayerEvents {
 
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
   void onOpenRequested();
+
+  /// The playback service replaced the queue by itself (the widget's or Android Auto's Shuffle
+  /// all): the app shows the new list. [source] is as in [ServiceQueueReplacement].
+  void onQueueReplacedByService(List<int> songIds, String source);
 
   static void setUp(PlayerEvents? api, {
     BinaryMessenger? binaryMessenger,
@@ -3204,6 +3288,28 @@ abstract class PlayerEvents {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           try {
             api.onOpenRequested();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.PlayerEvents.onQueueReplacedByService$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final List<int> arg_songIds = (args[0]! as List<Object?>).cast<int>();
+          final String arg_source = args[1]! as String;
+          try {
+            api.onQueueReplacedByService(arg_songIds, arg_source);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

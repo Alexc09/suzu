@@ -25,6 +25,14 @@ abstract interface class PlayerService {
   /// A widget tap asked the app to open something: call [takeOpenRequest].
   Stream<void> get openRequests;
 
+  /// The service replaced the queue by itself (the widget's or Android Auto's Shuffle all) while
+  /// the app runs. Already delivered: [takeQueueChange] does not return it again.
+  Stream<ServiceQueueChange> get queueChanges;
+
+  /// A change like that made while the app was not running, once; null when there is none. Ask
+  /// at start-up.
+  Future<ServiceQueueChange?> takeQueueChange();
+
   /// Replaces the queue. An empty [items] list clears it and stops.
   Future<void> setQueue(
     List<QueueItem> items, {
