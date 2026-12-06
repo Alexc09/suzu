@@ -15,6 +15,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/playback/speed_pitch_controller.dart';
+import 'cover_fit_layout.dart';
 import 'lyrics/lyrics_mode_layout.dart';
 import 'more_like_this_sheet.dart';
 import 'now_playing_controls.dart';
@@ -42,11 +43,10 @@ class NowPlayingPage extends ConsumerStatefulWidget {
   final bool startsInLyrics;
 
   /// A full-screen route that slides up from the bottom.
-  static Route<void> route({bool startsInLyrics = false}) =>
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics),
-      );
+  static Route<void> route({bool startsInLyrics = false}) => MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics),
+  );
 
   @override
   ConsumerState<NowPlayingPage> createState() => _NowPlayingPageState();
@@ -66,8 +66,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       setState(() => _dragOffset -= notification.overscroll);
     } else if (notification is ScrollEndNotification && _dragOffset > 0) {
       final velocity = notification.dragDetails?.primaryVelocity ?? 0;
-      if (_dragOffset > NowPlayingDrag.closeDistance ||
-          velocity > NowPlayingDrag.closeVelocity) {
+      if (_dragOffset > NowPlayingDrag.closeDistance || velocity > NowPlayingDrag.closeVelocity) {
         Navigator.of(context).maybePop();
       }
       setState(() => _dragOffset = 0);
@@ -106,8 +105,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                 : _NowPlayingBody(
                     songId: songId,
                     isLyricsMode: _isLyricsMode,
-                    onToggleLyrics: () =>
-                        setState(() => _isLyricsMode = !_isLyricsMode),
+                    onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
                   ),
           ),
         ),
@@ -132,6 +130,10 @@ class _NowPlayingBody extends ConsumerWidget {
 
   /// The cover takes at most this share of the page's height.
   static const double _coverMaxHeightShare = 0.42;
+
+  /// Below this the cover stops shrinking and the page scrolls instead (very small screens, big
+  /// font sizes).
+  static const double _coverMinSize = 160;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,22 +188,20 @@ class _NowPlayingBody extends ConsumerWidget {
       key: const ValueKey('cover'),
       builder: (context, constraints) => SingleChildScrollView(
         // Always scrollable so a drag down at the top reaches the page's close gesture.
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: ClampingScrollPhysics(),
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Column(
+        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          child: CoverFitLayout(
+            viewportHeight: constraints.maxHeight,
+            maxCoverSize: constraints.maxHeight * _coverMaxHeightShare,
+            minCoverSize: _coverMinSize,
+            gapAboveCover: AppSpacing.sm,
+            gapBelowCover: AppSpacing.xl,
+            top: const _Head(),
+            cover: _Cover(songId: songId),
+            bottom: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                const _Head(),
-                const SizedBox(height: AppSpacing.sm),
-                _Cover(
-                  songId: songId,
-                  maxHeight: constraints.maxHeight * _coverMaxHeightShare,
-                ),
-                const SizedBox(height: AppSpacing.xl),
                 _TitleRow(songId: songId),
                 if (isAiOn && tags != null)
                   Align(
@@ -260,12 +260,8 @@ class _Head extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final listName = ref.watch(
-      nowPlayingSessionProvider.select((s) => s.listName),
-    );
-    final shuffleKind = ref.watch(
-      nowPlayingSessionProvider.select((s) => s.shuffleKind),
-    );
+    final listName = ref.watch(nowPlayingSessionProvider.select((s) => s.listName));
+    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
     // At least 56 high; grows at large text so "Playing from" and the list name never clip.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _height),
@@ -284,27 +280,20 @@ class _Head extends ConsumerWidget {
                     children: [
                       Text(
                         l10n.nowPlayingPlayingFrom,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
                       ),
                       Text(
                         listName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: textTheme.labelLarge?.copyWith(
-                          color: colors.onSurface,
-                        ),
+                        style: textTheme.labelLarge?.copyWith(color: colors.onSurface),
                       ),
-                      if (shuffleKind != ShuffleKind.off)
-                        _ShuffleLine(kind: shuffleKind),
+                      if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
                     ],
                   ),
           ),
           // The placeholder balances the close button so the list name stays centred.
-          const NowPlayingSpeedBadge(
-            placeholder: SizedBox(width: AppSizes.iconButton),
-          ),
+          const NowPlayingSpeedBadge(placeholder: SizedBox(width: AppSizes.iconButton)),
         ],
       ),
     );
@@ -328,20 +317,14 @@ class _ShuffleLine extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          isSimilarity ? AppIcons.autoAwesome : AppIcons.shuffle,
-          size: _iconSize,
-          color: color,
-        ),
+        Icon(isSimilarity ? AppIcons.autoAwesome : AppIcons.shuffle, size: _iconSize, color: color),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: Text(
             isSimilarity ? l10n.shuffleSimilarityOn : l10n.shuffleOn,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: color),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
           ),
         ),
       ],
@@ -349,11 +332,11 @@ class _ShuffleLine extends StatelessWidget {
   }
 }
 
+/// The square cover, as big as [CoverFitLayout] makes it.
 class _Cover extends ConsumerWidget {
-  const _Cover({required this.songId, required this.maxHeight});
+  const _Cover({required this.songId});
 
   final int songId;
-  final double maxHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -361,9 +344,7 @@ class _Cover extends ConsumerWidget {
     final appColors = context.appColors;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = constraints.maxWidth < maxHeight
-            ? constraints.maxWidth
-            : maxHeight;
+        final size = constraints.biggest.shortestSide;
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.large),
@@ -398,11 +379,8 @@ class _TitleRow extends ConsumerWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
-    final isFavourite =
-        ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
-    final artist = song == null || song.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : song.artist;
+    final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
+    final artist = song == null || song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -414,21 +392,17 @@ class _TitleRow extends ConsumerWidget {
                 song?.title ?? '',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    (isCompact
-                            ? AppLyricsText.compactTitle
-                            : textTheme.headlineSmall)
-                        ?.copyWith(color: colors.onSurface),
+                style: (isCompact ? AppLyricsText.compactTitle : textTheme.headlineSmall)?.copyWith(
+                  color: colors.onSurface,
+                ),
               ),
               Text(
                 artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    (isCompact
-                            ? AppLyricsText.compactArtist
-                            : textTheme.bodyLarge)
-                        ?.copyWith(color: colors.onSurfaceVariant),
+                style: (isCompact ? AppLyricsText.compactArtist : textTheme.bodyLarge)?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -444,13 +418,10 @@ class _TitleRow extends ConsumerWidget {
               message: isNowFavourite
                   ? l10n.nowPlayingAddedToFavourites
                   : l10n.nowPlayingRemovedFromFavourites,
-              onUndo: () =>
-                  ref.read(nowPlayingActionsProvider).toggleFavourite(songId),
+              onUndo: () => ref.read(nowPlayingActionsProvider).toggleFavourite(songId),
             );
           },
-          tooltip: isFavourite
-              ? l10n.nowPlayingRemoveFavourite
-              : l10n.nowPlayingAddFavourite,
+          tooltip: isFavourite ? l10n.nowPlayingRemoveFavourite : l10n.nowPlayingAddFavourite,
           icon: Icon(
             AppIcons.favorite,
             fill: isFavourite ? 1 : 0,
