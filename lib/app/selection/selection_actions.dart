@@ -23,7 +23,8 @@ class SelectionActions {
 
   List<int> get _pickedSongIds => _ref.read(songSelectionProvider).selectedInListOrder;
 
-  /// Opens the Add to playlist sheet over [context]'s navigator; leaves when the sheet closes.
+  /// Opens the Add to playlist sheet over [context]'s navigator; leaves once a row is picked.
+  /// Closing the sheet with nothing picked (Back, scrim) keeps the selection (review R2-G02).
   Future<void> addToPlaylist(BuildContext context) async {
     final songIds = _pickedSongIds;
     if (songIds.isEmpty) return;
@@ -33,14 +34,16 @@ class SelectionActions {
       for (final id in songIds)
         if (titleById.containsKey(id)) id,
     ];
-    if (foundIds.isNotEmpty && context.mounted) {
-      await showAddSongsToPlaylistSheet(
-        context,
-        songIds: foundIds,
-        songTitles: [for (final id in foundIds) titleById[id]!],
-      );
+    if (foundIds.isEmpty || !context.mounted) {
+      _selection.exit();
+      return;
     }
-    _selection.exit();
+    final isPicked = await showAddSongsToPlaylistSheet(
+      context,
+      songIds: foundIds,
+      songTitles: [for (final id in foundIds) titleById[id]!],
+    );
+    if (isPicked) _selection.exit();
   }
 
   /// Deletes the ticked songs from the phone. The delete flow leaves selection mode itself. A

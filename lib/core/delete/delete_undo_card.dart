@@ -253,14 +253,22 @@ class _CoverStack extends StatelessWidget {
                   offset: Offset(_step * k, -_step * k),
                   child: Transform.rotate(
                     angle: k * _turnDegrees * math.pi / 180,
+                    // The surface-coloured ring sits behind the cover, like the design's CSS
+                    // box-shadow; drawn in front, it hid the covers and left an empty space
+                    // (review R1-B17).
                     child: DecoratedBox(
-                      position: DecorationPosition.foreground,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(radius),
-                        color: colors.surface.withValues(alpha: _fadeOpacity),
                         boxShadow: [BoxShadow(color: colors.surface, spreadRadius: _ringWidth)],
                       ),
-                      child: SongCover(art: shown[k], size: size, radius: radius),
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(radius),
+                          color: colors.surface.withValues(alpha: _fadeOpacity),
+                        ),
+                        child: SongCover(art: shown[k], size: size, radius: radius),
+                      ),
                     ),
                   ),
                 ),

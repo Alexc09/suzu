@@ -12,17 +12,17 @@ import 'songs_tab.dart';
 /// The Library tabs, in order. Styles is an AI part (spec §4.4).
 enum LibraryTab { songs, albums, artists, folders, styles }
 
+/// Space each side of a Library tab name: Material's usual, and the least it shrinks to.
+const double _tabSidePaddingDefault = 16;
+const double _minTabSidePadding = 4;
+
 /// The Library main tab (spec §4.4): the tabs, sticky under the top bar
 /// (which holds the title), and the chosen tab's list. [stylesTab] is the
 /// Styles tab's sliver from the styles feature (features never import each
 /// other, so the app passes it in); without it, or with the AI switched off,
 /// the Styles tab is hidden.
 class LibraryPage extends ConsumerStatefulWidget {
-  const LibraryPage({
-    super.key,
-    this.stylesTab,
-    this.initialTab = LibraryTab.songs,
-  });
+  const LibraryPage({super.key, this.stylesTab, this.initialTab = LibraryTab.songs});
 
   final Widget? stylesTab;
 
@@ -33,8 +33,7 @@ class LibraryPage extends ConsumerStatefulWidget {
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage>
-    with TickerProviderStateMixin {
+class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderStateMixin {
   late LibraryTab _selected = widget.initialTab;
   TabController? _controller;
 
@@ -54,14 +53,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
     }
     current?.dispose();
     final controller =
-        TabController(
-          length: tabs.length,
-          initialIndex: tabs.indexOf(_selected),
-          vsync: this,
-        )..addListener(() {
-          final picked = tabs[_controller!.index];
-          if (picked != _selected) setState(() => _selected = picked);
-        });
+        TabController(length: tabs.length, initialIndex: tabs.indexOf(_selected), vsync: this)
+          ..addListener(() {
+            final picked = tabs[_controller!.index];
+            if (picked != _selected) setState(() => _selected = picked);
+          });
     return _controller = controller;
   }
 
@@ -74,8 +70,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final showsStyles =
-        widget.stylesTab != null && ref.watch(aiEnabledProvider);
+    final showsStyles = widget.stylesTab != null && ref.watch(aiEnabledProvider);
     final tabs = _visibleTabs(showsStyles);
     final controller = _controllerFor(tabs);
     return TabPageScaffold(
@@ -84,11 +79,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
         TabPagePinnedHeader(
           child: Material(
             type: MaterialType.transparency,
-            child: TabBar(
-              controller: controller,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [for (final tab in tabs) Tab(text: _tabName(l10n, tab))],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final names = [for (final tab in tabs) _tabName(l10n, tab)];
+                return TabBar(
+                  controller: controller,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelPadding: EdgeInsets.symmetric(
+                    horizontal: _tabSidePadding(context, names, constraints.maxWidth),
+                  ),
+                  tabs: [for (final name in names) Tab(text: name)],
+                );
+              },
             ),
           ),
         ),
@@ -117,6 +120,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage>
           ),
         };
     }
+  }
+
+  /// The space each side of a tab name: the usual 16 dp when the tabs fit, less with large text
+  /// so all five still fit and none is cut mid-word (review R2-G04), down to 4 dp. Past that
+  /// (about 160% text) the row scrolls.
+  double _tabSidePadding(BuildContext context, List<String> names, double width) {
+    final style = TabBarTheme.of(context).labelStyle ?? Theme.of(context).textTheme.titleSmall;
+    final textScaler = MediaQuery.textScalerOf(context);
+    var textWidth = 0.0;
+    for (final name in names) {
+      final painter = TextPainter(
+        text: TextSpan(text: name, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: textScaler,
+      )..layout();
+      textWidth += painter.width;
+      painter.dispose();
+    }
+    final fitting = (width - textWidth) / (2 * names.length);
+    return fitting.clamp(_minTabSidePadding, _tabSidePaddingDefault).floorToDouble();
   }
 
   String _tabName(AppLocalizations l10n, LibraryTab tab) => switch (tab) {

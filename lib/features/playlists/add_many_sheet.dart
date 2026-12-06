@@ -15,17 +15,18 @@ import 'playlist_widgets.dart';
 
 /// Opens "Add to playlist" for the picked songs (selection mode). [songTitles] are the titles
 /// of [songIds] in the same order, for the subtitle. With one song it is the one-song sheet.
-Future<void> showAddSongsToPlaylistSheet(
+/// True when a row was picked; false when the sheet was closed with nothing picked.
+Future<bool> showAddSongsToPlaylistSheet(
   BuildContext context, {
   required List<int> songIds,
   required List<String> songTitles,
-}) {
+}) async {
   assert(songIds.length == songTitles.length, 'one title per song');
-  if (songIds.isEmpty) return Future.value();
+  if (songIds.isEmpty) return false;
   if (songIds.length == 1) {
     return showAddToPlaylistSheet(context, songId: songIds.first, songTitle: songTitles.first);
   }
-  return showAppBottomSheet<void>(
+  final isPicked = await showAppBottomSheet<bool>(
     context: context,
     builder: (sheetContext) => AddManySheet(
       songIds: List.unmodifiable(songIds),
@@ -33,6 +34,7 @@ Future<void> showAddSongsToPlaylistSheet(
       pageContext: context,
     ),
   );
+  return isPicked ?? false;
 }
 
 /// The snackbar text after a tap; null when nothing went in (all were already there).
@@ -123,7 +125,7 @@ class AddManySheet extends ConsumerWidget {
   /// Tapping closes the sheet; the snackbar says what happened and offers Undo.
   Future<void> _apply(BuildContext context, WidgetRef ref, Future<AddManyResult> change) async {
     final writer = ref.read(addManyWriterProvider);
-    if (context.mounted) Navigator.of(context).pop();
+    if (context.mounted) Navigator.of(context).pop(true);
     final result = await change;
     if (!pageContext.mounted) return;
     _showSnackBar(result, writer);
@@ -145,7 +147,7 @@ class AddManySheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final writer = ref.read(addManyWriterProvider);
     final suggested = viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered);
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
     if (!pageContext.mounted) return;
     final name = await showPlaylistNameSheet(
       pageContext,

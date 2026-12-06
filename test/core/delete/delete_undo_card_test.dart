@@ -159,4 +159,20 @@ void main() {
     await tester.pumpWidget(themedApp(timer(), disableAnimations: true));
     expect(entrance(), findsNothing);
   });
+
+  testWidgets('the covers show: nothing opaque is drawn over them (R1-B17)', (tester) async {
+    await show(tester, timer());
+    final overCovers = find.ancestor(
+      of: find.byType(SongCover),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is DecoratedBox && widget.position == DecorationPosition.foreground,
+      ),
+    );
+    expect(overCovers, findsWidgets, reason: 'the 30% wash is drawn over each cover');
+    for (final box in tester.widgetList<DecoratedBox>(overCovers)) {
+      final decoration = box.decoration as BoxDecoration;
+      expect(decoration.boxShadow, isNull, reason: 'a shadow in front would paint over the cover');
+      expect(decoration.color!.a, lessThan(0.5));
+    }
+  });
 }

@@ -267,6 +267,48 @@ void main() {
     expect(find.text(_pushedPageText), findsNothing, reason: 'Back works as before');
   });
 
+  testWidgets('Back on the More menu closes only the menu; the next Back leaves (R2-G02)', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 1);
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('More')));
+    expect(find.text('Play next'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Play next'), findsNothing, reason: 'the menu closed');
+    _expectSelecting(tester, 1);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectNotSelecting(shell);
+  });
+
+  for (final rows in [
+    [1],
+    [1, 2],
+  ]) {
+    testWidgets('Back on the Add to playlist sheet (${rows.length} songs) keeps the selection '
+        '(R2-G02)', (tester) async {
+      final shell = _Shell();
+      await shell.pump(tester);
+      await _longPress(tester, rows.first);
+      for (final row in rows.skip(1)) {
+        await _tap(tester, _row(row));
+      }
+      await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+      await shell.settleAsync(tester);
+      expect(find.text('Favourites'), findsWidgets, reason: 'the sheet is open');
+
+      await tester.binding.handlePopRoute();
+      await shell.settleAsync(tester);
+      expect(find.text('Favourites'), findsNothing, reason: 'the sheet closed');
+      _expectSelecting(tester, rows.length);
+    });
+  }
+
   testWidgets('switching tab leaves', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);

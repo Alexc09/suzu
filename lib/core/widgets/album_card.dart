@@ -24,21 +24,52 @@ class AlbumCard extends StatelessWidget {
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(8, 8, 8, 12);
   static const EdgeInsets _titlePadding = EdgeInsets.fromLTRB(4, 10, 4, 2);
+  static const EdgeInsets _countPadding = EdgeInsets.symmetric(horizontal: 4);
   static const int _titleMaxLines = 2;
 
-  /// The height of a card [width] wide with room for two title lines, so a grid can give every
-  /// card the same height with no empty band under the count (review R1-B17).
-  static double heightFor(BuildContext context, double width) {
-    final scaler = MediaQuery.textScalerOf(context);
-    double lineHeight(TextStyle? style) {
-      final fontSize = style?.fontSize ?? 14;
-      return scaler.scale(fontSize) * (style?.height ?? 1);
+  /// The height of a card [width] wide for [title] (1 or 2 lines) and [songCount], measured
+  /// with the card's own text styles, so a grid row can be exactly as tall as its tallest card
+  /// with no empty band under the count (review R1-B17). A null or empty [title] is measured as
+  /// "Unknown album".
+  static double heightFor(
+    BuildContext context,
+    double width, {
+    required String? title,
+    required int songCount,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final textDirection = Directionality.of(context);
+    double textHeight(String text, TextStyle? style, int maxLines, double maxWidth) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        maxLines: maxLines,
+        ellipsis: '…',
+        textScaler: textScaler,
+        textDirection: textDirection,
+      )..layout(maxWidth: maxWidth);
+      final height = painter.height;
+      painter.dispose();
+      return height;
     }
 
-    final coverSize = width - _padding.horizontal;
-    final titleHeight = lineHeight(context.appText.cardTitle) * _titleMaxLines;
-    final countHeight = lineHeight(Theme.of(context).textTheme.bodySmall);
-    return _padding.vertical + coverSize + _titlePadding.vertical + titleHeight + countHeight;
+    final innerWidth = width - _padding.horizontal;
+    final albumTitle = (title == null || title.trim().isEmpty) ? l10n.unknownAlbum : title;
+    final titleHeight = textHeight(
+      albumTitle,
+      context.appText.cardTitle,
+      _titleMaxLines,
+      innerWidth - _titlePadding.horizontal,
+    );
+    final countHeight = textHeight(
+      l10n.songCount(songCount),
+      Theme.of(context).textTheme.bodySmall,
+      1,
+      innerWidth - _countPadding.horizontal,
+    );
+    final height =
+        _padding.vertical + innerWidth + _titlePadding.vertical + titleHeight + countHeight;
+    return height.ceilToDouble();
   }
 
   @override
@@ -71,7 +102,7 @@ class AlbumCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: _countPadding,
                 child: Text(
                   l10n.songCount(songCount),
                   maxLines: 1,

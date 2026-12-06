@@ -146,10 +146,29 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
+/// The More menu's controller once it has opened, so the shell's Back closes an open menu
+/// first and keeps the selection (review R2-G02). A menu is not a route, so Back can't reach it.
+class SelectionMenu extends Notifier<MenuController?> {
+  @override
+  MenuController? build() => null;
+
+  set menu(MenuController controller) => state = controller;
+
+  /// Closes the menu if it is open; true when it was.
+  bool closeIfOpen() {
+    final menu = state;
+    if (menu == null || !menu.isOpen) return false;
+    menu.close();
+    return true;
+  }
+}
+
+final selectionMenuProvider = NotifierProvider<SelectionMenu, MenuController?>(SelectionMenu.new);
+
 /// More: a menu with Play next, Add to end of queue and Edit tags (and Delete from phone on a
 /// playlist page). It flips above the bar because there is no room below (design: "lift it
 /// above the action bar"), and keeps 16 dp from the screen's edge, like the Save pill.
-class _MoreButton extends StatefulWidget {
+class _MoreButton extends ConsumerStatefulWidget {
   const _MoreButton({
     required this.label,
     required this.onPlayNext,
@@ -165,10 +184,10 @@ class _MoreButton extends StatefulWidget {
   final VoidCallback? onDeleteFromPhone;
 
   @override
-  State<_MoreButton> createState() => _MoreButtonState();
+  ConsumerState<_MoreButton> createState() => _MoreButtonState();
 }
 
-class _MoreButtonState extends State<_MoreButton> {
+class _MoreButtonState extends ConsumerState<_MoreButton> {
   // Same look as the song ⋮ menu (core/widgets/song_menu.dart).
   static const double _menuMinWidth = 196;
   static const double _menuIconSize = 20;
@@ -185,6 +204,7 @@ class _MoreButtonState extends State<_MoreButton> {
     }
     final buttonWidth = buttonContext.size?.width ?? _menuMinWidth;
     setState(() => _menuShift = buttonWidth - _menuMinWidth - AppSpacing.lg);
+    ref.read(selectionMenuProvider.notifier).menu = controller;
     controller.open();
   }
 

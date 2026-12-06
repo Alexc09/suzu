@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
+import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -26,18 +29,8 @@ void main() {
 
   Future<List<int>> seedLibrary() async {
     final ids = await seedSongs(db, [
-      scannedSong(
-        1,
-        title: 'Paper Lanterns',
-        artist: 'Made-up Band',
-        album: 'Night Market',
-      ),
-      scannedSong(
-        2,
-        title: 'Blue Static',
-        artist: 'Made-up Band',
-        album: 'Night Market',
-      ),
+      scannedSong(1, title: 'Paper Lanterns', artist: 'Made-up Band', album: 'Night Market'),
+      scannedSong(2, title: 'Blue Static', artist: 'Made-up Band', album: 'Night Market'),
       scannedSong(3, title: 'Quiet Harbour', artist: '', album: ''),
     ]);
     final random = Random(1);
@@ -51,65 +44,97 @@ void main() {
     return ids;
   }
 
-  Widget app({
-    required Brightness brightness,
-    double textScale = 1,
-    LibrarySongActions? actions,
-  }) => ProviderScope(
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      libraryServiceProvider.overrideWithValue(
-        FakeLibraryService(isPermissionGranted: true),
-      ),
-      playerServiceProvider.overrideWithValue(FakePlayerService()),
-      if (actions != null)
-        librarySongActionsProvider.overrideWithValue(actions),
-    ],
-    child: themedApp(
-      const LibraryPage(stylesTab: StylesTabSliver()),
-      brightness: brightness,
-      textScale: textScale,
-    ),
-  );
+  Widget app({required Brightness brightness, double textScale = 1, LibrarySongActions? actions}) =>
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+          playerServiceProvider.overrideWithValue(FakePlayerService()),
+          if (actions != null) librarySongActionsProvider.overrideWithValue(actions),
+        ],
+        child: themedApp(
+          const LibraryPage(stylesTab: StylesTabSliver()),
+          brightness: brightness,
+          textScale: textScale,
+        ),
+      );
 
   /// Lets drift streams and background isolates finish, then settles frames.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
     }
   }
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Songs tab lists songs and plays the tapped one (${variant.name})',
-      (tester) async {
-        usePhoneWindow(tester);
-        await tester.runAsync(seedLibrary);
-        final played = <(List<int>, int)>[];
-        await tester.pumpWidget(
-          app(
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-            actions: LibrarySongActions(
-              playSongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
-                  played.add((ids, startIndex)),
-            ),
+    testWidgets('Songs tab lists songs and plays the tapped one (${variant.name})', (tester) async {
+      usePhoneWindow(tester);
+      await tester.runAsync(seedLibrary);
+      final played = <(List<int>, int)>[];
+      await tester.pumpWidget(
+        app(
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+          actions: LibrarySongActions(
+            playSongs: (ids, {startIndex = 0, shuffle = false, listName}) =>
+                played.add((ids, startIndex)),
           ),
-        );
-        await settle(tester);
+        ),
+      );
+      await settle(tester);
 
-        expect(find.text('3 songs'), findsOneWidget);
-        expect(find.text('Styles'), findsOneWidget);
-        await tester.tap(find.text('Paper Lanterns'));
-        // Title order: Blue Static, Paper Lanterns, Quiet Harbour.
-        expect(played.single.$2, 1);
-        await expectAccessibleTapTargets(tester);
-      },
-    );
+      expect(find.text('3 songs'), findsOneWidget);
+      expect(find.text('Styles'), findsOneWidget);
+      await tester.tap(find.text('Paper Lanterns'));
+      // Title order: Blue Static, Paper Lanterns, Quiet Harbour.
+      expect(played.single.$2, 1);
+      await expectAccessibleTapTargets(tester);
+    });
   }
+
+  for (final textScale in [1.0, 1.3]) {
+    testWidgets('all five tabs show whole at text size $textScale (R2-G04)', (tester) async {
+      useS23Window(tester);
+      await tester.runAsync(seedLibrary);
+      await tester.pumpWidget(app(brightness: Brightness.light, textScale: textScale));
+      await settle(tester);
+
+      final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      for (final name in ['Songs', 'Albums', 'Artists', 'Folders', 'Styles']) {
+        final tab = find.widgetWithText(Tab, name);
+        final rect = tester.getRect(tab);
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$name starts on screen');
+        expect(rect.right, lessThanOrEqualTo(screenWidth), reason: '$name ends on screen');
+        expectTextWhole(tester, find.text(name), within: tab);
+      }
+      await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  testWidgets('the filters that are on wrap; "Clear all" keeps the side margin (R2-G05)', (
+    tester,
+  ) async {
+    useS23Window(tester);
+    await tester.runAsync(seedLibrary);
+    await tester.pumpWidget(app(brightness: Brightness.light, textScale: 1.3));
+    await settle(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+    container.read(songFilterProvider.notifier)
+      ..toggleStyle('Electronic---Ambient')
+      ..toggleLanguage('ko')
+      ..toggleMood(SongMood.relaxed)
+      ..toggleMood(SongMood.aggressive);
+    await settle(tester);
+
+    final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final clearAll = find.widgetWithText(TextButton, 'Clear all');
+    expect(tester.getRect(clearAll).right, lessThanOrEqualTo(screenWidth - AppSpacing.listSide));
+    for (final chip in tester.widgetList<InputChip>(find.byType(InputChip))) {
+      final rect = tester.getRect(find.byWidget(chip));
+      expect(rect.right, lessThanOrEqualTo(screenWidth - AppSpacing.listSide));
+    }
+  });
 
   testWidgets('the Styles tab is hidden when AI is off', (tester) async {
     usePhoneWindow(tester);
@@ -118,9 +143,7 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          libraryServiceProvider.overrideWithValue(
-            FakeLibraryService(isPermissionGranted: true),
-          ),
+          libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
           playerServiceProvider.overrideWithValue(FakePlayerService()),
           aiEnabledProvider.overrideWithValue(false),
         ],
@@ -146,23 +169,17 @@ void main() {
             String? listName,
             bool isWholeLibrary = false,
             bool withOptions = false,
-          }) async => shuffled.add(
-            '$ids $listName whole:$isWholeLibrary options:$withOptions',
-          ),
+          }) async => shuffled.add('$ids $listName whole:$isWholeLibrary options:$withOptions'),
       playSongs: (ids, {startIndex = 0, listName}) =>
           shuffled.add('play $ids from $startIndex in $listName'),
     );
 
     setUp(() => shuffled = []);
 
-    testWidgets('Songs tab: a tap shuffles the whole library, ▾ asks first', (
-      tester,
-    ) async {
+    testWidgets('Songs tab: a tap shuffles the whole library, ▾ asks first', (tester) async {
       usePhoneWindow(tester);
       final ids = (await tester.runAsync(seedLibrary))!;
-      await tester.pumpWidget(
-        app(brightness: Brightness.light, actions: recordingActions()),
-      );
+      await tester.pumpWidget(app(brightness: Brightness.light, actions: recordingActions()));
       await settle(tester);
       await tester.tap(find.text('Shuffle'));
       await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
@@ -172,18 +189,14 @@ void main() {
       ]);
     });
 
-    testWidgets('an album page shuffles only its songs, named by the album', (
-      tester,
-    ) async {
+    testWidgets('an album page shuffles only its songs, named by the album', (tester) async {
       usePhoneWindow(tester);
       final ids = (await tester.runAsync(seedLibrary))!;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
-            libraryServiceProvider.overrideWithValue(
-              FakeLibraryService(isPermissionGranted: true),
-            ),
+            libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
             playerServiceProvider.overrideWithValue(FakePlayerService()),
             librarySongActionsProvider.overrideWithValue(recordingActions()),
           ],
@@ -212,7 +225,9 @@ void main() {
       // "Playing from" names the album, not the Library.
       shuffled.clear();
       await tester.tap(find.text('Play'));
-      expect(shuffled, ['play ${[ids[0], ids[1]]} from 0 in Night Market']);
+      expect(shuffled, [
+        'play ${[ids[0], ids[1]]} from 0 in Night Market',
+      ]);
       await expectAccessibleTapTargets(tester);
     });
   });
