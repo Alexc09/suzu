@@ -1,0 +1,272 @@
+package dev.musicplayer.music_player.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.os.Build
+import android.view.KeyEvent
+import dev.musicplayer.music_player.MainActivity
+import dev.musicplayer.music_player.car.CarLibraryStore
+import dev.musicplayer.music_player.extras.ExtrasColours
+import dev.musicplayer.music_player.extras.ExtrasTap
+import dev.musicplayer.music_player.extras.ExtrasThemeMode
+import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.library.ArtworkLoader
+import dev.musicplayer.music_player.playback.PlaybackService
+import java.util.concurrent.Executors
+
+/**
+ * The 4×1 widget. Android creates it from the manifest; it draws the last state the playback
+ * service pushed ([PlayerWidgetUpdater]), or "Shuffle all" when the service is not running.
+ */
+class SmallPlayerWidget : PlayerWidgetProvider(PlayerWidgetSize.SMALL)
+
+/** The 4×2 widget: also the heart (Like) and the progress bar. */
+class LargePlayerWidget : PlayerWidgetProvider(PlayerWidgetSize.LARGE)
+
+abstract class PlayerWidgetProvider(private val size: PlayerWidgetSize) : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        val pending = goAsync()
+        PlayerWidgetUpdater.inThisProcess(context).redraw { pending.finish() }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_LIKE) {
+            onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
+    /** The heart: Flutter adds or removes the song, as the heart in Now playing does. */
+    private fun onLike(songId: Long) {
+        if (songId <= 0) return
+        // The app stopped since the widget was drawn: the redraw that follows offers "open the app".
+        NowPlayingExtras.inThisProcess.tap(ExtrasTap.Like(songId))
+    }
+
+    companion object {
+        const val ACTION_LIKE = "dev.musicplayer.music_player.widget.LIKE"
+        const val EXTRA_SONG_ID = "songId"
+    }
+}
+
+/** The PendingIntents behind a widget's buttons. */
+class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
+    override fun openApp(): PendingIntent =
+        PendingIntent.getActivity(context, REQUEST_OPEN, openAppIntent(context), FLAGS)
+
+    /**
+     * Media3's own media-button intents to [PlaybackService] (the same the notification's
+     * buttons send), so the service handles them like a headset key.
+     */
+    override fun playPause(isPlaying: Boolean): PendingIntent {
+        val intent = mediaButton(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        // Starting playback may start the service in the foreground (Media3 does the same).
+        return if (!isPlaying && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, intent, FLAGS)
+        } else {
+            PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, intent, FLAGS)
+        }
+    }
+
+    override fun previous(): PendingIntent =
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, mediaButton(KeyEvent.KEYCODE_MEDIA_PREVIOUS), FLAGS)
+
+    override fun next(): PendingIntent =
+        PendingIntent.getService(context, KeyEvent.KEYCODE_MEDIA_NEXT, mediaButton(KeyEvent.KEYCODE_MEDIA_NEXT), FLAGS)
+
+    override fun like(songId: Long): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_LIKE,
+        Intent(context, LargePlayerWidget::class.java)
+            .setAction(PlayerWidgetProvider.ACTION_LIKE)
+            .putExtra(PlayerWidgetProvider.EXTRA_SONG_ID, songId),
+        FLAGS or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /** Shuffle all, as in the car's Library tab: the service starts it ([PlaybackService]). */
+    override fun shuffleAll(): PendingIntent {
+        val intent = Intent(context, PlaybackService::class.java).setAction(ACTION_SHUFFLE_ALL)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(context, REQUEST_SHUFFLE_ALL, intent, FLAGS)
+        } else {
+            PendingIntent.getService(context, REQUEST_SHUFFLE_ALL, intent, FLAGS)
+        }
+    }
+
+    private fun mediaButton(keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
+        .setComponent(ComponentName(context, PlaybackService::class.java))
+        .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+
+    companion object {
+        /** Sent by the widgets' Shuffle all to [PlaybackService]. */
+        const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
+
+        /** Asks the app to open Now playing (the cover or title was tapped). */
+        const val EXTRA_OPEN = "dev.musicplayer.music_player.OPEN"
+        const val OPEN_NOW_PLAYING = "now_playing"
+
+        private const val REQUEST_OPEN = 1
+        private const val REQUEST_LIKE = 2
+        private const val REQUEST_SHUFFLE_ALL = 3
+        private const val FLAGS = PendingIntent.FLAG_IMMUTABLE
+
+        fun openAppIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_OPEN, OPEN_NOW_PLAYING)
+    }
+}
+
+/**
+ * Redraws every placed widget. The playback service pushes the player's state; Flutter's
+ * colours and heart arrive through [NowPlayingExtras]. Covers are loaded off the main thread.
+ */
+class PlayerWidgetUpdater(
+    private val context: Context,
+    private val extras: NowPlayingExtras,
+    private val colourStore: ExtrasColourStore,
+    private val songCount: () -> Int,
+) {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val artwork = ArtworkLoader(context)
+
+    @Volatile
+    private var player: PlayerSnapshot? = null
+
+    /** The service's player now; null when the service stops (the widgets offer Shuffle all). */
+    fun push(snapshot: PlayerSnapshot?) {
+        player = snapshot
+        redraw()
+    }
+
+    fun redraw(onDone: () -> Unit = {}) {
+        worker.execute {
+            try {
+                draw()
+            } finally {
+                onDone()
+            }
+        }
+    }
+
+    private fun draw() {
+        val manager = AppWidgetManager.getInstance(context)
+        val sizes = PlayerWidgetSize.entries.associateWith { size ->
+            manager.getAppWidgetIds(ComponentName(context, providerOf(size)))
+        }.filterValues { it.isNotEmpty() }
+        if (sizes.isEmpty()) return
+        val state = PlayerWidgetState.of(player, extras.fromApp, extras.isAppConnected, songCount())
+        val fromApp = extras.colours
+        val colours = if (fromApp != null) {
+            PlayerWidgetViews.coloursFor(context, fromApp, extras.themeMode)
+        } else {
+            PlayerWidgetViews.coloursFor(context, colourStore.load(), colourStore.loadMode())
+        }
+        val views = PlayerWidgetViews(context, PlayerWidgetIntents(context))
+        for ((size, ids) in sizes) {
+            val cover = (state as? PlayerWidgetState.Song)?.mediaStoreId?.let { coverOf(it, size) }
+            manager.updateAppWidget(ids, views.build(size, state, colours, cover))
+        }
+    }
+
+    private var lastCover: Triple<Long, PlayerWidgetSize, Bitmap?>? = null
+
+    private fun coverOf(mediaStoreId: Long, size: PlayerWidgetSize): Bitmap? {
+        lastCover?.let { (id, coverSize, bitmap) -> if (id == mediaStoreId && coverSize == size) return bitmap }
+        val px = (size.coverDp * context.resources.displayMetrics.density).toInt()
+        return artwork.loadBitmap(mediaStoreId, px).also { lastCover = Triple(mediaStoreId, size, it) }
+    }
+
+    private fun providerOf(size: PlayerWidgetSize): Class<out PlayerWidgetProvider> = when (size) {
+        PlayerWidgetSize.SMALL -> SmallPlayerWidget::class.java
+        PlayerWidgetSize.LARGE -> LargePlayerWidget::class.java
+    }
+
+    companion object {
+        @Volatile
+        private var shared: PlayerWidgetUpdater? = null
+
+        fun inThisProcess(context: Context): PlayerWidgetUpdater = shared ?: synchronized(this) {
+            shared ?: run {
+                val app = context.applicationContext
+                val extras = NowPlayingExtras.inThisProcess
+                val updater = PlayerWidgetUpdater(
+                    app,
+                    extras,
+                    ExtrasColourStore.inThisProcess(app),
+                    songCount = { CarLibraryStore.inThisProcess(app).current().songs.size },
+                )
+                // A new heart or new colours from the app: draw again.
+                extras.addListener { updater.redraw() }
+                shared = updater
+                updater
+            }
+        }
+    }
+}
+
+/**
+ * The app's widget colours, kept so the widgets keep them after Flutter stops and after the
+ * phone restarts. Before the app has sent any, a neutral fallback.
+ */
+class ExtrasColourStore(private val prefs: SharedPreferences) {
+    fun save(light: ExtrasColours, dark: ExtrasColours, mode: ExtrasThemeMode) {
+        prefs.edit()
+            .putString(KEY_LIGHT, encode(light))
+            .putString(KEY_DARK, encode(dark))
+            .putString(KEY_MODE, mode.name)
+            .apply()
+    }
+
+    fun load(): Pair<ExtrasColours, ExtrasColours> =
+        (prefs.getString(KEY_LIGHT, null)?.let(::decode) ?: FALLBACK_LIGHT) to
+            (prefs.getString(KEY_DARK, null)?.let(::decode) ?: FALLBACK_DARK)
+
+    fun loadMode(): ExtrasThemeMode =
+        prefs.getString(KEY_MODE, null)?.let { runCatching { ExtrasThemeMode.valueOf(it) }.getOrNull() }
+            ?: ExtrasThemeMode.SYSTEM
+
+    companion object {
+        private const val PREFS = "now_playing_extras"
+        private const val KEY_LIGHT = "colours_light"
+        private const val KEY_DARK = "colours_dark"
+        private const val KEY_MODE = "theme_mode"
+
+        /** Plain greys with a violet accent, shown only before the app first runs. */
+        val FALLBACK_LIGHT = ExtrasColours(
+            surfaceContainer = 0xFFF3EDF7.toInt(), onSurface = 0xFF1D1B20.toInt(), onSurfaceVariant = 0xFF49454F.toInt(),
+            primary = 0xFF6750A4.toInt(), onPrimary = 0xFFFFFFFF.toInt(), secondaryContainer = 0xFFE8DEF8.toInt(),
+            onSecondaryContainer = 0xFF1D192B.toInt(), surfaceContainerHigh = 0xFFECE6F0.toInt(),
+        )
+        val FALLBACK_DARK = ExtrasColours(
+            surfaceContainer = 0xFF211F26.toInt(), onSurface = 0xFFE6E0E9.toInt(), onSurfaceVariant = 0xFFCAC4D0.toInt(),
+            primary = 0xFFD0BCFF.toInt(), onPrimary = 0xFF381E72.toInt(), secondaryContainer = 0xFF4A4458.toInt(),
+            onSecondaryContainer = 0xFFE8DEF8.toInt(), surfaceContainerHigh = 0xFF2B2930.toInt(),
+        )
+
+        fun encode(c: ExtrasColours): String = listOf(
+            c.surfaceContainer, c.onSurface, c.onSurfaceVariant, c.primary, c.onPrimary,
+            c.secondaryContainer, c.onSecondaryContainer, c.surfaceContainerHigh,
+        ).joinToString(",")
+
+        fun decode(text: String): ExtrasColours? {
+            val v = text.split(",").mapNotNull { it.toIntOrNull() }
+            if (v.size != 8) return null
+            return ExtrasColours(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7])
+        }
+
+        @Volatile
+        private var shared: ExtrasColourStore? = null
+
+        fun inThisProcess(context: Context): ExtrasColourStore = shared ?: synchronized(this) {
+            shared ?: ExtrasColourStore(
+                context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+            ).also { shared = it }
+        }
+    }
+}
