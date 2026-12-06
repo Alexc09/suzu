@@ -1,0 +1,551 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/enums.dart';
+import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/smart_rule_matching.dart';
+import 'package:music_player/data/logic/smart_rules.dart';
+import 'package:music_player/data/logic/song_facts.dart';
+import 'package:music_player/data/queries/library_song.dart';
+
+/// Smart playlists' rules: the JSON codec and the matching of all 16 fields (made-up songs).
+
+LibrarySong _song(
+  int id,
+  String title, {
+  String artist = 'Artist A',
+  String album = 'Album A',
+  String folder = 'Music/Pop/',
+  int? year,
+}) => LibrarySong(
+  id: id,
+  mediaStoreId: 100 + id,
+  title: title,
+  artist: artist,
+  album: album,
+  relativePath: folder,
+  durationMs: 200000,
+  dateAddedSec: 1700000000,
+  year: year,
+);
+
+SongFacts _facts(
+  int id, {
+  Set<String> styles = const {},
+  bool hasVocals = true,
+  String? language,
+  SongMood? mood,
+  int? bpm,
+  SongEnergy energyWord = SongEnergy.steady,
+  Set<SoundTag> sounds = const {},
+  Set<InstrumentTag> instruments = const {},
+  String? key,
+}) => SongFacts(
+  songId: id,
+  styles: styles,
+  hasVocals: hasVocals,
+  languageCode: language,
+  mood: mood,
+  bpm: bpm,
+  tempo: null,
+  energy: 0,
+  energyWord: energyWord,
+  aiTopStyle: null,
+  aiLanguageCode: language,
+  aiLanguageProbability: null,
+  fixedFields: const {},
+  sounds: sounds,
+  instruments: instruments,
+  musicalKey: key,
+);
+
+/// Songs 1–3 are analysed, song 4 is not.
+SmartLibrary _library() => SmartLibrary(
+  songs: [
+    _song(1, 'Bravo', artist: 'Kim', album: 'Seoul', folder: 'Music/K-Pop/', year: 2015),
+    _song(2, 'alpha', artist: 'Sato', album: 'Tokyo', folder: 'Music/K-Pop/Live/', year: 2010),
+    _song(3, 'Track 10', folder: 'Music/K-Pop Extra/', year: 0),
+    _song(4, 'Track 2', artist: 'Kim', folder: 'Music/Classical/'),
+  ],
+  labels: const LibraryLabels(
+    stylesBySongId: {},
+    languageBySongId: {},
+    styleCounts: [LabelCount(LabelKind.style, 'Pop---K-pop', 2)],
+    languageCounts: [],
+  ),
+  factsBySongId: {
+    1: _facts(
+      1,
+      styles: {'Pop---K-pop'},
+      language: 'ko',
+      mood: SongMood.happy,
+      bpm: 128,
+      energyWord: SongEnergy.energetic,
+      sounds: {SoundTag.party, SoundTag.electronic},
+      instruments: {InstrumentTag.synth},
+      key: 'C major',
+    ),
+    2: _facts(
+      2,
+      styles: {'Electronic---K-pop'},
+      language: 'ja',
+      mood: SongMood.relaxed,
+      bpm: 100,
+      instruments: {InstrumentTag.piano},
+      key: 'A minor',
+    ),
+    3: _facts(3, styles: {'Classical---Baroque'}, hasVocals: false),
+  },
+  favouriteSongIds: {2},
+  starsBySongId: {1: 5, 2: 3},
+  playCountsBySongId: {1: 12, 2: 3},
+);
+
+List<int> _match(List<SmartRule> rules) => songIdsMatchingSmartRules(rules, _library());
+
+SmartRule _list(SmartField field, List<String> values, {SmartOp? op}) =>
+    SmartRule(field: field, op: op ?? field.ops.first, values: values);
+
+SmartRule _num(SmartField field, SmartOp op, int n, [int? m]) =>
+    SmartRule(field: field, op: op, number: n, secondNumber: m);
+
+void main() {
+  group('order', () {
+    test('songs come back by title, as the Songs tab sorts (case and numbers)', () {
+      expect(_match(const []), [2, 1, 4, 3]); // alpha, Bravo, Track 2, Track 10
+    });
+  });
+
+  group('AI fields (after fixes) only match analysed songs', () {
+    test('Style matches any style with the same short name', () {
+      expect(
+        _match([
+          _list(SmartField.style, ['Pop---K-pop']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.style, ['Pop---K-pop'], op: SmartOp.isNot),
+        ]),
+        [3],
+      );
+    });
+
+    test('Mood: "is not" keeps analysed songs without that mood; no mood never matches "is"', () {
+      expect(
+        _match([
+          _list(SmartField.mood, ['relaxed', 'happy']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.mood, ['relaxed'], op: SmartOp.isNot),
+        ]),
+        [1, 3],
+      );
+    });
+
+    test('Energy', () {
+      expect(
+        _match([
+          _list(SmartField.energy, ['energetic']),
+        ]),
+        [1],
+      );
+      expect(
+        _match([
+          _list(SmartField.energy, ['energetic'], op: SmartOp.isNot),
+        ]),
+        [2, 3],
+      );
+    });
+
+    test('Sound: any of the picked tags', () {
+      expect(
+        _match([
+          _list(SmartField.sound, ['acoustic', 'party']),
+        ]),
+        [1],
+      );
+      expect(
+        _match([
+          _list(SmartField.sound, ['party'], op: SmartOp.isNot),
+        ]),
+        [2, 3],
+      );
+    });
+
+    test('Instrument has / has no', () {
+      expect(
+        _match([
+          _list(SmartField.instrument, ['piano', 'synth']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.instrument, ['piano'], op: SmartOp.hasNo),
+        ]),
+        [1, 3],
+      );
+    });
+
+    test('Tempo: below, or more, between (both ends, either order); no BPM never matches', () {
+      expect(_match([_num(SmartField.bpm, SmartOp.below, 128)]), [2]);
+      expect(_match([_num(SmartField.bpm, SmartOp.orMore, 128)]), [1]);
+      expect(_match([_num(SmartField.bpm, SmartOp.between, 128, 100)]), [2, 1]);
+      expect(_match([_num(SmartField.bpm, SmartOp.between, 101, 127)]), isEmpty);
+    });
+
+    test('Key is / is not', () {
+      expect(
+        _match([
+          _list(SmartField.key, ['C major']),
+        ]),
+        [1],
+      );
+      expect(
+        _match([
+          _list(SmartField.key, ['C major'], op: SmartOp.isNot),
+        ]),
+        [2, 3],
+      );
+    });
+
+    test('Vocals yes / no', () {
+      expect(
+        _match([
+          _list(SmartField.vocals, [SmartYesNo.yes]),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.vocals, [SmartYesNo.no]),
+        ]),
+        [3],
+      );
+    });
+
+    test('Language is / is not (no language shown counts as "not")', () {
+      expect(
+        _match([
+          _list(SmartField.language, ['ja', 'ko']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.language, ['ja'], op: SmartOp.isNot),
+        ]),
+        [1, 3],
+      );
+    });
+
+    test('an AI rule leaves out songs that are not analysed, also with other rules', () {
+      final rules = [
+        _list(SmartField.artist, ['Kim']),
+        _list(SmartField.mood, ['sad'], op: SmartOp.isNot),
+      ];
+      expect(_match(rules), [1]); // song 4 is Kim's too, but not analysed
+      expect(
+        _match([
+          _list(SmartField.artist, ['Kim']),
+        ]),
+        [1, 4],
+      );
+    });
+  });
+
+  group('file and listening fields', () {
+    test('Artist and Album, exact names', () {
+      expect(
+        _match([
+          _list(SmartField.artist, ['Kim', 'Sato']),
+        ]),
+        [2, 1, 4],
+      );
+      expect(
+        _match([
+          _list(SmartField.artist, ['Kim'], op: SmartOp.isNot),
+        ]),
+        [2, 3],
+      );
+      expect(
+        _match([
+          _list(SmartField.album, ['Tokyo']),
+        ]),
+        [2],
+      );
+      expect(
+        _match([
+          _list(SmartField.album, ['Tokyo'], op: SmartOp.isNot),
+        ]),
+        [1, 4, 3],
+      );
+    });
+
+    test('Folder counts sub-folders, but not a folder that only starts with the same name', () {
+      expect(
+        _match([
+          _list(SmartField.folder, ['Music/K-Pop/']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.folder, ['Music/K-Pop']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          _list(SmartField.folder, ['Music/K-Pop/'], op: SmartOp.isNotIn),
+        ]),
+        [4, 3],
+      );
+    });
+
+    test('Year before / from / between; no year (or 0) never matches', () {
+      expect(_match([_num(SmartField.year, SmartOp.before, 2015)]), [2]);
+      expect(_match([_num(SmartField.year, SmartOp.from, 2015)]), [1]);
+      expect(_match([_num(SmartField.year, SmartOp.between, 2015, 2010)]), [2, 1]);
+    });
+
+    test('Play count: never played is 0; more than and fewer than leave out the number', () {
+      expect(_match([_num(SmartField.plays, SmartOp.moreThan, 3)]), [1]);
+      expect(_match([_num(SmartField.plays, SmartOp.fewerThan, 3)]), [4, 3]);
+      expect(_match([_num(SmartField.plays, SmartOp.fewerThan, 13)]), [2, 1, 4, 3]);
+    });
+
+    test('Favourite yes / no', () {
+      expect(
+        _match([
+          _list(SmartField.liked, [SmartYesNo.yes]),
+        ]),
+        [2],
+      );
+      expect(
+        _match([
+          _list(SmartField.liked, [SmartYesNo.no]),
+        ]),
+        [1, 4, 3],
+      );
+    });
+
+    test('Rating', () {
+      List<int> rating(SmartRating r) => _match([
+        _list(SmartField.rating, [r.name]),
+      ]);
+      expect(rating(SmartRating.fiveStars), [1]);
+      expect(rating(SmartRating.fourOrMore), [1]);
+      expect(rating(SmartRating.threeOrMore), [2, 1]);
+      expect(rating(SmartRating.twoOrMore), [2, 1]);
+      expect(rating(SmartRating.rated), [2, 1]);
+      expect(rating(SmartRating.notRated), [4, 3]);
+    });
+  });
+
+  group('several rules', () {
+    test('every rule must match; unfinished rules are ignored', () {
+      expect(
+        _match([
+          _list(SmartField.vocals, [SmartYesNo.yes]),
+          _num(SmartField.bpm, SmartOp.orMore, 100),
+          _list(SmartField.language, const []), // unfinished
+        ]),
+        [2, 1],
+      );
+    });
+
+    test('one rule through the public per-rule helpers', () {
+      final library = _library();
+      final rule = _list(SmartField.key, ['A minor']);
+      expect(songIdsMatchingSmartRule(rule, library), [2]);
+      expect(smartRuleMatches(rule, library.songs.first, library), isTrue);
+    });
+
+    test('"so far" only while analysis runs and a finished rule uses AI tags', () {
+      final ai = [
+        _list(SmartField.mood, ['sad']),
+      ];
+      final plain = [
+        _list(SmartField.artist, ['Kim']),
+      ];
+      expect(isSmartCountSoFar(ai, isAnalysisRunning: true), isTrue);
+      expect(isSmartCountSoFar(ai, isAnalysisRunning: false), isFalse);
+      expect(isSmartCountSoFar(plain, isAnalysisRunning: true), isFalse);
+      expect(
+        isSmartCountSoFar([_list(SmartField.mood, const [])], isAnalysisRunning: true),
+        isFalse,
+      );
+    });
+  });
+
+  group('value lists', () {
+    test('list fields: most songs first, then by name; empty values left out', () {
+      final library = _library();
+      expect(smartValueCounts(SmartField.artist, library), const [
+        SmartValueCount('Kim', 2),
+        SmartValueCount('Artist A', 1),
+        SmartValueCount('Sato', 1),
+      ]);
+      expect(smartValueCounts(SmartField.language, library), const [
+        SmartValueCount('ja', 1),
+        SmartValueCount('ko', 1),
+      ]);
+      expect(smartValueCounts(SmartField.style, library), const [
+        SmartValueCount('Pop---K-pop', 2),
+      ]);
+      expect(smartValueCounts(SmartField.year, library), isEmpty);
+    });
+
+    test('choice fields keep their order, with 0 for unused values', () {
+      expect(smartValueCounts(SmartField.vocals, _library()), const [
+        SmartValueCount('yes', 2),
+        SmartValueCount('no', 1),
+      ]);
+      expect(
+        smartValueCounts(SmartField.rating, _library()).last,
+        const SmartValueCount('notRated', 2),
+      );
+    });
+
+    test('year coverage and play history for the hints', () {
+      expect(_library().songsWithYearCount, 2);
+      expect(_library().hasPlays, isTrue);
+      expect(SmartLibrary.empty.hasPlays, isFalse);
+    });
+  });
+
+  group('JSON', () {
+    test('every field round-trips through the stored text', () {
+      final rules = [
+        for (final field in SmartField.values)
+          switch (field.kind) {
+            SmartValueKind.number => _num(
+              field,
+              field.ops.last,
+              5,
+              field.ops.last == SmartOp.between ? 9 : null,
+            ),
+            _ => _list(field, [field.choices?.first ?? 'x'], op: field.ops.last),
+          },
+      ];
+      expect(rules.every((r) => r.isReady), isTrue);
+      expect(smartRulesFromJsonText(smartRulesToJsonText(rules)), rules);
+    });
+
+    test('the stored shape', () {
+      expect(
+        smartRulesToJson([
+          _list(SmartField.language, ['ja', 'ko']),
+          _num(SmartField.bpm, SmartOp.between, 100, 130),
+          _num(SmartField.bpm, SmartOp.below, 90),
+        ]),
+        [
+          {
+            'field': 'language',
+            'op': 'is',
+            'values': ['ja', 'ko'],
+          },
+          {'field': 'bpm', 'op': 'between', 'from': 100, 'to': 130},
+          {'field': 'bpm', 'op': 'below', 'number': 90},
+        ],
+      );
+    });
+
+    test('unknown fields, operators and values from a newer app are dropped', () {
+      final rules = smartRulesFromJson([
+        {
+          'field': 'tempoFeel',
+          'op': 'is',
+          'values': ['x'],
+        },
+        {
+          'field': 'mood',
+          'op': 'isRoughly',
+          'values': ['sad'],
+        },
+        {
+          'field': 'mood',
+          'op': 'is',
+          'values': ['sad', 'dreamy'],
+        },
+        {
+          'field': 'mood',
+          'op': 'is',
+          'values': ['dreamy'],
+        }, // nothing known left
+        {'field': 'bpm', 'op': 'between', 'from': 100}, // no second number
+        {
+          'field': 'instrument',
+          'op': 'is',
+          'values': ['piano'],
+        }, // wrong op for the field
+        'not a rule',
+      ]);
+      expect(rules, [
+        _list(SmartField.mood, ['sad']),
+      ]);
+    });
+
+    test('a bare list and broken text are read too', () {
+      expect(smartRulesFromJsonText('[{"field":"artist","op":"isNot","values":["Kim"]}]'), [
+        _list(SmartField.artist, ['Kim'], op: SmartOp.isNot),
+      ]);
+      expect(smartRulesFromJsonText('{oops'), isEmpty);
+    });
+  });
+
+  test('new rules start as the design says', () {
+    expect(SmartRule.start(SmartField.bpm), _num(SmartField.bpm, SmartOp.below, 100));
+    expect(SmartRule.start(SmartField.plays), _num(SmartField.plays, SmartOp.moreThan, 10));
+    expect(SmartRule.start(SmartField.year), _num(SmartField.year, SmartOp.from, 2015));
+    expect(SmartRule.start(SmartField.rating).values, ['fourOrMore']);
+    expect(SmartRule.start(SmartField.folder).op, SmartOp.isIn);
+    expect(SmartRule.start(SmartField.style).isReady, isFalse);
+  });
+
+  test('a key fix changes the key; "don\'t tag" takes it away', () {
+    SongTagGuesses guesses(int id) => SongTagGuesses(
+      labels: SongLabelGuesses(
+        songId: id,
+        styles: const [],
+        styleScores: const [],
+        hasVocals: true,
+        languageCode: null,
+        languageProbability: null,
+      ),
+      bpm: 100,
+      danceability: 0.5,
+      moodHappy: 0.5,
+      moodSad: 0.1,
+      moodRelaxed: 0.2,
+      moodAggressive: 0.1,
+      musicalKey: 'C major',
+    );
+    final facts = computeLibraryFacts(
+      [guesses(1), guesses(2), guesses(3)],
+      const [
+        UserLabelFix(
+          songId: 1,
+          field: LabelField.key,
+          action: LabelFixAction.set,
+          value: 'G minor',
+        ),
+        UserLabelFix(songId: 2, field: LabelField.key, action: LabelFixAction.clear, value: null),
+      ],
+      labelTuning: const LabelTuning(),
+      tagTuning: const SongTagTuning(),
+    ).factsBySongId;
+    expect(facts[1]!.musicalKey, 'G minor');
+    expect(facts[2]!.musicalKey, isNull);
+    expect(facts[3]!.musicalKey, 'C major');
+  });
+
+  test('an empty library matches nothing', () {
+    expect(songIdsMatchingSmartRules(const [], SmartLibrary.empty), isEmpty);
+  });
+}

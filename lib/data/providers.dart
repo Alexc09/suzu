@@ -10,6 +10,7 @@ import 'repositories/labels_repository.dart';
 import 'repositories/library_repository.dart';
 import 'repositories/play_history_repository.dart';
 import 'repositories/playlist_repository.dart';
+import 'repositories/smart_playlist_repository.dart';
 import 'repositories/song_facts_repository.dart';
 import 'repositories/sound_repository.dart';
 import 'saved_tags/saved_tags_importer.dart';
@@ -68,3 +69,12 @@ final soundRepositoryProvider = Provider<SoundRepository>((ref) =>
 
 final savedTagsImporterProvider = Provider<SavedTagsImporter>((ref) =>
     SavedTagsImporter(ref.watch(databaseProvider), ref.watch(clockProvider)));
+
+/// Smart playlists: saving them and loading what their rules look at
+/// (`lib/data/smart_playlist_providers.dart` has the live song lists).
+final smartPlaylistRepositoryProvider = Provider<SmartPlaylistRepository>((ref) =>
+    SmartPlaylistRepository(
+        ref.watch(databaseProvider),
+        ref.watch(clockProvider),
+        ref.watch(songFactsRepositoryProvider),
+        ref.watch(tuningProvider).plays));

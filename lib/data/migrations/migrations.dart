@@ -13,7 +13,8 @@ import '../database/app_database.dart';
 ///   phone detector made the language and BPM/key).
 /// - 4: `play_events.play_key` and its unique index (plays recorded by the playback service).
 /// - 5: `song_analysis.loudness_lufs` and `loudness_version` (loudness measured on the phone).
-const int currentSchemaVersion = 5;
+/// - 6: the `smart_playlists` table.
+const int currentSchemaVersion = 6;
 
 /// Builds the migration strategy for [db].
 ///
@@ -30,6 +31,8 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 3) await _addPartVersions(db, migrator);
       if (from < 4) await _addPlayKeys(db, migrator);
       if (from < 5) await _addLoudness(db, migrator);
+      // createTable is CREATE TABLE IF NOT EXISTS, so this is safe when the table is there.
+      if (from < 6) await migrator.createTable(db.smartPlaylists);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

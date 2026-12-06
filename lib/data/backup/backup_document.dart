@@ -1,4 +1,5 @@
 import '../database/enums.dart';
+import '../logic/smart_rules.dart';
 
 /// What a backup holds (docs/backup-format.md). Songs are listed once in [songs] and referred to
 /// by their place in that list, so the same song key is not written for every play.
@@ -19,6 +20,7 @@ class BackupDocument {
     this.pinnedLabels,
     this.settings,
     this.soundSettings,
+    this.smartPlaylists,
   });
 
   final DateTime createdAt;
@@ -42,6 +44,10 @@ class BackupDocument {
   /// The sound engine's per-output settings as Kotlin keeps them (`sound_settings.json`). Null
   /// in backups made before they were included: a restore then leaves the sound as it is.
   final Map<String, Object?>? soundSettings;
+
+  /// Smart playlists' names and rules (no songs: their songs are worked out from the rules).
+  /// Null in backups made before smart playlists existed: a restore then leaves them as they are.
+  final List<BackupSmartPlaylist>? smartPlaylists;
 
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);
@@ -169,4 +175,18 @@ class BackupPinnedLabel {
 
   final LabelKind kind;
   final String label;
+}
+
+class BackupSmartPlaylist {
+  const BackupSmartPlaylist({
+    required this.name,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.rules,
+  });
+
+  final String name;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final List<SmartRule> rules;
 }

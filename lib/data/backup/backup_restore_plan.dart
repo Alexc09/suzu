@@ -14,6 +14,7 @@ class RestorePlan {
     this.labelFixes,
     this.tagFamilyFixes,
     this.pinnedLabels,
+    this.smartPlaylists,
   });
 
   final List<({String name, DateTime createdAt, DateTime updatedAt, List<int> songIds})>? playlists;
@@ -34,6 +35,9 @@ class RestorePlan {
   >?
   tagFamilyFixes;
   final List<BackupPinnedLabel>? pinnedLabels;
+
+  /// Replaces every smart playlist. No songs to find: their rules name no song.
+  final List<BackupSmartPlaylist>? smartPlaylists;
 }
 
 /// What could not come back because its song is not on this phone, per kind, and which songs.
@@ -177,6 +181,7 @@ class RestoreSkips {
     labelFixes: document.labelFixes == null ? null : labelFixes,
     tagFamilyFixes: document.tagFamilyFixes == null ? null : tagFamilyFixes,
     pinnedLabels: document.pinnedLabels,
+    smartPlaylists: document.smartPlaylists,
   );
   final skips = RestoreSkips(
     playlistSongs: playlistSongsSkipped,
