@@ -1,6 +1,11 @@
 package dev.musicplayer.music_player.analysis
 
 import android.net.Uri
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executor
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
 
 /** The song is too short for one EffNet patch (128 frames, about 2 s). */
 class SongTooShortException(message: String) : Exception(message)
@@ -59,12 +64,17 @@ class SongAnalysis(
  * calls sung) and BPM and key, and the EBU R128 loudness of all channels (measured while decoding,
  * so it costs no second decode). A fill-in works out only some parts, decoding the song once; one
  * that needs only loudness or BPM/key never loads EffNet or Whisper.
+ *
+ * BPM/key starts as soon as its window is ready (right after the decode) on [tempoKeyExecutor], so it
+ * runs alongside EffNet and Whisper; without one it runs on the calling thread before them. Either
+ * way at most one BPM/key window is in use: [analyse] waits for it before returning.
  */
 class SongAnalyser(
     private val decoder: AudioDecoder,
     private val models: Lazy<EssentiaModels>,
     private val languageDetector: LanguageDetector = NoLanguageDetector,
     private val tempoKeyDetector: TempoKeyDetector = NoTempoKeyDetector,
+    private val tempoKeyExecutor: Executor? = null,
 ) {
 
     /** Only the tags (the developer smoke screen). */
@@ -133,50 +143,85 @@ class SongAnalyser(
         loudnessNs += System.nanoTime() - loudnessStart
         val decodeMs = clock.lapMs() - (resampleNs + loudnessNs) / NANOS_PER_MS
         val samples16k = resampler?.outputCount ?: 0L
-        val tags = if (wantsTags) tagsOf(bands!!, samples16k, sampleRate, decodeMs, resampleNs, clock) else null
-        clock.lapMs()
+        // A window that is already complete goes to BPM/key now, alongside EffNet and Whisper.
+        var tempoKeyRun = window?.takeIf { it.isComplete }?.let { startTempoKey(it, sampleRate) }
+        try {
+            val tags = if (wantsTags) tagsOf(bands!!, samples16k, sampleRate, decodeMs, resampleNs, clock) else null
+            clock.lapMs()
 
-        val isSung = tags?.hasVocals ?: true
-        val failed = LinkedHashMap<SongPart, String>()
-        val needsClip = wantsLanguage && isSung
-        val needsWindow = window?.isComplete == false
-        val again = if ((needsClip && clipKeeper?.clip() == null) || needsWindow) {
-            // The declared length was missing or wrong: decode again, now knowing it.
-            decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow })
-        } else {
-            null
+            val isSung = tags?.hasVocals ?: true
+            val failed = LinkedHashMap<SongPart, String>()
+            val needsClip = wantsLanguage && isSung
+            val needsWindow = window?.isComplete == false
+            val again = if ((needsClip && clipKeeper?.clip() == null) || needsWindow) {
+                // The declared length was missing or wrong: decode again, now knowing it.
+                decodeAgain(uri, samples16k.takeIf { needsClip }, window?.receivedFrames?.takeIf { needsWindow })
+            } else {
+                null
+            }
+            if (tempoKeyRun == null) tempoKeyRun = again?.second?.let { startTempoKey(it, sampleRate) }
+            val clip = if (needsClip) again?.first?.clip() ?: clipKeeper?.clip() else null
+            clock.lapMs()
+            val language = if (needsClip) {
+                part(SongPart.LANGUAGE, failed) { languageDetector.detect(checkNotNull(clip) { "No language clip" }) }
+            } else {
+                null
+            }
+            val languageMs = clock.lapMs()
+            val tempoKey = tempoKeyRun?.let { awaitTempoKey(it) }
+            tempoKeyRun = null
+            tempoKey?.failure?.let { failed[SongPart.TEMPO_KEY] = it }
+            val tempoKeyMs = tempoKey?.ms ?: 0L
+            if (wantsLoudness && loudnessLufs == null) failed[SongPart.LOUDNESS] = EMPTY
+            // A part that failed or came out empty keeps version 0: it is not done, and the song keeps
+            // its old value. The job records it so it is not tried again until the app is updated.
+            fun versionOf(part: SongPart, wanted: Boolean, version: Int) = if (wanted && part !in failed) version else 0
+            val extras = SongExtras(
+                languageVersion = versionOf(SongPart.LANGUAGE, wantsLanguage, languageDetector.version),
+                language = language,
+                tempoKeyVersion = versionOf(SongPart.TEMPO_KEY, wantsTempoKey, tempoKeyDetector.version),
+                tempoKey = tempoKey?.value,
+                loudnessVersion = versionOf(SongPart.LOUDNESS, wantsLoudness, R128Loudness.VERSION),
+                loudnessLufs = loudnessLufs,
+            )
+            return AnalysedSong(
+                tags,
+                extras,
+                extrasMs = languageMs + tempoKeyMs,
+                tempoKeyMs = tempoKeyMs,
+                loudnessMs = loudnessNs / NANOS_PER_MS,
+                decodeMs = decodeMs,
+                failedParts = failed,
+            )
+        } finally {
+            // A song that failed (too short, NaN tags) still waits for its BPM/key run, so the next
+            // song's window is never held beside this one.
+            tempoKeyRun?.let { runCatching { awaitTempoKey(it) } }
         }
-        val clip = if (needsClip) again?.first?.clip() ?: clipKeeper?.clip() else null
-        val tempoKeyWindow = again?.second ?: window
-        clock.lapMs()
-        val language = if (needsClip) {
-            part(SongPart.LANGUAGE, failed) { languageDetector.detect(checkNotNull(clip) { "No language clip" }) }
-        } else {
-            null
-        }
-        val languageMs = clock.lapMs()
-        val tempoKey = tempoKeyWindow?.let { part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(it.samples(), sampleRate) } }
-        val tempoKeyMs = clock.lapMs()
-        if (wantsLoudness && loudnessLufs == null) failed[SongPart.LOUDNESS] = EMPTY
-        // A part that failed or came out empty keeps version 0: it is not done, and the song keeps
-        // its old value. The job records it so it is not tried again until the app is updated.
-        fun versionOf(part: SongPart, wanted: Boolean, version: Int) = if (wanted && part !in failed) version else 0
-        val extras = SongExtras(
-            languageVersion = versionOf(SongPart.LANGUAGE, wantsLanguage, languageDetector.version),
-            language = language,
-            tempoKeyVersion = versionOf(SongPart.TEMPO_KEY, wantsTempoKey, tempoKeyDetector.version),
-            tempoKey = tempoKey,
-            loudnessVersion = versionOf(SongPart.LOUDNESS, wantsLoudness, R128Loudness.VERSION),
-            loudnessLufs = loudnessLufs,
+    }
+
+    /** A detector's answer, why it failed or came out empty (null when it did not), and its own time. */
+    private class TimedPart<T : Any>(val value: T?, val failure: String?, val ms: Long)
+
+    /** Runs BPM/key on [tempoKeyExecutor], or now on this thread when there is none. */
+    private fun startTempoKey(window: MiddleWindow, sampleRate: Int): Future<TimedPart<TempoKey>> {
+        val task = FutureTask(
+            Callable {
+                val start = System.nanoTime()
+                val failed = HashMap<SongPart, String>(1)
+                val value = part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(window.samples(), sampleRate) }
+                TimedPart(value, failed[SongPart.TEMPO_KEY], (System.nanoTime() - start) / NANOS_PER_MS)
+            },
         )
-        return AnalysedSong(
-            tags,
-            extras,
-            extrasMs = languageMs + tempoKeyMs,
-            tempoKeyMs = tempoKeyMs,
-            loudnessMs = loudnessNs / NANOS_PER_MS,
-            failedParts = failed,
-        )
+        tempoKeyExecutor?.execute(task) ?: task.run()
+        return task
+    }
+
+    /** The BPM/key answer; an error that [part] does not catch is thrown here as itself. */
+    private fun awaitTempoKey(run: Future<TimedPart<TempoKey>>): TimedPart<TempoKey> = try {
+        run.get()
+    } catch (e: ExecutionException) {
+        throw e.cause ?: e
     }
 
     /** Both sinks, when there are two. */

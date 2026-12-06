@@ -9,6 +9,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class SongAnalyserPartsTest {
@@ -147,5 +150,50 @@ class SongAnalyserPartsTest {
         SongAnalyser(decoder, noModels, recording, recording).analyse(uri, setOf(SongPart.TEMPO_KEY))
         assertEquals(1, decoder.decodeCount)
         assertEquals(40 * 16_000, recording.window!!.size)
+    }
+
+    @Test
+    fun tempoKeyRunsOnItsExecutorAtTheSameTimeAsLanguage() {
+        // Each detector waits for the other to start: this only finishes when they overlap.
+        val bothStarted = CountDownLatch(2)
+        fun meet() {
+            bothStarted.countDown()
+            check(bothStarted.await(10, TimeUnit.SECONDS)) { "The detectors did not run at the same time" }
+        }
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val song = SongAnalyser(
+                SineDecoder(context, seconds = 10),
+                noModels,
+                Language { meet().let { LanguageGuess("ja", 0.9) } },
+                TempoKeys { meet().let { tempoKey } },
+                executor,
+            ).analyse(uri, allFillInParts)
+
+            assertEquals(emptyMap<SongPart, String>(), song.failedParts)
+            assertEquals(tempoKey, song.extras.tempoKey)
+            assertEquals("ja", song.extras.language?.code)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    @Test
+    fun aTempoKeyFailureOnItsExecutorCostsOnlyThatPart() {
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            val song = SongAnalyser(
+                SineDecoder(context, seconds = 10),
+                noModels,
+                japanese,
+                TempoKeys { throw OutOfMemoryError("Failed to allocate") },
+                executor,
+            ).analyse(uri, allFillInParts)
+
+            assertEquals(setOf(SongPart.TEMPO_KEY), song.failedParts.keys)
+            assertEquals(1, song.extras.languageVersion)
+        } finally {
+            executor.shutdown()
+        }
     }
 }

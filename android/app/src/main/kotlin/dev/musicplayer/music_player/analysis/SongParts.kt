@@ -41,7 +41,8 @@ data class SongExtras(
 
 /**
  * What the job made for one song: all tags ([tags] set), or only a fill-in of [extras].
- * [extrasMs] is the time language and BPM/key took, [tempoKeyMs] the BPM/key part of it, and
+ * [extrasMs] is the time language and BPM/key took added up (they may run at the same time),
+ * [tempoKeyMs] the BPM/key part of it, [decodeMs] the decode (also for a fill-in), and
  * [loudnessMs] the loudness meter's own time while decoding (all for the log). [failedParts]: the
  * parts that failed or came out empty, with the reason; their version in [extras] is 0.
  */
@@ -51,5 +52,6 @@ class AnalysedSong(
     val extrasMs: Long,
     val tempoKeyMs: Long = 0,
     val loudnessMs: Long = 0,
+    val decodeMs: Long = 0,
     val failedParts: Map<SongPart, String> = emptyMap(),
 )

@@ -2,6 +2,9 @@ package dev.musicplayer.music_player.analysis.job
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Process
 import android.provider.MediaStore
 import android.util.Log
@@ -21,13 +24,21 @@ import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
 /**
  * Analyses the queued songs one at a time until the queue is empty, the user pauses, or
  * WorkManager stops it (charger unplugged, time limit); then WorkManager runs it again later and
- * it goes on with the next song. Songs are analysed on one low-priority thread, so playback and
- * the screen keep their CPU.
+ * it goes on with the next song. Songs are analysed on one low-priority thread, with BPM/key on a
+ * second one alongside EffNet and Whisper, so playback and the screen keep their CPU.
+ *
+ * Priority: on battery both threads run at [Process.THREAD_PRIORITY_BACKGROUND], which also puts
+ * them in Android's background CPU group (on a Galaxy S23 that kept the job on the small cores:
+ * 45-75 s per fill-in). While the phone is plugged in they run one step above it, still below
+ * normal apps but out of that group, so the job uses the big cores. The choice is made again
+ * before each song. Native threads take the priority of the thread that starts them: whisper.cpp
+ * starts its threads for each song, ONNX Runtime once when EffNet loads.
  */
 class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     private val repository = AnalysisJobRepository.get(context)
@@ -40,24 +51,37 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             return Result.success()
         }
         val isForeground = notification.tryPromote(this, remaining())
-        val thread = Executors.newSingleThreadExecutor { work ->
-            Thread({
-                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        val thread = Executors.newSingleThreadExecutor { work -> Thread(work, THREAD_NAME) }
+        val tempoKeyThread = Executors.newSingleThreadExecutor { work -> Thread(work, TEMPO_KEY_THREAD_NAME) }
+        // The priority is set again before each piece of work, as the charger comes and goes.
+        val tempoKeyExecutor = Executor { work ->
+            tempoKeyThread.execute {
+                Process.setThreadPriority(priority)
                 work.run()
-            }, THREAD_NAME)
+            }
         }
         val dispatcher = thread.asCoroutineDispatcher()
         // Models load on first use, so a run of fill-ins never loads EffNet.
         val models = lazy { EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS) }
         val language = WhisperLanguageDetector.createIfBundled(applicationContext.assets, JOB_WHISPER_THREADS)
         try {
-            val analyser = SongAnalyser(AudioDecoder(applicationContext), models, language, TempoKeyDetectors.create())
+            val analyser = SongAnalyser(
+                AudioDecoder(applicationContext),
+                models,
+                language,
+                TempoKeyDetectors.create(),
+                tempoKeyExecutor,
+            )
             while (!isStopped) {
                 val state = repository.state.value
                 val id = AnalysisJobPlan.next(state) ?: break
                 val parts = AnalysisJobPlan.partsOf(state, id)
+                priority = if (isPluggedIn()) PLUGGED_IN_PRIORITY else Process.THREAD_PRIORITY_BACKGROUND
                 try {
-                    withContext(dispatcher) { analyseOne(analyser, id, parts) }
+                    withContext(dispatcher) {
+                        Process.setThreadPriority(priority)
+                        analyseOne(analyser, id, parts)
+                    }
                 } catch (e: ModelsMissingException) {
                     Log.e(TAG, "Analysis models are missing", e)
                     return Result.failure()
@@ -70,6 +94,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 if (models.isInitialized()) models.value.close()
             }
             dispatcher.close()
+            tempoKeyThread.shutdown()
         }
         return Result.success()
     }
@@ -90,7 +115,8 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
             Log.i(
                 TAG,
                 "Song $mediaStoreId ${if (isFillIn) "filled in" else "analysed"} in ${(System.nanoTime() - started) / NANOS_PER_MS} ms " +
-                    "(decode ${tags?.decodeMs}, effnet ${tags?.effnetMs}, language ${song.extrasMs - song.tempoKeyMs}, " +
+                    "at priority $priority " +
+                    "(decode ${song.decodeMs}, effnet ${tags?.effnetMs}, language ${song.extrasMs - song.tempoKeyMs}, " +
                     "tempo/key ${song.tempoKeyMs}, loudness ${song.loudnessMs}; " +
                     "language ${song.extras.language?.code} ${song.extras.language?.probability}; " +
                     "bpm ${song.extras.tempoKey?.bpm} key ${song.extras.tempoKey?.key}; " +
@@ -125,11 +151,27 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         repository.update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = true) }
     }
 
+    /** Thread priority for the current song; read by the BPM/key thread. */
+    @Volatile private var priority = Process.THREAD_PRIORITY_BACKGROUND
+
+    /** Plugged in to any charger (the battery may be full). */
+    private fun isPluggedIn(): Boolean {
+        val battery = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }
+
     private fun remaining(): Int = repository.state.value.pending.size
 
     private companion object {
         const val TAG = "AnalysisWorker"
         const val THREAD_NAME = "song-analysis"
+        const val TEMPO_KEY_THREAD_NAME = "song-tempo-key"
+
+        /**
+         * Priority 9: just above [Process.THREAD_PRIORITY_BACKGROUND] (10), the lowest that stays
+         * out of the background CPU group; normal app threads run at 0.
+         */
+        const val PLUGGED_IN_PRIORITY = Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE
         const val NANOS_PER_MS = 1_000_000L
 
         /** ONNX Runtime threads per model run: 2 of the phone's 8 cores, to leave room for playback. */
