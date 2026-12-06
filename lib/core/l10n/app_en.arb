@@ -33,7 +33,7 @@
   "songCount": "{count, plural, =0{No songs} =1{1 song} other{{count} songs}}",
   "@songCount": { "placeholders": { "count": { "type": "int" } } },
 
-  "mixMeta": "{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing",
+  "mixMeta": "{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}}",
   "@mixMeta": {
     "description": "Sound mix card: how many songs, and how many of them have singing.",
     "placeholders": { "songCount": { "type": "int" }, "singingCount": { "type": "int" } }
@@ -209,7 +209,7 @@
   "stylesDragHandle": "Reorder {label}",
   "@stylesDragHandle": { "placeholders": { "label": { "type": "String" } } },
   "stylesPickerSubtitle": "Pinned labels show first on the Styles tab. Only labels your songs have are listed.",
-  "stylesPickerSearch": "Type a style or language, like K",
+  "stylesPickerSearch": "Type a style or language, like K-pop",
   "stylesPickerMostSongs": "Most songs",
   "stylesPickerLabelCount": "{count, plural, =1{1 label} other{{count} labels}}",
   "@stylesPickerLabelCount": { "placeholders": { "count": { "type": "int" } } },
@@ -262,7 +262,7 @@
   "@mixesGuessLanguage": { "placeholders": { "language": { "type": "String", "example": "Japanese" } } },
   "mixesGuessStylesAndLanguage": "Sounds like {styles} · mostly {language}",
   "@mixesGuessStylesAndLanguage": { "placeholders": { "styles": { "type": "String" }, "language": { "type": "String" } } },
-  "mixesPageMeta": "{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount} with singing · picked by sound",
+  "mixesPageMeta": "{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound",
   "@mixesPageMeta": { "placeholders": { "songCount": { "type": "int" }, "singingCount": { "type": "int" } } },
   "mixesSoundsLike": "Sounds like",
   "mixesGuessChip": "{name} · {count}",
