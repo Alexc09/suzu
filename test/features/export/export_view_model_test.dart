@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/export_view_model.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
@@ -27,6 +29,8 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(db),
         playlistFileExporterProvider.overrideWithValue(exporter),
+        // No smart playlists: working them out in an isolate takes longer than _settle.
+        smartPlaylistSongsProvider.overrideWith((ref) async => const []),
       ],
     );
   });
@@ -98,6 +102,86 @@ void main() {
     expect([for (final f in all.read().files) f.fileName], ['Mix.m3u8', 'mix (2).m3u8']);
     expect(all.read().songCount, 3);
     expect(all.read().isAll, isTrue);
+  });
+
+  group('smart playlists', () {
+    SmartPlaylistSongs smart(int id, String name, List<int> songIds) => SmartPlaylistSongs(
+      playlist: SmartPlaylist(
+        id: id,
+        name: name,
+        rules: const [],
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      ),
+      songIds: songIds,
+      isSoFar: false,
+    );
+
+    ProviderContainer containerWith({required bool isAiOn}) => ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        playlistFileExporterProvider.overrideWithValue(exporter),
+        aiEnabledProvider.overrideWithValue(isAiOn),
+        smartPlaylistSongsProvider.overrideWith(
+          (ref) async => [
+            smart(1, 'Calm evenings', [songIds[2], songIds[0]]),
+            smart(2, 'Nothing yet', const []),
+          ],
+        ),
+      ],
+    );
+
+    test('one smart playlist exports the songs it holds now, with the snapshot note', () async {
+      final smartContainer = containerWith(isAiOn: true);
+      addTearDown(smartContainer.dispose);
+      final sub = smartContainer.listen(
+        exportViewModelProvider(request(const ExportSmartPlaylist(1))),
+        (_, _) {},
+      );
+      await _settle();
+
+      final state = sub.read();
+      expect(state.files.single.fileName, 'Calm evenings.m3u8');
+      expect(state.songCount, 2);
+      expect(state.isSnapshot, isTrue);
+      expect(state.hasSnapshots, isFalse);
+    });
+
+    test('a deleted smart playlist fails to load', () async {
+      final smartContainer = containerWith(isAiOn: true);
+      addTearDown(smartContainer.dispose);
+      final sub = smartContainer.listen(
+        exportViewModelProvider(request(const ExportSmartPlaylist(99))),
+        (_, _) {},
+      );
+      await _settle();
+
+      expect(sub.read().loadError, isA<StateError>());
+    });
+
+    for (final isAiOn in [true, false]) {
+      test('Export all ${isAiOn ? 'adds' : 'leaves out'} smart playlists with songs while AI '
+          'is ${isAiOn ? 'on' : 'off'}', () async {
+        final smartContainer = containerWith(isAiOn: isAiOn);
+        addTearDown(smartContainer.dispose);
+        final repo = smartContainer.read(playlistRepositoryProvider);
+        final id = await repo.create('Road trip');
+        await repo.addSongs(id, [songIds[1]]);
+        final sub = smartContainer.listen(
+          exportViewModelProvider(request(const ExportAllPlaylists())),
+          (_, _) {},
+        );
+        await _settle();
+
+        final state = sub.read();
+        expect([for (final f in state.files) f.fileName], [
+          'Road trip.m3u8',
+          if (isAiOn) 'Calm evenings.m3u8',
+        ]);
+        expect(state.hasSnapshots, isAiOn);
+        expect(state.isSnapshot, isFalse);
+      });
+    }
   });
 
   test('changing the folder; failed saves and shares report clearly', () async {

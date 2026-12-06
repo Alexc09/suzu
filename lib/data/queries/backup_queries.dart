@@ -7,7 +7,13 @@ import '../database/app_database.dart';
 import '../logic/smart_rules.dart';
 
 /// How much of each kind the app holds now ("What a backup holds").
-typedef BackupCounts = ({int playlists, int favourites, int ratings, int tagFixes});
+typedef BackupCounts = ({
+  int playlists,
+  int smartPlaylists,
+  int favourites,
+  int ratings,
+  int tagFixes,
+});
 
 /// Reads and writes for Settings › Backup and Restore from backup.
 extension BackupQueries on AppDatabase {
@@ -19,6 +25,7 @@ extension BackupQueries on AppDatabase {
 
     return (
       playlists: await count(playlists),
+      smartPlaylists: await count(smartPlaylists),
       favourites: await count(favourites),
       ratings: await count(ratings),
       tagFixes: await count(labelFixes) + await count(tagFamilyFixes),

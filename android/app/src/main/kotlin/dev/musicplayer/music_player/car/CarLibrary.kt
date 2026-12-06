@@ -50,6 +50,8 @@ class CarLibrary(
     val recentLimit: Int,
     val favouriteSongIds: List<Long>,
     val playlists: List<CarPlaylist>,
+    /** Smart playlists with the songs their rules matched when the app sent this; empty while AI is off. */
+    val smartPlaylists: List<CarPlaylist>,
     val mixes: List<CarMix>,
     val folders: List<CarFolder>,
     val artists: List<CarArtist>,
@@ -86,6 +88,7 @@ class CarLibrary(
             recentLimit = 0,
             favouriteSongIds = emptyList(),
             playlists = emptyList(),
+            smartPlaylists = emptyList(),
             mixes = emptyList(),
             folders = emptyList(),
             artists = emptyList(),
@@ -121,9 +124,9 @@ class CarLibrary(
                 recentSongIds = root.getJSONArray("recentSongIds").longs(),
                 recentLimit = root.getInt("recentLimit"),
                 favouriteSongIds = root.getJSONArray("favouriteSongIds").longs(),
-                playlists = root.getJSONArray("playlists").objects().map {
-                    CarPlaylist(it.getLong("id"), it.getString("name"), it.getJSONArray("songIds").longs())
-                },
+                playlists = root.getJSONArray("playlists").objects().map(::playlistOf),
+                // Snapshots saved before smart playlists have none.
+                smartPlaylists = root.optJSONArray("smartPlaylists")?.objects()?.map(::playlistOf).orEmpty(),
                 mixes = root.getJSONArray("mixes").objects().map {
                     CarMix(it.getString("title"), it.getJSONArray("songIds").longs())
                 },
@@ -137,6 +140,9 @@ class CarLibrary(
                 playRule = CarPlayRule(rule.getLong("countMinSeconds"), rule.getLong("countMinPercent")),
             )
         }
+
+        private fun playlistOf(json: JSONObject) =
+            CarPlaylist(json.getLong("id"), json.getString("name"), json.getJSONArray("songIds").longs())
 
         private fun JSONArray.objects(): List<JSONObject> = List(length(), ::getJSONObject)
 

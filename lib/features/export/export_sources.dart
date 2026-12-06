@@ -2,11 +2,12 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/favourites_repository.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../data/repositories/playlist_repository.dart';
+import '../../data/smart_playlist_providers.dart';
 import 'm3u8_builder.dart';
 
-/// What the Export sheet exports (spec §6.15 "What can be exported"). Smart playlists and sound
-/// mixes are not in milestone 1's Playlists page; a mix can be added here later as a fixed
-/// snapshot of song ids.
+/// What the Export sheet exports (spec §6.15 "What can be exported"; design tonal-export.js
+/// `kindOf`). A smart playlist is saved as the songs it holds now (a fixed snapshot). Sound
+/// mixes can be added later the same way.
 sealed class ExportSelection {
   const ExportSelection();
 }
@@ -37,7 +38,21 @@ class ExportFavourites extends ExportSelection {
   int get hashCode => title.hashCode;
 }
 
-/// "Export all playlists": one file per user playlist that has songs.
+/// One smart playlist, as the songs its rules match now (⋮ › Export on its page).
+class ExportSmartPlaylist extends ExportSelection {
+  const ExportSmartPlaylist(this.smartPlaylistId);
+  final int smartPlaylistId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExportSmartPlaylist && other.smartPlaylistId == smartPlaylistId;
+
+  @override
+  int get hashCode => Object.hash(ExportSmartPlaylist, smartPlaylistId);
+}
+
+/// "Export all playlists": one file per user playlist that has songs, then (while the AI
+/// features are on) one per smart playlist that has songs.
 class ExportAllPlaylists extends ExportSelection {
   const ExportAllPlaylists();
 
@@ -50,19 +65,34 @@ class ExportAllPlaylists extends ExportSelection {
 
 /// A named list of songs, in order.
 class ExportList {
-  const ExportList({required this.name, required this.songs});
+  const ExportList({required this.name, required this.songs, this.isSnapshot = false});
   final String name;
   final List<ExportSong> songs;
+
+  /// A smart playlist: the file keeps the songs it holds now and will not change later.
+  final bool isSnapshot;
 }
 
 /// Loads the lists for a selection. Songs whose file is gone (marked missing by the last scan)
 /// are left out, since no app could play them.
 class ExportSources {
-  ExportSources(this._playlists, this._favourites, this._library);
+  ExportSources(
+    this._playlists,
+    this._favourites,
+    this._library, {
+    required this.smartPlaylists,
+    required this.isAiOn,
+  });
 
   final PlaylistRepository _playlists;
   final FavouritesRepository _favourites;
   final LibraryRepository _library;
+
+  /// Every smart playlist with the songs its rules match now.
+  final Future<List<SmartPlaylistSongs>> Function() smartPlaylists;
+
+  /// Export all includes smart playlists only while the AI features are on.
+  final bool isAiOn;
 
   Future<List<ExportList>> load(ExportSelection selection) async {
     switch (selection) {
@@ -79,6 +109,21 @@ class ExportSources {
       case ExportFavourites(:final title):
         final ids = await _favourites.watchFavouriteSongIds().first;
         return [_list(title, ids, await _songsById(ids))];
+      case ExportSmartPlaylist(:final smartPlaylistId):
+        final smart = (await smartPlaylists())
+            .where((p) => p.playlist.id == smartPlaylistId)
+            .firstOrNull;
+        if (smart == null) {
+          throw StateError('No smart playlist with id $smartPlaylistId.');
+        }
+        return [
+          _list(
+            smart.playlist.name,
+            smart.songIds,
+            await _songsById(smart.songIds),
+            isSnapshot: true,
+          ),
+        ];
       case ExportAllPlaylists():
         // Playlists by name, entries in order; empty playlists have no entries.
         final entries = await _playlists.allEntriesWithPlaylistNames();
@@ -89,10 +134,16 @@ class ExportSources {
           names[entry.playlistId] = entry.playlistName;
           (idsByPlaylist[entry.playlistId] ??= []).add(entry.songId);
         }
+        final smart = isAiOn ? await smartPlaylists() : const <SmartPlaylistSongs>[];
+        final smartSongs = await _songsById({for (final p in smart) ...p.songIds});
         return [
           for (final MapEntry(key: id, value: ids) in idsByPlaylist.entries)
             if (_list(names[id]!, ids, songs) case final list
                 when list.songs.isNotEmpty)
+              list,
+          for (final p in smart)
+            if (_list(p.playlist.name, p.songIds, smartSongs, isSnapshot: true)
+                case final list when list.songs.isNotEmpty)
               list,
         ];
     }
@@ -107,9 +158,11 @@ class ExportSources {
   ExportList _list(
     String name,
     List<int> orderedIds,
-    Map<int, Song> songsById,
-  ) => ExportList(
+    Map<int, Song> songsById, {
+    bool isSnapshot = false,
+  }) => ExportList(
     name: name,
+    isSnapshot: isSnapshot,
     songs: [
       for (final id in orderedIds)
         if (songsById[id] case final song? when !song.isMissing)

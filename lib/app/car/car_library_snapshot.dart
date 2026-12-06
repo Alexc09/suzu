@@ -6,7 +6,8 @@ import '../../data/config/tuning.dart';
 import '../../data/queries/library_song.dart';
 import '../../features/library/library_groups.dart';
 
-/// A playlist as the car lists it.
+/// A playlist (the user's own, or a smart playlist with the songs its rules match now) as
+/// the car lists it.
 @immutable
 class CarPlaylistInput {
   const CarPlaylistInput({required this.id, required this.name, required this.songIds});
@@ -38,6 +39,7 @@ class CarSnapshotInputs {
     required this.recentSongIds,
     required this.favouriteSongIds,
     required this.playlists,
+    required this.smartPlaylists,
     required this.mixes,
     required this.isAiOn,
     required this.playRule,
@@ -53,6 +55,9 @@ class CarSnapshotInputs {
   /// Newest first, as on the Favourites page.
   final List<int> favouriteSongIds;
   final List<CarPlaylistInput> playlists;
+
+  /// In creation order, as on the Playlists tab. Sent only while AI is on.
+  final List<CarPlaylistInput> smartPlaylists;
 
   /// Empty when AI is off.
   final List<CarMixInput> mixes;
@@ -100,6 +105,11 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
     'playlists': [
       for (final playlist in inputs.playlists)
         {'id': playlist.id, 'name': playlist.name, 'songIds': present(playlist.songIds)},
+    ],
+    'smartPlaylists': [
+      if (inputs.isAiOn)
+        for (final playlist in inputs.smartPlaylists)
+          {'id': playlist.id, 'name': playlist.name, 'songIds': present(playlist.songIds)},
     ],
     'mixes': [
       if (inputs.isAiOn)

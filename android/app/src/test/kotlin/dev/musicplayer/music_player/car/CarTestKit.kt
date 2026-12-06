@@ -28,6 +28,7 @@ object CarTestKit {
         recentLimit = 50,
         favouriteSongIds = listOf(2),
         playlists = listOf(CarPlaylist(9, "Road trip", listOf(2, 3, 2, 1))),
+        smartPlaylists = listOf(CarPlaylist(4, "Calm evenings", listOf(5, 3))),
         mixes = mixes,
         // In the app's order: folders by song count, artists by song count then name, songs by title.
         folders = listOf(CarFolder("Music", "Anime/OST", listOf(2, 1, 5)), CarFolder("Music", "", listOf(4, 3))),
@@ -75,6 +76,7 @@ object FakeCarWords : CarWords {
     override val artists = "Artists"
     override val favourites = "Favourites"
     override val favouritesSubtitle = "Songs with a heart"
+    override val smartPlaylistSubtitle = "Built from rules you set"
     override val unknownArtist = "Unknown artist"
     override val noHistory = "Songs you play show here"
     override val openAppFirst = "Open the app on your phone to pick your music"

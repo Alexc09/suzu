@@ -9,6 +9,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart';
+import '../../data/smart_playlist_providers.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/settings/app_languages.dart';
@@ -88,6 +89,7 @@ Future<CarSnapshotInputs> readCarSnapshotInputs(Ref ref) async {
     ));
   }
   final mixes = isAiOn ? await _mixes(ref) : const <CarMixInput>[];
+  final smartPlaylists = isAiOn ? await _smartPlaylists(ref) : const <CarPlaylistInput>[];
   return CarSnapshotInputs(
     songs: songs,
     recentSongIds: await ref
@@ -107,6 +109,7 @@ Future<CarSnapshotInputs> readCarSnapshotInputs(Ref ref) async {
           ],
         ),
     ],
+    smartPlaylists: smartPlaylists,
     mixes: mixes,
     isAiOn: isAiOn,
     playRule: tuning.plays,
@@ -128,6 +131,21 @@ Future<List<CarMixInput>> _mixes(Ref ref) async {
   return [
     for (final mix in [...state.onHome, ...state.others])
       CarMixInput(title: mix.fullTitle(l10n), songIds: mix.songIds),
+  ];
+}
+
+/// The smart playlists in creation order, with the songs their rules match now.
+Future<List<CarPlaylistInput>> _smartPlaylists(Ref ref) async {
+  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+  final List<SmartPlaylistSongs> playlists;
+  try {
+    playlists = await subscription.read();
+  } finally {
+    subscription.close();
+  }
+  return [
+    for (final smart in playlists)
+      CarPlaylistInput(id: smart.playlist.id, name: smart.playlist.name, songIds: smart.songIds),
   ];
 }
 
@@ -155,6 +173,8 @@ final carLibrarySyncProvider = Provider<CarLibrarySync>((ref) {
         .listen((_) => changed()),
   ];
   ref.listen(aiEnabledProvider, (_, _) => changed());
+  // A smart playlist's songs change with its rules, tags, fixes, ratings and plays.
+  ref.listen(smartPlaylistSongsProvider, (_, _) => changed());
   ref.listen(analysisResultsRevisionProvider, (_, _) => changed());
   ref.listen(appSettingsProvider.select((settings) => settings.appLanguage), (_, _) => changed());
   ref.onDispose(() {

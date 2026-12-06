@@ -123,7 +123,8 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           BackupHeader(l10n.backupHoldsHeader),
           if (state.counts case final counts?)
             BackupContentsList(
-              playlists: counts.playlists,
+              // One Playlists row for both kinds, as in the design.
+              playlists: counts.playlists + counts.smartPlaylists,
               favourites: counts.favourites,
               ratings: counts.ratings,
               tagFixes: counts.tagFixes,

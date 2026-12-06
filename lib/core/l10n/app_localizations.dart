@@ -2756,11 +2756,11 @@ abstract class AppLocalizations {
   /// **'What the file looks like'**
   String get exportFileLooks;
 
-  /// Heading over the list of file names in Export all playlists. New wording, not in the prototype.
+  /// Heading over the first file's preview in Export all playlists; all file names follow under the preview.
   ///
   /// In en, this message translates to:
-  /// **'The files'**
-  String get exportFileNames;
+  /// **'First file'**
+  String get exportFirstFile;
 
   /// No description provided for @exportMoreSongs.
   ///
@@ -2768,11 +2768,11 @@ abstract class AppLocalizations {
   /// **'…and {count, plural, =1{1 more song} other{{count} more songs}}'**
   String exportMoreSongs(int count);
 
-  /// No description provided for @exportMoreFiles.
+  /// Between file names in the list under Export all's preview.
   ///
   /// In en, this message translates to:
-  /// **'…and {count, plural, =1{1 more file} other{{count} more files}}'**
-  String exportMoreFiles(int count);
+  /// **' · '**
+  String get exportFileNameSeparator;
 
   /// No description provided for @exportSaveTo.
   ///
@@ -2845,6 +2845,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Playlist'**
   String get exportFallbackFileName;
+
+  /// Note on Export playlist for a smart playlist: the file is a fixed copy of its songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves the {count, plural, =1{1 song} other{{count} songs}} it holds now. The file will not change later.'**
+  String exportSnapshotNote(int count);
+
+  /// Note on Export all playlists when smart playlists are in it.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlists save the songs they hold now. The files will not change later.'**
+  String get exportSnapshotNoteAll;
 
   /// No description provided for @searchFieldLabel.
   ///

@@ -9,7 +9,7 @@ package dev.musicplayer.music_player.car
 sealed interface CarMediaId {
     val text: String
 
-    /** A list of songs the car can play from: a tab entry, playlist, mix, folder or artist. */
+    /** A list of songs the car can play from: a tab entry, playlist, smart playlist, mix, folder or artist. */
     sealed interface SongList : CarMediaId
 
     data object Root : CarMediaId { override val text = "root" }
@@ -26,6 +26,7 @@ sealed interface CarMediaId {
     data object NoHistoryNote : CarMediaId { override val text = "note-no-history" }
 
     data class Playlist(val playlistId: Long) : SongList { override val text = "playlist:$playlistId" }
+    data class SmartPlaylist(val smartPlaylistId: Long) : SongList { override val text = "smart:$smartPlaylistId" }
     data class Mix(val index: Int) : SongList { override val text = "mix:$index" }
     data class Folder(val index: Int) : SongList { override val text = "folder:$index" }
     data class Artist(val index: Int) : SongList { override val text = "artist:$index" }
@@ -51,6 +52,7 @@ sealed interface CarMediaId {
             val rest = text.substringAfter(':', missingDelimiterValue = "")
             return when (kind) {
                 "playlist" -> rest.toLongOrNull()?.let(::Playlist)
+                "smart" -> rest.toLongOrNull()?.let(::SmartPlaylist)
                 "mix" -> rest.toIntOrNull()?.takeIf { it >= 0 }?.let(::Mix)
                 "folder" -> rest.toIntOrNull()?.takeIf { it >= 0 }?.let(::Folder)
                 "artist" -> rest.toIntOrNull()?.takeIf { it >= 0 }?.let(::Artist)

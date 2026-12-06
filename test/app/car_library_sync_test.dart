@@ -21,6 +21,7 @@ CarSnapshotInputs _inputs(String title) => CarSnapshotInputs(
   recentSongIds: const [],
   favouriteSongIds: const [],
   playlists: const [],
+  smartPlaylists: const [],
   mixes: const [],
   isAiOn: true,
   playRule: const PlayTuning(),
