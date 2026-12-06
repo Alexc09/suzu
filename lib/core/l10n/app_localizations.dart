@@ -575,7 +575,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryFilterNoStyle.
   ///
   /// In en, this message translates to:
-  /// **'No style starts with or contains “{query}”.'**
+  /// **'No style has “{query}” in its name.'**
   String libraryFilterNoStyle(String query);
 
   /// No description provided for @libraryFilterLanguage.

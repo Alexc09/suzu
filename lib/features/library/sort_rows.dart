@@ -30,7 +30,12 @@ class SortRowGroup extends StatelessWidget {
     final colors = context.colors;
     final line = colors.outline.withValues(alpha: SortRowSizes.dividerOpacity);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        AppSpacing.lg,
+      ),
       child: Material(
         color: colors.surfaceContainer,
         borderRadius: AppRadii.cardRadius,

@@ -101,9 +101,7 @@ class SongListPage extends ConsumerWidget {
           child: _ListHeader(
             songsHere: Text(
               l10n.librarySongsHere(songs.length),
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
+              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
             ),
             buttons: [
               // The design's order (user decision 2026-12-06): an album's Edit tags first (where a

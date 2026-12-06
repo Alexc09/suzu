@@ -299,7 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String libraryFilterNoStyle(String query) {
-    return 'No style starts with or contains “$query”.';
+    return 'No style has “$query” in its name.';
   }
 
   @override

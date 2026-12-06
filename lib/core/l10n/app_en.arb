@@ -121,7 +121,7 @@
   "libraryFilterStyleNote": "Showing the {shown} biggest of {total} styles. Type to find the rest.",
   "@libraryFilterStyleNote": { "placeholders": { "shown": { "type": "int" }, "total": { "type": "int" } } },
   "libraryFilterKeepTyping": "Keep typing to see more.",
-  "libraryFilterNoStyle": "No style starts with or contains “{query}”.",
+  "libraryFilterNoStyle": "No style has “{query}” in its name.",
   "@libraryFilterNoStyle": { "placeholders": { "query": { "type": "String" } } },
   "libraryFilterLanguage": "Language sung",
   "libraryFilterVoice": "Voice",
