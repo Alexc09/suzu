@@ -16,6 +16,8 @@ import dev.musicplayer.music_player.bridge.BackupFolderBridge
 import dev.musicplayer.music_player.bridge.BackupFolderHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
+import dev.musicplayer.music_player.bridge.TagEditorBridge
+import dev.musicplayer.music_player.bridge.TagEditorHostApi
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.library.ArtworkLoader
@@ -31,7 +33,14 @@ import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
+import dev.musicplayer.music_player.tageditor.MediaRescan
+import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
+import dev.musicplayer.music_player.tageditor.SafeTagWrite
+import dev.musicplayer.music_player.tageditor.TagLibTagWriter
+import dev.musicplayer.music_player.tageditor.TagWriteAccess
 import android.content.Intent
+import android.os.storage.StorageManager
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +51,7 @@ class MainActivity : FlutterActivity() {
     private val exportFolderPicker by lazy { ExportFolderPicker(this) }
     private val lyricsFolderGrants by lazy { LyricsFolderGrants(applicationContext) }
     private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
+    private val tagWriteAccess by lazy { TagWriteAccess(this) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
 
@@ -95,6 +105,17 @@ class MainActivity : FlutterActivity() {
             messenger,
             LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
         )
+        // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
+        TagEditorHostApi.setUp(messenger, tagEditorBridge())
+    }
+
+    private fun tagEditorBridge(): TagEditorBridge {
+        val resolver = applicationContext.contentResolver
+        val files = MediaStoreSongFileStore(resolver, getSystemService(StorageManager::class.java))
+        val tagLib = TagLibTagWriter()
+        val workDir = File(cacheDir, "tag-edit")
+        val safeWrite = SafeTagWrite(files, tagLib, workDir, File(filesDir, "tag-rescue")) { cacheDir.usableSpace }
+        return TagEditorBridge(resolver, files, tagLib, safeWrite, tagWriteAccess, MediaRescan(applicationContext))
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -106,6 +127,7 @@ class MainActivity : FlutterActivity() {
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
         LyricsHostApi.setUp(messenger, null)
+        TagEditorHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.
@@ -127,7 +149,8 @@ class MainActivity : FlutterActivity() {
     // FlutterActivity is a plain Activity, so the ActivityResult API is not available.
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val handled = exportFolderPicker.onActivityResult(requestCode, resultCode, data) ||
-            lyricsFolderPicker.onActivityResult(requestCode, resultCode, data)
+            lyricsFolderPicker.onActivityResult(requestCode, resultCode, data) ||
+            tagWriteAccess.onActivityResult(requestCode, resultCode)
         if (!handled) {
             super.onActivityResult(requestCode, resultCode, data)
         }

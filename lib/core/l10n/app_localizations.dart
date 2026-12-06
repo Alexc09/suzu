@@ -2062,6 +2062,12 @@ abstract class AppLocalizations {
   /// **'Mozilla Public License 2.0'**
   String get settingsLicenceMpl2;
 
+  /// No description provided for @settingsLicenceLgpl21.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU Lesser General Public License 2.1'**
+  String get settingsLicenceLgpl21;
+
   /// Two sentences shown as one paragraph, such as an info line and the note added to it. Languages written without spaces can drop the space.
   ///
   /// In en, this message translates to:

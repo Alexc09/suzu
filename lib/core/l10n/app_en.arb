@@ -439,6 +439,7 @@
   "settingsLicenceAgpl3": "GNU Affero General Public License 3.0",
   "settingsLicenceBsd2": "BSD 2-Clause License",
   "settingsLicenceMpl2": "Mozilla Public License 2.0",
+  "settingsLicenceLgpl21": "GNU Lesser General Public License 2.1",
 
   "@_m1PolishStandards": {},
   "sentencesJoined": "{first} {second}",

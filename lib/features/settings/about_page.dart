@@ -171,4 +171,5 @@ String licenceName(AppLocalizations l10n, CreditLicence licence) =>
       CreditLicence.agpl3 => l10n.settingsLicenceAgpl3,
       CreditLicence.bsd2 => l10n.settingsLicenceBsd2,
       CreditLicence.mpl2 => l10n.settingsLicenceMpl2,
+      CreditLicence.lgpl21 => l10n.settingsLicenceLgpl21,
     };

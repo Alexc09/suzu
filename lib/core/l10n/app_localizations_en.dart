@@ -1354,6 +1354,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicenceMpl2 => 'Mozilla Public License 2.0';
 
   @override
+  String get settingsLicenceLgpl21 => 'GNU Lesser General Public License 2.1';
+
+  @override
   String sentencesJoined(String first, String second) {
     return '$first $second';
   }
