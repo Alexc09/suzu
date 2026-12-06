@@ -20,6 +20,8 @@ import 'delete_without_asking/delete_without_asking_row.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
 import 'look_section.dart';
+import 'open_source_sheet.dart';
+import 'reanalyse_sheet.dart';
 import 'car_section.dart';
 import 'lyrics_section.dart';
 import 'saved_tags_import_view_model.dart';
@@ -63,6 +65,13 @@ class SettingsPage extends ConsumerWidget {
                   context,
                   rootNavigator: true,
                 ).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
+              ),
+              SettingsRow(
+                icon: AppIcons.codeIcon,
+                title: l10n.settingsOpenSourceTitle,
+                subtitle: l10n.settingsOpenSourceRowSubtitle,
+                trailing: const _Chevron(),
+                onTap: () => showOpenSourceSheet(context),
               ),
             ],
           ),
@@ -143,10 +152,7 @@ class _RescanRow extends ConsumerWidget {
     final subtitle = switch (status.activity) {
       SettingsScanActivity.running => l10n.settingsRescanRunning,
       SettingsScanActivity.finishedNoChanges when songCount != null && checkedAt != null =>
-        l10n.libraryScanNoChanges(
-          songCount,
-          formatClockTime(context, checkedAt),
-        ),
+        l10n.libraryScanNoChanges(songCount, formatClockTime(context, checkedAt)),
       SettingsScanActivity.finishedWithChanges when songCount != null => l10n.libraryScanChanged(
         songCount,
       ),
@@ -188,6 +194,13 @@ class _AiGroup extends ConsumerWidget {
           onChanged: (isOn) => _setAi(context, ref, isOn),
         ),
         if (isAiEnabled) ...analysisSettingsRows(context, ref),
+        if (isAiEnabled)
+          SettingsRow(
+            icon: AppIcons.restartAlt,
+            title: l10n.settingsReanalyse,
+            subtitle: l10n.settingsReanalyseSubtitle,
+            onTap: () => confirmReanalyse(context, ref),
+          ),
         if (isAiEnabled)
           SettingsRow(
             icon: AppIcons.download,
@@ -296,11 +309,12 @@ class EssentiaCredit extends StatelessWidget {
       AppSpacing.textSide,
       AppSpacing.lg,
     ),
+    // Design `.credit` (tonal-app.css:287): 12/17.
     child: Text(
       AppLocalizations.of(context).settingsEssentiaCredit,
       style: Theme.of(
         context,
-      ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+      ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant, height: 17 / 12),
     ),
   );
 }

@@ -82,6 +82,23 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
         .write(SongAnalysisCompanion(languageVersion: Value(version)));
   }
 
+  /// Present songs tagged on the phone, for Settings' "Re-analyse library". Imported tags are
+  /// left out: a new phone analysis never replaces them (PhoneAnalysisWriter).
+  Future<List<int>> presentPhoneAnalysedMediaStoreIds() =>
+      _presentPhoneMediaStoreIds(const Constant(true));
+
+  /// Songs with at least one tag fix of their own (style, language, sound or instrument), for
+  /// the Re-analyse sheet's "Your fixes are kept".
+  Future<int> songsWithTagFixesCount() async {
+    final row = await customSelect(
+      'SELECT COUNT(*) AS c FROM ('
+      'SELECT song_id FROM label_fixes WHERE song_id IS NOT NULL '
+      'UNION SELECT song_id FROM tag_family_fixes WHERE song_id IS NOT NULL)',
+      readsFrom: {attachedDatabase.labelFixes, attachedDatabase.tagFamilyFixes},
+    ).getSingle();
+    return row.read<int>('c');
+  }
+
   Future<List<int>> _presentPhoneMediaStoreIds(Expression<bool> filter) =>
       _presentMediaStoreIds(
         songAnalysis.source.equalsValue(AnalysisSource.phone) & filter,

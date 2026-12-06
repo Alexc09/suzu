@@ -119,6 +119,27 @@ class AnalysisJobController implements AnalysisProgressSource {
 
   Future<void> pause() => _service.pause();
 
+  /// Settings' "Re-analyse library": queues every present song tagged on the phone, so new
+  /// results replace the old guesses (the user's fixes are kept apart and always win). Nothing
+  /// is queued unless the user wants analysis now or while charging.
+  Future<void> reanalyseAll() => _serial(() async {
+    if (_wish case AnalysisWish.now || AnalysisWish.onlyWhileCharging) {
+      await _service.start(
+        await _queries.presentPhoneAnalysedMediaStoreIds(),
+        onlyWhileCharging: _wish == AnalysisWish.onlyWhileCharging,
+      );
+      if (!_isDisposed) _status = await _service.status();
+      _publish();
+    }
+  });
+
+  /// Cancel of [reanalyseAll]: stops the job (songs it did not reach keep their tags), then
+  /// queues the songs without tags again as [apply] does.
+  Future<void> stopReanalysis() async {
+    await _serial(_service.cancel);
+    await apply(_wish);
+  }
+
   Future<void> resume() => _service.resume();
 
   Future<void> dispose() async {

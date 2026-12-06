@@ -1841,7 +1841,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsColourThemeTonalNote.
   ///
   /// In en, this message translates to:
-  /// **'Colours follow the cover of the song playing.'**
+  /// **'Colours follow the cover of the song playing, or your wallpaper.'**
   String get settingsColourThemeTonalNote;
 
   /// No description provided for @settingsColourThemeCandyNote.
@@ -1883,7 +1883,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Version, credits and licences'**
+  /// **'What’s new, licences'**
   String get settingsAboutSubtitle;
 
   /// No description provided for @settingsEssentiaCredit.
@@ -1994,6 +1994,216 @@ abstract class AppLocalizations {
   /// **'All open-source licences'**
   String get settingsAllLicences;
 
+  /// No description provided for @settingsOpenSourceRowSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'View the code'**
+  String get settingsOpenSourceRowSubtitle;
+
+  /// No description provided for @aboutSourceSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and open source'**
+  String get aboutSourceSheetTitle;
+
+  /// No description provided for @aboutSourceSheetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU General Public License 3.0 (GPL-3.0)'**
+  String get aboutSourceSheetSubtitle;
+
+  /// No description provided for @aboutSourceFactRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can read the code'**
+  String get aboutSourceFactRead;
+
+  /// No description provided for @aboutSourceFactReadText.
+  ///
+  /// In en, this message translates to:
+  /// **'So anyone can check what the app does with your music and data.'**
+  String get aboutSourceFactReadText;
+
+  /// No description provided for @aboutSourceFactShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can change and share it'**
+  String get aboutSourceFactShare;
+
+  /// No description provided for @aboutSourceFactShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed versions must stay open under the same licence.'**
+  String get aboutSourceFactShareText;
+
+  /// No description provided for @aboutSourceClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get aboutSourceClose;
+
+  /// No description provided for @aboutSourceOpenCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the code'**
+  String get aboutSourceOpenCode;
+
+  /// No description provided for @aboutWhatsNewHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new in {version}'**
+  String aboutWhatsNewHeader(String version);
+
+  /// No description provided for @aboutWhatsNewSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See everything that’s new'**
+  String get aboutWhatsNewSeeAll;
+
+  /// No description provided for @aboutCreditAutoEq.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoEq'**
+  String get aboutCreditAutoEq;
+
+  /// No description provided for @aboutCreditAutoEqText.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphone correction by Jaakko Pasanen, with headphone measurements by oratory1990 and crinacle. MIT'**
+  String get aboutCreditAutoEqText;
+
+  /// No description provided for @settingsReanalyse.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analyse library'**
+  String get settingsReanalyse;
+
+  /// No description provided for @settingsReanalyseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to every song again'**
+  String get settingsReanalyseSubtitle;
+
+  /// No description provided for @settingsReanalyseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analyse your library?'**
+  String get settingsReanalyseTitle;
+
+  /// No description provided for @settingsReanalyseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The app listens to your 1 song again and makes new guesses for style, language, mood, sound, instruments, tempo and key.} other{The app listens to all {count} songs again and makes new guesses for style, language, mood, sound, instruments, tempo and key.}}'**
+  String settingsReanalyseBody(int count);
+
+  /// No description provided for @settingsReanalyseFactTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This takes a while'**
+  String get settingsReanalyseFactTime;
+
+  /// No description provided for @settingsReanalyseFactTimeText.
+  ///
+  /// In en, this message translates to:
+  /// **'It listens to each song, so a big library takes longer'**
+  String get settingsReanalyseFactTimeText;
+
+  /// No description provided for @settingsReanalyseFactBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'It runs in the background'**
+  String get settingsReanalyseFactBackground;
+
+  /// No description provided for @settingsReanalyseFactBackgroundText.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep listening.'**
+  String get settingsReanalyseFactBackgroundText;
+
+  /// No description provided for @settingsReanalyseFactBackgroundCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the phone charges, as you chose. You can keep listening.'**
+  String get settingsReanalyseFactBackgroundCharging;
+
+  /// No description provided for @settingsReanalyseFactFixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fixes are kept'**
+  String get settingsReanalyseFactFixes;
+
+  /// No description provided for @settingsReanalyseFactFixesText.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Tags you change are never overwritten.} =1{1 song with tags you changed keeps your answer. A new analysis never overwrites a fix.} other{{count} songs with tags you changed keep your answer. A new analysis never overwrites a fix.}}'**
+  String settingsReanalyseFactFixesText(int count);
+
+  /// No description provided for @settingsReanalyseCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsReanalyseCancel;
+
+  /// No description provided for @settingsReanalyseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analyse'**
+  String get settingsReanalyseConfirm;
+
+  /// No description provided for @settingsReanalyseStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analysis started. It runs in the background.'**
+  String get settingsReanalyseStarted;
+
+  /// No description provided for @settingsReanalyseStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get settingsReanalyseStop;
+
+  /// No description provided for @settingsReanalyseStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analysis stopped. Songs it did not reach yet keep their tags.'**
+  String get settingsReanalyseStopped;
+
+  /// No description provided for @settingsColourSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour source'**
+  String get settingsColourSource;
+
+  /// No description provided for @settingsColourSourceAlbumArt.
+  ///
+  /// In en, this message translates to:
+  /// **'Album art'**
+  String get settingsColourSourceAlbumArt;
+
+  /// No description provided for @settingsColourSourceMaterialYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Material You'**
+  String get settingsColourSourceMaterialYou;
+
+  /// No description provided for @settingsColourSourceAlbumArtNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours come from the cover of the song playing'**
+  String get settingsColourSourceAlbumArtNote;
+
+  /// No description provided for @settingsColourSourceWallpaperNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Colours come from your wallpaper'**
+  String get settingsColourSourceWallpaperNote;
+
+  /// No description provided for @settingsColourSourceFixedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used while the {theme} colour theme is on. Pick “Tonal” above to use it.'**
+  String settingsColourSourceFixedNote(String theme);
+
   /// No description provided for @settingsThemeAmoled.
   ///
   /// In en, this message translates to:
@@ -2003,7 +2213,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsThemeSheetSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'How light or dark the app is. The colour theme stays as it is.'**
+  /// **'How light or dark the app is. Colour theme and colour source stay as they are.'**
   String get settingsThemeSheetSubtitle;
 
   /// No description provided for @settingsThemeAmoledNote.

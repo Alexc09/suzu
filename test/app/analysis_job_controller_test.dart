@@ -643,4 +643,86 @@ void main() {
       await c.dispose();
     });
   });
+
+  group('Re-analyse library', () {
+    test(
+      'queues every song tagged on the phone again, not imported ones; Cancel stops it',
+      () async {
+        await seedAnalysis(db, songIds[0], embedding: axisEmbedding(0, Random(1)));
+        final c = controller();
+        await c.start();
+        await c.apply(AnalysisWish.now);
+        for (var i = 0; i < 7; i++) {
+          job.finishNext();
+        }
+        await settle();
+        expect(await phoneRows(), 7);
+        expect(job.pending, isEmpty);
+
+        await c.reanalyseAll();
+        expect(job.pending, [102, 103, 104, 105, 106, 107, 108]);
+        expect(c.current.activity, AnalysisActivity.running);
+        expect(c.current.analysedCount, 1, reason: 'the songs waiting count as not analysed yet');
+
+        await c.stopReanalysis();
+        expect(job.pending, isEmpty);
+        expect(await phoneRows(), 7, reason: 'songs not reached keep their tags');
+        await c.dispose();
+      },
+    );
+
+    test('does nothing while the user chose Not now', () async {
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      for (var i = 0; i < 8; i++) {
+        job.finishNext();
+      }
+      await settle();
+      await c.apply(AnalysisWish.notNow);
+      await c.reanalyseAll();
+      expect(job.pending, isEmpty);
+      await c.dispose();
+    });
+
+    test('counts songs with tag fixes of their own once, leaving out library-wide fixes', () async {
+      Future<void> labelFix(int? songId) => db
+          .into(db.labelFixes)
+          .insert(
+            LabelFixesCompanion.insert(
+              songId: Value(songId),
+              field: LabelField.style,
+              action: LabelFixAction.remove,
+              value: const Value('Pop---K-pop'),
+              createdAt: DateTime.utc(2026, 4, 1),
+            ),
+          );
+      await labelFix(songIds[0]);
+      await labelFix(songIds[0]);
+      await labelFix(null);
+      await db
+          .into(db.tagFamilyFixes)
+          .insert(
+            TagFamilyFixesCompanion.insert(
+              songId: Value(songIds[0]),
+              family: TagFamily.instrument,
+              action: LabelFixAction.set,
+              value: const Value('violin'),
+              createdAt: DateTime.utc(2026, 4, 3),
+            ),
+          );
+      await db
+          .into(db.tagFamilyFixes)
+          .insert(
+            TagFamilyFixesCompanion.insert(
+              songId: Value(songIds[2]),
+              family: TagFamily.sound,
+              action: LabelFixAction.remove,
+              value: const Value('party'),
+              createdAt: DateTime.utc(2026, 4, 3),
+            ),
+          );
+      expect(await db.analysisQueries.songsWithTagFixesCount(), 2);
+    });
+  });
 }

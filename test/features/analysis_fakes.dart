@@ -11,7 +11,8 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
   AnalysisProgress _progress;
   final _changes = StreamController<AnalysisProgress>.broadcast();
 
-  /// The control calls in order: 'startWithoutCharging', 'waitForCharging', 'pause', 'resume'.
+  /// The control calls in order: 'startWithoutCharging', 'waitForCharging', 'pause', 'resume',
+  /// 'reanalyseAll', 'stopReanalysis'.
   final List<String> calls = [];
 
   AnalysisProgress get progress => _progress;
@@ -44,6 +45,12 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> resume() async => calls.add('resume');
+
+  @override
+  Future<void> reanalyseAll() async => calls.add('reanalyseAll');
+
+  @override
+  Future<void> stopReanalysis() async => calls.add('stopReanalysis');
 }
 
 AnalysisProgress runningProgress(int done, int total) => AnalysisProgress(

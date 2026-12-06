@@ -1236,7 +1236,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsColourThemeCloud => 'Cloud';
 
   @override
-  String get settingsColourThemeTonalNote => 'Colours follow the cover of the song playing.';
+  String get settingsColourThemeTonalNote =>
+      'Colours follow the cover of the song playing, or your wallpaper.';
 
   @override
   String get settingsColourThemeCandyNote =>
@@ -1262,7 +1263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAbout => 'About and credits';
 
   @override
-  String get settingsAboutSubtitle => 'Version, credits and licences';
+  String get settingsAboutSubtitle => 'What’s new, licences';
 
   @override
   String get settingsEssentiaCredit =>
@@ -1325,11 +1326,145 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAllLicences => 'All open-source licences';
 
   @override
+  String get settingsOpenSourceRowSubtitle => 'View the code';
+
+  @override
+  String get aboutSourceSheetTitle => 'Free and open source';
+
+  @override
+  String get aboutSourceSheetSubtitle => 'GNU General Public License 3.0 (GPL-3.0)';
+
+  @override
+  String get aboutSourceFactRead => 'Anyone can read the code';
+
+  @override
+  String get aboutSourceFactReadText =>
+      'So anyone can check what the app does with your music and data.';
+
+  @override
+  String get aboutSourceFactShare => 'Anyone can change and share it';
+
+  @override
+  String get aboutSourceFactShareText => 'Changed versions must stay open under the same licence.';
+
+  @override
+  String get aboutSourceClose => 'Close';
+
+  @override
+  String get aboutSourceOpenCode => 'Open the code';
+
+  @override
+  String aboutWhatsNewHeader(String version) {
+    return 'What’s new in $version';
+  }
+
+  @override
+  String get aboutWhatsNewSeeAll => 'See everything that’s new';
+
+  @override
+  String get aboutCreditAutoEq => 'AutoEq';
+
+  @override
+  String get aboutCreditAutoEqText =>
+      'Headphone correction by Jaakko Pasanen, with headphone measurements by oratory1990 and crinacle. MIT';
+
+  @override
+  String get settingsReanalyse => 'Re-analyse library';
+
+  @override
+  String get settingsReanalyseSubtitle => 'Listen to every song again';
+
+  @override
+  String get settingsReanalyseTitle => 'Re-analyse your library?';
+
+  @override
+  String settingsReanalyseBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The app listens to all $count songs again and makes new guesses for style, language, mood, sound, instruments, tempo and key.',
+      one:
+          'The app listens to your 1 song again and makes new guesses for style, language, mood, sound, instruments, tempo and key.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsReanalyseFactTime => 'This takes a while';
+
+  @override
+  String get settingsReanalyseFactTimeText =>
+      'It listens to each song, so a big library takes longer';
+
+  @override
+  String get settingsReanalyseFactBackground => 'It runs in the background';
+
+  @override
+  String get settingsReanalyseFactBackgroundText => 'You can keep listening.';
+
+  @override
+  String get settingsReanalyseFactBackgroundCharging =>
+      'Only while the phone charges, as you chose. You can keep listening.';
+
+  @override
+  String get settingsReanalyseFactFixes => 'Your fixes are kept';
+
+  @override
+  String settingsReanalyseFactFixesText(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs with tags you changed keep your answer. A new analysis never overwrites a fix.',
+      one: '1 song with tags you changed keeps your answer. A new analysis never overwrites a fix.',
+      zero: 'Tags you change are never overwritten.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsReanalyseCancel => 'Cancel';
+
+  @override
+  String get settingsReanalyseConfirm => 'Re-analyse';
+
+  @override
+  String get settingsReanalyseStarted => 'Re-analysis started. It runs in the background.';
+
+  @override
+  String get settingsReanalyseStop => 'Cancel';
+
+  @override
+  String get settingsReanalyseStopped =>
+      'Re-analysis stopped. Songs it did not reach yet keep their tags.';
+
+  @override
+  String get settingsColourSource => 'Colour source';
+
+  @override
+  String get settingsColourSourceAlbumArt => 'Album art';
+
+  @override
+  String get settingsColourSourceMaterialYou => 'Material You';
+
+  @override
+  String get settingsColourSourceAlbumArtNote => 'Colours come from the cover of the song playing';
+
+  @override
+  String get settingsColourSourceWallpaperNote => 'Colours come from your wallpaper';
+
+  @override
+  String settingsColourSourceFixedNote(String theme) {
+    return 'Not used while the $theme colour theme is on. Pick “Tonal” above to use it.';
+  }
+
+  @override
   String get settingsThemeAmoled => 'AMOLED black';
 
   @override
   String get settingsThemeSheetSubtitle =>
-      'How light or dark the app is. The colour theme stays as it is.';
+      'How light or dark the app is. Colour theme and colour source stay as they are.';
 
   @override
   String get settingsThemeAmoledNote =>

@@ -4,8 +4,11 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
 
-/// The counts of a backup ("What a backup holds", "What came back"; design `contentsHTML`).
+/// The counts of a backup ("What a backup holds", "What came back"; design `contentsHTML`): an
+/// info card (`.info.stg-contents`, tonal-settings.css:42-45): margin 0 16 8, `surfaceContainer`
+/// on a page and the page colour in a sheet ([isInSheet]), rows split by 55% dividers.
 class BackupContentsList extends StatelessWidget {
   const BackupContentsList({
     super.key,
@@ -14,6 +17,7 @@ class BackupContentsList extends StatelessWidget {
     required this.ratings,
     required this.tagFixes,
     this.hasSettings = true,
+    this.isInSheet = false,
   });
 
   final int playlists;
@@ -21,12 +25,14 @@ class BackupContentsList extends StatelessWidget {
   final int ratings;
   final int tagFixes;
   final bool hasSettings;
+  final bool isInSheet;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      children: [
+    return BackupCountCard(
+      isInSheet: isInSheet,
+      rows: [
         BackupCountRow(
           icon: AppIcons.queueMusic,
           label: l10n.backupHoldsPlaylists,
@@ -50,6 +56,42 @@ class BackupContentsList extends StatelessWidget {
   }
 }
 
+/// The rounded card around [BackupCountRow]s, with dividers between them.
+class BackupCountCard extends StatelessWidget {
+  const BackupCountCard({super.key, required this.rows, this.isInSheet = false});
+
+  final List<Widget> rows;
+  final bool isInSheet;
+
+  static const double _dividerOpacity = 0.55;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final divider = Divider(
+      height: 1,
+      thickness: 1,
+      color: colors.outlineVariant.withValues(alpha: _dividerOpacity),
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.sm),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: isInSheet ? colors.surface : colors.surfaceContainer,
+        borderRadius: AppRadii.cardRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, row) in rows.indexed) ...[if (index > 0) divider, row],
+        ],
+      ),
+    );
+  }
+}
+
+/// One count (design `.stg-contents .irow`): padding 10 16, centred, gap 14, a 22 dp icon, the
+/// label 500 15/21 and the number 650 15/1 in tabular figures.
 class BackupCountRow extends StatelessWidget {
   const BackupCountRow({super.key, required this.icon, required this.label, required this.value});
 
@@ -57,19 +99,37 @@ class BackupCountRow extends StatelessWidget {
   final String label;
   final String value;
 
+  static const double _iconSize = 22;
+  static const double _gap = 14;
+  static const double _vertical = 10;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
+    final rowTitle = context.appText.rowTitle;
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _vertical),
         child: Row(
           children: [
-            Icon(icon, color: colors.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(child: Text(label, style: textTheme.bodyLarge)),
-            Text(value, style: textTheme.titleMedium),
+            Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
+            const SizedBox(width: _gap),
+            Expanded(
+              child: Text(
+                label,
+                style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              value,
+              style: rowTitle.copyWith(
+                color: colors.onSurface,
+                fontWeight: AppFontWeights.semiBoldPlus,
+                height: 1,
+                fontFeatures: AppFonts.tabularFigures,
+              ),
+            ),
           ],
         ),
       ),
@@ -77,27 +137,25 @@ class BackupCountRow extends StatelessWidget {
   }
 }
 
-/// A note with an info icon ("Your music files are not copied…").
+/// A note with an info icon ("Your music files are not copied…"; design `.stg-note`,
+/// tonal-settings.css:46-47): margin 4 24 0, gap 10, an 18 dp icon centred on 13/18 text.
 class BackupNote extends StatelessWidget {
   const BackupNote(this.text, {super.key});
 
   final String text;
 
+  static const double _iconSize = 18;
+  static const double _gap = 10;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(AppIcons.info, size: 18, color: colors.onSurfaceVariant),
-          const SizedBox(width: AppSpacing.sm),
+          Icon(AppIcons.info, size: _iconSize, color: colors.onSurfaceVariant),
+          const SizedBox(width: _gap),
           Expanded(
             child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
           ),
@@ -105,6 +163,21 @@ class BackupNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How a [BackupCard] is drawn.
+enum BackupCardStyle {
+  /// Design `.stg-card` (tonal-settings.css:12-20): margin 4 16 16, padding 18 20, a 28 dp icon,
+  /// title 650 15/20, text 13/18 6 below, buttons 12 below.
+  status,
+
+  /// Design `.stg-card.stg-err` (tonal-dev.css:14-17): margin 4 16 12, padding 16 16 18, a 24 dp
+  /// icon, title Figtree 650 16/22, text 14/20 4 below, buttons 14 below.
+  alert,
+
+  /// Design `.stg-nochange` in a sheet (tonal-settings-more.css:19-20): the status card on the
+  /// page colour, margin 4 16 0.
+  inSheet,
 }
 
 /// A tinted card with an icon, a title, a body and optional buttons (status, failed, "Nothing
@@ -117,8 +190,10 @@ class BackupCard extends StatelessWidget {
     required this.body,
     required this.background,
     required this.foreground,
+    this.iconColor,
+    this.bodyColor,
     this.actions = const [],
-    this.isAlert = false,
+    this.style = BackupCardStyle.status,
   });
 
   final IconData icon;
@@ -126,36 +201,57 @@ class BackupCard extends StatelessWidget {
   final String body;
   final Color background;
   final Color foreground;
+
+  /// The icon's colour when it differs from [foreground] (design: `primary` on plain cards).
+  final Color? iconColor;
+
+  /// The body's colour when it differs from [foreground] (design: muted on plain cards).
+  final Color? bodyColor;
   final List<Widget> actions;
+  final BackupCardStyle style;
 
-  /// Announced at once by screen readers (the failed card).
-  final bool isAlert;
-
-  static const double _iconSize = 28;
+  static const double _gap = 14;
+  static const double _iconTop = 1;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final isAlert = style == BackupCardStyle.alert;
+    final rowTitle = context.appText.rowTitle;
+    final titleStyle = isAlert
+        ? context.appText.statsCardTitle.copyWith(color: foreground)
+        : rowTitle.copyWith(color: foreground, fontWeight: AppFontWeights.semiBoldPlus);
+    final bodyStyle = isAlert
+        ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: bodyColor ?? foreground)
+        : context.appText.note.copyWith(color: bodyColor ?? foreground);
     return Semantics(
       liveRegion: isAlert,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        margin: switch (style) {
+          BackupCardStyle.status => const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          BackupCardStyle.alert => const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          BackupCardStyle.inSheet => const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        },
+        padding: isAlert
+            ? const EdgeInsets.fromLTRB(16, 16, 16, 18)
+            : const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(color: background, borderRadius: AppRadii.cardRadius),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: _iconSize, fill: 1, color: foreground),
-            const SizedBox(width: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.only(top: _iconTop),
+              child: Icon(icon, size: isAlert ? 24 : 28, fill: 1, color: iconColor ?? foreground),
+            ),
+            const SizedBox(width: _gap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: textTheme.titleMedium?.copyWith(color: foreground)),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(body, style: context.appText.note.copyWith(color: foreground)),
+                  Text(title, style: titleStyle),
+                  SizedBox(height: isAlert ? AppSpacing.xs : 6),
+                  Text(body, style: bodyStyle),
                   if (actions.isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(height: isAlert ? 14 : AppSpacing.md),
                     Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: actions),
                   ],
                 ],
@@ -168,7 +264,8 @@ class BackupCard extends StatelessWidget {
   }
 }
 
-/// A group header like SettingsGroup's, for lists that are not settings rows.
+/// A group header like SettingsGroup's (design `.sgroup-h`, tonal-app.css:271): 650 13/1
+/// `primary`, padding 12 20 8. For lists that are not settings rows.
 class BackupHeader extends StatelessWidget {
   const BackupHeader(this.text, {super.key});
 
@@ -179,14 +276,14 @@ class BackupHeader extends StatelessWidget {
     header: true,
     child: Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.xs,
+        AppSpacing.textSide,
+        AppSpacing.md,
+        AppSpacing.textSide,
+        AppSpacing.sm,
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: context.colors.primary),
+        style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
       ),
     ),
   );

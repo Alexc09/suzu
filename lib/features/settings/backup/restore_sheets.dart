@@ -5,32 +5,19 @@ import '../../../core/format/artist_name.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
+import '../settings_parts.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
 
 /// The sheets of Restore from backup (design `openRestoreSheet`, `wrong`, `result`).
-
-class _Buttons extends StatelessWidget {
-  const _Buttons(this.children);
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, 0),
-    child: Wrap(
-      alignment: WrapAlignment.end,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: children,
-    ),
-  );
-}
 
 /// "Restore this backup?": what it holds, the warning, Cancel and Restore. Restore runs
 /// [onRestore] with the button showing "Restoring…", then closes with its outcome (null when it
@@ -67,9 +54,13 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final document = widget.document;
-    final textStyle = context.appText.note.copyWith(color: colors.onErrorContainer);
+    final caution = AppColors.of(context);
+    // Design `.stg-warn` (tonal-settings.css:54-57): 13/19, bold 650.
+    final textStyle = context.appText.note.copyWith(
+      color: caution.onCautionContainer,
+      height: 19 / 13,
+    );
     return BottomSheetFrame(
       title: l10n.backupRestoreConfirmTitle,
       subtitle: l10n.backupRestoreFileLine(
@@ -85,7 +76,10 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
             ratings: document.ratings?.length ?? 0,
             tagFixes: document.tagFixCount,
             hasSettings: document.settings != null,
+            isInSheet: true,
           ),
+          // The amber warning box (design `.stg-warn`): margin 12 16 0, padding 14 16, gap 12,
+          // a 22 dp icon.
           Container(
             margin: const EdgeInsets.fromLTRB(
               AppSpacing.listSide,
@@ -93,23 +87,23 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               AppSpacing.listSide,
               0,
             ),
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
             decoration: BoxDecoration(
-              color: colors.errorContainer,
+              color: caution.cautionContainer,
               borderRadius: AppRadii.cardRadius,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(AppIcons.warning, color: colors.onErrorContainer),
-                const SizedBox(width: AppSpacing.sm),
+                Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
                       children: [
                         TextSpan(
                           text: l10n.backupRestoreWarningStrong,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
                         ),
                         TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
                       ],
@@ -120,7 +114,7 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               ],
             ),
           ),
-          _Buttons([
+          SettingsSheetActions([
             PillButton(
               label: l10n.backupCancel,
               style: PillButtonStyle.tonal,
@@ -180,11 +174,14 @@ class RestoreWrongFileSheet extends StatelessWidget {
             icon: AppIcons.checkCircle,
             title: l10n.backupNothingChangedTitle,
             body: l10n.backupNothingChangedBody,
-            // The plain promise card (design `stg-promise stg-nochange`).
-            background: colors.surfaceContainerHigh,
+            // The plain promise card on the page colour (design `stg-promise stg-nochange`).
+            background: colors.surface,
             foreground: colors.onSurface,
+            iconColor: colors.primary,
+            bodyColor: colors.onSurfaceVariant,
+            style: BackupCardStyle.inSheet,
           ),
-          _Buttons([
+          SettingsSheetActions([
             PillButton(
               label: l10n.backupChooseAnother,
               style: PillButtonStyle.tonal,
@@ -257,6 +254,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             ratings: (restored.ratings?.length ?? 0) - skips.ratings,
             tagFixes: restored.tagFixCount - skips.tagFixes,
             hasSettings: restored.settings != null,
+            isInSheet: true,
           ),
           BackupNote(l10n.backupDoneMusicNotTouched),
           if (missing.isNotEmpty) ...[
@@ -265,14 +263,20 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               child: Text(l10n.backupMissingSummary(missing.length), style: muted),
             ),
-            for (final (label, count) in [
-              (l10n.backupMissingPlaylistSongs, skips.playlistSongs),
-              (l10n.backupHoldsFavourites, skips.favourites),
-              (l10n.backupHoldsRatings, skips.ratings),
-              (l10n.backupHoldsTagFixes, skips.tagFixes),
-              (l10n.backupMissingPlays, skips.plays),
-            ])
-              if (count > 0) BackupCountRow(icon: AppIcons.remove, label: label, value: '$count'),
+            BackupCountCard(
+              isInSheet: true,
+              rows: [
+                for (final (label, count) in [
+                  (l10n.backupMissingPlaylistSongs, skips.playlistSongs),
+                  (l10n.backupHoldsFavourites, skips.favourites),
+                  (l10n.backupHoldsRatings, skips.ratings),
+                  (l10n.backupHoldsTagFixes, skips.tagFixes),
+                  (l10n.backupMissingPlays, skips.plays),
+                ])
+                  if (count > 0)
+                    BackupCountRow(icon: AppIcons.remove, label: label, value: '$count'),
+              ],
+            ),
             for (final song in shown)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -296,7 +300,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
                 ),
               ),
           ],
-          _Buttons([
+          SettingsSheetActions([
             PillButton(
               label: l10n.backupUndoRestore,
               icon: AppIcons.history,

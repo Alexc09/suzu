@@ -90,6 +90,15 @@ abstract interface class AnalysisControls {
   Future<void> pause();
 
   Future<void> resume();
+
+  /// Settings' "Re-analyse library": analyses every song tagged on the phone again. New results
+  /// replace the old guesses; the user's tag fixes are kept apart and always win. Runs only when
+  /// the user wants analysis (now or while charging).
+  Future<void> reanalyseAll();
+
+  /// Cancel of [reanalyseAll]: stops the job; songs it did not reach keep their tags. Songs
+  /// without tags are queued again as usual.
+  Future<void> stopReanalysis();
 }
 
 class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
@@ -110,6 +119,12 @@ class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> resume() async {}
+
+  @override
+  Future<void> reanalyseAll() async {}
+
+  @override
+  Future<void> stopReanalysis() async {}
 }
 
 /// Overridden by lib/app with the real analysis job.

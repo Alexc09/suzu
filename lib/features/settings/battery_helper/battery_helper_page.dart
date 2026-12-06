@@ -71,10 +71,12 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
           // Design: the red card's 16 px bottom margin, then "Steps for your phone".
           const SizedBox(height: AppSpacing.lg)
         else
+          // Design: the card's 16 bottom margin plus the button row's 16 top padding
+          // (tonal-settings.css:12, 48).
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.listSide,
-              AppSpacing.lg,
+              AppSpacing.lg * 2,
               AppSpacing.listSide,
               AppSpacing.sm,
             ),

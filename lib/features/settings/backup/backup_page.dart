@@ -15,6 +15,7 @@ import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../platform/backup_folder_service.dart';
 import 'backup_view_model.dart';
+import '../settings_parts.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
 import 'restore_actions.dart';
@@ -71,7 +72,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       body: ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
           if (state.isLoaded) _StatusCard(state: state, now: now, onBackUpNow: _backUpNow),
           SettingsGroup(
             label: l10n.backupAutoHeader,
@@ -100,6 +101,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                       ),
                     ],
                     selected: {settings.interval},
+                    style: settingsSegmentedButtonStyle,
                     showSelectedIcon: true,
                     selectedIcon: const Icon(AppIcons.check),
                     onSelectionChanged: (picked) => viewModel.setInterval(picked.single),
@@ -114,7 +116,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                       ? l10n.backupFolderChoose
                       : l10n.backupFolderChange,
                   style: PillButtonStyle.outline,
-                  isSmall: true,
+                  height: settingsSubPageSmallButtonHeight,
                   onPressed: viewModel.chooseFolder,
                 ),
               ),
@@ -130,14 +132,19 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ),
           BackupNote(l10n.backupMusicNotCopied),
           if (hasBackups && !state.hasFailed)
+            // Design `.stg-btnrow` (tonal-settings.css:48-49): full width, padding 16 16 8.
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.listSide,
-                AppSpacing.sm,
+                AppSpacing.lg,
                 AppSpacing.listSide,
                 AppSpacing.sm,
               ),
-              child: _BackUpNowButton(isBusy: state.isBackingUp, onPressed: _backUpNow),
+              child: _BackUpNowButton(
+                isBusy: state.isBackingUp,
+                onPressed: _backUpNow,
+                isFullWidth: true,
+              ),
             ),
           if (hasBackups)
             SettingsGroup(
@@ -146,11 +153,19 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             )
           else ...[
             BackupHeader(l10n.backupRecentHeader),
+            // Design `.stg-intro` (tonal-settings.css:3): 14/20, padding 4 20 16.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.textSide,
+                AppSpacing.xs,
+                AppSpacing.textSide,
+                AppSpacing.lg,
+              ),
               child: Text(
                 l10n.backupRecentNone(backupFileName(now)),
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ),
           ],
@@ -175,24 +190,29 @@ class _BackupPageState extends ConsumerState<BackupPage> {
 }
 
 class _BackUpNowButton extends StatelessWidget {
-  const _BackUpNowButton({required this.isBusy, required this.onPressed, this.isSmall = false});
+  const _BackUpNowButton({
+    required this.isBusy,
+    required this.onPressed,
+    this.isSmall = false,
+    this.isFullWidth = false,
+  });
 
   final bool isBusy;
   final VoidCallback onPressed;
   final bool isSmall;
+  final bool isFullWidth;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: PillButton(
-        label: isBusy ? l10n.backupNowBusy : l10n.backupNow,
-        icon: isBusy ? null : AppIcons.backup,
-        isSmall: isSmall,
-        onPressed: isBusy ? null : onPressed,
-      ),
+    final button = PillButton(
+      label: isBusy ? l10n.backupNowBusy : l10n.backupNow,
+      icon: isBusy ? null : AppIcons.backup,
+      height: isSmall ? settingsSubPageSmallButtonHeight : null,
+      onPressed: isBusy ? null : onPressed,
     );
+    if (isFullWidth) return SizedBox(width: double.infinity, child: button);
+    return Align(alignment: AlignmentDirectional.centerStart, child: button);
   }
 }
 
@@ -218,7 +238,7 @@ class _StatusCard extends ConsumerWidget {
         body: l10n.backupStatusFailedBody(folder),
         background: colors.errorContainer,
         foreground: colors.onErrorContainer,
-        isAlert: true,
+        style: BackupCardStyle.alert,
         actions: [
           PillButton(
             label: l10n.backupChooseFolder,
@@ -247,6 +267,9 @@ class _StatusCard extends ConsumerWidget {
             : l10n.backupStatusNoneAutoBody,
         background: colors.surfaceContainerHigh,
         foreground: colors.onSurface,
+        // Design `.stg-none` (tonal-settings-more.css:14-16): muted icon and text.
+        iconColor: colors.onSurfaceVariant,
+        bodyColor: colors.onSurfaceVariant,
         actions: [
           _BackUpNowButton(isBusy: state.isBackingUp, onPressed: onBackUpNow, isSmall: true),
         ],

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../backup/backup_widgets.dart';
+import 'promise_card.dart';
 import 'whats_new.dart';
 
 /// Settings › What's new (design `renderWhatsNew`): the promise card, then each version's changes
@@ -17,7 +17,6 @@ class WhatsNewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final languageCode = Localizations.localeOf(context).languageCode;
     final releases = ref.watch(whatsNewProvider).value ?? const [];
     return Scaffold(
@@ -31,13 +30,7 @@ class WhatsNewPage extends ConsumerWidget {
           bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
         ),
         children: [
-          BackupCard(
-            icon: AppIcons.handshake,
-            title: l10n.whatsNewPromiseTitle,
-            body: l10n.whatsNewPromiseBody,
-            background: colors.surfaceContainerHigh,
-            foreground: colors.onSurface,
-          ),
+          const PromiseCard(),
           for (final release in releases) ...[
             BackupHeader(l10n.whatsNewVersion(release.version)),
             _ChangeList(changes: release.changesIn(languageCode)),
@@ -54,15 +47,18 @@ class _ChangeList extends StatelessWidget {
 
   final List<String> changes;
 
-  static const double _bulletWidth = 20;
+  /// Design `.stg-news ul` (tonal-settings.css:67): padding 14 20 14 36, the bullet in the 16
+  /// on the left.
+  static const double _bulletWidth = 16;
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(20, 14, 20, 14);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: _padding,
       decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,11 +72,9 @@ class _ChangeList extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: _bulletWidth,
-                      child: ExcludeSemantics(
-                        child: Text('•', style: textTheme.bodyLarge?.copyWith(color: colors.primary)),
-                      ),
+                      child: ExcludeSemantics(child: Text('•', style: style)),
                     ),
-                    Expanded(child: Text(change, style: textTheme.bodyLarge)),
+                    Expanded(child: Text(change, style: style)),
                   ],
                 ),
               ),
