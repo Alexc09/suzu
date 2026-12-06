@@ -3,13 +3,15 @@ package dev.musicplayer.music_player.tageditor
 import android.os.ParcelFileDescriptor
 import com.kyant.taglib.AudioPropertiesReadStyle
 import com.kyant.taglib.Metadata
+import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
 import java.io.File
 
 /**
  * [TagWriter] on TagLib (io.github.kyant0:taglib). TagLib closes each descriptor it is given,
  * so it always gets a detached duplicate. It picks the file format from the descriptor's file
- * name, so work copies keep the song's own extension.
+ * name, so work copies keep the song's own extension. Pictures go through TagLib's PICTURE
+ * property, which covers MP3 (APIC), M4A (`covr`), FLAC and Ogg/Opus (PICTURE blocks).
  */
 class TagLibTagWriter : TagWriter {
     override fun read(file: File): FileTagSnapshot? =
@@ -20,20 +22,37 @@ class TagLibTagWriter : TagWriter {
             FileTagSnapshot(
                 properties = metadata.propertyMap.mapValues { it.value.toList() },
                 audioLengthMs = audio.length,
-                pictureCount = metadata.pictures.size,
+                pictures = metadata.pictures.map(::coverOf),
             )
         }
 
-    override fun write(file: File, properties: Map<String, List<String>>): Boolean =
+    override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean =
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE).use { pfd ->
             val map = HashMap<String, Array<String>>()
             for ((key, values) in properties) map[key] = values.toTypedArray()
-            TagLib.savePropertyMap(pfd.dup().detachFd(), map)
+            if (!TagLib.savePropertyMap(pfd.dup().detachFd(), map)) return false
+            pictures == null || TagLib.savePictures(pfd.dup().detachFd(), pictures.map(::pictureOf).toTypedArray())
         }
 
-    /** The editable tags of a song read in place (no copy), from a read-only descriptor. */
-    fun readEditable(pfd: ParcelFileDescriptor): Map<String, List<String>>? {
-        val metadata: Metadata = TagLib.getMetadata(pfd.dup().detachFd(), false) ?: return null
-        return TagFileRules.editableOnly(metadata.propertyMap.mapValues { it.value.toList() })
+    /** The editable tags and the number of pictures of a song read in place (no copy). */
+    fun readEditable(pfd: ParcelFileDescriptor): EditableTags? {
+        val metadata: Metadata = TagLib.getMetadata(pfd.dup().detachFd(), true) ?: return null
+        return EditableTags(
+            TagFileRules.editableOnly(metadata.propertyMap.mapValues { it.value.toList() }),
+            metadata.pictures.size,
+        )
     }
+
+    /** Every picture of a song read in place (no copy), in file order. */
+    fun readPictures(pfd: ParcelFileDescriptor): List<CoverPicture> =
+        TagLib.getPictures(pfd.dup().detachFd()).map(::coverOf)
+
+    private fun coverOf(picture: Picture) =
+        CoverPicture(picture.data, picture.mimeType, picture.pictureType, picture.description)
+
+    private fun pictureOf(cover: CoverPicture) =
+        Picture(cover.data, cover.description, cover.pictureType, cover.mimeType)
 }
+
+/** A song's editable tags as read in place, and how many pictures it holds. */
+data class EditableTags(val properties: Map<String, List<String>>, val pictureCount: Int)

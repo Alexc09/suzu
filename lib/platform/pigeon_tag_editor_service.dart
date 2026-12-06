@@ -40,12 +40,30 @@ class PigeonTagEditorService implements TagEditorService {
   }
 
   @override
-  Future<TagFileProblem?> writeTags(int mediaStoreId, Map<String, List<String>> newTags) async {
+  Future<TagFileProblem?> writeTags(
+    int mediaStoreId,
+    Map<String, List<String>> newTags, {
+    List<FilePicture>? pictures,
+  }) async {
+    // Covers stay off until the bridge carries pictures (canEditCovers), so none arrive here.
+    assert(pictures == null, 'covers need the TagEditorHostApi picture calls');
     final result = await _hostApi.writeTags(
       pg.SongTagEdit(mediaStoreId: mediaStoreId, newTags: newTags),
     );
     return _problemFromBridge(result.problem);
   }
+
+  // TagEditorHostApi has no picture calls yet (pending Pigeon change: readPictures,
+  // pickCoverImage, SongTagEdit.newPictures, SongFileTags.pictureCount; the Kotlin side is in
+  // TagEditorBridge). Until then the editor hides its Cover section.
+  @override
+  bool get canEditCovers => false;
+
+  @override
+  Future<List<FilePicture>> readPictures(int mediaStoreId) async => const [];
+
+  @override
+  Future<FilePicture?> pickCoverImage() async => null;
 }
 
 TagFileProblem? _problemFromBridge(pg.TagFileProblem? problem) => switch (problem) {

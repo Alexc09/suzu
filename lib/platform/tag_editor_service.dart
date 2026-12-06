@@ -11,6 +11,46 @@ abstract final class TagKeys {
   static const String genre = 'GENRE';
   static const String date = 'DATE';
   static const String trackNumber = 'TRACKNUMBER';
+
+  /// Plain (unsynced) lyrics: ID3 USLT, MP4 `©lyr`, Vorbis/FLAC LYRICS.
+  static const String lyrics = 'LYRICS';
+}
+
+/// One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), kept byte for byte.
+@immutable
+class FilePicture {
+  const FilePicture({
+    required this.bytes,
+    required this.mimeType,
+    this.pictureType = frontCover,
+    this.description = '',
+  });
+
+  /// TagLib's name for the picture type players show as the cover.
+  static const String frontCover = 'Front Cover';
+
+  final Uint8List bytes;
+
+  /// For example `image/jpeg` or `image/png`.
+  final String mimeType;
+
+  /// TagLib's picture type name, for example "Front Cover" or "Back Cover".
+  final String pictureType;
+  final String description;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FilePicture &&
+      other.mimeType == mimeType &&
+      other.pictureType == pictureType &&
+      other.description == description &&
+      listEquals(other.bytes, bytes);
+
+  @override
+  int get hashCode => Object.hash(mimeType, pictureType, description, bytes.length);
+
+  @override
+  String toString() => 'FilePicture($mimeType, $pictureType, ${bytes.length} bytes)';
 }
 
 /// Why a song's file can't be read or changed. Each file is fully saved or left as it was.
@@ -50,7 +90,12 @@ enum TagFileProblem {
 /// The editable tags of one song's file, as read from the file.
 @immutable
 class SongFileTags {
-  const SongFileTags({required this.mediaStoreId, required this.tags, this.problem});
+  const SongFileTags({
+    required this.mediaStoreId,
+    required this.tags,
+    this.problem,
+    this.pictureCount = 0,
+  });
 
   final int mediaStoreId;
 
@@ -62,18 +107,23 @@ class SongFileTags {
   /// empty.
   final TagFileProblem? problem;
 
+  /// How many pictures (covers) the file holds.
+  final int pictureCount;
+
   @override
   bool operator ==(Object other) =>
       other is SongFileTags &&
       other.mediaStoreId == mediaStoreId &&
       other.problem == problem &&
+      other.pictureCount == pictureCount &&
       const DeepCollectionEquality().equals(other.tags, tags);
 
   @override
-  int get hashCode => Object.hash(mediaStoreId, problem, const DeepCollectionEquality().hash(tags));
+  int get hashCode =>
+      Object.hash(mediaStoreId, problem, pictureCount, const DeepCollectionEquality().hash(tags));
 
   @override
-  String toString() => 'SongFileTags($mediaStoreId, $tags, $problem)';
+  String toString() => 'SongFileTags($mediaStoreId, $tags, $problem, $pictureCount pictures)';
 }
 
 /// Reads and safely changes the tags inside song files (Kotlin `tageditor/`).
@@ -86,6 +136,21 @@ abstract interface class TagEditorService {
   Future<Set<int>> requestWriteAccess(List<int> mediaStoreIds);
 
   /// Writes [newTags] into one song's file through a checked copy. Only the given keys change;
-  /// an empty list removes the tag. Returns null when the file was saved.
-  Future<TagFileProblem?> writeTags(int mediaStoreId, Map<String, List<String>> newTags);
+  /// an empty list removes the tag. [pictures], when given, become the file's only pictures
+  /// (empty removes every cover); null keeps the pictures. Returns null when the file was saved.
+  Future<TagFileProblem?> writeTags(
+    int mediaStoreId,
+    Map<String, List<String>> newTags, {
+    List<FilePicture>? pictures,
+  });
+
+  /// Whether covers can be read, picked and written (the editor shows its Cover section).
+  bool get canEditCovers;
+
+  /// Every picture in one song's file, in file order, read in place. Empty when it has none.
+  Future<List<FilePicture>> readPictures(int mediaStoreId);
+
+  /// Shows Android's photo picker. The picked image as a front cover (JPEG or PNG, scaled down
+  /// when large), or null when the user picked nothing.
+  Future<FilePicture?> pickCoverImage();
 }

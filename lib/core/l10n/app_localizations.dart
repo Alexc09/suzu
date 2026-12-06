@@ -7946,16 +7946,16 @@ abstract class AppLocalizations {
   /// **'Looks like {count} genres. Split them?'**
   String tagEditorSplitGenresAsk(int count);
 
-  /// NEW wording, not in the design. Shortened design note: the design's examples are real band names, which stay out of the app.
+  /// Design wording (tonal-tageditor.js). Note under the split-artists suggestion.
   ///
   /// In en, this message translates to:
-  /// **'Only a suggestion: some names have a comma, & or / in them.'**
+  /// **'Only a suggestion: some names have a comma, & or / in them, like AC/DC or Earth, Wind & Fire.'**
   String get tagEditorSplitArtistsNote;
 
-  /// NEW wording, not in the design. Shortened design note, without the design's example genres.
+  /// Design wording (tonal-tageditor.js). Note under the split-genres suggestion.
   ///
   /// In en, this message translates to:
-  /// **'Only a suggestion: some genres have a / or & in them.'**
+  /// **'Only a suggestion: some genres have a / or & in them, like R&B or Drum & Bass.'**
   String get tagEditorSplitGenresNote;
 
   /// Design wording (tonal-tageditor.js). Button of the artist suggestion.
@@ -8329,6 +8329,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
   String get tagEditorProblemRestore;
+
+  /// Design wording (tonal-tageditor.js). The lyrics field's label, and the confirm sheet line's label.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get tagEditorFieldLyrics;
+
+  /// Design wording (tonal-tageditor.js). Group heading above the lyrics field.
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get tagEditorLyricsHeader;
+
+  /// Design wording (tonal-tageditor.js). Hint in the empty lyrics field.
+  ///
+  /// In en, this message translates to:
+  /// **'No lyrics. Type or paste them here.'**
+  String get tagEditorNoLyrics;
+
+  /// Design wording (tonal-tageditor.js). Hint in the lyrics field when the songs have different lyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep each song’s lyrics'**
+  String get tagEditorKeepEachLyrics;
+
+  /// Design wording (tonal-tageditor.js). Help line under the lyrics field.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text, saved inside the music file.'**
+  String get tagEditorLyricsHelp;
+
+  /// Design wording (tonal-tageditor.js). Help line under the lyrics field when the songs have different lyrics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} songs have lyrics. Type to replace them on all {total}.'**
+  String tagEditorLyricsMixed(int count, int total);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line: the lyrics are replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{New lyrics, 1 line} other{New lyrics, {count} lines}}'**
+  String tagEditorNewLyrics(int count);
+
+  /// Design wording (tonal-tageditor.js). Group heading of the cover choice, and its radio group's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get tagEditorCoverHeader;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line's label for the cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get tagEditorFieldCover;
+
+  /// Design wording (tonal-tageditor.js). Cover choice (one song with a cover): keep it.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover in the file'**
+  String get tagEditorCoverInFile;
+
+  /// Design wording (tonal-tageditor.js). Under “Cover in the file”.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture saved inside the song'**
+  String get tagEditorCoverInFileBody;
+
+  /// Design wording (tonal-tageditor.js). Cover choice (one song without a cover): leave it so.
+  ///
+  /// In en, this message translates to:
+  /// **'No cover in the file'**
+  String get tagEditorNoCoverInFile;
+
+  /// Design wording (tonal-tageditor.js). Under “No cover in the file”.
+  ///
+  /// In en, this message translates to:
+  /// **'The app shows a default cover'**
+  String get tagEditorNoCoverInFileBody;
+
+  /// Design wording (tonal-tageditor.js). Cover choice (several songs): keep each one's cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep each song’s cover'**
+  String get tagEditorKeepEachCover;
+
+  /// Design wording (tonal-tageditor.js). Under “Keep each song’s cover”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} songs have one'**
+  String tagEditorCoverCount(int count, int total);
+
+  /// Design wording (tonal-tageditor.js). Cover choice: opens Android's photo picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image…'**
+  String get tagEditorChooseImage;
+
+  /// Design wording (tonal-tageditor.js). Under “Choose an image…” before an image is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'From your photos'**
+  String get tagEditorChooseImageBody;
+
+  /// NEW wording, not in the design (the design names its sample image here). Under “Choose an image…” after an image is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'New image picked. Tap to pick another.'**
+  String get tagEditorImagePicked;
+
+  /// Design wording (tonal-tageditor.js). Cover choice, shown when a song has a cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the cover'**
+  String get tagEditorRemoveCover;
+
+  /// Design wording (tonal-tageditor.js). Under “Remove the cover”.
+  ///
+  /// In en, this message translates to:
+  /// **'The default cover shows instead'**
+  String get tagEditorRemoveCoverBody;
+
+  /// Design wording (tonal-tageditor.js, without its “(sample)”). Confirm sheet line: the cover becomes the picked image.
+  ///
+  /// In en, this message translates to:
+  /// **'New image'**
+  String get tagEditorNewCover;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line: the cover is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. The default cover shows.'**
+  String get tagEditorCoverRemoved;
 
   /// Settings › What's new: the row and the page title (design set-whatsnew).
   ///

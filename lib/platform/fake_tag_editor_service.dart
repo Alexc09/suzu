@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'tag_editor_service.dart';
 
 /// In-memory [TagEditorService] for tests and screen work. Behaves like the Kotlin side: files by
@@ -12,6 +14,15 @@ class FakeTagEditorService implements TagEditorService {
 
   /// Files whose next write fails, and why. Each one fails once.
   final Map<int, TagFileProblem> nextWriteProblems = {};
+
+  /// The pictures in each file (covers), byte for byte.
+  final Map<int, List<FilePicture>> pictures = {};
+
+  /// Files whose pictures can't be read.
+  final Set<int> unreadablePictures = {};
+
+  /// What the photo picker returns next; null means the user picked nothing.
+  FilePicture? nextPickedImage;
 
   /// When false, the user says no to the access prompt.
   bool allowsAccess = true;
@@ -36,6 +47,7 @@ class FakeTagEditorService implements TagEditorService {
           SongFileTags(
             mediaStoreId: id,
             tags: {for (final entry in tags.entries) entry.key: List.unmodifiable(entry.value)},
+            pictureCount: pictures[id]?.length ?? 0,
           )
         else
           SongFileTags(mediaStoreId: id, tags: const {}, problem: TagFileProblem.fileNotFound),
@@ -51,8 +63,12 @@ class FakeTagEditorService implements TagEditorService {
   }
 
   @override
-  Future<TagFileProblem?> writeTags(int mediaStoreId, Map<String, List<String>> newTags) async {
-    calls.add('write $mediaStoreId $newTags');
+  Future<TagFileProblem?> writeTags(
+    int mediaStoreId,
+    Map<String, List<String>> newTags, {
+    List<FilePicture>? pictures,
+  }) async {
+    calls.add('write $mediaStoreId $newTags${pictures == null ? '' : ' pictures $pictures'}');
     final refused = readProblems[mediaStoreId];
     if (refused != null) return refused;
     if (!_granted.contains(mediaStoreId)) return TagFileProblem.accessDenied;
@@ -67,6 +83,26 @@ class FakeTagEditorService implements TagEditorService {
         file[key] = [...value];
       }
     }
+    if (pictures != null) this.pictures[mediaStoreId] = [...pictures];
     return null;
+  }
+
+  /// False acts like the bridge before it carries pictures: the Cover section hides.
+  @override
+  bool canEditCovers = true;
+
+  @override
+  Future<List<FilePicture>> readPictures(int mediaStoreId) async {
+    calls.add('read pictures $mediaStoreId');
+    if (!files.containsKey(mediaStoreId) || unreadablePictures.contains(mediaStoreId)) {
+      throw PlatformException(code: 'read-failed', message: 'no pictures for $mediaStoreId');
+    }
+    return [...?pictures[mediaStoreId]];
+  }
+
+  @override
+  Future<FilePicture?> pickCoverImage() async {
+    calls.add('pick image');
+    return nextPickedImage;
   }
 }

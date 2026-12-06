@@ -4,8 +4,11 @@ import dev.musicplayer.music_player.bridge.TagFileProblem
 
 /** The tag editor's pure rules: which files may change, how edits merge, and the read-back check. */
 object TagFileRules {
-    /** The TagLib property keys the editor reads and changes. Every other tag in a file stays. */
-    val EDITABLE_KEYS = listOf("TITLE", "ARTIST", "ALBUM", "ALBUMARTIST", "GENRE", "DATE", "TRACKNUMBER")
+    /**
+     * The TagLib property keys the editor reads and changes. Every other tag in a file stays.
+     * LYRICS is the plain lyrics (ID3 USLT, MP4 `©lyr`, Vorbis/FLAC LYRICS).
+     */
+    val EDITABLE_KEYS = listOf("TITLE", "ARTIST", "ALBUM", "ALBUMARTIST", "GENRE", "DATE", "TRACKNUMBER", "LYRICS")
 
     // TagLib can write these safely and they are the formats the design names (brief C4).
     // WAV, WMA, raw AAC and anything else are refused before any copy is made.
@@ -46,13 +49,22 @@ object TagFileRules {
 
     /**
      * The written copy is accepted only when each edited key reads back as asked, no other key
-     * was lost, and the audio length and number of pictures did not change.
+     * was lost, and the audio length did not change. The pictures must be exactly [pictures]
+     * byte for byte when a cover was written, else as many as before.
      */
-    fun readsBackAsExpected(before: FileTagSnapshot, after: FileTagSnapshot, edits: Map<String, List<String>>): Boolean {
+    fun readsBackAsExpected(
+        before: FileTagSnapshot,
+        after: FileTagSnapshot,
+        edits: Map<String, List<String>>,
+        pictures: List<CoverPicture>? = null,
+    ): Boolean {
         val editsMatch = edits.all { (key, values) -> (after.properties[key] ?: emptyList()) == values }
         val othersKept = before.properties.keys.filter { it !in edits }.all { it in after.properties }
-        return editsMatch && othersKept &&
-            after.audioLengthMs == before.audioLengthMs &&
+        val picturesMatch = if (pictures == null) {
             after.pictureCount == before.pictureCount
+        } else {
+            after.pictures.size == pictures.size && after.pictures.zip(pictures).all { (a, b) -> a.sameAs(b) }
+        }
+        return editsMatch && othersKept && after.audioLengthMs == before.audioLengthMs && picturesMatch
     }
 }

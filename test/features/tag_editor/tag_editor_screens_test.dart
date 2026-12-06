@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -9,6 +10,7 @@ import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_page.dart';
 import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
+import 'package:music_player/features/tag_editor/tag_editor_style.dart';
 import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -242,7 +244,181 @@ void main() {
   }
 
   // Review R1-B18: the Save pill ended 8 dp from the screen edge.
-  testWidgets('the Save pill keeps the list side margin from the screen edge', (tester) async {
+  /// A made-up 1×1 PNG, so Image.memory can show it.
+  final png = FilePicture(
+    bytes: Uint8List.fromList(const [
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      0x00,
+      0x00,
+      0x00,
+      0x0D,
+      0x49,
+      0x48,
+      0x44,
+      0x52,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x08,
+      0x06,
+      0x00,
+      0x00,
+      0x00,
+      0x1F,
+      0x15,
+      0xC4,
+      0x89,
+      0x00,
+      0x00,
+      0x00,
+      0x0D,
+      0x49,
+      0x44,
+      0x41,
+      0x54,
+      0x78,
+      0x9C,
+      0x63,
+      0x60,
+      0x60,
+      0x60,
+      0xF8,
+      0x0F,
+      0x00,
+      0x01,
+      0x04,
+      0x01,
+      0x00,
+      0x5F,
+      0xE5,
+      0xC3,
+      0x4B,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x49,
+      0x45,
+      0x4E,
+      0x44,
+      0xAE,
+      0x42,
+      0x60,
+      0x82,
+    ]),
+    mimeType: 'image/png',
+  );
+
+  for (final variant in themeVariants) {
+    testWidgets('one song, ${variant.name}: pick a new cover and type lyrics, then save', (
+      tester,
+    ) async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+      ]);
+      final oldCover = FilePicture(bytes: Uint8List.fromList([1, 2, 3]), mimeType: 'image/jpeg');
+      phone.files.pictures[1] = [oldCover];
+      phone.files.nextPickedImage = png;
+      await openEditor(tester, ids, brightness: variant.brightness, textScale: variant.textScale);
+      final list = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.text('Cover in the file'), 200, scrollable: list);
+      expect(find.text('The picture saved inside the song'), findsOneWidget);
+      expect(find.text('Remove the cover'), findsOneWidget);
+      await tester.ensureVisible(find.text('Choose an image…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose an image…'));
+      await tester.pumpAndSettle();
+      expect(find.text('New image picked. Tap to pick another.'), findsOneWidget);
+
+      await tester.scrollUntilVisible(field('Lyrics'), 200, scrollable: list);
+      expect(find.text('Plain text, saved inside the music file.'), findsOneWidget);
+      await tester.enterText(field('Lyrics'), 'First line\nSecond line');
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('New lyrics, 2 lines'), findsOneWidget);
+      expect(find.text('Cover'), findsWidgets);
+      expect(find.text('New image'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(PillButton, 'Save').last);
+      await tester.pumpAndSettle();
+      expect(phone.files.files[1]!['LYRICS'], ['First line\nSecond line']);
+      expect(phone.files.pictures[1], [png]);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(phone.files.pictures[1], [oldCover]);
+      expect(phone.files.files[1]!.containsKey('LYRICS'), isFalse);
+    });
+  }
+
+  testWidgets('several songs: keep each cover, remove them, and mixed lyrics', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+        'LYRICS': ['La la'],
+      },
+      {
+        'TITLE': ['Two'],
+      },
+    ]);
+    phone.files.pictures[1] = [
+      FilePicture(bytes: Uint8List.fromList([1]), mimeType: 'image/jpeg'),
+    ];
+    await openEditor(tester, ids);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Keep each song’s cover'), 200, scrollable: list);
+    expect(find.text('1 of 2 songs have one'), findsOneWidget);
+    await tester.ensureVisible(find.text('Remove the cover'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove the cover'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(field('Lyrics'), 200, scrollable: list);
+    expect(find.text('1 of 2 songs have lyrics. Type to replace them on all 2.'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save changes to this file?'), findsOneWidget);
+    expect(find.text('Cover · 1 song'), findsOneWidget);
+    expect(find.text('Removed. The default cover shows.'), findsOneWidget);
+  });
+
+  testWidgets('without the bridge picture calls the Cover section is hidden', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    phone.files.canEditCovers = false;
+    await openEditor(tester, ids);
+    expect(find.text('Cover'), findsNothing);
+    expect(find.text('Choose an image…'), findsNothing);
+    await tester.scrollUntilVisible(
+      field('Lyrics'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  });
+
+  testWidgets('the Save pill is 44 high and 12 from the screen edge (design 4 + 8)', (
+    tester,
+  ) async {
     final ids = await phone.seed([
       {
         'TITLE': ['One'],
@@ -253,6 +429,7 @@ void main() {
     final save = tester.getRect(find.widgetWithText(PillButton, 'Save'));
     // The page bar keeps 4 at its end (design `.opage-bar` padding 0 4), plus the page's own 16.
     expect(screenWidth - save.right, AppSpacing.listSide + AppSizes.topBarSidePadding);
+    expect(save.height, greaterThanOrEqualTo(tagEditorButtonHeight));
   });
 
   testWidgets('Back with unsaved changes asks first', (tester) async {

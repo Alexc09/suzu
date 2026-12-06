@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_editor/tag_draft.dart';
+import 'package:music_player/features/tag_editor/tag_edit_plan.dart';
 import 'package:music_player/features/tag_editor/tag_editor_providers.dart';
 import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
 import 'package:music_player/features/tag_editor/tag_field.dart';
@@ -232,5 +234,116 @@ void main() {
     });
     final row = (await container.read(libraryRepositoryProvider).songsByIds(ids)).single;
     expect((row.artist, row.genre), ('Alpha, Beta', null));
+  });
+
+  group('cover and lyrics', () {
+    final oldFront = FilePicture(bytes: Uint8List.fromList([1, 2, 3]), mimeType: 'image/jpeg');
+    final oldBack = FilePicture(
+      bytes: Uint8List.fromList([4, 5]),
+      mimeType: 'image/png',
+      pictureType: 'Back Cover',
+      description: 'back',
+    );
+    final picked = FilePicture(bytes: Uint8List.fromList([9, 9, 9, 9]), mimeType: 'image/png');
+
+    test('a new cover replaces every picture; Undo puts the old bytes back exactly', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+        {
+          'TITLE': ['Two'],
+        },
+      ]);
+      phone.files.pictures[1] = [oldFront, oldBack];
+      phone.files.nextPickedImage = picked;
+      final viewModel = await open(ids);
+      expect(stateOf(ids).logic.coverSongCount, 1);
+      await viewModel.pickCover();
+      final plan = stateOf(ids).logic.plan();
+      expect(plan.changes, hasLength(2));
+      expect(plan.lines.single.kind, TagChangeKind.newCover);
+      expect(plan.lines.single.songCount, 2);
+
+      final outcome = await viewModel.save() as TagSaveDone;
+      expect(outcome.saved, hasLength(2));
+      expect(phone.files.pictures[1], [picked]);
+      expect(phone.files.pictures[2], [picked]);
+
+      await container.read(tagUndoProvider.notifier).undo();
+      expect(phone.files.pictures[1], [oldFront, oldBack]);
+      expect(phone.files.pictures[2], isEmpty);
+    });
+
+    test('Remove changes only the songs that have a cover', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+        {
+          'TITLE': ['Two'],
+        },
+      ]);
+      phone.files.pictures[2] = [oldFront];
+      final viewModel = await open(ids);
+      viewModel.removeCover();
+      final plan = stateOf(ids).logic.plan();
+      expect([for (final change in plan.changes) change.song.mediaStoreId], [2]);
+      expect(plan.lines.single.kind, TagChangeKind.coverRemoved);
+      await viewModel.save();
+      expect(phone.files.pictures[2], isEmpty);
+      viewModel.keepCover();
+      expect(stateOf(ids).logic.plan().changes, isEmpty);
+    });
+
+    test('a song whose pictures can’t be read for Undo is not changed', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+      ]);
+      phone.files.pictures[1] = [oldFront];
+      phone.files.unreadablePictures.add(1);
+      phone.files.nextPickedImage = picked;
+      final viewModel = await open(ids);
+      await viewModel.pickCover();
+      final outcome = await viewModel.save() as TagSaveDone;
+      expect(outcome.saved, isEmpty);
+      expect(outcome.failed.single.problem, TagFileProblem.readFailed);
+      expect(phone.files.pictures[1], [oldFront]);
+      expect(phone.files.calls.where((call) => call.startsWith('write')), isEmpty);
+    });
+
+    test('picking nothing keeps the cover choice', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+      ]);
+      final viewModel = await open(ids);
+      await viewModel.pickCover();
+      expect(stateOf(ids).draft.cover, isNull);
+    });
+
+    test('lyrics are saved as LYRICS; clearing them removes the tag', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+          'LYRICS': ['Old line\r\nSecond'],
+        },
+      ]);
+      final viewModel = await open(ids);
+      expect(stateOf(ids).logic.textOf(TagField.lyrics), 'Old line\nSecond');
+      viewModel.type(TagField.lyrics, 'New one\nNew two\nNew three');
+      final line = stateOf(ids).logic.plan().lines.single;
+      expect(line.field, TagField.lyrics);
+      await viewModel.save();
+      expect(phone.files.files[1]!['LYRICS'], ['New one\nNew two\nNew three']);
+      expect(phone.backupNamed('tags-2026-12-06-0930.zip').songs.single.tags['LYRICS'], [
+        'Old line\r\nSecond',
+      ]);
+      viewModel.type(TagField.lyrics, '');
+      expect(stateOf(ids).logic.plan().lines.single.kind, TagChangeKind.removed);
+    });
   });
 }

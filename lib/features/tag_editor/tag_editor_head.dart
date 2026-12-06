@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../platform/artwork_cache.dart';
 import 'edited_song.dart';
+import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
 
 /// Covers in the head: 64 for one song, 56 stacked for several (design `.te-head`, `.te-stack`).
@@ -20,11 +21,13 @@ const int _stackedCovers = 3;
 /// How many song titles the head lists before "Show all N songs".
 const int headSongsShown = 4;
 
-class _Cover extends ConsumerWidget {
-  const _Cover(this.song, this.size);
+/// One song's cover as the app shows it (the file's picture, else the default cover).
+class TagSongCover extends ConsumerWidget {
+  const TagSongCover(this.song, this.size, {super.key, this.radius});
 
   final EditedSong song;
   final double size;
+  final double? radius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +40,44 @@ class _Cover extends ConsumerWidget {
     return SongCover(
       art: CoverArt(seedKey: '${song.songId}', title: song.listTitle, artworkBytes: artwork),
       size: size,
-      radius: size >= _singleCoverSize ? 14 : AppRadii.cover,
+      radius: radius ?? (size >= _singleCoverSize ? 14 : AppRadii.cover),
+    );
+  }
+}
+
+/// The first three songs' covers stacked (`.te-stack`): 56 covers at 0/10/20 from the left,
+/// smaller each, the first on top, each with a 2 dp ring in the page colour.
+class TagCoverStack extends StatelessWidget {
+  const TagCoverStack({super.key, required this.songs, this.width = _stackWidth});
+
+  final List<EditedSong> songs;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = context.colors.surface;
+    return SizedBox(
+      width: width,
+      height: _singleCoverSize,
+      child: Stack(
+        children: [
+          for (final (index, song) in songs.take(_stackedCovers).indexed.toList().reversed)
+            Positioned(
+              left: index * _stackStep,
+              top: 4,
+              child: Transform.scale(
+                scale: 1 - index * 0.08,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadii.cover),
+                    boxShadow: [BoxShadow(color: ring, spreadRadius: 2)],
+                  ),
+                  child: TagSongCover(song, _stackCoverSize),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -57,7 +97,7 @@ class TagEditorHead extends ConsumerWidget {
     final songs = state.songs;
     if (songs.isEmpty) return const SizedBox.shrink();
     final isMany = songs.length > 1;
-    final titleStyle = context.appText.cardTitle.copyWith(color: colors.onSurface);
+    final titleStyle = TagEditorText.headTitle.copyWith(color: colors.onSurface);
     final subStyle = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     final shownSongs = state.isSongListExpanded ? songs : songs.take(headSongsShown);
     return Column(
@@ -73,26 +113,9 @@ class TagEditorHead extends ConsumerWidget {
           child: Row(
             children: [
               if (isMany)
-                SizedBox(
-                  width: _stackWidth,
-                  height: _singleCoverSize,
-                  child: Stack(
-                    children: [
-                      for (final (index, song)
-                          in songs.take(_stackedCovers).indexed.toList().reversed)
-                        Positioned(
-                          left: index * _stackStep,
-                          top: 4,
-                          child: Transform.scale(
-                            scale: 1 - index * 0.08,
-                            child: _Cover(song, _stackCoverSize),
-                          ),
-                        ),
-                    ],
-                  ),
-                )
+                TagCoverStack(songs: songs)
               else
-                _Cover(songs.single, _singleCoverSize),
+                TagSongCover(songs.single, _singleCoverSize),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -121,13 +144,21 @@ class TagEditorHead extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final song in shownSongs) Text('• ${song.listTitle}', style: subStyle),
+                for (final song in shownSongs)
+                  Text(
+                    '• ${song.listTitle}',
+                    style: TagEditorText.songList.copyWith(color: colors.onSurfaceVariant),
+                  ),
               ],
             ),
           ),
           if (songs.length > headSongsShown)
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              // `.te-more`: 4 below.
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.sm,
+                bottom: AppSpacing.xs,
+              ),
               child: TextButton(
                 onPressed: ref.read(tagEditorViewModelProvider(request).notifier).toggleSongList,
                 child: Text(
@@ -174,10 +205,7 @@ class TagBackupNote extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(color: textColor),
-                ),
+                Text(title, style: TagEditorText.backupTitle.copyWith(color: textColor)),
                 const SizedBox(height: AppSpacing.xs),
                 Text(body, style: context.appText.note.copyWith(color: textColor)),
               ],

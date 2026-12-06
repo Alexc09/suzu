@@ -5,6 +5,7 @@ import '../../core/theme/app_icons.dart';
 import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
 import 'tag_edit_plan.dart';
+import 'tag_editor_icons.dart';
 import 'tag_field.dart';
 
 // The tag editor's on-screen words for its states (field names, change lines, reasons).
@@ -20,6 +21,7 @@ String tagFieldLabel(AppLocalizations l10n, TagField field) => switch (field) {
   TagField.genre => l10n.tagEditorFieldGenre,
   TagField.year => l10n.tagEditorFieldYear,
   TagField.trackNumber => l10n.tagEditorFieldTrackNumber,
+  TagField.lyrics => l10n.tagEditorFieldLyrics,
 };
 
 IconData tagFieldIcon(TagField field) => switch (field) {
@@ -30,6 +32,7 @@ IconData tagFieldIcon(TagField field) => switch (field) {
   TagField.genre => AppIcons.sell,
   TagField.year => AppIcons.calendarMonth,
   TagField.trackNumber => AppIcons.formatListNumbered,
+  TagField.lyrics => AppIcons.lyrics,
 };
 
 /// "Different on each song: “A”, “B”, “C” and 2 more. Type to set one value for all 5."
@@ -43,15 +46,20 @@ String mixedValuesNote(AppLocalizations l10n, List<String> distinctTexts, int so
   return l10n.tagEditorMixed(shown, songCount);
 }
 
-/// The confirm sheet line's label: the field, and "· 12 songs" when several songs are edited.
+/// The confirm sheet line's label: the field (or "Cover"), and "· 12 songs" when several songs
+/// are edited.
 String changeLineLabel(AppLocalizations l10n, TagChangeLine line, {required bool isManySongs}) {
-  final field = tagFieldLabel(l10n, line.field);
+  final lineField = line.field;
+  final field = lineField == null ? l10n.tagEditorFieldCover : tagFieldLabel(l10n, lineField);
   return isManySongs
       ? l10n.tagEditorLineLabel(field, l10n.tagEditorSongCount(line.songCount))
       : field;
 }
 
 String changeLineValue(AppLocalizations l10n, TagChangeLine line) => switch (line.kind) {
+  TagChangeKind.setTo when line.field == TagField.lyrics => l10n.tagEditorNewLyrics(
+    '\n'.allMatches(line.values.single).length + 1,
+  ),
   TagChangeKind.setTo => l10n.tagEditorQuoted(line.values.single),
   TagChangeKind.removed => l10n.tagEditorRemoved,
   TagChangeKind.splitInto => l10n.tagEditorSplitInto(line.values.length, line.values.join(', ')),
@@ -60,11 +68,14 @@ String changeLineValue(AppLocalizations l10n, TagChangeLine line) => switch (lin
     line.field == TagField.artist
         ? l10n.tagEditorSplitSeparateArtists
         : l10n.tagEditorSplitSeparateGenres,
+  TagChangeKind.newCover => l10n.tagEditorNewCover,
+  TagChangeKind.coverRemoved => l10n.tagEditorCoverRemoved,
 };
 
 IconData changeLineIcon(TagChangeLine line) => switch (line.kind) {
   TagChangeKind.splitInto || TagChangeKind.joined || TagChangeKind.splitEach => AppIcons.callSplit,
-  _ => tagFieldIcon(line.field),
+  TagChangeKind.newCover || TagChangeKind.coverRemoved => TagEditorIcons.image,
+  _ => tagFieldIcon(line.field!),
 };
 
 /// Why a song's file couldn't be changed, in plain words.

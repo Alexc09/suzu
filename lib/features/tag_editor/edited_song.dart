@@ -17,6 +17,7 @@ class EditedSong {
     required this.fileName,
     required this.fileTags,
     this.readProblem,
+    this.pictureCount = 0,
   });
 
   final int songId;
@@ -39,15 +40,23 @@ class EditedSong {
   /// Why the file can't be read or changed; null when it can.
   final TagFileProblem? readProblem;
 
+  /// How many pictures (covers) the file holds.
+  final int pictureCount;
+
+  bool get hasCover => pictureCount > 0;
+
   /// Where the file is, as the result sheet shows it.
   String get filePath => '$relativePath$fileName';
 
   List<String> valuesOf(TagField field) => fileTags[field.fileKey] ?? const [];
 
-  /// The field's text: values joined with ", "; the year is the first 4 digits of DATE.
-  String textOf(TagField field) => field == TagField.year
-      ? yearOfDate(valuesOf(field).firstOrNull) ?? ''
-      : valuesOf(field).join(tagValueJoiner);
+  /// The field's text: values joined with ", "; the year is the first 4 digits of DATE; lyrics
+  /// with "\n" line ends (files often use "\r").
+  String textOf(TagField field) => switch (field) {
+    TagField.year => yearOfDate(valuesOf(field).firstOrNull) ?? '',
+    TagField.lyrics => valuesOf(field).join('\n').replaceAll('\r\n', '\n').replaceAll('\r', '\n'),
+    _ => valuesOf(field).join(tagValueJoiner),
+  };
 
   /// The names of an artist or genre tag that holds several, else null.
   List<String>? namesOf(TagField field) {
@@ -61,6 +70,7 @@ class EditedSong {
       other.songId == songId &&
       other.mediaStoreId == mediaStoreId &&
       other.readProblem == readProblem &&
+      other.pictureCount == pictureCount &&
       const DeepCollectionEquality().equals(other.fileTags, fileTags);
 
   @override

@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.util.Base64
 
 /**
  * The safe-write procedure with fake files: the song file is a byte array and the "tags" are a
@@ -33,8 +34,51 @@ class SafeTagWriteTest {
 
     private fun procedure() = SafeTagWrite(store, writer, File(temp.root, "work"), File(temp.root, "rescue")) { freeBytes }
 
-    private fun write(edits: Map<String, List<String>> = mapOf("TITLE" to listOf("New"))) =
-        procedure().write(ID, edits)
+    private fun write(
+        edits: Map<String, List<String>> = mapOf("TITLE" to listOf("New")),
+        pictures: List<CoverPicture>? = null,
+    ) = procedure().write(ID, edits, pictures)
+
+    private fun picturesInSong(): List<CoverPicture> {
+        val file = File(temp.root, "check.mp3").apply { writeBytes(store.bytes) }
+        return writer.read(file)!!.pictures
+    }
+
+    @Test
+    fun writesANewCoverByteForByteAndKeepsTheTags() {
+        val cover = CoverPicture(byteArrayOf(1, 2, 3, 0, -1), "image/png")
+        assertNull(write(emptyMap(), listOf(cover)))
+        val pictures = picturesInSong()
+        assertEquals(1, pictures.size)
+        assertTrue(pictures.single().sameAs(cover))
+        assertTrue(String(store.bytes, Charsets.ISO_8859_1).startsWith("TITLE=Old\n"))
+    }
+
+    @Test
+    fun removingTheCoverLeavesNoPictureAndWritingTheOldOneBackRestoresIt() {
+        val old = CoverPicture(byteArrayOf(9, 8, 7), "image/jpeg", "Front Cover", "front")
+        assertNull(write(emptyMap(), listOf(old)))
+        assertNull(write(emptyMap(), emptyList()))
+        assertTrue(picturesInSong().isEmpty())
+        assertNull(write(emptyMap(), listOf(old)))
+        assertTrue(picturesInSong().single().sameAs(old))
+    }
+
+    @Test
+    fun aCoverThatDoesNotReadBackLeavesTheSong() {
+        writer.corruptPictures = true
+        assertEquals(TagFileProblem.VERIFY_FAILED, write(emptyMap(), listOf(CoverPicture(byteArrayOf(1), "image/png"))))
+        assertEquals(0, store.overwriteCount)
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun aTagOnlyEditKeepsTheCover() {
+        val cover = CoverPicture(byteArrayOf(5, 5), "image/jpeg")
+        assertNull(write(emptyMap(), listOf(cover)))
+        assertNull(write(mapOf("LYRICS" to listOf("Line one\nLine two"))))
+        assertTrue(picturesInSong().single().sameAs(cover))
+    }
 
     @Test
     fun savesAndLeavesNoTemporaryFiles() {
@@ -129,27 +173,55 @@ class SafeTagWriteTest {
         }
     }
 
-    /** "Tags" are KEY=value lines up to the first line without '='; the rest is the audio. */
+    /**
+     * "Tags" are KEY=value lines up to the first line without '='; the rest is the audio. A value
+     * with line breaks (lyrics) is "b64:" + Base64. Pictures are PICTURE=type|mime|Base64 description|Base64 data lines.
+     */
     private class FakeTagWriter : TagWriter {
         var refuseWrite = false
         var dropOtherKeys = false
+        var corruptPictures = false
+        private val decoder = Base64.getDecoder()
+        private val encoder = Base64.getEncoder()
+
+        private fun headerOf(text: String) = text.split('\n').takeWhile { '=' in it }
+
+        private fun decode(value: String) =
+            if (value.startsWith("b64:")) String(decoder.decode(value.removePrefix("b64:")), Charsets.UTF_8) else value
+
+        private fun encode(value: String) =
+            if ('\n' in value) "b64:" + encoder.encodeToString(value.toByteArray(Charsets.UTF_8)) else value
 
         override fun read(file: File): FileTagSnapshot? {
             val text = String(file.readBytes(), Charsets.ISO_8859_1)
-            val lines = text.split('\n')
-            val tags = lines.takeWhile { '=' in it }
-            val properties = tags.associate { it.substringBefore('=') to listOf(it.substringAfter('=')) }
+            val tags = headerOf(text)
+            val (pictureLines, propertyLines) = tags.partition { it.startsWith("PICTURE=") }
+            val properties = propertyLines.associate {
+                it.substringBefore('=') to listOf(decode(it.substringAfter('=')))
+            }
+            val pictures = pictureLines.map {
+                val (type, mime, description, data) = it.substringAfter('=').split('|')
+                CoverPicture(decoder.decode(data), mime, type, String(decoder.decode(description), Charsets.UTF_8))
+            }
             val audioLength = text.length - tags.sumOf { it.length + 1 }
-            return FileTagSnapshot(properties, audioLength, 0)
+            return FileTagSnapshot(properties, audioLength, pictures)
         }
 
-        override fun write(file: File, properties: Map<String, List<String>>): Boolean {
+        override fun write(file: File, properties: Map<String, List<String>>, pictures: List<CoverPicture>?): Boolean {
             if (refuseWrite) return false
             val text = String(file.readBytes(), Charsets.ISO_8859_1)
-            val tags = text.split('\n').takeWhile { '=' in it }
+            val tags = headerOf(text)
             val audio = text.substring(tags.sumOf { it.length + 1 })
             val kept = if (dropOtherKeys) properties.filterKeys { it == "ARTIST" } else properties
-            val header = kept.entries.joinToString("") { "${it.key}=${it.value.first()}\n" }
+            val propertyLines = kept.entries.map {
+                "${it.key}=${encode(it.value.first())}"
+            }
+            val pictureLines = pictures?.map {
+                val data = if (corruptPictures) it.data + 0 else it.data
+                val description = encoder.encodeToString(it.description.toByteArray(Charsets.UTF_8))
+                "PICTURE=${it.pictureType}|${it.mimeType}|$description|${encoder.encodeToString(data)}"
+            } ?: tags.filter { it.startsWith("PICTURE=") }
+            val header = (propertyLines + pictureLines).joinToString("") { "$it\n" }
             file.writeBytes((header + audio).toByteArray(Charsets.ISO_8859_1))
             return true
         }

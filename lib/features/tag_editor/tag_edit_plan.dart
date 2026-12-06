@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
 import 'tag_draft.dart';
 import 'tag_field.dart';
@@ -9,12 +10,15 @@ import 'tag_rules.dart';
 /// What one song's file gets.
 @immutable
 class SongTagChange {
-  const SongTagChange({required this.song, required this.newTags});
+  const SongTagChange({required this.song, required this.newTags, this.newPictures});
 
   final EditedSong song;
 
   /// Only the tags that change; an empty list removes the tag.
   final Map<String, List<String>> newTags;
+
+  /// The file's pictures after the save (empty removes the cover); null keeps them.
+  final List<FilePicture>? newPictures;
 }
 
 /// How a confirm-sheet line describes a change.
@@ -33,19 +37,26 @@ enum TagChangeKind {
 
   /// "Split each one": each song's own value is split.
   splitEach,
+
+  /// The cover becomes the picked image.
+  newCover,
+
+  /// The cover is removed.
+  coverRemoved,
 }
 
 /// One line of the confirm sheet: "Album · 12 songs  “New name”".
 @immutable
 class TagChangeLine {
   const TagChangeLine({
-    required this.field,
+    this.field,
     required this.kind,
     required this.songCount,
     this.values = const [],
   });
 
-  final TagField field;
+  /// Null for the cover line.
+  final TagField? field;
   final TagChangeKind kind;
   final int songCount;
 
@@ -134,6 +145,20 @@ class TagEditLogic {
   bool isChanged(TagField field) =>
       draft.texts.containsKey(field) || draft.names.containsKey(field);
 
+  /// How many of the songs have lyrics in their file.
+  int get lyricsSongCount =>
+      songs.where((song) => song.textOf(TagField.lyrics).trim().isNotEmpty).length;
+
+  /// How many of the songs have a cover in their file.
+  int get coverSongCount => songs.where((song) => song.hasCover).length;
+
+  /// The pictures Save writes into [song]'s file, or null when its cover stays.
+  List<FilePicture>? _newPictures(EditedSong song) => switch (draft.cover) {
+    null => null,
+    NewCover(:final image) => [image],
+    RemovedCover() => song.hasCover ? const [] : null,
+  };
+
   /// The names the chip field shows, or null when the field shows as text.
   List<String>? shownNames(TagField field) {
     if (!field.canHoldSeveral) return null;
@@ -206,7 +231,10 @@ class TagEditLogic {
         final values = _newValues(song, field);
         if (values != null && _differs(song, field, values)) newTags[field.fileKey] = values;
       }
-      if (newTags.isNotEmpty) changes.add(SongTagChange(song: song, newTags: newTags));
+      final newPictures = _newPictures(song);
+      if (newTags.isNotEmpty || newPictures != null) {
+        changes.add(SongTagChange(song: song, newTags: newTags, newPictures: newPictures));
+      }
     }
     return TagSavePlan(
       changes: changes,
@@ -258,6 +286,15 @@ class TagEditLogic {
       } else {
         nameLines.add(TagChangeLine(field: field, kind: TagChangeKind.splitEach, songCount: count));
       }
+    }
+    final coverCount = changes.where((change) => change.newPictures != null).length;
+    if (coverCount > 0) {
+      valueLines.add(
+        TagChangeLine(
+          kind: draft.cover is NewCover ? TagChangeKind.newCover : TagChangeKind.coverRemoved,
+          songCount: coverCount,
+        ),
+      );
     }
     return [...nameLines, ...valueLines];
   }

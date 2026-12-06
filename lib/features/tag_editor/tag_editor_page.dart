@@ -9,14 +9,17 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../platform/providers.dart';
+import 'tag_editor_cover.dart';
 import 'tag_editor_fields.dart';
 import 'tag_editor_flow.dart';
 import 'tag_editor_head.dart';
 import 'tag_editor_sheets.dart';
+import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
 
 /// "Edit tags" / "Edit N songs" (design tonal-tageditor.js): the head, the backup note, the
-/// fields and the AI note, with Save in the top bar. Back with unsaved changes asks first.
+/// fields, the cover, the lyrics and the AI note, with Save in the top bar. Back with unsaved changes asks first.
 class TagEditorPage extends ConsumerWidget {
   const TagEditorPage({super.key, required this.request});
 
@@ -48,11 +51,12 @@ class TagEditorPage extends ConsumerWidget {
           title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
           actions: [
             Padding(
-              // The list's side margin, so the pill does not sit against the screen edge.
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.listSide),
+              // The bar has no side padding of its own: the design's 4 (`.opage-bar`) + 8 (`.te-save`).
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
               child: PillButton(
                 label: l10n.tagEditorSave,
                 isSmall: true,
+                height: tagEditorButtonHeight,
                 onPressed: logic.canSave && !state.isSaving
                     ? () => confirmAndSaveTags(context, request)
                     : null,
@@ -76,22 +80,12 @@ class TagEditorPage extends ConsumerWidget {
                         ? l10n.tagEditorBackupNoteNoFolder
                         : l10n.tagEditorBackupNoteBody(state.backupFolderLabel!),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.textSide,
-                      AppSpacing.md,
-                      AppSpacing.textSide,
-                      AppSpacing.md,
-                    ),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.tagEditorTagsHeader,
-                        style: context.appText.groupLabel.copyWith(color: colors.primary),
-                      ),
-                    ),
-                  ),
+                  TagGroupHeading(l10n.tagEditorTagsHeader),
                   TagEditorFields(request: request),
+                  if (ref.read(tagEditorServiceProvider).canEditCovers)
+                    TagCoverSection(request: request),
+                  TagGroupHeading(l10n.tagEditorLyricsHeader),
+                  TagLyricsField(request: request),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.xl,
@@ -100,10 +94,9 @@ class TagEditorPage extends ConsumerWidget {
                       AppSpacing.md,
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(AppIcons.autoAwesome, size: 18, color: colors.onSurfaceVariant),
-                        const SizedBox(width: AppSpacing.sm),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             l10n.tagEditorAiNote,

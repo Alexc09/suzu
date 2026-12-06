@@ -84,11 +84,9 @@ void main() {
 
       final miniPlayerTop = tester.getTopLeft(find.byKey(_miniPlayerKey)).dy;
       expect(tester.getRect(note).bottom, lessThanOrEqualTo(miniPlayerTop));
-      final trackNumber = find.ancestor(
-        of: find.text('Track number'),
-        matching: find.byType(TextField),
-      );
-      expect(tester.getRect(trackNumber).bottom, lessThanOrEqualTo(miniPlayerTop));
+      // The last field (Lyrics) also scrolls clear of the mini player.
+      final lyrics = find.ancestor(of: find.text('Lyrics'), matching: find.byType(TextField));
+      expect(tester.getRect(lyrics).bottom, lessThanOrEqualTo(miniPlayerTop));
       expect(tester.takeException(), isNull);
     });
   }
