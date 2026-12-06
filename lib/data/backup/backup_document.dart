@@ -1,0 +1,167 @@
+import '../database/enums.dart';
+
+/// What a backup holds (docs/backup-format.md). Songs are listed once in [songs] and referred to
+/// by their place in that list, so the same song key is not written for every play.
+///
+/// A null list (or null [settings]) means the backup has no such key: restoring leaves that part
+/// of the app as it is. This is how the format grows by optional keys only.
+class BackupDocument {
+  const BackupDocument({
+    required this.createdAt,
+    this.appVersion,
+    this.songs = const [],
+    this.playlists,
+    this.favourites,
+    this.ratings,
+    this.playEvents,
+    this.labelFixes,
+    this.tagFamilyFixes,
+    this.pinnedLabels,
+    this.settings,
+  });
+
+  final DateTime createdAt;
+
+  /// Such as "1.0.0 (1)"; null when the app could not say.
+  final String? appVersion;
+  final List<BackupSongKey> songs;
+  final List<BackupPlaylist>? playlists;
+  final List<BackupFavourite>? favourites;
+  final List<BackupRating>? ratings;
+  final List<BackupPlayEvent>? playEvents;
+  final List<BackupLabelFix>? labelFixes;
+  final List<BackupTagFamilyFix>? tagFamilyFixes;
+
+  /// In the user's order.
+  final List<BackupPinnedLabel>? pinnedLabels;
+
+  /// The settings file's keys, without the ones kept per phone.
+  final Map<String, Object?>? settings;
+
+  /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
+  int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);
+}
+
+/// How a song is found again on another phone: never by database id alone.
+class BackupSongKey {
+  const BackupSongKey({
+    required this.path,
+    required this.relativePath,
+    required this.fileName,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.durationMs,
+  });
+
+  final String path;
+  final String relativePath;
+  final String fileName;
+  final String title;
+  final String artist;
+  final String album;
+  final int durationMs;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BackupSongKey &&
+      other.path == path &&
+      other.relativePath == relativePath &&
+      other.fileName == fileName &&
+      other.title == title &&
+      other.artist == artist &&
+      other.album == album &&
+      other.durationMs == durationMs;
+
+  @override
+  int get hashCode => Object.hash(path, relativePath, fileName, title, artist, album, durationMs);
+}
+
+class BackupPlaylist {
+  const BackupPlaylist({
+    required this.name,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.songs,
+  });
+
+  final String name;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  /// Places in [BackupDocument.songs], in playlist order. A song may appear more than once.
+  final List<int> songs;
+}
+
+class BackupFavourite {
+  const BackupFavourite({required this.song, required this.addedAt});
+
+  final int song;
+  final DateTime addedAt;
+}
+
+class BackupRating {
+  const BackupRating({required this.song, required this.stars, required this.ratedAt});
+
+  final int song;
+  final int stars;
+  final DateTime ratedAt;
+}
+
+class BackupPlayEvent {
+  const BackupPlayEvent({
+    required this.song,
+    required this.startedAt,
+    required this.playedMs,
+    required this.outcome,
+    this.playKey,
+  });
+
+  final int song;
+  final DateTime startedAt;
+  final int playedMs;
+  final PlayOutcome outcome;
+
+  /// Null for plays saved before the playback service gave keys.
+  final String? playKey;
+}
+
+class BackupLabelFix {
+  const BackupLabelFix({
+    this.song,
+    required this.field,
+    required this.action,
+    this.value,
+    required this.createdAt,
+  });
+
+  /// Null for a library-wide fix ("Hide this label").
+  final int? song;
+  final LabelField field;
+  final LabelFixAction action;
+  final String? value;
+  final DateTime createdAt;
+}
+
+class BackupTagFamilyFix {
+  const BackupTagFamilyFix({
+    this.song,
+    required this.family,
+    required this.action,
+    this.value,
+    required this.createdAt,
+  });
+
+  final int? song;
+  final TagFamily family;
+  final LabelFixAction action;
+  final String? value;
+  final DateTime createdAt;
+}
+
+class BackupPinnedLabel {
+  const BackupPinnedLabel({required this.kind, required this.label});
+
+  final LabelKind kind;
+  final String label;
+}

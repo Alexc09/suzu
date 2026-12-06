@@ -108,6 +108,30 @@ void main() {
       expect(t.maxLyricResults, d.maxLyricResults);
     });
 
+    test('the playlist import block matches the built-in default', () {
+      final t = Tuning.parse(text).tuning.playlistImport;
+      expect(t.durationToleranceSeconds, 2);
+      expect(t.durationToleranceSeconds, const PlaylistImportTuning().durationToleranceSeconds);
+      expect(
+        Tuning.parse('{"version": 1, "playlistImport": {"durationToleranceSeconds": -1}}')
+            .problems,
+        contains(startsWith('playlistImport.durationToleranceSeconds = -1 is not valid')),
+      );
+    });
+
+    test('the backup block matches the built-in default', () {
+      final t = Tuning.parse(text).tuning.backup;
+      const d = BackupTuning();
+      expect(t.keepCount, 10);
+      expect(t.keepCount, d.keepCount);
+      expect(t.restoreDurationToleranceSeconds, d.restoreDurationToleranceSeconds);
+      expect(t.maxBackupMegabytes, d.maxBackupMegabytes);
+      expect(
+        Tuning.parse('{"version": 1, "backup": {"keepCount": 0}}').problems,
+        contains(startsWith('backup.keepCount = 0 is not valid')),
+      );
+    });
+
     test('every key in the README table exists in the file', () {
       // Only the tuning.json section: other files in assets/config/ have their own tables.
       final readme = File('assets/config/README.md')

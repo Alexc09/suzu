@@ -14,6 +14,7 @@ class LibrarySongActions {
     this.playNext = _ignoreSongs,
     this.addToEndOfQueue = _ignoreSongs,
     this.addToPlaylist = _ignoreAddToPlaylist,
+    this.editTags = _ignoreEditTags,
   });
 
   /// Replaces the queue with [songIds] and plays from [startIndex]. [listName] is what
@@ -28,6 +29,10 @@ class LibrarySongActions {
 
   /// Opens the "Add to playlist" sheet.
   final void Function(BuildContext context, List<int> songIds) addToPlaylist;
+
+  /// Opens the tag editor for [songIds]. [listName] is the album's name when the whole album is
+  /// edited.
+  final void Function(BuildContext context, List<int> songIds, {String? listName}) editTags;
 }
 
 void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName}) {
@@ -50,6 +55,10 @@ void _ignoreSongs(List<int> songIds) {
 
 void _ignoreAddToPlaylist(BuildContext context, List<int> songIds) {
   // No playlists sheet wired in (tests, previews).
+}
+
+void _ignoreEditTags(BuildContext context, List<int> songIds, {String? listName}) {
+  // No tag editor wired in (tests, previews).
 }
 
 final librarySongActionsProvider = Provider<LibrarySongActions>(

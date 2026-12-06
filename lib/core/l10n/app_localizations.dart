@@ -2062,6 +2062,12 @@ abstract class AppLocalizations {
   /// **'Mozilla Public License 2.0'**
   String get settingsLicenceMpl2;
 
+  /// No description provided for @settingsLicenceLgpl21.
+  ///
+  /// In en, this message translates to:
+  /// **'GNU Lesser General Public License 2.1'**
+  String get settingsLicenceLgpl21;
+
   /// Two sentences shown as one paragraph, such as an info line and the note added to it. Languages written without spaces can drop the space.
   ///
   /// In en, this message translates to:
@@ -6420,6 +6426,1296 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.'**
   String get autoEqCredit;
+
+  /// Playlists ⋮ menu item: pick an .m3u or .m3u8 file with Android's file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Import playlist'**
+  String get playlistImportMenu;
+
+  /// Import result sheet title when a playlist was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported “{name}”'**
+  String playlistImportedTitle(String name);
+
+  /// Under the title: some songs of the file were found. A song listed twice counts twice.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. {missing, plural, =1{1 song} other{{missing} songs}} not on this phone.'**
+  String playlistImportSummaryMissing(int found, int total, int missing);
+
+  /// No description provided for @playlistImportSummaryAllFound.
+  ///
+  /// In en, this message translates to:
+  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. All of them are on this phone.'**
+  String playlistImportSummaryAllFound(int found, int total);
+
+  /// Note when the file's name was taken and the new playlist got a number.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a playlist called “{baseName}”, so this one is “{name}”.'**
+  String playlistImportNameClash(String baseName, String name);
+
+  /// No description provided for @playlistImportRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get playlistImportRename;
+
+  /// No description provided for @playlistImportMissingHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this phone'**
+  String get playlistImportMissingHeader;
+
+  /// No description provided for @playlistImportMissingNoteMade.
+  ///
+  /// In en, this message translates to:
+  /// **'They are left out of the playlist. Copy them into your Music folder, then import the file again.'**
+  String get playlistImportMissingNoteMade;
+
+  /// No description provided for @playlistImportMissingNoteNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy them into your Music folder, then import the file again.'**
+  String get playlistImportMissingNoteNothing;
+
+  /// No description provided for @playlistImportNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported'**
+  String get playlistImportNothingTitle;
+
+  /// No description provided for @playlistImportNothingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the {total, plural, =1{1 song} other{{total} songs}} in “{name}” are on this phone.'**
+  String playlistImportNothingSummary(int total, String name);
+
+  /// The picked file has no song lines (damaged, empty or not a playlist) or could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read “{fileName}”'**
+  String playlistImportUnreadableTitle(String fileName);
+
+  /// No description provided for @playlistImportUnreadableSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'The file may be damaged or empty. No playlist was made.'**
+  String get playlistImportUnreadableSummary;
+
+  /// No description provided for @playlistImportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get playlistImportDone;
+
+  /// No description provided for @playlistImportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open playlist'**
+  String get playlistImportOpen;
+
+  /// No description provided for @playlistImportOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get playlistImportOk;
+
+  /// Name of an imported playlist when its file's name is taken already.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {number}'**
+  String playlistImportNumberedName(String name, int number);
+
+  /// Name of an imported playlist whose file name is only “.m3u” or “.m3u8”.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist'**
+  String get playlistImportFallbackName;
+
+  /// Snackbar (not in the design): saving the new playlist failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t import the playlist. Try again.'**
+  String get playlistImportFailed;
+
+  /// Settings group header (design `set-backup`).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupSettingsGroup;
+
+  /// Settings row to the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up playlists and settings'**
+  String get backupSettingsRowTitle;
+
+  /// Subtitle of the Backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'To a folder you can see'**
+  String get backupSettingsRowSubtitle;
+
+  /// Subtitle of the Backup row after a backup could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup failed. Tap to fix.'**
+  String get backupSettingsRowFailed;
+
+  /// Settings row and Backup page row to the Restore page; also that page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get backupRestoreRowTitle;
+
+  /// Title of Settings › Backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupPageTitle;
+
+  /// Status card title: automatic backup on and a backup exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists and settings are backed up'**
+  String get backupStatusSafeTitle;
+
+  /// Status card title: a backup exists but automatic backup is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup is off'**
+  String get backupStatusOffTitle;
+
+  /// Status card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {when}. Files are in {folder}, where any file manager can see them.'**
+  String backupStatusLastBody(String when, String folder);
+
+  /// Status card title: no backup in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups yet'**
+  String get backupStatusNoneTitle;
+
+  /// NEW wording, not in the design. Replaces the design's “tonight while the phone charges”: backups are made when the app opens.
+  ///
+  /// In en, this message translates to:
+  /// **'The first one is made the next time you open the app. Or make one now.'**
+  String get backupStatusNoneAutoBody;
+
+  /// NEW wording, not in the design. No backup and no folder chosen yet, automatic backup on.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.'**
+  String get backupStatusNoneNoFolderBody;
+
+  /// Status card body: no backup, automatic backup off.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup is off. Make one now to keep your playlists and settings safe.'**
+  String get backupStatusNoneOffBody;
+
+  /// NEW wording, not in the design. Replaces the design's “Last night’s backup failed”: backups are not made at night.
+  ///
+  /// In en, this message translates to:
+  /// **'The last backup failed'**
+  String get backupStatusFailedTitle;
+
+  /// Failed card body.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
+  String backupStatusFailedBody(String folder);
+
+  /// Button in the failed card: pick the backup folder again.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get backupChooseFolder;
+
+  /// Button in the failed card: back up again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get backupTryAgain;
+
+  /// Button that makes a backup at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get backupNow;
+
+  /// The Back up now button while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing up…'**
+  String get backupNowBusy;
+
+  /// Group header.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup'**
+  String get backupAutoHeader;
+
+  /// Switch title.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up automatically'**
+  String get backupAutoSwitch;
+
+  /// NEW wording, not in the design. Replaces the design's “At night, while the phone charges.”
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, when you open the app. The last {count} backups are kept.'**
+  String backupAutoDailySubtitle(int count);
+
+  /// NEW wording, not in the design. Weekly variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a week, when you open the app. The last {count} backups are kept.'**
+  String backupAutoWeeklySubtitle(int count);
+
+  /// Switch subtitle when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Use “Back up now” to make one.'**
+  String get backupAutoOffSubtitle;
+
+  /// Row with the Every day / Every week choice.
+  ///
+  /// In en, this message translates to:
+  /// **'How often'**
+  String get backupHowOften;
+
+  /// Choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get backupEveryDay;
+
+  /// Choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get backupEveryWeek;
+
+  /// Under the folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup folder'**
+  String get backupFolderSubtitle;
+
+  /// Under the folder's name when it can't be used.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t save here'**
+  String get backupFolderCantSave;
+
+  /// NEW wording, not in the design. The folder row before a folder is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder chosen yet'**
+  String get backupFolderNone;
+
+  /// Button to pick another backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get backupFolderChange;
+
+  /// NEW wording, not in the design. Button to pick the first backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get backupFolderChoose;
+
+  /// Group header with counts.
+  ///
+  /// In en, this message translates to:
+  /// **'What a backup holds'**
+  String get backupHoldsHeader;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get backupHoldsPlaylists;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get backupHoldsFavourites;
+
+  /// Count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get backupHoldsRatings;
+
+  /// Count row: the user's fixes of AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag fixes'**
+  String get backupHoldsTagFixes;
+
+  /// Row; its value is “All”.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get backupHoldsSettings;
+
+  /// Value of the Settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get backupHoldsAll;
+
+  /// Note under the counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files are not copied. They stay where they are.'**
+  String get backupMusicNotCopied;
+
+  /// Group header.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent backups'**
+  String get backupRecentHeader;
+
+  /// Before the first backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups show here, named like {fileName}.'**
+  String backupRecentNone(String fileName);
+
+  /// Subtitle of a backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'{fileName} · {size}'**
+  String backupFileDetails(String fileName, String size);
+
+  /// File size, rounded, at least 1.
+  ///
+  /// In en, this message translates to:
+  /// **'{kilobytes} KB'**
+  String backupSizeKb(int kilobytes);
+
+  /// When a backup was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {time}'**
+  String backupWhenToday(String time);
+
+  /// When a backup was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {time}'**
+  String backupWhenYesterday(String time);
+
+  /// When a backup was made, before yesterday; date like “28 Nov”.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}, {time}'**
+  String backupWhenDay(String date, String time);
+
+  /// Inside a sentence (“From today, 09:30 · …”).
+  ///
+  /// In en, this message translates to:
+  /// **'today, {time}'**
+  String backupWhenTodayInSentence(String time);
+
+  /// Inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday, {time}'**
+  String backupWhenYesterdayInSentence(String time);
+
+  /// Subtitle of the Restore row on the Backup page.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a backup and see what it holds first'**
+  String get backupOpenRestoreSubtitle;
+
+  /// Snackbar after Back up now.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up to {folder}/{fileName}'**
+  String backupSavedSnack(String folder, String fileName);
+
+  /// NEW wording, not in the design. Snackbar when Back up now fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up. The app can’t save to {folder}.'**
+  String backupFailedSnack(String folder);
+
+  /// Restore page intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a backup. You see what it holds before anything changes.'**
+  String get backupRestoreIntro;
+
+  /// Header over the backups in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'In {folder}'**
+  String backupRestoreInFolder(String folder);
+
+  /// Opens Android's file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file…'**
+  String get backupChooseFile;
+
+  /// Subtitle of the row.
+  ///
+  /// In en, this message translates to:
+  /// **'From another folder, or a backup from your old phone'**
+  String get backupChooseFileSubtitle;
+
+  /// Restore page empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups in {folder}'**
+  String backupRestoreNoneTitle(String folder);
+
+  /// Restore page empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup from your old phone may be in another folder, such as Download.'**
+  String get backupRestoreNoneBody;
+
+  /// NEW wording, not in the design. Restore page empty state before a folder is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup folder chosen yet'**
+  String get backupRestoreNoFolderTitle;
+
+  /// NEW wording, not in the design. Restore page when the folder can't be listed.
+  ///
+  /// In en, this message translates to:
+  /// **'The app can’t open {folder}. Choose a backup file instead.'**
+  String backupRestoreListFailed(String folder);
+
+  /// Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this backup?'**
+  String get backupRestoreConfirmTitle;
+
+  /// Under the confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'{when} · {fileName}'**
+  String backupRestoreFileLine(String when, String fileName);
+
+  /// Bold start of the warning.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces your current playlists, favourites, ratings, tag fixes and settings.'**
+  String get backupRestoreWarningStrong;
+
+  /// Rest of the warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files are not touched. The app backs up how things are now first, so you can go back.'**
+  String get backupRestoreWarningRest;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get backupCancel;
+
+  /// Confirm button.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get backupRestoreAction;
+
+  /// Confirm button while restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get backupRestoring;
+
+  /// Wrong file sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn’t a backup from this app'**
+  String get backupWrongNotBackupTitle;
+
+  /// Wrong file sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'“{fileName}” has no playlists or settings this app can read.'**
+  String backupWrongNotBackupBody(String fileName);
+
+  /// Damaged file sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is damaged'**
+  String get backupWrongDamagedTitle;
+
+  /// Damaged file sheet body.
+  ///
+  /// In en, this message translates to:
+  /// **'“{fileName}” can’t be opened. It may have been cut short while copying.'**
+  String backupWrongDamagedBody(String fileName);
+
+  /// NEW wording, not in the design. The backup's format version is newer than this app.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is from a newer version of the app'**
+  String get backupWrongNewerTitle;
+
+  /// NEW wording, not in the design. Body of that sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the app, then try “{fileName}” again.'**
+  String backupWrongNewerBody(String fileName);
+
+  /// Card in the wrong file sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed'**
+  String get backupNothingChangedTitle;
+
+  /// Card body.
+  ///
+  /// In en, this message translates to:
+  /// **'Your playlists, favourites, ratings, tag fixes and settings are as they were.'**
+  String get backupNothingChangedBody;
+
+  /// Button: pick another file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another'**
+  String get backupChooseAnother;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get backupOk;
+
+  /// NEW wording, not in the design. Snackbar when a backup in the folder can't be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open {fileName}. Try again.'**
+  String backupOpenFailedSnack(String fileName);
+
+  /// NEW wording, not in the design. Snackbar when saving the restore failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t restore. Nothing was changed.'**
+  String get backupRestoreFailedSnack;
+
+  /// Done sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get backupDoneTitle;
+
+  /// Under the done sheet title; when is “today, 09:30” style.
+  ///
+  /// In en, this message translates to:
+  /// **'From {when} · {fileName}'**
+  String backupDoneFrom(String when, String fileName);
+
+  /// Header over the counts.
+  ///
+  /// In en, this message translates to:
+  /// **'What came back'**
+  String get backupDoneWhatCameBack;
+
+  /// Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Your music files were not touched.'**
+  String get backupDoneMusicNotTouched;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo restore'**
+  String get backupUndoRestore;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get backupDone;
+
+  /// Snackbar after Undo restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were before the restore'**
+  String get backupUndoneSnack;
+
+  /// NEW wording, not in the design. Done sheet section: songs of the backup that were not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this phone'**
+  String get backupMissingHeader;
+
+  /// NEW wording, not in the design. Above the left-out counts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song in the backup isn’t on this phone. What belongs to it was left out:} other{{count} songs in the backup aren’t on this phone. What belongs to them was left out:}}'**
+  String backupMissingSummary(int count);
+
+  /// NEW wording, not in the design. Left-out count row.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs in playlists'**
+  String get backupMissingPlaylistSongs;
+
+  /// NEW wording, not in the design. Left-out count row: listening history.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays'**
+  String get backupMissingPlays;
+
+  /// NEW wording, not in the design. A song that was not found.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · {artist}'**
+  String backupMissingSong(String title, String artist);
+
+  /// NEW wording, not in the design. Shows the rest of the songs that were not found.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String backupMissingShowAll(int count);
+
+  /// Design wording (tonal-tageditor.js). Song ⋮ menu item: opens the tag editor for that song.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get tagEditorMenuItem;
+
+  /// Design wording (tonal-tageditor.js). Small outline pill on an album page: edits the tags of every song of the album.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get tagEditorEditAlbum;
+
+  /// Design wording (tonal-tageditor.js). Screen-reader label of that pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags for all {count, plural, =1{1 song} other{{count} songs}}'**
+  String tagEditorEditAlbumLabel(int count);
+
+  /// Design wording (tonal-tageditor.js). Page title, one song.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tags'**
+  String get tagEditorTitleOne;
+
+  /// Design wording (tonal-tageditor.js). Page title, several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {count} songs'**
+  String tagEditorTitleMany(int count);
+
+  /// Design wording (tonal-tageditor.js). Top bar button; off until something changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get tagEditorSave;
+
+  /// Design wording (tonal-tageditor.js). Head of the page, several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String tagEditorSongCount(int count);
+
+  /// Design wording (tonal-tageditor.js). Under the song count when the songs are not one album.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked songs'**
+  String get tagEditorPickedSongs;
+
+  /// Design wording (tonal-tageditor.js). Shows the whole list of songs in the head.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} songs'**
+  String tagEditorShowAllSongs(int count);
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get tagEditorShowFewer;
+
+  /// Design wording (tonal-tageditor.js). Note at the top of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup is kept'**
+  String get tagEditorBackupNoteTitle;
+
+  /// Design wording (tonal-tageditor.js). folder is the backup folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Before any file changes, the old tags are copied to {folder}. You can also undo right after saving.'**
+  String tagEditorBackupNoteBody(String folder);
+
+  /// NEW wording, not in the design. The same note when no backup folder is chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.'**
+  String get tagEditorBackupNoteNoFolder;
+
+  /// Design wording (tonal-tageditor.js). Header over the fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tagEditorTagsHeader;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get tagEditorFieldTitle;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get tagEditorFieldArtist;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get tagEditorFieldAlbum;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Album artist'**
+  String get tagEditorFieldAlbumArtist;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get tagEditorFieldGenre;
+
+  /// Design wording (tonal-tageditor.js). Field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get tagEditorFieldYear;
+
+  /// NEW wording, not in the design. Field label; the owner asked for this field.
+  ///
+  /// In en, this message translates to:
+  /// **'Track number'**
+  String get tagEditorFieldTrackNumber;
+
+  /// Design wording (tonal-tageditor.js). Small mark in a field's label after an edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get tagEditorChanged;
+
+  /// Design wording (tonal-tageditor.js). Screen-reader label of a field's undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo change to {field}'**
+  String tagEditorRevert(String field);
+
+  /// Design wording (tonal-tageditor.js). Under a changed field (one song).
+  ///
+  /// In en, this message translates to:
+  /// **'Was: “{value}”'**
+  String tagEditorWas(String value);
+
+  /// Design wording (tonal-tageditor.js). Under a changed field (several songs).
+  ///
+  /// In en, this message translates to:
+  /// **'For all {count} songs'**
+  String tagEditorForAll(int count);
+
+  /// Design wording (tonal-tageditor.js). Under a field whose value differs between the songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Different on each song: {values}. Type to set one value for all {count}.'**
+  String tagEditorMixed(String values, int count);
+
+  /// Design wording (tonal-tageditor.js). The list of values when there are more than 3.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} and {count} more'**
+  String tagEditorMixedMore(String shown, int count);
+
+  /// Design wording (tonal-tageditor.js). One value in a list of values.
+  ///
+  /// In en, this message translates to:
+  /// **'“{value}”'**
+  String tagEditorQuoted(String value);
+
+  /// Design wording (tonal-tageditor.js). A song with no value, in the list of values.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty)'**
+  String get tagEditorEmptyValue;
+
+  /// Design wording (tonal-tageditor.js). Under the Title field for several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Each song keeps its own title. Type only to give all {count} the same one.'**
+  String tagEditorMixedTitle(int count);
+
+  /// Design wording (tonal-tageditor.js). Hint in a field whose value differs between the songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep different values'**
+  String get tagEditorKeepDifferent;
+
+  /// Design wording (tonal-tageditor.js). Hint in an empty Year field.
+  ///
+  /// In en, this message translates to:
+  /// **'No year'**
+  String get tagEditorNoYear;
+
+  /// NEW wording, not in the design. Hint in an empty Track number field.
+  ///
+  /// In en, this message translates to:
+  /// **'No track number'**
+  String get tagEditorNoTrackNumber;
+
+  /// Design wording (tonal-tageditor.js). Hint in an empty field.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get tagEditorEmpty;
+
+  /// Design wording (tonal-tageditor.js). Error under the Year field.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a year with 4 digits, like 2016'**
+  String get tagEditorYearError;
+
+  /// NEW wording, not in the design. Error under the Track number field.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a track number, like 3 or 3/12'**
+  String get tagEditorTrackNumberError;
+
+  /// Design wording (tonal-tageditor.js). Suggestion under the title, for example (Official Video).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{part}” from the title?'**
+  String tagEditorRemoveJunk(String part);
+
+  /// Design wording (tonal-tageditor.js). Button of that suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get tagEditorRemove;
+
+  /// Design wording (tonal-tageditor.js). Suggestion under Artist.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {count} artists. Split them so each one gets their own artist page?'**
+  String tagEditorSplitArtistsAsk(int count);
+
+  /// Design wording (tonal-tageditor.js). Suggestion under Genre.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like {count} genres. Split them?'**
+  String tagEditorSplitGenresAsk(int count);
+
+  /// NEW wording, not in the design. Shortened design note: the design's examples are real band names, which stay out of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a suggestion: some names have a comma, & or / in them.'**
+  String get tagEditorSplitArtistsNote;
+
+  /// NEW wording, not in the design. Shortened design note, without the design's example genres.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a suggestion: some genres have a / or & in them.'**
+  String get tagEditorSplitGenresNote;
+
+  /// Design wording (tonal-tageditor.js). Button of the artist suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into {count} artists'**
+  String tagEditorSplitIntoArtists(int count);
+
+  /// Design wording (tonal-tageditor.js). Button of the genre suggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get tagEditorSplit;
+
+  /// Design wording (tonal-tageditor.js). Several songs with different artists.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song has more than one artist in one name, like “{example}”.} other{{count} songs have more than one artist in one name, like “{example}”.}}'**
+  String tagEditorSplitEachArtistsAsk(int count, String example);
+
+  /// Design wording (tonal-tageditor.js). Several songs with different genres.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song has more than one genre in one name, like “{example}”.} other{{count} songs have more than one genre in one name, like “{example}”.}}'**
+  String tagEditorSplitEachGenresAsk(int count, String example);
+
+  /// Design wording (tonal-tageditor.js). Button: split each song's own value.
+  ///
+  /// In en, this message translates to:
+  /// **'Split each one'**
+  String get tagEditorSplitEach;
+
+  /// Design wording (tonal-tageditor.js). After Split each one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song will get their artists split.} other{{count} songs will get their artists split.}}'**
+  String tagEditorWillSplitArtists(int count);
+
+  /// Design wording (tonal-tageditor.js). After Split each one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song will get their genres split.} other{{count} songs will get their genres split.}}'**
+  String tagEditorWillSplitGenres(int count);
+
+  /// Design wording (tonal-tageditor.js). Turns Split each one off.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t split'**
+  String get tagEditorDontSplit;
+
+  /// Design wording (tonal-tageditor.js). Label of the artist field when it holds several names (chips).
+  ///
+  /// In en, this message translates to:
+  /// **'Artists · {count}'**
+  String tagEditorArtistsLabel(int count);
+
+  /// Design wording (tonal-tageditor.js). Label of the genre field when it holds several names (chips).
+  ///
+  /// In en, this message translates to:
+  /// **'Genres · {count}'**
+  String tagEditorGenresLabel(int count);
+
+  /// Design wording (tonal-tageditor.js). Under the artist chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {count} separate artists in the file.'**
+  String tagEditorSavedAsArtists(int count);
+
+  /// Design wording (tonal-tageditor.js). Under the genre chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as {count} separate genres in the file.'**
+  String tagEditorSavedAsGenres(int count);
+
+  /// Design wording (tonal-tageditor.js). Turns the chips back into one value.
+  ///
+  /// In en, this message translates to:
+  /// **'Join into one name'**
+  String get tagEditorJoin;
+
+  /// Design wording (tonal-tageditor.js), except “Wrong?”, the app's real button label (the design says “Wrong tag?”). Note at the end of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Song info and use “Wrong?”.'**
+  String get tagEditorAiNote;
+
+  /// Design wording (tonal-tageditor.js). Sheet on Back with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get tagEditorDiscardTitle;
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The changes to this song are not saved. The files stay as they are.} other{The changes to {count} songs are not saved. The files stay as they are.}}'**
+  String tagEditorDiscardBody(int count);
+
+  /// Design wording (tonal-tageditor.js). Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get tagEditorKeepEditing;
+
+  /// Design wording (tonal-tageditor.js). Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get tagEditorDiscard;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Save changes to this file?} other{Save changes to {count} files?}}'**
+  String tagEditorConfirmTitle(int count);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet subtitle when some songs already have the new values.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} · {count} already match'**
+  String tagEditorAlreadyMatch(String what, int count);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet subtitle when the songs are not one album.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 picked song} other{{count} picked songs}}'**
+  String tagEditorPickedSongCount(int count);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line label for several songs, for example Album · 12 songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} · {songs}'**
+  String tagEditorLineLabel(String field, String songs);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into {count}: {names}'**
+  String tagEditorSplitInto(int count, String names);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined back into one name: {name}'**
+  String tagEditorJoinedBack(String name);
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line after Split each one.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into separate artists'**
+  String get tagEditorSplitSeparateArtists;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line after Split each one.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into separate genres'**
+  String get tagEditorSplitSeparateGenres;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet line: the tag is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get tagEditorRemoved;
+
+  /// Design wording (tonal-tageditor.js). Confirm sheet note title.
+  ///
+  /// In en, this message translates to:
+  /// **'The old tags are backed up first'**
+  String get tagEditorBackedUpFirst;
+
+  /// Design wording (tonal-tageditor.js). path is folder/tags-YYYY-MM-DD-HHMM.zip.
+  ///
+  /// In en, this message translates to:
+  /// **'To {path}. Your AI tag fixes don’t change.'**
+  String tagEditorBackedUpTo(String path);
+
+  /// Design wording (tonal-tageditor.js). Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get tagEditorCancel;
+
+  /// Design wording (tonal-tageditor.js). Confirm button for several files.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {count} files'**
+  String tagEditorSaveFiles(int count);
+
+  /// Design wording (tonal-tageditor.js). Progress, one file.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get tagEditorSaving;
+
+  /// Design wording (tonal-tageditor.js). Progress, several files.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving {done} of {total} files…'**
+  String tagEditorSavingProgress(int done, int total);
+
+  /// Design wording (tonal-tageditor.js). Snackbar with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The old tags are backed up.'**
+  String get tagEditorSavedOne;
+
+  /// Design wording (tonal-tageditor.js). Snackbar with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} files. The old tags are backed up.'**
+  String tagEditorSavedMany(int count);
+
+  /// Design wording (tonal-tageditor.js). Snackbar after Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone. The file has its old tags again.'**
+  String get tagEditorUndoneOne;
+
+  /// Design wording (tonal-tageditor.js). Snackbar after Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone. {count} files have their old tags again.'**
+  String tagEditorUndoneMany(int count);
+
+  /// NEW wording, not in the design. Snackbar when Undo could not change every file back.
+  ///
+  /// In en, this message translates to:
+  /// **'Undone on {done} of {total} files. The others keep their new tags.'**
+  String tagEditorUndonePartly(int done, int total);
+
+  /// NEW wording, not in the design. Snackbar when Undo changed no file (for example the backup folder is gone).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t undo. The files keep their new tags.'**
+  String get tagEditorUndoFailed;
+
+  /// Design wording (tonal-tageditor.js). Result sheet when some files couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {saved} of {total, plural, =1{1 song} other{{total} songs}}'**
+  String tagEditorResultTitle(int saved, int total);
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 couldn’t be changed, so it was left as it was.} other{{count} couldn’t be changed, so they were left as they were.}}'**
+  String tagEditorResultSummary(int count);
+
+  /// Design wording (tonal-tageditor.js). Result sheet when no file could be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs were changed'**
+  String get tagEditorNothingChangedTitle;
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This song couldn’t be changed. It was left as it was.} other{None of the {count} songs could be changed. They were left as they were.}}'**
+  String tagEditorNothingChangedBody(int count);
+
+  /// Design wording (tonal-tageditor.js). Header over the list of songs that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t be changed'**
+  String get tagEditorCouldntChangeHeader;
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The saved song’s old tags are backed up} other{The {count} saved songs’ old tags are backed up}}'**
+  String tagEditorResultBackupTitle(int count);
+
+  /// Design wording (tonal-tageditor.js).
+  ///
+  /// In en, this message translates to:
+  /// **'To {path}. Undo puts them back.'**
+  String tagEditorResultBackupBody(String path);
+
+  /// Design wording (tonal-tageditor.js). Button.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get tagEditorOk;
+
+  /// NEW wording, not in the design. Sheet on Save when no backup folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup folder first'**
+  String get tagEditorNoFolderTitle;
+
+  /// NEW wording, not in the design.
+  ///
+  /// In en, this message translates to:
+  /// **'The old tags are backed up before any file changes. Choose a folder for backups, then save again.'**
+  String get tagEditorNoFolderBody;
+
+  /// NEW wording, not in the design. Sheet on Save when the backup folder can't be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up the old tags'**
+  String get tagEditorFolderFailedTitle;
+
+  /// NEW wording, not in the design.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. The backup folder can’t be used. Choose another folder, then save again.'**
+  String get tagEditorFolderFailedBody;
+
+  /// NEW wording, not in the design. Button: opens the folder picker of Settings › Backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get tagEditorChooseFolder;
+
+  /// Design wording (tonal-tageditor.js). Why a file couldn't be changed; type is the file's extension in capitals, like WAV.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} file. The app can’t write tags into this file type.'**
+  String tagEditorProblemFileType(String type);
+
+  /// Design wording (tonal-tageditor.js). Why a file couldn't be changed: its storage can't be written.
+  ///
+  /// In en, this message translates to:
+  /// **'On the SD card, which this app may not change.'**
+  String get tagEditorProblemStorage;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone runs Android 10 or older. The app can change files from Android 11 on.'**
+  String get tagEditorProblemAndroidTooOld;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space on the phone to change this file safely.'**
+  String get tagEditorProblemSpace;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn’t allow the app to change this file.'**
+  String get tagEditorProblemAccess;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is gone. It may have been moved or deleted.'**
+  String get tagEditorProblemNotFound;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file’s tags couldn’t be read.'**
+  String get tagEditorProblemRead;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing the new tags failed.'**
+  String get tagEditorProblemWrite;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The new tags didn’t read back as expected.'**
+  String get tagEditorProblemVerify;
+
+  /// NEW wording, not in the design. Why a file couldn't be changed: the rare case where the old file had to be rescued.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
+  String get tagEditorProblemRestore;
 }
 
 class _AppLocalizationsDelegate

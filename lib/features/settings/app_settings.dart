@@ -36,7 +36,8 @@ class AppSettings {
   static const _themeKey = 'themeMode';
   static const _colorThemeKey = 'colorTheme';
   static const _aiKey = 'aiEnabled';
-  static const _onboardingKey = 'onboardingFinished';
+  /// Public for the backup: this key belongs to this phone and is never backed up.
+  static const onboardingKey = 'onboardingFinished';
   static const _analysisKey = 'analysisStart';
   static const _appLanguageKey = 'appLanguage';
 
@@ -46,7 +47,7 @@ class AppSettings {
     T? named<T extends Enum>(List<T> values, Object? name) =>
         values.where((value) => value.name == name).firstOrNull;
     final ai = json[_aiKey];
-    final onboarding = json[_onboardingKey];
+    final onboarding = json[onboardingKey];
     final appLanguage = json[_appLanguageKey];
     return AppSettings(
       theme: named(AppThemeChoice.values, json[_themeKey]) ?? defaults.theme,
@@ -68,7 +69,7 @@ class AppSettings {
     _themeKey: theme.name,
     _colorThemeKey: colorTheme.name,
     _aiKey: isAiEnabled,
-    _onboardingKey: isOnboardingFinished,
+    onboardingKey: isOnboardingFinished,
     _analysisKey: analysisStart.name,
     _appLanguageKey: appLanguage,
   };

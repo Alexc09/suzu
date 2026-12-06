@@ -1,0 +1,102 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../data/backup/backup_document.dart';
+import '../../../data/backup/backup_file_exception.dart';
+import '../../../data/backup/backup_file_names.dart';
+import '../../../data/backup/backup_providers.dart';
+import '../../../data/backup/backup_service.dart';
+import '../../../data/lyrics/lyrics_settings.dart';
+import '../../../data/playback/speed_pitch_controller.dart';
+import '../../../data/settings/settings_providers.dart';
+import '../../../platform/backup_folder_service.dart';
+import '../app_settings_view_model.dart';
+import '../settings_ports.dart';
+import 'backup_file_picker.dart';
+import 'backup_view_model.dart';
+import 'backup_wiring.dart';
+
+/// What opening a backup file gave.
+sealed class RestoreOpening {
+  const RestoreOpening(this.fileName);
+  final String fileName;
+}
+
+/// A readable backup: show "Restore this backup?".
+class RestoreReady extends RestoreOpening {
+  const RestoreReady(super.fileName, this.document, this.madeAt);
+  final BackupDocument document;
+  final DateTime madeAt;
+}
+
+/// Not a backup, damaged, or too new: show the wrong file sheet. Nothing was changed.
+class RestoreWrongFile extends RestoreOpening {
+  const RestoreWrongFile(super.fileName, this.problem);
+  final BackupFileProblem problem;
+}
+
+/// The file could not be read from the folder (it went away, or access was taken back).
+class RestoreUnreadable extends RestoreOpening {
+  const RestoreUnreadable(super.fileName);
+}
+
+/// Restore from backup: open a backup, restore it, undo the restore. Every write refreshes the
+/// settings the screens show, so a restore takes effect without restarting the app.
+class RestoreActions {
+  RestoreActions(this._ref);
+
+  final Ref _ref;
+
+  BackupService get _service => _ref.read(backupServiceProvider);
+
+  Future<RestoreOpening> openFromFolder(FolderFile file) async {
+    try {
+      final bytes = await _ref.read(backupFolderProvider).readFile(file.name);
+      final document = await _service.read(bytes);
+      return RestoreReady(file.name, document, backupTimeOf(file.name) ?? document.createdAt);
+    } on BackupFileException catch (e) {
+      return RestoreWrongFile(file.name, e.problem);
+    } on BackupFolderException {
+      return RestoreUnreadable(file.name);
+    }
+  }
+
+  /// Opens Android's file picker; null when the user backs out.
+  Future<RestoreOpening?> pickFile() async {
+    final picked = await _ref.read(backupFilePickerProvider).pick();
+    if (picked == null) return null;
+    try {
+      final document = await _service.read(picked.bytes);
+      return RestoreReady(picked.name, document, document.createdAt);
+    } on BackupFileException catch (e) {
+      return RestoreWrongFile(picked.name, e.problem);
+    }
+  }
+
+  Future<RestoreOutcome> restore(BackupDocument document) async {
+    try {
+      return await _service.restore(document);
+    } finally {
+      await _refreshAfterWrite();
+    }
+  }
+
+  Future<void> undo(RestoreOutcome outcome) async {
+    try {
+      await _service.undo(outcome);
+    } finally {
+      await _refreshAfterWrite();
+    }
+  }
+
+  Future<void> _refreshAfterWrite() async {
+    // A new KeyValueSettings reads the file again; stores built on it follow.
+    _ref.invalidate(keyValueSettingsProvider);
+    await _ref.read(appSettingsProvider.notifier).reloadSaved();
+    _ref.invalidate(lyricsSettingsProvider);
+    _ref.invalidate(speedPitchProvider);
+    _ref.read(settingsRestoredProvider)();
+    await _ref.read(backupViewModelProvider.notifier).refresh();
+  }
+}
+
+final restoreActionsProvider = Provider<RestoreActions>(RestoreActions.new);

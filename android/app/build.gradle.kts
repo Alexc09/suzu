@@ -63,6 +63,12 @@ val onnxRuntimeVersion = "1.32.0"
 // WorkManager 2.12.0 is the newest stable release (checked on Google Maven, 2026-12-05). Runs the
 // background song analysis job.
 val workVersion = "2.12.0"
+// TagLib for Android (Kyant's Apache-2.0 wrapper around TagLib, LGPL-2.1 / MPL-1.1) writes song
+// tags for the tag editor. 1.0.6 (TagLib 2.2.1) is the newest on Maven Central (checked
+// 2026-12-06) but needs compileSdk 37, which AGP 9.0.1 does not support yet; 1.0.5 has the same
+// API and bundles TagLib from its 2025-09-04 master (after 2.1.1). Its known crash (wrapper issue
+// #10) is in getMetadataPropertyValues, which this app does not call. Move to 1.0.6 with AGP.
+val tagLibVersion = "1.0.5"
 
 dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3Version")
@@ -78,6 +84,7 @@ dependencies {
     implementation("androidx.core:core:1.18.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:$onnxRuntimeVersion")
     implementation("androidx.work:work-runtime-ktx:$workVersion")
+    implementation("io.github.kyant0:taglib:$tagLibVersion")
 
     testImplementation("junit:junit:4.13.2")
     // Runs Media3 session and ExoPlayer code in JVM unit tests (playback security tests).

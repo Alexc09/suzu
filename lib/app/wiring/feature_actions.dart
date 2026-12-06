@@ -15,10 +15,14 @@ import '../../features/playlists/favourites_page.dart';
 import '../../features/playlists/playlists_actions.dart';
 import '../../features/playlists/playlists_page.dart';
 import '../../features/search/search_actions.dart';
+import '../../features/settings/backup/backup_view_model.dart';
 import '../../features/stats/stats_seams.dart';
 import '../../features/styles/label_page.dart';
 import '../../features/styles/styles_providers.dart';
 import '../../features/styles/styles_state.dart';
+import '../../features/tag_editor/tag_editor_page.dart';
+import '../../features/tag_editor/tag_editor_seams.dart';
+import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
@@ -101,7 +105,16 @@ Future<void> _goToSongGroup(
   );
 }
 
-/// Fills the Library, Styles, Playlists and Search seams.
+void _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) {
+  if (songIds.isEmpty) return;
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => TagEditorPage(request: TagEditorRequest(songIds, listName: listName)),
+    ),
+  );
+}
+
+/// Fills the Library, Styles, Playlists, Search and tag editor seams.
 List<Override> featureActionOverrides() => [
   statsPlaySongsProvider.overrideWith(
     (ref) =>
@@ -117,6 +130,12 @@ List<Override> featureActionOverrides() => [
       addToEndOfQueue: (ids) =>
           queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
+      editTags: _openTagEditor,
+    ),
+  ),
+  tagEditorSeamsProvider.overrideWith(
+    (ref) => TagEditorSeams(
+      chooseBackupFolder: () => ref.read(backupViewModelProvider.notifier).chooseFolder(),
     ),
   ),
   stylesSongActionsProvider.overrideWith(

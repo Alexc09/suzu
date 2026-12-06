@@ -1,0 +1,147 @@
+package dev.musicplayer.music_player.system
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import java.io.FileNotFoundException
+import java.io.IOException
+
+/** A file directly in a picked folder. [modifiedAtMs] is 0 when the provider does not say. */
+data class FolderFile(val name: String, val sizeBytes: Long, val modifiedAtMs: Long)
+
+/** The folder has no file of that name. */
+class FolderFileNotFoundException(message: String) : Exception(message)
+
+/** A file is there but could not be read. */
+class FolderFileReadFailedException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * Binary files in a folder picked with [ExportFolderPicker], through the Storage Access Framework:
+ * the backup folder (backups, and files other features keep there). Blocking: call it off the main
+ * thread. [hasWriteAccess] says whether the app still holds write access to a tree; tests pass
+ * their own, because the real check reads the persisted grants.
+ */
+class BackupFolderFiles(
+    private val resolver: ContentResolver,
+    private val hasWriteAccess: (Uri) -> Boolean = { treeUri ->
+        resolver.persistedUriPermissions.any { it.uri == treeUri && it.isWritePermission }
+    },
+) {
+
+    /** Writes [bytes] as [fileName] (already sanitised), replacing a file of that name. */
+    fun write(treeUri: Uri, fileName: String, bytes: ByteArray): String {
+        if (!hasWriteAccess(treeUri)) {
+            throw ExportFolderUnavailableException("This app no longer has access to the backup folder")
+        }
+        val existing = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName }
+        try {
+            val target = existing?.uri ?: createFile(treeUri, fileName)
+            // "wt" truncates, so a shorter file leaves no tail of the old one.
+            val stream = resolver.openOutputStream(target, TRUNCATE_WRITE_MODE)
+                ?: throw FileNotFoundException("Can't open $fileName for writing")
+            stream.use { it.write(bytes) }
+            return displayNameOf(target) ?: fileName
+        } catch (e: IOException) {
+            throw ExportWriteFailedException("Could not write $fileName: ${e.message}", emptyList(), e)
+        } catch (e: RuntimeException) {
+            throw ExportWriteFailedException("Could not write $fileName: ${e.message}", emptyList(), e)
+        }
+    }
+
+    fun list(treeUri: Uri): List<FolderFile> =
+        listedOrUnavailable(treeUri).map { FolderFile(it.name, it.sizeBytes, it.modifiedAtMs) }
+
+    fun read(treeUri: Uri, fileName: String): ByteArray {
+        val file = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName }
+            ?: throw FolderFileNotFoundException("$fileName is not in the backup folder")
+        return try {
+            resolver.openInputStream(file.uri)?.use { it.readBytes() }
+                ?: throw FileNotFoundException("Can't open $fileName")
+        } catch (e: IOException) {
+            throw FolderFileReadFailedException("Could not read $fileName: ${e.message}", e)
+        } catch (e: RuntimeException) {
+            throw FolderFileReadFailedException("Could not read $fileName: ${e.message}", e)
+        }
+    }
+
+    fun delete(treeUri: Uri, fileName: String) {
+        val file = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName } ?: return
+        try {
+            DocumentsContract.deleteDocument(resolver, file.uri)
+        } catch (e: IOException) {
+            throw ExportWriteFailedException("Could not delete $fileName: ${e.message}", emptyList(), e)
+        } catch (e: RuntimeException) {
+            throw ExportWriteFailedException("Could not delete $fileName: ${e.message}", emptyList(), e)
+        }
+    }
+
+    private class ListedFile(val uri: Uri, val name: String, val sizeBytes: Long, val modifiedAtMs: Long)
+
+    private fun listedOrUnavailable(treeUri: Uri): List<ListedFile> =
+        try {
+            listed(treeUri)
+        } catch (e: RuntimeException) {
+            // SecurityException, IllegalArgumentException or IllegalStateException from a provider
+            // whose folder was deleted or moved, or whose grant was taken back.
+            throw ExportFolderUnavailableException("The backup folder can't be read: ${e.message}", e)
+        }
+
+    private fun listed(treeUri: Uri): List<ListedFile> {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri),
+        )
+        val columns = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
+        )
+        val cursor = resolver.query(childrenUri, columns, null, null, null)
+            ?: throw ExportFolderUnavailableException("The backup folder can't be listed")
+        return cursor.use {
+            buildList {
+                while (it.moveToNext()) {
+                    val name = it.getString(1) ?: continue
+                    if (it.getString(2) == Document.MIME_TYPE_DIR) continue
+                    add(
+                        ListedFile(
+                            uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, it.getString(0)),
+                            name = name,
+                            sizeBytes = if (it.isNull(3)) 0 else it.getLong(3),
+                            modifiedAtMs = if (it.isNull(4)) 0 else it.getLong(4),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun createFile(treeUri: Uri, fileName: String): Uri {
+        val folderUri = DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri),
+        )
+        return DocumentsContract.createDocument(
+            resolver,
+            folderUri,
+            ExportFolderWriter.mimeTypeOf(fileName),
+            fileName,
+        ) ?: throw IOException("The provider did not create $fileName")
+    }
+
+    private fun displayNameOf(documentUri: Uri): String? =
+        try {
+            resolver.query(documentUri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: RuntimeException) {
+            // Only used for a nicer name; the caller falls back to the name it asked for.
+            null
+        }
+
+    private companion object {
+        const val TRUNCATE_WRITE_MODE = "wt"
+    }
+}

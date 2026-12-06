@@ -1,0 +1,176 @@
+package dev.musicplayer.music_player.system
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.io.File
+
+/** Writing, listing, reading and deleting backup files through a stand-in documents provider. */
+@RunWith(RobolectricTestRunner::class)
+class BackupFolderFilesTest {
+    private lateinit var provider: FakeFolderProvider
+    private val treeUri: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT_ID)
+    private var hasAccess = true
+    private lateinit var files: BackupFolderFiles
+
+    @Before
+    fun setUp() {
+        provider = Robolectric.setupContentProvider(FakeFolderProvider::class.java, AUTHORITY)
+        files = BackupFolderFiles(RuntimeEnvironment.getApplication().contentResolver) { hasAccess }
+    }
+
+    @Test
+    fun writesListsReadsAndDeletesAFile() {
+        val bytes = byteArrayOf(0x50, 0x4B, 3, 4, 0, -1)
+        files.write(treeUri, "backup-2026-12-06-0900.zip", bytes)
+
+        val listed = files.list(treeUri)
+        assertEquals(listOf("backup-2026-12-06-0900.zip"), listed.map { it.name })
+        assertEquals(bytes.size.toLong(), listed.single().sizeBytes)
+        assertTrue(listed.single().modifiedAtMs > 0)
+        assertArrayEquals(bytes, files.read(treeUri, "backup-2026-12-06-0900.zip"))
+
+        files.delete(treeUri, "backup-2026-12-06-0900.zip")
+        assertEquals(emptyList<FolderFile>(), files.list(treeUri))
+    }
+
+    @Test
+    fun aSecondWriteReplacesTheFileAndCutsItsTail() {
+        files.write(treeUri, "notes.json", ByteArray(10) { 7 })
+        files.write(treeUri, "notes.json", byteArrayOf(1, 2))
+        assertEquals(1, files.list(treeUri).size)
+        assertArrayEquals(byteArrayOf(1, 2), files.read(treeUri, "notes.json"))
+    }
+
+    @Test
+    fun foldersAreNotListed() {
+        provider.folder.resolve("Old phone").mkdirs()
+        files.write(treeUri, "a.zip", byteArrayOf(1))
+        assertEquals(listOf("a.zip"), files.list(treeUri).map { it.name })
+    }
+
+    @Test
+    fun deletingAFileThatIsNotThereDoesNothing() {
+        files.write(treeUri, "keep.txt", byteArrayOf(1))
+        files.delete(treeUri, "gone.zip")
+        assertEquals(listOf("keep.txt"), files.list(treeUri).map { it.name })
+    }
+
+    @Test
+    fun readingAMissingFileSaysSo() {
+        assertThrows(FolderFileNotFoundException::class.java) { files.read(treeUri, "nope.zip") }
+    }
+
+    @Test
+    fun withoutWriteAccessNothingIsWritten() {
+        hasAccess = false
+        assertThrows(ExportFolderUnavailableException::class.java) {
+            files.write(treeUri, "a.zip", byteArrayOf(1))
+        }
+        assertEquals(emptyList<FolderFile>(), files.list(treeUri))
+    }
+
+    @Test
+    fun aFolderThatIsGoneIsUnavailable() {
+        provider.isGone = true
+        assertThrows(ExportFolderUnavailableException::class.java) { files.list(treeUri) }
+    }
+
+    /** One flat folder in a temporary directory; document ids are the file names. */
+    class FakeFolderProvider : ContentProvider() {
+        val folder: File = createTempFolder()
+        var isGone = false
+
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor {
+            if (isGone) throw IllegalArgumentException("Missing file for $uri")
+            val columns = projection ?: arrayOf(Document.COLUMN_DOCUMENT_ID)
+            val cursor = MatrixCursor(columns)
+            val children = uri.lastPathSegment == "children"
+            val shown = if (children) folder.listFiles().orEmpty().toList()
+            else listOf(folder.resolve(DocumentsContract.getDocumentId(uri)))
+            for (file in shown) {
+                cursor.addRow(columns.map { column -> valueOf(file, column) })
+            }
+            return cursor
+        }
+
+        private fun valueOf(file: File, column: String): Any? = when (column) {
+            Document.COLUMN_DOCUMENT_ID -> file.name
+            Document.COLUMN_DISPLAY_NAME -> file.name
+            Document.COLUMN_MIME_TYPE -> if (file.isDirectory) Document.MIME_TYPE_DIR else "application/zip"
+            Document.COLUMN_SIZE -> file.length()
+            Document.COLUMN_LAST_MODIFIED -> file.lastModified()
+            else -> null
+        }
+
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+            val uri = extras?.getParcelable<Uri>(EXTRA_URI) ?: return null
+            return when (method) {
+                METHOD_CREATE_DOCUMENT -> {
+                    val name = extras.getString(Document.COLUMN_DISPLAY_NAME)!!
+                    folder.resolve(name).createNewFile()
+                    Bundle().apply {
+                        putParcelable(
+                            EXTRA_URI,
+                            DocumentsContract.buildDocumentUriUsingTree(uri, name),
+                        )
+                    }
+                }
+                METHOD_DELETE_DOCUMENT -> {
+                    folder.resolve(DocumentsContract.getDocumentId(uri)).delete()
+                    Bundle()
+                }
+                else -> null
+            }
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            val file = folder.resolve(DocumentsContract.getDocumentId(uri))
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+        }
+
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+
+        private companion object {
+            // DocumentsContract's hidden method names.
+            const val METHOD_CREATE_DOCUMENT = "android:createDocument"
+            const val METHOD_DELETE_DOCUMENT = "android:deleteDocument"
+            const val EXTRA_URI = "uri"
+
+            fun createTempFolder(): File =
+                File.createTempFile("backup-folder", "").apply { delete(); mkdirs() }
+        }
+    }
+
+    private companion object {
+        const val AUTHORITY = "test.backup.documents"
+        const val ROOT_ID = "root"
+    }
+}

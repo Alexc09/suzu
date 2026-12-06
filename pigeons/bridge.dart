@@ -780,3 +780,137 @@ abstract class SoundHostApi {
 abstract class SoundEvents {
   void onSoundStateChanged(SoundState state);
 }
+
+// ---------------------------------------------------------------------------
+// Backup folder (milestone 4): binary files in a folder picked with
+// `SystemHostApi.pickExportFolder`. Backups use it; other features may write
+// their own files there too. Error codes: see BackupFolderBridge.
+
+/// A file directly in the folder (subfolders are not listed).
+class FolderFileInfo {
+  FolderFileInfo({
+    required this.name,
+    required this.sizeBytes,
+    required this.modifiedAtMs,
+  });
+
+  String name;
+  int sizeBytes;
+
+  /// Milliseconds since 1970 (UTC); 0 when the provider does not say.
+  int modifiedAtMs;
+}
+
+// Async because each call reads or writes storage.
+@HostApi()
+abstract class BackupFolderHostApi {
+  /// Writes [bytes] into the folder at [treeUri] as [fileName], replacing a
+  /// file of the same name. Returns the name the file was written under.
+  @async
+  String writeFile(String treeUri, String fileName, Uint8List bytes);
+
+  /// The files directly in the folder.
+  @async
+  List<FolderFileInfo> listFiles(String treeUri);
+
+  /// The bytes of [fileName] in the folder.
+  @async
+  Uint8List readFile(String treeUri, String fileName);
+
+  /// Deletes [fileName] from the folder. Nothing happens when it is not there.
+  @async
+  void deleteFile(String treeUri, String fileName);
+}
+
+// ---------------------------------------------------------------------------
+// Tag editor (milestone 4): read and safely change the tags inside music files.
+// Kotlin `tageditor/` (TagLib), docs/architecture.md › "Tag editor".
+
+/// Why a song's file can't be read or changed. Each file is fully saved or left as it was.
+enum TagFileProblem {
+  /// Not MP3, M4A/MP4, FLAC, OGG/OGA or OPUS (for example WAV, WMA or raw AAC).
+  unsupportedFileType,
+
+  /// Android 10 and older: the app may only change files from Android 11 on.
+  androidTooOld,
+
+  /// The file's storage is not mounted or can't be written (for example a removed SD card).
+  storageNotWritable,
+
+  /// Less free space in the app's cache than twice the file's size.
+  notEnoughSpace,
+
+  /// The user did not allow the app to change the file.
+  accessDenied,
+
+  /// The media store has no such song, or the file is gone.
+  fileNotFound,
+
+  /// The file's tags could not be read.
+  readFailed,
+
+  /// Writing the new tags failed; the file was left as it was.
+  writeFailed,
+
+  /// The written copy did not read back as expected; the file was left as it was.
+  verifyFailed,
+
+  /// Writing the file failed and putting the old file back failed too. A copy of the old file
+  /// is kept in the app's files folder (`tag-rescue/`).
+  restoreFailed,
+}
+
+/// The editable tags of one song's file, as read from the file.
+class SongFileTags {
+  SongFileTags({required this.mediaStoreId, required this.tags, this.problem});
+
+  int mediaStoreId;
+
+  /// TITLE, ARTIST, ALBUM, ALBUMARTIST, GENRE, DATE and TRACKNUMBER, each with every value the
+  /// file holds (several for multi-value artists or genres). A missing key means no value.
+  /// The values are strings; the list is typed `Object?` because Pigeon's Dart side casts only
+  /// the outer map, and a `List<String>` here fails at run time (`List<Object?>` arrives).
+  Map<String, List<Object?>> tags;
+
+  /// Set when the file could not be read, or is known not to be changeable (file type, Android
+  /// version). [tags] is then empty.
+  TagFileProblem? problem;
+}
+
+/// The new values for one song's file. Only the keys given change; an empty list removes the
+/// tag. Every other tag in the file (covers, lyrics, anything else) stays.
+class SongTagEdit {
+  SongTagEdit({required this.mediaStoreId, required this.newTags});
+
+  int mediaStoreId;
+  Map<String, List<String>> newTags;
+}
+
+/// What happened to one file.
+class SongTagWriteResult {
+  SongTagWriteResult({required this.mediaStoreId, this.problem});
+
+  int mediaStoreId;
+
+  /// Null when the file was saved.
+  TagFileProblem? problem;
+}
+
+// Async because each call reads or writes files, or shows the system prompt.
+@HostApi()
+abstract class TagEditorHostApi {
+  /// The editable tags of each song, in the order given.
+  @async
+  List<SongFileTags> readTags(List<int> mediaStoreIds);
+
+  /// Asks the user once (Android 11+, `MediaStore.createWriteRequest`) to let the app change
+  /// these songs' files. Returns the ids the app may now change (all of them, or none when
+  /// the user said no; none before Android 11).
+  @async
+  List<int> requestWriteAccess(List<int> mediaStoreIds);
+
+  /// Writes one song's new tags through a checked copy, then has the media store read the file
+  /// again. One call per file, so Flutter can show progress.
+  @async
+  SongTagWriteResult writeTags(SongTagEdit edit);
+}

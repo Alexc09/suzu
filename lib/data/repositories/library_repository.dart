@@ -83,6 +83,11 @@ class LibraryRepository {
 
   Future<int> presentSongCount() => _db.songQueries.presentSongCount();
 
+  /// Writes the tag editor's new title, artist, album, album artist, genre, year and track
+  /// number into the songs' rows.
+  Future<void> updateSongRows(Map<int, SongsCompanion> rowsBySongId) =>
+      _db.songQueries.updateSongRows(rowsBySongId);
+
   Future<List<MusicFolder>> pickedFolders() =>
       _db.songQueries.pickedMusicFolders();
 

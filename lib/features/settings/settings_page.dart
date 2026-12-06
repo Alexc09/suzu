@@ -12,6 +12,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 
 import 'about_page.dart';
 import 'analysis_settings_rows.dart';
+import 'backup/backup_settings_group.dart';
 import 'battery_helper/battery_helper_page.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
@@ -21,8 +22,8 @@ import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// Settings (spec §4.20): Library, Playback, Sound, AI features, Lyrics, Look and About.
-/// Backup, Car and Bluetooth come in later milestones (spec §0).
+/// Settings (spec §4.20): Library, Playback, Sound, AI features, Lyrics, Backup, Look and About.
+/// Car and Bluetooth come in a later milestone (spec §0).
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
@@ -43,6 +44,7 @@ class SettingsPage extends ConsumerWidget {
         const SliverToBoxAdapter(child: _SoundGroup()),
         const SliverToBoxAdapter(child: _AiGroup()),
         const SliverToBoxAdapter(child: LyricsSection()),
+        const SliverToBoxAdapter(child: BackupSettingsGroup()),
         const SliverToBoxAdapter(child: LookSection()),
         SliverToBoxAdapter(
           child: SettingsGroup(

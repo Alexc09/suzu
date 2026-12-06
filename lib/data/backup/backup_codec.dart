@@ -1,0 +1,277 @@
+import '../database/enums.dart';
+import 'backup_document.dart';
+import 'backup_file_exception.dart';
+
+/// `backup.json` (docs/backup-format.md): the [BackupDocument] as JSON, and back.
+
+/// Marks a file as this app's backup. If the app id ever changes, keep reading this one too.
+const String backupFormatId = 'dev.musicplayer.music_player-backup';
+
+/// The format version this app writes and reads. Optional keys are added without a new version;
+/// a new version means older apps can't read the file.
+const int backupFormatVersion = 1;
+
+Map<String, Object?> backupToJson(BackupDocument document) => {
+  'format': backupFormatId,
+  'version': backupFormatVersion,
+  'createdAt': _time(document.createdAt),
+  'appVersion': ?document.appVersion,
+  'songs': [
+    for (final song in document.songs)
+      {
+        'path': song.path,
+        'relativePath': song.relativePath,
+        'fileName': song.fileName,
+        'title': song.title,
+        'artist': song.artist,
+        'album': song.album,
+        'durationMs': song.durationMs,
+      },
+  ],
+  if (document.playlists case final playlists?)
+    'playlists': [
+      for (final playlist in playlists)
+        {
+          'name': playlist.name,
+          'createdAt': _time(playlist.createdAt),
+          'updatedAt': _time(playlist.updatedAt),
+          'songs': playlist.songs,
+        },
+    ],
+  if (document.favourites case final favourites?)
+    'favourites': [
+      for (final favourite in favourites)
+        {'song': favourite.song, 'addedAt': _time(favourite.addedAt)},
+    ],
+  if (document.ratings case final ratings?)
+    'ratings': [
+      for (final rating in ratings)
+        {'song': rating.song, 'stars': rating.stars, 'ratedAt': _time(rating.ratedAt)},
+    ],
+  if (document.playEvents case final playEvents?)
+    'playEvents': [
+      for (final play in playEvents)
+        {
+          'song': play.song,
+          'startedAt': _time(play.startedAt),
+          'playedMs': play.playedMs,
+          'outcome': play.outcome.name,
+          'playKey': ?play.playKey,
+        },
+    ],
+  if (document.labelFixes case final fixes?)
+    'labelFixes': [
+      for (final fix in fixes)
+        {
+          'song': ?fix.song,
+          'field': fix.field.name,
+          'action': fix.action.name,
+          'value': ?fix.value,
+          'createdAt': _time(fix.createdAt),
+        },
+    ],
+  if (document.tagFamilyFixes case final fixes?)
+    'tagFamilyFixes': [
+      for (final fix in fixes)
+        {
+          'song': ?fix.song,
+          'family': fix.family.name,
+          'action': fix.action.name,
+          'value': ?fix.value,
+          'createdAt': _time(fix.createdAt),
+        },
+    ],
+  if (document.pinnedLabels case final pins?)
+    'pinnedLabels': [
+      for (final pin in pins) {'kind': pin.kind.name, 'label': pin.label},
+    ],
+  'settings': ?document.settings,
+};
+
+/// Reads `backup.json`'s decoded JSON. Throws [BackupFileException]. An entry with an enum value
+/// this version does not know (a newer app's fix kind) is skipped, so newer backups still restore.
+BackupDocument backupFromJson(Object? json) {
+  if (json is! Map<String, Object?> || json['format'] != backupFormatId) {
+    throw const BackupFileException(BackupFileProblem.notABackup, 'no backup format marker');
+  }
+  final version = json['version'];
+  if (version is! int || version < 1) {
+    throw BackupFileException(BackupFileProblem.damaged, 'bad version $version');
+  }
+  if (version > backupFormatVersion) {
+    throw BackupFileException(
+      BackupFileProblem.newerVersion,
+      'version $version is newer than $backupFormatVersion',
+    );
+  }
+  try {
+    return _Reader(json).document();
+  } on _DamagedEntry catch (e) {
+    throw BackupFileException(BackupFileProblem.damaged, e.message);
+  }
+}
+
+String _time(DateTime time) => time.toUtc().toIso8601String();
+
+class _DamagedEntry implements Exception {
+  const _DamagedEntry(this.message);
+  final String message;
+}
+
+class _Reader {
+  _Reader(this._json);
+
+  final Map<String, Object?> _json;
+  int _songCount = 0;
+
+  BackupDocument document() {
+    final songs = _list('songs', _song) ?? const <BackupSongKey>[];
+    _songCount = songs.length;
+    final settings = _json['settings'];
+    if (settings != null && settings is! Map<String, Object?>) _damaged('settings');
+    final appVersion = _json['appVersion'];
+    return BackupDocument(
+      createdAt: _timeOf(_json['createdAt'], 'createdAt'),
+      appVersion: appVersion is String ? appVersion : null,
+      songs: songs,
+      playlists: _list('playlists', _playlist),
+      favourites: _list('favourites', _favourite),
+      ratings: _list('ratings', _rating),
+      playEvents: _list('playEvents', _playEvent),
+      labelFixes: _list('labelFixes', _labelFix),
+      tagFamilyFixes: _list('tagFamilyFixes', _tagFamilyFix),
+      pinnedLabels: _list('pinnedLabels', _pin),
+      settings: settings as Map<String, Object?>?,
+    );
+  }
+
+  /// Null when the key is missing. Entries [read] answers null for are skipped.
+  List<T>? _list<T>(String key, T? Function(Map<String, Object?> entry) read) {
+    final value = _json[key];
+    if (value == null) return null;
+    if (value is! List) _damaged(key);
+    return [
+      for (final entry in value)
+        if (entry is Map<String, Object?>) ?read(entry) else _damaged('$key entry'),
+    ];
+  }
+
+  BackupSongKey _song(Map<String, Object?> e) => BackupSongKey(
+    path: _string(e, 'path'),
+    relativePath: _string(e, 'relativePath'),
+    fileName: _string(e, 'fileName'),
+    title: _string(e, 'title'),
+    artist: _string(e, 'artist'),
+    album: _string(e, 'album'),
+    durationMs: _int(e, 'durationMs'),
+  );
+
+  BackupPlaylist _playlist(Map<String, Object?> e) {
+    final songs = e['songs'];
+    if (songs is! List) _damaged('playlist songs');
+    return BackupPlaylist(
+      name: _string(e, 'name'),
+      createdAt: _timeOf(e['createdAt'], 'playlist createdAt'),
+      updatedAt: _timeOf(e['updatedAt'], 'playlist updatedAt'),
+      songs: [for (final song in songs) _songIndex(song)],
+    );
+  }
+
+  BackupFavourite _favourite(Map<String, Object?> e) => BackupFavourite(
+    song: _songIndex(e['song']),
+    addedAt: _timeOf(e['addedAt'], 'favourite addedAt'),
+  );
+
+  BackupRating _rating(Map<String, Object?> e) {
+    final stars = _int(e, 'stars');
+    if (stars < 1 || stars > 5) _damaged('rating stars $stars');
+    return BackupRating(
+      song: _songIndex(e['song']),
+      stars: stars,
+      ratedAt: _timeOf(e['ratedAt'], 'rating ratedAt'),
+    );
+  }
+
+  BackupPlayEvent? _playEvent(Map<String, Object?> e) {
+    final outcome = _enum(PlayOutcome.values, e['outcome'], 'outcome');
+    if (outcome == null) return null;
+    final playKey = e['playKey'];
+    if (playKey != null && playKey is! String) _damaged('playKey');
+    return BackupPlayEvent(
+      song: _songIndex(e['song']),
+      startedAt: _timeOf(e['startedAt'], 'play startedAt'),
+      playedMs: _int(e, 'playedMs'),
+      outcome: outcome,
+      playKey: playKey as String?,
+    );
+  }
+
+  BackupLabelFix? _labelFix(Map<String, Object?> e) {
+    final field = _enum(LabelField.values, e['field'], 'field');
+    final action = _enum(LabelFixAction.values, e['action'], 'action');
+    if (field == null || action == null) return null;
+    return BackupLabelFix(
+      song: e['song'] == null ? null : _songIndex(e['song']),
+      field: field,
+      action: action,
+      value: _optionalString(e, 'value'),
+      createdAt: _timeOf(e['createdAt'], 'fix createdAt'),
+    );
+  }
+
+  BackupTagFamilyFix? _tagFamilyFix(Map<String, Object?> e) {
+    final family = _enum(TagFamily.values, e['family'], 'family');
+    final action = _enum(LabelFixAction.values, e['action'], 'action');
+    if (family == null || action == null) return null;
+    return BackupTagFamilyFix(
+      song: e['song'] == null ? null : _songIndex(e['song']),
+      family: family,
+      action: action,
+      value: _optionalString(e, 'value'),
+      createdAt: _timeOf(e['createdAt'], 'fix createdAt'),
+    );
+  }
+
+  BackupPinnedLabel? _pin(Map<String, Object?> e) {
+    final kind = _enum(LabelKind.values, e['kind'], 'kind');
+    if (kind == null) return null;
+    return BackupPinnedLabel(kind: kind, label: _string(e, 'label'));
+  }
+
+  int _songIndex(Object? value) {
+    if (value is! int || value < 0 || value >= _songCount) _damaged('song $value');
+    return value;
+  }
+
+  /// Null for a name this version does not know (skip the entry); damaged when not a string.
+  static T? _enum<T extends Enum>(List<T> values, Object? name, String what) {
+    if (name is! String) _damaged(what);
+    return values.where((value) => value.name == name).firstOrNull;
+  }
+
+  static String _string(Map<String, Object?> e, String key) {
+    final value = e[key];
+    if (value is! String) _damaged(key);
+    return value;
+  }
+
+  static String? _optionalString(Map<String, Object?> e, String key) {
+    final value = e[key];
+    if (value != null && value is! String) _damaged(key);
+    return value as String?;
+  }
+
+  static int _int(Map<String, Object?> e, String key) {
+    final value = e[key];
+    if (value is! int) _damaged(key);
+    return value;
+  }
+
+  static DateTime _timeOf(Object? value, String what) {
+    final time = value is String ? DateTime.tryParse(value) : null;
+    if (time == null) _damaged(what);
+    return time;
+  }
+
+  static Never _damaged(String what) => throw _DamagedEntry('bad $what');
+}

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import 'backup_settings_store.dart';
 import 'default_pins.dart';
 import 'home_rows_store.dart';
 import 'key_value_settings.dart';
@@ -33,3 +34,6 @@ final shownMixesStoreProvider = Provider<ShownMixesStore>((ref) =>
 final defaultPinsSeederProvider = Provider<DefaultPinsSeeder>((ref) =>
     DefaultPinsSeeder(ref.watch(keyValueSettingsProvider),
         ref.watch(labelsRepositoryProvider)));
+
+final backupSettingsStoreProvider = Provider<BackupSettingsStore>(
+    (ref) => BackupSettingsStore(ref.watch(keyValueSettingsProvider)));

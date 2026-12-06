@@ -46,6 +46,12 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
     state.copyWith(isOnboardingFinished: true, analysisStart: analysisStart),
   );
 
+  /// Reads the saved settings again, after a restore wrote them (nothing is written).
+  Future<void> reloadSaved() async {
+    final saved = await ref.read(keyValueSettingsProvider).readAll();
+    if (ref.mounted) state = AppSettings.fromJson(saved);
+  }
+
   Future<void> _update(AppSettings next) {
     if (next == state) return Future.value();
     state = next;

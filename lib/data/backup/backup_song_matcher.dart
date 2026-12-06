@@ -1,0 +1,118 @@
+import '../saved_tags/file_match_key.dart';
+import 'backup_document.dart';
+
+/// A song on this phone, with the columns matching needs.
+class MatchableSong {
+  const MatchableSong({
+    required this.id,
+    required this.path,
+    required this.relativePath,
+    required this.fileName,
+    required this.title,
+    required this.artist,
+    required this.durationMs,
+    this.isMissing = false,
+  });
+
+  final int id;
+  final String path;
+  final String relativePath;
+  final String fileName;
+  final String title;
+  final String artist;
+  final int durationMs;
+
+  /// The file was not found by the last scan; its row is kept.
+  final bool isMissing;
+}
+
+/// How a backup's song was found on this phone.
+enum SongMatchKind {
+  /// The same full path.
+  path,
+
+  /// The same folder (from the storage root) and file name: another storage volume or SD card.
+  folderAndFileName,
+
+  /// The same title and artist, and a length within the tolerance: the file moved or was renamed.
+  titleArtistLength,
+}
+
+class BackupSongMatch {
+  const BackupSongMatch({required this.songIds, required this.kinds});
+
+  /// This phone's song id for each of the backup's songs, in the backup's order; null when not
+  /// found.
+  final List<int?> songIds;
+
+  /// How each was found; null when not found.
+  final List<SongMatchKind?> kinds;
+
+  int countOf(SongMatchKind kind) => kinds.where((k) => k == kind).length;
+}
+
+/// Finds each backup song on this phone: by path, then folder and file name, then title, artist
+/// and length (within [durationToleranceSeconds]). Names compare loosely ([fileMatchKey]: case,
+/// accents, Unicode composition). A step that finds several songs takes the one whose file is
+/// present if exactly one is; otherwise the next step is tried. Pure: runs in a background
+/// isolate for big libraries.
+BackupSongMatch matchBackupSongs(
+  List<BackupSongKey> keys,
+  List<MatchableSong> songs, {
+  required double durationToleranceSeconds,
+}) {
+  final byPath = <String, List<MatchableSong>>{};
+  final byFolderAndName = <String, List<MatchableSong>>{};
+  final byTitleArtist = <String, List<MatchableSong>>{};
+  for (final song in songs) {
+    byPath.putIfAbsent(song.path, () => []).add(song);
+    byFolderAndName
+        .putIfAbsent(_folderAndName(song.relativePath, song.fileName), () => [])
+        .add(song);
+    byTitleArtist.putIfAbsent(_titleArtist(song.title, song.artist), () => []).add(song);
+  }
+  final toleranceMs = (durationToleranceSeconds * Duration.millisecondsPerSecond).round();
+  final songIds = <int?>[];
+  final kinds = <SongMatchKind?>[];
+  for (final key in keys) {
+    final title = key.title.trim();
+    final candidatesByKind = <SongMatchKind, Iterable<MatchableSong>>{
+      SongMatchKind.path: byPath[key.path] ?? const [],
+      SongMatchKind.folderAndFileName:
+          byFolderAndName[_folderAndName(key.relativePath, key.fileName)] ?? const [],
+      // An empty title says nothing about which song it is.
+      SongMatchKind.titleArtistLength: title.isEmpty
+          ? const []
+          : (byTitleArtist[_titleArtist(key.title, key.artist)] ?? const []).where(
+              (song) => (song.durationMs - key.durationMs).abs() <= toleranceMs,
+            ),
+    };
+    MatchableSong? found;
+    SongMatchKind? foundKind;
+    for (final MapEntry(key: kind, value: candidates) in candidatesByKind.entries) {
+      found = _single(candidates.toList());
+      if (found != null) {
+        foundKind = kind;
+        break;
+      }
+    }
+    songIds.add(found?.id);
+    kinds.add(foundKind);
+  }
+  return BackupSongMatch(songIds: songIds, kinds: kinds);
+}
+
+MatchableSong? _single(List<MatchableSong> candidates) {
+  if (candidates.length == 1) return candidates.single;
+  final present = candidates.where((song) => !song.isMissing).toList();
+  return present.length == 1 ? present.single : null;
+}
+
+String _folderAndName(String relativePath, String fileName) {
+  final folder = relativePath.replaceAll('\\', '/');
+  final withSlash = folder.endsWith('/') || folder.isEmpty ? folder : '$folder/';
+  return fileMatchKey('$withSlash$fileName');
+}
+
+String _titleArtist(String title, String artist) =>
+    '${fileMatchKey(title.trim())}\u0000${fileMatchKey(artist.trim())}';

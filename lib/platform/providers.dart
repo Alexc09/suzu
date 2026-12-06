@@ -2,20 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
 import 'analysis_service.dart';
+import 'backup_folder_service.dart';
 import 'battery_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_analysis_service.dart';
+import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
+import 'pigeon_tag_editor_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'system_service.dart';
+import 'tag_editor_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
 final libraryServiceProvider = Provider<LibraryService>(
@@ -33,6 +37,11 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>(
   (ref) => PigeonSystemService(),
+);
+
+/// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.
+final backupFolderServiceProvider = Provider<BackupFolderService>(
+  (ref) => PigeonBackupFolderService(),
 );
 
 /// On-phone song analysis. Tests override it with a `FakeAnalysisService`.
@@ -65,3 +74,9 @@ final soundServiceProvider = Provider<SoundService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Reads and safely changes the tags inside song files. Tests override it with a
+/// `FakeTagEditorService`.
+final tagEditorServiceProvider = Provider<TagEditorService>(
+  (ref) => PigeonTagEditorService(),
+);

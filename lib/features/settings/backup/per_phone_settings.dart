@@ -1,0 +1,19 @@
+import '../../../data/settings/backup_settings_store.dart';
+import '../../../data/settings/battery_helper_store.dart';
+import '../../../data/settings/shown_mixes_store.dart';
+import '../app_settings.dart';
+
+/// Settings keys that belong to this phone: a backup never holds them and a restore never
+/// replaces them (docs/backup-format.md › Settings kept per phone). Every other key, also one
+/// added later, is backed up.
+bool isPerPhoneSetting(String key) =>
+    BackupSettingsStore.isPerPhoneKey(key) || _perPhoneKeys.contains(key);
+
+const Set<String> _perPhoneKeys = {
+  // Whether this phone finished the first-start screens.
+  AppSettings.onboardingKey,
+  // The phone brand picked in the Battery helper.
+  BatteryHelperStore.pickedMakerKey,
+  // Which Home mixes this phone showed lately; mixes come from this phone's analysis.
+  ShownMixesStore.shownByDayKey,
+};

@@ -27,6 +27,17 @@ class PlaylistRepository {
 
   Future<void> delete(int playlistId) => _queries.deletePlaylist(playlistId);
 
+  /// Every playlist's name (Import playlist picks a name not taken yet).
+  Future<List<String>> allNames() async =>
+      [for (final playlist in await _queries.allPlaylists()) playlist.name];
+
+  /// Creates a playlist holding [songIds] in order, in one transaction, and returns its id.
+  Future<int> createWithSongs(String name, List<int> songIds) => _db.transaction(() async {
+        final playlistId = await create(name);
+        await addSongs(playlistId, songIds);
+        return playlistId;
+      });
+
   Stream<List<PlaylistSummary>> watchPlaylists() =>
       _queries.watchPlaylistSummaries();
 

@@ -1354,6 +1354,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLicenceMpl2 => 'Mozilla Public License 2.0';
 
   @override
+  String get settingsLicenceLgpl21 => 'GNU Lesser General Public License 2.1';
+
+  @override
   String sentencesJoined(String first, String second) {
     return '$first $second';
   }
@@ -4418,4 +4421,947 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoEqCredit =>
       'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.';
+
+  @override
+  String get playlistImportMenu => 'Import playlist';
+
+  @override
+  String playlistImportedTitle(String name) {
+    return 'Imported “$name”';
+  }
+
+  @override
+  String playlistImportSummaryMissing(int found, int total, int missing) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      missing,
+      locale: localeName,
+      other: '$missing songs',
+      one: '1 song',
+    );
+    return '$found of $_temp0 found. $_temp1 not on this phone.';
+  }
+
+  @override
+  String playlistImportSummaryAllFound(int found, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return '$found of $_temp0 found. All of them are on this phone.';
+  }
+
+  @override
+  String playlistImportNameClash(String baseName, String name) {
+    return 'You already have a playlist called “$baseName”, so this one is “$name”.';
+  }
+
+  @override
+  String get playlistImportRename => 'Rename';
+
+  @override
+  String get playlistImportMissingHeader => 'Not on this phone';
+
+  @override
+  String get playlistImportMissingNoteMade =>
+      'They are left out of the playlist. Copy them into your Music folder, then import the file again.';
+
+  @override
+  String get playlistImportMissingNoteNothing =>
+      'Copy them into your Music folder, then import the file again.';
+
+  @override
+  String get playlistImportNothingTitle => 'Nothing imported';
+
+  @override
+  String playlistImportNothingSummary(int total, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return 'None of the $_temp0 in “$name” are on this phone.';
+  }
+
+  @override
+  String playlistImportUnreadableTitle(String fileName) {
+    return 'Couldn’t read “$fileName”';
+  }
+
+  @override
+  String get playlistImportUnreadableSummary =>
+      'The file may be damaged or empty. No playlist was made.';
+
+  @override
+  String get playlistImportDone => 'Done';
+
+  @override
+  String get playlistImportOpen => 'Open playlist';
+
+  @override
+  String get playlistImportOk => 'OK';
+
+  @override
+  String playlistImportNumberedName(String name, int number) {
+    return '$name $number';
+  }
+
+  @override
+  String get playlistImportFallbackName => 'Playlist';
+
+  @override
+  String get playlistImportFailed => 'Couldn’t import the playlist. Try again.';
+
+  @override
+  String get backupSettingsGroup => 'Backup';
+
+  @override
+  String get backupSettingsRowTitle => 'Back up playlists and settings';
+
+  @override
+  String get backupSettingsRowSubtitle => 'To a folder you can see';
+
+  @override
+  String get backupSettingsRowFailed => 'Last backup failed. Tap to fix.';
+
+  @override
+  String get backupRestoreRowTitle => 'Restore from backup';
+
+  @override
+  String get backupPageTitle => 'Backup';
+
+  @override
+  String get backupStatusSafeTitle =>
+      'Your playlists and settings are backed up';
+
+  @override
+  String get backupStatusOffTitle => 'Automatic backup is off';
+
+  @override
+  String backupStatusLastBody(String when, String folder) {
+    return 'Last backup: $when. Files are in $folder, where any file manager can see them.';
+  }
+
+  @override
+  String get backupStatusNoneTitle => 'No backups yet';
+
+  @override
+  String get backupStatusNoneAutoBody =>
+      'The first one is made the next time you open the app. Or make one now.';
+
+  @override
+  String get backupStatusNoneNoFolderBody =>
+      'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.';
+
+  @override
+  String get backupStatusNoneOffBody =>
+      'Automatic backup is off. Make one now to keep your playlists and settings safe.';
+
+  @override
+  String get backupStatusFailedTitle => 'The last backup failed';
+
+  @override
+  String backupStatusFailedBody(String folder) {
+    return 'The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
+  }
+
+  @override
+  String get backupChooseFolder => 'Choose folder';
+
+  @override
+  String get backupTryAgain => 'Try again';
+
+  @override
+  String get backupNow => 'Back up now';
+
+  @override
+  String get backupNowBusy => 'Backing up…';
+
+  @override
+  String get backupAutoHeader => 'Automatic backup';
+
+  @override
+  String get backupAutoSwitch => 'Back up automatically';
+
+  @override
+  String backupAutoDailySubtitle(int count) {
+    return 'Once a day, when you open the app. The last $count backups are kept.';
+  }
+
+  @override
+  String backupAutoWeeklySubtitle(int count) {
+    return 'Once a week, when you open the app. The last $count backups are kept.';
+  }
+
+  @override
+  String get backupAutoOffSubtitle => 'Off. Use “Back up now” to make one.';
+
+  @override
+  String get backupHowOften => 'How often';
+
+  @override
+  String get backupEveryDay => 'Every day';
+
+  @override
+  String get backupEveryWeek => 'Every week';
+
+  @override
+  String get backupFolderSubtitle => 'Backup folder';
+
+  @override
+  String get backupFolderCantSave => 'Can’t save here';
+
+  @override
+  String get backupFolderNone => 'No folder chosen yet';
+
+  @override
+  String get backupFolderChange => 'Change';
+
+  @override
+  String get backupFolderChoose => 'Choose';
+
+  @override
+  String get backupHoldsHeader => 'What a backup holds';
+
+  @override
+  String get backupHoldsPlaylists => 'Playlists';
+
+  @override
+  String get backupHoldsFavourites => 'Favourites';
+
+  @override
+  String get backupHoldsRatings => 'Ratings';
+
+  @override
+  String get backupHoldsTagFixes => 'Tag fixes';
+
+  @override
+  String get backupHoldsSettings => 'Settings';
+
+  @override
+  String get backupHoldsAll => 'All';
+
+  @override
+  String get backupMusicNotCopied =>
+      'Your music files are not copied. They stay where they are.';
+
+  @override
+  String get backupRecentHeader => 'Recent backups';
+
+  @override
+  String backupRecentNone(String fileName) {
+    return 'Backups show here, named like $fileName.';
+  }
+
+  @override
+  String backupFileDetails(String fileName, String size) {
+    return '$fileName · $size';
+  }
+
+  @override
+  String backupSizeKb(int kilobytes) {
+    return '$kilobytes KB';
+  }
+
+  @override
+  String backupWhenToday(String time) {
+    return 'Today, $time';
+  }
+
+  @override
+  String backupWhenYesterday(String time) {
+    return 'Yesterday, $time';
+  }
+
+  @override
+  String backupWhenDay(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String backupWhenTodayInSentence(String time) {
+    return 'today, $time';
+  }
+
+  @override
+  String backupWhenYesterdayInSentence(String time) {
+    return 'yesterday, $time';
+  }
+
+  @override
+  String get backupOpenRestoreSubtitle =>
+      'Pick a backup and see what it holds first';
+
+  @override
+  String backupSavedSnack(String folder, String fileName) {
+    return 'Backed up to $folder/$fileName';
+  }
+
+  @override
+  String backupFailedSnack(String folder) {
+    return 'Couldn’t back up. The app can’t save to $folder.';
+  }
+
+  @override
+  String get backupRestoreIntro =>
+      'Pick a backup. You see what it holds before anything changes.';
+
+  @override
+  String backupRestoreInFolder(String folder) {
+    return 'In $folder';
+  }
+
+  @override
+  String get backupChooseFile => 'Choose a backup file…';
+
+  @override
+  String get backupChooseFileSubtitle =>
+      'From another folder, or a backup from your old phone';
+
+  @override
+  String backupRestoreNoneTitle(String folder) {
+    return 'No backups in $folder';
+  }
+
+  @override
+  String get backupRestoreNoneBody =>
+      'A backup from your old phone may be in another folder, such as Download.';
+
+  @override
+  String get backupRestoreNoFolderTitle => 'No backup folder chosen yet';
+
+  @override
+  String backupRestoreListFailed(String folder) {
+    return 'The app can’t open $folder. Choose a backup file instead.';
+  }
+
+  @override
+  String get backupRestoreConfirmTitle => 'Restore this backup?';
+
+  @override
+  String backupRestoreFileLine(String when, String fileName) {
+    return '$when · $fileName';
+  }
+
+  @override
+  String get backupRestoreWarningStrong =>
+      'This replaces your current playlists, favourites, ratings, tag fixes and settings.';
+
+  @override
+  String get backupRestoreWarningRest =>
+      'Your music files are not touched. The app backs up how things are now first, so you can go back.';
+
+  @override
+  String get backupCancel => 'Cancel';
+
+  @override
+  String get backupRestoreAction => 'Restore';
+
+  @override
+  String get backupRestoring => 'Restoring…';
+
+  @override
+  String get backupWrongNotBackupTitle => 'This isn’t a backup from this app';
+
+  @override
+  String backupWrongNotBackupBody(String fileName) {
+    return '“$fileName” has no playlists or settings this app can read.';
+  }
+
+  @override
+  String get backupWrongDamagedTitle => 'This backup is damaged';
+
+  @override
+  String backupWrongDamagedBody(String fileName) {
+    return '“$fileName” can’t be opened. It may have been cut short while copying.';
+  }
+
+  @override
+  String get backupWrongNewerTitle =>
+      'This backup is from a newer version of the app';
+
+  @override
+  String backupWrongNewerBody(String fileName) {
+    return 'Update the app, then try “$fileName” again.';
+  }
+
+  @override
+  String get backupNothingChangedTitle => 'Nothing was changed';
+
+  @override
+  String get backupNothingChangedBody =>
+      'Your playlists, favourites, ratings, tag fixes and settings are as they were.';
+
+  @override
+  String get backupChooseAnother => 'Choose another';
+
+  @override
+  String get backupOk => 'OK';
+
+  @override
+  String backupOpenFailedSnack(String fileName) {
+    return 'Couldn’t open $fileName. Try again.';
+  }
+
+  @override
+  String get backupRestoreFailedSnack =>
+      'Couldn’t restore. Nothing was changed.';
+
+  @override
+  String get backupDoneTitle => 'Backup restored';
+
+  @override
+  String backupDoneFrom(String when, String fileName) {
+    return 'From $when · $fileName';
+  }
+
+  @override
+  String get backupDoneWhatCameBack => 'What came back';
+
+  @override
+  String get backupDoneMusicNotTouched => 'Your music files were not touched.';
+
+  @override
+  String get backupUndoRestore => 'Undo restore';
+
+  @override
+  String get backupDone => 'Done';
+
+  @override
+  String get backupUndoneSnack => 'Back to how things were before the restore';
+
+  @override
+  String get backupMissingHeader => 'Not on this phone';
+
+  @override
+  String backupMissingSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs in the backup aren’t on this phone. What belongs to them was left out:',
+      one:
+          '1 song in the backup isn’t on this phone. What belongs to it was left out:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupMissingPlaylistSongs => 'Songs in playlists';
+
+  @override
+  String get backupMissingPlays => 'Plays';
+
+  @override
+  String backupMissingSong(String title, String artist) {
+    return '$title · $artist';
+  }
+
+  @override
+  String backupMissingShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get tagEditorMenuItem => 'Edit tags';
+
+  @override
+  String get tagEditorEditAlbum => 'Edit tags';
+
+  @override
+  String tagEditorEditAlbumLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Edit tags for all $_temp0';
+  }
+
+  @override
+  String get tagEditorTitleOne => 'Edit tags';
+
+  @override
+  String tagEditorTitleMany(int count) {
+    return 'Edit $count songs';
+  }
+
+  @override
+  String get tagEditorSave => 'Save';
+
+  @override
+  String tagEditorSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorPickedSongs => 'Picked songs';
+
+  @override
+  String tagEditorShowAllSongs(int count) {
+    return 'Show all $count songs';
+  }
+
+  @override
+  String get tagEditorShowFewer => 'Show fewer';
+
+  @override
+  String get tagEditorBackupNoteTitle => 'A backup is kept';
+
+  @override
+  String tagEditorBackupNoteBody(String folder) {
+    return 'Before any file changes, the old tags are copied to $folder. You can also undo right after saving.';
+  }
+
+  @override
+  String get tagEditorBackupNoteNoFolder =>
+      'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.';
+
+  @override
+  String get tagEditorTagsHeader => 'Tags';
+
+  @override
+  String get tagEditorFieldTitle => 'Title';
+
+  @override
+  String get tagEditorFieldArtist => 'Artist';
+
+  @override
+  String get tagEditorFieldAlbum => 'Album';
+
+  @override
+  String get tagEditorFieldAlbumArtist => 'Album artist';
+
+  @override
+  String get tagEditorFieldGenre => 'Genre';
+
+  @override
+  String get tagEditorFieldYear => 'Year';
+
+  @override
+  String get tagEditorFieldTrackNumber => 'Track number';
+
+  @override
+  String get tagEditorChanged => 'Changed';
+
+  @override
+  String tagEditorRevert(String field) {
+    return 'Undo change to $field';
+  }
+
+  @override
+  String tagEditorWas(String value) {
+    return 'Was: “$value”';
+  }
+
+  @override
+  String tagEditorForAll(int count) {
+    return 'For all $count songs';
+  }
+
+  @override
+  String tagEditorMixed(String values, int count) {
+    return 'Different on each song: $values. Type to set one value for all $count.';
+  }
+
+  @override
+  String tagEditorMixedMore(String shown, int count) {
+    return '$shown and $count more';
+  }
+
+  @override
+  String tagEditorQuoted(String value) {
+    return '“$value”';
+  }
+
+  @override
+  String get tagEditorEmptyValue => '(empty)';
+
+  @override
+  String tagEditorMixedTitle(int count) {
+    return 'Each song keeps its own title. Type only to give all $count the same one.';
+  }
+
+  @override
+  String get tagEditorKeepDifferent => 'Keep different values';
+
+  @override
+  String get tagEditorNoYear => 'No year';
+
+  @override
+  String get tagEditorNoTrackNumber => 'No track number';
+
+  @override
+  String get tagEditorEmpty => 'Empty';
+
+  @override
+  String get tagEditorYearError => 'Type a year with 4 digits, like 2016';
+
+  @override
+  String get tagEditorTrackNumberError => 'Type a track number, like 3 or 3/12';
+
+  @override
+  String tagEditorRemoveJunk(String part) {
+    return 'Remove “$part” from the title?';
+  }
+
+  @override
+  String get tagEditorRemove => 'Remove';
+
+  @override
+  String tagEditorSplitArtistsAsk(int count) {
+    return 'Looks like $count artists. Split them so each one gets their own artist page?';
+  }
+
+  @override
+  String tagEditorSplitGenresAsk(int count) {
+    return 'Looks like $count genres. Split them?';
+  }
+
+  @override
+  String get tagEditorSplitArtistsNote =>
+      'Only a suggestion: some names have a comma, & or / in them.';
+
+  @override
+  String get tagEditorSplitGenresNote =>
+      'Only a suggestion: some genres have a / or & in them.';
+
+  @override
+  String tagEditorSplitIntoArtists(int count) {
+    return 'Split into $count artists';
+  }
+
+  @override
+  String get tagEditorSplit => 'Split';
+
+  @override
+  String tagEditorSplitEachArtistsAsk(int count, String example) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs have more than one artist in one name, like “$example”.',
+      one: '1 song has more than one artist in one name, like “$example”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorSplitEachGenresAsk(int count, String example) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs have more than one genre in one name, like “$example”.',
+      one: '1 song has more than one genre in one name, like “$example”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorSplitEach => 'Split each one';
+
+  @override
+  String tagEditorWillSplitArtists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs will get their artists split.',
+      one: '1 song will get their artists split.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorWillSplitGenres(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs will get their genres split.',
+      one: '1 song will get their genres split.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorDontSplit => 'Don’t split';
+
+  @override
+  String tagEditorArtistsLabel(int count) {
+    return 'Artists · $count';
+  }
+
+  @override
+  String tagEditorGenresLabel(int count) {
+    return 'Genres · $count';
+  }
+
+  @override
+  String tagEditorSavedAsArtists(int count) {
+    return 'Saved as $count separate artists in the file.';
+  }
+
+  @override
+  String tagEditorSavedAsGenres(int count) {
+    return 'Saved as $count separate genres in the file.';
+  }
+
+  @override
+  String get tagEditorJoin => 'Join into one name';
+
+  @override
+  String get tagEditorAiNote =>
+      'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Song info and use “Wrong?”.';
+
+  @override
+  String get tagEditorDiscardTitle => 'Discard your changes?';
+
+  @override
+  String tagEditorDiscardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The changes to $count songs are not saved. The files stay as they are.',
+      one:
+          'The changes to this song are not saved. The files stay as they are.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get tagEditorDiscard => 'Discard';
+
+  @override
+  String tagEditorConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save changes to $count files?',
+      one: 'Save changes to this file?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorAlreadyMatch(String what, int count) {
+    return '$what · $count already match';
+  }
+
+  @override
+  String tagEditorPickedSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count picked songs',
+      one: '1 picked song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorLineLabel(String field, String songs) {
+    return '$field · $songs';
+  }
+
+  @override
+  String tagEditorSplitInto(int count, String names) {
+    return 'Split into $count: $names';
+  }
+
+  @override
+  String tagEditorJoinedBack(String name) {
+    return 'Joined back into one name: $name';
+  }
+
+  @override
+  String get tagEditorSplitSeparateArtists => 'Split into separate artists';
+
+  @override
+  String get tagEditorSplitSeparateGenres => 'Split into separate genres';
+
+  @override
+  String get tagEditorRemoved => 'Removed';
+
+  @override
+  String get tagEditorBackedUpFirst => 'The old tags are backed up first';
+
+  @override
+  String tagEditorBackedUpTo(String path) {
+    return 'To $path. Your AI tag fixes don’t change.';
+  }
+
+  @override
+  String get tagEditorCancel => 'Cancel';
+
+  @override
+  String tagEditorSaveFiles(int count) {
+    return 'Save $count files';
+  }
+
+  @override
+  String get tagEditorSaving => 'Saving…';
+
+  @override
+  String tagEditorSavingProgress(int done, int total) {
+    return 'Saving $done of $total files…';
+  }
+
+  @override
+  String get tagEditorSavedOne => 'Saved. The old tags are backed up.';
+
+  @override
+  String tagEditorSavedMany(int count) {
+    return 'Saved $count files. The old tags are backed up.';
+  }
+
+  @override
+  String get tagEditorUndoneOne => 'Undone. The file has its old tags again.';
+
+  @override
+  String tagEditorUndoneMany(int count) {
+    return 'Undone. $count files have their old tags again.';
+  }
+
+  @override
+  String tagEditorUndonePartly(int done, int total) {
+    return 'Undone on $done of $total files. The others keep their new tags.';
+  }
+
+  @override
+  String get tagEditorUndoFailed =>
+      'Couldn’t undo. The files keep their new tags.';
+
+  @override
+  String tagEditorResultTitle(int saved, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return 'Saved $saved of $_temp0';
+  }
+
+  @override
+  String tagEditorResultSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count couldn’t be changed, so they were left as they were.',
+      one: '1 couldn’t be changed, so it was left as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorNothingChangedTitle => 'No songs were changed';
+
+  @override
+  String tagEditorNothingChangedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'None of the $count songs could be changed. They were left as they were.',
+      one: 'This song couldn’t be changed. It was left as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorCouldntChangeHeader => 'Couldn’t be changed';
+
+  @override
+  String tagEditorResultBackupTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count saved songs’ old tags are backed up',
+      one: 'The saved song’s old tags are backed up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorResultBackupBody(String path) {
+    return 'To $path. Undo puts them back.';
+  }
+
+  @override
+  String get tagEditorOk => 'OK';
+
+  @override
+  String get tagEditorNoFolderTitle => 'Choose a backup folder first';
+
+  @override
+  String get tagEditorNoFolderBody =>
+      'The old tags are backed up before any file changes. Choose a folder for backups, then save again.';
+
+  @override
+  String get tagEditorFolderFailedTitle => 'Couldn’t back up the old tags';
+
+  @override
+  String get tagEditorFolderFailedBody =>
+      'Nothing was changed. The backup folder can’t be used. Choose another folder, then save again.';
+
+  @override
+  String get tagEditorChooseFolder => 'Choose folder';
+
+  @override
+  String tagEditorProblemFileType(String type) {
+    return '$type file. The app can’t write tags into this file type.';
+  }
+
+  @override
+  String get tagEditorProblemStorage =>
+      'On the SD card, which this app may not change.';
+
+  @override
+  String get tagEditorProblemAndroidTooOld =>
+      'This phone runs Android 10 or older. The app can change files from Android 11 on.';
+
+  @override
+  String get tagEditorProblemSpace =>
+      'Not enough free space on the phone to change this file safely.';
+
+  @override
+  String get tagEditorProblemAccess =>
+      'You didn’t allow the app to change this file.';
+
+  @override
+  String get tagEditorProblemNotFound =>
+      'The file is gone. It may have been moved or deleted.';
+
+  @override
+  String get tagEditorProblemRead => 'The file’s tags couldn’t be read.';
+
+  @override
+  String get tagEditorProblemWrite => 'Writing the new tags failed.';
+
+  @override
+  String get tagEditorProblemVerify =>
+      'The new tags didn’t read back as expected.';
+
+  @override
+  String get tagEditorProblemRestore =>
+      'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
 }
