@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
@@ -238,6 +240,19 @@ void main() {
       expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
     });
   }
+
+  // Review R1-B18: the Save pill ended 8 dp from the screen edge.
+  testWidgets('the Save pill keeps the list side margin from the screen edge', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    await openEditor(tester, ids);
+    final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final save = tester.getRect(find.widgetWithText(PillButton, 'Save'));
+    expect(screenWidth - save.right, AppSpacing.listSide);
+  });
 
   testWidgets('Back with unsaved changes asks first', (tester) async {
     final ids = await phone.seed([
