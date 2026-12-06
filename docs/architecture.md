@@ -5,16 +5,16 @@ A free, offline Android music player in Flutter. Playback and the music library 
 ## Why our own Kotlin playback code
 - Android 17 blocks background audio that is not started from a media foreground service. Google says apps on Media3's `MediaSessionService` are not likely to be affected.
 - The common Flutter plugin `audio_service` still uses the older `MediaBrowserService` (its "use media3" issue has been open since 2022).
-- Later milestones need Media3 anyway: our own `AudioProcessor`s for the equalizer and loudness levelling, and `MediaLibraryService` for Android Auto.
+- The equalizer and loudness levelling (our own `AudioProcessor`s) and Android Auto (`MediaLibraryService`) need Media3 too.
 - So the queue and the player live in a Kotlin `MediaLibraryService` with ExoPlayer. It keeps playing when the Flutter screen is closed. Flutter only sends commands and shows state.
 
 ## Layers (Dart, under `lib/`)
 | Folder | What it holds | May import |
 |---|---|---|
-| `lib/core/` | theme and design tokens, shared widgets, small utils, `Clock` | nothing in `features/`, `data/` or `platform/` |
-| `lib/platform/` | Dart side of the Kotlin bridge (Pigeon generated code), plus `LibraryService` and `PlayerService` interfaces, their real implementations and fakes for tests | `core/` |
-| `lib/data/` | database (drift), repositories, saved-tag import, similarity, mixes, search | `core/`, `platform/` models only |
-| `lib/features/<name>/` | one folder per area: `onboarding`, `home`, `library`, `styles`, `playlists`, `search`, `now_playing`, `queue`, `settings` | `core/`, `data/`, `platform/`; never another feature |
+| `lib/core/` | theme and design tokens, shared widgets, wording and format helpers, small utils, `Clock` | nothing in `features/`, `data/` or `platform/` |
+| `lib/platform/` | Dart side of the Kotlin bridge (Pigeon generated code), plus one service interface per bridge area (`LibraryService`, `PlayerService`, `SoundService` …), its Pigeon implementation and a fake for tests | `core/` |
+| `lib/data/` | database (drift), repositories, the tuning file reader (`config/`), saved-tag import, similarity, mixes, search | `core/`, `platform/` models only |
+| `lib/features/<name>/` | one folder per area (`home`, `library`, `styles`, `search`, `now_playing`, `queue`, `settings`, `sound`, `trim_song` …; see `lib/features/`) | `core/`, `data/`, `platform/`; never another feature |
 | `lib/app/` | app start, routes, providers that wire real services | everything |
 
 - State: Riverpod. View models (`Notifier` classes) hold the logic; widgets only show state and pass on taps.
@@ -32,6 +32,16 @@ A free, offline Android music player in Flutter. Playback and the music library 
 - `lyrics/`: a song's `.lrc` file and tag lyrics (see "Lyrics on the phone" below).
 
 ## The bridge contract (Pigeon, defined in `pigeons/bridge.dart`)
+Every Pigeon API, with where it is described below. Host APIs are Flutter → Kotlin; the `…Events` Flutter APIs are Kotlin → Flutter.
+- Library and playback: `LibraryHostApi`, `PlayerHostApi`, `PlayerEvents` (this section); `QueueEditHostApi` (Delete songs); `PlaybackSettingsHostApi` (Other bridge calls).
+- System: `SystemHostApi` (Other bridge calls), `BatteryHostApi` (Speed and pitch, battery helper).
+- Analysis: `AnalysisHostApi`, `AnalysisEvents` (Song analysis on the phone).
+- Lyrics: `LyricsHostApi` (Lyrics on the phone).
+- Sound: `SoundHostApi`, `SoundEvents` (`onSoundStateChanged`; Sound engine).
+- Backup: `BackupFolderHostApi`, `AutomaticBackupHostApi`, `BackgroundBackupJobHostApi` (`reportFinished`, called by the screenless backup engine) (Backup and restore).
+- Files: `TagEditorHostApi` (Tag editor), `TrimHostApi`, `TrimEvents` (Trim song), `SongTrashHostApi` (Delete songs).
+- Car: `CarHostApi` (Android Auto).
+
 Library (Flutter → Kotlin):
 - `hasAudioPermission() → bool`, `requestAudioPermission() → bool`
 - `pickMusicPlace() → String?`: Android's folder picker (ACTION_OPEN_DOCUMENT_TREE, no lasting access kept); returns the folder as a MediaStore RELATIVE_PATH prefix (`Podcasts/`), null on cancel, error `folder-not-supported` for a cloud drive or a whole volume. The app looks for songs only in Music, Download and the folders added this way (`musicPlaces.added`, lib/features/library_scan/music_places.dart); the first run after this feature added every top folder of a current user's picked folders outside Music and Download.
@@ -63,7 +73,7 @@ As built (Media3 1.11.1, Pigeon 30):
 - Dart `PlayerService.setQueue` has named options (`startIndex = 0`, `startPositionMs = 0`, `playWhenReady = true`) and adds `state`, `states`, `playEvents` (`SongPlayEvent`, completed or skipped) and `dispose()`. `QueueItem.fromSong(...)` builds the uri `content://media/external/audio/media/<id>`.
 - Bluetooth: no MediaButtonReceiver in the manifest, so a headset can't start a closed app. While the service runs (`BluetoothResumeGuard`): with auto-play off (the default), a play key within 5 s of a Bluetooth output connecting is ignored; with it on, 1 s after a Bluetooth music output (A2DP, LE headset or speaker; not a call headset) connects, the loaded song resumes (not when the queue has ended), and a play/pause key in those 5 s that would stop it is ignored.
 
-Later bridge calls (all in `pigeons/bridge.dart`; Dart wrappers in `lib/platform/`):
+Other bridge calls (all in `pigeons/bridge.dart`; Dart wrappers in `lib/platform/`):
 - `PlaybackSettingsHostApi.setPlaybackSettings(PlaybackSettings{isGapless, songFadeMs, pauseFadeMs, isResumeAfterCallOn, isPlayOnHeadphonesOn, isSkipSilenceOn})` (async): Settings › Playback. Dart saves the choices (they go in backups) and sends all of them at start and after each change; Kotlin applies them at once and keeps a copy, because the playback service also runs while Flutter does not.
 - Sleep timer, in `PlayerHostApi`: `fadeOutAndPause(fadeMs)` eases the volume down over `fadeMs`, then pauses (play or pause while it runs turns it back; the volume returns for the next play). `setPauseAtEndOfSong(isOn)` is "End of this song": the player pauses when the current song ends (ExoPlayer `pauseAtEndOfMediaItems`), then the flag turns itself off; false cancels. The countdown for "after N minutes" runs in Dart (`SleepTimerController`).
 - Notification, lock screen and widgets, in `PlayerHostApi`: `setNowPlayingExtras(songId?, isFavourite, isShuffleOn)` (what only the app knows: the heart and Shuffle state; send when one changes), `setWidgetColours(light, dark, themeMode)` (8 ARGB colours per brightness, kept so widgets keep them after the app closes) and `takeOpenRequest() → String?` (what a widget tap asked the app to open, `now_playing`; asking clears it; the app asks at start-up and on `onOpenRequested`). Kotlin to Flutter, in `PlayerEvents`: `onLikeTapped(songId)` (the heart on the notification, lock screen or a widget: the app adds or removes the Favourite, as its own heart does), `onShuffleTapped()` and `onOpenRequested()`.
@@ -76,7 +86,7 @@ Later bridge calls (all in `pigeons/bridge.dart`; Dart wrappers in `lib/platform
 - Safety: the two widget providers and `WidgetActionReceiver` are `android:exported="false"`. The widgets' Like and Shuffle all buttons send PendingIntents to that receiver only, so no other app can send those actions. `PlaybackService` is exported (the car and media buttons bind to it), so the receiver's Shuffle all intent to it carries a one-time token (`ShuffleAllToken.issue()` in the receiver; the service accepts it once, with `consume`). An intent with no token, a used one or one this process did not issue does nothing.
 - Widget Like when the app process is gone: `NowPlayingExtras` has no listener, so the redraw that follows offers "open the app". Shuffle all with nothing played yet shuffles every song the car snapshot lists, in plain random order.
 
-`PlayerService` and `LibraryService` in `lib/platform/` wrap this with Dart streams. Each has a fake (`FakePlayerService`, `FakeLibraryService`) that behaves like the real one, for widget tests and screen work before the Kotlin side lands.
+`PlayerService` and `LibraryService` in `lib/platform/` wrap this with Dart streams. Each has a fake (`FakePlayerService`, `FakeLibraryService`) that behaves like the real one, for tests.
 
 ## Speed and pitch, battery helper (milestone 2)
 - Speed and pitch (Flutter → Kotlin): `PlayerHostApi.setSpeedAndPitch(speed, pitchSemitones)`, one call per change. Kotlin sets Media3 `PlaybackParameters(speed, 2^(semitones/12))` on the controller (`playback/SpeedAndPitch`); ExoPlayer keeps them for every following song, and pitch never changes the speed. Dart owns the value: `speedPitchProvider` (`lib/data/playback/`) snaps it to the steps in tuning.json `speedPitch`, saves it in `settings.json` (`SpeedPitchStore`, so it stays until reset, also after a restart) and sends it once at start (the shell reads the provider) and on each change, through `sendSpeedPitchProvider` (filled in by `lib/app/wiring/player_wiring.dart`). A slider drag sends one call per step and saves once when the drag ends.
@@ -93,7 +103,7 @@ Sources (Kotlin `lyrics/`):
 - Access finding (emulator, Android 16, the app holding only `READ_MEDIA_AUDIO`): the app could read a `.lrc` (and `.LRC`) file another app put next to a song, through its path. The media store files it as a subtitle (`application/lrc`, media type 5), which the audio permission covers. A `.txt` file in the same folder stayed hidden, and the `.lrc` file was hidden too once the audio permission was taken back. So `canReadLyricsFiles` is true with the audio permission on every Android version except 10, which has no subtitle media type (Android 10–15 were not checked on a device). On Android 10, or if a phone hides the file anyway, `requestLyricsFilesAccess` opens the system folder picker in Music (read-only, persistable grant, remembered in SharedPreferences `lyrics_folders`); a picked export folder that covers the songs is used too, but does not make `canReadLyricsFiles` true.
 
 ## Data (`lib/data/`, drift / SQLite)
-Tables (first version):
+Tables (schema version 6, `currentSchemaVersion` in `lib/data/migrations/migrations.dart`, which lists what each version added):
 - `songs`: our id, `mediaStoreId`, path, relative path, file name, title, artist, album, album artist, album id, genre, track, year, duration, size, date added, date modified, `isMissing` (file gone after a rescan).
 - `music_folders`: folders the user ticked. The folders the user unticked are saved per phone in settings.json (`musicFolders.unticked`); every other folder counts as ticked, so a new folder in Music is scanned without asking (`MusicFolderChoices`, lib/features/library_scan/). A choice saved before that key existed holds only the ticked folders: the first scan or checklist after the update saves every listed folder that is not ticked as unticked. With neither saved, nothing is chosen yet (first start).
 - When the library is scanned (`libraryScanProvider`, one scan at a time): at app start, each time the app comes back to the front (`rescanOnResumeProvider` in lib/app/wiring/rescan_on_resume.dart; skipped while a scan runs or when the last one finished less than `library.rescanOnResumeMinGapSeconds` ago, 30 s in tuning.json), from Settings › Rescan library, and after the music folder checklist is saved. No pop-up; the scan shows where scans already show.
@@ -103,6 +113,8 @@ Tables (first version):
 - `play_events`: song id, started at, played ms, completed or skipped, and (schema v4) the playback service's `playKey`. Every finished or skipped song is kept; whether it counts as a play is decided when read: played at least `plays.countMinSeconds` (30) or `plays.countMinPercent` (50 %) of the song (tuning.json), whether completed or skipped. Feeds Recently played, Most played, Stats › Listening and the AI rows. Listening time adds up every second played.
 - `favourites` (song id, added at) and `ratings` (song id, 1–5).
 - `pinned_labels`: the labels the user pinned to the Styles tab, in order.
+- `tag_family_fixes` (schema v2): the user's fixes of Sound and Instrument tags ("Not Party", "No violin"); same rules as `label_fixes`.
+- `smart_playlists` (schema v6): name and rules (JSON); the songs are worked out from the rules when read.
 
 Pure logic, unit tested without the device:
 - Similarity: cosine over normalised embeddings, run in a background isolate.
@@ -204,7 +216,7 @@ Flutter → Kotlin, `TagEditorHostApi` (all async; Kotlin `tageditor/`, bridge `
 
 ## Trim song
 Flutter → Kotlin, `TrimHostApi` (all async; Kotlin `trim/`, bridge `TrimBridge`) and `TrimEvents.onPreviewEnded` (Kotlin → Flutter). Dart: `lib/platform/trim_service.dart` (interface, Pigeon and fake), the page in `lib/features/trim_song/`, the app's steps in `lib/app/trim/song_trim_steps.dart` (`TrimSongSeams`). Entry: "Trim song" after "Edit tags" in the song ⋮ menus (`trimSong` / `onTrimSong` in the Library, Styles, Playlists and Search seams, filled in `lib/app/wiring/feature_actions.dart`).
-- `readTrimInfo(mediaStoreId) → TrimSongInfo{fileType, isSupported, durationMs}` (`TrimFileTypes`: mp3 and wav always; m4a/mp4 only with exactly one track, AAC; everything else not yet). `loadPeaks(mediaStoreId, binCount)` → the loudest sample of each of 400 slices (`WaveformPeaks`: one peak per 1024 frames while `AudioDecoder` decodes, the in-app MP3 decoder or MediaCodec, so the audio is never held).
+- `readTrimInfo(mediaStoreId) → TrimSongInfo{fileType, isSupported, durationMs}` (`TrimFileTypes`: mp3 and wav always; m4a/mp4 only with exactly one track, AAC; everything else not yet). `loadPeaks(mediaStoreId, binCount)` → the loudest sample of each slice (400 by default: `trimSong.waveformSlices` in tuning.json) (`WaveformPeaks`: one peak per 1024 frames while `AudioDecoder` decodes, the in-app MP3 decoder or MediaCodec, so the audio is never held).
 - `trimSong(mediaStoreId, startMs, endMs) → TrimResult{problem?, durationMs, sizeBytes, dateModifiedSec}`: write access through the tag editor's `TagWriteAccess` (one `createWriteRequest` prompt, not again when granted; `androidTooOld` before Android 11). An `endMs` at or past the media store's length keeps the song to its end. `SafeTrim`: refuse up front (type, range under 1 s, storage, less than 2× the file free in the cache) → copy the song to `cacheDir/trim/original-<id>.<ext>` → cut it into `work-<id>.<ext>` → decode the work file with `AudioDecoder` (`DecoderTrimAudio`) and check its length is within 100 ms of what the cutter expects → write it over the song (`"rwt"`, sync; same MediaStore id) and check the size → on failure write the original back (if that fails too it moves to `filesDir/trim-rescue/`). Temporary files are always deleted: no copy is kept (user decision). Then `MediaScannerConnection.scanFile`, and the new media store length (or the decoded one if the scan has not caught up).
 - `Mp3Cutter` (no re-encoding): reads the layout (`Mp3Layout`: ID3v2 tags at the start, an optional Xing/Info or VBRI header frame, frames of one stream with junk skipped, ID3v1/APEv2/Lyrics3 at the end; free-format MP3s are refused) and keeps whole frames nearest the times. Tags at both ends are copied byte for byte. The Xing/Info frame keeps its layout: frame and byte counts lose what was cut (keeping the encoder's own counting), the TOC is worked out again, the LAME tag's encoder delay becomes 0 when the start was cut and its padding 0 when the end was cut, its music length and both CRC-16s are recomputed. A VBRI header becomes a Xing header of the same size (or is dropped when too small). The first kept frame may borrow bits from a cut one (bit reservoir): at most one frame (about 26 ms) of silence.
 - `WavCutter`: PCM or float WAV (also WAVE_FORMAT_EXTENSIBLE); keeps whole sample frames, copies every other chunk in place, rewrites the data, `fact` and RIFF sizes. Other encodings and RF64 are refused.
