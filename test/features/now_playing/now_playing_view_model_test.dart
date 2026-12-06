@@ -1,8 +1,10 @@
 import 'dart:math';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
@@ -11,6 +13,7 @@ import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/features/now_playing/now_playing_view_model.dart';
 import 'package:music_player/features/now_playing/song_tags.dart';
+import 'package:music_player/features/now_playing/song_tags_wording.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -96,6 +99,23 @@ void main() {
         expect(untuned.styleConfidence, StyleConfidence.sure);
       },
     );
+
+    test('a language hidden library-wide says "Not shown" for a song in it', () async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      // The seeded songs are Korean ('ko').
+      await LabelsRepository(db, clock.asClock, const LabelTuning()).addFix(
+        const UserLabelFix(
+          songId: null,
+          field: LabelField.language,
+          action: LabelFixAction.hide,
+          value: 'ko',
+        ),
+      );
+
+      final tags = (await container().kept(nowPlayingSongProvider(ids[0]).future)).tags!;
+
+      expect(tags.languageValue(l10n), 'Not shown');
+    });
 
     test('a song that is not in the library is an error', () async {
       await expectLater(

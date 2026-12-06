@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
+import '../../data/database/enums.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;
@@ -77,6 +78,14 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
       final db = ref.read(databaseProvider);
       final labels = ref.read(labelsRepositoryProvider);
       final analysis = await db.analysisQueries.analysisFor(songId);
+      // "Hide this label" on a language is library-wide: Song info says "Not shown".
+      final hiddenLanguages = {
+        for (final fix in await labels.allFixes())
+          if (fix.action == LabelFixAction.hide &&
+              fix.field == LabelField.language &&
+              fix.value != null)
+            fix.value!,
+      };
       final tags = analysis == null
           ? null
           : songTags(
@@ -88,6 +97,7 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
                 for (final fix in await labels.tagFamilyFixesForSong(songId))
                   tagFamilyFixOf(fix),
               ],
+              hiddenLanguages: hiddenLanguages,
             );
       return NowPlayingSong(song: song, artwork: artwork, tags: tags);
     });
