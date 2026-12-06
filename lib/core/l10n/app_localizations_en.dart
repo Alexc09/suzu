@@ -2020,6 +2020,583 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsEmptyBar => 'Empty';
 
   @override
+  String get smartSectionTitle => 'Smart playlists';
+
+  @override
+  String get smartSectionSubtitle => 'Built from rules you set.';
+
+  @override
+  String get smartNew => 'New smart playlist';
+
+  @override
+  String get smartNewHint => 'Pick rules, like Language is Japanese';
+
+  @override
+  String smartNewNumbered(int number) {
+    return 'New smart playlist $number';
+  }
+
+  @override
+  String smartCardCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'No songs match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartCardCountSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs so far',
+      one: '1 song so far',
+      zero: 'No songs match so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartRulesJoin => ' · ';
+
+  @override
+  String get smartValuesOr => ' or ';
+
+  @override
+  String smartFieldName(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Style',
+      'mood': 'Mood',
+      'energy': 'Energy',
+      'sound': 'Sound',
+      'instrument': 'Instrument',
+      'bpm': 'Tempo (BPM)',
+      'key': 'Key',
+      'vocals': 'Vocals',
+      'language': 'Language',
+      'artist': 'Artist',
+      'album': 'Album',
+      'folder': 'Folder',
+      'year': 'Release year',
+      'plays': 'Play count',
+      'liked': 'Favourite',
+      'other': 'Rating',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartFieldWord(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Style',
+      'mood': 'Mood',
+      'energy': 'Energy',
+      'sound': 'Sound',
+      'instrument': 'Instrument',
+      'bpm': 'BPM',
+      'key': 'Key',
+      'vocals': 'Vocals',
+      'language': 'Language',
+      'artist': 'Artist',
+      'album': 'Album',
+      'folder': 'Folder',
+      'year': 'Year',
+      'plays': 'Played',
+      'liked': 'Favourite',
+      'other': 'Rating',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartOpWord(String op) {
+    String _temp0 = intl.Intl.selectLogic(op, {
+      'is': 'is',
+      'isNot': 'is not',
+      'has': 'has',
+      'hasNo': 'has no',
+      'isIn': 'is in',
+      'isNotIn': 'is not in',
+      'below': 'below',
+      'orMore': 'or more',
+      'between': 'between',
+      'before': 'before',
+      'from': 'from',
+      'moreThan': 'more than',
+      'other': 'fewer than',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartOpChip(String field, String op) {
+    return '$field $op';
+  }
+
+  @override
+  String smartFieldSub(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Like K-pop or Baroque',
+      'mood': 'Happy, sad, relaxed, aggressive',
+      'energy': 'Calm, steady or energetic',
+      'sound': 'Party, acoustic, electronic',
+      'instrument': 'Piano, synth, drums, guitar, violin',
+      'bpm': 'Like below 100, or 120 or more',
+      'key': 'Like C major',
+      'vocals': 'Has singing, or instrumental',
+      'language': 'Language sung, like Japanese',
+      'artist': 'One or more artists',
+      'album': 'One or more albums',
+      'folder': 'Where the files are',
+      'year': 'Like from 2015',
+      'plays': 'Like more than 10 times',
+      'liked': 'Liked or not',
+      'other': 'Like 4 stars or more',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartMoodValue(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'Happy',
+      'sad': 'Sad',
+      'relaxed': 'Relaxed',
+      'other': 'Aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartMoodValueLower(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'happy': 'happy',
+      'sad': 'sad',
+      'relaxed': 'relaxed',
+      'other': 'aggressive',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartEnergyValue(String energy) {
+    String _temp0 = intl.Intl.selectLogic(energy, {
+      'calm': 'Calm',
+      'steady': 'Steady',
+      'other': 'Energetic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartEnergyValueLower(String energy) {
+    String _temp0 = intl.Intl.selectLogic(energy, {
+      'calm': 'calm',
+      'steady': 'steady',
+      'other': 'energetic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get smartVocalsYes => 'Yes, has singing';
+
+  @override
+  String get smartVocalsNo => 'No, instrumental';
+
+  @override
+  String get smartLikedYes => 'Liked';
+
+  @override
+  String get smartLikedNo => 'Not liked';
+
+  @override
+  String get smartYes => 'yes';
+
+  @override
+  String get smartNo => 'no';
+
+  @override
+  String smartRatingValue(String rating) {
+    String _temp0 = intl.Intl.selectLogic(rating, {
+      'fiveStars': '5 stars',
+      'fourOrMore': '4 stars or more',
+      'threeOrMore': '3 stars or more',
+      'twoOrMore': '2 stars or more',
+      'rated': 'Rated',
+      'other': 'Not rated',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartRatingRuleValue(String rating) {
+    String _temp0 = intl.Intl.selectLogic(rating, {
+      'fiveStars': '5 stars',
+      'fourOrMore': '4 stars or more',
+      'threeOrMore': '3 stars or more',
+      'twoOrMore': '2 stars or more',
+      'rated': 'any',
+      'other': 'none',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get smartTopFolder => 'Music (top folder)';
+
+  @override
+  String smartTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartBetweenValue(int from, int to) {
+    return '$from and $to';
+  }
+
+  @override
+  String smartOrMoreValue(int number) {
+    return '$number or more';
+  }
+
+  @override
+  String get smartPageSubtitle => 'Smart playlist · Built from rules you set';
+
+  @override
+  String get smartEditRules => 'Edit rules';
+
+  @override
+  String get smartRename => 'Rename';
+
+  @override
+  String get smartDelete => 'Delete';
+
+  @override
+  String get smartUsesAiTags =>
+      'Uses AI tags, with your fixes. It updates by itself when tags change.';
+
+  @override
+  String smartMatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs match',
+      one: '1 song matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartMatchCountSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs match so far',
+      one: '1 song matches so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartEmptyTitle => 'No songs match right now';
+
+  @override
+  String get smartEmptyText => 'Change the rules to let more songs in.';
+
+  @override
+  String get smartAnalysisRunning => 'Analysis is still running, so more songs may match later.';
+
+  @override
+  String smartDeleted(String name) {
+    return 'Deleted “$name”';
+  }
+
+  @override
+  String get smartBuilderEditTitle => 'Edit rules';
+
+  @override
+  String get smartAiOffNote =>
+      'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals and language can’t be added or changed.';
+
+  @override
+  String get smartRulesHeading => 'Songs that match every rule';
+
+  @override
+  String get smartAiTag => 'AI tag';
+
+  @override
+  String get smartRuleOff => 'Can’t change while AI features are off';
+
+  @override
+  String smartChangeRule(String rule) {
+    return 'Change rule: $rule';
+  }
+
+  @override
+  String smartRemoveRule(String rule) {
+    return 'Remove rule: $rule';
+  }
+
+  @override
+  String smartRuleRemoved(String rule) {
+    return 'Removed “$rule”';
+  }
+
+  @override
+  String smartNoRules(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No rules yet, so all $count songs match. Add a rule to narrow it down.',
+      one: 'No rules yet, so the 1 song matches. Add a rule to narrow it down.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartAddRule => 'Add a rule';
+
+  @override
+  String get smartNone => 'No';
+
+  @override
+  String smartPreviewMatch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs match',
+      one: 'song matches',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartPreviewMatchSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs match so far',
+      one: 'song matches so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartPreviewMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '…and $count more songs',
+      one: '…and 1 more song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartNoMatchTitle => 'No songs match';
+
+  @override
+  String get smartNoMatchText => 'Remove a rule, or pick more values in one.';
+
+  @override
+  String get smartNoMatchTextSoFar =>
+      'Analysis is still running, so more songs may match later. Remove a rule, or pick more values in one.';
+
+  @override
+  String get smartSave => 'Save';
+
+  @override
+  String get smartSaveChanges => 'Save changes';
+
+  @override
+  String get smartNeedRule => 'Add at least one rule first';
+
+  @override
+  String smartSavedNew(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Saved “$name” · $_temp0';
+  }
+
+  @override
+  String smartSaved(String name) {
+    return 'Saved “$name”';
+  }
+
+  @override
+  String get smartOpen => 'Open';
+
+  @override
+  String get smartAddRuleSubtitle => 'Songs must match every rule.';
+
+  @override
+  String get smartGroupAi => 'AI tags';
+
+  @override
+  String get smartGroupFiles => 'Your files and listening';
+
+  @override
+  String get smartAiOffGroupNote =>
+      'AI features are off. Turn them on in Settings to use these rules.';
+
+  @override
+  String get smartFieldInUse => 'In use · tap to change';
+
+  @override
+  String get smartFieldOffAi => 'Off while AI features are off';
+
+  @override
+  String get smartFromFiles => 'From your music files.';
+
+  @override
+  String smartHint(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'mood': 'The song’s strongest mood.',
+      'energy': 'From danceability and mood, on a Calm to Energetic scale.',
+      'bpm': 'Beats per minute. Slow is under 90, fast is 130 or more.',
+      'language': 'Language sung. Shown only when the AI is sure.',
+      'folder': 'Songs in sub-folders count too.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartYearHint(int withYear, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs have a year in their tags. The rest never match.',
+      one: '1 song has a year in its tags. The rest never match.',
+    );
+    return '$withYear of $_temp0';
+  }
+
+  @override
+  String get smartNoPlays => 'No play history yet. It counts from your first play.';
+
+  @override
+  String smartSearchValues(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {
+      'style': 'Search styles',
+      'key': 'Search keys',
+      'language': 'Search languages',
+      'artist': 'Search artists',
+      'album': 'Search albums',
+      'other': 'Search folders',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String smartMoreValues(int count) {
+    return '$count more. Type to find them.';
+  }
+
+  @override
+  String smartNothingCalled(String query) {
+    return 'Nothing called “$query”.';
+  }
+
+  @override
+  String smartValueSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartValueGroupSongs(String group, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$group · $_temp0';
+  }
+
+  @override
+  String smartNumberLabel(String field) {
+    String _temp0 = intl.Intl.selectLogic(field, {'bpm': 'BPM', 'plays': 'Times', 'other': 'Year'});
+    return '$_temp0';
+  }
+
+  @override
+  String get smartFrom => 'From';
+
+  @override
+  String get smartTo => 'To';
+
+  @override
+  String get smartAnd => 'and';
+
+  @override
+  String smartLiveMatch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs match with this rule',
+      one: 'song matches with this rule',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String smartLiveMatchSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'songs match with this rule so far',
+      one: 'song matches with this rule so far',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get smartPickOneToCount => 'Pick at least one to see how many songs match';
+
+  @override
+  String get smartPickNumberToCount => 'Pick a number to see how many songs match';
+
+  @override
+  String get smartCancel => 'Cancel';
+
+  @override
+  String get smartAddRuleButton => 'Add rule';
+
+  @override
+  String get smartDone => 'Done';
+
+  @override
+  String get smartPickFirst => 'Pick at least one first';
+
+  @override
+  String get smartTypeNumber => 'Type a number first';
+
+  @override
+  String get smartHowItMatches => 'How it matches';
+
+  @override
   String get exportPlaylistTitle => 'Export playlist';
 
   @override

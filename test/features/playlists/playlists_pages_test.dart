@@ -10,6 +10,7 @@ import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
+import 'package:music_player/features/playlists/smart/cover_stack.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'playlist_test_kit.dart';
@@ -49,7 +50,9 @@ void main() {
       await settle(tester);
       expect(find.text('Favourites'), findsWidgets);
       expect(find.text('Road trip'), findsOneWidget);
-      expect(find.text('2 songs'), findsOneWidget);
+      // Design M5: songs and length, with a stack of the first two covers.
+      expect(find.text('2 songs · 6 min'), findsOneWidget);
+      expect(find.byType(CoverStack), findsOneWidget);
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
       await closeDatabase(tester, db);

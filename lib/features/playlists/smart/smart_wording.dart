@@ -1,0 +1,156 @@
+import 'package:flutter/widgets.dart';
+
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/language_name.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../data/logic/labels.dart' show shortStyleName, styleGroupSeparator;
+import '../../../data/smart_playlist_providers.dart';
+
+/// `filter_alt` (Material Symbols Rounded), for a smart playlist without songs. Not in
+/// [AppIcons] yet.
+const IconData smartFilterAltIcon = IconData(0xef4f, fontFamily: AppIcons.fontFamily);
+
+/// Each field's icon (design `tonal-rules.js` FIELDS).
+IconData smartFieldIcon(SmartField field) => switch (field) {
+  SmartField.style => AppIcons.graphicEq,
+  SmartField.mood => AppIcons.mood,
+  SmartField.energy => AppIcons.bolt,
+  SmartField.sound => AppIcons.speaker,
+  SmartField.instrument => AppIcons.piano,
+  SmartField.bpm => AppIcons.speed,
+  SmartField.key => AppIcons.musicNote,
+  SmartField.vocals => AppIcons.mic,
+  SmartField.language => AppIcons.translate,
+  SmartField.artist => AppIcons.person,
+  SmartField.album => AppIcons.album,
+  SmartField.folder => AppIcons.folder,
+  SmartField.year => AppIcons.calendarMonth,
+  SmartField.plays => AppIcons.trendingUp,
+  SmartField.liked => AppIcons.favorite,
+  SmartField.rating => AppIcons.starRate,
+};
+
+/// A rule in plain words, in three parts so the operator can be bold: "Mood" **is** "relaxed".
+/// [op] is empty for "BPM 120 or more".
+typedef SmartRuleParts = ({String name, String op, String value});
+
+/// Smart playlist rules in plain words (design `tonal-rules.js` "rules in plain words").
+class SmartWording {
+  SmartWording(this.l10n);
+
+  factory SmartWording.of(BuildContext context) => SmartWording(AppLocalizations.of(context));
+
+  final AppLocalizations l10n;
+
+  /// "Tempo (BPM)", "Release year": the Add a rule sheet and the rule sheet's title.
+  String fieldName(SmartField field) => l10n.smartFieldName(field.name);
+
+  /// "BPM", "Year", "Played": the start of a rule, and the operator chips.
+  String fieldWord(SmartField field) => l10n.smartFieldWord(field.name);
+
+  String opWord(SmartOp op) => l10n.smartOpWord(op.jsonName);
+
+  /// "Mood is not", "BPM between".
+  String opChip(SmartField field, SmartOp op) => l10n.smartOpChip(fieldWord(field), opWord(op));
+
+  /// A value as the rule sheet lists it: "Relaxed", "Yes, has singing", "Japanese",
+  /// "Music (top folder)", "4 stars or more".
+  String valueLabel(SmartField field, String value) => switch (field) {
+    SmartField.style => shortStyleName(value),
+    SmartField.mood => l10n.smartMoodValue(value),
+    SmartField.energy => l10n.smartEnergyValue(value),
+    SmartField.sound => l10n.soundTagName(value),
+    SmartField.instrument => l10n.instrumentTagName(value),
+    SmartField.vocals => value == SmartYesNo.yes ? l10n.smartVocalsYes : l10n.smartVocalsNo,
+    SmartField.language => languageName(value, l10n),
+    SmartField.folder => folderLabel(value),
+    SmartField.liked => value == SmartYesNo.yes ? l10n.smartLikedYes : l10n.smartLikedNo,
+    SmartField.rating => l10n.smartRatingValue(value),
+    SmartField.key || SmartField.artist || SmartField.album => value,
+    SmartField.bpm || SmartField.year || SmartField.plays => value,
+  };
+
+  /// A value inside a rule: mood, energy, sound and instrument words are lower case ("Mood is
+  /// relaxed"); Vocals and Favourite say yes or no; Rating "any" or "none".
+  String ruleValue(SmartField field, String value) => switch (field) {
+    SmartField.mood => l10n.smartMoodValueLower(value),
+    SmartField.energy => l10n.smartEnergyValueLower(value),
+    SmartField.sound => l10n.soundTagNameLower(value),
+    SmartField.instrument => l10n.instrumentTagNameLower(value),
+    SmartField.vocals || SmartField.liked => value == SmartYesNo.yes ? l10n.smartYes : l10n.smartNo,
+    SmartField.rating => l10n.smartRatingRuleValue(value),
+    _ => valueLabel(field, value),
+  };
+
+  /// A folder as stored ("Music/K-Pop/") without its end slash; the top folder has a name.
+  String folderLabel(String relativePath) {
+    final trimmed = relativePath.endsWith('/')
+        ? relativePath.substring(0, relativePath.length - 1)
+        : relativePath;
+    return trimmed.isEmpty || trimmed == '.' ? l10n.smartTopFolder : trimmed;
+  }
+
+  /// The style group a style sits in ("Electronic" for "Electronic---House"), or null.
+  static String? styleGroup(String styleLabel) {
+    final at = styleLabel.indexOf(styleGroupSeparator);
+    return at <= 0 ? null : styleLabel.substring(0, at);
+  }
+
+  SmartRuleParts parts(SmartRule rule) {
+    final field = rule.field;
+    final name = fieldWord(field);
+    if (field.kind == SmartValueKind.number) {
+      final number = rule.number ?? 0;
+      if (field == SmartField.bpm && rule.op == SmartOp.orMore) {
+        return (name: name, op: '', value: l10n.smartOrMoreValue(number));
+      }
+      final value = rule.op == SmartOp.between
+          ? l10n.smartBetweenValue(number, rule.secondNumber ?? 0)
+          : field == SmartField.plays
+          ? l10n.smartTimes(number)
+          : '$number';
+      return (name: name, op: opWord(rule.op), value: value);
+    }
+    return (
+      name: name,
+      op: opWord(rule.op),
+      value: [for (final v in rule.values) ruleValue(field, v)].join(l10n.smartValuesOr),
+    );
+  }
+
+  /// "Language is Japanese or Korean".
+  String ruleText(SmartRule rule) {
+    final p = parts(rule);
+    return [p.name, p.op, p.value].where((part) => part.isNotEmpty).join(' ');
+  }
+
+  /// Finished rules joined: "Mood is relaxed · BPM below 110".
+  String rulesText(Iterable<SmartRule> rules) => [
+    for (final rule in rules)
+      if (rule.isReady) ruleText(rule),
+  ].join(l10n.smartRulesJoin);
+
+  /// The rule with its operator in bold (and in [opColor] when given).
+  TextSpan ruleSpan(SmartRule rule, {Color? opColor}) {
+    final p = parts(rule);
+    if (p.op.isEmpty) return TextSpan(text: '${p.name} ${p.value}');
+    return TextSpan(
+      children: [
+        TextSpan(text: '${p.name} '),
+        TextSpan(
+          text: p.op,
+          style: TextStyle(fontWeight: FontWeight.w700, color: opColor),
+        ),
+        TextSpan(text: ' ${p.value}'),
+      ],
+    );
+  }
+
+  /// The rule sheet's hint for [field] (empty when it has none). Year and Play count use the
+  /// library's numbers.
+  String hint(SmartField field, SmartLibrary library) => switch (field) {
+    SmartField.year => l10n.smartYearHint(library.songsWithYearCount, library.songs.length),
+    SmartField.plays => library.hasPlays ? '' : l10n.smartNoPlays,
+    _ => l10n.smartHint(field.name),
+  };
+}

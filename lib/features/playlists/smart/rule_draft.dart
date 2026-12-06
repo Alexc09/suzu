@@ -1,0 +1,126 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../data/logic/search_fold.dart';
+import '../../../data/smart_playlist_providers.dart';
+
+/// A rule being changed on the rule sheet (design `tonal-rules.js` "the rule sheet"): pure, so
+/// the sheet only shows it and passes on taps.
+@immutable
+class SmartRuleDraft {
+  const SmartRuleDraft._(this.rule);
+
+  /// A new rule as the design starts it ([SmartRule.start]), or an existing one to change.
+  factory SmartRuleDraft.of(SmartRule rule) => SmartRuleDraft._(rule);
+
+  final SmartRule rule;
+
+  SmartField get field => rule.field;
+
+  /// "between" starts from these when the field had only one number (design: Tempo 100–130,
+  /// Year 2015–2020).
+  static const Map<SmartField, (int, int)> betweenStart = {
+    SmartField.bpm: (100, 130),
+    SmartField.year: (2015, 2020),
+  };
+
+  SmartRuleDraft withOp(SmartOp op) {
+    if (op == SmartOp.between && rule.secondNumber == null) {
+      final (from, to) = betweenStart[field] ?? (rule.number ?? 0, rule.number ?? 0);
+      return SmartRuleDraft._(
+        rule.copyWith(op: op, number: () => rule.number ?? from, secondNumber: () => to),
+      );
+    }
+    return SmartRuleDraft._(rule.copyWith(op: op));
+  }
+
+  /// Ticks or unticks [value]; a one-value field (radio) always picks it.
+  SmartRuleDraft toggled(String value) {
+    if (field.oneValue) return SmartRuleDraft._(rule.copyWith(values: [value]));
+    final values = rule.values.contains(value)
+        ? [
+            for (final v in rule.values)
+              if (v != value) v,
+          ]
+        : [...rule.values, value];
+    return SmartRuleDraft._(rule.copyWith(values: values));
+  }
+
+  SmartRuleDraft withNumber(int? number) => SmartRuleDraft._(rule.copyWith(number: () => number));
+
+  SmartRuleDraft withSecondNumber(int? number) =>
+      SmartRuleDraft._(rule.copyWith(secondNumber: () => number));
+
+  bool isPicked(String value) => rule.values.contains(value);
+
+  @override
+  bool operator ==(Object other) => other is SmartRuleDraft && other.rule == rule;
+
+  @override
+  int get hashCode => rule.hashCode;
+}
+
+/// A typed whole number, or null when the field is empty or not a number.
+int? parseRuleNumber(String text) {
+  final value = num.tryParse(text.trim());
+  return value == null || !value.isFinite ? null : value.round();
+}
+
+/// How many songs match [others] plus [draft] when it is finished; null while it is not
+/// finished ("Pick at least one to see how many songs match").
+int? liveMatchCount(SmartRuleDraft draft, List<SmartRule> others, SmartLibrary library) {
+  if (!draft.rule.isReady) return null;
+  return songIdsMatchingSmartRules([...others, draft.rule], library).length;
+}
+
+/// The rows a list field shows (design `listRows`): the picked values first, then the others
+/// that match [query] (best match first, then most songs, then by name), at most [maxShown] of
+/// them; [hiddenCount] says how many more there are.
+@immutable
+class SmartListRows {
+  const SmartListRows({required this.rows, required this.hiddenCount});
+
+  final List<SmartValueCount> rows;
+  final int hiddenCount;
+}
+
+/// The design's limit on rows before "12 more. Type to find them."
+const int smartListMaxShown = 40;
+
+SmartListRows smartListRows({
+  required List<SmartValueCount> values,
+  required List<String> picked,
+  required String query,
+  required String Function(String value) labelOf,
+  int maxShown = smartListMaxShown,
+}) {
+  final folded = foldForMatching(query).text;
+  final ranked = <(int, SmartValueCount, String)>[];
+  for (final value in values) {
+    if (picked.contains(value.value)) continue;
+    final label = labelOf(value.value);
+    final rank = folded.isEmpty ? 0 : _matchRank(label, folded);
+    if (rank >= 0) ranked.add((rank, value, label));
+  }
+  ranked.sort((a, b) {
+    final byRank = a.$1.compareTo(b.$1);
+    if (byRank != 0) return byRank;
+    final byCount = b.$2.songCount.compareTo(a.$2.songCount);
+    return byCount != 0 ? byCount : a.$3.toLowerCase().compareTo(b.$3.toLowerCase());
+  });
+  return SmartListRows(
+    rows: [
+      for (final value in values)
+        if (picked.contains(value.value)) value,
+      for (final (_, value, _) in ranked.take(maxShown)) value,
+    ],
+    hiddenCount: ranked.length > maxShown ? ranked.length - maxShown : 0,
+  );
+}
+
+/// 0 when a word of [label] starts with [foldedQuery], 1 when it is inside a word, -1 when not
+/// there (the design's `rank`, with the Search tab's folding).
+int _matchRank(String label, String foldedQuery) {
+  final text = foldForMatching(label).text;
+  if (!text.contains(foldedQuery)) return -1;
+  return text.startsWith(foldedQuery) || text.contains(' $foldedQuery') ? 0 : 1;
+}

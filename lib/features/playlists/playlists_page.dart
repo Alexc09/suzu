@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -9,17 +10,24 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/smart_playlist_providers.dart';
 import 'favourites_page.dart';
 import 'import/playlist_import_flow.dart';
 import 'import/playlist_import_view_model.dart';
 import 'playlist_name_sheet.dart';
+import 'playlist_names.dart';
 import 'playlist_page.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
 import 'playlists_view_model.dart';
+import 'smart/cover_stack.dart';
+import 'smart/smart_navigation.dart';
+import 'smart/smart_playlist_data.dart';
+import 'smart/smart_section.dart';
 
-/// The Playlists tab (spec §4.8): New playlist, Favourites, then the user's playlists. Smart
-/// playlists are left out of milestone 1: the data layer has no rules for them yet (§0).
+/// The Playlists tab (spec §4.8, design `tonal-app.js` renderPlaylists): New playlist,
+/// Favourites, the user's playlists, then the Smart playlists section (hidden while the AI
+/// features are off).
 class PlaylistsPage extends ConsumerWidget {
   const PlaylistsPage({super.key});
 
@@ -28,6 +36,7 @@ class PlaylistsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(playlistsViewModelProvider);
     final exportAll = ref.watch(playlistsActionsProvider).onExportAllPlaylists;
+    final isAiOn = ref.watch(aiEnabledProvider);
     // Watched so the import's state lives as long as the page (its sheet outlives the menu).
     ref.watch(playlistImportViewModelProvider);
 
@@ -75,6 +84,8 @@ class PlaylistsPage extends ConsumerWidget {
                 ? l10n.playlistsFavouritesHint
                 : l10n.playlistsRowSongs(state.favouriteCount),
             trailing: const Icon(AppIcons.chevronRight),
+            trailingGap: _TileRow.chevronGap,
+            endPadding: AppSpacing.listSide,
             onTap: () => Navigator.of(
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
@@ -88,16 +99,17 @@ class PlaylistsPage extends ConsumerWidget {
           )
         else if (state.playlists.isEmpty)
           SliverToBoxAdapter(
+            // Design `.note`: padding 12 20, 14/20.
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                AppSpacing.md,
-                AppSpacing.textSide,
-                0,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.textSide,
+                vertical: AppSpacing.md,
               ),
               child: Text(
                 l10n.playlistsNone,
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ),
           )
@@ -106,6 +118,17 @@ class PlaylistsPage extends ConsumerWidget {
             itemCount: state.playlists.length,
             itemBuilder: (context, index) => _PlaylistRow(playlist: state.playlists[index]),
           ),
+        if (isAiOn)
+          SliverToBoxAdapter(
+            child: SmartPlaylistsSection(
+              newRow: _TileRow(
+                tile: const IconTile(icon: AppIcons.add),
+                title: l10n.smartNew,
+                subtitle: l10n.smartNewHint,
+                onTap: () => openSmartBuilder(context, ref),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -113,11 +136,16 @@ class PlaylistsPage extends ConsumerWidget {
   Future<void> _newPlaylist(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(playlistsViewModelProvider.notifier);
+    // Names are unique across normal and smart playlists (user decision 2026-12-06).
+    final takenNames = [
+      for (final p in ref.read(playlistsViewModelProvider).playlists) p.name,
+      for (final p in ref.read(smartPlaylistsProvider).value ?? const <SmartPlaylist>[]) p.name,
+    ];
     final name = await showPlaylistNameSheet(
       context,
       title: l10n.playlistsNameNewTitle,
       subtitle: l10n.playlistsNameNewSubtitle,
-      initialName: viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered),
+      initialName: suggestPlaylistName(l10n.playlistsNew, l10n.playlistsNewNumbered, takenNames),
       confirmLabel: l10n.playlistsCreate,
     );
     if (name == null) return;
@@ -175,10 +203,21 @@ class _PlaylistRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final songsById = ref.watch(presentSongsByIdProvider).value ?? const {};
+    final covers = [for (final id in playlist.coverSongIds) ?songsById[id]];
     return _TileRow(
-      tile: const IconTile(icon: AppIcons.queueMusic),
+      tile: covers.isEmpty
+          ? const IconTile(icon: AppIcons.queueMusic)
+          : CoverStack(
+              songs: covers,
+              sizes: CoverStackSizes.playlistRow,
+              ringColor: context.colors.surface,
+            ),
       title: playlist.name,
-      subtitle: l10n.playlistsRowSongs(playlist.songCount),
+      subtitle: playlist.songCount == 0
+          ? l10n.playlistsRowSongs(0)
+          : l10n.playlistsSongsAndLength(playlist.songCount, playlist.totalDuration.inMinutes),
+      trailingGap: AppSpacing.xs,
       onTap: () => openPlaylistPage(context, playlist.id),
       trailing: Builder(
         builder: (buttonContext) => IconButton(
@@ -238,6 +277,8 @@ class _TileRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
+    this.trailingGap = 0,
+    this.endPadding = AppSpacing.xs,
   });
 
   final Widget tile;
@@ -245,6 +286,16 @@ class _TileRow extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback onTap;
+
+  /// Between the text and [trailing]: the row's 14 before a chevron, 4 before a ⋮ button
+  /// (design `.row-wrap > .row { padding-right: 4px }`).
+  final double trailingGap;
+
+  /// After [trailing]: 16 after a chevron (`.row` padding), 4 after a ⋮ button.
+  final double endPadding;
+
+  /// `.row { gap: 14px }`.
+  static const double chevronGap = 14;
 
   @override
   Widget build(BuildContext context) {
@@ -258,14 +309,14 @@ class _TileRow extends StatelessWidget {
         child: Padding(
           padding: EdgeInsetsDirectional.only(
             start: AppSpacing.listSide,
-            end: trailing == null ? AppSpacing.listSide : AppSpacing.xs,
+            end: trailing == null ? AppSpacing.listSide : endPadding,
             top: AppSpacing.sm,
             bottom: AppSpacing.sm,
           ),
           child: Row(
             children: [
               tile,
-              const SizedBox(width: 14),
+              const SizedBox(width: chevronGap),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,11 +338,13 @@ class _TileRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null)
+              if (trailing != null) ...[
+                SizedBox(width: trailingGap),
                 IconTheme.merge(
                   data: IconThemeData(color: colors.onSurfaceVariant),
                   child: trailing!,
                 ),
+              ],
             ],
           ),
         ),

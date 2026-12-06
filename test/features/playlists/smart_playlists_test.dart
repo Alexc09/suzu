@@ -1,0 +1,558 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
+import 'package:music_player/data/clock.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/data/repositories/song_facts_repository.dart';
+import 'package:music_player/data/smart_playlist_providers.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/features/playlists/playlists_page.dart';
+import 'package:music_player/features/playlists/smart/smart_builder_page.dart';
+import 'package:music_player/features/playlists/smart/smart_section.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/providers.dart';
+
+import '../../core/ui_test_kit.dart';
+import '../../data/test_kit.dart';
+import 'playlist_test_kit.dart';
+
+/// Smart playlists on screen: the Playlists tab section, the rule builder, the Add a rule sheet,
+/// every kind of rule sheet, a smart playlist's page, and the names shared with normal playlists.
+/// Songs are [madeUpSongs]: 0 "Paper Lanterns" and 1 "Glass River" by Made-Up Band are analysed
+/// as relaxed; 4 "Sunday Static" is by The Placeholders.
+void main() {
+  setUpAll(loadAppFonts);
+
+  const relaxed = SmartRule(field: SmartField.mood, op: SmartOp.isAny, values: ['relaxed']);
+  const madeUpBand = SmartRule(
+    field: SmartField.artist,
+    op: SmartOp.isAny,
+    values: ['Made-Up Band'],
+  );
+  const nobody = SmartRule(field: SmartField.artist, op: SmartOp.isAny, values: ['Nobody']);
+
+  SmartPlaylistRepository repositoryOf(AppDatabase db) => SmartPlaylistRepository(
+    db,
+    systemClock,
+    SongFactsRepository(db, const LabelTuning(), const SongTagTuning()),
+    const PlayTuning(),
+  );
+
+  /// The made-up songs, two of them analysed, and [smart] smart playlists saved before the page
+  /// opens (drift writes made while a page listens don't finish under the test clock).
+  Future<(AppDatabase, List<int>)> seeded(
+    WidgetTester tester, {
+    Map<String, List<SmartRule>> smart = const {},
+    List<String> playlists = const [],
+  }) async =>
+      await tester.runAsync(() async {
+            final (db, ids) = await seededDatabase();
+            for (final id in ids.take(2)) {
+              await seedAnalysis(db, id, embedding: axisEmbedding(0, Random(1)), moodRelaxed: 0.9);
+            }
+            for (final name in playlists) {
+              await PlaylistRepository(db, systemClock).create(name);
+            }
+            for (final MapEntry(key: name, value: rules) in smart.entries) {
+              await repositoryOf(db).create(name, rules);
+            }
+            return (db, ids);
+          })
+          as (AppDatabase, List<int>);
+
+  /// Lets the smart playlists' background work (isolates) and the database finish.
+  Future<void> settleSmart(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Widget app(
+    AppDatabase db, {
+    bool isAiOn = true,
+    bool isAnalysing = false,
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) => pageApp(
+    db,
+    const PlaylistsPage(),
+    brightness: brightness,
+    textScale: textScale,
+    overrides: [
+      libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+      aiEnabledProvider.overrideWithValue(isAiOn),
+      isAnalysisRunningProvider.overrideWithValue(isAnalysing),
+    ],
+  );
+
+  /// [finder] inside the open sheet (the page behind it shows song rows too).
+  Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
+
+  Future<void> scrollTo(WidgetTester tester, Finder finder) =>
+      tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
+  group('Playlists tab section', () {
+    for (final variant in themeVariants) {
+      testWidgets('with smart playlists: cards with rules and counts (${variant.name})', (
+        tester,
+      ) async {
+        usePhoneWindow(tester);
+        final (db, _) = await seeded(
+          tester,
+          smart: {
+            'Calm band': [relaxed, madeUpBand],
+            'Nobody': [nobody],
+          },
+        );
+        await tester.pumpWidget(
+          app(db, brightness: variant.brightness, textScale: variant.textScale),
+        );
+        await settleSmart(tester);
+        await scrollTo(tester, find.text('Nobody'));
+        expect(find.text('Smart playlists'), findsOneWidget);
+        expect(find.text('Built from rules you set.'), findsOneWidget);
+        expect(find.text('New smart playlist'), findsOneWidget);
+        expect(find.text('Pick rules, like Language is Japanese'), findsOneWidget);
+        expect(find.text('Calm band'), findsOneWidget);
+        expect(find.text('Mood is relaxed · Artist is Made-Up Band'), findsOneWidget);
+        expect(find.text('2 songs'), findsOneWidget);
+        expect(find.text('No songs match'), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+        expect(tester.takeException(), isNull);
+        await closeDatabase(tester, db);
+      });
+    }
+
+    testWidgets('with no smart playlists: only the heading and the New row', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(tester);
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('New smart playlist'));
+      expect(find.text('Smart playlists'), findsOneWidget);
+      expect(find.byType(SmartPlaylistCard), findsNothing);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('hidden while the AI features are off', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(app(db, isAiOn: false));
+      await settleSmart(tester);
+      expect(find.text('Smart playlists'), findsNothing);
+      expect(find.text('New smart playlist'), findsNothing);
+      expect(find.text('Calm band'), findsNothing);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('"so far" while analysis runs and a rule uses AI tags', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm': [relaxed],
+          'Band': [madeUpBand],
+        },
+      );
+      await tester.pumpWidget(app(db, isAnalysing: true));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Band'));
+      expect(find.text('2 songs so far'), findsOneWidget); // Calm: an AI rule
+      expect(find.text('2 songs'), findsOneWidget); // Band: no AI rule
+      await tester.tap(find.text('Calm'));
+      await settleSmart(tester);
+      expect(find.text('2 songs match so far'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+  });
+
+  group('rule builder', () {
+    testWidgets('new: no rules, a list rule found by search, live counts, Save', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(tester);
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('New smart playlist'));
+      await tester.tap(find.text('New smart playlist'));
+      await settleSmart(tester);
+
+      expect(find.text('New smart playlist'), findsWidgets); // page title and name
+      expect(
+        find.text('No rules yet, so all 5 songs match. Add a rule to narrow it down.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Save'));
+      await settleSmart(tester);
+      expect(find.text('Add at least one rule first'), findsOneWidget);
+
+      await tester.tap(find.text('Add a rule'));
+      await settleSmart(tester);
+      expect(find.text('Songs must match every rule.'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Artist'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Artist'));
+      await settleSmart(tester);
+
+      // The list rule sheet: search, songs per value, the live line.
+      expect(find.text('From your music files.'), findsOneWidget);
+      expect(find.text('Artist is'), findsOneWidget);
+      expect(find.text('Artist is not'), findsOneWidget);
+      expect(find.text('Pick at least one to see how many songs match'), findsOneWidget);
+      expect(inSheet(find.text('Made-Up Band')), findsOneWidget);
+      expect(inSheet(find.text('2 songs')), findsOneWidget);
+      final search = find.widgetWithText(TextField, 'Search artists');
+      await tester.enterText(search, 'xyz');
+      await tester.pump();
+      expect(find.text('Nothing called “xyz”.'), findsOneWidget);
+      await tester.enterText(search, 'place');
+      await tester.pump();
+      expect(inSheet(find.text('Made-Up Band')), findsNothing);
+      await tester.tap(inSheet(find.text('The Placeholders')));
+      await tester.pump();
+      expect(find.text('1 song matches with this rule'), findsOneWidget);
+      await tester.tap(find.text('Add rule'));
+      await settleSmart(tester);
+
+      expect(find.text('Artist is The Placeholders'), findsOneWidget);
+      expect(find.text('1 song matches'), findsOneWidget);
+      expect(find.text('Sunday Static'), findsOneWidget); // the preview row
+      await tester.tap(find.text('Save'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      expect(find.text('Saved “New smart playlist” · 1 song'), findsOneWidget);
+      await scrollTo(tester, find.text('Artist is The Placeholders'));
+      expect(find.text('1 song'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('edit: remove a rule with Undo, a name in use is refused, Save changes', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        playlists: ['Road trip'],
+        smart: {
+          'Calm band': [relaxed, madeUpBand],
+        },
+      );
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.text('Edit rules'));
+      await settleSmart(tester);
+
+      expect(find.text('Edit rules'), findsOneWidget); // the page title
+      expect(find.text('AI tag'), findsOneWidget);
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.tap(find.byTooltip('Remove rule: Artist is Made-Up Band'));
+      await settleSmart(tester);
+      expect(find.text('Removed “Artist is Made-Up Band”'), findsOneWidget);
+      expect(find.byTooltip('Remove rule: Artist is Made-Up Band'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await settleSmart(tester);
+      expect(find.byTooltip('Remove rule: Artist is Made-Up Band'), findsOneWidget);
+
+      // A normal playlist's name is taken too (any case).
+      await tester.enterText(find.byType(TextField), 'ROAD TRIP');
+      await tester.tap(find.text('Save changes'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      expect(find.text('You already have a playlist called “Road trip”.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.tap(find.text('Save changes'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      expect(find.text('Type a name first.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Calm');
+      await tester.tap(find.text('Save changes'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      // The test app's only Scaffold is under the song page, so its snackbar counts as offstage.
+      expect(find.text('Saved “Calm”', skipOffstage: false), findsOneWidget);
+      expect(find.text('Calm'), findsWidgets); // the song page's new title
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('Rename opens the builder with the name selected', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.byTooltip('More for Calm band'));
+      await settleSmart(tester);
+      expect(find.text('Edit rules'), findsWidgets);
+      expect(find.text('Rename'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.tap(find.text('Rename'));
+      await settleSmart(tester);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller!.selection, const TextSelection(baseOffset: 0, extentOffset: 9));
+      expect(field.focusNode!.hasFocus, isTrue);
+      await closeDatabase(tester, db);
+    });
+  });
+
+  /// The rule builder alone, editing the first smart playlist.
+  Widget builderApp(AppDatabase db, {bool isAiOn = true}) => pageApp(
+    db,
+    const SmartBuilderPage(playlistId: 1),
+    overrides: [
+      libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+      aiEnabledProvider.overrideWithValue(isAiOn),
+    ],
+  );
+
+  Future<void> openField(WidgetTester tester, String name) async {
+    await tester.tap(find.text('Add a rule'));
+    await settleSmart(tester);
+    await tester.scrollUntilVisible(find.text(name), 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text(name));
+    await settleSmart(tester);
+  }
+
+  group('Add a rule sheet', () {
+    testWidgets('AI off: AI rules are off with notes; a used field says "In use"', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed, madeUpBand],
+        },
+      );
+      await tester.pumpWidget(builderApp(db, isAiOn: false));
+      await settleSmart(tester);
+      expect(
+        find.text(
+          'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals '
+          'and language can’t be added or changed.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Can’t change while AI features are off'), findsOneWidget);
+      expect(find.bySemanticsLabel('Change rule: Mood is relaxed'), findsNothing);
+
+      await tester.tap(find.text('Add a rule'));
+      await settleSmart(tester);
+      expect(find.text('AI tags'), findsOneWidget);
+      expect(find.text('Your files and listening'), findsOneWidget);
+      expect(
+        find.text('AI features are off. Turn them on in Settings to use these rules.'),
+        findsOneWidget,
+      );
+      expect(find.text('Off while AI features are off'), findsNWidgets(9));
+      await tester.tap(find.text('Style'));
+      await settleSmart(tester);
+      expect(find.text('Songs must match every rule.'), findsOneWidget, reason: 'still open');
+      await tester.scrollUntilVisible(
+        find.text('In use · tap to change'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Like 4 stars or more'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+  });
+
+  group('rule sheets', () {
+    testWidgets('choice: checkboxes, both operators, live count; Done changes the rule', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
+      await settleSmart(tester);
+      expect(find.text('The song’s strongest mood.'), findsOneWidget);
+      expect(find.text('Mood is'), findsOneWidget);
+      expect(find.text('Mood is not'), findsOneWidget);
+      expect(find.byType(Checkbox), findsNWidgets(4));
+      expect(find.text('2 songs match with this rule'), findsOneWidget);
+      await tester.tap(find.text('Mood is not'));
+      await tester.pump();
+      // The other songs are not analysed, so an AI rule never matches them.
+      expect(find.text('No songs match with this rule'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await settleSmart(tester);
+      expect(find.bySemanticsLabel('Change rule: Mood is not relaxed'), findsOneWidget);
+      expect(find.text('No songs match'), findsWidgets); // the count and the empty state
+      expect(find.text('Remove a rule, or pick more values in one.'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('number: one field, between pre-fills From and To; Type a number first', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await openField(tester, 'Release year');
+      expect(
+        find.textContaining('songs have a year in their tags. The rest never match.'),
+        findsOneWidget,
+      );
+      String typed(String label) =>
+          tester.widget<TextField>(find.widgetWithText(TextField, label)).controller!.text;
+      expect(typed('Year'), '2015');
+      await tester.tap(find.text('Year between'));
+      await tester.pump();
+      expect(typed('From'), '2015');
+      expect(typed('To'), '2020');
+      await tester.enterText(find.widgetWithText(TextField, 'To'), '');
+      await tester.pump();
+      expect(find.text('Pick a number to see how many songs match'), findsOneWidget);
+      await tester.tap(find.text('Add rule'));
+      await tester.pump();
+      expect(find.text('Type a number first'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settleSmart(tester);
+
+      await openField(tester, 'Play count');
+      expect(find.text('No play history yet. It counts from your first play.'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Times'), findsOneWidget);
+      await tester.tap(find.text('Add rule'));
+      await settleSmart(tester);
+      expect(find.bySemanticsLabel('Change rule: Played more than 10 times'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('one value: radio rows; Pick at least one first', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await openField(tester, 'Favourite');
+      expect(find.text('Liked'), findsOneWidget);
+      expect(find.text('Not liked'), findsOneWidget);
+      expect(find.byType(Checkbox), findsNothing);
+      await tester.tap(find.text('Add rule'));
+      await tester.pump();
+      expect(find.text('Pick at least one first'), findsOneWidget);
+      await tester.tap(find.text('Not liked'));
+      await tester.tap(find.text('Add rule'));
+      await settleSmart(tester);
+      expect(find.bySemanticsLabel('Change rule: Favourite is no'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+  });
+
+  group('a smart playlist page', () {
+    testWidgets('rules as chips, songs, AI note; Delete with Undo leaves the page', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      expect(find.text('Smart playlist · Built from rules you set'), findsOneWidget);
+      expect(
+        find.text('Uses AI tags, with your fixes. It updates by itself when tags change.'),
+        findsOneWidget,
+      );
+      expect(find.text('2 songs match'), findsOneWidget);
+      expect(find.text('Glass River'), findsOneWidget);
+      expect(find.text('Paper Lanterns'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+
+      await tester.tap(find.byTooltip('More for Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.text('Delete'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      expect(find.text('Deleted “Calm band”'), findsOneWidget);
+      expect(find.text('Smart playlist · Built from rules you set'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      expect(find.text('Calm band'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('empty: "No songs match right now" with Edit rules', (tester) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Nobody': [nobody],
+        },
+      );
+      await tester.pumpWidget(app(db));
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Nobody'));
+      await tester.tap(find.text('Nobody'));
+      await settleSmart(tester);
+      expect(find.text('No songs match right now'), findsOneWidget);
+      expect(find.text('Change the rules to let more songs in.'), findsOneWidget);
+      expect(find.widgetWithText(PillButton, 'Edit rules'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+  });
+
+  testWidgets('New playlist refuses a smart playlist name', (tester) async {
+    usePhoneWindow(tester);
+    final (db, _) = await seeded(
+      tester,
+      smart: {
+        'Calm band': [relaxed],
+      },
+    );
+    await tester.pumpWidget(app(db));
+    await settleSmart(tester);
+    await tester.tap(find.text('New playlist'));
+    await settleSmart(tester);
+    await tester.enterText(find.byType(TextField), 'calm BAND');
+    await tester.pump();
+    expect(find.text('You already have a playlist called “Calm band”.'), findsOneWidget);
+    await closeDatabase(tester, db);
+  });
+}
