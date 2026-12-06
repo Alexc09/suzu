@@ -1,0 +1,289 @@
+import 'package:flutter/foundation.dart';
+
+import '../queries/library_song.dart';
+import 'labels.dart';
+import 'smart_rules.dart';
+import 'song_facts.dart';
+import 'sort_text.dart';
+
+/// Which songs a smart playlist holds (design `tonal-rules.js` "matching"). Pure, so it can run
+/// in a background isolate; `SmartPlaylistRepository.loadLibrary` gathers the inputs.
+///
+/// - Every finished rule must match; unfinished rules are ignored. No finished rule: every song.
+/// - Inside a rule any value is enough. "is not", "has no" and "is not in" match the songs that
+///   have none of the values.
+/// - A rule on AI tags only matches analysed songs (negative ones too).
+/// - A song with no value for a number rule (no BPM, no year) never matches it. Play counts
+///   start at 0.
+/// - AI tags are the ones after the user's fixes ([SongFacts]).
+
+/// Everything the rules look at, from one load.
+@immutable
+class SmartLibrary {
+  SmartLibrary({
+    required List<LibrarySong> songs,
+    required this.labels,
+    required this.factsBySongId,
+    this.favouriteSongIds = const {},
+    this.starsBySongId = const {},
+    this.playCountsBySongId = const {},
+  }) : songs = sortByTitle(songs);
+
+  static final SmartLibrary empty = SmartLibrary(
+    songs: const [],
+    labels: const LibraryLabels(
+      stylesBySongId: {},
+      languageBySongId: {},
+      styleCounts: [],
+      languageCounts: [],
+    ),
+    factsBySongId: const {},
+  );
+
+  /// Present songs, by title (the Songs tab's title sort; ties by id). Matches keep this order.
+  final List<LibrarySong> songs;
+
+  /// The library's labels after the user's fixes (style counts with their merged short names).
+  final LibraryLabels labels;
+
+  /// Present analysed songs' AI tags after the user's fixes. A song missing here is not
+  /// analysed.
+  final Map<int, SongFacts> factsBySongId;
+  final Set<int> favouriteSongIds;
+
+  /// 1–5 stars; songs without a rating are missing.
+  final Map<int, int> starsBySongId;
+
+  /// All-time counted plays (the app's play rule); songs never played are missing.
+  final Map<int, int> playCountsBySongId;
+
+  /// "412 of 637 songs have a year in their tags" (the Year rule's hint).
+  int get songsWithYearCount => songs.where((s) => _yearOf(s) != null).length;
+
+  /// False until the first counted play ("No play history yet").
+  bool get hasPlays => playCountsBySongId.isNotEmpty;
+}
+
+/// [songs] in the Songs tab's title order (ties by id).
+List<LibrarySong> sortByTitle(List<LibrarySong> songs) {
+  final keyed = [for (final song in songs) (sortText(song.title), song)];
+  keyed.sort((a, b) {
+    final byTitle = compareSortText(a.$1, b.$1);
+    return byTitle != 0 ? byTitle : a.$2.id.compareTo(b.$2.id);
+  });
+  return [for (final (_, song) in keyed) song];
+}
+
+/// Tests one rule against songs. Build it once per rule and call [matches] per song; the Search
+/// tab can use it for "songs matching one label".
+class SmartRuleMatcher {
+  SmartRuleMatcher(this.rule, this.library)
+    : _wanted = rule.values.toSet(),
+      _wantedStyles = rule.field == SmartField.style
+          ? {for (final v in rule.values) shortStyleName(v)}
+          : const {},
+      _folders = rule.field == SmartField.folder
+          ? [for (final v in rule.values) _folderPrefix(v)]
+          : const [],
+      _ratings = rule.field == SmartField.rating
+          ? [for (final v in rule.values) ?SmartRating.values.asNameMap()[v]]
+          : const [];
+
+  final SmartRule rule;
+  final SmartLibrary library;
+  final Set<String> _wanted;
+  final Set<String> _wantedStyles;
+  final List<String> _folders;
+  final List<SmartRating> _ratings;
+
+  /// Whether [song] passes the rule. An unfinished rule matches every song.
+  bool matches(LibrarySong song) {
+    if (!rule.isReady) return true;
+    final facts = library.factsBySongId[song.id];
+    if (rule.field.ai && facts == null) return false;
+    if (rule.field.kind == SmartValueKind.number) return _numberMatches(song, facts);
+    final hit = _hasAnyValue(song, facts);
+    return rule.op.isNegative ? !hit : hit;
+  }
+
+  bool _hasAnyValue(LibrarySong song, SongFacts? facts) {
+    switch (rule.field) {
+      case SmartField.style:
+        return facts!.styles.any((s) => _wantedStyles.contains(shortStyleName(s)));
+      case SmartField.mood:
+        return _wanted.contains(facts!.mood?.name);
+      case SmartField.energy:
+        return _wanted.contains(facts!.energyWord.name);
+      case SmartField.sound:
+        return facts!.sounds.any((t) => _wanted.contains(t.name));
+      case SmartField.instrument:
+        return facts!.instruments.any((t) => _wanted.contains(t.name));
+      case SmartField.key:
+        return _wanted.contains(facts!.musicalKey);
+      case SmartField.vocals:
+        return _wanted.contains(facts!.hasVocals ? SmartYesNo.yes : SmartYesNo.no);
+      case SmartField.language:
+        return _wanted.contains(facts!.languageCode);
+      case SmartField.artist:
+        return rule.values.any((v) => v.trim() == song.artist.trim());
+      case SmartField.album:
+        return rule.values.any((v) => v.trim() == song.album.trim());
+      case SmartField.folder:
+        final folder = _folderPrefix(song.relativePath);
+        return _folders.any(folder.startsWith);
+      case SmartField.liked:
+        final liked = library.favouriteSongIds.contains(song.id);
+        return _wanted.contains(liked ? SmartYesNo.yes : SmartYesNo.no);
+      case SmartField.rating:
+        final stars = library.starsBySongId[song.id];
+        return _ratings.any((r) => r.matches(stars));
+      case SmartField.bpm || SmartField.year || SmartField.plays:
+        throw StateError('${rule.field} is a number rule');
+    }
+  }
+
+  bool _numberMatches(LibrarySong song, SongFacts? facts) {
+    final value = switch (rule.field) {
+      SmartField.bpm => facts!.bpm,
+      SmartField.year => _yearOf(song),
+      SmartField.plays => library.playCountsBySongId[song.id] ?? 0,
+      _ => throw StateError('${rule.field} is not a number rule'),
+    };
+    if (value == null) return false;
+    final n = rule.number!;
+    return switch (rule.op) {
+      SmartOp.below || SmartOp.before || SmartOp.fewerThan => value < n,
+      SmartOp.orMore || SmartOp.from => value >= n,
+      SmartOp.moreThan => value > n,
+      SmartOp.between => _between(value, n, rule.secondNumber!),
+      _ => false,
+    };
+  }
+}
+
+bool _between(int value, int a, int b) => value >= (a < b ? a : b) && value <= (a < b ? b : a);
+
+/// Years of 0 or less are "no year", as on the Songs tab.
+int? _yearOf(LibrarySong song) {
+  final year = song.year;
+  return year == null || year <= 0 ? null : year;
+}
+
+/// A folder with exactly one "/" at the end, so "Music/K-Pop" does not take in
+/// "Music/K-Pop Extra/".
+String _folderPrefix(String folder) => folder.endsWith('/') ? folder : '$folder/';
+
+/// Whether [song] passes one [rule] (the per-field matching, for reuse).
+bool smartRuleMatches(SmartRule rule, LibrarySong song, SmartLibrary library) =>
+    SmartRuleMatcher(rule, library).matches(song);
+
+/// Song ids that pass one [rule], by title (Search: "songs matching one label").
+List<int> songIdsMatchingSmartRule(SmartRule rule, SmartLibrary library) =>
+    songIdsMatchingSmartRules([rule], library);
+
+/// Song ids that pass every finished rule of [rules], by title. With no finished rule: every
+/// song (the builder's "No rules yet, so all 637 songs match").
+List<int> songIdsMatchingSmartRules(List<SmartRule> rules, SmartLibrary library) {
+  final matchers = [
+    for (final rule in rules)
+      if (rule.isReady) SmartRuleMatcher(rule, library),
+  ];
+  return [
+    for (final song in library.songs)
+      if (matchers.every((m) => m.matches(song))) song.id,
+  ];
+}
+
+/// Each smart playlist's song ids, by title.
+Map<int, List<int>> songIdsOfSmartPlaylists(
+  List<SmartPlaylist> playlists,
+  SmartLibrary library,
+) => {
+  for (final playlist in playlists) playlist.id: songIdsMatchingSmartRules(playlist.rules, library),
+};
+
+/// A value a list or choice rule can pick, and how many songs have it.
+@immutable
+class SmartValueCount {
+  const SmartValueCount(this.value, this.songCount);
+
+  /// As stored in the rule (see [SmartRule]).
+  final String value;
+  final int songCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SmartValueCount && other.value == value && other.songCount == songCount;
+
+  @override
+  int get hashCode => Object.hash(value, songCount);
+
+  @override
+  String toString() => 'SmartValueCount($value, $songCount)';
+}
+
+/// The values the rule sheet lists for [field], with song counts. Choice fields keep their
+/// fixed order (values no song has count 0). List fields hold only values some song has, most
+/// songs first, then by value; styles are the merged short names of the Styles tab (hidden ones
+/// left out), languages only songs where a language shows, empty artists and albums left out.
+/// Number fields have no values.
+List<SmartValueCount> smartValueCounts(SmartField field, SmartLibrary library) {
+  if (field.kind == SmartValueKind.number) return const [];
+  if (field == SmartField.style) {
+    return [
+      for (final count in library.labels.styleCounts) SmartValueCount(count.label, count.songCount),
+    ];
+  }
+  final counts = <String, int>{};
+  for (final song in library.songs) {
+    for (final value in _valuesOf(field, song, library)) {
+      counts[value] = (counts[value] ?? 0) + 1;
+    }
+  }
+  final choices = field.choices;
+  if (choices != null) {
+    return [for (final value in choices) SmartValueCount(value, counts[value] ?? 0)];
+  }
+  final list = [for (final e in counts.entries) SmartValueCount(e.key, e.value)];
+  list.sort((a, b) {
+    final byCount = b.songCount.compareTo(a.songCount);
+    return byCount != 0 ? byCount : compareSortText(sortText(a.value), sortText(b.value));
+  });
+  return list;
+}
+
+Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary library) sync* {
+  final facts = library.factsBySongId[song.id];
+  if (field.ai && facts == null) return;
+  switch (field) {
+    case SmartField.mood:
+      if (facts!.mood case final mood?) yield mood.name;
+    case SmartField.energy:
+      yield facts!.energyWord.name;
+    case SmartField.sound:
+      yield* facts!.sounds.map((t) => t.name);
+    case SmartField.instrument:
+      yield* facts!.instruments.map((t) => t.name);
+    case SmartField.key:
+      if (facts!.musicalKey case final key?) yield key;
+    case SmartField.vocals:
+      yield facts!.hasVocals ? SmartYesNo.yes : SmartYesNo.no;
+    case SmartField.language:
+      if (facts!.languageCode case final code?) yield code;
+    case SmartField.artist:
+      if (song.artist.trim() case final artist when artist.isNotEmpty) yield artist;
+    case SmartField.album:
+      if (song.album.trim() case final album when album.isNotEmpty) yield album;
+    case SmartField.folder:
+      yield song.relativePath;
+    case SmartField.liked:
+      yield library.favouriteSongIds.contains(song.id) ? SmartYesNo.yes : SmartYesNo.no;
+    case SmartField.rating:
+      final stars = library.starsBySongId[song.id];
+      for (final rating in SmartRating.values) {
+        if (rating.matches(stars)) yield rating.name;
+      }
+    case SmartField.style || SmartField.bpm || SmartField.year || SmartField.plays:
+      return;
+  }
+}

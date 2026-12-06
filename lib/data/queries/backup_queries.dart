@@ -4,6 +4,7 @@ import '../backup/backup_document.dart';
 import '../backup/backup_restore_plan.dart';
 import '../backup/backup_song_matcher.dart';
 import '../database/app_database.dart';
+import '../logic/smart_rules.dart';
 
 /// How much of each kind the app holds now ("What a backup holds").
 typedef BackupCounts = ({int playlists, int favourites, int ratings, int tagFixes});
@@ -61,6 +62,7 @@ extension BackupQueries on AppDatabase {
     final pinRows = await (select(
       pinnedLabels,
     )..orderBy([(p) => OrderingTerm(expression: p.position)])).get();
+    final smartRows = await smartPlaylistQueries.all();
 
     final songKeys = <BackupSongKey>[];
     final placeBySongId = <int, int>{};
@@ -158,6 +160,15 @@ extension BackupQueries on AppDatabase {
       pinnedLabels: [for (final p in pinRows) BackupPinnedLabel(kind: p.kind, label: p.label)],
       settings: settings,
       soundSettings: soundSettings,
+      smartPlaylists: [
+        for (final p in smartRows)
+          BackupSmartPlaylist(
+            name: p.name,
+            createdAt: p.createdAt,
+            updatedAt: p.updatedAt,
+            rules: smartRulesFromJsonText(p.rulesJson),
+          ),
+      ],
     );
   });
 
@@ -267,6 +278,20 @@ extension BackupQueries on AppDatabase {
         (batch) => batch.insertAll(pinnedLabels, [
           for (final (position, pin) in planned.where((p) => seen.add((p.kind, p.label))).indexed)
             PinnedLabelsCompanion.insert(kind: pin.kind, label: pin.label, position: position),
+        ]),
+      );
+    }
+    if (plan.smartPlaylists case final planned?) {
+      await delete(smartPlaylists).go();
+      await batch(
+        (batch) => batch.insertAll(smartPlaylists, [
+          for (final p in planned)
+            SmartPlaylistsCompanion.insert(
+              name: p.name,
+              rulesJson: smartRulesToJsonText(p.rules),
+              createdAt: p.createdAt,
+              updatedAt: p.updatedAt,
+            ),
         ]),
       );
     }

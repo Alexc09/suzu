@@ -45,10 +45,14 @@ class SongTagGuesses {
     required this.moodSad,
     required this.moodRelaxed,
     required this.moodAggressive,
+    this.musicalKey,
   });
 
   final SongLabelGuesses labels;
   final double? bpm;
+
+  /// The AI's key, such as `Eb major`; null when there is none.
+  final String? musicalKey;
   final double danceability;
   final double moodHappy;
   final double moodSad;
@@ -78,6 +82,7 @@ class SongFacts {
     this.sounds = const {},
     this.instruments = const {},
     this.fixedFamilies = const {},
+    this.musicalKey,
   });
 
   final int songId;
@@ -118,6 +123,9 @@ class SongFacts {
 
   /// Sound / Instrument families with at least one fix for this song.
   final Set<TagFamily> fixedFamilies;
+
+  /// Key such as `C major`, or the user's pick; null when there is none or after "don't tag".
+  final String? musicalKey;
 }
 
 /// The library's labels and every song's facts, from one load.
@@ -178,6 +186,7 @@ SongFacts _factsFor(
   var hasVocals = song.labels.hasVocals;
   SongMood? mood = strongestMood(song);
   var bpm = song.bpm?.round();
+  var musicalKey = song.musicalKey;
   for (final fix in fixes) {
     switch (fix.field) {
       case LabelField.vocals:
@@ -186,8 +195,10 @@ SongFacts _factsFor(
         mood = _moodAfterFix(mood, fix);
       case LabelField.bpm:
         bpm = _bpmAfterFix(bpm, fix);
-      case LabelField.style || LabelField.language || LabelField.key:
-        break; // Styles and languages come from `labels`; key is no fact.
+      case LabelField.key:
+        musicalKey = _keyAfterFix(musicalKey, fix);
+      case LabelField.style || LabelField.language:
+        break; // Styles and languages come from `labels`.
     }
   }
   final energy = songEnergy(
@@ -214,6 +225,7 @@ SongFacts _factsFor(
     sounds: labels.families.soundsBySongId[song.songId] ?? const {},
     instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
     fixedFamilies: fixedFamilies,
+    musicalKey: musicalKey,
   );
 }
 
@@ -229,6 +241,12 @@ int? _bpmAfterFix(int? bpm, UserLabelFix fix) => switch (fix.action) {
   LabelFixAction.set => int.tryParse(fix.value ?? '') ?? bpm,
   LabelFixAction.clear => null,
   LabelFixAction.remove || LabelFixAction.hide => bpm,
+};
+
+String? _keyAfterFix(String? key, UserLabelFix fix) => switch (fix.action) {
+  LabelFixAction.set => fix.value ?? key,
+  LabelFixAction.clear => null,
+  LabelFixAction.remove || LabelFixAction.hide => key,
 };
 
 /// The mood with the highest score; ties go to the earlier [SongMood].

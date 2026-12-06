@@ -42,6 +42,18 @@ class FavouriteQueries extends DatabaseAccessor<AppDatabase> with _$FavouriteQue
   Future<int> clearRating(int songId) =>
       (delete(ratings)..where((r) => r.songId.equals(songId))).go();
 
+  /// Every rating as song id → stars (1–5), missing songs included (smart playlists' Rating
+  /// rule reads it next to the present songs).
+  Future<Map<int, int>> allRatings() async => {
+    for (final row in await select(ratings).get()) row.songId: row.stars,
+  };
+
+  /// Every favourite song id, missing songs included.
+  Future<Set<int>> allFavouriteSongIds() async {
+    final query = selectOnly(favourites)..addColumns([favourites.songId]);
+    return {for (final row in await query.get()) row.read(favourites.songId)!};
+  }
+
   Future<int?> ratingFor(int songId) async {
     final row = await (select(ratings)..where((r) => r.songId.equals(songId))).getSingleOrNull();
     return row?.stars;

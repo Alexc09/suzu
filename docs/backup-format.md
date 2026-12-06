@@ -34,6 +34,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   "tagFamilyFixes": [{"family": "instrument", "action": "hide", "value": "violin",
                       "createdAt": "…"}],
   "pinnedLabels": [{"kind": "style", "label": "Rock"}],
+  "smartPlaylists": [{"name": "Quiet focus", "createdAt": "…", "updatedAt": "…",
+                      "rules": [{"field": "vocals", "op": "is", "values": ["no"]},
+                                {"field": "bpm", "op": "below", "number": 110}]}],
   "settings": {"themeMode": "dark", "lyrics.onlineLookup": true},
   "soundSettings": {"version": 1, "outputs": [{"id": "bt:Test Buds", "name": "Test Buds",
                     "kind": "BLUETOOTH", "isNew": false, "lastConnectedMs": 1765000000000,
@@ -52,6 +55,20 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   `sound` or `instrument`; `action` is `remove`, `set`, `clear` or `hide`. `song` is missing for
   library-wide fixes ("Hide this label"); `value` is missing only for `clear`.
 - `pinnedLabels` is in the user's order; `kind` is `style`, `language`, `sound` or `instrument`.
+- `smartPlaylists` (optional, added with smart playlists) holds each smart playlist's name, times
+  and rules, in creation order, but no songs: its songs are worked out from the rules on the phone
+  that restores it. A rule is `field` + `op` and either `values` (any of them matches), `number`,
+  or `from` and `to` (both included) for `between`. Fields and their operators: `style`, `mood`,
+  `energy`, `sound`, `language`, `key`, `artist`, `album` (`is`, `isNot`); `instrument` (`has`,
+  `hasNo`); `folder` (`isIn`, `isNotIn`); `vocals`, `liked`, `rating` (`is`, one value); `bpm`
+  (`below`, `orMore`, `between`); `year` (`before`, `from`, `between`); `plays` (`moreThan`,
+  `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`), languages
+  codes (`ja`), Sound and Instrument tags their names (`party`, `violin`), moods `happy`, `sad`,
+  `relaxed`, `aggressive`, energy `calm`, `steady`, `energetic`, keys like `C major`, folders a
+  song's `relativePath` (`Music/K-Pop/`), `vocals` and `liked` `yes` or `no`, `rating` one of
+  `fiveStars`, `fourOrMore`, `threeOrMore`, `twoOrMore`, `rated`, `notRated`. A rule this version
+  does not know is dropped; a smart playlist left with no rule is skipped. The same rule JSON is
+  stored in the app's database (`smart_playlists.rules_json`, inside `{"version": 1, "rules": […]}`).
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
@@ -91,8 +108,8 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 - Nothing changes until the user confirms "Restore this backup?". The app first makes a backup of
   how things are now: kept in memory for "Undo restore", and also saved in the backup folder when
   one is picked.
-- Sound settings are replaced first (see `soundSettings`). Then playlists, favourites, ratings,
-  tag fixes, pinned labels and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
+- Sound settings are replaced first (see `soundSettings`). Then playlists, smart playlists, favourites,
+  ratings, tag fixes, pinned labels and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
   (or, without a key, a play of the same song at the same start time) is not added again.
 - Songs are found on this phone by full path; else by `relativePath` + `fileName`; else by title
   and artist with a length within `backup.restoreDurationToleranceSeconds` (tuning.json, 2 s).

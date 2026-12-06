@@ -189,6 +189,7 @@ class BackupService {
           labelFixes: plan.labelFixes,
           tagFamilyFixes: plan.tagFamilyFixes,
           pinnedLabels: plan.pinnedLabels,
+          smartPlaylists: plan.smartPlaylists,
         ),
       );
       await _db.deletePlayEvents(outcome.addedPlayIds);

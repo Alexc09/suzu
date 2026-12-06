@@ -6,6 +6,7 @@ import '../queries/favourite_queries.dart';
 import '../queries/label_queries.dart';
 import '../queries/play_event_queries.dart';
 import '../queries/playlist_queries.dart';
+import '../queries/smart_playlist_queries.dart';
 import '../queries/song_queries.dart';
 import '../queries/tag_family_fix_queries.dart';
 import 'enums.dart';
@@ -30,6 +31,7 @@ part 'app_database.g.dart';
     Favourites,
     Ratings,
     PinnedLabels,
+    SmartPlaylists,
   ],
   daos: [
     SongQueries,
@@ -39,6 +41,7 @@ part 'app_database.g.dart';
     FavouriteQueries,
     LabelQueries,
     TagFamilyFixQueries,
+    SmartPlaylistQueries,
   ],
 )
 class AppDatabase extends _$AppDatabase {

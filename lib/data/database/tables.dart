@@ -224,3 +224,15 @@ class PinnedLabels extends Table {
     {kind, label},
   ];
 }
+
+/// Smart playlists (schema v6): a name and rules; the songs are worked out when read
+/// (`lib/data/logic/smart_rule_matching.dart`). Rules are always read and written whole, so they
+/// are one JSON column (`smartRulesToJsonText`). The Playlists tab shows them in creation order.
+@DataClassName('SmartPlaylistRow')
+class SmartPlaylists extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get rulesJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}

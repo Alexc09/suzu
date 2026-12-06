@@ -134,6 +134,18 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
     ];
   }
 
+  /// All-time plays per song (the play rule applies), for smart playlists' Play count rule.
+  /// Songs never played are left out.
+  Future<Map<int, int>> allTimePlayCounts(PlayTuning rule) async {
+    final count = playEvents.id.count();
+    final query = _countedPlays(rule)
+      ..addColumns([playEvents.songId, count])
+      ..groupBy([playEvents.songId]);
+    return {
+      for (final row in await query.get()) row.read(playEvents.songId)!: row.read(count)!,
+    };
+  }
+
   /// Plays per artist since [since], most first (ties by name). Songs with no artist are
   /// left out.
   Future<List<ArtistPlayCount>> artistPlayCountsSince(

@@ -274,6 +274,39 @@ void main() {
     });
   });
 
+  group('v5 to v6 (smart playlists)', () {
+    Future<AppDatabase> migratedFromV5({void Function(InitializedSchema schema)? before}) async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase.execute(
+        "INSERT INTO playlists (name, created_at, updated_at) VALUES ('Road trip', 1700000000, "
+        '1700000000)',
+      );
+      before?.call(schema);
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      return db;
+    }
+
+    test('adds an empty smart_playlists table and keeps playlists', () async {
+      final db = await migratedFromV5();
+      expect(await db.smartPlaylistQueries.all(), isEmpty);
+      expect(await db.playlistQueries.allPlaylists(), hasLength(1));
+      await db.close();
+    });
+
+    test('is safe when the table is already there', () async {
+      final db = await migratedFromV5(
+        before: (schema) => schema.rawDatabase.execute(
+          'CREATE TABLE "smart_playlists" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+          '"name" TEXT NOT NULL, "rules_json" TEXT NOT NULL, "created_at" INTEGER NOT NULL, '
+          '"updated_at" INTEGER NOT NULL)',
+        ),
+      );
+      expect(await db.smartPlaylistQueries.all(), isEmpty);
+      await db.close();
+    });
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

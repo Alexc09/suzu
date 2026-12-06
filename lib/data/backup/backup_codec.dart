@@ -1,4 +1,5 @@
 import '../database/enums.dart';
+import '../logic/smart_rules.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
 
@@ -85,6 +86,16 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
     'pinnedLabels': [
       for (final pin in pins) {'kind': pin.kind.name, 'label': pin.label},
     ],
+  if (document.smartPlaylists case final smart?)
+    'smartPlaylists': [
+      for (final playlist in smart)
+        {
+          'name': playlist.name,
+          'createdAt': _time(playlist.createdAt),
+          'updatedAt': _time(playlist.updatedAt),
+          'rules': smartRulesToJson(playlist.rules),
+        },
+    ],
   'settings': ?document.settings,
   'soundSettings': ?document.soundSettings,
 };
@@ -146,6 +157,7 @@ class _Reader {
       pinnedLabels: _list('pinnedLabels', _pin),
       settings: settings as Map<String, Object?>?,
       soundSettings: soundSettings as Map<String, Object?>?,
+      smartPlaylists: _list('smartPlaylists', _smartPlaylist),
     );
   }
 
@@ -178,6 +190,21 @@ class _Reader {
       createdAt: _timeOf(e['createdAt'], 'playlist createdAt'),
       updatedAt: _timeOf(e['updatedAt'], 'playlist updatedAt'),
       songs: [for (final song in songs) _songIndex(song)],
+    );
+  }
+
+  /// Rules this version does not know are dropped; a smart playlist left with no rule is
+  /// skipped (it would hold every song).
+  BackupSmartPlaylist? _smartPlaylist(Map<String, Object?> e) {
+    final rules = e['rules'];
+    if (rules is! List) _damaged('smart playlist rules');
+    final known = smartRulesFromJson(rules);
+    if (known.isEmpty) return null;
+    return BackupSmartPlaylist(
+      name: _string(e, 'name'),
+      createdAt: _timeOf(e['createdAt'], 'smart playlist createdAt'),
+      updatedAt: _timeOf(e['updatedAt'], 'smart playlist updatedAt'),
+      rules: known,
     );
   }
 
