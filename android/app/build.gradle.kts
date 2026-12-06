@@ -75,6 +75,8 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3Version")
     // MetadataRetriever (moved out of media3-exoplayer in 1.9): reads a song's tags, for lyrics.
     implementation("androidx.media3:media3-inspector:$media3Version")
+    // Trim song: cuts M4A/MP4 (AAC) files by copying their frames (no re-encoding).
+    implementation("androidx.media3:media3-transformer:$media3Version")
     // Pigeon's generated Kotlin uses suspend functions; the guava artifact
     // turns Media3's ListenableFutures into suspend calls.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion")

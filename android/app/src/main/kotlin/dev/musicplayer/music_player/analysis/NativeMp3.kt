@@ -1,9 +1,11 @@
 package dev.musicplayer.music_player.analysis
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import java.io.File
 
 /** An open MP3 that decodes in the app's own process (or a fake in tests). */
 interface Mp3Stream : AutoCloseable {
@@ -49,8 +51,15 @@ internal object NativeMp3 {
         if (!isLoaded) return null
         val resolver = context.contentResolver
         return Mp3Opener { uri ->
-            if (resolver.getType(uri) != MP3_MIME) return@Mp3Opener null
-            val file = resolver.openFileDescriptor(uri, "r") ?: return@Mp3Opener null
+            // A file:// uri is the trim page's cut copy in the cache, which the media store does not know.
+            val isFile = uri.scheme == ContentResolver.SCHEME_FILE
+            val isMp3 = if (isFile) uri.path.orEmpty().endsWith(".mp3", ignoreCase = true) else resolver.getType(uri) == MP3_MIME
+            if (!isMp3) return@Mp3Opener null
+            val file = if (isFile) {
+                ParcelFileDescriptor.open(File(uri.path!!), ParcelFileDescriptor.MODE_READ_ONLY)
+            } else {
+                resolver.openFileDescriptor(uri, "r")
+            } ?: return@Mp3Opener null
             val info = LongArray(3)
             val handle = try {
                 open(file.fd, info)

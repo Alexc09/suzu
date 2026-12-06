@@ -1,0 +1,146 @@
+package dev.musicplayer.music_player.bridge
+
+import android.content.ContentResolver
+import android.media.MediaExtractor
+import android.os.Build
+import android.provider.MediaStore
+import dev.musicplayer.music_player.analysis.AudioDecodeException
+import dev.musicplayer.music_player.system.PickerBusyException
+import dev.musicplayer.music_player.tageditor.MediaRescan
+import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
+import dev.musicplayer.music_player.tageditor.TagFileRules
+import dev.musicplayer.music_player.tageditor.TagWriteAccess
+import dev.musicplayer.music_player.trim.DecoderTrimAudio
+import dev.musicplayer.music_player.trim.Mp4AudioCutter
+import dev.musicplayer.music_player.trim.SafeTrim
+import dev.musicplayer.music_player.trim.TrimFileTypes
+import dev.musicplayer.music_player.trim.TrimPreview
+import dev.musicplayer.music_player.trim.TrimRange
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Flutter's trim page: file facts, the waveform, the preview player and the safe cut. Main thread. */
+class TrimBridge(
+    private val resolver: ContentResolver,
+    private val audio: DecoderTrimAudio,
+    private val safeTrim: SafeTrim,
+    private val access: TagWriteAccess,
+    private val rescan: MediaRescan,
+    private val events: TrimEvents,
+    previewOf: (onEnded: () -> Unit) -> TrimPreview,
+) : TrimHostApi {
+    private val scope: CoroutineScope = MainScope()
+    private val preview = previewOf {
+        scope.launch {
+            try {
+                events.onPreviewEnded()
+            } catch (e: BridgeError) {
+                // No Dart listener: the trim page closed, and it stops the preview when it does.
+                Log.w(TAG, "Preview end not delivered: ${e.message}")
+            }
+        }
+    }
+
+    private data class FileFacts(val displayName: String, val durationMs: Long, val sizeBytes: Long, val dateModifiedSec: Long, val path: String?)
+
+    override suspend fun readTrimInfo(mediaStoreId: Long): TrimSongInfo = withContext(Dispatchers.IO) {
+        val facts = facts(mediaStoreId) ?: throw BridgeError(FILE_NOT_FOUND_CODE, "no song $mediaStoreId", null)
+        val extension = TrimFileTypes.extensionOf(facts.displayName)
+        TrimSongInfo(extension, TrimFileTypes.isSupported(extension) { isAacOnly(mediaStoreId) }, facts.durationMs)
+    }
+
+    override suspend fun loadPeaks(mediaStoreId: Long, binCount: Long): DoubleArray = withContext(Dispatchers.IO) {
+        try {
+            audio.peaks(MediaStoreSongFileStore.uriOf(mediaStoreId), binCount.toInt())
+        } catch (e: AudioDecodeException) {
+            throw BridgeError(DECODE_FAILED_CODE, e.message, null)
+        }
+    }
+
+    override suspend fun trimSong(mediaStoreId: Long, startMs: Long, endMs: Long): TrimResult {
+        preview.stop()
+        val before = withContext(Dispatchers.IO) { facts(mediaStoreId) }
+            ?: return TrimResult(TrimProblem.FILE_NOT_FOUND, 0, 0, 0)
+        fun failed(problem: TrimProblem) = TrimResult(problem, before.durationMs, before.sizeBytes, before.dateModifiedSec)
+        if (Build.VERSION.SDK_INT < TagFileRules.FIRST_WRITABLE_SDK) return failed(TrimProblem.ANDROID_TOO_OLD)
+        val uri = MediaStoreSongFileStore.uriOf(mediaStoreId)
+        val isGranted = try {
+            access.request(listOf(uri))
+        } catch (e: PickerBusyException) {
+            throw BridgeError(SystemBridge.PICKER_BUSY_CODE, e.message, null)
+        }
+        if (!isGranted) return failed(TrimProblem.ACCESS_DENIED)
+        // An end at (or past) the song's length means the end handle was not moved: keep it all.
+        val range = TrimRange(startMs, endMs.takeIf { it < before.durationMs })
+        val outcome = withContext(Dispatchers.IO) { safeTrim.trim(mediaStoreId, range) }
+        outcome.problem?.let { return failed(it) }
+        before.path?.let { rescan.rescan(it) }
+        val after = withContext(Dispatchers.IO) { facts(mediaStoreId) }
+        return TrimResult(
+            null,
+            // The media store may not have read the file again yet: then the decoded length.
+            after?.durationMs?.takeIf { it > 0 && it != before.durationMs } ?: outcome.durationMs,
+            after?.sizeBytes ?: 0,
+            after?.dateModifiedSec ?: 0,
+        )
+    }
+
+    override suspend fun startPreview(mediaStoreId: Long, fromMs: Long, toMs: Long) {
+        preview.start(MediaStoreSongFileStore.uriOf(mediaStoreId), fromMs, toMs)
+    }
+
+    override suspend fun stopPreview() {
+        preview.stop()
+    }
+
+    fun release() {
+        preview.release()
+        scope.cancel()
+    }
+
+    private fun facts(mediaStoreId: Long): FileFacts? {
+        val columns = arrayOf(
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.Audio.AudioColumns.DURATION,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA,
+        )
+        resolver.query(MediaStoreSongFileStore.uriOf(mediaStoreId), columns, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return FileFacts(
+                displayName = cursor.getString(0) ?: return null,
+                durationMs = cursor.getLong(1),
+                sizeBytes = cursor.getLong(2),
+                dateModifiedSec = cursor.getLong(3),
+                path = cursor.getString(4),
+            )
+        }
+        return null
+    }
+
+    private fun isAacOnly(mediaStoreId: Long): Boolean {
+        val extractor = MediaExtractor()
+        return try {
+            resolver.openFileDescriptor(MediaStoreSongFileStore.uriOf(mediaStoreId), "r")?.use {
+                extractor.setDataSource(it.fileDescriptor)
+                Mp4AudioCutter.isAacOnly(extractor)
+            } ?: false
+        } catch (e: java.io.IOException) {
+            false
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private companion object {
+        const val TAG = "TrimBridge"
+        const val FILE_NOT_FOUND_CODE = "file-not-found"
+        const val DECODE_FAILED_CODE = "decode-failed"
+    }
+}

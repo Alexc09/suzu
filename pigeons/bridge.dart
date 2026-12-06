@@ -1140,3 +1140,102 @@ class ServiceQueueReplacement {
   /// `widgetShuffleAll` (the home-screen widget) or `carShuffleAll` (Android Auto).
   String source;
 }
+
+// ---------------------------------------------------------------------------
+// Trim song: cut silence off a song's start or end and save the file in place (same MediaStore
+// id). Kotlin `trim/` and `bridge/TrimBridge`, docs/architecture.md › "Trim song".
+
+/// What the trim page needs to know about a song's file before it shows the waveform.
+class TrimSongInfo {
+  TrimSongInfo({required this.fileType, required this.isSupported, required this.durationMs});
+
+  /// The file's extension in lower case (`mp3`, `wav`, `m4a`, `flac`…).
+  String fileType;
+
+  /// Whether the app can cut this file without changing its type.
+  bool isSupported;
+
+  /// The song's length as the media store knows it.
+  int durationMs;
+}
+
+/// Why a trim left the file as it was.
+enum TrimProblem {
+  /// A file type the app can't cut (see `TrimSongInfo.isSupported`).
+  unsupportedFileType,
+
+  /// Android 10 and older: the app may only change files from Android 11 on.
+  androidTooOld,
+
+  /// The file's storage is not mounted or can't be written.
+  storageNotWritable,
+
+  /// Less free space in the app's cache than twice the file's size.
+  notEnoughSpace,
+
+  /// The user did not allow the app to change the file.
+  accessDenied,
+
+  /// The media store has no such song, or the file is gone.
+  fileNotFound,
+
+  /// The kept part is shorter than 1 s, or the times are outside the song.
+  badRange,
+
+  /// The file's audio could not be read or cut (for example an MP3 with no valid frames).
+  cutFailed,
+
+  /// The cut copy did not decode, or its length was not the expected one.
+  verifyFailed,
+
+  /// Writing the file failed; the old file was put back.
+  writeFailed,
+
+  /// Writing the file failed and putting the old file back failed too. A copy of the old file
+  /// is kept in the app's files folder (`trim-rescue/`).
+  restoreFailed,
+}
+
+/// What a trim did.
+class TrimResult {
+  TrimResult({this.problem, required this.durationMs, required this.sizeBytes, required this.dateModifiedSec});
+
+  /// Null when the file was cut and saved.
+  TrimProblem? problem;
+
+  /// The song's new length (the old one when [problem] is set).
+  int durationMs;
+  int sizeBytes;
+  int dateModifiedSec;
+}
+
+// Async because each call decodes or writes files, or shows the system prompt.
+@HostApi()
+abstract class TrimHostApi {
+  /// The song's file type, whether it can be cut, and its length.
+  @async
+  TrimSongInfo readTrimInfo(int mediaStoreId);
+
+  /// The whole song's waveform: the loudest sample (0–1) in each of [binCount] equal slices.
+  @async
+  Float64List loadPeaks(int mediaStoreId, int binCount);
+
+  /// Asks for write access (one system prompt, not again when already granted), cuts the song
+  /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
+  /// the media store read it again.
+  @async
+  TrimResult trimSong(int mediaStoreId, int startMs, int endMs);
+
+  /// Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue).
+  @async
+  void startPreview(int mediaStoreId, int fromMs, int toMs);
+
+  @async
+  void stopPreview();
+}
+
+/// Kotlin → Flutter: the preview reached its end or failed.
+@FlutterApi()
+abstract class TrimEvents {
+  void onPreviewEnded();
+}

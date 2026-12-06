@@ -23,6 +23,15 @@ import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.bridge.TagEditorBridge
 import dev.musicplayer.music_player.bridge.TagEditorHostApi
+import dev.musicplayer.music_player.bridge.TrimBridge
+import dev.musicplayer.music_player.bridge.TrimEvents
+import dev.musicplayer.music_player.bridge.TrimHostApi
+import dev.musicplayer.music_player.analysis.AudioDecoder
+import dev.musicplayer.music_player.trim.DecoderTrimAudio
+import dev.musicplayer.music_player.trim.Mp4AudioCutter
+import dev.musicplayer.music_player.trim.SafeTrim
+import dev.musicplayer.music_player.trim.TrimFileTypes
+import dev.musicplayer.music_player.trim.TrimPreview
 import dev.musicplayer.music_player.bridge.QueueEditHostApi
 import dev.musicplayer.music_player.bridge.SongTrashBridge
 import dev.musicplayer.music_player.bridge.SongTrashHostApi
@@ -78,6 +87,7 @@ class MainActivity : FlutterActivity() {
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
+    private var trimBridge: TrimBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,6 +166,10 @@ class MainActivity : FlutterActivity() {
         PlaybackSettingsHostApi.setUp(messenger, PlaybackSettingsBridge(PlaybackChoicesStore.inThisProcess(applicationContext)))
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
+        // Trim song: cut silence off a song's ends, saved in place through a checked copy.
+        val trim = trimBridge(TrimEvents(messenger))
+        TrimHostApi.setUp(messenger, trim)
+        trimBridge = trim
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
@@ -180,6 +194,23 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private fun trimBridge(events: TrimEvents): TrimBridge {
+        val resolver = applicationContext.contentResolver
+        val files = MediaStoreSongFileStore(resolver, getSystemService(StorageManager::class.java))
+        val audio = DecoderTrimAudio(AudioDecoder(applicationContext))
+        val mp4 = Mp4AudioCutter(applicationContext, TagLibTagWriter())
+        val safeTrim = SafeTrim(
+            files,
+            { extension -> TrimFileTypes.cutterFor(extension, mp4) },
+            audio,
+            File(cacheDir, "trim"),
+            File(filesDir, "trim-rescue"),
+        ) { cacheDir.usableSpace }
+        return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(applicationContext), events) {
+            onEnded -> TrimPreview(applicationContext, onEnded)
+        }
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         LibraryHostApi.setUp(messenger, null)
@@ -195,6 +226,9 @@ class MainActivity : FlutterActivity() {
         soundBridge = null
         TagEditorHostApi.setUp(messenger, null)
         SongTrashHostApi.setUp(messenger, null)
+        TrimHostApi.setUp(messenger, null)
+        trimBridge?.release()
+        trimBridge = null
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
