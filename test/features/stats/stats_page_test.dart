@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
@@ -19,7 +20,7 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 
-typedef _PlayCall = ({List<int> songIds, String listName, int startIndex});
+typedef _PlayCall = ({List<int> songIds, String listName, int startIndex, ListSource source});
 
 StatsSong _song(int id, String title, int plays, {String artist = 'Made-up Band'}) =>
     StatsSong(id: id, mediaStoreId: 1000 + id, title: title, artist: artist, playCount: plays);
@@ -54,6 +55,7 @@ void main() {
     List<_PlayCall>? plays,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+
     /// Null keeps Your library loading (hidden), so the Listening tests see Listening at the top.
     StatsLibrary? library,
     bool isAiOn = true,
@@ -65,8 +67,12 @@ void main() {
       ),
       aiEnabledProvider.overrideWithValue(isAiOn),
       statsPlaySongsProvider.overrideWithValue(
-        (songIds, {required listName, startIndex = 0}) =>
-            plays?.add((songIds: songIds, listName: listName, startIndex: startIndex)),
+        (songIds, {required listName, startIndex = 0, source = ListSource.other}) => plays?.add((
+          songIds: songIds,
+          listName: listName,
+          startIndex: startIndex,
+          source: source,
+        )),
       ),
       libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
     ],
@@ -129,6 +135,7 @@ void main() {
     expect(plays.single.songIds, [1, 2, 3]);
     expect(plays.single.startIndex, 1);
     expect(plays.single.listName, 'Most played songs');
+    expect(plays.single.source, ListSource.mostPlayed, reason: 'names it in shuffle');
   });
 
   for (final variant in themeVariants) {

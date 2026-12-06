@@ -42,6 +42,18 @@ extension SearchBlockWords on AppLocalizations {
   /// "J-pop or K-pop, and Japanese" (names only), for the no-results title.
   String searchBlocksShort(List<SearchBlock> blocks) => _join(blocks, searchBlockName);
 
+  /// "Playing from" for songs played from Search (design tonal-search.js): "Search", "Search
+  /// “blue”", "Search: J-pop or K-pop" or "Search “blue” · J-pop or K-pop". [blocks] are the
+  /// blocks that apply (none while AI is off).
+  String searchPlayingFrom(String query, List<SearchBlock> blocks) {
+    final text = query.trim();
+    if (blocks.isEmpty) return text.isEmpty ? navSearch : searchPlayingFromText(text);
+    final short = searchBlocksShort(blocks);
+    return text.isEmpty
+        ? searchPlayingFromBlocks(short)
+        : searchPlayingFromTextAndBlocks(text, short);
+  }
+
   /// "Songs that are J-pop or K-pop, and sung in Japanese", plus ", and match “text”" when text
   /// is typed. The count goes beside it ([searchSentenceCount]).
   String searchBlocksSentence(List<SearchBlock> blocks, String typed) {

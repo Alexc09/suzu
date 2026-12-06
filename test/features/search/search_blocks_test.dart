@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/features/search/search_block_words.dart';
 import 'package:music_player/features/search/search_blocks.dart';
 
 const _jpop = SearchBlockKey(SearchBlockKind.style, 'Pop---J-pop');
@@ -78,5 +80,14 @@ void main() {
       isEmpty,
       reason: 'J-pop is already a block',
     );
+  });
+
+  test('"Playing from" says what the search was, as the design words it', () {
+    final l10n = AppLocalizationsEn();
+    final blocks = _add([_jpop, _kpop]);
+    expect(l10n.searchPlayingFrom('  ', const []), 'Search');
+    expect(l10n.searchPlayingFrom('blue ', const []), 'Search “blue”');
+    expect(l10n.searchPlayingFrom('', blocks), 'Search: J-pop or K-pop');
+    expect(l10n.searchPlayingFrom('blue', blocks), 'Search “blue” · J-pop or K-pop');
   });
 }

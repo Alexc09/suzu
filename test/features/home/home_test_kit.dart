@@ -1,9 +1,10 @@
 import 'package:flutter/widgets.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 
 /// One `playSongs` call as the fake host saw it.
-typedef HomePlayCall = ({List<int> songIds, String listName, int startIndex});
+typedef HomePlayCall = ({List<int> songIds, String listName, int startIndex, ListSource source});
 
 /// Records what Home asks of the app, and names mixes `Short <title>` so tests can tell the
 /// host's names from raw titles.
@@ -19,8 +20,13 @@ class FakeHomeHost implements HomeHost {
   static String shortName(String title) => 'Short $title';
 
   @override
-  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) async =>
-      playCalls.add((songIds: songIds, listName: listName, startIndex: startIndex));
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    ListSource source = ListSource.other,
+  }) async =>
+      playCalls.add((songIds: songIds, listName: listName, startIndex: startIndex, source: source));
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) {

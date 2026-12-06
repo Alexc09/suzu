@@ -118,9 +118,9 @@ List<Override> featureActionOverrides() => [
   ),
   statsPlaySongsProvider.overrideWith(
     (ref) =>
-        (songIds, {required listName, startIndex = 0}) => ref
+        (songIds, {required listName, startIndex = 0, source = ListSource.other}) => ref
             .read(playerControllerProvider.notifier)
-            .playSongs(songIds, listName: listName, startIndex: startIndex),
+            .playSongs(songIds, listName: listName, startIndex: startIndex, source: source),
   ),
   librarySongActionsProvider.overrideWith(
     (ref) => LibrarySongActions(
@@ -172,7 +172,12 @@ List<Override> featureActionOverrides() => [
   ),
   searchActionsProvider.overrideWith(
     (ref) => SearchActions(
-      onPlaySongs: _playAs(ref, (l10n) => l10n.navSearch),
+      onPlaySongs: (ids, {startIndex = 0, listName}) => _playAs(ref, (l10n) => l10n.navSearch)(
+        ids,
+        startIndex: startIndex,
+        listName: listName,
+        source: ListSource.search,
+      ),
       onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onAddToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),

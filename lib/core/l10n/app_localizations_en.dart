@@ -3120,6 +3120,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchPlayingFromText(String text) {
+    return 'Search “$text”';
+  }
+
+  @override
+  String searchPlayingFromBlocks(String blocks) {
+    return 'Search: $blocks';
+  }
+
+  @override
+  String searchPlayingFromTextAndBlocks(String text, String blocks) {
+    return 'Search “$text” · $blocks';
+  }
+
+  @override
   String searchOpenLabelPage(String label) {
     return 'Open $label page';
   }

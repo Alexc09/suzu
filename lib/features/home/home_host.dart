@@ -1,11 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/shuffle/list_source.dart';
+
 /// What Home needs from other features, filled in by the app: the player (through the player
 /// bar's `PlayerController`), the sound mix pages and their naming, and the library scan.
 /// Features never import each other, so this seam stands in (CODING_STANDARDS §1).
 abstract interface class HomeHost {
-  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0});
+  /// [source] is the list's kind, for the shuffle message ("6 songs from Recently played").
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    ListSource source = ListSource.other,
+  });
 
   /// Short names for a mix from its example song titles (the mixes feature's rule).
   List<String> mixExampleNames(List<String> exampleTitles);
@@ -31,8 +39,12 @@ class UnwiredHomeHost implements HomeHost {
       throw StateError('homeHostProvider is not wired: override it in lib/app.');
 
   @override
-  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) async =>
-      _unwired();
+  Future<void> playSongs(
+    List<int> songIds, {
+    required String listName,
+    int startIndex = 0,
+    ListSource source = ListSource.other,
+  }) async => _unwired();
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) => _unwired();

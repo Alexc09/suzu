@@ -4160,6 +4160,24 @@ abstract class AppLocalizations {
   /// **'· {count, plural, =1{1 song} other{{count} songs}}'**
   String searchSentenceCount(int count);
 
+  /// Now playing's "Playing from" after playing a Search result with text typed (design tonal-search.js).
+  ///
+  /// In en, this message translates to:
+  /// **'Search “{text}”'**
+  String searchPlayingFromText(String text);
+
+  /// "Playing from" after playing a Search result with building blocks on and no text: 'Search: J-pop or K-pop'.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: {blocks}'**
+  String searchPlayingFromBlocks(String blocks);
+
+  /// "Playing from" with text typed and building blocks on: 'Search “blue” · J-pop or K-pop'.
+  ///
+  /// In en, this message translates to:
+  /// **'Search “{text}” · {blocks}'**
+  String searchPlayingFromTextAndBlocks(String text, String blocks);
+
   /// No description provided for @searchOpenLabelPage.
   ///
   /// In en, this message translates to:

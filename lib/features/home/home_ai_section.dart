@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -48,6 +49,7 @@ class HomeAiSection extends ConsumerWidget {
       required List<HomeSong> songs,
       int titleMaxLines = 1,
       VoidCallback? onOpen,
+      ListSource source = ListSource.other,
     }) => HomeAiRow(
       title: title,
       subtitle: subtitle,
@@ -56,7 +58,7 @@ class HomeAiSection extends ConsumerWidget {
       isCollapsed: visibility.collapsedRows.contains(key),
       onToggleCollapsed: () => rows.toggleCollapsed(key),
       onHide: () => hideRow(key, title),
-      onPlay: (index) => viewModel.play(songs, index, title),
+      onPlay: (index) => viewModel.play(songs, index, title, source: source),
       onOpen: onOpen,
     );
 
@@ -83,6 +85,7 @@ class HomeAiSection extends ConsumerWidget {
               songs: mix.songs,
               titleMaxLines: 2,
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
+              source: ListSource.mix,
             ),
         if (state.mixRows.isNotEmpty)
           _MixFooter(state: state, onSeeAll: () => host.openAllSoundMixes(context)),

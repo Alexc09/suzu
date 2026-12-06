@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
@@ -240,6 +241,7 @@ class MostPlayedSongsCard extends ConsumerWidget {
                 [for (final song in songs) song.id],
                 listName: l10n.statsMostPlayedSongs,
                 startIndex: i,
+                source: ListSource.mostPlayed,
               ),
             ),
         ],

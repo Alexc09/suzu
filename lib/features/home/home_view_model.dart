@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
@@ -209,9 +210,19 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     ref.invalidateSelf();
   }
 
-  Future<void> play(List<HomeSong> songs, int index, String listName) => ref
+  Future<void> play(
+    List<HomeSong> songs,
+    int index,
+    String listName, {
+    ListSource source = ListSource.other,
+  }) => ref
       .read(homeHostProvider)
-      .playSongs([for (final song in songs) song.id], listName: listName, startIndex: index);
+      .playSongs(
+        [for (final song in songs) song.id],
+        listName: listName,
+        startIndex: index,
+        source: source,
+      );
 }
 
 /// The AI part of Home before the song rows are known.

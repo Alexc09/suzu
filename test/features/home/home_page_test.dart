@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/features/home/home_host.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_page.dart';
@@ -302,6 +303,7 @@ void main() {
     expect(host.playCalls.single.songIds, [4, 5]);
     expect(host.playCalls.single.startIndex, 1);
     expect(host.playCalls.single.listName, 'Favourites');
+    expect(host.playCalls.single.source, ListSource.favourites, reason: 'names it in shuffle');
   });
 
   testWidgets('AI row ⋮ › Hide this row hides it; Undo brings it back', (tester) async {

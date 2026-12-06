@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database/enums.dart';
 
 /// Plays [songIds] from [startIndex].
-/// Search leaves [listName] null: "Playing from" then says Search.
+/// [listName] says what the search was ("Search: J-pop or K-pop"); null says Search.
 typedef SearchPlaySongs = void Function(List<int> songIds, {int startIndex, String? listName});
 
 void _playNothing(List<int> songIds, {int startIndex = 0, String? listName}) {}

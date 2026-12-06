@@ -476,14 +476,15 @@ class SearchViewModel extends Notifier<SearchState> {
         .catchError((Object error) => debugPrint('Could not save recent searches: $error'));
   }
 
-  /// Plays the song results from the tapped one.
-  void playSongResult(String songKey) {
+  /// Plays the song results from the tapped one, as [listName] ("Playing from"; Search when
+  /// null).
+  void playSongResult(String songKey, {String? listName}) {
     final songs = state.groups[SearchKind.song] ?? const [];
     final ids = [for (final hit in songs) int.parse(hit.doc.key)];
     final startIndex = ids.indexOf(int.parse(songKey));
     if (startIndex < 0) return;
     rememberQuery();
-    ref.read(searchActionsProvider).onPlaySongs(ids, startIndex: startIndex);
+    ref.read(searchActionsProvider).onPlaySongs(ids, startIndex: startIndex, listName: listName);
   }
 
   /// Plays a Lyrics result's song from its line.

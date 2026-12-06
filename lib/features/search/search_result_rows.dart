@@ -16,6 +16,7 @@ import '../../data/logic/search.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import 'search_actions.dart';
+import 'search_block_words.dart';
 import 'search_engine.dart';
 import 'search_result_parts.dart';
 import 'search_song_menu.dart';
@@ -251,7 +252,18 @@ class SearchResultTile extends ConsumerWidget {
       trailing: formatSongDuration(Duration(milliseconds: song.durationMs)),
       isNowPlaying: nowPlaying != null,
       isPlaying: nowPlaying ?? false,
-      onTap: () => ref.read(provider.notifier).playSongResult(hit.doc.key),
+      onTap: () {
+        final search = ref.read(provider);
+        ref
+            .read(provider.notifier)
+            .playSongResult(
+              hit.doc.key,
+              listName: l10n.searchPlayingFrom(
+                search.query,
+                search.hasBlocks ? search.blocks : const [],
+              ),
+            );
+      },
       onMore: (rowContext) {
         onMenuOpening();
         showSongMenu(

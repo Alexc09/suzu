@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -123,7 +124,12 @@ class _ListeningSections extends ConsumerWidget {
         else
           HomeCarousel(
             songs: state.recentlyPlayed,
-            onPlay: (index) => viewModel.play(state.recentlyPlayed, index, l10n.homeRecentlyPlayed),
+            onPlay: (index) => viewModel.play(
+              state.recentlyPlayed,
+              index,
+              l10n.homeRecentlyPlayed,
+              source: ListSource.recentlyPlayed,
+            ),
           ),
         const SizedBox(height: AppSpacing.sm),
         _SmallSection(
@@ -138,7 +144,12 @@ class _ListeningSections extends ConsumerWidget {
               : _StripWithGap(
                   HomeSongStrip(
                     songs: state.favourites,
-                    onPlay: (index) => viewModel.play(state.favourites, index, l10n.homeFavourites),
+                    onPlay: (index) => viewModel.play(
+                      state.favourites,
+                      index,
+                      l10n.homeFavourites,
+                      source: ListSource.favourites,
+                    ),
                   ),
                 ),
         ),
@@ -152,7 +163,12 @@ class _ListeningSections extends ConsumerWidget {
                     secondLines: [
                       for (final played in state.mostPlayed) l10n.homePlayCount(played.playCount),
                     ],
-                    onPlay: (index) => viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
+                    onPlay: (index) => viewModel.play(
+                      mostPlayed,
+                      index,
+                      l10n.homeMostPlayed,
+                      source: ListSource.mostPlayed,
+                    ),
                   ),
                 ),
         ),
