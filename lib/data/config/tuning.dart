@@ -16,6 +16,9 @@ part 'backup_tuning.dart';
 // Milestone 6 sections.
 part 'car_tuning.dart';
 
+// Later sections.
+part 'library_tuning.dart';
+
 /// Tunable numbers for the AI features, read once at start from
 /// `assets/config/tuning.json` (README next to it).
 ///
@@ -40,6 +43,7 @@ class Tuning {
     this.playlistImport = const PlaylistImportTuning(),
     this.backup = const BackupTuning(),
     this.car = const CarTuning(),
+    this.library = const LibraryTuning(),
   });
 
   /// The asset path of the editable file.
@@ -64,6 +68,7 @@ class Tuning {
   final PlaylistImportTuning playlistImport;
   final BackupTuning backup;
   final CarTuning car;
+  final LibraryTuning library;
 
   /// Parses [jsonText]. Never throws: bad parts fall back to defaults.
   static TuningLoadResult parse(String jsonText) {
@@ -97,11 +102,10 @@ class Tuning {
       stats: StatsTuning._read(reader.section('stats')),
       search: SearchTuning._read(reader.section('search')),
       sound: SoundTuning._read(reader.section('sound')),
-      playlistImport: PlaylistImportTuning._read(
-        reader.section('playlistImport'),
-      ),
+      playlistImport: PlaylistImportTuning._read(reader.section('playlistImport')),
       backup: BackupTuning._read(reader.section('backup')),
       car: CarTuning._read(reader.section('car')),
+      library: LibraryTuning._read(reader.section('library')),
     );
     return TuningLoadResult(tuning, problems);
   }
@@ -128,12 +132,7 @@ class MoreLikeThisTuning {
     const d = MoreLikeThisTuning();
     return MoreLikeThisTuning(
       seedWeight: r.number('seedWeight', d.seedWeight, min: 0, max: 1),
-      lastSongWeight: r.number(
-        'lastSongWeight',
-        d.lastSongWeight,
-        min: 0,
-        max: 1,
-      ),
+      lastSongWeight: r.number('lastSongWeight', d.lastSongWeight, min: 0, max: 1),
       randomness: r.number('randomness', d.randomness, min: 0, max: 1),
       recentlyPlayedSongCount: r.integer(
         'recentlyPlayedSongCount',
@@ -184,30 +183,11 @@ class MixTuning {
       mixCount: r.integer('mixCount', d.mixCount, min: 1, max: 100),
       randomSeed: r.integer('randomSeed', d.randomSeed, min: 0),
       iterations: r.integer('iterations', d.iterations, min: 1, max: 1000),
-      exampleSongCount: r.integer(
-        'exampleSongCount',
-        d.exampleSongCount,
-        min: 1,
-        max: 10,
-      ),
-      maxExampleSeconds: r.integer(
-        'maxExampleSeconds',
-        d.maxExampleSeconds,
-        min: 1,
-      ),
-      duplicateSimilarity: r.number(
-        'duplicateSimilarity',
-        d.duplicateSimilarity,
-        min: 0,
-        max: 1,
-      ),
+      exampleSongCount: r.integer('exampleSongCount', d.exampleSongCount, min: 1, max: 10),
+      maxExampleSeconds: r.integer('maxExampleSeconds', d.maxExampleSeconds, min: 1),
+      duplicateSimilarity: r.number('duplicateSimilarity', d.duplicateSimilarity, min: 0, max: 1),
       medleyWords: r.words('medleyWords', d.medleyWords),
-      calmEnergyBelow: r.number(
-        'calmEnergyBelow',
-        d.calmEnergyBelow,
-        min: -1,
-        max: 1,
-      ),
+      calmEnergyBelow: r.number('calmEnergyBelow', d.calmEnergyBelow, min: -1, max: 1),
       homeMixCount: r.integer('homeMixCount', d.homeMixCount, min: 0, max: 20),
       recentSongsForCloseness: r.integer(
         'recentSongsForCloseness',
@@ -215,24 +195,9 @@ class MixTuning {
         min: 1,
         max: 100,
       ),
-      lateNightStartHour: r.integer(
-        'lateNightStartHour',
-        d.lateNightStartHour,
-        min: 0,
-        max: 23,
-      ),
-      lateNightEndHour: r.integer(
-        'lateNightEndHour',
-        d.lateNightEndHour,
-        min: 0,
-        max: 23,
-      ),
-      lateNightCalmBonus: r.number(
-        'lateNightCalmBonus',
-        d.lateNightCalmBonus,
-        min: 0,
-        max: 1,
-      ),
+      lateNightStartHour: r.integer('lateNightStartHour', d.lateNightStartHour, min: 0, max: 23),
+      lateNightEndHour: r.integer('lateNightEndHour', d.lateNightEndHour, min: 0, max: 23),
+      lateNightCalmBonus: r.number('lateNightCalmBonus', d.lateNightCalmBonus, min: 0, max: 1),
       lateNightEnergeticPenalty: r.number(
         'lateNightEnergeticPenalty',
         d.lateNightEnergeticPenalty,
@@ -245,12 +210,7 @@ class MixTuning {
         min: 0,
         max: 1,
       ),
-      guessMinSongs: r.integer(
-        'guessMinSongs',
-        d.guessMinSongs,
-        min: 1,
-        max: 10000,
-      ),
+      guessMinSongs: r.integer('guessMinSongs', d.guessMinSongs, min: 1, max: 10000),
     );
   }
 
@@ -316,12 +276,7 @@ class LabelTuning {
   factory LabelTuning._read(_Reader r) {
     const d = LabelTuning();
     return LabelTuning(
-      styleTopGuesses: r.integer(
-        'styleTopGuesses',
-        d.styleTopGuesses,
-        min: 1,
-        max: 3,
-      ),
+      styleTopGuesses: r.integer('styleTopGuesses', d.styleTopGuesses, min: 1, max: 3),
       styleMinScore: r.number('styleMinScore', d.styleMinScore, min: 0, max: 1),
       languageMinConfidence: r.number(
         'languageMinConfidence',
@@ -330,18 +285,8 @@ class LabelTuning {
         max: 1,
       ),
       soundMinScore: r.number('soundMinScore', d.soundMinScore, min: 0, max: 1),
-      instrumentTopRank: r.integer(
-        'instrumentTopRank',
-        d.instrumentTopRank,
-        min: 1,
-        max: 40,
-      ),
-      instrumentMinScore: r.number(
-        'instrumentMinScore',
-        d.instrumentMinScore,
-        min: 0,
-        max: 1,
-      ),
+      instrumentTopRank: r.integer('instrumentTopRank', d.instrumentTopRank, min: 1, max: 40),
+      instrumentMinScore: r.number('instrumentMinScore', d.instrumentMinScore, min: 0, max: 1),
     );
   }
 
@@ -386,41 +331,12 @@ class HomeTuning {
         min: 1,
         max: 100,
       ),
-      favouritesCount: r.integer(
-        'favouritesCount',
-        d.favouritesCount,
-        min: 1,
-        max: 100,
-      ),
-      mostPlayedCount: r.integer(
-        'mostPlayedCount',
-        d.mostPlayedCount,
-        min: 1,
-        max: 100,
-      ),
-      moreLikeCount: r.integer(
-        'moreLikeCount',
-        d.moreLikeCount,
-        min: 1,
-        max: 100,
-      ),
-      mixStripSongCount: r.integer(
-        'mixStripSongCount',
-        d.mixStripSongCount,
-        min: 1,
-        max: 100,
-      ),
-      row1SearchDepth: r.integer(
-        'row1SearchDepth',
-        d.row1SearchDepth,
-        min: 1,
-        max: 1000,
-      ),
-      mixStripMaxSongSeconds: r.integer(
-        'mixStripMaxSongSeconds',
-        d.mixStripMaxSongSeconds,
-        min: 1,
-      ),
+      favouritesCount: r.integer('favouritesCount', d.favouritesCount, min: 1, max: 100),
+      mostPlayedCount: r.integer('mostPlayedCount', d.mostPlayedCount, min: 1, max: 100),
+      moreLikeCount: r.integer('moreLikeCount', d.moreLikeCount, min: 1, max: 100),
+      mixStripSongCount: r.integer('mixStripSongCount', d.mixStripSongCount, min: 1, max: 100),
+      row1SearchDepth: r.integer('row1SearchDepth', d.row1SearchDepth, min: 1, max: 1000),
+      mixStripMaxSongSeconds: r.integer('mixStripMaxSongSeconds', d.mixStripMaxSongSeconds, min: 1),
     );
   }
 
@@ -466,50 +382,20 @@ class SongTagTuning {
     const d = SongTagTuning();
     return SongTagTuning(
       styleSureFrom: r.number('styleSureFrom', d.styleSureFrom, min: 0, max: 1),
-      styleMaybeFrom: r.number(
-        'styleMaybeFrom',
-        d.styleMaybeFrom,
-        min: 0,
-        max: 1,
-      ),
-      tempoMediumFromBpm: r.number(
-        'tempoMediumFromBpm',
-        d.tempoMediumFromBpm,
-        min: 1,
-        max: 400,
-      ),
-      tempoFastFromBpm: r.number(
-        'tempoFastFromBpm',
-        d.tempoFastFromBpm,
-        min: 1,
-        max: 400,
-      ),
+      styleMaybeFrom: r.number('styleMaybeFrom', d.styleMaybeFrom, min: 0, max: 1),
+      tempoMediumFromBpm: r.number('tempoMediumFromBpm', d.tempoMediumFromBpm, min: 1, max: 400),
+      tempoFastFromBpm: r.number('tempoFastFromBpm', d.tempoFastFromBpm, min: 1, max: 400),
       moodVeryFrom: r.number('moodVeryFrom', d.moodVeryFrom, min: 0, max: 1),
       moodPlainFrom: r.number('moodPlainFrom', d.moodPlainFrom, min: 0, max: 1),
-      energyCalmBelow: r.number(
-        'energyCalmBelow',
-        d.energyCalmBelow,
-        min: -1,
-        max: 1,
-      ),
+      energyCalmBelow: r.number('energyCalmBelow', d.energyCalmBelow, min: -1, max: 1),
       energyEnergeticAbove: r.number(
         'energyEnergeticAbove',
         d.energyEnergeticAbove,
         min: -1,
         max: 1,
       ),
-      matchVeryCloseFrom: r.number(
-        'matchVeryCloseFrom',
-        d.matchVeryCloseFrom,
-        min: 0,
-        max: 1,
-      ),
-      matchCloseFrom: r.number(
-        'matchCloseFrom',
-        d.matchCloseFrom,
-        min: 0,
-        max: 1,
-      ),
+      matchVeryCloseFrom: r.number('matchVeryCloseFrom', d.matchVeryCloseFrom, min: 0, max: 1),
+      matchCloseFrom: r.number('matchCloseFrom', d.matchCloseFrom, min: 0, max: 1),
     );
   }
 
@@ -596,18 +482,8 @@ class PlayTuning {
   factory PlayTuning._read(_Reader r) {
     const d = PlayTuning();
     return PlayTuning(
-      countMinSeconds: r.integer(
-        'countMinSeconds',
-        d.countMinSeconds,
-        min: 1,
-        max: 3600,
-      ),
-      countMinPercent: r.integer(
-        'countMinPercent',
-        d.countMinPercent,
-        min: 1,
-        max: 100,
-      ),
+      countMinSeconds: r.integer('countMinSeconds', d.countMinSeconds, min: 1, max: 3600),
+      countMinPercent: r.integer('countMinPercent', d.countMinPercent, min: 1, max: 100),
     );
   }
 
@@ -632,24 +508,14 @@ class StatsTuning {
   factory StatsTuning._read(_Reader r) {
     const d = StatsTuning();
     return StatsTuning(
-      listeningWeekCount: r.integer(
-        'listeningWeekCount',
-        d.listeningWeekCount,
-        min: 1,
-        max: 52,
-      ),
+      listeningWeekCount: r.integer('listeningWeekCount', d.listeningWeekCount, min: 1, max: 52),
       mostPlayedSongCount: r.integer(
         'mostPlayedSongCount',
         d.mostPlayedSongCount,
         min: 1,
         max: 100,
       ),
-      topArtistCount: r.integer(
-        'topArtistCount',
-        d.topArtistCount,
-        min: 1,
-        max: 100,
-      ),
+      topArtistCount: r.integer('topArtistCount', d.topArtistCount, min: 1, max: 100),
     );
   }
 
@@ -704,9 +570,7 @@ class _Reader {
       (min == null || value >= min) && (max == null || value <= max);
 
   void _note(String key, Object? value, Object fallback, num? min, num? max) {
-    final range = (min != null || max != null)
-        ? ' (allowed ${min ?? '-∞'}..${max ?? '∞'})'
-        : '';
+    final range = (min != null || max != null) ? ' (allowed ${min ?? '-∞'}..${max ?? '∞'})' : '';
     _problems.add('$_prefix$key = $value is not valid$range; using $fallback');
   }
 }

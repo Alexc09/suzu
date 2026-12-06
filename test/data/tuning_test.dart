@@ -75,10 +75,7 @@ void main() {
       expect(t.songTags.energyEnergeticAbove, d.songTags.energyEnergeticAbove);
       expect(t.songTags.matchCloseFrom, d.songTags.matchCloseFrom);
       expect(t.queue.pageSize, d.queue.pageSize);
-      expect(
-        t.queue.similarityShuffleTopCount,
-        d.queue.similarityShuffleTopCount,
-      );
+      expect(t.queue.similarityShuffleTopCount, d.queue.similarityShuffleTopCount);
       expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
       expect(t.labels.soundMinScore, d.labels.soundMinScore);
       expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);
@@ -97,10 +94,7 @@ void main() {
       expect(t.scoreTypoWordStart, 0.8);
       expect(t.titleBonus, 0.5);
       expect(t.lyricsDelayMs, 600);
-      expect(
-        [t.songsShown, t.artistsShown, t.albumsShown, t.playlistsShown],
-        [4, 3, 3, 3],
-      );
+      expect([t.songsShown, t.artistsShown, t.albumsShown, t.playlistsShown], [4, 3, 3, 3]);
       expect(t.lyricsShown, 3);
       expect(t.typoMinPrefixLength, d.typoMinPrefixLength);
       expect(t.folderWeight, d.folderWeight);
@@ -113,8 +107,7 @@ void main() {
       expect(t.durationToleranceSeconds, 2);
       expect(t.durationToleranceSeconds, const PlaylistImportTuning().durationToleranceSeconds);
       expect(
-        Tuning.parse('{"version": 1, "playlistImport": {"durationToleranceSeconds": -1}}')
-            .problems,
+        Tuning.parse('{"version": 1, "playlistImport": {"durationToleranceSeconds": -1}}').problems,
         contains(startsWith('playlistImport.durationToleranceSeconds = -1 is not valid')),
       );
     });
@@ -164,27 +157,18 @@ void main() {
       expect(result.tuning.moreLikeThis.seedWeight, 0.5);
       expect(result.tuning.moreLikeThis.lastSongWeight, 0.3);
       expect(result.tuning.mixes.mixCount, 8);
-      expect(
-        result.problems,
-        contains(startsWith('moreLikeThis.seedWeight = 7 is not valid')),
-      );
+      expect(result.problems, contains(startsWith('moreLikeThis.seedWeight = 7 is not valid')));
       expect(result.problems, contains(startsWith('mixes.mixCount = eight')));
     });
 
-    test(
-      'a missing new section falls back to its defaults and is reported',
-      () {
-        final result = Tuning.parse('{"version": 1, "queue": {"pageSize": 0}}');
-        expect(result.tuning.home.row1SearchDepth, 30);
-        expect(result.tuning.songTags.styleSureFrom, 0.40);
-        expect(result.tuning.queue.pageSize, 30);
-        expect(result.problems, contains('home is missing or not an object'));
-        expect(
-          result.problems,
-          contains(startsWith('queue.pageSize = 0 is not valid')),
-        );
-      },
-    );
+    test('a missing new section falls back to its defaults and is reported', () {
+      final result = Tuning.parse('{"version": 1, "queue": {"pageSize": 0}}');
+      expect(result.tuning.home.row1SearchDepth, 30);
+      expect(result.tuning.songTags.styleSureFrom, 0.40);
+      expect(result.tuning.queue.pageSize, 30);
+      expect(result.problems, contains('home is missing or not an object'));
+      expect(result.problems, contains(startsWith('queue.pageSize = 0 is not valid')));
+    });
 
     test('an out-of-range instrument rank falls back to 3', () {
       final result = Tuning.parse(
@@ -192,10 +176,7 @@ void main() {
       );
       expect(result.tuning.labels.instrumentTopRank, 3);
       expect(result.tuning.labels.soundMinScore, 0.8);
-      expect(
-        result.problems,
-        contains(startsWith('labels.instrumentTopRank = 41 is not valid')),
-      );
+      expect(result.problems, contains(startsWith('labels.instrumentTopRank = 41 is not valid')));
     });
 
     test('a bad search value falls back alone and is reported', () {
@@ -204,10 +185,7 @@ void main() {
       );
       expect(result.tuning.search.typoMaxEdits, 1);
       expect(result.tuning.search.lyricsDelayMs, 250);
-      expect(
-        result.problems,
-        contains(startsWith('search.typoMaxEdits = 5 is not valid')),
-      );
+      expect(result.problems, contains(startsWith('search.typoMaxEdits = 5 is not valid')));
     });
 
     // ---- Android Auto (milestone 6) ----
@@ -224,16 +202,23 @@ void main() {
       );
       expect(result.tuning.car.recentSongCount, 50);
       expect(result.tuning.car.snapshotDelayMs, 500);
+      expect(result.problems, contains(startsWith('car.recentSongCount = 0 is not valid')));
+    });
+
+    test('the library block matches the built-in default, and a bad value falls back', () {
+      final t = Tuning.parse(File(Tuning.assetPath).readAsStringSync()).tuning.library;
+      const d = LibraryTuning();
+      expect(t.rescanOnResumeMinGapSeconds, d.rescanOnResumeMinGapSeconds);
+      final bad = Tuning.parse('{"version": 1, "library": {"rescanOnResumeMinGapSeconds": -1}}');
+      expect(bad.tuning.library.rescanOnResumeMinGapSeconds, 30);
       expect(
-        result.problems,
-        contains(startsWith('car.recentSongCount = 0 is not valid')),
+        bad.problems,
+        contains(startsWith('library.rescanOnResumeMinGapSeconds = -1 is not valid')),
       );
     });
 
     test('an unknown version uses defaults', () {
-      final result = Tuning.parse(
-        '{"version": 2, "labels": {"styleMinScore": 0.5}}',
-      );
+      final result = Tuning.parse('{"version": 2, "labels": {"styleMinScore": 0.5}}');
       expect(result.tuning.labels.styleMinScore, 0.1);
       expect(result.problems.single, contains('version 2'));
     });
@@ -247,6 +232,5 @@ void main() {
 
 class _EmptyBundle extends CachingAssetBundle {
   @override
-  Future<ByteData> load(String key) =>
-      throw FlutterError('Unable to load asset: $key');
+  Future<ByteData> load(String key) => throw FlutterError('Unable to load asset: $key');
 }

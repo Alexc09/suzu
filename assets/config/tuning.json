@@ -145,5 +145,8 @@
   "car": {
     "snapshotDelayMs": 2000,
     "recentSongCount": 50
+  },
+  "library": {
+    "rescanOnResumeMinGapSeconds": 30
   }
 }

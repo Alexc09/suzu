@@ -82,6 +82,7 @@ Sources (Kotlin `lyrics/`):
 Tables (first version):
 - `songs`: our id, `mediaStoreId`, path, relative path, file name, title, artist, album, album artist, album id, genre, track, year, duration, size, date added, date modified, `isMissing` (file gone after a rescan).
 - `music_folders`: folders the user picked.
+- When the library is scanned (`libraryScanProvider`, one scan at a time): at app start, each time the app comes back to the front (`rescanOnResumeProvider` in lib/app/wiring/rescan_on_resume.dart; skipped while a scan runs or when the last one finished less than `library.rescanOnResumeMinGapSeconds` ago, 30 s in tuning.json), from Settings › Rescan library, and after the music folder checklist is saved. No pop-up; the scan shows where scans already show.
 - `song_analysis`: one row per analysed song. `source` column (`imported` = saved tags from the computer, `phone` = tagged on the phone). Schema v2 added the raw Sound scores (`soundParty`, `soundAcoustic`, `soundElectronic`) and the 40 instrument scores (`instrumentScoresJson`), all nullable. Style guesses (top 3 with scores), vocal or instrumental with its probability, language with its probability, BPM with confidence, key with strength, danceability, mood happy/sad/relaxed/aggressive, and the embedding (1,280 float32 numbers as a blob).
 - `label_fixes`: the user's own corrections ("Not K-pop", "Instrumental", hidden labels). User fixes always win over the AI and are never overwritten by a new analysis.
 - `playlists`, `playlist_songs` (ordered).

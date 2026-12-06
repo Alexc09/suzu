@@ -21,6 +21,7 @@ import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
+import 'wiring/rescan_on_resume.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
   OnboardingAnalysisChoice.startNow => AnalysisStart.now,
@@ -55,7 +56,8 @@ class AppGate extends ConsumerWidget {
   }
 }
 
-/// The shell with the mini player; checks the music folders for changes once per app start.
+/// The shell with the mini player; checks the music folders for changes at app start and each
+/// time the app comes back to the front.
 class _MainShell extends ConsumerStatefulWidget {
   const _MainShell();
 
@@ -86,6 +88,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(autoBackupRunnerProvider);
     // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).
     ref.read(carLibrarySyncProvider);
+    // New songs: looks again each time the app comes back to the front (not after quick switches).
+    ref.read(rescanOnResumeProvider);
   }
 
   @override
