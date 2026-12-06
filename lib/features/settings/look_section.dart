@@ -6,7 +6,9 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
+import 'package:music_player/core/widgets/now_playing_style_picker.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/data/settings/now_playing_style.dart';
 
 import 'app_language_page.dart';
 import 'app_languages.dart';
@@ -47,6 +49,15 @@ class LookSection extends ConsumerWidget {
           onPick: (theme) => _pickColourTheme(context, ref, from: colorTheme, to: theme),
         ),
         _ColourSourceRow(colorTheme: colorTheme),
+        SettingsRow(
+          icon: AppIcons.smartphone,
+          title: l10n.nowPlayingStylePickerTitle,
+          subtitle: l10n.settingsNowPlayingStyleNote,
+          below: NowPlayingStylePicker(
+            picked: ref.watch(nowPlayingStyleProvider),
+            onPick: ref.read(nowPlayingStyleProvider.notifier).choose,
+          ),
+        ),
         SettingsRow(
           icon: AppIcons.translate,
           title: l10n.settingsAppLanguage,

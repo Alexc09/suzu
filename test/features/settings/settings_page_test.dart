@@ -175,6 +175,8 @@ void main() {
     expect(find.text('Candy colours on'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Theme'), -300);
+    await Scrollable.ensureVisible(tester.element(find.text('Theme')), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
     expect(find.text('AMOLED black'), findsOneWidget);
@@ -198,7 +200,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Theme'), 300);
     // The Backup group above Look leaves Theme at the bottom edge: bring it fully on screen.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await Scrollable.ensureVisible(tester.element(find.text('Theme')), alignment: 0.5);
     await tester.pumpAndSettle();
     expect(find.text('Follow system · now dark'), findsOneWidget);
     await tester.tap(find.text('Theme'));

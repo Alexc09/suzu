@@ -12,7 +12,7 @@ import 'package:music_player/features/now_playing/lyrics/lyrics_mode_layout.dart
 import 'package:music_player/features/now_playing/now_playing_add.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
-import 'package:music_player/features/now_playing/now_playing_style/now_playing_style.dart';
+import 'package:music_player/data/settings/now_playing_style.dart';
 import 'package:music_player/features/now_playing/sleep_timer/sleep_timer.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';

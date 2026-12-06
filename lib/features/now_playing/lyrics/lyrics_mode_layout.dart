@@ -7,7 +7,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
-import '../now_playing_style/now_playing_style.dart';
+import '../../../data/settings/now_playing_style.dart';
 import '../now_playing_text.dart';
 import '../now_playing_view_model.dart';
 import '../snack_bar_place.dart';

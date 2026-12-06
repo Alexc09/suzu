@@ -1500,6 +1500,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsNowPlayingStyleNote => 'How the player screen looks';
+
+  @override
   String get settingsThemeAmoled => 'AMOLED black';
 
   @override

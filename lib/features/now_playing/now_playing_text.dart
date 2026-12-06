@@ -45,9 +45,6 @@ abstract final class NowPlayingText {
   /// `.q-btn`: the quick action labels, 11 px weight 400.
   static final TextStyle quickLabel = _style(AppFonts.body, 11, 15, FontWeight.w400);
 
-  /// The style picker's labels, `.stp-lb` 12/15.
-  static final TextStyle pickerLabel = _style(AppFonts.body, 12, 15, FontWeight.w400);
-
   /// The Karaoke and Translation chips' labels, 13 px weight 400 (`.np-ltools .chip`).
   static final TextStyle chipLabel = _style(AppFonts.body, 13, 18, FontWeight.w400);
 

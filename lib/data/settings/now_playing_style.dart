@@ -2,23 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/settings/key_value_settings.dart';
-import '../../../data/settings/settings_providers.dart';
+import '../../core/widgets/now_playing_style_picker.dart' show NowPlayingStyle;
+import 'key_value_settings.dart';
+import 'settings_providers.dart';
 
-/// How the Now playing page looks (design `STYLES`, tonal-nowplaying.js:7).
-enum NowPlayingStyle {
-  /// The big square cover above the title (the default).
-  bigCover,
-
-  /// The cover blurred huge behind light text, with a smaller cover on top.
-  blurredCover,
-
-  /// Text only: no cover, a big title.
-  minimal,
-
-  /// The page opens on the lyrics, with a small cover and a compact player at the bottom.
-  lyricsFirst,
-}
+export '../../core/widgets/now_playing_style_picker.dart' show NowPlayingStyle;
 
 /// Keeps the chosen [NowPlayingStyle] across restarts, in the app's settings file.
 class NowPlayingStyleStore {

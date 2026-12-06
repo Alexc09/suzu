@@ -27,7 +27,7 @@ import 'now_playing_add.dart';
 import 'now_playing_controls.dart';
 import 'now_playing_host.dart';
 import 'now_playing_style/blurred_cover.dart';
-import 'now_playing_style/now_playing_style.dart';
+import '../../data/settings/now_playing_style.dart';
 import 'now_playing_style/now_playing_style_sheet.dart';
 import 'now_playing_text.dart';
 import 'now_playing_view_model.dart';

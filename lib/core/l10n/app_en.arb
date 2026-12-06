@@ -489,6 +489,7 @@
   "settingsColourSourceWallpaperNote": "Colours come from your wallpaper",
   "settingsColourSourceFixedNote": "Not used while the {theme} colour theme is on. Pick “Tonal” above to use it.",
   "@settingsColourSourceFixedNote": { "placeholders": { "theme": { "type": "String", "example": "Candy" } } },
+  "settingsNowPlayingStyleNote": "How the player screen looks",
 
   "@_m1PolishLook": {},
   "settingsThemeAmoled": "AMOLED black",

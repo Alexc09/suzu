@@ -2270,6 +2270,12 @@ abstract class AppLocalizations {
   /// **'Not used while the {theme} colour theme is on. Pick “Tonal” above to use it.'**
   String settingsColourSourceFixedNote(String theme);
 
+  /// No description provided for @settingsNowPlayingStyleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'How the player screen looks'**
+  String get settingsNowPlayingStyleNote;
+
   /// No description provided for @settingsThemeAmoled.
   ///
   /// In en, this message translates to:
