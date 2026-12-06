@@ -13,12 +13,11 @@ class AnalysisNotificationTest {
         AnalysisJobPlan.addFillIn(state, emptyList(), ids.toList(), emptyList(), emptySet(), onlyWhileCharging = true)
 
     @Test
-    fun `a full analysis shows the song being analysed now, with Home's run counts`() {
+    fun `a full analysis shows the songs done, with Home's run counts`() {
         val twoDone = listOf(1L, 2L).fold(add(AnalysisJobState(), 1, 2, 3, 4, 5)) { state, id ->
             AnalysisJobPlan.finished(state, id, hasFailed = id == 2L)
         }
         assertEquals(AnalysisNotification.Progress(done = 2, total = 5, isFillIn = false), AnalysisNotification.progressOf(twoDone))
-        assertEquals(3, AnalysisNotification.progressOf(twoDone)!!.song)
     }
 
     @Test

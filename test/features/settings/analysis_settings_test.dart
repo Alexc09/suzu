@@ -43,11 +43,7 @@ void main() {
             ),
           ),
         ],
-        child: themedApp(
-          const SettingsPage(),
-          brightness: brightness,
-          textScale: textScale,
-        ),
+        child: themedApp(const SettingsPage(), brightness: brightness, textScale: textScale),
       ),
     );
     await tester.pumpAndSettle();
@@ -68,25 +64,20 @@ void main() {
       .value;
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'while analysing: subtitle, charging switch, Pause (${variant.name})',
-      (tester) async {
-        analysis.progress = runningProgress(25, 40);
-        await show(
-          tester,
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        );
-        expect(find.text('Analysing 25 of 40 songs'), findsOneWidget);
-        expect(chargingSwitch(tester), isTrue);
-        expect(find.text('Start song analysis'), findsNothing);
-        expect(find.text('Pause song analysis'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
+    testWidgets('while analysing: subtitle, charging switch, Pause (${variant.name})', (
+      tester,
+    ) async {
+      analysis.progress = runningProgress(25, 40);
+      await show(tester, brightness: variant.brightness, textScale: variant.textScale);
+      expect(find.text('25 of 40 songs analysed'), findsOneWidget);
+      expect(chargingSwitch(tester), isTrue);
+      expect(find.text('Start song analysis'), findsNothing);
+      expect(find.text('Pause song analysis'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
 
-        await tester.tap(find.text('Pause'));
-        expect(analysis.calls, ['pause']);
-      },
-    );
+      await tester.tap(find.text('Pause'));
+      expect(analysis.calls, ['pause']);
+    });
 
     testWidgets('"Not now": the Start row (${variant.name})', (tester) async {
       analysis.progress = notRunningProgress(10, 40);
@@ -96,10 +87,7 @@ void main() {
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
-      expect(
-        find.text('10 of 40 songs analysed · not running'),
-        findsOneWidget,
-      );
+      expect(find.text('10 of 40 songs analysed · not running'), findsOneWidget);
       expect(find.text('Start song analysis'), findsOneWidget);
       expect(
         find.text('30 songs not analysed yet. You picked “Not now” at setup.'),
@@ -110,9 +98,7 @@ void main() {
     });
   }
 
-  testWidgets('"Not now" + Start follows the charging switch, with Undo', (
-    tester,
-  ) async {
+  testWidgets('"Not now" + Start follows the charging switch, with Undo', (tester) async {
     analysis.progress = notRunningProgress(10, 40);
     await show(tester, analysisStart: AnalysisStart.notNow);
     // The setup's default is "Only while charging", so the switch starts on.
@@ -121,10 +107,7 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(savedStart(), AnalysisStart.onlyWhileCharging);
-    expect(
-      find.text('Song analysis starts when the phone charges'),
-      findsOneWidget,
-    );
+    expect(find.text('Song analysis starts when the phone charges'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(savedStart(), AnalysisStart.notNow);
@@ -155,9 +138,7 @@ void main() {
     expect(savedStart(), AnalysisStart.onlyWhileCharging);
   });
 
-  testWidgets('paused by the user: "Song analysis is paused" and Resume', (
-    tester,
-  ) async {
+  testWidgets('paused by the user: "Song analysis is paused" and Resume', (tester) async {
     analysis.progress = notRunningProgress(25, 40, isPausedByUser: true);
     await show(tester);
     expect(find.text('Song analysis is paused'), findsOneWidget);
@@ -178,10 +159,7 @@ void main() {
   testWidgets('AI switch off hides the analysis rows', (tester) async {
     analysis.progress = runningProgress(25, 40);
     await show(tester, isAiEnabled: false);
-    expect(
-      find.text('Off. Tags, suggestions and smart playlists are hidden.'),
-      findsOneWidget,
-    );
+    expect(find.text('Off. Tags, suggestions and smart playlists are hidden.'), findsOneWidget);
     expect(find.text('Analyse only while charging'), findsNothing);
     expect(find.text('Pause song analysis'), findsNothing);
   });

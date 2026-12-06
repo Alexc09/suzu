@@ -79,6 +79,9 @@ class AnalysisJobController implements AnalysisProgressSource {
         await _queueFillIns(onlyWhileCharging: onlyWhileCharging);
     }
     await _refreshCounts();
+    // Asks for the job's status now instead of waiting for its next report, so Home's indicator
+    // shows as soon as the job runs (R1-A05).
+    if (!_isDisposed) _status = await _service.status();
     _publish();
   });
 
@@ -91,14 +94,10 @@ class AnalysisJobController implements AnalysisProgressSource {
     var languageIds = const <int>[];
     if (versions.language > 0) {
       await _queries.markPhoneInstrumentalsLanguageDone(versions.language);
-      languageIds = await _queries.presentPhoneSungMediaStoreIdsNeedingLanguage(
-        versions.language,
-      );
+      languageIds = await _queries.presentPhoneSungMediaStoreIdsNeedingLanguage(versions.language);
     }
     final tempoKeyIds = versions.tempoKey > 0
-        ? await _queries.presentPhoneMediaStoreIdsNeedingTempoKey(
-            versions.tempoKey,
-          )
+        ? await _queries.presentPhoneMediaStoreIdsNeedingTempoKey(versions.tempoKey)
         : const <int>[];
     final loudnessIds = versions.loudness > 0
         ? await _queries.presentMediaStoreIdsNeedingLoudness(versions.loudness)
@@ -130,6 +129,11 @@ class AnalysisJobController implements AnalysisProgressSource {
   void _onStatus(AnalysisJobStatus status) {
     if (_isDisposed) return;
     _status = status;
+    if (status.remainingCount > _songCount) {
+      // The job waits for more songs than were counted (the first scan was still saving them):
+      // count again, or the indicator shows a song count of 0.
+      unawaited(_refreshCounts().then((_) => _publish()));
+    }
     _publish();
     final waiting = status.waitingResultCount;
     final isFinishedOrStopped = status.activity != AnalysisJobActivity.running;
@@ -157,14 +161,10 @@ class AnalysisJobController implements AnalysisProgressSource {
         } on Object catch (error, stack) {
           // Nothing was saved or confirmed: the results stay with the job and the next drain
           // tries them again.
-          debugPrint(
-            'Analysis: could not save ${taken.length} songs: $error\n$stack',
-          );
+          debugPrint('Analysis: could not save ${taken.length} songs: $error\n$stack');
           break;
         }
-        await _service.confirmResults([
-          for (final song in taken) song.mediaStoreId,
-        ]);
+        await _service.confirmResults([for (final song in taken) song.mediaStoreId]);
         final notFinite = report.notFiniteMediaStoreIds;
         debugPrint(
           'Analysis: saved ${report.savedCount} of ${taken.length} songs'
@@ -212,8 +212,7 @@ class AnalysisJobController implements AnalysisProgressSource {
     _progress.add(next);
   }
 
-  Future<void> _serial(Future<void> Function() work) =>
-      _queue = _queue.then((_) => work());
+  Future<void> _serial(Future<void> Function() work) => _queue = _queue.then((_) => work());
 }
 
 /// The screens' view of the job. While a run goes on, every song not still waiting counts as
@@ -232,8 +231,7 @@ AnalysisProgress progressOf({
   final duringRun = clamp(songCount - status.remainingCount);
   final isOnlyFillInsLeft = status.remainingCount == 0;
   return switch (status.activity) {
-    AnalysisJobActivity.running || AnalysisJobActivity.waitingForCharging
-        when isOnlyFillInsLeft =>
+    AnalysisJobActivity.running || AnalysisJobActivity.waitingForCharging when isOnlyFillInsLeft =>
       _idleProgress(status, wish, songCount, savedCount),
     AnalysisJobActivity.running => AnalysisProgress(
       activity: AnalysisActivity.running,
@@ -251,12 +249,7 @@ AnalysisProgress progressOf({
       songCount: songCount,
       isPausedByUser: true,
     ),
-    AnalysisJobActivity.idle => _idleProgress(
-      status,
-      wish,
-      songCount,
-      savedCount,
-    ),
+    AnalysisJobActivity.idle => _idleProgress(status, wish, songCount, savedCount),
   };
 }
 
@@ -266,11 +259,10 @@ AnalysisProgress _idleProgress(
   int songCount,
   int savedCount,
 ) {
-  final analysed =
-      (savedCount + status.waitingFullResultCount + status.failedCount).clamp(
-        0,
-        songCount,
-      );
+  final analysed = (savedCount + status.waitingFullResultCount + status.failedCount).clamp(
+    0,
+    songCount,
+  );
   final isLeftOver = wish == AnalysisWish.notNow && analysed < songCount;
   return AnalysisProgress(
     activity: isLeftOver ? AnalysisActivity.notRunning : AnalysisActivity.done,

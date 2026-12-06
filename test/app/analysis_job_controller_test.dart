@@ -14,10 +14,7 @@ import '../data/test_kit.dart';
 
 SongAnalysisResult phoneResult(String topStyle) => SongAnalysisResult(
   embeddingBytes: Uint8List(1280 * 4),
-  styles: [
-    AnalysedStyle(topStyle, 0.5),
-    const AnalysedStyle('Rock---Indie Rock', 0.2),
-  ],
+  styles: [AnalysedStyle(topStyle, 0.5), const AnalysedStyle('Rock---Indie Rock', 0.2)],
   hasVocals: true,
   voiceProbability: 0.8,
   danceability: 0.2,
@@ -45,9 +42,7 @@ SongAnalysisResult phoneResult(String topStyle) => SongAnalysisResult(
 SongAnalysisResult nanResult() {
   final good = phoneResult('Blues---Boogie Woogie');
   return SongAnalysisResult(
-    embeddingBytes: Float32List.fromList(
-      List.filled(1280, double.nan),
-    ).buffer.asUint8List(),
+    embeddingBytes: Float32List.fromList(List.filled(1280, double.nan)).buffer.asUint8List(),
     styles: const [AnalysedStyle('Blues---Boogie Woogie', double.nan)],
     hasVocals: false,
     voiceProbability: double.nan,
@@ -106,9 +101,7 @@ void main() {
     db = inMemoryDatabase();
     job = FakeAnalysisJobService();
     savedBatches = 0;
-    songIds = await seedSongs(db, [
-      for (var id = 101; id <= 108; id++) scannedSong(id),
-    ]);
+    songIds = await seedSongs(db, [for (var id = 101; id <= 108; id++) scannedSong(id)]);
     for (var id = 101; id <= 108; id++) {
       job.results[id] = phoneResult('Pop---K-pop');
     }
@@ -116,84 +109,82 @@ void main() {
 
   tearDown(() => db.close());
 
-  test(
-    'starting queues only songs without tags; imported songs are skipped',
-    () async {
-      await seedAnalysis(
-        db,
-        songIds[0],
-        embedding: axisEmbedding(0, Random(1)),
-      );
-      final c = controller();
-      await c.start();
-      await c.apply(AnalysisWish.now);
-      expect(job.pending, [102, 103, 104, 105, 106, 107, 108]);
-      expect(job.onlyWhileCharging, isFalse);
-      expect(
-        c.current,
-        const AnalysisProgress(
-          activity: AnalysisActivity.running,
-          analysedCount: 1,
-          songCount: 8,
-        ),
-      );
-      await c.dispose();
-    },
-  );
+  test('starting queues only songs without tags; imported songs are skipped', () async {
+    await seedAnalysis(db, songIds[0], embedding: axisEmbedding(0, Random(1)));
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+    expect(job.pending, [102, 103, 104, 105, 106, 107, 108]);
+    expect(job.onlyWhileCharging, isFalse);
+    expect(
+      c.current,
+      const AnalysisProgress(activity: AnalysisActivity.running, analysedCount: 1, songCount: 8),
+    );
+    await c.dispose();
+  });
 
-  test(
-    'results are saved in batches, not per song, with source phone',
-    () async {
-      final c = controller();
-      await c.start();
-      await c.apply(AnalysisWish.now);
-      job.finishNext();
-      job.finishNext();
-      await settle();
-      expect(await phoneRows(), 0, reason: 'fewer than a batch waits');
-      expect(
-        c.current.analysedCount,
-        2,
-        reason: 'the count still moves per song',
-      );
-      job.finishNext();
-      await settle();
-      expect(await phoneRows(), 3);
-      expect(savedBatches, 1);
-      expect(job.takeCalls, everyElement(batchSize));
-      final row = (await db.analysisQueries.analysisFor(songIds[0]))!;
-      expect(row.source, AnalysisSource.phone);
-      expect(row.languageCode, isNull);
-      expect(row.bpm, isNull);
-      expect(row.musicalKey, isNull);
-      expect(row.soundAcoustic, 0.9);
-      expect(row.instrumentScoresJson, contains('piano'));
-      await c.dispose();
-    },
-  );
+  test('a run that started before the first scan finished counting shows the real song count '
+      '(R1-A05)', () async {
+    var isScanDone = false;
+    final c = AnalysisJobController(
+      service: job,
+      writer: PhoneAnalysisWriter(db, FixedClock(DateTime(2026, 12, 5)).asClock),
+      queries: db.analysisQueries,
+      presentSongCount: () async => isScanDone ? db.songQueries.presentSongCount() : 0,
+      saveBatchSongCount: batchSize,
+      onResultsSaved: () => savedBatches++,
+    );
+    await c.start();
+    isScanDone = true;
+    // The job got the songs (from Kotlin's own count) after the app counted none.
+    await job.start(songIds, onlyWhileCharging: false);
+    await settle();
+    expect(
+      c.current,
+      const AnalysisProgress(activity: AnalysisActivity.running, analysedCount: 0, songCount: 8),
+    );
+    await c.dispose();
+  });
 
-  test(
-    'the last part batch is saved when the run ends; a failed song counts as done',
-    () async {
-      job.results.remove(108);
-      final c = controller();
-      await c.start();
-      await c.apply(AnalysisWish.now);
-      while (job.finishNext() != null) {}
-      await settle();
-      expect(await phoneRows(), 7);
-      expect(job.failed, {108});
-      expect(
-        c.current,
-        const AnalysisProgress(
-          activity: AnalysisActivity.done,
-          analysedCount: 8,
-          songCount: 8,
-        ),
-      );
-      await c.dispose();
-    },
-  );
+  test('results are saved in batches, not per song, with source phone', () async {
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+    job.finishNext();
+    job.finishNext();
+    await settle();
+    expect(await phoneRows(), 0, reason: 'fewer than a batch waits');
+    expect(c.current.analysedCount, 2, reason: 'the count still moves per song');
+    job.finishNext();
+    await settle();
+    expect(await phoneRows(), 3);
+    expect(savedBatches, 1);
+    expect(job.takeCalls, everyElement(batchSize));
+    final row = (await db.analysisQueries.analysisFor(songIds[0]))!;
+    expect(row.source, AnalysisSource.phone);
+    expect(row.languageCode, isNull);
+    expect(row.bpm, isNull);
+    expect(row.musicalKey, isNull);
+    expect(row.soundAcoustic, 0.9);
+    expect(row.instrumentScoresJson, contains('piano'));
+    await c.dispose();
+  });
+
+  test('the last part batch is saved when the run ends; a failed song counts as done', () async {
+    job.results.remove(108);
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+    while (job.finishNext() != null) {}
+    await settle();
+    expect(await phoneRows(), 7);
+    expect(job.failed, {108});
+    expect(
+      c.current,
+      const AnalysisProgress(activity: AnalysisActivity.done, analysedCount: 8, songCount: 8),
+    );
+    await c.dispose();
+  });
 
   test('only while charging waits, then runs when the phone charges', () async {
     final c = controller();
@@ -207,11 +198,7 @@ void main() {
     await c.apply(AnalysisWish.now);
     job.setCharging(false);
     await settle();
-    expect(
-      c.current.activity,
-      AnalysisActivity.running,
-      reason: '"Start now" ignores charging',
-    );
+    expect(c.current.activity, AnalysisActivity.running, reason: '"Start now" ignores charging');
     await c.dispose();
   });
 
@@ -250,46 +237,32 @@ void main() {
     expect(job.pending, isEmpty);
     expect(
       c.current,
-      const AnalysisProgress(
-        activity: AnalysisActivity.notRunning,
-        analysedCount: 1,
-        songCount: 8,
-      ),
+      const AnalysisProgress(activity: AnalysisActivity.notRunning, analysedCount: 1, songCount: 8),
     );
     await c.apply(AnalysisWish.aiOff);
     expect(c.current, AnalysisProgress.done);
     await c.dispose();
   });
 
-  test(
-    'after a restart, results that waited are saved and the run goes on',
-    () async {
-      final first = controller();
-      await first.start();
-      await first.apply(AnalysisWish.now);
-      job.finishNext();
-      await first.dispose();
-      // The app is closed; the job goes on in the background.
-      job.finishNext();
-      expect(await phoneRows(), 0);
+  test('after a restart, results that waited are saved and the run goes on', () async {
+    final first = controller();
+    await first.start();
+    await first.apply(AnalysisWish.now);
+    job.finishNext();
+    await first.dispose();
+    // The app is closed; the job goes on in the background.
+    job.finishNext();
+    expect(await phoneRows(), 0);
 
-      final second = controller();
-      await second.start();
-      await settle();
-      expect(await phoneRows(), 2);
-      await second.apply(AnalysisWish.now);
-      expect(job.pending, [
-        103,
-        104,
-        105,
-        106,
-        107,
-        108,
-      ], reason: 'nothing queued twice');
-      expect(second.current.analysedCount, 2);
-      await second.dispose();
-    },
-  );
+    final second = controller();
+    await second.start();
+    await settle();
+    expect(await phoneRows(), 2);
+    await second.apply(AnalysisWish.now);
+    expect(job.pending, [103, 104, 105, 106, 107, 108], reason: 'nothing queued twice');
+    expect(second.current.analysedCount, 2);
+    await second.dispose();
+  });
 
   test(
     'a song with NaN tags never blocks its batch: the rest are saved and it is analysed again',
@@ -310,11 +283,7 @@ void main() {
       await settle();
 
       expect(await phoneRows(), 2, reason: '101 and 103 are saved');
-      expect(
-        await db.analysisQueries.analysisFor(songIds[1]),
-        isNull,
-        reason: 'no NaN row',
-      );
+      expect(await db.analysisQueries.analysisFor(songIds[1]), isNull, reason: 'no NaN row');
       expect(job.waitingResults, isEmpty, reason: 'the whole batch is taken');
       expect(job.pending, contains(102), reason: '102 is analysed again');
       expect(job.failed, isEmpty);
@@ -322,40 +291,33 @@ void main() {
     },
   );
 
-  test(
-    'a batch that cannot be saved stays with the job and is saved next time',
-    () async {
-      final failing = _FailingWriter(
-        db,
-        FixedClock(DateTime(2026, 12, 5)).asClock,
-        failures: 1,
-      );
-      final c = AnalysisJobController(
-        service: job,
-        writer: failing,
-        queries: db.analysisQueries,
-        presentSongCount: db.songQueries.presentSongCount,
-        saveBatchSongCount: batchSize,
-        onResultsSaved: () => savedBatches++,
-      );
-      await c.start();
-      await c.apply(AnalysisWish.now);
-      for (var i = 0; i < batchSize; i++) {
-        job.finishNext();
-      }
-      await settle();
-      expect(await phoneRows(), 0);
-      expect(job.waitingResults.keys, [101, 102, 103], reason: 'not confirmed');
-      expect(savedBatches, 0);
-
+  test('a batch that cannot be saved stays with the job and is saved next time', () async {
+    final failing = _FailingWriter(db, FixedClock(DateTime(2026, 12, 5)).asClock, failures: 1);
+    final c = AnalysisJobController(
+      service: job,
+      writer: failing,
+      queries: db.analysisQueries,
+      presentSongCount: db.songQueries.presentSongCount,
+      saveBatchSongCount: batchSize,
+      onResultsSaved: () => savedBatches++,
+    );
+    await c.start();
+    await c.apply(AnalysisWish.now);
+    for (var i = 0; i < batchSize; i++) {
       job.finishNext();
-      await settle();
-      expect(await phoneRows(), 3, reason: 'the next status change saves them');
-      expect(job.waitingResults.keys, [104], reason: 'less than a batch');
-      expect(savedBatches, 1);
-      await c.dispose();
-    },
-  );
+    }
+    await settle();
+    expect(await phoneRows(), 0);
+    expect(job.waitingResults.keys, [101, 102, 103], reason: 'not confirmed');
+    expect(savedBatches, 0);
+
+    job.finishNext();
+    await settle();
+    expect(await phoneRows(), 3, reason: 'the next status change saves them');
+    expect(job.waitingResults.keys, [104], reason: 'less than a batch');
+    expect(savedBatches, 1);
+    await c.dispose();
+  });
 
   test('new songs from a rescan join the run', () async {
     final c = controller();
@@ -384,66 +346,53 @@ void main() {
           source: AnalysisSource.phone,
         );
       }
-      await seedAnalysis(
-        db,
-        songIds[3],
-        embedding: axisEmbedding(3, Random(3)),
-      );
+      await seedAnalysis(db, songIds[3], embedding: axisEmbedding(3, Random(3)));
     }
 
     Future<SongAnalysisRow> row(int index) async =>
         (await db.analysisQueries.analysisFor(songIds[index]))!;
 
-    test(
-      'queues only sung phone songs, marks instrumentals done, skips imported',
-      () async {
-        await seedOldPhoneRows();
-        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        expect(job.pending, [105, 106, 107, 108, 101, 102]);
-        expect(job.fillIns, {
-          101: {FillInPart.language},
-          102: {FillInPart.language},
-        });
-        expect((await row(2)).languageVersion, 1);
-        expect((await row(2)).languageCode, isNull);
-        expect((await row(3)).languageVersion, 0, reason: 'imported row');
-        await c.dispose();
-      },
-    );
+    test('queues only sung phone songs, marks instrumentals done, skips imported', () async {
+      await seedOldPhoneRows();
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.pending, [105, 106, 107, 108, 101, 102]);
+      expect(job.fillIns, {
+        101: {FillInPart.language},
+        102: {FillInPart.language},
+      });
+      expect((await row(2)).languageVersion, 1);
+      expect((await row(2)).languageCode, isNull);
+      expect((await row(3)).languageVersion, 0, reason: 'imported row');
+      await c.dispose();
+    });
 
-    test(
-      'saves only the language, keeps the tags, and is not queued again',
-      () async {
-        await seedOldPhoneRows();
-        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
-        job.extras[101] = const SongExtras(
-          languageCode: 'ja',
-          languageProbability: 0.93,
-        );
-        final before = await row(0);
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        while (job.finishNext() != null) {}
-        await settle();
-        final after = await row(0);
-        expect(after.languageCode, 'ja');
-        expect(after.languageProbability, 0.93);
-        expect(after.languageVersion, 1);
-        expect(after.style1, before.style1);
-        expect(after.embedding, before.embedding);
-        expect(after.tempoKeyVersion, 0);
-        expect((await row(1)).languageVersion, 0, reason: 'no language found');
-        expect((await row(1)).languageCode, isNull);
+    test('saves only the language, keeps the tags, and is not queued again', () async {
+      await seedOldPhoneRows();
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+      job.extras[101] = const SongExtras(languageCode: 'ja', languageProbability: 0.93);
+      final before = await row(0);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      while (job.finishNext() != null) {}
+      await settle();
+      final after = await row(0);
+      expect(after.languageCode, 'ja');
+      expect(after.languageProbability, 0.93);
+      expect(after.languageVersion, 1);
+      expect(after.style1, before.style1);
+      expect(after.embedding, before.embedding);
+      expect(after.tempoKeyVersion, 0);
+      expect((await row(1)).languageVersion, 0, reason: 'no language found');
+      expect((await row(1)).languageCode, isNull);
 
-        await c.apply(AnalysisWish.now);
-        expect(job.pending, isEmpty, reason: 'failed parts wait for an update');
-        await c.dispose();
-      },
-    );
+      await c.apply(AnalysisWish.now);
+      expect(job.pending, isEmpty, reason: 'failed parts wait for an update');
+      await c.dispose();
+    });
 
     test('a failed language is tried once more after an app update', () async {
       await seedOldPhoneRows();
@@ -457,10 +406,7 @@ void main() {
       expect(job.pending, isEmpty);
 
       job.appUpdated();
-      job.extras[101] = const SongExtras(
-        languageCode: 'ja',
-        languageProbability: 0.93,
-      );
+      job.extras[101] = const SongExtras(languageCode: 'ja', languageProbability: 0.93);
       await c.apply(AnalysisWish.now);
       // 105–108 were analysed in full meanwhile, sung but with no language found either.
       expect(job.fillIns.keys, [101, 102, 105, 106, 107, 108]);
@@ -472,150 +418,121 @@ void main() {
       await c.dispose();
     });
 
-    test(
-      'parts an older build saved empty (failed fill-ins) are asked for again',
-      () async {
-        // What builds before the fix saved for a fill-in that ran out of memory: every part
-        // "done" with no value.
+    test('parts an older build saved empty (failed fill-ins) are asked for again', () async {
+      // What builds before the fix saved for a fill-in that ran out of memory: every part
+      // "done" with no value.
+      await seedAnalysis(
+        db,
+        songIds[0],
+        embedding: axisEmbedding(0, Random(0)),
+        hasVocals: true,
+        languageCode: null,
+        languageProbability: null,
+        source: AnalysisSource.phone,
+      );
+      await (db.update(db.songAnalysis)..where((a) => a.songId.equals(songIds[0]))).write(
+        const SongAnalysisCompanion(
+          languageVersion: Value(1),
+          tempoKeyVersion: Value(1),
+          loudnessVersion: Value(1),
+        ),
+      );
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 1, loudness: 1);
+      job.extras[101] = const SongExtras(
+        languageCode: 'ko',
+        languageProbability: 0.8,
+        bpm: 96,
+        bpmConfidence: 2.5,
+        musicalKey: 'A minor',
+        keyStrength: 0.6,
+        loudnessLufs: -10.5,
+      );
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns[101], {FillInPart.language, FillInPart.tempoKey, FillInPart.loudness});
+      while (job.finishNext() != null) {}
+      await settle();
+      final filled = await row(0);
+      expect(filled.languageCode, 'ko');
+      expect(filled.bpm, 96);
+      expect(filled.loudnessLufs, -10.5);
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns.containsKey(101), isFalse);
+      await c.dispose();
+    });
+
+    test('a newer BPM/key detector fills in BPM and key, not the language', () async {
+      await seedOldPhoneRows();
+      job.versions = const AnalysisPartVersions(language: 0, tempoKey: 1);
+      job.extras[103] = const SongExtras(
+        bpm: 128,
+        bpmConfidence: 3.1,
+        musicalKey: 'Eb major',
+        keyStrength: 0.7,
+      );
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns.keys, [101, 102, 103]);
+      while (job.finishNext() != null) {}
+      await settle();
+      final filled = await row(2);
+      expect(filled.bpm, 128);
+      expect(filled.musicalKey, 'Eb major');
+      expect(filled.tempoKeyVersion, 1);
+      expect(filled.languageVersion, 0);
+      await c.dispose();
+    });
+
+    test('songs with tags are never counted as left while fill-ins run', () async {
+      await seedOldPhoneRows();
+      for (var i = 4; i < 8; i++) {
         await seedAnalysis(
           db,
-          songIds[0],
-          embedding: axisEmbedding(0, Random(0)),
-          hasVocals: true,
+          songIds[i],
+          embedding: axisEmbedding(i, Random(i)),
+          source: AnalysisSource.phone,
           languageCode: null,
           languageProbability: null,
-          source: AnalysisSource.phone,
         );
-        await (db.update(db.songAnalysis)
-              ..where((a) => a.songId.equals(songIds[0])))
-            .write(
-              const SongAnalysisCompanion(
-                languageVersion: Value(1),
-                tempoKeyVersion: Value(1),
-                loudnessVersion: Value(1),
-              ),
-            );
-        job.versions = const AnalysisPartVersions(
-          language: 1,
-          tempoKey: 1,
-          loudness: 1,
-        );
-        job.extras[101] = const SongExtras(
-          languageCode: 'ko',
-          languageProbability: 0.8,
-          bpm: 96,
-          bpmConfidence: 2.5,
-          musicalKey: 'A minor',
-          keyStrength: 0.6,
-          loudnessLufs: -10.5,
-        );
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        expect(job.fillIns[101], {
-          FillInPart.language,
-          FillInPart.tempoKey,
-          FillInPart.loudness,
-        });
-        while (job.finishNext() != null) {}
-        await settle();
-        final filled = await row(0);
-        expect(filled.languageCode, 'ko');
-        expect(filled.bpm, 96);
-        expect(filled.loudnessLufs, -10.5);
-        await c.apply(AnalysisWish.now);
-        expect(job.fillIns.containsKey(101), isFalse);
-        await c.dispose();
-      },
-    );
+      }
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns, isNotEmpty);
+      expect(job.isRunning, isTrue);
+      expect(
+        c.current,
+        const AnalysisProgress(activity: AnalysisActivity.done, analysedCount: 8, songCount: 8),
+      );
+      job.finishNext();
+      await settle();
+      expect(c.current.analysedCount, 8);
+      await c.pause();
+      await settle();
+      expect(c.current.isPausedByUser, isTrue);
+      expect(c.current.analysedCount, 8);
+      await c.dispose();
+    });
 
-    test(
-      'a newer BPM/key detector fills in BPM and key, not the language',
-      () async {
-        await seedOldPhoneRows();
-        job.versions = const AnalysisPartVersions(language: 0, tempoKey: 1);
-        job.extras[103] = const SongExtras(
-          bpm: 128,
-          bpmConfidence: 3.1,
-          musicalKey: 'Eb major',
-          keyStrength: 0.7,
-        );
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        expect(job.fillIns.keys, [101, 102, 103]);
-        while (job.finishNext() != null) {}
-        await settle();
-        final filled = await row(2);
-        expect(filled.bpm, 128);
-        expect(filled.musicalKey, 'Eb major');
-        expect(filled.tempoKeyVersion, 1);
-        expect(filled.languageVersion, 0);
-        await c.dispose();
-      },
-    );
-
-    test(
-      'songs with tags are never counted as left while fill-ins run',
-      () async {
-        await seedOldPhoneRows();
-        for (var i = 4; i < 8; i++) {
-          await seedAnalysis(
-            db,
-            songIds[i],
-            embedding: axisEmbedding(i, Random(i)),
-            source: AnalysisSource.phone,
-            languageCode: null,
-            languageProbability: null,
-          );
-        }
-        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        expect(job.fillIns, isNotEmpty);
-        expect(job.isRunning, isTrue);
-        expect(
-          c.current,
-          const AnalysisProgress(
-            activity: AnalysisActivity.done,
-            analysedCount: 8,
-            songCount: 8,
-          ),
-        );
-        job.finishNext();
-        await settle();
-        expect(c.current.analysedCount, 8);
-        await c.pause();
-        await settle();
-        expect(c.current.isPausedByUser, isTrue);
-        expect(c.current.analysedCount, 8);
-        await c.dispose();
-      },
-    );
-
-    test(
-      'a full analysis saves its language with the detector version',
-      () async {
-        job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
-        job.extras[105] = const SongExtras(
-          languageCode: 'ko',
-          languageProbability: 0.88,
-        );
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        while (job.finishNext() != null) {}
-        await settle();
-        final saved = await row(4);
-        expect(saved.source, AnalysisSource.phone);
-        expect(saved.languageCode, 'ko');
-        expect(saved.languageVersion, 1);
-        await c.apply(AnalysisWish.now);
-        expect(job.pending, isEmpty, reason: 'nothing to fill in');
-        await c.dispose();
-      },
-    );
+    test('a full analysis saves its language with the detector version', () async {
+      job.versions = const AnalysisPartVersions(language: 1, tempoKey: 0);
+      job.extras[105] = const SongExtras(languageCode: 'ko', languageProbability: 0.88);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      while (job.finishNext() != null) {}
+      await settle();
+      final saved = await row(4);
+      expect(saved.source, AnalysisSource.phone);
+      expect(saved.languageCode, 'ko');
+      expect(saved.languageVersion, 1);
+      await c.apply(AnalysisWish.now);
+      expect(job.pending, isEmpty, reason: 'nothing to fill in');
+      await c.dispose();
+    });
   });
 
   group('loudness fill-ins', () {
@@ -635,97 +552,73 @@ void main() {
         embedding: axisEmbedding(2, Random(2)),
         source: AnalysisSource.phone,
       );
-      await (db.update(db.songAnalysis)
-            ..where((a) => a.songId.equals(songIds[2])))
-          .write(
-            const SongAnalysisCompanion(
-              loudnessVersion: Value(1),
-              loudnessLufs: Value(-9.5),
-            ),
-          );
+      await (db.update(db.songAnalysis)..where((a) => a.songId.equals(songIds[2]))).write(
+        const SongAnalysisCompanion(loudnessVersion: Value(1), loudnessLufs: Value(-9.5)),
+      );
     }
 
     Future<SongAnalysisRow> row(int index) async =>
         (await db.analysisQueries.analysisFor(songIds[index]))!;
 
-    test(
-      'queues phone and imported songs not measured yet, and saves only the loudness',
-      () async {
-        await seedRows();
-        job.versions = const AnalysisPartVersions(
-          language: 0,
-          tempoKey: 0,
-          loudness: 1,
-        );
-        job.extras[101] = const SongExtras(loudnessLufs: -8.25);
-        job.extras[102] = const SongExtras(loudnessLufs: -11.5);
-        job.extras[105] = const SongExtras(loudnessLufs: -12.0);
-        final importedBefore = await row(1);
-        final c = controller();
-        await c.start();
-        await c.apply(AnalysisWish.now);
-        expect(job.fillIns, {
-          101: {FillInPart.loudness},
-          102: {FillInPart.loudness},
-        });
-        expect(
-          c.current.activity,
-          AnalysisActivity.running,
-          reason: '104–108 still wait for their tags',
-        );
+    test('queues phone and imported songs not measured yet, and saves only the loudness', () async {
+      await seedRows();
+      job.versions = const AnalysisPartVersions(language: 0, tempoKey: 0, loudness: 1);
+      job.extras[101] = const SongExtras(loudnessLufs: -8.25);
+      job.extras[102] = const SongExtras(loudnessLufs: -11.5);
+      job.extras[105] = const SongExtras(loudnessLufs: -12.0);
+      final importedBefore = await row(1);
+      final c = controller();
+      await c.start();
+      await c.apply(AnalysisWish.now);
+      expect(job.fillIns, {
+        101: {FillInPart.loudness},
+        102: {FillInPart.loudness},
+      });
+      expect(
+        c.current.activity,
+        AnalysisActivity.running,
+        reason: '104–108 still wait for their tags',
+      );
 
-        while (job.finishNext() != null) {}
-        await settle();
+      while (job.finishNext() != null) {}
+      await settle();
 
-        final phone = await row(0);
-        expect(phone.loudnessLufs, -8.25);
-        expect(phone.loudnessVersion, 1);
-        final imported = await row(1);
-        expect(imported.source, AnalysisSource.imported);
-        expect(imported.loudnessLufs, -11.5);
-        expect(imported.loudnessVersion, 1);
-        expect(imported.style1, importedBefore.style1);
-        expect(imported.languageCode, importedBefore.languageCode);
-        expect(imported.embedding, importedBefore.embedding);
-        expect((await row(2)).loudnessLufs, -9.5, reason: 'already measured');
-        expect((await row(4)).loudnessVersion, 1, reason: 'full analysis');
-        expect((await row(5)).loudnessVersion, 0, reason: 'silent, not saved');
+      final phone = await row(0);
+      expect(phone.loudnessLufs, -8.25);
+      expect(phone.loudnessVersion, 1);
+      final imported = await row(1);
+      expect(imported.source, AnalysisSource.imported);
+      expect(imported.loudnessLufs, -11.5);
+      expect(imported.loudnessVersion, 1);
+      expect(imported.style1, importedBefore.style1);
+      expect(imported.languageCode, importedBefore.languageCode);
+      expect(imported.embedding, importedBefore.embedding);
+      expect((await row(2)).loudnessLufs, -9.5, reason: 'already measured');
+      expect((await row(4)).loudnessVersion, 1, reason: 'full analysis');
+      expect((await row(5)).loudnessVersion, 0, reason: 'silent, not saved');
 
-        await c.apply(AnalysisWish.now);
-        expect(
-          job.pending,
-          isEmpty,
-          reason: 'nothing left to measure; silent songs wait for an update',
-        );
-        await c.dispose();
-      },
-    );
+      await c.apply(AnalysisWish.now);
+      expect(
+        job.pending,
+        isEmpty,
+        reason: 'nothing left to measure; silent songs wait for an update',
+      );
+      await c.dispose();
+    });
 
     test('only loudness fill-ins left count as done, not as songs left', () async {
       await seedRows();
       for (var i = 3; i < 8; i++) {
-        await seedAnalysis(
-          db,
-          songIds[i],
-          embedding: axisEmbedding(i, Random(i)),
-        );
+        await seedAnalysis(db, songIds[i], embedding: axisEmbedding(i, Random(i)));
       }
-      job.versions = const AnalysisPartVersions(
-        language: 0,
-        tempoKey: 0,
-        loudness: 1,
-      );
+      job.versions = const AnalysisPartVersions(language: 0, tempoKey: 0, loudness: 1);
       final c = controller();
       await c.start();
       await c.apply(AnalysisWish.now);
       expect(job.fillIns, hasLength(7));
       expect(
         c.current,
-        const AnalysisProgress(
-          activity: AnalysisActivity.done,
-          analysedCount: 8,
-          songCount: 8,
-        ),
+        const AnalysisProgress(activity: AnalysisActivity.done, analysedCount: 8, songCount: 8),
       );
       await c.dispose();
     });
