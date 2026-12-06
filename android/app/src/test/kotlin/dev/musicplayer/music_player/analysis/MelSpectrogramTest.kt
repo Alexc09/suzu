@@ -42,4 +42,21 @@ class MelSpectrogramTest {
         assertArrayEquals(intArrayOf(0), MelPatches.starts(189))
         assertArrayEquals(intArrayOf(0, 62), MelPatches.starts(190))
     }
+
+    @Test
+    fun streamingGivesExactlyTheBandsOfTheWholeSignal() {
+        val random = java.util.Random(11)
+        for (length in listOf(0, 1, 255, 256, 511, 512, 513, 20_000, 160_007)) {
+            val audio = FloatArray(length) { random.nextFloat() * 2 - 1 }
+            val whole = MelSpectrogram.compute(audio)
+            val stream = MelSpectrogram.Stream(expectedSamples = length.toLong())
+            var start = 0
+            while (start < length) {
+                val count = minOf(1 + random.nextInt(3_000), length - start)
+                stream.accept(audio.copyOfRange(start, start + count), count)
+                start += count
+            }
+            assertArrayEquals("length $length", whole, stream.finish(), 0f)
+        }
+    }
 }

@@ -2,6 +2,9 @@ package dev.musicplayer.music_player.analysis
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -52,10 +55,44 @@ class MiddleWindowTest {
     }
 
     @Test
-    fun anUnknownLengthKeepsEverything() {
+    fun anUnknownLengthKeepsEverythingUpToTheWindow() {
+        val window = MiddleWindow(sampleRate = 10, expectedFrames = null, maxSeconds = 3)
+        pushInChunks(window, total = 30, chunk = 4)
+        assertTrue(window.isComplete)
+        assertEquals(30, window.samples().size)
+    }
+
+    @Test
+    fun anUnknownLengthLongerThanTheWindowKeepsNothingAndCountsTheFrames() {
+        // An hour-long mix whose file declares no length must not be held whole.
         val window = MiddleWindow(sampleRate = 10, expectedFrames = null, maxSeconds = 1)
         pushInChunks(window, total = 30, chunk = 4)
-        assertEquals(30, window.samples().size)
+        assertFalse(window.isComplete)
+        assertEquals(30L, window.receivedFrames)
+    }
+
+    @Test
+    fun theLanguageClipKeeperCutsTheSameClipWithoutTheWholeSong() {
+        val rate = LinearResampler.OUTPUT_RATE
+        val total = rate * 200 + 7
+        val audio = FloatArray(total) { it.toFloat() }
+        val expected = LanguageClip.middle(audio)
+        // Declared length right, a little off (MP3 estimates), and far off.
+        for ((declared, isKept) in listOf(total.toLong() to true, total + 5L * rate to true, total - 3L * rate to true)) {
+            val keeper = LanguageClip.Keeper(declared, marginSeconds = 10)
+            for (start in 0 until total step 4096) {
+                val count = minOf(4096, total - start)
+                keeper.accept(audio.copyOfRange(start, start + count), count)
+            }
+            assertEquals(isKept, keeper.clip() != null)
+            assertArrayEquals(expected, keeper.clip(), 0f)
+        }
+        val farOff = LanguageClip.Keeper(total + 60L * rate, marginSeconds = 10)
+        farOff.accept(audio, total)
+        assertNull(farOff.clip())
+        val unknown = LanguageClip.Keeper(null)
+        unknown.accept(audio, total)
+        assertNull(unknown.clip())
     }
 
     @Test

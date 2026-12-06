@@ -51,15 +51,80 @@ object MelSpectrogram {
                 val sample = if (i in audio.indices) audio[i] else 0f
                 frame[j] = (sample * window[j]).toDouble()
             }
-            fft.powerSpectrum(frame, power)
-            for (band in 0 until BANDS) {
-                val filter = filters[band]
-                var energy = 0.0
-                for (w in filter.weights.indices) energy += power[filter.firstBin + w] * filter.weights[w]
-                out[k * BANDS + band] = log10(1.0 + LOG_SCALE * energy).toFloat()
-            }
+            bandsOf(frame, power, out, k * BANDS)
         }
         return out
+    }
+
+    /** Writes the log-mel bands of one windowed [frame] to [out] at [offset]. */
+    private fun bandsOf(frame: DoubleArray, power: DoubleArray, out: FloatArray, offset: Int) {
+        fft.powerSpectrum(frame, power)
+        for (band in 0 until BANDS) {
+            val filter = filters[band]
+            var energy = 0.0
+            for (w in filter.weights.indices) energy += power[filter.firstBin + w] * filter.weights[w]
+            out[offset + band] = log10(1.0 + LOG_SCALE * energy).toFloat()
+        }
+    }
+
+    /**
+     * [compute] as the 16 kHz audio streams in ([accept] chunks, then [finish]): it keeps only the
+     * last frame's samples and the bands, about 1.5 bytes per sample instead of the audio's 4, so a
+     * long song's 16 kHz audio is never held. Gives exactly [compute]'s values.
+     * [expectedSamples] (when known) sizes the output once.
+     */
+    class Stream(expectedSamples: Long? = null) : FloatSink {
+        private val bands = FloatArrayBuilder(
+            expectedSamples?.let { frameCount(minOf(it, Int.MAX_VALUE.toLong()).toInt()) * BANDS } ?: (1 shl 16),
+        )
+        // Samples from index [bufferStart] on, enough for the next frame.
+        private var buffer = FloatArray(FRAME_SIZE * 4)
+        private var buffered = 0
+        private var bufferStart = 0L
+        private var received = 0L
+        private var nextFrame = 0L
+        private val frame = DoubleArray(FRAME_SIZE)
+        private val power = DoubleArray(BINS)
+        private val row = FloatArray(BANDS)
+
+        /** 16 kHz samples received so far. */
+        val sampleCount: Long get() = received
+
+        override fun accept(samples: FloatArray, count: Int) {
+            if (buffered + count > buffer.size) {
+                val keepFrom = (frameStart(nextFrame) - bufferStart).coerceIn(0L, buffered.toLong()).toInt()
+                System.arraycopy(buffer, keepFrom, buffer, 0, buffered - keepFrom)
+                buffered -= keepFrom
+                bufferStart += keepFrom
+                if (buffered + count > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, buffered + count))
+            }
+            System.arraycopy(samples, 0, buffer, buffered, count)
+            buffered += count
+            received += count
+            // A frame is ready once its last sample has arrived.
+            while (frameStart(nextFrame) + FRAME_SIZE <= received) addFrame(total = null)
+        }
+
+        /** The bands of every frame ([frameCount] of the samples received). Call once, after the last chunk. */
+        fun finish(): FloatArray {
+            val frames = frameCount(received.toInt())
+            while (nextFrame < frames) addFrame(total = received)
+            return bands.takeArray()
+        }
+
+        private fun frameStart(k: Long) = k * HOP_SIZE - FRAME_SIZE / 2
+
+        private fun addFrame(total: Long?) {
+            val start = frameStart(nextFrame)
+            for (j in 0 until FRAME_SIZE) {
+                val i = start + j
+                val sample = if (i < 0 || (total != null && i >= total)) 0f else buffer[(i - bufferStart).toInt()]
+                frame[j] = (sample * window[j]).toDouble()
+            }
+            bandsOf(frame, power, row, 0)
+            bands.addAll(row, BANDS)
+            nextFrame++
+        }
     }
 
     private class MelFilter(val firstBin: Int, val weights: DoubleArray)
