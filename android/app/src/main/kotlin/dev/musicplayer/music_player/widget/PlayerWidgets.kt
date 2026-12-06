@@ -3,6 +3,7 @@ package dev.musicplayer.music_player.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.KeyEvent
+import androidx.core.content.ContextCompat
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.car.CarLibraryStore
 import dev.musicplayer.music_player.extras.ExtrasColours
@@ -35,12 +37,25 @@ abstract class PlayerWidgetProvider(private val size: PlayerWidgetSize) : AppWid
         PlayerWidgetUpdater.inThisProcess(context).redraw { pending.finish() }
     }
 
+    // No onReceive override on purpose: the buttons go to [WidgetActionReceiver] (not exported).
+}
+
+/**
+ * The widgets' Like and Shuffle all buttons. Declared `android:exported="false"` in the manifest,
+ * so only the widget's own PendingIntents reach it; the exported provider and playback service
+ * handle neither action.
+ */
+class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_LIKE) {
-            onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
-            return
+        when (intent.action) {
+            ACTION_LIKE -> onLike(intent.getLongExtra(EXTRA_SONG_ID, 0L))
+            ACTION_SHUFFLE_ALL -> {
+                val start = Intent(context, PlaybackService::class.java)
+                    .setAction(ACTION_SHUFFLE_ALL)
+                    .putExtra(EXTRA_TOKEN, ShuffleAllToken.issue())
+                ContextCompat.startForegroundService(context, start)
+            }
         }
-        super.onReceive(context, intent)
     }
 
     /** The heart: Flutter adds or removes the song, as the heart in Now playing does. */
@@ -52,8 +67,24 @@ abstract class PlayerWidgetProvider(private val size: PlayerWidgetSize) : AppWid
 
     companion object {
         const val ACTION_LIKE = "dev.musicplayer.music_player.widget.LIKE"
+        const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
         const val EXTRA_SONG_ID = "songId"
+        const val EXTRA_TOKEN = "shuffleAllToken"
     }
+}
+
+/**
+ * One-time token the receiver puts on the service intent. [PlaybackService] is exported (the car
+ * and media buttons bind to it), so an outside app could send the same action; only an intent
+ * with a token this process issued and has not used yet starts Shuffle all.
+ */
+object ShuffleAllToken {
+    private val issued = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun issue(): String = java.util.UUID.randomUUID().toString().also { issued.add(it) }
+
+    /** True once for each issued token. */
+    fun consume(token: String?): Boolean = token != null && issued.remove(token)
 }
 
 /** The PendingIntents behind a widget's buttons. */
@@ -84,30 +115,25 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
     override fun like(songId: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
         REQUEST_LIKE,
-        Intent(context, LargePlayerWidget::class.java)
-            .setAction(PlayerWidgetProvider.ACTION_LIKE)
-            .putExtra(PlayerWidgetProvider.EXTRA_SONG_ID, songId),
+        Intent(context, WidgetActionReceiver::class.java)
+            .setAction(WidgetActionReceiver.ACTION_LIKE)
+            .putExtra(WidgetActionReceiver.EXTRA_SONG_ID, songId),
         FLAGS or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    /** Shuffle all, as in the car's Library tab: the service starts it ([PlaybackService]). */
-    override fun shuffleAll(): PendingIntent {
-        val intent = Intent(context, PlaybackService::class.java).setAction(ACTION_SHUFFLE_ALL)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            PendingIntent.getForegroundService(context, REQUEST_SHUFFLE_ALL, intent, FLAGS)
-        } else {
-            PendingIntent.getService(context, REQUEST_SHUFFLE_ALL, intent, FLAGS)
-        }
-    }
+    /** Shuffle all, as in the car's Library tab: [WidgetActionReceiver] starts the service. */
+    override fun shuffleAll(): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_SHUFFLE_ALL,
+        Intent(context, WidgetActionReceiver::class.java).setAction(WidgetActionReceiver.ACTION_SHUFFLE_ALL),
+        FLAGS,
+    )
 
     private fun mediaButton(keyCode: Int): Intent = Intent(Intent.ACTION_MEDIA_BUTTON)
         .setComponent(ComponentName(context, PlaybackService::class.java))
         .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
 
     companion object {
-        /** Sent by the widgets' Shuffle all to [PlaybackService]. */
-        const val ACTION_SHUFFLE_ALL = "dev.musicplayer.music_player.widget.SHUFFLE_ALL"
-
         /** Asks the app to open Now playing (the cover or title was tapped). */
         const val EXTRA_OPEN = "dev.musicplayer.music_player.OPEN"
         const val OPEN_NOW_PLAYING = "now_playing"

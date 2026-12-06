@@ -7,6 +7,7 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.playback.PlaybackService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** The home-screen widgets: their state, what each size shows, and the heart. */
 @RunWith(RobolectricTestRunner::class)
@@ -131,15 +133,60 @@ class PlayerWidgetTest {
         val taps = mutableListOf<ExtrasTap>()
         NowPlayingExtras.inThisProcess.connect(taps::add)
         try {
-            LargePlayerWidget().onReceive(
+            WidgetActionReceiver().onReceive(
                 context,
-                Intent(PlayerWidgetProvider.ACTION_LIKE).putExtra(PlayerWidgetProvider.EXTRA_SONG_ID, 7L),
+                Intent(WidgetActionReceiver.ACTION_LIKE).putExtra(WidgetActionReceiver.EXTRA_SONG_ID, 7L),
             )
         } finally {
             NowPlayingExtras.inThisProcess.disconnect()
         }
 
         assertEquals(listOf(ExtrasTap.Like(7)), taps)
+    }
+
+    @Test
+    fun theExportedWidgetProviderIgnoresTheLikeAction() {
+        val taps = mutableListOf<ExtrasTap>()
+        NowPlayingExtras.inThisProcess.connect(taps::add)
+        try {
+            LargePlayerWidget().onReceive(
+                context,
+                Intent(WidgetActionReceiver.ACTION_LIKE).putExtra(WidgetActionReceiver.EXTRA_SONG_ID, 7L),
+            )
+        } finally {
+            NowPlayingExtras.inThisProcess.disconnect()
+        }
+
+        assertTrue(taps.isEmpty())
+    }
+
+    @Test
+    fun theWidgetButtonsGoToTheReceiverThatIsNotExported() {
+        val like = shadowOf(PlayerWidgetIntents(context).like(7)).savedIntent
+        val shuffle = shadowOf(PlayerWidgetIntents(context).shuffleAll()).savedIntent
+        assertEquals(WidgetActionReceiver::class.java.name, like.component?.className)
+        assertEquals(WidgetActionReceiver::class.java.name, shuffle.component?.className)
+
+        // The Gradle test's working folder is the app module.
+        val manifest = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(java.io.File("src/main/AndroidManifest.xml"))
+        val receivers = manifest.getElementsByTagName("receiver")
+        val named = (0 until receivers.length).map { receivers.item(it) as org.w3c.dom.Element }
+            .first { it.getAttribute("android:name") == ".widget.WidgetActionReceiver" }
+        assertEquals("false", named.getAttribute("android:exported"))
+    }
+
+    @Test
+    fun shuffleAllStartsTheServiceWithAOneTimeTokenOnlyTheReceiverIssues() {
+        WidgetActionReceiver().onReceive(context, Intent(WidgetActionReceiver.ACTION_SHUFFLE_ALL))
+
+        val started = shadowOf(context as android.app.Application).nextStartedService
+        assertEquals(PlaybackService::class.java.name, started.component?.className)
+        val token = started.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN)
+        assertTrue(ShuffleAllToken.consume(token))
+        assertFalse("a token works once", ShuffleAllToken.consume(token))
+        assertFalse("another app has no token", ShuffleAllToken.consume(null))
+        assertFalse(ShuffleAllToken.consume("guess"))
     }
 
     @Test

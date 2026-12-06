@@ -29,8 +29,9 @@ import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.ResourceSessionButtonWords
 import dev.musicplayer.music_player.extras.SessionButtons
 import dev.musicplayer.music_player.widget.PlayerSnapshot
-import dev.musicplayer.music_player.widget.PlayerWidgetIntents
 import dev.musicplayer.music_player.widget.PlayerWidgetUpdater
+import dev.musicplayer.music_player.widget.ShuffleAllToken
+import dev.musicplayer.music_player.widget.WidgetActionReceiver
 import dev.musicplayer.music_player.car.CarArtwork
 import dev.musicplayer.music_player.car.CarLibrarySession
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -225,7 +226,9 @@ class PlaybackService : MediaLibraryService() {
      * random order, like the car's Library › Shuffle all. False for any other intent.
      */
     private fun startWidgetShuffleAll(intent: Intent?): Boolean {
-        if (intent?.action != PlayerWidgetIntents.ACTION_SHUFFLE_ALL) return false
+        if (intent?.action != WidgetActionReceiver.ACTION_SHUFFLE_ALL) return false
+        // The service is exported: only the widget receiver's one-time token counts.
+        if (!ShuffleAllToken.consume(intent.getStringExtra(WidgetActionReceiver.EXTRA_TOKEN))) return true
         val executor = carExecutor ?: return true
         val store = CarLibraryStore.inThisProcess(this)
         executor.execute {
