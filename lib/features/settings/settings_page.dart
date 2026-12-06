@@ -14,6 +14,7 @@ import 'about_page.dart';
 import 'analysis_settings_rows.dart';
 import 'backup/backup_settings_group.dart';
 import 'battery_helper/battery_helper_page.dart';
+import 'delete_without_asking/delete_without_asking_row.dart';
 import 'app_settings_view_model.dart';
 import 'import_result_sheet.dart';
 import 'look_section.dart';
@@ -124,6 +125,7 @@ class _LibraryGroup extends ConsumerWidget {
             ).push(MaterialPageRoute<void>(builder: foldersPage)),
           ),
         if (rescan != null) _RescanRow(rescan: rescan),
+        const DeleteWithoutAskingRow(),
       ],
     );
   }

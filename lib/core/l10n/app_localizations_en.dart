@@ -1035,6 +1035,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRescanFailed => 'Couldn\'t check your music. Tap to try again.';
 
   @override
+  String get settingsDeleteWithoutAsking => 'Delete without asking';
+
+  @override
+  String get settingsDeleteWithoutAskingOffSubtitle =>
+      'Songs go to the phone\'s trash without a pop-up each time. Turn on Media management for this app.';
+
+  @override
+  String get settingsDeleteWithoutAskingOnSubtitle =>
+      'Songs go to the phone\'s trash without a pop-up. Undo still brings them back.';
+
+  @override
+  String get settingsDeleteWithoutAskingOpenFailed =>
+      'Couldn\'t open the settings. Open the Settings app and search for Media management.';
+
+  @override
   String get settingsGroupAi => 'AI features';
 
   @override

@@ -1592,6 +1592,30 @@ abstract class AppLocalizations {
   /// **'Couldn\'t check your music. Tap to try again.'**
   String get settingsRescanFailed;
 
+  /// Settings › Library switch row (Android 12+). Shows whether Android's Media management special access is on; a tap opens Android's page for it.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete without asking'**
+  String get settingsDeleteWithoutAsking;
+
+  /// Subtitle while Media management is off. 'Media management' is Android's own name for the setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs go to the phone\'s trash without a pop-up each time. Turn on Media management for this app.'**
+  String get settingsDeleteWithoutAskingOffSubtitle;
+
+  /// Subtitle while Media management is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs go to the phone\'s trash without a pop-up. Undo still brings them back.'**
+  String get settingsDeleteWithoutAskingOnSubtitle;
+
+  /// Snackbar when the phone has no settings page to open.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the settings. Open the Settings app and search for Media management.'**
+  String get settingsDeleteWithoutAskingOpenFailed;
+
   /// No description provided for @settingsGroupAi.
   ///
   /// In en, this message translates to:
