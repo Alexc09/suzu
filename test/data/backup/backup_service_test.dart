@@ -1,0 +1,426 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/backup/backup_codec.dart';
+import 'package:music_player/data/backup/backup_file_exception.dart';
+import 'package:music_player/data/backup/backup_folder.dart';
+import 'package:music_player/data/backup/backup_song_matcher.dart';
+import 'package:music_player/data/backup/backup_zip.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/settings/backup_settings_store.dart';
+import 'package:music_player/platform/backup_folder_service.dart';
+
+import '../test_kit.dart';
+import 'backup_test_kit.dart';
+
+/// Fills [phone] with one of everything a backup holds, on songs 1–4.
+Future<List<int>> seedUserData(BackupPhone phone) async {
+  final db = phone.db;
+  final ids = await seedSongs(db, [
+    for (final n in [1, 2, 3, 4]) scannedSong(n, title: 'Song $n', artist: 'Artist $n'),
+  ]);
+  await seedPlaylist(db, 'Road trip', [ids[0], ids[2], ids[0]]);
+  await seedPlaylist(db, 'Empty one', []);
+  await db
+      .into(db.favourites)
+      .insert(FavouritesCompanion.insert(songId: Value(ids[1]), addedAt: DateTime.utc(2026, 2, 1)));
+  await db
+      .into(db.ratings)
+      .insert(
+        RatingsCompanion.insert(songId: Value(ids[2]), stars: 4, ratedAt: DateTime.utc(2026, 2, 2)),
+      );
+  await db
+      .into(db.playEvents)
+      .insert(
+        PlayEventsCompanion.insert(
+          songId: ids[0],
+          startedAt: DateTime.utc(2026, 3, 1, 8),
+          playedMs: 180000,
+          outcome: PlayOutcome.completed,
+          playKey: const Value('play-1'),
+        ),
+      );
+  await seedPlay(db, ids[3], DateTime.utc(2025, 12, 1), outcome: PlayOutcome.skipped);
+  await db
+      .into(db.labelFixes)
+      .insert(
+        LabelFixesCompanion.insert(
+          songId: Value(ids[1]),
+          field: LabelField.style,
+          action: LabelFixAction.remove,
+          value: const Value('Pop---K-pop'),
+          createdAt: DateTime.utc(2026, 4, 1),
+        ),
+      );
+  await db
+      .into(db.labelFixes)
+      .insert(
+        LabelFixesCompanion.insert(
+          field: LabelField.language,
+          action: LabelFixAction.hide,
+          value: const Value('ko'),
+          createdAt: DateTime.utc(2026, 4, 2),
+        ),
+      );
+  await db
+      .into(db.tagFamilyFixes)
+      .insert(
+        TagFamilyFixesCompanion.insert(
+          songId: Value(ids[3]),
+          family: TagFamily.instrument,
+          action: LabelFixAction.set,
+          value: const Value('violin'),
+          createdAt: DateTime.utc(2026, 4, 3),
+        ),
+      );
+  for (final (position, label) in ['Rock', 'Jazz'].indexed) {
+    await db
+        .into(db.pinnedLabels)
+        .insert(
+          PinnedLabelsCompanion.insert(kind: LabelKind.style, label: label, position: position),
+        );
+  }
+  await phone.keyValues.writeAll({
+    'themeMode': 'dark',
+    'lyrics.onlineLookup': true,
+    'onboardingFinished': true,
+  });
+  return ids;
+}
+
+Future<Uint8List> onlyBackupBytes(BackupPhone phone) async {
+  final files = phone.folderFiles.filesByFolder[phone.folderUri]!;
+  return files.values.single.bytes;
+}
+
+void main() {
+  late BackupPhone oldPhone;
+  late BackupPhone newPhone;
+
+  setUp(() {
+    oldPhone = BackupPhone();
+    newPhone = BackupPhone(settings: {'onboardingFinished': false, 'themeMode': 'light'});
+  });
+  tearDown(() async {
+    await oldPhone.close();
+    await newPhone.close();
+  });
+
+  group('back up and restore', () {
+    test('a backup restored into an empty phone with the same songs gives the same data', () async {
+      await seedUserData(oldPhone);
+      await oldPhone.pickFolder();
+      final saved = await oldPhone.service.backUpNow();
+      expect(saved.fileName, 'backup-2026-12-06-0930.zip');
+
+      await seedSongs(newPhone.db, [
+        for (final n in [1, 2, 3, 4])
+          scannedSong(n + 100, fileName: 'song $n.mp3', title: 'Song $n', artist: 'Artist $n'),
+      ]);
+      final document = await newPhone.service.read(await onlyBackupBytes(oldPhone));
+      final outcome = await newPhone.service.restore(document);
+
+      expect(await userDataOf(newPhone.db), await userDataOf(oldPhone.db));
+      expect(outcome.skips.isEmpty, isTrue);
+      expect(outcome.matchedBy[SongMatchKind.path], 4);
+      expect(outcome.addedPlayCount, 2);
+      // Settings come back; this phone's own keys stay.
+      expect(newPhone.store.saved['themeMode'], 'dark');
+      expect(newPhone.store.saved['lyrics.onlineLookup'], true);
+      expect(newPhone.store.saved['onboardingFinished'], false);
+    });
+
+    test('a backup never holds the per-phone settings', () async {
+      await seedUserData(oldPhone);
+      await oldPhone.pickFolder();
+      final document = await oldPhone.service.snapshot();
+      expect(document.settings!.keys, containsAll(['themeMode', 'lyrics.onlineLookup']));
+      expect(document.settings!.keys.where(isPerPhoneTestKey), isEmpty);
+    });
+
+    test('songs that moved are found by folder and name or by title, artist and length', () async {
+      await seedUserData(oldPhone);
+      final document = await oldPhone.service.snapshot();
+      await seedSongs(newPhone.db, [
+        // Same folder and name on an SD card: another full path.
+        scannedSong(201, fileName: 'song 1.mp3', title: 'Song 1', artist: 'Artist 1'),
+        // Moved and renamed, 1.5 s shorter after re-encoding: found by title, artist and length.
+        scannedSong(
+          202,
+          relativePath: 'Music/Moved/',
+          fileName: 'renamed.mp3',
+          title: 'song 2',
+          artist: 'ARTIST 2',
+          durationMs: 198500,
+        ),
+        // Same title and artist but 10 s longer: another recording, not matched.
+        scannedSong(
+          203,
+          relativePath: 'Music/Other/',
+          fileName: 'other.mp3',
+          title: 'Song 3',
+          artist: 'Artist 3',
+          durationMs: 210000,
+        ),
+        // Song 4 is not on this phone.
+      ]);
+      await newPhone.db.customStatement(
+        "UPDATE songs SET path = '/storage/1A2B-3C4D/Music/Test/song 1.mp3' WHERE media_store_id = 201",
+      );
+
+      final outcome = await newPhone.service.restore(document);
+
+      expect(outcome.matchedBy[SongMatchKind.folderAndFileName], 1);
+      expect(outcome.matchedBy[SongMatchKind.titleArtistLength], 1);
+      expect(
+        [for (final song in outcome.skips.missingSongs) song.fileName],
+        ['song 3.mp3', 'song 4.mp3'],
+      );
+      expect(outcome.skips.playlistSongs, 1);
+      expect(outcome.skips.ratings, 1);
+      expect(outcome.skips.plays, 1);
+      expect(outcome.skips.tagFixes, 1);
+      expect(outcome.skips.favourites, 0);
+      final data = await userDataOf(newPhone.db);
+      expect((data['playlists']! as List).first, (
+        'Road trip',
+        DateTime.utc(2026, 1, 2),
+        DateTime.utc(2026, 1, 3),
+        'song 1.mp3 | song 1.mp3',
+      ));
+      expect(data['favourites'], {('renamed.mp3', DateTime.utc(2026, 2, 1))});
+      // The library-wide fix needs no song and always comes back.
+      expect(data['labelFixes'], hasLength(2));
+    });
+
+    test('plays are merged: a play already in the history is not added twice', () async {
+      await seedUserData(oldPhone);
+      final document = await oldPhone.service.snapshot();
+
+      final first = await oldPhone.service.restore(document);
+      expect(first.addedPlayCount, 0, reason: 'the same phone already has both plays');
+      final second = await oldPhone.service.restore(document);
+      expect(second.addedPlayCount, 0);
+      expect(await oldPhone.db.select(oldPhone.db.playEvents).get(), hasLength(2));
+    });
+
+    test('Undo restore puts back how things were and takes out the added plays', () async {
+      await seedUserData(oldPhone);
+      final document = await oldPhone.service.snapshot();
+      final newIds = await seedSongs(newPhone.db, [
+        for (final n in [1, 2, 3, 4])
+          scannedSong(n + 100, fileName: 'song $n.mp3', title: 'Song $n'),
+      ]);
+      await seedPlaylist(newPhone.db, 'Mine', [newIds[3]]);
+      await seedPlay(newPhone.db, newIds[0], DateTime.utc(2026, 11, 1));
+      final before = await userDataOf(newPhone.db);
+
+      final outcome = await newPhone.service.restore(document);
+      expect(await userDataOf(newPhone.db), isNot(before));
+      await newPhone.service.undo(outcome);
+
+      expect(await userDataOf(newPhone.db), before);
+      expect(newPhone.store.saved['themeMode'], 'light');
+    });
+
+    test('before a restore, how things are now is saved in the folder', () async {
+      await seedUserData(oldPhone);
+      final document = await oldPhone.service.snapshot();
+      await newPhone.pickFolder();
+      newPhone.folderFiles.addFile(newPhone.folderUri, 'backup-2026-12-06-0930.zip', [1]);
+
+      await newPhone.service.restore(document);
+
+      expect(newPhone.folderFiles.filesByFolder[newPhone.folderUri]!.keys, {
+        'backup-2026-12-06-0930.zip',
+        'backup-2026-12-06-0930-2.zip',
+      });
+    });
+
+    test('a backup without an optional key leaves that part as it is', () async {
+      await seedUserData(oldPhone);
+      final json = backupToJson(await oldPhone.service.snapshot())
+        ..remove('ratings')
+        ..remove('settings')
+        ..remove('playEvents');
+      final zip = ZipEncoder().encodeBytes(
+        Archive()..add(ArchiveFile.bytes(backupEntryName, utf8.encode(jsonEncode(json)))),
+      );
+      final ids = await seedSongs(newPhone.db, [
+        for (final n in [1, 2, 3, 4]) scannedSong(n + 100, fileName: 'song $n.mp3'),
+      ]);
+      await newPhone.db
+          .into(newPhone.db.ratings)
+          .insert(
+            RatingsCompanion.insert(songId: Value(ids[0]), stars: 2, ratedAt: DateTime.utc(2026)),
+          );
+
+      await newPhone.service.restore(await newPhone.service.read(zip));
+
+      final data = await userDataOf(newPhone.db);
+      expect(data['ratings'], {('song 1.mp3', 2, DateTime.utc(2026))});
+      expect(data['plays'], isEmpty);
+      expect(newPhone.store.saved['themeMode'], 'light');
+      expect(data['playlists'], hasLength(2));
+    });
+  });
+
+  group('reading a file', () {
+    Future<BackupFileProblem?> problemOf(List<int> bytes) async {
+      try {
+        await newPhone.service.read(Uint8List.fromList(bytes));
+        return null;
+      } on BackupFileException catch (e) {
+        return e.problem;
+      }
+    }
+
+    Uint8List zipOf(String name, String text) =>
+        ZipEncoder().encodeBytes(Archive()..add(ArchiveFile.bytes(name, utf8.encode(text))));
+
+    test('a file that is not a backup, a damaged one and a newer one each say so', () async {
+      final good = encodeBackupZip((await oldPhone.service.snapshot()));
+      expect(await problemOf(good), isNull);
+      expect(await problemOf(utf8.encode('just some text')), BackupFileProblem.notABackup);
+      expect(await problemOf(zipOf('photo.jpg', 'x')), BackupFileProblem.notABackup);
+      expect(
+        await problemOf(zipOf(backupEntryName, '{"format": "other-app"}')),
+        BackupFileProblem.notABackup,
+      );
+      expect(await problemOf(good.sublist(0, good.length ~/ 2)), BackupFileProblem.damaged);
+      expect(
+        await problemOf(zipOf(backupEntryName, '{"format": "$backupFormatId", "ver')),
+        BackupFileProblem.damaged,
+      );
+      expect(
+        await problemOf(
+          zipOf(
+            backupEntryName,
+            '{"format": "$backupFormatId", "version": 1, "createdAt": "2026-01-01T00:00:00Z", "songs": [], "ratings": [{"song": 3, "stars": 4, "ratedAt": "2026-01-01T00:00:00Z"}]}',
+          ),
+        ),
+        BackupFileProblem.damaged,
+      );
+      expect(
+        await problemOf(
+          zipOf(
+            backupEntryName,
+            '{"format": "$backupFormatId", "version": 2, "createdAt": "2026-01-01T00:00:00Z"}',
+          ),
+        ),
+        BackupFileProblem.newerVersion,
+      );
+    });
+
+    test('a file bigger than the limit is refused before it is unpacked', () async {
+      final small = BackupPhone(tuning: const BackupTuning(maxBackupMegabytes: 1));
+      addTearDown(small.close);
+      final big = zipOf(backupEntryName, ' ' * (1024 * 1024 + 1));
+      await expectLater(
+        small.service.read(big),
+        throwsA(
+          isA<BackupFileException>().having((e) => e.problem, 'problem', BackupFileProblem.damaged),
+        ),
+      );
+    });
+
+    test('an entry of a kind this version does not know is skipped, the rest restores', () {
+      final document = backupFromJson({
+        'format': backupFormatId,
+        'version': 1,
+        'createdAt': '2026-01-01T00:00:00Z',
+        'songs': [],
+        'labelFixes': [
+          {'field': 'tempoFeel', 'action': 'set', 'createdAt': '2026-01-01T00:00:00Z'},
+          {
+            'field': 'style',
+            'action': 'hide',
+            'value': 'Rock',
+            'createdAt': '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
+      expect(document.labelFixes, hasLength(1));
+    });
+  });
+
+  group('the backup folder', () {
+    test('keeps the newest backups and never deletes other files', () async {
+      await oldPhone.pickFolder();
+      final uri = oldPhone.folderUri;
+      for (var day = 1; day <= 10; day++) {
+        oldPhone.folderFiles.addFile(
+          uri,
+          'backup-2026-11-${day.toString().padLeft(2, '0')}-0300.zip',
+          [day],
+        );
+      }
+      oldPhone.folderFiles.addFile(uri, 'backup-notes.zip', [1]);
+      oldPhone.folderFiles.addFile(uri, 'photos.zip', [1]);
+      oldPhone.folderFiles.addFile(uri, 'tag-edits.json', [1]);
+
+      await oldPhone.service.backUpNow();
+
+      final names = oldPhone.folderFiles.filesByFolder[uri]!.keys.toSet();
+      expect(names, isNot(contains('backup-2026-11-01-0300.zip')));
+      expect(names, containsAll(['backup-2026-11-02-0300.zip', 'backup-2026-12-06-0930.zip']));
+      expect(names, containsAll(['backup-notes.zip', 'photos.zip', 'tag-edits.json']));
+      expect(names.where((n) => n.startsWith('backup-20')), hasLength(10));
+    });
+
+    test('backing up notes the time and clears an earlier failure', () async {
+      await oldPhone.pickFolder();
+      await oldPhone.service.noteAutomaticBackupFailed();
+      expect((await oldPhone.backupSettings.read()).lastAutomaticFailedAt, isNotNull);
+      await oldPhone.service.backUpNow();
+      final settings = await oldPhone.backupSettings.read();
+      expect(settings.lastAutomaticFailedAt, isNull);
+      expect(settings.lastBackupAt, DateTime(2026, 12, 6, 9, 30));
+    });
+
+    test('without a folder, or with a folder that is gone, nothing is saved', () async {
+      await expectLater(
+        oldPhone.service.backUpNow(),
+        throwsA(isA<BackupFolderNotChosenException>()),
+      );
+      await oldPhone.pickFolder();
+      oldPhone.folderFiles.unavailableFolders.add(oldPhone.folderUri);
+      await expectLater(
+        oldPhone.service.backUpNow(),
+        throwsA(
+          isA<BackupFolderException>().having(
+            (e) => e.failure,
+            'failure',
+            BackupFolderFailure.folderUnavailable,
+          ),
+        ),
+      );
+      expect((await oldPhone.backupSettings.read()).lastBackupAt, isNull);
+    });
+  });
+
+  group('backup settings', () {
+    test('are saved and read back, and a damaged value reads as the default', () async {
+      final phone = BackupPhone(
+        settings: {
+          BackupSettingsStore.intervalKey: 'hourly',
+          BackupSettingsStore.isAutomaticKey: 'yes',
+        },
+      );
+      addTearDown(phone.close);
+      expect(await phone.backupSettings.read(), const BackupSettings());
+      final changed = const BackupSettings().copyWith(
+        folder: () => (treeUri: 'content://x', label: 'Backups'),
+        isAutomatic: false,
+        interval: BackupInterval.weekly,
+        lastBackupAt: () => DateTime(2026, 12, 1, 3),
+      );
+      await phone.backupSettings.save(changed);
+      expect(await BackupSettingsStore(phone.keyValues).read(), changed);
+    });
+  });
+}

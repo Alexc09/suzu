@@ -12,6 +12,8 @@ import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
+import dev.musicplayer.music_player.bridge.BackupFolderBridge
+import dev.musicplayer.music_player.bridge.BackupFolderHostApi
 import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
@@ -25,6 +27,7 @@ import dev.musicplayer.music_player.lyrics.LyricsFolderPicker
 import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
+import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
@@ -65,6 +68,11 @@ class MainActivity : FlutterActivity() {
                 TextFileSharer(this),
             ),
         )
+        // Backup folder (milestone 4): backups and other files in the folder picked above.
+        BackupFolderHostApi.setUp(
+            messenger,
+            BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver)),
+        )
         val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
         AnalysisHostApi.setUp(messenger, analysis)
         analysisBridge = analysis
@@ -94,6 +102,7 @@ class MainActivity : FlutterActivity() {
         LibraryHostApi.setUp(messenger, null)
         PlayerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
+        BackupFolderHostApi.setUp(messenger, null)
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
         LyricsHostApi.setUp(messenger, null)

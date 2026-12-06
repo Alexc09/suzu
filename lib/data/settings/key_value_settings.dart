@@ -15,6 +15,19 @@ class KeyValueSettings {
 
   Future<Object?> read(String key) async => (await _loaded())[key];
 
+  /// A copy of every saved key (for a backup).
+  Future<Map<String, Object?>> readAll() async => {...await _loaded()};
+
+  /// Makes the saved keys exactly [values] (a restore), in one write.
+  Future<void> replaceAll(Map<String, Object?> values) async {
+    final current = await _loaded();
+    await writeAll({
+      for (final key in current.keys)
+        if (!values.containsKey(key)) key: null,
+      ...values,
+    });
+  }
+
   /// Saves [value] under [key]; null removes the key.
   Future<void> write(String key, Object? value) => writeAll({key: value});
 

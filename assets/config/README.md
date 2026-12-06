@@ -93,6 +93,9 @@ Tunable numbers for the AI features. Read by `lib/data/config/tuning.dart`.
 | `search.lyricsDelayMs` | 600 | 0–5000 | Lyrics are searched this many milliseconds after the last key press; "Searching lyrics…" shows meanwhile. |
 | `search.maxLyricResults` | 200 | 1–10000 | Search › Lyrics lists at most this many lines. |
 | `playlistImport.durationToleranceSeconds` | 2 | 0–60 | Playlists › Import playlist: when a line of the file gives only a file name that several songs share, the song whose length is within this many seconds of the line's `#EXTINF` length is taken. If none or several are that close, the song counts as not on this phone. |
+| `backup.keepCount` | 10 | 1–1000 | Settings › Backup: the backup folder keeps this many backups. After each new backup, older files named `backup-…zip` are deleted; other files in the folder are never touched. |
+| `backup.restoreDurationToleranceSeconds` | 2 | 0–60 | Restore from backup on another phone: a song not found by path or by folder and file name is matched by title and artist when exactly one such song is within this many seconds of its length. |
+| `backup.maxBackupMegabytes` | 64 | 1–1024 | A backup whose `backup.json` unpacks to more than this is refused as damaged, so a broken file can't fill the phone's memory. |
 
 ## not_music_folders.json
 

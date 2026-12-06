@@ -105,5 +105,10 @@
   },
   "playlistImport": {
     "durationToleranceSeconds": 2
+  },
+  "backup": {
+    "keepCount": 10,
+    "restoreDurationToleranceSeconds": 2,
+    "maxBackupMegabytes": 64
   }
 }

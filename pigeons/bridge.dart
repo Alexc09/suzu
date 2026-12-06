@@ -632,3 +632,44 @@ abstract class LyricsHostApi {
   @async
   bool requestLyricsFilesAccess();
 }
+
+// ---------------------------------------------------------------------------
+// Backup folder (milestone 4): binary files in a folder picked with
+// `SystemHostApi.pickExportFolder`. Backups use it; other features may write
+// their own files there too. Error codes: see BackupFolderBridge.
+
+/// A file directly in the folder (subfolders are not listed).
+class FolderFileInfo {
+  FolderFileInfo({
+    required this.name,
+    required this.sizeBytes,
+    required this.modifiedAtMs,
+  });
+
+  String name;
+  int sizeBytes;
+
+  /// Milliseconds since 1970 (UTC); 0 when the provider does not say.
+  int modifiedAtMs;
+}
+
+// Async because each call reads or writes storage.
+@HostApi()
+abstract class BackupFolderHostApi {
+  /// Writes [bytes] into the folder at [treeUri] as [fileName], replacing a
+  /// file of the same name. Returns the name the file was written under.
+  @async
+  String writeFile(String treeUri, String fileName, Uint8List bytes);
+
+  /// The files directly in the folder.
+  @async
+  List<FolderFileInfo> listFiles(String treeUri);
+
+  /// The bytes of [fileName] in the folder.
+  @async
+  Uint8List readFile(String treeUri, String fileName);
+
+  /// Deletes [fileName] from the folder. Nothing happens when it is not there.
+  @async
+  void deleteFile(String treeUri, String fileName);
+}

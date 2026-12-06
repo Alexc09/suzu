@@ -1,0 +1,315 @@
+import 'package:drift/drift.dart';
+
+import '../backup/backup_document.dart';
+import '../backup/backup_restore_plan.dart';
+import '../backup/backup_song_matcher.dart';
+import '../database/app_database.dart';
+
+/// How much of each kind the app holds now ("What a backup holds").
+typedef BackupCounts = ({int playlists, int favourites, int ratings, int tagFixes});
+
+/// Reads and writes for Settings › Backup and Restore from backup.
+extension BackupQueries on AppDatabase {
+  Future<BackupCounts> backupCounts() async {
+    Future<int> count(TableInfo<Table, Object?> table) async {
+      final rows = selectOnly(table)..addColumns([countAll()]);
+      return (await rows.getSingle()).read(countAll())!;
+    }
+
+    return (
+      playlists: await count(playlists),
+      favourites: await count(favourites),
+      ratings: await count(ratings),
+      tagFixes: await count(labelFixes) + await count(tagFamilyFixes),
+    );
+  }
+
+  /// Everything a backup holds from the database, with each referred-to song listed once.
+  /// [settings] are already filtered (no per-phone keys).
+  Future<BackupDocument> readBackupSnapshot({
+    required DateTime createdAt,
+    required String? appVersion,
+    required Map<String, Object?> settings,
+  }) => transaction(() async {
+    final playlistRows = await (select(
+      playlists,
+    )..orderBy([(p) => OrderingTerm(expression: p.id)])).get();
+    final entryRows =
+        await (select(playlistSongs)..orderBy([
+              (e) => OrderingTerm(expression: e.playlistId),
+              (e) => OrderingTerm(expression: e.position),
+              (e) => OrderingTerm(expression: e.id),
+            ]))
+            .get();
+    final favouriteRows = await (select(
+      favourites,
+    )..orderBy([(f) => OrderingTerm(expression: f.addedAt)])).get();
+    final ratingRows = await select(ratings).get();
+    final playRows =
+        await (select(playEvents)..orderBy([
+              (e) => OrderingTerm(expression: e.startedAt),
+              (e) => OrderingTerm(expression: e.id),
+            ]))
+            .get();
+    final labelFixRows = await (select(
+      labelFixes,
+    )..orderBy([(f) => OrderingTerm(expression: f.id)])).get();
+    final familyFixRows = await (select(
+      tagFamilyFixes,
+    )..orderBy([(f) => OrderingTerm(expression: f.id)])).get();
+    final pinRows = await (select(
+      pinnedLabels,
+    )..orderBy([(p) => OrderingTerm(expression: p.position)])).get();
+
+    final songKeys = <BackupSongKey>[];
+    final placeBySongId = <int, int>{};
+    final wantedIds = {
+      for (final e in entryRows) e.songId,
+      for (final f in favouriteRows) f.songId,
+      for (final r in ratingRows) r.songId,
+      for (final p in playRows) p.songId,
+      for (final f in labelFixRows) ?f.songId,
+      for (final f in familyFixRows) ?f.songId,
+    };
+    final songQuery = selectOnly(songs)
+      ..addColumns([
+        songs.id,
+        songs.path,
+        songs.relativePath,
+        songs.fileName,
+        songs.title,
+        songs.artist,
+        songs.album,
+        songs.durationMs,
+      ])
+      ..orderBy([OrderingTerm(expression: songs.id)]);
+    for (final row in await songQuery.get()) {
+      final id = row.read(songs.id)!;
+      if (!wantedIds.contains(id)) continue;
+      placeBySongId[id] = songKeys.length;
+      songKeys.add(
+        BackupSongKey(
+          path: row.read(songs.path)!,
+          relativePath: row.read(songs.relativePath)!,
+          fileName: row.read(songs.fileName)!,
+          title: row.read(songs.title)!,
+          artist: row.read(songs.artist)!,
+          album: row.read(songs.album)!,
+          durationMs: row.read(songs.durationMs)!,
+        ),
+      );
+    }
+    int place(int songId) => placeBySongId[songId]!;
+    final songsByPlaylist = <int, List<int>>{};
+    for (final entry in entryRows) {
+      songsByPlaylist.putIfAbsent(entry.playlistId, () => []).add(place(entry.songId));
+    }
+    return BackupDocument(
+      createdAt: createdAt,
+      appVersion: appVersion,
+      songs: songKeys,
+      playlists: [
+        for (final p in playlistRows)
+          BackupPlaylist(
+            name: p.name,
+            createdAt: p.createdAt,
+            updatedAt: p.updatedAt,
+            songs: songsByPlaylist[p.id] ?? const [],
+          ),
+      ],
+      favourites: [
+        for (final f in favouriteRows) BackupFavourite(song: place(f.songId), addedAt: f.addedAt),
+      ],
+      ratings: [
+        for (final r in ratingRows)
+          BackupRating(song: place(r.songId), stars: r.stars, ratedAt: r.ratedAt),
+      ],
+      playEvents: [
+        for (final p in playRows)
+          BackupPlayEvent(
+            song: place(p.songId),
+            startedAt: p.startedAt,
+            playedMs: p.playedMs,
+            outcome: p.outcome,
+            playKey: p.playKey,
+          ),
+      ],
+      labelFixes: [
+        for (final f in labelFixRows)
+          BackupLabelFix(
+            song: f.songId == null ? null : place(f.songId!),
+            field: f.field,
+            action: f.action,
+            value: f.value,
+            createdAt: f.createdAt,
+          ),
+      ],
+      tagFamilyFixes: [
+        for (final f in familyFixRows)
+          BackupTagFamilyFix(
+            song: f.songId == null ? null : place(f.songId!),
+            family: f.family,
+            action: f.action,
+            value: f.value,
+            createdAt: f.createdAt,
+          ),
+      ],
+      pinnedLabels: [for (final p in pinRows) BackupPinnedLabel(kind: p.kind, label: p.label)],
+      settings: settings,
+    );
+  });
+
+  /// Every song row (present or missing), with the columns matching needs.
+  Future<List<MatchableSong>> matchableSongs() async {
+    final query = selectOnly(songs)
+      ..addColumns([
+        songs.id,
+        songs.path,
+        songs.relativePath,
+        songs.fileName,
+        songs.title,
+        songs.artist,
+        songs.durationMs,
+        songs.isMissing,
+      ]);
+    return [
+      for (final row in await query.get())
+        MatchableSong(
+          id: row.read(songs.id)!,
+          path: row.read(songs.path)!,
+          relativePath: row.read(songs.relativePath)!,
+          fileName: row.read(songs.fileName)!,
+          title: row.read(songs.title)!,
+          artist: row.read(songs.artist)!,
+          durationMs: row.read(songs.durationMs)!,
+          isMissing: row.read(songs.isMissing)!,
+        ),
+    ];
+  }
+
+  /// Writes [plan] in one transaction: each present kind replaces its table; plays are added to
+  /// the history (a play whose key, or for keyless plays whose song and start, is already saved
+  /// is skipped). Returns the ids of the plays it added, so an undo can take them out again.
+  Future<List<int>> applyRestorePlan(RestorePlan plan) => transaction(() async {
+    if (plan.playlists case final planned?) {
+      await delete(playlistSongs).go();
+      await delete(playlists).go();
+      for (final playlist in planned) {
+        final id = await into(playlists).insert(
+          PlaylistsCompanion.insert(
+            name: playlist.name,
+            createdAt: playlist.createdAt,
+            updatedAt: playlist.updatedAt,
+          ),
+        );
+        await batch(
+          (batch) => batch.insertAll(playlistSongs, [
+            for (final (position, songId) in playlist.songIds.indexed)
+              PlaylistSongsCompanion.insert(playlistId: id, songId: songId, position: position),
+          ]),
+        );
+      }
+    }
+    if (plan.favourites case final planned?) {
+      await delete(favourites).go();
+      await batch(
+        (batch) => batch.insertAll(favourites, [
+          for (final f in planned)
+            FavouritesCompanion.insert(songId: Value(f.songId), addedAt: f.addedAt),
+        ]),
+      );
+    }
+    if (plan.ratings case final planned?) {
+      await delete(ratings).go();
+      await batch(
+        (batch) => batch.insertAll(ratings, [
+          for (final r in planned)
+            RatingsCompanion.insert(songId: Value(r.songId), stars: r.stars, ratedAt: r.ratedAt),
+        ]),
+      );
+    }
+    if (plan.labelFixes case final planned?) {
+      await delete(labelFixes).go();
+      await batch(
+        (batch) => batch.insertAll(labelFixes, [
+          for (final f in planned)
+            LabelFixesCompanion.insert(
+              songId: Value(f.songId),
+              field: f.field,
+              action: f.action,
+              value: Value(f.value),
+              createdAt: f.createdAt,
+            ),
+        ]),
+      );
+    }
+    if (plan.tagFamilyFixes case final planned?) {
+      await delete(tagFamilyFixes).go();
+      await batch(
+        (batch) => batch.insertAll(tagFamilyFixes, [
+          for (final f in planned)
+            TagFamilyFixesCompanion.insert(
+              songId: Value(f.songId),
+              family: f.family,
+              action: f.action,
+              value: Value(f.value),
+              createdAt: f.createdAt,
+            ),
+        ]),
+      );
+    }
+    if (plan.pinnedLabels case final planned?) {
+      await delete(pinnedLabels).go();
+      final seen = <(LabelKind, String)>{};
+      await batch(
+        (batch) => batch.insertAll(pinnedLabels, [
+          for (final (position, pin) in planned.where((p) => seen.add((p.kind, p.label))).indexed)
+            PinnedLabelsCompanion.insert(kind: pin.kind, label: pin.label, position: position),
+        ]),
+      );
+    }
+    return _mergePlays(plan.plays ?? const []);
+  });
+
+  Future<List<int>> _mergePlays(
+    List<({int songId, DateTime startedAt, int playedMs, PlayOutcome outcome, String? playKey})>
+    plays,
+  ) async {
+    if (plays.isEmpty) return const [];
+    // Plays from before the playback service gave keys: matched by song and start instead.
+    final keylessQuery = selectOnly(playEvents)
+      ..addColumns([playEvents.songId, playEvents.startedAt])
+      ..where(playEvents.playKey.isNull());
+    final keyless = {
+      for (final row in await keylessQuery.get())
+        (row.read(playEvents.songId)!, row.read(playEvents.startedAt)!),
+    };
+    final added = <int>[];
+    for (final play in plays) {
+      if (play.playKey == null && !keyless.add((play.songId, play.startedAt))) continue;
+      final row = await into(playEvents).insertReturningOrNull(
+        PlayEventsCompanion.insert(
+          songId: play.songId,
+          startedAt: play.startedAt,
+          playedMs: play.playedMs,
+          outcome: play.outcome,
+          playKey: Value(play.playKey),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+      if (row != null) added.add(row.id);
+    }
+    return added;
+  }
+
+  /// Takes out plays a restore added (Undo restore).
+  Future<void> deletePlayEvents(List<int> ids) async {
+    for (var start = 0; start < ids.length; start += _deleteChunk) {
+      final chunk = ids.sublist(start, (start + _deleteChunk).clamp(0, ids.length));
+      await (delete(playEvents)..where((e) => e.id.isIn(chunk))).go();
+    }
+  }
+}
+
+/// SQLite allows a limited number of values in one statement.
+const int _deleteChunk = 500;

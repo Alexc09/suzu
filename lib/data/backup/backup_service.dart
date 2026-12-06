@@ -1,0 +1,197 @@
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import '../clock.dart';
+import '../config/tuning.dart';
+import '../database/app_database.dart';
+import '../playlist_import/playlist_importer.dart' show BackgroundRunner;
+import '../queries/backup_queries.dart';
+import '../settings/backup_settings_store.dart';
+import '../settings/key_value_settings.dart';
+import 'backup_document.dart';
+import 'backup_file_names.dart';
+import 'backup_folder.dart';
+import 'backup_restore_plan.dart';
+import 'backup_song_matcher.dart';
+import 'backup_zip.dart';
+
+/// A backup saved in the folder.
+typedef SavedBackup = ({String fileName, int sizeBytes, DateTime madeAt});
+
+/// What a restore did: what came back, what could not (songs not on this phone), and what Undo
+/// needs.
+class RestoreOutcome {
+  const RestoreOutcome({
+    required this.restored,
+    required this.skips,
+    required this.matchedBy,
+    required this.addedPlayCount,
+    required this.before,
+    required this.addedPlayIds,
+  });
+
+  /// The restored backup (its counts are "What came back").
+  final BackupDocument restored;
+  final RestoreSkips skips;
+  final Map<SongMatchKind, int> matchedBy;
+
+  /// Plays from the backup that were not in the history yet.
+  final int addedPlayCount;
+
+  /// How things were just before the restore.
+  final BackupDocument before;
+  final List<int> addedPlayIds;
+}
+
+/// Makes backups and restores them (docs/backup-format.md). [isPerPhoneSetting] names the
+/// settings keys that belong to this phone: never saved in a backup and never replaced by a
+/// restore. Screens refresh their own state after a restore.
+class BackupService {
+  BackupService({
+    required this._db,
+    required this._settings,
+    required this._store,
+    required this._folder,
+    required this._clock,
+    required this._tuning,
+    required this._isPerPhoneSetting,
+    this._appVersion,
+    this.runInBackground = Isolate.run,
+  });
+
+  final AppDatabase _db;
+  final KeyValueSettings _settings;
+  final BackupSettingsStore _store;
+  final BackupFolder _folder;
+  final Clock _clock;
+  final BackupTuning _tuning;
+  final bool Function(String key) _isPerPhoneSetting;
+  final String? _appVersion;
+
+  /// Zipping, unzipping and matching run away from the UI thread; tests may run them in place.
+  final BackgroundRunner runInBackground;
+
+  /// Everything a backup made now would hold.
+  Future<BackupDocument> snapshot() async {
+    final saved = await _settings.readAll();
+    return _db.readBackupSnapshot(
+      createdAt: _clock(),
+      appVersion: _appVersion,
+      settings: {
+        for (final MapEntry(:key, :value) in saved.entries)
+          if (!_isPerPhoneSetting(key)) key: value,
+      },
+    );
+  }
+
+  /// Saves a backup in the folder under a name no file has yet, notes the time, and deletes the
+  /// oldest backups beyond `backup.keepCount`. Throws [BackupFolderNotChosenException] or
+  /// `BackupFolderException`.
+  Future<SavedBackup> backUpNow() async {
+    final document = await snapshot();
+    final bytes = await runInBackground(() => encodeBackupZip(document));
+    final saved = await _save(document.createdAt, bytes);
+    final settings = await _store.read();
+    await _store.save(
+      settings.copyWith(lastBackupAt: () => saved.madeAt, lastAutomaticFailedAt: () => null),
+    );
+    return saved;
+  }
+
+  Future<SavedBackup> _save(DateTime madeAt, Uint8List bytes) async {
+    final taken = {for (final file in await _folder.listFiles()) file.name};
+    final name = await _folder.writeFile(
+      backupFileName(madeAt.toLocal(), takenNames: taken),
+      bytes,
+    );
+    final files = await _folder.listFiles();
+    for (final old in backupFilesToDelete(files, keepCount: _tuning.keepCount)) {
+      await _folder.deleteFile(old);
+    }
+    return (fileName: name, sizeBytes: bytes.length, madeAt: madeAt);
+  }
+
+  /// Notes that an automatic backup could not be saved (the "backup failed" state).
+  Future<void> noteAutomaticBackupFailed() async {
+    final settings = await _store.read();
+    await _store.save(settings.copyWith(lastAutomaticFailedAt: () => _clock()));
+  }
+
+  /// Reads a backup file's bytes. Throws `BackupFileException` (not a backup, damaged, newer).
+  Future<BackupDocument> read(Uint8List bytes) {
+    final maxJsonBytes = _tuning.maxBackupJsonBytes;
+    return runInBackground(() => decodeBackupZip(bytes, maxJsonBytes: maxJsonBytes));
+  }
+
+  /// Replaces playlists, favourites, ratings, tag fixes, pins and settings with [backup]'s, and
+  /// adds its plays to the history. How things were first is kept in the outcome for Undo, and
+  /// saved in the folder too when one is picked.
+  Future<RestoreOutcome> restore(BackupDocument backup) async {
+    final before = await snapshot();
+    await _saveBeforeRestore(before);
+    final songs = await _db.matchableSongs();
+    final tolerance = _tuning.restoreDurationToleranceSeconds;
+    final match = await runInBackground(
+      () => matchBackupSongs(backup.songs, songs, durationToleranceSeconds: tolerance),
+    );
+    final (:plan, :skips) = planRestore(backup, match);
+    final addedPlayIds = await _db.applyRestorePlan(plan);
+    if (backup.settings case final restored?) await _replaceSettings(restored);
+    return RestoreOutcome(
+      restored: backup,
+      skips: skips,
+      matchedBy: {for (final kind in SongMatchKind.values) kind: match.countOf(kind)},
+      addedPlayCount: addedPlayIds.length,
+      before: before,
+      addedPlayIds: addedPlayIds,
+    );
+  }
+
+  Future<void> _saveBeforeRestore(BackupDocument before) async {
+    if (await _folder.chosen() == null) return;
+    final bytes = await runInBackground(() => encodeBackupZip(before));
+    try {
+      await _save(before.createdAt, bytes);
+    } on Exception {
+      // The copy in the folder is a second way back. Undo restore works from [before] in
+      // memory, so a folder that can't be written does not stop the restore.
+    }
+  }
+
+  /// Puts back how things were before [outcome]'s restore: the same tables and settings, and
+  /// the plays it added taken out again.
+  Future<void> undo(RestoreOutcome outcome) async {
+    final before = outcome.before;
+    final songs = await _db.matchableSongs();
+    final tolerance = _tuning.restoreDurationToleranceSeconds;
+    final match = await runInBackground(
+      () => matchBackupSongs(before.songs, songs, durationToleranceSeconds: tolerance),
+    );
+    final (:plan, skips: _) = planRestore(before, match);
+    await _db.transaction(() async {
+      await _db.applyRestorePlan(
+        RestorePlan(
+          playlists: plan.playlists,
+          favourites: plan.favourites,
+          ratings: plan.ratings,
+          labelFixes: plan.labelFixes,
+          tagFamilyFixes: plan.tagFamilyFixes,
+          pinnedLabels: plan.pinnedLabels,
+        ),
+      );
+      await _db.deletePlayEvents(outcome.addedPlayIds);
+    });
+    if (before.settings case final settings?) await _replaceSettings(settings);
+  }
+
+  /// [restored] without per-phone keys, plus this phone's own per-phone keys as they are.
+  Future<void> _replaceSettings(Map<String, Object?> restored) async {
+    final current = await _settings.readAll();
+    await _settings.replaceAll({
+      for (final MapEntry(:key, :value) in restored.entries)
+        if (!_isPerPhoneSetting(key)) key: value,
+      for (final MapEntry(:key, :value) in current.entries)
+        if (_isPerPhoneSetting(key)) key: value,
+    });
+  }
+}

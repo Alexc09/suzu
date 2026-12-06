@@ -1406,6 +1406,63 @@ class SongLyricsFound {
   }
 }
 
+/// A file directly in the folder (subfolders are not listed).
+class FolderFileInfo {
+  FolderFileInfo({
+    required this.name,
+    required this.sizeBytes,
+    required this.modifiedAtMs,
+  });
+
+  String name;
+
+  int sizeBytes;
+
+  /// Milliseconds since 1970 (UTC); 0 when the provider does not say.
+  int modifiedAtMs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      name,
+      sizeBytes,
+      modifiedAtMs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static FolderFileInfo decode(Object result) {
+    result as List<Object?>;
+    return FolderFileInfo(
+      name: result[0]! as String,
+      sizeBytes: result[1]! as int,
+      modifiedAtMs: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FolderFileInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(name, other.name) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(modifiedAtMs, other.modifiedAtMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FolderFileInfo(name: $name, sizeBytes: $sizeBytes, modifiedAtMs: $modifiedAtMs)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -1477,6 +1534,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SongLyricsFound) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
+    }    else if (value is FolderFileInfo) {
+      buffer.putUint8(150);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -1530,6 +1590,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return LyricsTimedLine.decode(readValue(buffer)!);
       case 149:
         return SongLyricsFound.decode(readValue(buffer)!);
+      case 150:
+        return FolderFileInfo.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2530,5 +2592,99 @@ class LyricsHostApi {
     )
     ;
     return pigeonVar_replyValue! as bool;
+  }
+}
+
+class BackupFolderHostApi {
+  /// Constructor for [BackupFolderHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  BackupFolderHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Writes [bytes] into the folder at [treeUri] as [fileName], replacing a
+  /// file of the same name. Returns the name the file was written under.
+  Future<String> writeFile(String treeUri, String fileName, Uint8List bytes) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.writeFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName, bytes]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// The files directly in the folder.
+  Future<List<FolderFileInfo>> listFiles(String treeUri) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.listFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<FolderFileInfo>();
+  }
+
+  /// The bytes of [fileName] in the folder.
+  Future<Uint8List> readFile(String treeUri, String fileName) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.readFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as Uint8List;
+  }
+
+  /// Deletes [fileName] from the folder. Nothing happens when it is not there.
+  Future<void> deleteFile(String treeUri, String fileName) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.BackupFolderHostApi.deleteFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[treeUri, fileName]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }

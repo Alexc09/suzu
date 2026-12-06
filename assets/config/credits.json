@@ -6,6 +6,7 @@
     { "name": "drift", "licence": "mit", "flutterPackages": ["drift", "drift_flutter"] },
     { "name": "SQLite", "licence": "public-domain", "flutterPackages": [] },
     { "name": "file_picker", "licence": "mit", "flutterPackages": ["file_picker"] },
+    { "name": "archive", "licence": "mit", "flutterPackages": ["archive"] },
     { "name": "package_info_plus", "licence": "bsd-3-clause", "flutterPackages": ["package_info_plus"] },
     { "name": "path, path_provider, collection, intl", "licence": "bsd-3-clause", "flutterPackages": ["path", "path_provider", "collection", "intl"] },
     { "name": "whisper.cpp (ggml)", "licence": "mit", "nativeLibraries": ["whisper_cpp"] },

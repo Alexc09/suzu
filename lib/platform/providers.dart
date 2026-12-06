@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'analysis_job_service.dart';
 import 'analysis_service.dart';
+import 'backup_folder_service.dart';
 import 'battery_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_analysis_service.dart';
+import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
@@ -31,6 +33,11 @@ final playerServiceProvider = Provider<PlayerService>((ref) {
 /// with a `FakeSystemService`.
 final systemServiceProvider = Provider<SystemService>(
   (ref) => PigeonSystemService(),
+);
+
+/// Files in the backup folder. Tests override it with a `FakeBackupFolderService`.
+final backupFolderServiceProvider = Provider<BackupFolderService>(
+  (ref) => PigeonBackupFolderService(),
 );
 
 /// On-phone song analysis. Tests override it with a `FakeAnalysisService`.

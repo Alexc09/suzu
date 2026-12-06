@@ -1344,6 +1344,56 @@ data class SongLyricsFound (
     return "SongLyricsFound(lrcFileText=$lrcFileText, embeddedText=$embeddedText, embeddedTimedLines=$embeddedTimedLines)"
   }
 }
+
+/**
+ * A file directly in the folder (subfolders are not listed).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FolderFileInfo (
+  val name: String,
+  val sizeBytes: Long,
+  /** Milliseconds since 1970 (UTC); 0 when the provider does not say. */
+  val modifiedAtMs: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FolderFileInfo {
+      val name = pigeonVar_list[0] as String
+      val sizeBytes = pigeonVar_list[1] as Long
+      val modifiedAtMs = pigeonVar_list[2] as Long
+      return FolderFileInfo(name, sizeBytes, modifiedAtMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      name,
+      sizeBytes,
+      modifiedAtMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FolderFileInfo
+    return BridgePigeonUtils.deepEquals(this.name, other.name) && BridgePigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && BridgePigeonUtils.deepEquals(this.modifiedAtMs, other.modifiedAtMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.name)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.sizeBytes)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.modifiedAtMs)
+    return result
+  }
+  override fun toString(): String {
+    return "FolderFileInfo(name=$name, sizeBytes=$sizeBytes, modifiedAtMs=$modifiedAtMs)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1452,6 +1502,11 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           SongLyricsFound.fromList(it)
         }
       }
+      150.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          FolderFileInfo.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -1539,6 +1594,10 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is SongLyricsFound -> {
         stream.write(149)
+        writeValue(stream, value.toList())
+      }
+      is FolderFileInfo -> {
+        stream.write(150)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2622,6 +2681,113 @@ interface LyricsHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.requestLyricsFilesAccess())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface BackupFolderHostApi {
+  /**
+   * Writes [bytes] into the folder at [treeUri] as [fileName], replacing a
+   * file of the same name. Returns the name the file was written under.
+   */
+  suspend fun writeFile(treeUri: String, fileName: String, bytes: ByteArray): String
+  /** The files directly in the folder. */
+  suspend fun listFiles(treeUri: String): List<FolderFileInfo>
+  /** The bytes of [fileName] in the folder. */
+  suspend fun readFile(treeUri: String, fileName: String): ByteArray
+  /** Deletes [fileName] from the folder. Nothing happens when it is not there. */
+  suspend fun deleteFile(treeUri: String, fileName: String)
+
+  companion object {
+    /** The codec used by BackupFolderHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `BackupFolderHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: BackupFolderHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.writeFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val fileNameArg = args[1] as String
+            val bytesArg = args[2] as ByteArray
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.writeFile(treeUriArg, fileNameArg, bytesArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.listFiles$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.listFiles(treeUriArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.readFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val fileNameArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.readFile(treeUriArg, fileNameArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.BackupFolderHostApi.deleteFile$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val treeUriArg = args[0] as String
+            val fileNameArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.deleteFile(treeUriArg, fileNameArg)
+                listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }
