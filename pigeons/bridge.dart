@@ -244,6 +244,22 @@ abstract class PlayerHostApi {
   @async
   void setPauseAtEndOfSong(bool isOn);
 
+  /// What only the app knows about the song playing now, for the media notification, the lock
+  /// screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
+  /// the heart; [isShuffleOn] is Now playing's Shuffle button. Send it when one changes.
+  void setNowPlayingExtras(int? songId, bool isFavourite, bool isShuffleOn);
+
+  /// The app's colours for the home-screen widgets: [light] and [dark] each hold 8 ARGB colours
+  /// (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
+  /// onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
+  /// They are kept, so the widgets keep them after the app closes.
+  void setWidgetColours(List<int> light, List<int> dark, String themeMode);
+
+  /// What a tap on a widget's cover or title asked the app to open (`now_playing`), or null.
+  /// Asking clears it, so the app opens it once. The app asks at start-up and when
+  /// [PlayerEvents.onOpenRequested] arrives.
+  String? takeOpenRequest();
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   @async
@@ -291,6 +307,17 @@ abstract class PlayerEvents {
   /// The song could not be played. isSkipped: the service moved on to the next song (false when
   /// it stopped: no next song, or every song in a row failed).
   void onSongFailed(int songId, bool isSkipped);
+
+  /// Like (the heart) was tapped on the media notification, the lock screen or a widget: the app
+  /// adds [songId] to Favourites, or takes it out, as its own heart does.
+  void onLikeTapped(int songId);
+
+  /// Shuffle was tapped on the media notification or the lock screen: the app turns its shuffle
+  /// on or off, as Now playing's Shuffle button does.
+  void onShuffleTapped();
+
+  /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
+  void onOpenRequested();
 }
 
 // Async because each call starts or waits on another screen, or writes files.

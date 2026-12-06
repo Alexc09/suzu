@@ -2911,6 +2911,68 @@ class PlayerHostApi {
     ;
   }
 
+  /// What only the app knows about the song playing now, for the media notification, the lock
+  /// screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
+  /// the heart; [isShuffleOn] is Now playing's Shuffle button. Send it when one changes.
+  Future<void> setNowPlayingExtras(int? songId, bool isFavourite, bool isShuffleOn) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setNowPlayingExtras$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[songId, isFavourite, isShuffleOn]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The app's colours for the home-screen widgets: [light] and [dark] each hold 8 ARGB colours
+  /// (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
+  /// onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
+  /// They are kept, so the widgets keep them after the app closes.
+  Future<void> setWidgetColours(List<int> light, List<int> dark, String themeMode) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setWidgetColours$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[light, dark, themeMode]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// What a tap on a widget's cover or title asked the app to open (`now_playing`), or null.
+  /// Asking clears it, so the app opens it once. The app asks at start-up and when
+  /// [PlayerEvents.onOpenRequested] arrives.
+  Future<String?> takeOpenRequest() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.takeOpenRequest$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {
@@ -2964,6 +3026,17 @@ abstract class PlayerEvents {
   /// The song could not be played. isSkipped: the service moved on to the next song (false when
   /// it stopped: no next song, or every song in a row failed).
   void onSongFailed(int songId, bool isSkipped);
+
+  /// Like (the heart) was tapped on the media notification, the lock screen or a widget: the app
+  /// adds [songId] to Favourites, or takes it out, as its own heart does.
+  void onLikeTapped(int songId);
+
+  /// Shuffle was tapped on the media notification or the lock screen: the app turns its shuffle
+  /// on or off, as Now playing's Shuffle button does.
+  void onShuffleTapped();
+
+  /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
+  void onOpenRequested();
 
   static void setUp(PlayerEvents? api, {
     BinaryMessenger? binaryMessenger,
@@ -3049,6 +3122,65 @@ abstract class PlayerEvents {
           final bool arg_isSkipped = args[1]! as bool;
           try {
             api.onSongFailed(arg_songId, arg_isSkipped);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.PlayerEvents.onLikeTapped$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_songId = args[0]! as int;
+          try {
+            api.onLikeTapped(arg_songId);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.PlayerEvents.onShuffleTapped$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.onShuffleTapped();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.PlayerEvents.onOpenRequested$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          try {
+            api.onOpenRequested();
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

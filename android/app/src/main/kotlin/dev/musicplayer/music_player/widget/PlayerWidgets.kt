@@ -18,6 +18,7 @@ import dev.musicplayer.music_player.extras.ExtrasColours
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.library.ArtworkLoader
 import dev.musicplayer.music_player.playback.PlaybackService
 import java.util.concurrent.Executors
@@ -135,8 +136,8 @@ class PlayerWidgetIntents(private val context: Context) : PlayerWidgetTaps {
 
     companion object {
         /** Asks the app to open Now playing (the cover or title was tapped). */
-        const val EXTRA_OPEN = "dev.musicplayer.music_player.OPEN"
-        const val OPEN_NOW_PLAYING = "now_playing"
+        const val EXTRA_OPEN = OpenRequests.EXTRA_OPEN
+        const val OPEN_NOW_PLAYING = OpenRequests.NOW_PLAYING
 
         private const val REQUEST_OPEN = 1
         private const val REQUEST_LIKE = 2

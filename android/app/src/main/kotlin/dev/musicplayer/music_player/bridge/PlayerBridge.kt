@@ -8,12 +8,19 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.extras.ExtrasColours
+import dev.musicplayer.music_player.extras.ExtrasFromApp
+import dev.musicplayer.music_player.extras.ExtrasTap
+import dev.musicplayer.music_player.extras.ExtrasThemeMode
+import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SleepControlsLink
 import dev.musicplayer.music_player.playback.SpeedAndPitch
+import dev.musicplayer.music_player.widget.ExtrasColourStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +39,9 @@ import kotlinx.coroutines.withContext
 class PlayerBridge(
     context: Context,
     private val events: PlayerEvents,
+    private val extras: NowPlayingExtras = NowPlayingExtras.inThisProcess,
+    private val colourStore: ExtrasColourStore = ExtrasColourStore.inThisProcess(context),
+    private val openRequests: OpenRequests = OpenRequests.inThisProcess,
 ) : PlayerHostApi, QueueEditHostApi {
     private val scope: CoroutineScope = MainScope()
     private val controllerFuture = MediaController.Builder(
@@ -67,6 +77,9 @@ class PlayerBridge(
     }
 
     init {
+        // Like and Shuffle taps from the notification, the lock screen and the widgets go to Flutter.
+        extras.connect(::sendTap)
+        openRequests.onChanged = { send { events.onOpenRequested() } }
         playInbox.addListener(playRecorded)
         PlaybackFailures.inThisProcess.addListener(songFailed)
         scope.launch {
@@ -178,6 +191,27 @@ class PlayerBridge(
         SleepControlsLink.inThisProcess.setPauseAtEndOfSong(isOn)
     }
 
+    override fun setNowPlayingExtras(songId: Long?, isFavourite: Boolean, isShuffleOn: Boolean) =
+        extras.update(ExtrasFromApp(songId, isFavourite, isShuffleOn))
+
+    override fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String) {
+        val lightColours = coloursOf(light)
+        val darkColours = coloursOf(dark)
+        val mode = ExtrasThemeMode.entries.firstOrNull { it.name == themeMode }
+            ?: throw IllegalArgumentException("Unknown themeMode $themeMode")
+        colourStore.save(lightColours, darkColours, mode)
+        extras.updateColours(lightColours, darkColours, mode)
+    }
+
+    override fun takeOpenRequest(): String? = openRequests.take()
+
+    private fun sendTap(tap: ExtrasTap) = send {
+        when (tap) {
+            is ExtrasTap.Like -> events.onLikeTapped(tap.songId)
+            ExtrasTap.Shuffle -> events.onShuffleTapped()
+        }
+    }
+
     override suspend fun takeFinishedPlays(maxCount: Long): List<FinishedPlay> {
         require(maxCount > 0) { "maxCount must be positive, not $maxCount" }
         return withContext(Dispatchers.IO) {
@@ -191,6 +225,8 @@ class PlayerBridge(
         withContext(Dispatchers.IO) { playInbox.confirm(playKeys) }
 
     fun release() {
+        extras.disconnect()
+        openRequests.onChanged = null
         playInbox.removeListener(playRecorded)
         PlaybackFailures.inThisProcess.removeListener(songFailed)
         stopPositionTicks()
@@ -248,10 +284,17 @@ class PlayerBridge(
         }
     }
 
-    private companion object {
-        const val TAG = "PlayerBridge"
+    companion object {
+        private const val TAG = "PlayerBridge"
 
         /** docs/architecture.md: state is sent every 500 ms while playing. */
-        const val POSITION_TICK_MS = 500L
+        private const val POSITION_TICK_MS = 500L
+
+        /** The 8 widget colours sent by Flutter, as ARGB ints. */
+        fun coloursOf(values: List<Long>): ExtrasColours {
+            require(values.size == 8) { "Expected 8 colours, got ${values.size}" }
+            val v = values.map { it.toInt() }
+            return ExtrasColours(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7])
+        }
     }
 }

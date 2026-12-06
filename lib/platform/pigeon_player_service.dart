@@ -18,6 +18,8 @@ class PigeonPlayerService implements PlayerService {
   final StreamController<PlayerState> _states = StreamController.broadcast();
   final StreamController<SongPlayEvent> _playEvents = StreamController.broadcast();
   final StreamController<SongFailure> _failures = StreamController.broadcast();
+  final StreamController<NowPlayingExtrasTap> _extrasTaps = StreamController.broadcast();
+  final StreamController<void> _openRequests = StreamController.broadcast();
   PlayerState _state = PlayerState.empty;
 
   @override
@@ -31,6 +33,12 @@ class PigeonPlayerService implements PlayerService {
 
   @override
   Stream<SongFailure> get failures => _failures.stream;
+
+  @override
+  Stream<NowPlayingExtrasTap> get extrasTaps => _extrasTaps.stream;
+
+  @override
+  Stream<void> get openRequests => _openRequests.stream;
 
   @override
   Future<void> setQueue(
@@ -99,6 +107,23 @@ class PigeonPlayerService implements PlayerService {
   Future<void> setPauseAtEndOfSong(bool isOn) => _hostApi.setPauseAtEndOfSong(isOn);
 
   @override
+  Future<void> setNowPlayingExtras({
+    required int? songId,
+    required bool isFavourite,
+    required bool isShuffleOn,
+  }) => _hostApi.setNowPlayingExtras(songId, isFavourite, isShuffleOn);
+
+  @override
+  Future<void> setWidgetColours({
+    required List<int> light,
+    required List<int> dark,
+    required String themeMode,
+  }) => _hostApi.setWidgetColours(light, dark, themeMode);
+
+  @override
+  Future<String?> takeOpenRequest() => _hostApi.takeOpenRequest();
+
+  @override
   Future<PlayerState> getState() async {
     _publish(playerStateFromBridge(await _hostApi.getState()));
     return _state;
@@ -119,6 +144,8 @@ class PigeonPlayerService implements PlayerService {
     _states.close();
     _playEvents.close();
     _failures.close();
+    _extrasTaps.close();
+    _openRequests.close();
   }
 
   void _publish(PlayerState newState) {
@@ -132,6 +159,14 @@ class PigeonPlayerService implements PlayerService {
 
   void _publishFailure(SongFailure failure) {
     if (!_failures.isClosed) _failures.add(failure);
+  }
+
+  void _publishExtrasTap(NowPlayingExtrasTap tap) {
+    if (!_extrasTaps.isClosed) _extrasTaps.add(tap);
+  }
+
+  void _publishOpenRequest() {
+    if (!_openRequests.isClosed) _openRequests.add(null);
   }
 }
 
@@ -158,4 +193,13 @@ class _PlayerEventsReceiver implements pg.PlayerEvents {
   @override
   void onSongFailed(int songId, bool isSkipped) =>
       _service._publishFailure(SongFailure(songId: songId, isSkipped: isSkipped));
+
+  @override
+  void onLikeTapped(int songId) => _service._publishExtrasTap(LikeTapped(songId));
+
+  @override
+  void onShuffleTapped() => _service._publishExtrasTap(const ShuffleTapped());
+
+  @override
+  void onOpenRequested() => _service._publishOpenRequest();
 }

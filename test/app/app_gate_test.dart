@@ -19,6 +19,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/onboarding/onboarding_flow.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
@@ -162,6 +163,30 @@ void main() {
       final saved = await tester.runAsync(app.store.read);
       expect(saved!['onboardingFinished'], isTrue);
       expect(saved['analysisStart'], AnalysisStart.notNow.name);
+    });
+  });
+
+  group('a widget tap on the cover or title', () {
+    testWidgets('opens Now playing when the app was started by it', (tester) async {
+      final app = _App(isOnboardingFinished: true);
+      app.player.requestOpen('now_playing');
+      await app.pump(tester);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
+      expect(await app.player.takeOpenRequest(), isNull, reason: 'taken once');
+    });
+
+    testWidgets('opens Now playing while the app runs, and other requests do nothing', (
+      tester,
+    ) async {
+      final app = _App(isOnboardingFinished: true);
+      await app.pump(tester);
+      expect(find.byType(NowPlayingPage), findsNothing);
+      app.player.requestOpen('something_else');
+      await app.settle(tester);
+      expect(find.byType(NowPlayingPage), findsNothing);
+      app.player.requestOpen('now_playing');
+      await app.settle(tester);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
     });
   });
 

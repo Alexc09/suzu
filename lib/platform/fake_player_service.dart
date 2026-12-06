@@ -30,6 +30,8 @@ class FakePlayerService implements PlayerService {
   final StreamController<PlayerState> _states = StreamController.broadcast();
   final StreamController<SongPlayEvent> _playEvents = StreamController.broadcast();
   final StreamController<SongFailure> _failures = StreamController.broadcast();
+  final StreamController<NowPlayingExtrasTap> _extrasTaps = StreamController.broadcast(sync: true);
+  final StreamController<void> _openRequests = StreamController.broadcast(sync: true);
 
   final List<QueueItem> _queue = [];
   int _currentIndex = PlayerState.noIndex;
@@ -59,6 +61,27 @@ class FakePlayerService implements PlayerService {
 
   @override
   Stream<SongFailure> get failures => _failures.stream;
+
+  @override
+  Stream<NowPlayingExtrasTap> get extrasTaps => _extrasTaps.stream;
+
+  @override
+  Stream<void> get openRequests => _openRequests.stream;
+
+  /// Test helper: a tap on Like or Shuffle in the notification or a widget.
+  void emitExtrasTap(NowPlayingExtrasTap tap) => _extrasTaps.add(tap);
+
+  /// Test helper: a widget tap asked the app to open [target] (`now_playing`).
+  void requestOpen(String target) {
+    _openRequest = target;
+    _openRequests.add(null);
+  }
+
+  String? _openRequest;
+
+  /// What the app last sent for the notification, lock screen and widgets.
+  ({int? songId, bool isFavourite, bool isShuffleOn})? lastNowPlayingExtras;
+  ({List<int> light, List<int> dark, String themeMode})? lastWidgetColours;
 
   /// Test helper: the playback service could not play [songId].
   void emitFailure(int songId, {bool isSkipped = true}) {
@@ -281,6 +304,31 @@ class FakePlayerService implements PlayerService {
   }
 
   @override
+  Future<void> setNowPlayingExtras({
+    required int? songId,
+    required bool isFavourite,
+    required bool isShuffleOn,
+  }) async {
+    lastNowPlayingExtras = (songId: songId, isFavourite: isFavourite, isShuffleOn: isShuffleOn);
+  }
+
+  @override
+  Future<void> setWidgetColours({
+    required List<int> light,
+    required List<int> dark,
+    required String themeMode,
+  }) async {
+    lastWidgetColours = (light: light, dark: dark, themeMode: themeMode);
+  }
+
+  @override
+  Future<String?> takeOpenRequest() async {
+    final request = _openRequest;
+    _openRequest = null;
+    return request;
+  }
+
+  @override
   Future<PlayerState> getState() async {
     _commandCount++;
     return _buildState();
@@ -293,6 +341,8 @@ class FakePlayerService implements PlayerService {
     _states.close();
     _playEvents.close();
     _failures.close();
+    _extrasTaps.close();
+    _openRequests.close();
   }
 
   void _onTick(Timer timer) {

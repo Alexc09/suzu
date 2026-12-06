@@ -2649,6 +2649,25 @@ interface PlayerHostApi {
    */
   suspend fun setPauseAtEndOfSong(isOn: Boolean)
   /**
+   * What only the app knows about the song playing now, for the media notification, the lock
+   * screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
+   * the heart; [isShuffleOn] is Now playing's Shuffle button. Send it when one changes.
+   */
+  fun setNowPlayingExtras(songId: Long?, isFavourite: Boolean, isShuffleOn: Boolean)
+  /**
+   * The app's colours for the home-screen widgets: [light] and [dark] each hold 8 ARGB colours
+   * (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
+   * onSecondaryContainer, surfaceContainerHigh). [themeMode] is `SYSTEM`, `LIGHT` or `DARK`.
+   * They are kept, so the widgets keep them after the app closes.
+   */
+  fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String)
+  /**
+   * What a tap on a widget's cover or title asked the app to open (`now_playing`), or null.
+   * Asking clears it, so the app opens it once. The app asks at start-up and when
+   * [PlayerEvents.onOpenRequested] arrives.
+   */
+  fun takeOpenRequest(): String?
+  /**
    * Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
    * until [confirmFinishedPlays], so none is lost when Flutter is not running.
    */
@@ -3001,6 +3020,61 @@ interface PlayerHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.setNowPlayingExtras$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val songIdArg = args[0] as Long?
+            val isFavouriteArg = args[1] as Boolean
+            val isShuffleOnArg = args[2] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setNowPlayingExtras(songIdArg, isFavouriteArg, isShuffleOnArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.setWidgetColours$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lightArg = args[0] as List<Long>
+            val darkArg = args[1] as List<Long>
+            val themeModeArg = args[2] as String
+            val wrapped: List<Any?> = try {
+              api.setWidgetColours(lightArg, darkArg, themeModeArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeOpenRequest$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.takeOpenRequest())
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.takeFinishedPlays$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
@@ -3120,6 +3194,72 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
       val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onSongFailed$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(listOf(songIdArg, isSkippedArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /**
+   * Like (the heart) was tapped on the media notification, the lock screen or a widget: the app
+   * adds [songId] to Favourites, or takes it out, as its own heart does.
+   */
+  suspend fun onLikeTapped(songIdArg: Long)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onLikeTapped$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(songIdArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /**
+   * Shuffle was tapped on the media notification or the lock screen: the app turns its shuffle
+   * on or off, as Now playing's Shuffle button does.
+   */
+  suspend fun onShuffleTapped()
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onShuffleTapped$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /** A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest]. */
+  suspend fun onOpenRequested()
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onOpenRequested$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(null) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

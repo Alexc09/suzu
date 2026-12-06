@@ -16,6 +16,7 @@ import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/playback/playback_settings_view_model.dart';
+import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
 import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
@@ -25,6 +26,9 @@ import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/start_page.dart';
+
+/// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
+const String openNowPlayingRequest = 'now_playing';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
   OnboardingAnalysisChoice.startNow => AnalysisStart.now,
@@ -69,9 +73,15 @@ class _MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<_MainShell> {
+  StreamSubscription<void>? _openRequests;
+
   @override
   void initState() {
     super.initState();
+    // A tap on a widget's cover or title opens Now playing: when the app starts with it, and
+    // while it runs.
+    _openRequests = ref.read(playerServiceProvider).openRequests.listen((_) => _openRequested());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openRequested());
     // Joins the onboarding scan when one still runs (wiring note 6). Started after the first
     // frame: a provider may not change while the tree builds, and the error was lost in the
     // unawaited future, so the start-up rescan quietly never ran in debug builds.
@@ -99,6 +109,18 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // "Open the app on › Last page".
     ref.read(playbackSettingsProvider);
     ref.read(lastTabRecorderProvider);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_openRequests?.cancel());
+    super.dispose();
+  }
+
+  Future<void> _openRequested() async {
+    final request = await ref.read(playerServiceProvider).takeOpenRequest();
+    if (request != openNowPlayingRequest || !mounted) return;
+    unawaited(Navigator.of(context).push(NowPlayingPage.route()));
   }
 
   @override

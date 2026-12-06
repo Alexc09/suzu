@@ -18,6 +18,13 @@ abstract interface class PlayerService {
   /// when [SongFailure.isSkipped] is true.
   Stream<SongFailure> get failures;
 
+  /// Taps on Like and Shuffle in the media notification, the lock screen and the home-screen
+  /// widgets.
+  Stream<NowPlayingExtrasTap> get extrasTaps;
+
+  /// A widget tap asked the app to open something: call [takeOpenRequest].
+  Stream<void> get openRequests;
+
   /// Replaces the queue. An empty [items] list clears it and stops.
   Future<void> setQueue(
     List<QueueItem> items, {
@@ -67,6 +74,25 @@ abstract interface class PlayerService {
   /// Sleep timer "End of this song": while on, the player pauses when the song playing now
   /// ends. It turns itself off after pausing; false cancels it.
   Future<void> setPauseAtEndOfSong(bool isOn);
+
+  /// What only the app knows about the song playing now, for the notification, the lock screen
+  /// and the widgets ([songId] null with nothing playing).
+  Future<void> setNowPlayingExtras({
+    required int? songId,
+    required bool isFavourite,
+    required bool isShuffleOn,
+  });
+
+  /// The app's colours for the widgets: [light] and [dark] hold 8 ARGB ints each; [themeMode] is
+  /// `SYSTEM`, `LIGHT` or `DARK`.
+  Future<void> setWidgetColours({
+    required List<int> light,
+    required List<int> dark,
+    required String themeMode,
+  });
+
+  /// What a widget tap asked the app to open (`now_playing`), or null. Asking clears it.
+  Future<String?> takeOpenRequest();
 
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();
