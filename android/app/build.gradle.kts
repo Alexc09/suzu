@@ -91,3 +91,40 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
 }
+
+// Privacy guard: ONNX Runtime's AAR adds a start-up provider (ai.onnxruntime.TelemetryInitializer)
+// that starts its 1DS telemetry uploader. AndroidManifest.xml removes it; this fails the build of
+// every variant if a later merge or library update brings it (or any ai.onnxruntime.telemetry
+// class) back into the merged manifest. See docs/architecture.md › Privacy.
+abstract class CheckNoOrtTelemetryTask : DefaultTask() {
+    @get:InputFile
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val checkedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val text = mergedManifest.get().asFile.readText()
+        val found = listOf("ai.onnxruntime.TelemetryInitializer", "ai.onnxruntime.telemetry")
+            .filter { it in text }
+        if (found.isNotEmpty()) {
+            throw GradleException(
+                "The merged AndroidManifest.xml contains ONNX Runtime telemetry ($found). " +
+                    "Remove it with tools:node=\"remove\" (see AndroidManifest.xml)."
+            )
+        }
+        mergedManifest.get().asFile.copyTo(checkedManifest.get().asFile, overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val check = tasks.register<CheckNoOrtTelemetryTask>(
+            "check${variant.name.replaceFirstChar { it.uppercase() }}NoOrtTelemetry"
+        )
+        variant.artifacts.use(check)
+            .wiredWithFiles(CheckNoOrtTelemetryTask::mergedManifest, CheckNoOrtTelemetryTask::checkedManifest)
+            .toTransform(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+    }
+}

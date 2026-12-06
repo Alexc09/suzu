@@ -80,6 +80,15 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_text_files_paths" />
         </provider>
+        <!-- ONNX Runtime's AAR adds this provider to start its 1DS telemetry uploader (to
+             mobile.events.data.microsoft.com, with the phone's ANDROID_ID) at app start. The app
+             sends nothing to anyone, so it is removed; EssentiaModels also sets
+             ORT_DISABLE_TELEMETRY=1 before ONNX Runtime loads. app/build.gradle.kts fails the
+             build if the provider comes back. See docs/architecture.md › Privacy. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

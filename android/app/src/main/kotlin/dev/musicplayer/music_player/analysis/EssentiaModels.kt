@@ -1,7 +1,6 @@
 package dev.musicplayer.music_player.analysis
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.res.AssetManager
 import org.json.JSONObject
@@ -37,7 +36,7 @@ class EssentiaModels(
     /** CPU threads for one model run; the background job uses fewer, to leave room for playback. */
     intraOpThreads: Int = INTRA_OP_THREADS,
 ) : Closeable {
-    private val env = OrtEnvironment.getEnvironment()
+    private val env = OrtTelemetryOff.environment()
     private val options = OrtSession.SessionOptions().apply {
         setIntraOpNumThreads(intraOpThreads)
         setInterOpNumThreads(1)
