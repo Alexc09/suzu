@@ -9,11 +9,7 @@ import 'phone_maker.dart';
 /// "Steps for your phone": the brand buttons (Samsung, Xiaomi, Pixel, Other), the numbered
 /// steps for the shown brand, and its note (design `battery-brand`, `battery-steps-*`).
 class BatterySteps extends StatelessWidget {
-  const BatterySteps({
-    super.key,
-    required this.shownMaker,
-    required this.onPickMaker,
-  });
+  const BatterySteps({super.key, required this.shownMaker, required this.onPickMaker});
 
   final PhoneMaker shownMaker;
   final ValueChanged<PhoneMaker> onPickMaker;
@@ -28,13 +24,8 @@ class BatterySteps extends StatelessWidget {
       PhoneMaker.other => l10n.batteryNoteOther,
       PhoneMaker.samsung || PhoneMaker.xiaomi => null,
     };
-    final stepStyle = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
-    final numberStyle = stepStyle?.copyWith(
-      color: colors.primary,
-      fontWeight: FontWeight.w700,
-    );
+    final stepStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
+    final numberStyle = stepStyle?.copyWith(color: colors.primary, fontWeight: FontWeight.w700);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -67,7 +58,11 @@ class BatterySteps extends StatelessWidget {
                 for (final maker in PhoneMaker.values)
                   ButtonSegment(
                     value: maker,
-                    label: Text(_brandName(l10n, maker)),
+                    // Shrinks to fit instead of breaking "Samsung" at large text (R1-C03).
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(_brandName(l10n, maker), maxLines: 1, softWrap: false),
+                    ),
                   ),
               ],
               selected: {shownMaker},
@@ -84,12 +79,7 @@ class BatterySteps extends StatelessWidget {
             AppSpacing.listSide,
             AppSpacing.sm,
           ),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            14,
-            AppSpacing.textSide,
-            14,
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 14, AppSpacing.textSide, 14),
           decoration: BoxDecoration(
             color: colors.surfaceContainer,
             borderRadius: AppRadii.cardRadius,
@@ -103,10 +93,7 @@ class BatterySteps extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
-                        width: 24,
-                        child: Text('${index + 1}.', style: numberStyle),
-                      ),
+                      SizedBox(width: 24, child: Text('${index + 1}.', style: numberStyle)),
                       Expanded(child: Text(step, style: stepStyle)),
                     ],
                   ),
@@ -116,12 +103,7 @@ class BatterySteps extends StatelessWidget {
         ),
         if (note != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xs,
-              AppSpacing.xl,
-              0,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
             child: Row(
               children: [
                 Icon(AppIcons.info, size: 18, color: colors.onSurfaceVariant),
@@ -129,9 +111,7 @@ class BatterySteps extends StatelessWidget {
                 Expanded(
                   child: Text(
                     note,
-                    style: context.appText.note.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ),
               ],
@@ -142,20 +122,18 @@ class BatterySteps extends StatelessWidget {
     );
   }
 
-  static String _brandName(AppLocalizations l10n, PhoneMaker maker) =>
-      switch (maker) {
-        PhoneMaker.samsung => l10n.batteryBrandSamsung,
-        PhoneMaker.xiaomi => l10n.batteryBrandXiaomi,
-        PhoneMaker.pixel => l10n.batteryBrandPixel,
-        PhoneMaker.other => l10n.batteryBrandOther,
-      };
+  static String _brandName(AppLocalizations l10n, PhoneMaker maker) => switch (maker) {
+    PhoneMaker.samsung => l10n.batteryBrandSamsung,
+    PhoneMaker.xiaomi => l10n.batteryBrandXiaomi,
+    PhoneMaker.pixel => l10n.batteryBrandPixel,
+    PhoneMaker.other => l10n.batteryBrandOther,
+  };
 
   /// One step per line, with the app's name filled in.
-  static String _stepsOf(AppLocalizations l10n, PhoneMaker maker) =>
-      switch (maker) {
-        PhoneMaker.samsung => l10n.batteryStepsSamsung(l10n.appTitle),
-        PhoneMaker.xiaomi => l10n.batteryStepsXiaomi(l10n.appTitle),
-        PhoneMaker.pixel => l10n.batteryStepsPixel(l10n.appTitle),
-        PhoneMaker.other => l10n.batteryStepsOther(l10n.appTitle),
-      };
+  static String _stepsOf(AppLocalizations l10n, PhoneMaker maker) => switch (maker) {
+    PhoneMaker.samsung => l10n.batteryStepsSamsung(l10n.appTitle),
+    PhoneMaker.xiaomi => l10n.batteryStepsXiaomi(l10n.appTitle),
+    PhoneMaker.pixel => l10n.batteryStepsPixel(l10n.appTitle),
+    PhoneMaker.other => l10n.batteryStepsOther(l10n.appTitle),
+  };
 }

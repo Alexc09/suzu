@@ -206,6 +206,24 @@ void main() {
       expect(find.textContaining('Couldn’t open the battery settings'), findsOneWidget);
     });
 
+    for (final scale in [1.0, 1.3, largeTextScale]) {
+      testWidgets('brand names stay whole inside their buttons at text x$scale', (tester) async {
+        await showPage(tester, textScale: scale);
+        useS23Window(tester);
+        await tester.pumpAndSettle();
+        for (final brand in ['Samsung', 'Xiaomi', 'Pixel', 'Other']) {
+          final label = find.text(brand);
+          await tester.scrollUntilVisible(label, 200);
+          expectTextWhole(
+            tester,
+            label,
+            within: find.ancestor(of: label, matching: find.byType(TextButton)),
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     for (final (name, brightness, scale) in [
       ('dark', Brightness.dark, 1.0),
       ('200% text', Brightness.light, largeTextScale),
