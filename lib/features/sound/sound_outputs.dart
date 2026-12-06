@@ -4,8 +4,10 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../platform/models.dart';
 import 'sound_format.dart';
+import 'sound_styles.dart';
 
 /// "Playing on: …", the output chips (one line, scrolls sideways) and the note under them
 /// (design `outputsHTML`).
@@ -31,10 +33,22 @@ class SoundOutputsSection extends StatefulWidget {
 
 class _SoundOutputsSectionState extends State<SoundOutputsSection> {
   final Map<String, GlobalKey> _chipKeys = {};
+  final GlobalKey _rowKey = GlobalKey();
+
+  /// The selection pill's place and width under the chosen chip (design `.snd-outs-pill`);
+  /// null until the chips are laid out.
+  Rect? _pill;
+
+  /// The first placement jumps; later ones spring (design `movePill`).
+  bool _isPillPlaced = false;
 
   static const double _chipHeight = 40;
   static const double _trackPadding = 4;
   static const double _chipGap = 6;
+
+  /// The chip row fades out over 16 at the start and 24 at the end (S.css `.snd-outs` mask).
+  static const double _fadeStart = 16;
+  static const double _fadeEnd = 24;
 
   /// The section runs edge to edge so the chips can scroll under the edges; its text keeps the
   /// page's 16 dp side plus the design's 4.
@@ -50,6 +64,22 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
   void didUpdateWidget(SoundOutputsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedId != widget.selectedId) _scrollToSelected(animate: true);
+  }
+
+  /// Moves the pill under the chosen chip after layout (text size or names may change widths).
+  void _placePill() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final row = _rowKey.currentContext?.findRenderObject() as RenderBox?;
+      final chip = _chipKeys[widget.selectedId]?.currentContext?.findRenderObject() as RenderBox?;
+      if (row == null || chip == null || !row.hasSize || !chip.hasSize) return;
+      final rect = chip.localToGlobal(Offset.zero, ancestor: row) & chip.size;
+      if (rect == _pill) return;
+      setState(() {
+        _isPillPlaced = _pill != null;
+        _pill = rect;
+      });
+    });
   }
 
   /// The chosen chip is scrolled to the middle (design `movePill`).
@@ -72,10 +102,11 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
     final l10n = AppLocalizations.of(context);
     final format = SoundFormat(l10n);
     final colors = context.colors;
-    final noteStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant);
+    final isReduced = AppMotion.isReduced(context);
+    final noteStyle = SoundText.caption(context).copyWith(color: colors.onSurfaceVariant);
     final boldStyle = TextStyle(color: colors.onSurface, fontWeight: FontWeight.w600);
+    final pill = _pill;
+    _placePill();
     final active = widget.sound.activeOutput;
     final selected = widget.sound.outputById(widget.selectedId);
     return Column(
@@ -93,7 +124,7 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
                     children: spansWithBold(
                       l10n.soundPlayingOn,
                       active == null ? '' : format.outputName(active),
-                      boldStyle: boldStyle.copyWith(fontWeight: FontWeight.w700),
+                      boldStyle: boldStyle.copyWith(fontWeight: AppFontWeights.semiBoldPlus),
                     ),
                   ),
                   style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
@@ -106,41 +137,71 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
         Semantics(
           label: l10n.soundOutputsLabel,
           container: true,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-            clipBehavior: Clip.none,
-            child: Container(
-              padding: const EdgeInsets.all(_trackPadding),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainer,
-                borderRadius: AppRadii.pillRadius,
-              ),
-              child: Row(
-                children: [
-                  for (final (index, output) in widget.sound.outputs.indexed) ...[
-                    if (index > 0) const SizedBox(width: _chipGap),
-                    _OutputChip(
-                      key: _chipKeys.putIfAbsent(output.id, GlobalKey.new),
-                      name: format.outputName(output),
-                      icon: SoundFormat.outputIcon(output.kind),
-                      isSelected: output.id == widget.selectedId,
-                      isPlaying: output.id == widget.sound.activeOutputId,
-                      height: _chipHeight,
-                      onTap: () => widget.onSelect(output.id),
-                      onLongPress: output.isFixed
-                          ? null
-                          : (chipContext) => widget.onShowOptions(output, chipContext),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => LinearGradient(
+              colors: const [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+              stops: [0, _fadeStart / bounds.width, 1 - _fadeEnd / bounds.width, 1],
+            ).createShader(bounds),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+              clipBehavior: Clip.none,
+              child: Container(
+                padding: const EdgeInsets.all(_trackPadding),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: AppRadii.pillRadius,
+                ),
+                child: Stack(
+                  children: [
+                    if (pill != null)
+                      AnimatedPositioned(
+                        left: pill.left,
+                        top: pill.top,
+                        width: pill.width,
+                        height: pill.height,
+                        duration: _isPillPlaced && !isReduced
+                            ? AppMotion.bouncy.settleDuration
+                            : Duration.zero,
+                        curve: AppMotion.bouncy.curve,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.secondaryContainer,
+                            borderRadius: AppRadii.pillRadius,
+                          ),
+                        ),
+                      ),
+                    Row(
+                      key: _rowKey,
+                      children: [
+                        for (final (index, output) in widget.sound.outputs.indexed) ...[
+                          if (index > 0) const SizedBox(width: _chipGap),
+                          _OutputChip(
+                            key: _chipKeys.putIfAbsent(output.id, GlobalKey.new),
+                            name: format.outputName(output),
+                            icon: SoundFormat.outputIcon(output.kind),
+                            isSelected: output.id == widget.selectedId,
+                            isPlaying: output.id == widget.sound.activeOutputId,
+                            height: _chipHeight,
+                            onTap: () => widget.onSelect(output.id),
+                            onLongPress: output.isFixed
+                                ? null
+                                : (chipContext) => widget.onShowOptions(output, chipContext),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (selected != null)
-          Padding(
+          Container(
+            constraints: BoxConstraints(minHeight: noteStyle.fontSize! * noteStyle.height!),
             padding: const EdgeInsets.symmetric(horizontal: _textSide),
             child: Text.rich(
               TextSpan(
@@ -199,14 +260,9 @@ class _OutputChip extends StatelessWidget {
       button: true,
       hint: isPlaying ? l10n.soundChipPlayingNow : l10n.soundChipNotPlaying,
       onLongPressHint: longPress == null ? null : l10n.soundChipOptions,
-      child: AnimatedContainer(
-        duration: AppMotion.isReduced(context) ? Duration.zero : AppMotion.bouncy.settleDuration,
-        curve: AppMotion.bouncy.curve,
+      // The picked chip's fill is the section's sliding pill, drawn under the chips.
+      child: SizedBox(
         height: height,
-        decoration: BoxDecoration(
-          color: isSelected ? colors.secondaryContainer : Colors.transparent,
-          borderRadius: AppRadii.pillRadius,
-        ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -225,7 +281,7 @@ class _OutputChip extends StatelessWidget {
                     maxLines: 1,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: foreground,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected ? AppFontWeights.semiBoldPlus : FontWeight.w500,
                     ),
                   ),
                   if (isPlaying) ...[const SizedBox(width: 8), const _LiveDot(size: 6)],

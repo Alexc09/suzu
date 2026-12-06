@@ -5,11 +5,13 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../data/providers.dart';
 import '../../data/sound/autoeq_index.dart';
 import '../../data/sound/autoeq_loader.dart';
 import 'sound_format.dart';
+import 'sound_styles.dart';
 
 /// Opens "Find your headphones" (spec §4.19) for [outputName]. Returns the picked model, or
 /// null when the sheet was closed.
@@ -34,6 +36,8 @@ class AutoEqSheet extends ConsumerStatefulWidget {
 }
 
 class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
+  static const double _searchHeight = 56;
+
   String _query = '';
 
   @override
@@ -41,6 +45,7 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final tuning = ref.watch(tuningProvider).sound;
+    const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
     final index = ref.watch(autoEqIndexProvider);
     // Lift the sheet above the keyboard, or a short "no match" sheet sits wholly under it.
     return Padding(
@@ -60,9 +65,24 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
                   textInputAction: TextInputAction.search,
                   autocorrect: false,
                   enableSuggestions: false,
+                  // The app's search field (A.css `.sfield`): 56 high, pill, filled, no line.
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(AppIcons.search),
                     hintText: l10n.autoEqSearchHint,
+                    filled: true,
+                    fillColor: colors.surfaceContainerHigh,
+                    constraints: const BoxConstraints.tightFor(height: _searchHeight),
+                    contentPadding: EdgeInsets.zero,
+                    prefixIcon: Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+                      child: Icon(AppIcons.search, color: colors.onSurfaceVariant),
+                    ),
+                    prefixIconConstraints: const BoxConstraints(),
+                    border: pill,
+                    enabledBorder: pill,
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: AppRadii.pillRadius,
+                      borderSide: BorderSide(color: colors.primary, width: 2),
+                    ),
                   ),
                 ),
               ),
@@ -93,9 +113,7 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
               ),
               child: Text(
                 l10n.autoEqCredit,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
               ),
             ),
           ],
@@ -147,11 +165,12 @@ class _Results extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
+          // A.css `.sgroup-t`: 16 above, 4 below.
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.textSide,
-            AppSpacing.md,
+            AppSpacing.lg,
             AppSpacing.textSide,
-            AppSpacing.sm,
+            AppSpacing.xs,
           ),
           child: Semantics(
             header: true,
@@ -186,6 +205,12 @@ class _ModelRow extends StatelessWidget {
   final AutoEqModel model;
   final bool isApplied;
 
+  /// A.css `.row`: 14 between the tile, the text and the end.
+  static const double _rowGap = 14;
+
+  /// S.css `.snd-applied`: 28 high.
+  static const double _badgeHeight = 28;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -204,14 +229,14 @@ class _ModelRow extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: colors.secondaryContainer,
-                  borderRadius: AppRadii.cardRadius,
+                  borderRadius: BorderRadius.circular(AppRadii.cover),
                 ),
                 child: Icon(
                   model.fit == AutoEqFit.overEar ? AppIcons.headphones : AppIcons.earbuds,
                   color: colors.onSecondaryContainer,
                 ),
               ),
-              const SizedBox(width: AppSpacing.lg),
+              const SizedBox(width: _rowGap),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,10 +245,10 @@ class _ModelRow extends StatelessWidget {
                       model.name,
                       style: context.appText.rowTitle.copyWith(
                         color: isApplied ? colors.primary : colors.onSurface,
-                        fontWeight: isApplied ? FontWeight.w600 : null,
+                        fontWeight: isApplied ? AppFontWeights.semiBoldPlus : null,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       l10n.autoEqRowSubtitle(
                         format.fitName(model.fit),
@@ -235,10 +260,11 @@ class _ModelRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: _rowGap),
               if (isApplied)
                 Container(
-                  padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 10, 4),
+                  height: _badgeHeight,
+                  padding: const EdgeInsetsDirectional.only(start: 6, end: 10),
                   decoration: BoxDecoration(
                     color: colors.secondaryContainer,
                     borderRadius: AppRadii.chipRadius,
@@ -250,10 +276,9 @@ class _ModelRow extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         l10n.autoEqApplied,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: colors.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: SoundText.chip12(
+                          context,
+                        ).copyWith(color: colors.onSecondaryContainer),
                       ),
                     ],
                   ),

@@ -16,7 +16,10 @@ import '../../platform/models.dart';
 import 'eq_curve_view.dart';
 import 'sound_actions.dart';
 import 'sound_controls.dart';
+import 'sound_levelling.dart';
 import 'sound_outputs.dart';
+import 'sound_pills.dart';
+import 'sound_styles.dart';
 import 'sound_view_model.dart';
 
 /// Sound (spec §4.18): the equalizer, headphone correction and loudness levelling, kept per
@@ -191,8 +194,8 @@ class _SoundBody extends ConsumerWidget {
 
     // One short, fixed column, not a lazy list: when levelling turns off near the end, a lazy
     // list lost its place and jumped to the top (review R1-C11).
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom),
+    final body = SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: SoundSizes.pageEnd + MediaQuery.paddingOf(context).bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -287,21 +290,24 @@ class _SoundBody extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
+              AppSpacing.listSide,
               AppSpacing.lg,
-              AppSpacing.textSide,
+              AppSpacing.listSide,
               AppSpacing.sm,
             ),
             child: Text(
               l10n.soundFooter,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
             ),
           ),
         ],
       ),
+    );
+    return SoundAccentAnimator(
+      hueOffset: SoundAccent.hueOffsetOf(selected),
+      isReduced: isReduced,
+      child: body,
     );
   }
 

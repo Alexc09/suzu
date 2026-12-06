@@ -1,57 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
-import '../../core/speed_pitch/value_slider.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dashed_border.dart';
 import '../../data/config/tuning.dart';
 import '../../data/sound/eq_math.dart';
 import '../../platform/models.dart';
 import 'sound_format.dart';
-import 'sound_page_state.dart';
-
-/// Sizes of the Sound page (tonal-sound.css).
-abstract final class SoundSizes {
-  static const double gap = 12;
-  static const double mainCardMinHeight = 76;
-  static const double viewSwitchHeight = 48;
-  static const double presetChipHeight = 36;
-  static const double iconTile = 48;
-  static const double iconTileRadius = 14;
-  static const double pointBadge = 28;
-  static const double sourceLineMinHeight = 32;
-  static const BorderRadius largeRadius = BorderRadius.all(Radius.circular(AppRadii.large));
-}
-
-/// Simple / Advanced (design `snd-seg`).
-class SoundViewSwitch extends StatelessWidget {
-  const SoundViewSwitch({super.key, required this.view, required this.onChanged});
-
-  final SoundView view;
-  final ValueChanged<SoundView> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Semantics(
-      label: l10n.soundViewLabel,
-      child: SizedBox(
-        height: SoundSizes.viewSwitchHeight,
-        child: SegmentedButton<SoundView>(
-          segments: [
-            ButtonSegment(value: SoundView.simple, label: Text(l10n.soundViewSimple)),
-            ButtonSegment(value: SoundView.advanced, label: Text(l10n.soundViewAdvanced)),
-          ],
-          selected: {view},
-          showSelectedIcon: false,
-          onSelectionChanged: (picked) => onChanged(picked.single),
-        ),
-      ),
-    );
-  }
-}
+import 'sound_level_slider.dart';
+import 'sound_pills.dart';
+import 'sound_styles.dart';
 
 /// The Equalizer on/off card: 76 high, `surfaceContainerHigh`, `secondaryContainer` when on.
 class EqualizerCard extends StatelessWidget {
@@ -59,6 +20,9 @@ class EqualizerCard extends StatelessWidget {
 
   final OutputSound sound;
   final ValueChanged<bool> onChanged;
+
+  /// Figtree 700 20 / 26 (S.css `.snd-main-t b`).
+  static const double _titleHeight = 26 / 20;
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +54,10 @@ class EqualizerCard extends StatelessWidget {
                       children: [
                         Text(
                           AppLocalizations.of(context).soundEqualizer,
-                          style: textTheme.titleLarge?.copyWith(color: foreground),
+                          style: textTheme.titleLarge?.copyWith(
+                            color: foreground,
+                            height: _titleHeight,
+                          ),
                         ),
                         Text(
                           SoundFormat(AppLocalizations.of(context)).eqSubtitle(sound),
@@ -134,6 +101,9 @@ class CurveSourceLine extends StatelessWidget {
   final String? autoEqName;
   final VoidCallback onRemoveAutoEq;
 
+  /// S.css `.snd-src-l`: letter-spacing .02em of 12 px.
+  static const double _labelLetterSpacing = 0.24;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -156,37 +126,78 @@ class CurveSourceLine extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
+                letterSpacing: _labelLetterSpacing,
               ),
             ),
-            if (name != null)
-              Container(
-                padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: AppRadii.chipRadius,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(AppIcons.headphones, size: 16, color: colors.onSecondaryContainer),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSecondaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    TextButton(onPressed: onRemoveAutoEq, child: Text(l10n.soundAutoEqRemove)),
-                  ],
-                ),
-              ),
+            if (name != null) _AutoEqSourceChip(name: name, onRemove: onRemoveAutoEq),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The AutoEq chip above the curve (S.css `.snd-src-a`): 32 high, radius 8, 6 between its
+/// parts, with a 28-high Remove (radius 6, 10 at the sides, 650 12 px).
+class _AutoEqSourceChip extends StatelessWidget {
+  const _AutoEqSourceChip({required this.name, required this.onRemove});
+
+  final String name;
+  final VoidCallback onRemove;
+
+  static const double _gap = 6;
+  static const double _icon = 16;
+  static const BorderRadius _removeRadius = BorderRadius.all(Radius.circular(6));
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final textStyle = SoundText.chip12(context);
+    return Container(
+      height: SoundSizes.sourceChipHeight,
+      padding: const EdgeInsetsDirectional.only(start: 10, end: 2),
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: AppRadii.chipRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.headphones, size: _icon, color: colors.onSecondaryContainer),
+          const SizedBox(width: _gap),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textStyle.copyWith(
+                color: colors.onSecondaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: _gap),
+          Semantics(
+            button: true,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: _removeRadius,
+                onTap: onRemove,
+                child: Container(
+                  height: SoundSizes.sourceRemoveHeight,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  alignment: Alignment.center,
+                  child: Text(
+                    l10n.soundAutoEqRemove,
+                    style: textStyle.copyWith(color: SoundAccent.removeColor(colors)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -210,8 +221,97 @@ class SoundCard extends StatelessWidget {
   );
 }
 
-/// A level slider (spec §2 "EQ slider"): name, optional [extra], value in `primary`, a track
-/// filled from 0, and the range's ends and 0 below.
+/// Simple: preset chips (+ Custom once edited), then Bass and Treble.
+class SimpleEqPane extends StatelessWidget {
+  const SimpleEqPane({
+    super.key,
+    required this.sound,
+    required this.tuning,
+    required this.onPreset,
+    required this.onBass,
+    required this.onTreble,
+  });
+
+  final OutputSound sound;
+  final SoundTuning tuning;
+  final ValueChanged<String> onPreset;
+  final ValueChanged<double> onBass;
+  final ValueChanged<double> onTreble;
+
+  /// S.css `.snd-presets`: 4 above and below the chips.
+  static const double _presetRowPadding = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final format = SoundFormat(l10n);
+    final isCustom = !SoundTuning.presetIds.contains(sound.preset);
+    EqLevelSlider level(String name, double value, ValueChanged<double> onChanged) => EqLevelSlider(
+      name: name,
+      value: value,
+      min: -tuning.gainLimitDb,
+      max: tuning.gainLimitDb,
+      step: tuning.gainStepDb,
+      onChanged: onChanged,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: l10n.soundPresetsLabel,
+          container: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: _presetRowPadding),
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final id in SoundTuning.presetIds)
+                  SoundPresetChip(
+                    label: format.presetName(id),
+                    isSelected: sound.preset == id,
+                    onTap: () => onPreset(id),
+                  ),
+                if (isCustom)
+                  SoundPresetChip(label: l10n.soundPresetCustom, isSelected: true, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: SoundSizes.gap),
+        SoundCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              level(l10n.soundBass, sound.bassDb, onBass),
+              const SliderDivider(),
+              level(l10n.soundTreble, sound.trebleDb, onTreble),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The line between two sliders: 6 below the first, 1 dp at 45 % (S.css `.snd-sl + .snd-sl`).
+class SliderDivider extends StatelessWidget {
+  const SliderDivider({super.key});
+
+  static const double _above = 6;
+  static const double _opacity = 0.45;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: _above),
+    child: Container(
+      height: SoundSizes.outlineWidth,
+      color: context.colors.outline.withValues(alpha: _opacity),
+    ),
+  );
+}
+
+/// A level slider in dB: −12 … +12 with 0 in the middle (spec §2 "EQ slider").
 class EqLevelSlider extends StatelessWidget {
   const EqLevelSlider({
     super.key,
@@ -235,165 +335,21 @@ class EqLevelSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final format = SoundFormat(AppLocalizations.of(context));
-    return _SliderWithHeader(
+    return SoundSlider(
       name: name,
       valueText: format.db(value),
+      value: value,
+      min: min,
+      max: max,
+      divisions: ((max - min) / step).round(),
+      zeroValue: 0,
+      marks: [min, 0, max],
+      markLabel: (mark) => format.signed(mark, isWhole: true),
+      semanticValue: format.db,
+      onChanged: onChanged,
       extra: extra,
-      slider: ValueSlider(
-        label: name,
-        value: value.clamp(min, max),
-        min: min,
-        max: max,
-        divisions: ((max - min) / step).round(),
-        normalValue: 0,
-        marks: [min, 0, max],
-        markLabel: (mark) => format.signed(mark, isWhole: true),
-        valueText: format.db,
-        backgroundColor: context.colors.surfaceContainer,
-        onChanged: onChanged,
-        onChangeEnd: (_) {},
-      ),
     );
   }
-}
-
-class _SliderWithHeader extends StatelessWidget {
-  const _SliderWithHeader({
-    required this.name,
-    required this.valueText,
-    required this.slider,
-    this.extra,
-  });
-
-  final String name;
-  final String valueText;
-  final Widget slider;
-  final Widget? extra;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(name, style: textTheme.bodyLarge?.copyWith(color: colors.onSurface)),
-              ),
-              if (extra != null) ...[extra!, const SizedBox(width: AppSpacing.sm)],
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 64),
-                child: Text(
-                  valueText,
-                  textAlign: TextAlign.end,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: colors.primary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          slider,
-        ],
-      ),
-    );
-  }
-}
-
-/// Simple: preset chips (+ Custom once edited), then Bass and Treble.
-class SimpleEqPane extends StatelessWidget {
-  const SimpleEqPane({
-    super.key,
-    required this.sound,
-    required this.tuning,
-    required this.onPreset,
-    required this.onBass,
-    required this.onTreble,
-  });
-
-  final OutputSound sound;
-  final SoundTuning tuning;
-  final ValueChanged<String> onPreset;
-  final ValueChanged<double> onBass;
-  final ValueChanged<double> onTreble;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final format = SoundFormat(l10n);
-    final isCustom = !SoundTuning.presetIds.contains(sound.preset);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          label: l10n.soundPresetsLabel,
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final id in SoundTuning.presetIds)
-                _PresetChip(
-                  label: format.presetName(id),
-                  isSelected: sound.preset == id,
-                  onTap: () => onPreset(id),
-                ),
-              if (isCustom)
-                _PresetChip(label: l10n.soundPresetCustom, isSelected: true, onTap: () {}),
-            ],
-          ),
-        ),
-        const SizedBox(height: SoundSizes.gap),
-        SoundCard(
-          child: Column(
-            children: [
-              EqLevelSlider(
-                name: l10n.soundBass,
-                value: sound.bassDb,
-                min: -tuning.gainLimitDb,
-                max: tuning.gainLimitDb,
-                step: tuning.gainStepDb,
-                onChanged: onBass,
-              ),
-              Divider(height: 13, color: context.colors.outlineVariant.withValues(alpha: 0.45)),
-              EqLevelSlider(
-                name: l10n.soundTreble,
-                value: sound.trebleDb,
-                min: -tuning.gainLimitDb,
-                max: tuning.gainLimitDb,
-                step: tuning.gainStepDb,
-                onChanged: onTreble,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PresetChip extends StatelessWidget {
-  const _PresetChip({required this.label, required this.isSelected, required this.onTap});
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    inMutuallyExclusiveGroup: true,
-    child: FilterChip(
-      label: Text(label),
-      selected: isSelected,
-      showCheckmark: true,
-      onSelected: (_) => onTap(),
-    ),
-  );
 }
 
 /// Advanced: the hint or the chosen point's card, then the preamp.
@@ -423,11 +379,15 @@ class AdvancedEqPane extends StatelessWidget {
 
   static const int _qSliderSteps = 1000;
 
+  /// S.css `.snd-pchip .snd-sl`: 4 at the end side.
+  static const double _widthSliderEnd = 4;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final format = SoundFormat(l10n);
+    final accent = SoundAccentScope.of(context);
     final index = selectedPoint;
     final point = index != null && index < sound.points.length ? sound.points[index] : null;
     return Column(
@@ -447,22 +407,19 @@ class AdvancedEqPane extends StatelessWidget {
                       width: SoundSizes.pointBadge,
                       height: SoundSizes.pointBadge,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
                       child: Text(
                         '${index! + 1}',
-                        style: Theme.of(
+                        style: SoundText.pointBadge(
                           context,
-                        ).textTheme.labelLarge?.copyWith(color: colors.onPrimary),
+                        ).copyWith(color: colors.surfaceContainer),
                       ),
                     ),
                     const SizedBox(width: SoundSizes.gap),
                     Expanded(
                       child: Text(
                         format.point(point),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: colors.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                        style: SoundText.pointValue(context).copyWith(color: colors.onSurface),
                       ),
                     ),
                     IconButton(
@@ -472,23 +429,20 @@ class AdvancedEqPane extends StatelessWidget {
                     ),
                   ],
                 ),
-                _SliderWithHeader(
+                SoundSlider(
                   name: l10n.soundWidth,
                   valueText: format.q(point.q),
-                  slider: ValueSlider(
-                    label: l10n.soundWidth,
-                    value: qPosition,
-                    min: 0,
-                    max: 1,
-                    divisions: _qSliderSteps,
-                    normalValue: 0,
-                    marks: const [0, 1],
-                    markLabel: (mark) => mark == 0 ? l10n.soundWidthWide : l10n.soundWidthNarrow,
-                    valueText: (_) => format.q(point.q),
-                    backgroundColor: colors.surfaceContainer,
-                    onChanged: onQPosition,
-                    onChangeEnd: (_) {},
-                  ),
+                  value: qPosition,
+                  min: 0,
+                  max: 1,
+                  divisions: _qSliderSteps,
+                  zeroValue: 0,
+                  showZeroDot: false,
+                  marks: const [0, 1],
+                  markLabel: (mark) => mark == 0 ? l10n.soundWidthWide : l10n.soundWidthNarrow,
+                  semanticValue: (_) => format.q(point.q),
+                  onChanged: onQPosition,
+                  endPadding: _widthSliderEnd,
                 ),
               ],
             ),
@@ -505,20 +459,17 @@ class AdvancedEqPane extends StatelessWidget {
                 max: tuning.preampMaxDb,
                 step: tuning.gainStepDb,
                 onChanged: onPreamp,
-                extra: FilterChip(
-                  label: Text(l10n.soundPreampAuto),
-                  avatar: sound.isPreampAuto ? null : const Icon(AppIcons.tune, size: 18),
-                  selected: sound.isPreampAuto,
-                  onSelected: (_) => onPreampAuto(),
+                extra: SoundAutoToggle(
+                  label: l10n.soundPreampAuto,
+                  isOn: sound.isPreampAuto,
+                  onTap: onPreampAuto,
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.xs),
                 child: Text(
                   l10n.soundPreampCaption,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  style: SoundText.caption(context).copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
             ],
@@ -529,6 +480,7 @@ class AdvancedEqPane extends StatelessWidget {
   }
 }
 
+/// The point hint (S.css `.snd-hint`): a dashed 1 dp outline, radius 16, 13 / 19 text.
 class _Hint extends StatelessWidget {
   const _Hint({required this.text});
 
@@ -537,21 +489,23 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.cardRadius,
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(AppIcons.touchApp, size: 20, color: colors.primary),
-          const SizedBox(width: SoundSizes.gap),
-          Expanded(
-            child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
-          ),
-        ],
+    return CustomPaint(
+      painter: DashedBorderPainter(color: colors.outline, radius: AppRadii.card),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(AppIcons.touchApp, size: 20, color: colors.primary),
+            const SizedBox(width: SoundSizes.gap),
+            Expanded(
+              child: Text(
+                text,
+                style: SoundText.body13(context).copyWith(color: colors.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -594,7 +548,7 @@ class ClipWarningCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     l10n.soundClipBody(amount),
-                    style: textTheme.bodyMedium?.copyWith(color: colors.onErrorContainer),
+                    style: SoundText.body13(context).copyWith(color: colors.onErrorContainer),
                   ),
                   const SizedBox(height: 10),
                   FilledButton(
@@ -602,6 +556,8 @@ class ClipWarningCard extends StatelessWidget {
                       backgroundColor: colors.error,
                       foregroundColor: colors.onError,
                       minimumSize: const Size(0, AppSizes.pillButtonSmallHeight),
+                      // A.css `.pill-btn.sm`: 16 at the sides.
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                     ),
                     onPressed: onLowerPreamp,
                     child: Text(l10n.soundLowerPreamp),
@@ -671,7 +627,10 @@ class AutoEqRow extends StatelessWidget {
                         name == null || !isAvailable
                             ? l10n.soundFindHeadphones
                             : l10n.soundHeadphoneCorrection,
-                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                        style: context.appText.rowTitle.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -692,155 +651,4 @@ class AutoEqRow extends StatelessWidget {
   }
 
   static const double _unavailableOpacity = 0.55;
-}
-
-/// Loudness levelling: switch, then Target Quiet / Normal / Loud and its caption.
-class LevellingGroup extends StatelessWidget {
-  const LevellingGroup({
-    super.key,
-    required this.sound,
-    required this.targets,
-    required this.isFlashing,
-    required this.onLevelling,
-    required this.onTarget,
-  });
-
-  final OutputSound sound;
-  final List<double> targets;
-
-  /// Outlined in `primary` for a moment when Settings › Loudness levelling opened the page.
-  final bool isFlashing;
-  final ValueChanged<bool> onLevelling;
-  final ValueChanged<double> onTarget;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final format = SoundFormat(l10n);
-    final isReduced = AppMotion.isReduced(context);
-    final Widget options = !sound.isLevellingOn
-        ? const SizedBox(width: double.infinity)
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(56, 0, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
-                  child: Text(
-                    l10n.soundTarget,
-                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-                Semantics(
-                  label: l10n.soundTargetLabel,
-                  child: SegmentedButton<double>(
-                    segments: [
-                      for (final (index, target) in targets.indexed)
-                        ButtonSegment(
-                          value: target,
-                          // Name over number, shrunk to fit if needed: on one line the
-                          // number was cut off at large text (R1-C04).
-                          label: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${format.targetName(index)}\n'
-                              '${format.signed(target, isWhole: true)}',
-                              maxLines: 2,
-                              softWrap: false,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                    ],
-                    selected: {if (targets.contains(sound.targetLufs)) sound.targetLufs},
-                    emptySelectionAllowed: true,
-                    showSelectedIcon: false,
-                    onSelectionChanged: (picked) {
-                      if (picked.isNotEmpty) onTarget(picked.single);
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(
-                    l10n.soundTargetCaption,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-              ],
-            ),
-          );
-    return AnimatedContainer(
-      duration: isReduced ? Duration.zero : const Duration(milliseconds: 350),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadii.cardRadius,
-        border: Border.all(
-          color: isFlashing ? colors.primary : Colors.transparent,
-          width: 3,
-          strokeAlign: BorderSide.strokeAlignOutside,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MergeSemantics(
-              child: InkWell(
-                onTap: () => onLevelling(!sound.isLevellingOn),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 64),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
-                    child: Row(
-                      children: [
-                        Icon(AppIcons.equalizer, color: colors.onSurfaceVariant),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.soundLevelling,
-                                style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.soundLevellingSubtitle,
-                                style: context.appText.rowSubtitle.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Switch(value: sound.isLevellingOn, onChanged: onLevelling),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // A zero-length AnimatedSize re-dirties its own layout, so reduced motion skips it.
-            if (isReduced)
-              options
-            else
-              AnimatedSize(
-                duration: AppMotion.standard.settleDuration,
-                curve: AppMotion.standard.curve,
-                alignment: Alignment.topCenter,
-                child: options,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
