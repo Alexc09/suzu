@@ -493,7 +493,11 @@ void main() {
     await shell.settleAsync(tester);
     expect(shell.h.queue, [shell.songIds[1], shell.songIds[0], shell.songIds[2]]);
     _expectNotSelecting(shell);
-    expect(find.text('2 songs play next'), findsOneWidget, reason: 'the usual snackbar, with the count');
+    expect(
+      find.text('2 songs play next'),
+      findsOneWidget,
+      reason: 'the usual snackbar, with the count',
+    );
     expect(
       tester.getBottomLeft(find.byType(SnackBar)).dy,
       lessThanOrEqualTo(tester.getTopLeft(_nav).dy),
@@ -518,7 +522,7 @@ void main() {
   }
 
   for (final (menuItem, message) in [
-    ('Play next', '3 songs play next'),
+    ('Play next', '2 songs play next'),
     ('Add to end of queue', 'Added to the end of the queue'),
   ]) {
     testWidgets('$menuItem with the playing song among the picks queues the others; '
@@ -539,6 +543,19 @@ void main() {
       expect(shell.h.queue, [ids[1]], reason: 'all or nothing');
     });
   }
+
+  testWidgets('Play next of two songs, one of them playing, names the other one', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final ids = shell.songIds;
+    await tester.runAsync(() => shell.h.controller.playSongs([ids[1]], listName: 'Made-up list'));
+    await shell.settleAsync(tester);
+
+    await queuePicked(tester, shell, [1, 2], 'Play next');
+
+    expect(shell.h.queue, [ids[1], ids[2]]);
+    expect(find.text('“${harnessTitles[2]}” plays next'), findsOneWidget);
+  });
 
   testWidgets('Play next of one song names it, as Queue ⋮ does (R3-B02)', (tester) async {
     final shell = _Shell();

@@ -157,6 +157,12 @@ List<Override> playerOverrides() => [
 Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool isPlayNext}) async {
   final key = ref.read(rootNavigatorKeyProvider);
   final controller = ref.read(playerControllerProvider.notifier);
+  // The song playing now is skipped, so the message counts only the others.
+  final currentSongId = (await ref.read(playerServiceProvider).getState()).currentSongId;
+  final queuedIds = [
+    for (final id in {...songIds})
+      if (id != currentSongId) id,
+  ];
   final undo = isPlayNext
       ? await controller.playAllNext(songIds)
       : await controller.addAllToEnd(songIds);
@@ -168,11 +174,11 @@ Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool i
   final String message;
   if (!isPlayNext) {
     message = l10n.mixesAddedToEnd;
-  } else if (songIds.length == 1) {
-    final songs = await ref.read(libraryRepositoryProvider).songsByIds(songIds);
+  } else if (queuedIds.length == 1) {
+    final songs = await ref.read(libraryRepositoryProvider).songsByIds(queuedIds);
     message = songs.isEmpty ? l10n.mixesPlaysNext : l10n.queuePlaysNext(songs.single.title);
   } else {
-    message = l10n.queuePlaysNextCount(songIds.length);
+    message = l10n.queuePlaysNextCount(queuedIds.length);
   }
   showRootSnackBar(key, message: message, onUndo: undo);
 }
