@@ -9,11 +9,7 @@ import '../theme/app_motion.dart';
 /// Three bars that bounce in the row of the song that plays (spec §1.7). Static under
 /// "Remove animations"; they stop when the row is off-screen (TickerMode).
 class PlayingIndicator extends StatefulWidget {
-  const PlayingIndicator({
-    super.key,
-    required this.color,
-    this.isAnimating = true,
-  });
+  const PlayingIndicator({super.key, required this.color, this.isAnimating = true});
 
   final Color color;
 
@@ -31,7 +27,9 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
   // many phones), which kept the Queue page busy while music played. The timer repaints only
   // these bars, a few dozen times a second.
   final ValueNotifier<double> _bounce = ValueNotifier(0);
-  final Stopwatch _clock = Stopwatch();
+
+  /// Time the bars have moved, counted in steps (not a stopwatch), so tests see the same motion.
+  int _elapsedMs = 0;
   Timer? _timer;
 
   @override
@@ -49,23 +47,20 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
   void _syncAnimation() {
     // TickerMode is off when the page is covered by another, so hidden bars stop too.
     final shouldRun =
-        widget.isAnimating &&
-        !AppMotion.isReduced(context) &&
-        TickerMode.valuesOf(context).enabled;
+        widget.isAnimating && !AppMotion.isReduced(context) && TickerMode.valuesOf(context).enabled;
     if (shouldRun && _timer == null) {
-      _clock.start();
       _timer = Timer.periodic(AppMotion.playingIndicatorFrame, (_) => _step());
     } else if (!shouldRun && _timer != null) {
       _timer!.cancel();
       _timer = null;
-      _clock.stop();
     }
   }
 
   /// Up over one period, then back down, like `repeat(reverse: true)`.
   void _step() {
     final periodMs = AppMotion.playingIndicator.inMilliseconds;
-    final phase = (_clock.elapsedMilliseconds % (2 * periodMs)) / periodMs;
+    _elapsedMs = (_elapsedMs + AppMotion.playingIndicatorFrame.inMilliseconds) % (2 * periodMs);
+    final phase = _elapsedMs / periodMs;
     _bounce.value = phase <= 1 ? phase : 2 - phase;
   }
 
@@ -88,8 +83,7 @@ class _PlayingIndicatorState extends State<PlayingIndicator> {
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter({required this.progress, required this.color})
-    : super(repaint: progress);
+  _BarsPainter({required this.progress, required this.color}) : super(repaint: progress);
 
   final ValueListenable<double> progress;
   final Color color;
@@ -103,10 +97,8 @@ class _BarsPainter extends CustomPainter {
     final paint = Paint()..color = color;
     final barWidth = size.width / (_barCount * 2 - 1);
     for (var i = 0; i < _barCount; i++) {
-      final wave =
-          (math.sin((progress.value + _phaseOffsets[i]) * math.pi) + 1) / 2;
-      final height =
-          size.height * (_minHeightFraction + (1 - _minHeightFraction) * wave);
+      final wave = (math.sin((progress.value + _phaseOffsets[i]) * math.pi) + 1) / 2;
+      final height = size.height * (_minHeightFraction + (1 - _minHeightFraction) * wave);
       final left = i * barWidth * 2;
       canvas.drawRRect(
         RRect.fromLTRBR(
