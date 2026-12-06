@@ -12,6 +12,7 @@ import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
+import dev.musicplayer.music_player.playback.SleepControlsLink
 import dev.musicplayer.music_player.playback.SpeedAndPitch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +164,18 @@ class PlayerBridge(
     /** ExoPlayer keeps playback parameters across songs, so one call covers the session. */
     override suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long) {
         controller().playbackParameters = SpeedAndPitch.toPlaybackParameters(speed, pitchSemitones)
+    }
+
+    /** The service's fader does it; with no service linked yet, a plain pause is the fallback. */
+    override suspend fun fadeOutAndPause(fadeMs: Long) {
+        val player = controller()
+        val sleep = SleepControlsLink.inThisProcess
+        if (sleep.isLinked) sleep.fadeOutAndPause(fadeMs) else player.pause()
+    }
+
+    override suspend fun setPauseAtEndOfSong(isOn: Boolean) {
+        controller()
+        SleepControlsLink.inThisProcess.setPauseAtEndOfSong(isOn)
     }
 
     override suspend fun takeFinishedPlays(maxCount: Long): List<FinishedPlay> {

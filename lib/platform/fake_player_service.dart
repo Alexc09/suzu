@@ -260,6 +260,26 @@ class FakePlayerService implements PlayerService {
     _pitchSemitones = pitchSemitones;
   }
 
+  /// Test helper: the fade lengths asked for through [fadeOutAndPause].
+  final List<int> fadeOutRequests = [];
+
+  /// Whether "pause when this song ends" is on.
+  bool get isPauseAtEndOfSongOn => _isPauseAtEndOfSongOn;
+  bool _isPauseAtEndOfSongOn = false;
+
+  /// The fake has no volume, so the fade is over at once.
+  @override
+  Future<void> fadeOutAndPause(int fadeMs) async {
+    fadeOutRequests.add(fadeMs);
+    await pause();
+  }
+
+  @override
+  Future<void> setPauseAtEndOfSong(bool isOn) async {
+    _commandCount++;
+    _isPauseAtEndOfSongOn = isOn;
+  }
+
   @override
   Future<PlayerState> getState() async {
     _commandCount++;
@@ -286,6 +306,12 @@ class FakePlayerService implements PlayerService {
   }
 
   void _finishCurrentSong(QueueItem item) {
+    final isPausingHere = _isPauseAtEndOfSongOn;
+    if (isPausingHere) {
+      // Like ExoPlayer's pauseAtEndOfMediaItems: it pauses once and switches itself off.
+      _isPauseAtEndOfSongOn = false;
+      _playWhenReady = false;
+    }
     switch (_repeatMode) {
       case RepeatMode.one:
         _moveTo(_currentIndex, SongPlayOutcome.completed);

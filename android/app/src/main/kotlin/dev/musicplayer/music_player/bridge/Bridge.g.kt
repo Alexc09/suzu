@@ -2638,6 +2638,17 @@ interface PlayerHostApi {
    */
   suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long)
   /**
+   * Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
+   * while it runs turns it back, and the volume returns for the next play.
+   */
+  suspend fun fadeOutAndPause(fadeMs: Long)
+  /**
+   * Sleep timer "End of this song": while on, the player pauses when the song playing now
+   * ends (ExoPlayer pauseAtEndOfMediaItems). It turns itself off after it pauses; call it with
+   * false to cancel.
+   */
+  suspend fun setPauseAtEndOfSong(isOn: Boolean)
+  /**
    * Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
    * until [confirmFinishedPlays], so none is lost when Flutter is not running.
    */
@@ -2938,6 +2949,46 @@ interface PlayerHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setSpeedAndPitch(speedArg, pitchSemitonesArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.fadeOutAndPause$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fadeMsArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.fadeOutAndPause(fadeMsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlayerHostApi.setPauseAtEndOfSong$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val isOnArg = args[0] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setPauseAtEndOfSong(isOnArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

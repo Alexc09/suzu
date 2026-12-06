@@ -20,7 +20,7 @@ class PlaybackExtras(
     private val player: ExoPlayer,
     private val store: PlaybackChoicesStore,
     audioManager: AudioManager,
-) {
+) : SleepControls {
     private val handler = Handler(Looper.getMainLooper())
     private val fader = PlaybackFader(PlayerFadeTarget(player), handler, SystemClock::elapsedRealtime, store::choices)
     private val silenceSkipper = EdgeSilenceSkipper(player, handler, SystemClock::elapsedRealtime) {
@@ -47,6 +47,15 @@ class PlaybackExtras(
 
         override fun onRepeatModeChanged(repeatMode: Int) = fader.refresh()
 
+        // "End of this song" of the sleep timer is done once it has paused (or the queue ended).
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) player.pauseAtEndOfMediaItems = false
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) player.pauseAtEndOfMediaItems = false
+        }
+
         override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) = fader.refresh()
     }
 
@@ -67,7 +76,14 @@ class PlaybackExtras(
         override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) fader.play() else fader.pause()
     }
 
+    override fun fadeOutAndPause(fadeMs: Long) = fader.fadeOutAndPause(fadeMs)
+
+    override fun setPauseAtEndOfSong(isOn: Boolean) {
+        player.pauseAtEndOfMediaItems = isOn
+    }
+
     fun start() {
+        SleepControlsLink.inThisProcess.link(this)
         player.addListener(fadeListener)
         player.addListener(silenceSkipper)
         player.addListener(callGuard)
@@ -78,6 +94,8 @@ class PlaybackExtras(
     }
 
     fun release() {
+        SleepControlsLink.inThisProcess.unlink(this)
+        player.pauseAtEndOfMediaItems = false
         store.removeListener(choicesChanged)
         headphones.stop()
         player.removeListener(fadeListener)

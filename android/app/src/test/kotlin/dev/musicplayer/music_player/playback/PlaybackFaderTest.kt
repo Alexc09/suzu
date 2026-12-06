@@ -138,4 +138,49 @@ class PlaybackFaderTest {
         fader.refresh()
         assertEquals(1f, target.heardVolume, 0f)
     }
+
+    @Test
+    fun theSleepFadeEasesOutThenPausesEvenWithThePauseFadeOff() {
+        choices = choices.copy(pauseFadeMs = 0)
+        fader.play()
+        fader.fadeOutAndPause(1_000)
+        assertTrue(target.isPlaying)
+        advance(500)
+        assertTrue(target.heardVolume in 0.3f..0.7f)
+        assertTrue(target.isPlaying)
+        advance(600)
+        assertFalse(target.isPlaying)
+        assertEquals(1, target.pauses)
+        // Paused: the volume is back for the next play.
+        assertEquals(1f, target.heardVolume, 0f)
+    }
+
+    @Test
+    fun aSeekDuringTheSleepFadeDoesNotCutItShort() {
+        choices = choices.copy(pauseFadeMs = 0)
+        fader.play()
+        fader.fadeOutAndPause(1_000)
+        advance(300)
+        fader.refresh()
+        assertTrue(target.isPlaying)
+        assertEquals(0, target.pauses)
+    }
+
+    @Test
+    fun playDuringTheSleepFadeKeepsTheMusicAtFullVolume() {
+        choices = choices.copy(pauseFadeMs = 0)
+        fader.play()
+        fader.fadeOutAndPause(1_000)
+        advance(300)
+        fader.play()
+        advance(1_500)
+        assertTrue(target.isPlaying)
+        assertEquals(1f, target.heardVolume, 0f)
+    }
+
+    @Test
+    fun theSleepFadeOfASilentPlayerPausesAtOnce() {
+        fader.fadeOutAndPause(1_000)
+        assertEquals(1, target.pauses)
+    }
 }

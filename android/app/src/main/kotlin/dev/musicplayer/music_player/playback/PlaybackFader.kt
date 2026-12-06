@@ -32,7 +32,15 @@ class PlaybackFader(
     private val nowMs: () -> Long,
     private val choices: () -> PlaybackChoices,
 ) {
-    private data class Ramp(val from: Float, val to: Float, val startMs: Long, val durationMs: Long, val pausesAtEnd: Boolean)
+    /** [isForced]: the sleep timer's fade, which runs even when "Fade on pause and play" is off. */
+    private data class Ramp(
+        val from: Float,
+        val to: Float,
+        val startMs: Long,
+        val durationMs: Long,
+        val pausesAtEnd: Boolean,
+        val isForced: Boolean = false,
+    )
 
     private var pauseVolume = 1f
     private var ramp: Ramp? = null
@@ -77,6 +85,21 @@ class PlaybackFader(
         startRamp(to = 0f, pausesAtEnd = true)
     }
 
+    /**
+     * Sleep timer: eases the volume out over [fadeMs] whatever "Fade on pause and play" says,
+     * then pauses. Nothing playing: pauses at once. [play] or [pause] while it runs works as
+     * for a pause fade (play turns it back).
+     */
+    fun fadeOutAndPause(fadeMs: Long) {
+        if (fadeMs <= 0 || !target.isPlaying) {
+            stopPauseFade()
+            target.pause()
+            return
+        }
+        isWaitingToRampIn = false
+        startRamp(to = 0f, pausesAtEnd = true, fullDurationMs = fadeMs, isForced = true)
+    }
+
     fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying && isWaitingToRampIn) {
             isWaitingToRampIn = false
@@ -96,7 +119,7 @@ class PlaybackFader(
 
     /** A seek or a change of the settings: the volume is worked out again at once. */
     fun refresh() {
-        if (choices().pauseFadeMs <= 0 && (ramp != null || isWaitingToRampIn)) {
+        if (choices().pauseFadeMs <= 0 && ramp?.isForced != true && (ramp != null || isWaitingToRampIn)) {
             val pausesAtEnd = ramp?.pausesAtEnd == true
             stopPauseFade()
             if (pausesAtEnd) target.pause()
@@ -123,9 +146,14 @@ class PlaybackFader(
         schedule()
     }
 
-    private fun startRamp(to: Float, pausesAtEnd: Boolean) {
-        val durationMs = PauseFadeRule.durationFor(pauseVolume, to, choices().pauseFadeMs)
-        ramp = Ramp(pauseVolume, to, nowMs(), durationMs, pausesAtEnd)
+    private fun startRamp(
+        to: Float,
+        pausesAtEnd: Boolean,
+        fullDurationMs: Long = choices().pauseFadeMs,
+        isForced: Boolean = false,
+    ) {
+        val durationMs = PauseFadeRule.durationFor(pauseVolume, to, fullDurationMs)
+        ramp = Ramp(pauseVolume, to, nowMs(), durationMs, pausesAtEnd, isForced)
         onTick()
     }
 

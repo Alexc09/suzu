@@ -93,6 +93,12 @@ class PigeonPlayerService implements PlayerService {
       _hostApi.setSpeedAndPitch(speed, pitchSemitones);
 
   @override
+  Future<void> fadeOutAndPause(int fadeMs) => _hostApi.fadeOutAndPause(fadeMs);
+
+  @override
+  Future<void> setPauseAtEndOfSong(bool isOn) => _hostApi.setPauseAtEndOfSong(isOn);
+
+  @override
   Future<PlayerState> getState() async {
     _publish(playerStateFromBridge(await _hostApi.getState()));
     return _state;

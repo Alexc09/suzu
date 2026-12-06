@@ -2872,6 +2872,45 @@ class PlayerHostApi {
     ;
   }
 
+  /// Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
+  /// while it runs turns it back, and the volume returns for the next play.
+  Future<void> fadeOutAndPause(int fadeMs) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.fadeOutAndPause$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[fadeMs]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
+  /// ends (ExoPlayer pauseAtEndOfMediaItems). It turns itself off after it pauses; call it with
+  /// false to cancel.
+  Future<void> setPauseAtEndOfSong(bool isOn) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setPauseAtEndOfSong$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[isOn]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {

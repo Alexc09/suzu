@@ -60,6 +60,14 @@ abstract interface class PlayerService {
   /// call per change.
   Future<void> setSpeedAndPitch(double speed, int pitchSemitones);
 
+  /// Sleep timer: eases the volume down over [fadeMs], then pauses. Play or pause while it
+  /// runs turns it back.
+  Future<void> fadeOutAndPause(int fadeMs);
+
+  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
+  /// ends. It turns itself off after pausing; false cancels it.
+  Future<void> setPauseAtEndOfSong(bool isOn);
+
   /// Asks the player for its state now (also updates [state]).
   Future<PlayerState> getState();
 

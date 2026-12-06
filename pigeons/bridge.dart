@@ -233,6 +233,17 @@ abstract class PlayerHostApi {
   @async
   void setSpeedAndPitch(double speed, int pitchSemitones);
 
+  /// Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
+  /// while it runs turns it back, and the volume returns for the next play.
+  @async
+  void fadeOutAndPause(int fadeMs);
+
+  /// Sleep timer "End of this song": while on, the player pauses when the song playing now
+  /// ends (ExoPlayer pauseAtEndOfMediaItems). It turns itself off after it pauses; call it with
+  /// false to cancel.
+  @async
+  void setPauseAtEndOfSong(bool isOn);
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   @async
