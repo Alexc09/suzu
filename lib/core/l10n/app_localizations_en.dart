@@ -4099,12 +4099,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String soundNoteNotConnected(String output) {
-    return '$output isn\'t connected. It uses its own settings when connected.';
+    return '$output isn’t connected. It uses its own settings when connected.';
   }
 
   @override
   String soundNoteNotConnectedBluetooth(String output) {
-    return '$output (Bluetooth) isn\'t connected. It uses its own settings when connected.';
+    return '$output (Bluetooth) isn’t connected. It uses its own settings when connected.';
   }
 
   @override

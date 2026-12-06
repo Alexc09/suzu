@@ -6,7 +6,10 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/sound/autoeq_index.dart';
 import 'package:music_player/data/sound/autoeq_loader.dart';
 import 'package:music_player/features/sound/eq_curve_view.dart';
+import 'package:music_player/features/sound/sound_level_slider.dart';
 import 'package:music_player/features/sound/sound_page.dart';
+import 'package:music_player/features/sound/sound_pills.dart';
+import 'package:music_player/features/sound/sound_styles.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
@@ -101,6 +104,53 @@ void main() {
       await finish(tester);
     });
   }
+
+  testWidgets('design sizes: 86 dp sliders, 36 dp presets, 48 dp Simple/Advanced pill', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+
+    // S.css `.snd-sl`: 8 + 20 + 48 − 6 + 14 + 2.
+    final bass = find.widgetWithText(SoundSlider, 'Bass');
+    await tester.scrollUntilVisible(bass, 200, scrollable: _page.first);
+    expect(tester.getSize(bass).height, 86);
+    expect(tester.getSize(find.byType(SoundPresetChip).first).height, 36);
+    expect(tester.getSize(find.byType(SoundViewSwitch)).height, 48);
+    // The design's own pills, not Material's segmented buttons or chips.
+    expect(find.byType(SegmentedButton<Object>), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
+
+    await tapText(tester, 'Advanced');
+    final preamp = find.widgetWithText(SoundSlider, 'Preamp');
+    expect(tester.getSize(find.byType(SoundAutoToggle)).height, 32);
+    // The Auto toggle (32) makes the name line 32 high instead of 20.
+    expect(tester.getSize(preamp).height, 86 + 12);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  testWidgets('the selection pill and the curve colour follow the chosen output', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+
+    Color accent() => tester.widget<SoundAccentScope>(find.byType(SoundAccentScope)).color;
+    Rect pill() => tester.getRect(
+      find.descendant(of: find.byType(AnimatedPositioned), matching: find.byType(DecoratedBox)),
+    );
+    Rect chip(String name) =>
+        tester.getRect(find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first);
+
+    final phoneColour = accent();
+    expect(pill(), chip('Phone speaker'));
+
+    await tester.tap(find.text('Wired').first);
+    await settle(tester);
+    expect(pill(), chip('Wired'));
+    expect(accent(), isNot(phoneColour));
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
 
   testWidgets('Advanced view shows the clip warning, and Lower preamp fixes it', (tester) async {
     usePhoneWindow(tester);
@@ -270,12 +320,17 @@ void main() {
       await tester.pumpWidget(app(textScale: scale));
       await settle(tester); // Levelling is on, so the targets show.
       for (final target in ['Quiet\n−18', 'Normal\n−14', 'Loud\n−11']) {
-        final label = find.text(target);
+        final label = find.text(target, findRichText: true);
         await tester.scrollUntilVisible(label, 200, scrollable: _page.first);
         expectTextWhole(
           tester,
           label,
-          within: find.ancestor(of: label, matching: find.byType(TextButton)),
+          within: find.ancestor(of: label, matching: find.byType(InkWell)).first,
+        );
+        // S.css `.snd-tseg button`: 44 high.
+        expect(
+          tester.getSize(find.ancestor(of: label, matching: find.byType(InkWell)).first).height,
+          44,
         );
       }
       expect(tester.takeException(), isNull);

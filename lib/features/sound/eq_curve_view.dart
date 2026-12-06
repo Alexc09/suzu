@@ -12,6 +12,7 @@ import '../../platform/models.dart';
 import 'eq_curve_geometry.dart';
 import 'eq_curve_painter.dart';
 import 'sound_format.dart';
+import 'sound_styles.dart';
 
 /// What the graph reports while the user works on it (Advanced only).
 @immutable
@@ -251,7 +252,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final style = EqCurveStyle(
-      line: colors.primary,
+      line: SoundAccentScope.of(context),
       muted: colors.onSurfaceVariant,
       grid: colors.outlineVariant,
       error: colors.error,

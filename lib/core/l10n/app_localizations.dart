@@ -5951,13 +5951,13 @@ abstract class AppLocalizations {
   /// Note when the chosen output does not play now; the name is bold.
   ///
   /// In en, this message translates to:
-  /// **'{output} isn\'t connected. It uses its own settings when connected.'**
+  /// **'{output} isn’t connected. It uses its own settings when connected.'**
   String soundNoteNotConnected(String output);
 
   /// The same note for a Bluetooth device; the name is bold.
   ///
   /// In en, this message translates to:
-  /// **'{output} (Bluetooth) isn\'t connected. It uses its own settings when connected.'**
+  /// **'{output} (Bluetooth) isn’t connected. It uses its own settings when connected.'**
   String soundNoteNotConnectedBluetooth(String output);
 
   /// Screen-reader name of the Simple / Advanced switch.
