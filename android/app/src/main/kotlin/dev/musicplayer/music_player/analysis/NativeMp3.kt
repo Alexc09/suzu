@@ -24,10 +24,7 @@ fun interface Mp3Opener {
     fun open(uri: Uri): Mp3Stream?
 }
 
-/** Which in-process MP3 decoder [NativeMp3] uses (both are in libmp3decoder.so). */
-enum class Mp3Backend(val id: Int) { DR_MP3(0), MINIMP3(1) }
-
-/** The JNI library (src/main/cpp/mp3decoder). Names must match mp3_decoder_jni.cpp. */
+/** dr_mp3 through JNI (src/main/cpp/mp3decoder). Names must match mp3_decoder_jni.cpp. */
 internal object NativeMp3 {
     val isLoaded: Boolean by lazy {
         try {
@@ -40,15 +37,15 @@ internal object NativeMp3 {
     }
 
     /** 0 when the file is not an MP3 the decoder can read; else [info] = rate, channels, declared frames (-1). */
-    external fun open(fd: Int, backend: Int, info: LongArray): Long
+    external fun open(fd: Int, info: LongArray): Long
 
     /** Interleaved frames written to [out], 0 at the end, -1 on error. */
     external fun read(handle: Long, out: FloatArray, maxFrames: Int): Int
 
     external fun close(handle: Long)
 
-    /** Opens songs whose MediaStore type is MP3 with [backend]; null when the library did not load. */
-    fun opener(context: Context, backend: Mp3Backend = Mp3Backend.DR_MP3): Mp3Opener? {
+    /** Opens songs whose MediaStore type is MP3; null when the library did not load. */
+    fun opener(context: Context): Mp3Opener? {
         if (!isLoaded) return null
         val resolver = context.contentResolver
         return Mp3Opener { uri ->
@@ -56,7 +53,7 @@ internal object NativeMp3 {
             val file = resolver.openFileDescriptor(uri, "r") ?: return@Mp3Opener null
             val info = LongArray(3)
             val handle = try {
-                open(file.fd, backend.id, info)
+                open(file.fd, info)
             } catch (e: Throwable) {
                 file.close()
                 throw e

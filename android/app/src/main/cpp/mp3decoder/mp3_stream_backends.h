@@ -1,4 +1,4 @@
-// The decoders behind mp3_stream.h (one file each). Internal to mp3decoder.
+// The decoder behind mp3_stream.h (dr_mp3). Internal to mp3decoder.
 #ifndef MP3_STREAM_BACKENDS_H
 #define MP3_STREAM_BACKENDS_H
 
@@ -14,9 +14,5 @@ typedef struct {
 void* dr_stream_open(int fd, mp3_stream_info* info);
 int64_t dr_stream_read(void* handle, float* out, int64_t max_frames);
 void dr_stream_close(void* handle);
-
-void* mini_stream_open(int fd, mp3_stream_info* info);
-int64_t mini_stream_read(void* handle, float* out, int64_t max_frames);
-void mini_stream_close(void* handle);
 
 #endif

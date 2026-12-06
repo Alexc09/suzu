@@ -21,7 +21,7 @@ typealias InterleavedChunk = (FloatArray, Int, Int) -> Unit
 /**
  * Decodes a song to float PCM at the file's own rate: MP3 files in the app's own process with
  * [mp3] (libmp3decoder.so; MediaCodec's software MP3 decoder runs in another process and was about
- * 10x slower per song), everything else, and any MP3 [mp3] can't open or decode from its start, with
+ * about 35x slower on a Galaxy S23), everything else, and any MP3 [mp3] can't open or decode from its start, with
  * the platform decoder (MediaExtractor + MediaCodec). It averages the channels (Essentia's MonoMixer "mix": (L+R)/2) and hands each
  * mono chunk to [onMono] as it arrives, so the full-rate song is never held in memory. A caller
  * that needs every channel (the loudness meter) also gets each chunk before mixing, interleaved.

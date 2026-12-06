@@ -1,5 +1,4 @@
-// Streaming MP3 decoding from an open file descriptor, with dr_mp3 (public domain / MIT-0) or
-// minimp3 (CC0).
+// Streaming MP3 decoding from an open file descriptor, with dr_mp3 (public domain / MIT-0).
 // Used by the app's song analysis instead of MediaCodec for MP3 files (AudioDecoder.kt).
 #ifndef MP3_STREAM_H
 #define MP3_STREAM_H
@@ -12,15 +11,14 @@ extern "C" {
 
 typedef struct mp3_stream mp3_stream;
 
-enum { MP3_BACKEND_DR_MP3 = 0, MP3_BACKEND_MINIMP3 = 1 };
-
 /*
  * Opens the MP3 in [fd] (read with pread from offset 0; the caller keeps owning the descriptor and
- * closes it after mp3_stream_close) with [backend]. Skips ID3v2, ID3v1 and APE tags and the Xing/Info frame, and
- * trims the encoder delay and padding a LAME/Xing header declares. Returns NULL when the file is not
+ * closes it after mp3_stream_close). Skips ID3v2, ID3v1 and APE tags and the Xing/Info frame, and
+ * trims the encoder delay and padding a LAME/Xing header declares. Without one, drops the decoder's
+ * own 529 samples at the start and adds 529 silent ones at the end, as Android's MediaCodec does. Returns NULL when the file is not
  * an MP3 the decoder can read.
  */
-mp3_stream* mp3_stream_open_fd(int fd, int backend);
+mp3_stream* mp3_stream_open_fd(int fd);
 
 uint32_t mp3_stream_sample_rate(const mp3_stream* s);
 uint32_t mp3_stream_channels(const mp3_stream* s);

@@ -14,7 +14,6 @@
 #define CHUNK 4096
 
 static int failures = 0;
-static int backend = MP3_BACKEND_DR_MP3;
 
 #define CHECK(cond, ...)                         \
     do {                                         \
@@ -50,7 +49,7 @@ static int open_fixture(const char* name) {
 static decoded decode(const char* name) {
     decoded d = {0};
     int fd = open_fixture(name);
-    mp3_stream* s = fd < 0 ? NULL : mp3_stream_open_fd(fd, backend);
+    mp3_stream* s = fd < 0 ? NULL : mp3_stream_open_fd(fd);
     if (s == NULL) {
         d.error = 1;
         if (fd >= 0) close(fd);
@@ -165,17 +164,12 @@ static void run_all(void) {
     char text[8192];
     memset(text, 'x', sizeof text);
     CHECK(write(fd, text, sizeof text) == (ssize_t)sizeof text, "write");
-    CHECK(mp3_stream_open_fd(fd, backend) == NULL, "a text file opened as an MP3");
+    CHECK(mp3_stream_open_fd(fd) == NULL, "a text file opened as an MP3");
     close(fd);
     unlink(path);
 }
 
 int main(void) {
-    printf("== dr_mp3\n");
-    backend = MP3_BACKEND_DR_MP3;
-    run_all();
-    printf("== minimp3\n");
-    backend = MP3_BACKEND_MINIMP3;
     run_all();
     printf(failures ? "%d FAILED\n" : "all passed\n", failures);
     return failures ? 1 : 0;

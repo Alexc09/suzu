@@ -7,14 +7,13 @@ namespace {
 mp3_stream* streamOf(jlong handle) { return reinterpret_cast<mp3_stream*>(handle); }
 }  // namespace
 
-// external fun open(fd: Int, backend: Int, info: LongArray): Long  (backend: 0 dr_mp3, 1 minimp3)
+// external fun open(fd: Int, info: LongArray): Long
 // info[0] = sample rate, info[1] = channels, info[2] = declared length in frames (-1 unknown).
 // Returns 0 when the file is not an MP3 the decoder can read.
 extern "C" JNIEXPORT jlong JNICALL
-Java_dev_musicplayer_music_1player_analysis_NativeMp3_open(JNIEnv* env, jobject, jint fd, jint backend,
-                                                           jlongArray info) {
+Java_dev_musicplayer_music_1player_analysis_NativeMp3_open(JNIEnv* env, jobject, jint fd, jlongArray info) {
   if (info == nullptr || env->GetArrayLength(info) < 3) return 0;
-  mp3_stream* s = mp3_stream_open_fd(fd, backend);
+  mp3_stream* s = mp3_stream_open_fd(fd);
   if (s == nullptr) return 0;
   jlong values[3] = {static_cast<jlong>(mp3_stream_sample_rate(s)), static_cast<jlong>(mp3_stream_channels(s)),
                      static_cast<jlong>(mp3_stream_declared_frames(s))};
