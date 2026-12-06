@@ -9,6 +9,7 @@ import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/library/songs_toolbar_buttons.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/features/library/songs_tab_view_model.dart';
@@ -128,9 +129,10 @@ void main() {
     await settle(tester);
 
     final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final clearAll = find.widgetWithText(TextButton, 'Clear all');
+    final clearAll = find.widgetWithText(ClearFiltersButton, 'Clear all');
     expect(tester.getRect(clearAll).right, lessThanOrEqualTo(screenWidth - AppSpacing.listSide));
-    for (final chip in tester.widgetList<InputChip>(find.byType(InputChip))) {
+    expect(find.byType(ActiveFilterChip), findsNWidgets(4));
+    for (final chip in tester.widgetList<ActiveFilterChip>(find.byType(ActiveFilterChip))) {
       final rect = tester.getRect(find.byWidget(chip));
       expect(rect.right, lessThanOrEqualTo(screenWidth - AppSpacing.listSide));
     }
@@ -210,11 +212,12 @@ void main() {
         ),
       );
       await settle(tester);
-      // Play, then Shuffle, then Edit tags, as on a playlist page (review R2-F08).
+      // Edit tags, then Shuffle, then a small Play at the end, as in the design (user decision
+      // 2026-12-06).
       final playX = tester.getCenter(find.text('Play')).dx;
       final shuffleX = tester.getCenter(find.bySemanticsLabel('Shuffle')).dx;
-      expect(playX, lessThan(shuffleX));
-      expect(shuffleX, lessThan(tester.getCenter(find.text('Edit tags')).dx));
+      expect(tester.getCenter(find.text('Edit tags')).dx, lessThan(shuffleX));
+      expect(shuffleX, lessThan(playX));
       await tester.tap(find.bySemanticsLabel('Shuffle'));
       await tester.longPress(find.bySemanticsLabel('Shuffle'));
       expect(shuffled, [

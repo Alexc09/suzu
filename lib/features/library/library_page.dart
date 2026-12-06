@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 
@@ -15,6 +18,13 @@ enum LibraryTab { songs, albums, artists, folders, styles }
 /// Space each side of a Library tab name: Material's usual, and the least it shrinks to.
 const double _tabSidePaddingDefault = 16;
 const double _minTabSidePadding = 4;
+
+/// The tab row (design tonal-app.css `.tabs-scroll`, `.tab`, `.tab-line`): 8 dp before the first
+/// tab, 48 dp tabs over a 1 dp line, and an underline 4 dp wider than the name on each side.
+const double _tabRowStartInset = AppSpacing.sm;
+const double _tabHeight = 48;
+const double _tabLineHeight = 1;
+const double _tabUnderlineOverhang = 4;
 
 /// The Library main tab (spec §4.4): the tabs, sticky under the top bar
 /// (which holds the title), and the chosen tab's list. [stylesTab] is the
@@ -82,14 +92,31 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final names = [for (final tab in tabs) _tabName(l10n, tab)];
+                final colors = context.colors;
+                final nameStyle = Theme.of(context).textTheme.bodyMedium;
+                final selectedStyle = nameStyle?.copyWith(fontWeight: AppFontWeights.semiBoldPlus);
                 return TabBar(
                   controller: controller,
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,
+                  padding: const EdgeInsetsDirectional.only(start: _tabRowStartInset),
                   labelPadding: EdgeInsets.symmetric(
-                    horizontal: _tabSidePadding(context, names, constraints.maxWidth),
+                    horizontal: _tabSidePadding(
+                      context,
+                      names,
+                      constraints.maxWidth - _tabRowStartInset,
+                      selectedStyle,
+                    ),
                   ),
-                  tabs: [for (final name in names) Tab(text: name)],
+                  labelStyle: selectedStyle,
+                  unselectedLabelStyle: nameStyle?.copyWith(fontWeight: FontWeight.w500),
+                  labelColor: colors.onSurface,
+                  unselectedLabelColor: colors.onSurfaceVariant,
+                  // The 1 dp under the 48 dp tabs holds the line under the row.
+                  indicatorWeight: _tabLineHeight,
+                  dividerHeight: _tabLineHeight,
+                  indicatorPadding: const EdgeInsets.symmetric(horizontal: -_tabUnderlineOverhang),
+                  tabs: [for (final name in names) Tab(text: name, height: _tabHeight)],
                 );
               },
             ),
@@ -125,8 +152,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
   /// The space each side of a tab name: the usual 16 dp when the tabs fit, less with large text
   /// so all five still fit and none is cut mid-word (review R2-G04), down to 4 dp. Past that
   /// (about 160% text) the row scrolls.
-  double _tabSidePadding(BuildContext context, List<String> names, double width) {
-    final style = TabBarTheme.of(context).labelStyle ?? Theme.of(context).textTheme.titleSmall;
+  double _tabSidePadding(BuildContext context, List<String> names, double width, TextStyle? style) {
     final textScaler = MediaQuery.textScalerOf(context);
     var textWidth = 0.0;
     for (final name in names) {

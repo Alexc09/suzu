@@ -106,19 +106,8 @@ class SongListPage extends ConsumerWidget {
               ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
             buttons: [
-              // Play, then Shuffle, as on playlist, style and language pages (review R2-F08);
-              // an album's Edit tags comes last, where a playlist has its ⋮.
-              PillButton(
-                label: l10n.play,
-                icon: AppIcons.playArrow,
-                isSmall: true,
-                onPressed: () => actions.playSongs(ids, listName: title),
-              ),
-              ShuffleSplitButton(
-                onShuffle: () => actions.shuffleSongs(context, ids, listName: title),
-                onOptions: () =>
-                    actions.shuffleSongs(context, ids, listName: title, withOptions: true),
-              ),
+              // The design's order (user decision 2026-12-06): an album's Edit tags first (where a
+              // playlist has its ⋮), then Shuffle, then the small Play button at the end.
               if (kind == SongListKind.album)
                 Semantics(
                   label: l10n.tagEditorEditAlbumLabel(ids.length),
@@ -132,6 +121,17 @@ class SongListPage extends ConsumerWidget {
                     onPressed: () => actions.editTags(context, ids, listName: title),
                   ),
                 ),
+              ShuffleSplitButton(
+                onShuffle: () => actions.shuffleSongs(context, ids, listName: title),
+                onOptions: () =>
+                    actions.shuffleSongs(context, ids, listName: title, withOptions: true),
+              ),
+              PillButton(
+                label: l10n.play,
+                icon: AppIcons.playArrow,
+                isSmall: true,
+                onPressed: () => actions.playSongs(ids, listName: title),
+              ),
             ],
           ),
         ),

@@ -2,17 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/logic/sound_instrument_tags.dart';
 
-export 'package:music_player/data/logic/song_facts.dart'
-    show SongFacts, SongMood;
-export 'package:music_player/data/logic/sound_instrument_tags.dart'
-    show InstrumentTag, SoundTag;
+export 'package:music_player/data/logic/song_facts.dart' show SongFacts, SongMood;
+export 'package:music_player/data/logic/sound_instrument_tags.dart' show InstrumentTag, SoundTag;
 
 /// Voice choices in the Filter sheet.
 enum SongVoice { vocals, instrumental }
 
 /// A song's voice after the user's fixes, as the Filter sheet shows it.
-SongVoice voiceOf(SongFacts facts) =>
-    facts.hasVocals ? SongVoice.vocals : SongVoice.instrumental;
+SongVoice voiceOf(SongFacts facts) => facts.hasVocals ? SongVoice.vocals : SongVoice.instrumental;
 
 /// Tempo range in whole BPM, both ends included.
 @immutable
@@ -24,8 +21,7 @@ class BpmRange {
   bool contains(int bpm) => bpm >= low && bpm <= high;
 
   @override
-  bool operator ==(Object other) =>
-      other is BpmRange && other.low == low && other.high == high;
+  bool operator ==(Object other) => other is BpmRange && other.low == low && other.high == high;
 
   @override
   int get hashCode => Object.hash(low, high);
@@ -91,16 +87,11 @@ class FilterSelection {
     bpm: bpm == null ? this.bpm : bpm(),
   );
 
-  FilterSelection toggleStyle(String label) =>
-      copyWith(styles: _toggle(styles, label));
-  FilterSelection toggleLanguage(String code) =>
-      copyWith(languages: _toggle(languages, code));
-  FilterSelection toggleVoice(SongVoice voice) =>
-      copyWith(voices: _toggle(voices, voice));
-  FilterSelection toggleMood(SongMood mood) =>
-      copyWith(moods: _toggle(moods, mood));
-  FilterSelection toggleSound(SoundTag tag) =>
-      copyWith(sounds: _toggle(sounds, tag));
+  FilterSelection toggleStyle(String label) => copyWith(styles: _toggle(styles, label));
+  FilterSelection toggleLanguage(String code) => copyWith(languages: _toggle(languages, code));
+  FilterSelection toggleVoice(SongVoice voice) => copyWith(voices: _toggle(voices, voice));
+  FilterSelection toggleMood(SongMood mood) => copyWith(moods: _toggle(moods, mood));
+  FilterSelection toggleSound(SoundTag tag) => copyWith(sounds: _toggle(sounds, tag));
   FilterSelection toggleInstrument(InstrumentTag tag) =>
       copyWith(instruments: _toggle(instruments, tag));
 
@@ -133,11 +124,7 @@ Set<T> _toggle<T>(Set<T> values, T value) =>
 /// Whether a song with [tags] passes every group of [selection], leaving out
 /// [skip] (used for the live chip counts). Songs with no tags (not analysed)
 /// never pass.
-bool passesFilter(
-  SongFacts? tags,
-  FilterSelection selection, {
-  FilterGroup? skip,
-}) {
+bool passesFilter(SongFacts? tags, FilterSelection selection, {FilterGroup? skip}) {
   if (tags == null) return false;
   if (skip != FilterGroup.style &&
       selection.styles.isNotEmpty &&
@@ -213,10 +200,7 @@ class FilterCounts {
   final Map<InstrumentTag, int> instrumentCounts;
 }
 
-FilterCounts countFilterChips(
-  Map<int, SongFacts> tagsBySongId,
-  FilterSelection selection,
-) {
+FilterCounts countFilterChips(Map<int, SongFacts> tagsBySongId, FilterSelection selection) {
   final styleCounts = <String, int>{};
   final languageCounts = <String, int>{};
   final voiceCounts = {for (final v in SongVoice.values) v: 0};
@@ -232,8 +216,7 @@ FilterCounts countFilterChips(
       }
     }
     final language = tags.languageCode;
-    if (language != null &&
-        passesFilter(tags, selection, skip: FilterGroup.language)) {
+    if (language != null && passesFilter(tags, selection, skip: FilterGroup.language)) {
       languageCounts[language] = (languageCounts[language] ?? 0) + 1;
     }
     if (passesFilter(tags, selection, skip: FilterGroup.voice)) {

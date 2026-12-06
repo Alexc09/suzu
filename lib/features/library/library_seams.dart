@@ -19,8 +19,7 @@ class LibrarySongActions {
 
   /// Replaces the queue with [songIds] and plays from [startIndex]. [listName] is what
   /// "Playing from" says (an album, artist or folder page's name); null names the Library.
-  final void Function(List<int> songIds, {int startIndex, String? listName})
-  playSongs;
+  final void Function(List<int> songIds, {int startIndex, String? listName}) playSongs;
 
   /// The Shuffle button: a plain Shuffle of the list, or the Shuffle sheet first.
   final ShuffleSongsCallback shuffleSongs;

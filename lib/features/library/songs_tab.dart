@@ -25,6 +25,7 @@ import 'song_filter.dart';
 import 'song_list_page.dart';
 import 'song_sort.dart';
 import 'songs_tab_view_model.dart';
+import 'songs_toolbar_buttons.dart';
 import 'sort_sheet.dart';
 
 /// The Songs tab's list, for selection mode and the In-list Undo strip.
@@ -157,21 +158,20 @@ class _HeaderRow extends ConsumerWidget {
     final countText = view.isFilterActive
         ? l10n.librarySongsShownOf(view.shownSongCount, view.totalSongCount)
         : l10n.songCount(view.totalSongCount);
+    // 4 dp under it plus the Sort row's 4 dp tap margin = the design's 8 dp to the Sort button.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.textSide,
         AppSpacing.md,
         AppSpacing.listSide,
-        0,
+        AppSpacing.xs,
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               countText,
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
+              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
           ShuffleSplitButton(
@@ -196,8 +196,14 @@ class _ControlRow extends ConsumerWidget {
     final canFilter = isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
     final pickCount = ref.watch(songFilterProvider.select((s) => s.pickCount));
     final sortLabel = sortChoiceLabel(l10n, choice);
+    // The buttons are 40 dp inside 48 dp tap areas; 2 dp under them makes the design's 6 dp.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.xs),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        _controlRowBottom,
+      ),
       child: Wrap(
         spacing: AppSpacing.sm,
         children: [
@@ -205,13 +211,11 @@ class _ControlRow extends ConsumerWidget {
             label: l10n.librarySortButtonLabel(sortLabel),
             excludeSemantics: true,
             button: true,
-            child: TextButton.icon(
+            child: SongsToolbarButton(
+              icon: AppIcons.swapVert,
+              label: sortLabel,
+              showsCaret: true,
               onPressed: () => showSortSheet(context),
-              icon: const Icon(AppIcons.swapVert, size: 20),
-              label: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [Text(sortLabel), const Icon(AppIcons.arrowDropDown, size: 20)],
-              ),
             ),
           ),
           if (canFilter)
@@ -219,30 +223,25 @@ class _ControlRow extends ConsumerWidget {
               label: pickCount == 0 ? l10n.libraryFilter : l10n.libraryFilterOn(pickCount),
               excludeSemantics: true,
               button: true,
-              child: pickCount == 0
-                  ? TextButton.icon(
-                      onPressed: () => showFilterSheet(context),
-                      icon: const Icon(AppIcons.filterList, size: 20),
-                      label: Text(l10n.libraryFilter),
-                    )
-                  : FilledButton.tonalIcon(
-                      onPressed: () => showFilterSheet(context),
-                      icon: const Icon(AppIcons.filterList, size: 20),
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(l10n.libraryFilter),
-                          const SizedBox(width: AppSpacing.sm),
-                          Badge(label: Text('$pickCount')),
-                        ],
-                      ),
-                    ),
+              child: SongsToolbarButton(
+                icon: AppIcons.filterList,
+                label: l10n.libraryFilter,
+                isOn: pickCount > 0,
+                badgeCount: pickCount == 0 ? null : pickCount,
+                onPressed: () => showFilterSheet(context),
+              ),
             ),
         ],
       ),
     );
   }
 }
+
+/// Space under the Sort row: the design's 6 dp less the buttons' 4 dp tap margin.
+const double _controlRowBottom = 2;
+
+/// Space under the active filters: the design's 10 dp less the chips' 8 dp tap margin.
+const double _activeFiltersBottom = 2;
 
 /// The filters that are on, each removable, and "Clear all" with Undo.
 class _ActiveFilterChips extends ConsumerWidget {
@@ -268,18 +267,24 @@ class _ActiveFilterChips extends ConsumerWidget {
     // The chips wrap onto more lines instead of scrolling sideways, so every filter and "Clear
     // all" show with the page's side margin (review R2-G05).
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        0,
+        AppSpacing.listSide,
+        _activeFiltersBottom,
+      ),
       child: Wrap(
         spacing: AppSpacing.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (final (label, onRemove) in chips)
-            InputChip(
-              label: Text(label),
-              onDeleted: onRemove,
-              deleteButtonTooltipMessage: l10n.libraryFilterRemove(label),
+            ActiveFilterChip(
+              label: label,
+              removeLabel: l10n.libraryFilterRemove(label),
+              onRemove: onRemove,
             ),
-          TextButton(
+          ClearFiltersButton(
+            label: l10n.libraryFilterClearAll,
             onPressed: () {
               final before = notifier.clear();
               showAppSnackBar(
@@ -288,7 +293,6 @@ class _ActiveFilterChips extends ConsumerWidget {
                 onUndo: () => notifier.restore(before),
               );
             },
-            child: Text(l10n.libraryFilterClearAll),
           ),
         ],
       ),
@@ -316,9 +320,9 @@ class _GroupHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.textSide,
-        AppSpacing.lg,
+        _groupHeaderTop,
         AppSpacing.textSide,
-        AppSpacing.xs,
+        _groupHeaderBottom,
       ),
       child: Semantics(
         header: true,
@@ -330,3 +334,7 @@ class _GroupHeader extends StatelessWidget {
     );
   }
 }
+
+/// Group header ("A", "2024") spacing (design tonal-sort.css `.srt-h`: padding 18 20 6).
+const double _groupHeaderTop = 18;
+const double _groupHeaderBottom = 6;
