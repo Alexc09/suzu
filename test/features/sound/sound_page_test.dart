@@ -5,6 +5,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/sound/autoeq_index.dart';
 import 'package:music_player/data/sound/autoeq_loader.dart';
+import 'package:music_player/features/sound/eq_curve_view.dart';
 import 'package:music_player/features/sound/sound_page.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -126,6 +127,41 @@ void main() {
     final saved = engine.saved.last.sound;
     expect(saved.preampDb, lessThan(0));
     expect(saved.isPreampAuto, isFalse);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  // Review R2-E01: a slow drag up on a point scrolled the page and left the point where it was.
+  testWidgets('a slow vertical drag on a point moves the point, not the page', (tester) async {
+    useS23Window(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'Advanced');
+    final scroll = tester.state<ScrollableState>(_page.first).position;
+    final pointTwo = find.bySemanticsLabel(RegExp('^Point 2'));
+    await tester.ensureVisible(pointTwo);
+    await tester.pump();
+    final offsetBefore = scroll.pixels;
+    final savesBefore = engine.saved.length;
+
+    // 60 dp up over 1.2 s in small steps, like a finger.
+    final gesture = await tester.startGesture(tester.getCenter(pointTwo));
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(0, -2));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await gesture.up();
+    await settle(tester);
+
+    expect(scroll.pixels, offsetBefore, reason: 'the page scrolled');
+    expect(engine.saved.length, greaterThan(savesBefore));
+    expect(engine.saved.last.sound.points[1].gainDb, greaterThan(2.5));
+
+    // A drag outside the graph (below it) still scrolls the page.
+    final graph = tester.getRect(find.byType(EqCurveView));
+    await tester.dragFrom(Offset(graph.center.dx, graph.bottom + 120), const Offset(0, 200));
+    await settle(tester);
+    expect(scroll.pixels, lessThan(offsetBefore));
     expect(tester.takeException(), isNull);
     await finish(tester);
   });
