@@ -70,6 +70,23 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
         write()
     }
 
+    /** The whole file's text, for a backup. */
+    @Synchronized
+    fun exportJson(): String = SoundSettingsCodec.encode(outputs.values)
+
+    /**
+     * Replaces every output's settings with [text] (from [exportJson], maybe on another phone).
+     * Throws IllegalArgumentException, changing nothing, when [text] is not a sound settings file.
+     */
+    @Synchronized
+    fun replaceAll(text: String) {
+        val restored = SoundSettingsCodec.decodeStrict(text)
+        outputs.clear()
+        restored.forEach { outputs[it.id] = it }
+        forgottenConnectedMs.clear()
+        write()
+    }
+
     /** Phone speaker, wired and USB first, then the other devices, most recently connected first. */
     @Synchronized
     fun state(activeOutputId: String): SoundState {

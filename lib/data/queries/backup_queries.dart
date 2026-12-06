@@ -30,6 +30,7 @@ extension BackupQueries on AppDatabase {
     required DateTime createdAt,
     required String? appVersion,
     required Map<String, Object?> settings,
+    Map<String, Object?>? soundSettings,
   }) => transaction(() async {
     final playlistRows = await (select(
       playlists,
@@ -156,6 +157,7 @@ extension BackupQueries on AppDatabase {
       ],
       pinnedLabels: [for (final p in pinRows) BackupPinnedLabel(kind: p.kind, label: p.label)],
       settings: settings,
+      soundSettings: soundSettings,
     );
   });
 

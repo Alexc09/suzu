@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'bridge/bridge.g.dart' as pg;
 import 'models.dart';
@@ -24,6 +25,14 @@ class PigeonSoundService implements SoundService {
 
   @override
   Future<void> forget(String outputId) => _hostApi.forgetOutput(outputId);
+
+  @override
+  Future<Map<String, Object?>> exportSettings() async =>
+      jsonDecode(await _hostApi.exportSoundSettings()) as Map<String, Object?>;
+
+  @override
+  Future<void> importSettings(Map<String, Object?> settings) =>
+      _hostApi.importSoundSettings(jsonEncode(settings));
 
   void dispose() {
     pg.SoundEvents.setUp(null);

@@ -34,7 +34,10 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   "tagFamilyFixes": [{"family": "instrument", "action": "hide", "value": "violin",
                       "createdAt": "…"}],
   "pinnedLabels": [{"kind": "style", "label": "Rock"}],
-  "settings": {"themeMode": "dark", "lyrics.onlineLookup": true}
+  "settings": {"themeMode": "dark", "lyrics.onlineLookup": true},
+  "soundSettings": {"version": 1, "outputs": [{"id": "bt:Test Buds", "name": "Test Buds",
+                    "kind": "BLUETOOTH", "isNew": false, "lastConnectedMs": 1765000000000,
+                    "sound": {"isEqOn": true, "preset": "bass", "bassDb": 4.5, "…": "…"}}]}
 }
 ```
 - `format` marks the file as this app's backup. A file without it is "not a backup from this app".
@@ -51,6 +54,15 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - `pinnedLabels` is in the user's order; `kind` is `style`, `language`, `sound` or `instrument`.
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically.
+- `soundSettings` (optional, added after the first release of the format) is the sound engine's
+  own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,
+  AutoEq model, preamp and loudness levelling (Phone speaker, Wired, USB, and each Bluetooth or
+  other device by name). Its format is Kotlin's `SoundSettingsCodec`
+  (`android/.../sound/SoundSettingsCodec.kt`), with its own `version` (1). A restore replaces
+  every output's settings with it, through the sound bridge (`SoundHostApi.importSoundSettings`),
+  and the output playing now changes at once. Settings the sound engine can't read (no `outputs`
+  list, or a newer `version`) stop the restore before anything else changes. Backups made before
+  this key existed leave the sound as it is.
 
 ## Growing the format
 - New data goes in new optional keys; `version` stays 1. A key that is missing means "this backup
@@ -74,8 +86,8 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 - Nothing changes until the user confirms "Restore this backup?". The app first makes a backup of
   how things are now: kept in memory for "Undo restore", and also saved in the backup folder when
   one is picked.
-- Playlists, favourites, ratings, tag fixes, pinned labels and settings are replaced in one
-  database transaction. Plays are added to the history: a play whose `playKey` is already saved
+- Sound settings are replaced first (see `soundSettings`). Then playlists, favourites, ratings,
+  tag fixes, pinned labels and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
   (or, without a key, a play of the same song at the same start time) is not added again.
 - Songs are found on this phone by full path; else by `relativePath` + `fileName`; else by title
   and artist with a length within `backup.restoreDurationToleranceSeconds` (tuning.json, 2 s).

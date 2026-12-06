@@ -773,6 +773,18 @@ abstract class SoundHostApi {
   /// output that plays now.
   @async
   void forgetOutput(String outputId);
+
+  // Backup (milestone 4 leftovers).
+
+  /// The whole sound settings file (`filesDir/sound_settings.json`) as JSON text, for a backup.
+  @async
+  String exportSoundSettings();
+
+  /// Replaces every output's settings with [settingsJson] (text from [exportSoundSettings]) and
+  /// applies the playing output's at once. Throws (`invalid-sound-settings`) for text that is not
+  /// such a file; nothing changes then.
+  @async
+  void importSoundSettings(String settingsJson);
 }
 
 /// Kotlin → Flutter: sent when the output changes or a new device connects.

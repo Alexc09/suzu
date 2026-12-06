@@ -7,6 +7,7 @@ import 'package:music_player/data/settings/backup_settings_store.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
+import 'package:music_player/platform/fake_sound_service.dart';
 
 import '../test_kit.dart';
 
@@ -33,12 +34,16 @@ class BackupPhone {
       clock: clock.asClock,
       tuning: tuning,
       isPerPhoneSetting: isPerPhoneTestKey,
+      sound: sound,
       appVersion: '1.0.0 (1)',
       runInBackground: <R>(work) async => await work(),
     );
   }
 
   final AppDatabase db = inMemoryDatabase();
+
+  /// Kotlin's sound settings on this phone.
+  final FakeSoundService sound = FakeSoundService();
   final FakeBackupFolderService folderFiles;
   final String folderUri;
   final InMemorySettingsStore store;

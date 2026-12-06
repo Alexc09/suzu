@@ -3334,6 +3334,14 @@ interface SoundHostApi {
    * output that plays now.
    */
   suspend fun forgetOutput(outputId: String)
+  /** The whole sound settings file (`filesDir/sound_settings.json`) as JSON text, for a backup. */
+  suspend fun exportSoundSettings(): String
+  /**
+   * Replaces every output's settings with [settingsJson] (text from [exportSoundSettings]) and
+   * applies the playing output's at once. Throws (`invalid-sound-settings`) for text that is not
+   * such a file; nothing changes then.
+   */
+  suspend fun importSoundSettings(settingsJson: String)
 
   companion object {
     /** The codec used by SoundHostApi. */
@@ -3390,6 +3398,43 @@ interface SoundHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.forgetOutput(outputIdArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.exportSoundSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.exportSoundSettings())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.importSoundSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val settingsJsonArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.importSoundSettings(settingsJsonArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

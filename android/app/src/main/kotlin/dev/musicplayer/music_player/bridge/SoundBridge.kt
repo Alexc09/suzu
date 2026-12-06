@@ -46,6 +46,16 @@ class SoundBridge(
         engine.forgetOutput(outputId)
     }
 
+    override suspend fun exportSoundSettings(): String = withContext(Dispatchers.IO) { engine.exportSettings() }
+
+    override suspend fun importSoundSettings(settingsJson: String) = withContext(Dispatchers.IO) {
+        try {
+            engine.importSettings(settingsJson)
+        } catch (e: IllegalArgumentException) {
+            throw BridgeError(INVALID_SOUND_SETTINGS, e.message, null)
+        }
+    }
+
     /** Stops sending events; the engine keeps running for the playback service. */
     fun release() {
         engine.removeStateListener(stateChanged)
@@ -54,5 +64,6 @@ class SoundBridge(
 
     private companion object {
         const val TAG = "SoundBridge"
+        const val INVALID_SOUND_SETTINGS = "invalid-sound-settings"
     }
 }
