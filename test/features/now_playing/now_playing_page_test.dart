@@ -13,6 +13,7 @@ import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
+import 'package:music_player/features/now_playing/snack_bar_place.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -495,14 +496,18 @@ void main() {
 
   // Review R2-E03: the snackbar after the heart or shuffle hid the Queue, Sound, Speed and Lyrics
   // buttons for 4 s. Now playing is opened as a page over another one, as in the app.
+  const portrait = Size(1080, 2340);
+  const portraitBars = FakeViewPadding(top: 110, bottom: 63);
   for (final (name, size, bars) in [
-    ('portrait', const Size(1080, 2340), const FakeViewPadding(top: 110, bottom: 63)),
-    ('landscape', const Size(2340, 1080), const FakeViewPadding(top: 90, bottom: 63)),
+    ('portrait', portrait, portraitBars),
+    // The S23's camera cutout is on the left in landscape.
+    ('landscape', const Size(2340, 1080), const FakeViewPadding(left: 137, top: 63, bottom: 63)),
   ]) {
     testWidgets('on a Galaxy S23 in $name the heart\'s snackbar covers no button', (tester) async {
-      usePhoneWindow(tester, size: size / 2.625, pixelRatio: 2.625);
-      tester.view.padding = bars;
-      tester.view.viewPadding = bars;
+      // Opened in portrait, then turned, as on the phone where a stale place showed up.
+      usePhoneWindow(tester, size: portrait / 2.625, pixelRatio: 2.625);
+      tester.view.padding = portraitBars;
+      tester.view.viewPadding = portraitBars;
       await start(tester);
       await tester.pumpWidget(
         app(
@@ -517,6 +522,10 @@ void main() {
       await tester.tap(find.text('Open Now playing'));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
+      tester.view.physicalSize = size;
+      tester.view.padding = bars;
+      tester.view.viewPadding = bars;
+      await settle(tester);
       await tester.tap(find.byTooltip('Add to Favourites'));
       await settle(tester);
 
@@ -538,6 +547,11 @@ void main() {
       ]) {
         final at = tester.getRect(control);
         expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
+      }
+      final cover = tester.getRect(find.byType(RectReporter).first);
+      expect(shown.bottom, lessThanOrEqualTo(cover.bottom), reason: 'floats over the cover');
+      if (name == 'landscape') {
+        expect((shown.left, shown.right), (cover.left, cover.right), reason: 'cover column');
       }
       expect(shown.top, greaterThan(bars.top / 2.625), reason: 'under the status bar');
       expect(tester.takeException(), isNull);

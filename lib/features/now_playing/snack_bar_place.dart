@@ -21,10 +21,11 @@ EdgeInsets nowPlayingSnackBarMargin({
   final highest = math.max(base.bottom, floor - media.padding.top - _roomAbove);
   final bottom = (floor - art.bottom + _overlap).clamp(base.bottom, highest).toDouble();
   if (size.width <= size.height) return base.copyWith(bottom: bottom);
+  // The snackbar adds the side system insets (a camera cutout, the navigation bar) itself.
   return EdgeInsets.fromLTRB(
-    math.max(base.left, art.left),
+    math.max(base.left, art.left - media.padding.left),
     base.top,
-    math.max(base.right, size.width - art.right),
+    math.max(base.right, size.width - art.right - media.padding.right),
     bottom,
   );
 }
@@ -36,8 +37,10 @@ const double _overlap = AppSpacing.md;
 /// has scrolled off the top.
 const double _roomAbove = 96;
 
-/// Tells [onRect] where its child is on screen (global coordinates) after each frame that moved
-/// or resized it.
+/// Tells [onRect] where its child is on screen (global coordinates) whenever that changes. It
+/// checks after every frame the app draws (it never asks for a frame itself): a parent that moves
+/// without repainting this child, as after a rotation, would leave a check made while painting
+/// out of date.
 class RectReporter extends SingleChildRenderObjectWidget {
   const RectReporter({super.key, required this.onRect, super.child});
 
@@ -57,15 +60,28 @@ class RenderRectReporter extends RenderProxyBox {
 
   ValueChanged<Rect> onRect;
   Rect? _reported;
+  bool _isChecking = false;
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    super.paint(context, offset);
-    final rect = localToGlobal(Offset.zero) & size;
-    if (rect == _reported) return;
-    _reported = rect;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (attached) onRect(rect);
-    });
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (_isChecking) return;
+    _isChecking = true;
+    SchedulerBinding.instance.addPostFrameCallback(_check);
+  }
+
+  void _check(Duration _) {
+    if (!attached) {
+      _isChecking = false;
+      return;
+    }
+    if (hasSize) {
+      final rect = localToGlobal(Offset.zero) & size;
+      if (rect != _reported) {
+        _reported = rect;
+        onRect(rect);
+      }
+    }
+    SchedulerBinding.instance.addPostFrameCallback(_check);
   }
 }
