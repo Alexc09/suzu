@@ -6,12 +6,14 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/providers.dart';
+import '../../data/smart_playlist_providers.dart';
 import 'playlist_names.dart';
 import 'sheet_action_row.dart';
 
 /// Opens "New playlist" or "Rename playlist" (spec §4.29). Returns the trimmed name, or null when
-/// the user cancels. A name another playlist already has is refused; pass [renamingPlaylistId]
-/// when renaming, so the playlist's own name doesn't count as taken.
+/// the user cancels. A name another playlist already has, normal or smart, is refused (user
+/// decision 2026-12-06); pass [renamingPlaylistId] when renaming, so the playlist's own name
+/// doesn't count as taken.
 Future<String?> showPlaylistNameSheet(
   BuildContext context, {
   required String title,
@@ -67,29 +69,48 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
   // Only "empty" waits for a tap on Create; "taken" shows as the user types.
   bool _showEmpty = false;
 
+  /// A clash the repository found on Create that the live list had not shown yet.
+  String? _clashOnConfirm;
+
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
   }
 
-  /// The other playlists' names (not the one being renamed), and the built-in Favourites.
+  /// The other playlists' names (not the one being renamed), the smart playlists' names, and
+  /// the built-in Favourites.
   List<String> get _takenNames => [
     AppLocalizations.of(context).playlistsFavourites,
     for (final p in ref.watch(playlistNamesProvider).value ?? const <({int id, String name})>[])
       if (p.id != widget.renamingPlaylistId) p.name,
+    for (final p in ref.watch(smartPlaylistsProvider).value ?? const <SmartPlaylist>[]) p.name,
   ];
 
   PlaylistNameProblem? _problemNow() => checkPlaylistName(_name.text, takenNames: _takenNames);
 
-  void _confirm() {
+  Future<void> _confirm() async {
     final problem = _problemNow();
     if (problem == PlaylistNameProblem.empty) {
       setState(() => _showEmpty = true);
       return;
     }
     if (problem != null) return;
-    Navigator.of(context).pop(_name.text.trim());
+    // The repository has the final say, across normal and smart playlists.
+    final typed = _name.text;
+    final check = await ref
+        .read(smartPlaylistRepositoryProvider)
+        .checkName(
+          typed,
+          exceptPlaylistId: widget.renamingPlaylistId,
+          alsoTaken: [AppLocalizations.of(context).playlistsFavourites],
+        );
+    if (!mounted || _name.text != typed) return;
+    if (check.problem == AnyPlaylistNameProblem.taken) {
+      setState(() => _clashOnConfirm = check.clashingName);
+      return;
+    }
+    Navigator.of(context).pop(typed.trim());
   }
 
   @override
@@ -101,6 +122,7 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
         existingPlaylistName(_name.text, _takenNames)!,
       ),
       PlaylistNameProblem.empty when _showEmpty => l10n.playlistsNameEmpty,
+      _ when _clashOnConfirm != null => l10n.playlistsNameTaken(_clashOnConfirm!),
       _ => null,
     };
     return BottomSheetFrame(
@@ -120,7 +142,10 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
               maxLength: maxPlaylistNameLength,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _confirm(),
-              onChanged: (_) => setState(() => _showEmpty = false),
+              onChanged: (_) => setState(() {
+                _showEmpty = false;
+                _clashOnConfirm = null;
+              }),
               decoration: InputDecoration(
                 labelText: l10n.playlistsNameField,
                 border: const OutlineInputBorder(

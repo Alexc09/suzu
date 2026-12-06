@@ -2696,6 +2696,564 @@ abstract class AppLocalizations {
   /// **'Empty'**
   String get playlistsEmptyBar;
 
+  /// No description provided for @smartSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlists'**
+  String get smartSectionTitle;
+
+  /// No description provided for @smartSectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set.'**
+  String get smartSectionSubtitle;
+
+  /// No description provided for @smartNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New smart playlist'**
+  String get smartNew;
+
+  /// No description provided for @smartNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick rules, like Language is Japanese'**
+  String get smartNewHint;
+
+  /// No description provided for @smartNewNumbered.
+  ///
+  /// In en, this message translates to:
+  /// **'New smart playlist {number}'**
+  String smartNewNumbered(int number);
+
+  /// On a smart playlist's card on the Playlists tab.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs match} =1{1 song} other{{count} songs}}'**
+  String smartCardCount(int count);
+
+  /// smartCardCount while analysis runs and a rule uses AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No songs match so far} =1{1 song so far} other{{count} songs so far}}'**
+  String smartCardCountSoFar(int count);
+
+  /// Between two rules in plain words: Mood is relaxed · BPM below 110.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get smartRulesJoin;
+
+  /// Between two values of one rule: Language is Japanese or Korean.
+  ///
+  /// In en, this message translates to:
+  /// **' or '**
+  String get smartValuesOr;
+
+  /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} sound{Sound} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  String smartFieldName(String field);
+
+  /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} sound{Sound} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  String smartFieldWord(String field);
+
+  /// How a rule matches, shown in bold inside the rule (Mood is not sad).
+  ///
+  /// In en, this message translates to:
+  /// **'{op, select, is{is} isNot{is not} has{has} hasNo{has no} isIn{is in} isNotIn{is not in} below{below} orMore{or more} between{between} before{before} from{from} moreThan{more than} other{fewer than}}'**
+  String smartOpWord(String op);
+
+  /// An operator chip on the rule sheet: Mood is not, BPM between.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} {op}'**
+  String smartOpChip(String field, String op);
+
+  /// The line under each field on the Add a rule sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Happy, sad, relaxed, aggressive} energy{Calm, steady or energetic} sound{Party, acoustic, electronic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  String smartFieldSub(String field);
+
+  /// No description provided for @smartMoodValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
+  String smartMoodValue(String mood);
+
+  /// A mood inside a rule: Mood is relaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
+  String smartMoodValueLower(String mood);
+
+  /// No description provided for @smartEnergyValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{energy, select, calm{Calm} steady{Steady} other{Energetic}}'**
+  String smartEnergyValue(String energy);
+
+  /// An energy word inside a rule: Energy is calm.
+  ///
+  /// In en, this message translates to:
+  /// **'{energy, select, calm{calm} steady{steady} other{energetic}}'**
+  String smartEnergyValueLower(String energy);
+
+  /// No description provided for @smartVocalsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, has singing'**
+  String get smartVocalsYes;
+
+  /// No description provided for @smartVocalsNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, instrumental'**
+  String get smartVocalsNo;
+
+  /// No description provided for @smartLikedYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked'**
+  String get smartLikedYes;
+
+  /// No description provided for @smartLikedNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not liked'**
+  String get smartLikedNo;
+
+  /// Value inside a rule: Vocals is yes, Favourite is yes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get smartYes;
+
+  /// Value inside a rule: Vocals is no, Favourite is no.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get smartNo;
+
+  /// A Rating rule's choices on the rule sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating, select, fiveStars{5 stars} fourOrMore{4 stars or more} threeOrMore{3 stars or more} twoOrMore{2 stars or more} rated{Rated} other{Not rated}}'**
+  String smartRatingValue(String rating);
+
+  /// A Rating rule in plain words: Rating is any, Rating is none.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating, select, fiveStars{5 stars} fourOrMore{4 stars or more} threeOrMore{3 stars or more} twoOrMore{2 stars or more} rated{any} other{none}}'**
+  String smartRatingRuleValue(String rating);
+
+  /// No description provided for @smartTopFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Music (top folder)'**
+  String get smartTopFolder;
+
+  /// A Play count rule's number: Played more than 10 times.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String smartTimes(int count);
+
+  /// BPM between 100 and 130.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} and {to}'**
+  String smartBetweenValue(int from, int to);
+
+  /// BPM 120 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} or more'**
+  String smartOrMoreValue(int number);
+
+  /// No description provided for @smartPageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart playlist · Built from rules you set'**
+  String get smartPageSubtitle;
+
+  /// No description provided for @smartEditRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rules'**
+  String get smartEditRules;
+
+  /// No description provided for @smartRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get smartRename;
+
+  /// No description provided for @smartDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get smartDelete;
+
+  /// No description provided for @smartUsesAiTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses AI tags, with your fixes. It updates by itself when tags change.'**
+  String get smartUsesAiTags;
+
+  /// The bar above a smart playlist's songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song matches} other{{count} songs match}}'**
+  String smartMatchCount(int count);
+
+  /// No description provided for @smartMatchCountSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song matches so far} other{{count} songs match so far}}'**
+  String smartMatchCountSoFar(int count);
+
+  /// No description provided for @smartEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match right now'**
+  String get smartEmptyTitle;
+
+  /// No description provided for @smartEmptyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the rules to let more songs in.'**
+  String get smartEmptyText;
+
+  /// No description provided for @smartAnalysisRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is still running, so more songs may match later.'**
+  String get smartAnalysisRunning;
+
+  /// No description provided for @smartDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{name}”'**
+  String smartDeleted(String name);
+
+  /// No description provided for @smartBuilderEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rules'**
+  String get smartBuilderEditTitle;
+
+  /// No description provided for @smartAiOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals and language can’t be added or changed.'**
+  String get smartAiOffNote;
+
+  /// No description provided for @smartRulesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs that match every rule'**
+  String get smartRulesHeading;
+
+  /// No description provided for @smartAiTag.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tag'**
+  String get smartAiTag;
+
+  /// No description provided for @smartRuleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t change while AI features are off'**
+  String get smartRuleOff;
+
+  /// Screen reader label of a rule on the rule builder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change rule: {rule}'**
+  String smartChangeRule(String rule);
+
+  /// No description provided for @smartRemoveRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rule: {rule}'**
+  String smartRemoveRule(String rule);
+
+  /// No description provided for @smartRuleRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed “{rule}”'**
+  String smartRuleRemoved(String rule);
+
+  /// No description provided for @smartNoRules.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{No rules yet, so the 1 song matches. Add a rule to narrow it down.} other{No rules yet, so all {count} songs match. Add a rule to narrow it down.}}'**
+  String smartNoRules(int count);
+
+  /// No description provided for @smartAddRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule'**
+  String get smartAddRule;
+
+  /// The big number on the rule builder when no song matches: No songs match.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get smartNone;
+
+  /// After the big number on the rule builder: 37 songs match.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song matches} other{songs match}}'**
+  String smartPreviewMatch(int count);
+
+  /// No description provided for @smartPreviewMatchSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song matches so far} other{songs match so far}}'**
+  String smartPreviewMatchSoFar(int count);
+
+  /// No description provided for @smartPreviewMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{…and 1 more song} other{…and {count} more songs}}'**
+  String smartPreviewMore(int count);
+
+  /// No description provided for @smartNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match'**
+  String get smartNoMatchTitle;
+
+  /// No description provided for @smartNoMatchText.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a rule, or pick more values in one.'**
+  String get smartNoMatchText;
+
+  /// No description provided for @smartNoMatchTextSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis is still running, so more songs may match later. Remove a rule, or pick more values in one.'**
+  String get smartNoMatchTextSoFar;
+
+  /// No description provided for @smartSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get smartSave;
+
+  /// No description provided for @smartSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get smartSaveChanges;
+
+  /// No description provided for @smartNeedRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one rule first'**
+  String get smartNeedRule;
+
+  /// No description provided for @smartSavedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}” · {count, plural, =1{1 song} other{{count} songs}}'**
+  String smartSavedNew(String name, int count);
+
+  /// No description provided for @smartSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{name}”'**
+  String smartSaved(String name);
+
+  /// No description provided for @smartOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get smartOpen;
+
+  /// No description provided for @smartAddRuleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs must match every rule.'**
+  String get smartAddRuleSubtitle;
+
+  /// No description provided for @smartGroupAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tags'**
+  String get smartGroupAi;
+
+  /// No description provided for @smartGroupFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files and listening'**
+  String get smartGroupFiles;
+
+  /// No description provided for @smartAiOffGroupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'AI features are off. Turn them on in Settings to use these rules.'**
+  String get smartAiOffGroupNote;
+
+  /// No description provided for @smartFieldInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use · tap to change'**
+  String get smartFieldInUse;
+
+  /// No description provided for @smartFieldOffAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Off while AI features are off'**
+  String get smartFieldOffAi;
+
+  /// No description provided for @smartFromFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'From your music files.'**
+  String get smartFromFiles;
+
+  /// The rule sheet's hint for a field; empty for fields without one.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, mood{The song’s strongest mood.} energy{From danceability and mood, on a Calm to Energetic scale.} bpm{Beats per minute. Slow is under 90, fast is 130 or more.} language{Language sung. Shown only when the AI is sure.} folder{Songs in sub-folders count too.} other{}}'**
+  String smartHint(String field);
+
+  /// No description provided for @smartYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{withYear} of {count, plural, =1{1 song has a year in its tags. The rest never match.} other{{count} songs have a year in their tags. The rest never match.}}'**
+  String smartYearHint(int withYear, int count);
+
+  /// No description provided for @smartNoPlays.
+  ///
+  /// In en, this message translates to:
+  /// **'No play history yet. It counts from your first play.'**
+  String get smartNoPlays;
+
+  /// No description provided for @smartSearchValues.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, style{Search styles} key{Search keys} language{Search languages} artist{Search artists} album{Search albums} other{Search folders}}'**
+  String smartSearchValues(String field);
+
+  /// No description provided for @smartMoreValues.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more. Type to find them.'**
+  String smartMoreValues(int count);
+
+  /// No description provided for @smartNothingCalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing called “{query}”.'**
+  String smartNothingCalled(String query);
+
+  /// No description provided for @smartValueSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String smartValueSongs(int count);
+
+  /// No description provided for @smartValueGroupSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · {count, plural, =1{1 song} other{{count} songs}}'**
+  String smartValueGroupSongs(String group, int count);
+
+  /// No description provided for @smartNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{field, select, bpm{BPM} plays{Times} other{Year}}'**
+  String smartNumberLabel(String field);
+
+  /// No description provided for @smartFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get smartFrom;
+
+  /// No description provided for @smartTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get smartTo;
+
+  /// No description provided for @smartAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get smartAnd;
+
+  /// After the bold count on the rule sheet: 37 songs match with this rule.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song matches with this rule} other{songs match with this rule}}'**
+  String smartLiveMatch(int count);
+
+  /// No description provided for @smartLiveMatchSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{song matches with this rule so far} other{songs match with this rule so far}}'**
+  String smartLiveMatchSoFar(int count);
+
+  /// No description provided for @smartPickOneToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one to see how many songs match'**
+  String get smartPickOneToCount;
+
+  /// No description provided for @smartPickNumberToCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a number to see how many songs match'**
+  String get smartPickNumberToCount;
+
+  /// No description provided for @smartCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get smartCancel;
+
+  /// No description provided for @smartAddRuleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get smartAddRuleButton;
+
+  /// No description provided for @smartDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get smartDone;
+
+  /// No description provided for @smartPickFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one first'**
+  String get smartPickFirst;
+
+  /// No description provided for @smartTypeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a number first'**
+  String get smartTypeNumber;
+
+  /// No description provided for @smartHowItMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'How it matches'**
+  String get smartHowItMatches;
+
   /// No description provided for @exportPlaylistTitle.
   ///
   /// In en, this message translates to:
