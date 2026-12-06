@@ -1,6 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/delete/song_deleter.dart';
+import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -37,7 +43,12 @@ void main() {
     final outcome = await deleter().delete([b, c]);
 
     expect(outcome, isA<SongsDeleted>());
-    expect('${trash.calls}', '${[([await mediaStoreIdOf(b), await mediaStoreIdOf(c)], true)]}');
+    expect(
+      '${trash.calls}',
+      '${[
+        ([await mediaStoreIdOf(b), await mediaStoreIdOf(c)], true),
+      ]}',
+    );
     expect(await libraryIds(), isNot(contains(b)));
     expect(await libraryIds(), isNot(contains(c)));
     expect(
@@ -51,7 +62,10 @@ void main() {
     expect(back, [b, c]);
     expect(trash.trashed, isEmpty);
     expect(await libraryIds(), containsAll([a, b, c]));
-    final favourites = await h.container.read(favouritesRepositoryProvider).watchFavouriteSongIds().first;
+    final favourites = await h.container
+        .read(favouritesRepositoryProvider)
+        .watchFavouriteSongIds()
+        .first;
     expect(favourites, [b]);
   });
 
@@ -105,4 +119,60 @@ void main() {
     expect(await deleter().undo(outcome.deleted), isEmpty);
     expect(await libraryIds(), isNot(contains(h.songIds.first)));
   });
+
+  group('an error after the files went to the trash still gives Undo', () {
+    /// The deleter with [overrides] on top of the harness.
+    SongDeleter deleterWith(List<Override> overrides) {
+      final container = ProviderContainer(
+        parent: h.container,
+        overrides: [songDeleterProvider.overrideWith(SongDeleter.new), ...overrides],
+      );
+      addTearDown(container.dispose);
+      return container.read(songDeleterProvider);
+    }
+
+    test('the queue step fails: the songs are deleted and hidden', () async {
+      final a = h.songIds.first;
+      final failing = deleterWith([
+        playerServiceProvider.overrideWithValue(_PlayerThatCannotReadState()),
+      ]);
+
+      final outcome = await failing.delete([a]);
+
+      expect(outcome, isA<SongsDeleted>());
+      expect(await libraryIds(), isNot(contains(a)));
+      await failing.undo((outcome as SongsDeleted).deleted);
+      expect(trash.trashed, isEmpty);
+      expect(await libraryIds(), contains(a));
+    });
+
+    test('hiding the songs fails: Undo still takes the files out of the trash', () async {
+      final a = h.songIds.first;
+      final failing = deleterWith([
+        libraryRepositoryProvider.overrideWithValue(_LibraryThatCannotHide(h.db, systemClock)),
+      ]);
+
+      final outcome = await failing.delete([a]);
+
+      expect(outcome, isA<SongsDeleted>());
+      expect(trash.trashed, isNotEmpty);
+      await failing.undo((outcome as SongsDeleted).deleted);
+      expect(trash.trashed, isEmpty);
+    });
+  });
+}
+
+class _PlayerThatCannotReadState extends FakePlayerService {
+  @override
+  Future<PlayerState> getState() async => throw StateError('The player is gone.');
+}
+
+class _LibraryThatCannotHide extends LibraryRepository {
+  _LibraryThatCannotHide(super.db, super.clock);
+
+  @override
+  Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) async {
+    if (isMissing) throw StateError('The database is locked.');
+    return super.setSongsMissing(songIds, isMissing: isMissing);
+  }
 }

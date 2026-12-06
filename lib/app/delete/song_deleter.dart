@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
@@ -31,11 +32,7 @@ final class DeleteNotSupported extends SongDeleteOutcome {
 
 /// One delete, for Undo: the songs in the order they were deleted and the queue before.
 class DeletedSongs {
-  const DeletedSongs({
-    required this.songIds,
-    required this.mediaStoreIds,
-    required this.queue,
-  });
+  const DeletedSongs({required this.songIds, required this.mediaStoreIds, required this.queue});
 
   final List<int> songIds;
   final List<int> mediaStoreIds;
@@ -59,24 +56,32 @@ class SongDeleter {
   Future<SongDeleteOutcome> delete(List<int> songIds) async {
     final library = _ref.read(libraryRepositoryProvider);
     final rows = songsInOrder(songIds.toSet().toList(), await library.songsByIds(songIds.toSet()));
-    final present = [for (final song in rows) if (!song.isMissing) song];
+    final present = [
+      for (final song in rows)
+        if (!song.isMissing) song,
+    ];
     if (present.isEmpty) return const NothingDeleted();
     final outcome = await _trash.moveToTrash([for (final song in present) song.mediaStoreId]);
     if (!outcome.isSupported) return const DeleteNotSupported();
     final trashed = outcome.changedIds.toSet();
-    final deleted = [for (final song in present) if (trashed.contains(song.mediaStoreId)) song];
+    final deleted = [
+      for (final song in present)
+        if (trashed.contains(song.mediaStoreId)) song,
+    ];
     if (deleted.isEmpty) return const NothingDeleted();
 
+    // The files are in the trash now: from here an error must not lose the Undo, so each step
+    // that fails is logged and the delete still reports what went to the trash.
     final deletedIds = [for (final song in deleted) song.id];
-    final playerState = await _player.getState();
-    final queue = QueueBeforeDelete(
-      songIds: playerState.queueSongIds,
-      currentIndex: playerState.currentIndex,
-      isPlaying: playerState.isPlaying,
-      deletedSongIds: deletedIds.toSet(),
+    final queue = await _queueBefore(deletedIds.toSet());
+    await _logErrors(
+      'hide the deleted songs',
+      () => library.setSongsMissing(deletedIds, isMissing: true),
     );
-    await library.setSongsMissing(deletedIds, isMissing: true);
-    await _apply(queueEditsForDelete(queue));
+    await _logErrors(
+      'drop the deleted songs from the queue',
+      () => _apply(queueEditsForDelete(queue)),
+    );
     return SongsDeleted(
       DeletedSongs(
         songIds: deletedIds,
@@ -100,16 +105,50 @@ class SongDeleter {
     // Queue places come back only when every song came back; otherwise the old places would
     // put a song that is still in the trash in the queue.
     if (back.length == deleted.songIds.length) {
-      final now = await _player.getState();
-      await _apply(
-        queueEditsForUndo(
-          deleted.queue,
-          nowSongIds: now.queueSongIds,
-          nowCurrentIndex: now.currentIndex,
-        ),
-      );
+      // The files are back: a queue error must not hide the "Restored" message.
+      await _logErrors('put the queue back', () async {
+        final now = await _player.getState();
+        await _apply(
+          queueEditsForUndo(
+            deleted.queue,
+            nowSongIds: now.queueSongIds,
+            nowCurrentIndex: now.currentIndex,
+          ),
+        );
+      });
     }
     return back;
+  }
+
+  /// The queue as it is before the delete changes it; an empty queue (so Undo leaves the queue
+  /// alone) when the player cannot say.
+  Future<QueueBeforeDelete> _queueBefore(Set<int> deletedSongIds) async {
+    try {
+      final playerState = await _player.getState();
+      return QueueBeforeDelete(
+        songIds: playerState.queueSongIds,
+        currentIndex: playerState.currentIndex,
+        isPlaying: playerState.isPlaying,
+        deletedSongIds: deletedSongIds,
+      );
+    } on Object catch (error) {
+      debugPrint('Delete from phone could not read the queue: $error');
+      return QueueBeforeDelete(
+        songIds: const [],
+        currentIndex: PlayerState.noIndex,
+        isPlaying: false,
+        deletedSongIds: deletedSongIds,
+      );
+    }
+  }
+
+  /// Runs [step], logging an error instead of passing it on.
+  Future<void> _logErrors(String what, Future<void> Function() step) async {
+    try {
+      await step();
+    } on Object catch (error) {
+      debugPrint('Delete from phone could not $what: $error');
+    }
   }
 
   Future<void> _apply(List<QueueEdit> edits) async {
