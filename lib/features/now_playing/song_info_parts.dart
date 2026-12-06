@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/min_touch_target.dart';
 
 /// Hint badges and the "Fixed by you" mark have radius 6 (spec §2).
 const double songInfoBadgeCorner = 6;
@@ -111,17 +112,19 @@ class SongInfoFixLine extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
           if (onUndo != null)
-            TextButton(
-              onPressed: onUndo,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, _undoHeight),
-                padding: EdgeInsets.zero,
-                // 32 high in the layout as designed (the design's touch area
-                // reaches outside the button, which Flutter can't do).
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+            // 32 high in the layout as designed; the touch area is 48 (the row is a
+            // MinTouchTargetArea).
+            MinTouchTarget(
+              child: TextButton(
+                onPressed: onUndo,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, _undoHeight),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+                ),
+                child: Text(l10n.undo),
               ),
-              child: Text(l10n.undo),
             ),
         ],
       ),
@@ -157,22 +160,26 @@ class SongInfoWrongButton extends StatelessWidget {
         label: semanticLabel,
         button: true,
         excludeSemantics: true,
-        child: TextButton(
-          onPressed: onPressed,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, _height),
-            fixedSize: const Size.fromHeight(_height),
-            padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(AppIcons.edit, size: _iconSize),
-              const SizedBox(width: AppSpacing.xs),
-              Text(isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong),
-            ],
+        // 32 high in the layout as designed; the touch area is 48 (the row is a
+        // MinTouchTargetArea).
+        child: MinTouchTarget(
+          child: TextButton(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, _height),
+              fixedSize: const Size.fromHeight(_height),
+              padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(AppIcons.edit, size: _iconSize),
+                const SizedBox(width: AppSpacing.xs),
+                Text(isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong),
+              ],
+            ),
           ),
         ),
       ),

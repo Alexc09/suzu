@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart' show SongFamilyTagView;
 import 'song_info_parts.dart';
@@ -57,49 +58,52 @@ class _SongFamilyRow extends StatelessWidget {
         : [
             for (final tag in view.aiTags) _tagName(l10n, family, tag),
           ].join(l10n.nowPlayingStyleSeparator);
-    return Padding(
-      padding: songInfoTagRowPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(width: songInfoRowIconGap),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: songInfoLabelStyle(context)),
-                if (view.tags.isEmpty)
-                  Text(
-                    l10n.tagFamilyNone,
-                    style: songInfoValueStyle(context, isFixed: view.isFixed),
-                  )
-                else
-                  // Design `.sty-tchips`: 4 above, 8 between chips and lines.
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        for (final tag in view.tags)
-                          _TagChip(name: _tagName(l10n, family, tag), onTap: () => onWrong(tag)),
-                      ],
-                    ),
-                  ),
-                if (view.isFixed) SongInfoFixLine(aiSaid: aiSaid, onUndo: onUndo),
-              ],
+    // The row's padding gives the 32 dp chips and buttons room for 48 dp touch areas.
+    return MinTouchTargetArea(
+      child: Padding(
+        padding: songInfoTagRowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
             ),
-          ),
-          SongInfoWrongButton(
-            isFixed: view.isFixed,
-            semanticLabel: l10n.songInfoTagRowWrongLabel(family.name),
-            onPressed: () => onWrong(null),
-          ),
-        ],
+            const SizedBox(width: songInfoRowIconGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: songInfoLabelStyle(context)),
+                  if (view.tags.isEmpty)
+                    Text(
+                      l10n.tagFamilyNone,
+                      style: songInfoValueStyle(context, isFixed: view.isFixed),
+                    )
+                  else
+                    // Design `.sty-tchips`: 4 above, 8 between chips and lines.
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      child: Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: [
+                          for (final tag in view.tags)
+                            _TagChip(name: _tagName(l10n, family, tag), onTap: () => onWrong(tag)),
+                        ],
+                      ),
+                    ),
+                  if (view.isFixed) SongInfoFixLine(aiSaid: aiSaid, onUndo: onUndo),
+                ],
+              ),
+            ),
+            SongInfoWrongButton(
+              isFixed: view.isFixed,
+              semanticLabel: l10n.songInfoTagRowWrongLabel(family.name),
+              onPressed: () => onWrong(null),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -121,23 +125,27 @@ class _TagChip extends StatelessWidget {
       button: true,
       label: l10n.songInfoTagChipLabel(name),
       excludeSemantics: true,
-      child: Material(
-        color: colors.secondaryContainer,
-        borderRadius: AppRadii.chipRadius,
-        child: InkWell(
-          onTap: onTap,
+      // 32 high in the layout as designed; the touch area is 48 (the row is a
+      // MinTouchTargetArea).
+      child: MinTouchTarget(
+        child: Material(
+          color: colors.secondaryContainer,
           borderRadius: AppRadii.chipRadius,
-          child: Container(
-            height: AppSizes.chipHeight,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            // widthFactor 1: the chip is as wide as its name, not the whole row.
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                name,
-                style: context.appText.note.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.onSecondaryContainer,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: AppRadii.chipRadius,
+            child: Container(
+              height: AppSizes.chipHeight,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              // widthFactor 1: the chip is as wide as its name, not the whole row.
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  name,
+                  style: context.appText.note.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSecondaryContainer,
+                  ),
                 ),
               ),
             ),

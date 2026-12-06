@@ -135,4 +135,48 @@ void main() {
     await tester.tap(find.text('Undo'));
     expect(taps, ['undo:sound']);
   });
+
+  group('touch areas are 48 dp while the look stays 32 dp', () {
+    /// Taps [reach] dp above and below the vertical edges of [finder] and returns what each hit.
+    Future<(int, int)> tapsAbove(WidgetTester tester, Finder finder, List<String?> taps) async {
+      final rect = tester.getRect(finder);
+      expect(rect.height, 32, reason: 'the layout is the design’s 32');
+      final before = taps.length;
+      await tester.tapAt(Offset(rect.center.dx, rect.top - 7));
+      final above = taps.length - before;
+      await tester.tapAt(Offset(rect.center.dx, rect.bottom + 7));
+      final below = taps.length - before - above;
+      await tester.tapAt(Offset(rect.center.dx, rect.top - 12));
+      await tester.tapAt(Offset(rect.center.dx, rect.bottom + 12));
+      expect(taps.length - before - above - below, 0, reason: 'beyond 48 dp nothing is hit');
+      return (above, below);
+    }
+
+    testWidgets('a tag chip', (tester) async {
+      final taps = await show(tester, [
+        view(TagFamily.sound, aiTags: ['party'], tags: ['party']),
+      ]);
+      final chip = find.ancestor(of: find.text('Party'), matching: find.byType(Material)).first;
+      final (above, below) = await tapsAbove(tester, chip, taps);
+      expect((above, below), (1, 1));
+    });
+
+    testWidgets('Wrong?', (tester) async {
+      final taps = await show(tester, [
+        view(TagFamily.sound, aiTags: ['party'], tags: ['party']),
+      ]);
+      final button = find.ancestor(of: find.text('Wrong?'), matching: find.byType(TextButton));
+      final (above, below) = await tapsAbove(tester, button, taps);
+      expect((above, below), (1, 1));
+    });
+
+    testWidgets('Undo', (tester) async {
+      final taps = await show(tester, [
+        view(TagFamily.sound, aiTags: ['party'], isFixed: true),
+      ]);
+      final button = find.ancestor(of: find.text('Undo'), matching: find.byType(TextButton));
+      final (above, below) = await tapsAbove(tester, button, taps);
+      expect((above, below), (1, 1));
+    });
+  });
 }

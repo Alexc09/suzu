@@ -12,6 +12,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/database/enums.dart';
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
@@ -373,40 +374,43 @@ class _InfoRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final wrong = onWrong;
-    return Padding(
-      padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(width: songInfoRowIconGap),
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: songInfoLabelStyle(context)),
-                  Text(value, style: songInfoValueStyle(context, isFixed: isFixed)),
-                  if (hint != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: _HintBadge(text: hint!, isStrong: isHintStrong),
-                    ),
-                  if (isFixed) SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo),
-                ],
+    // The row's padding gives "Wrong?" and Undo room for 48 dp touch areas.
+    return MinTouchTargetArea(
+      child: Padding(
+        padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(width: songInfoRowIconGap),
+            Expanded(
+              child: MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: songInfoLabelStyle(context)),
+                    Text(value, style: songInfoValueStyle(context, isFixed: isFixed)),
+                    if (hint != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: _HintBadge(text: hint!, isStrong: isHintStrong),
+                      ),
+                    if (isFixed) SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (wrong != null)
-            SongInfoWrongButton(
-              isFixed: isFixed,
-              semanticLabel: l10n.songInfoRowWrongLabel(label),
-              onPressed: wrong,
-            ),
-        ],
+            if (wrong != null)
+              SongInfoWrongButton(
+                isFixed: isFixed,
+                semanticLabel: l10n.songInfoRowWrongLabel(label),
+                onPressed: wrong,
+              ),
+          ],
+        ),
       ),
     );
   }
