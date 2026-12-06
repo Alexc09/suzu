@@ -1523,5 +1523,10 @@
   "autoEqLoadFailed": "Couldn’t load the headphone list",
   "@autoEqLoadFailed": {"description": "Shown if the bundled headphone list can't be read."},
   "autoEqCredit": "AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.",
-  "@autoEqCredit": {"description": "Credit line at the bottom of the Find your headphones sheet."}
+  "@autoEqCredit": {"description": "Credit line at the bottom of the Find your headphones sheet."},
+  "@@x_milestone6_car": "Android Auto and Bluetooth: Settings › Car and Bluetooth (milestone 6).",
+  "settingsGroupCar": "Car and Bluetooth",
+  "@settingsGroupCar": {"description": "Settings group label for car and Bluetooth settings."},
+  "settingsBluetoothAutoPlay": "Start playing when Bluetooth connects",
+  "@settingsBluetoothAutoPlay": {"description": "Settings › Car and Bluetooth switch, off by default: when a Bluetooth speaker, headphones or car connects, the music that is loaded starts playing."}
 }

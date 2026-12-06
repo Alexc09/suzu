@@ -6420,6 +6420,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.'**
   String get autoEqCredit;
+
+  /// Settings group label for car and Bluetooth settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Car and Bluetooth'**
+  String get settingsGroupCar;
+
+  /// Settings › Car and Bluetooth switch, off by default: when a Bluetooth speaker, headphones or car connects, the music that is loaded starts playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Start playing when Bluetooth connects'**
+  String get settingsBluetoothAutoPlay;
 }
 
 class _AppLocalizationsDelegate

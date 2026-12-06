@@ -4418,4 +4418,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get autoEqCredit =>
       'AutoEq by Jaakko Pasanen (MIT licence). Measurements by oratory1990, crinacle and other reviewers.';
+
+  @override
+  String get settingsGroupCar => 'Car and Bluetooth';
+
+  @override
+  String get settingsBluetoothAutoPlay =>
+      'Start playing when Bluetooth connects';
 }

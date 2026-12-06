@@ -133,5 +133,9 @@
       "oratory1990-samsung-galaxy-buds2-pro",
       "oratory1990-moondrop-aria"
     ]
+  },
+  "car": {
+    "snapshotDelayMs": 2000,
+    "recentSongCount": 50
   }
 }

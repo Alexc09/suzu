@@ -186,6 +186,26 @@ void main() {
       );
     });
 
+    // ---- Android Auto (milestone 6) ----
+    test('the car block matches the built-in defaults', () {
+      final t = Tuning.parse(File(Tuning.assetPath).readAsStringSync()).tuning.car;
+      const d = CarTuning();
+      expect(t.snapshotDelayMs, d.snapshotDelayMs);
+      expect(t.recentSongCount, d.recentSongCount);
+    });
+
+    test('a bad car value falls back alone and is reported', () {
+      final result = Tuning.parse(
+        '{"version": 1, "car": {"recentSongCount": 0, "snapshotDelayMs": 500}}',
+      );
+      expect(result.tuning.car.recentSongCount, 50);
+      expect(result.tuning.car.snapshotDelayMs, 500);
+      expect(
+        result.problems,
+        contains(startsWith('car.recentSongCount = 0 is not valid')),
+      );
+    });
+
     test('an unknown version uses defaults', () {
       final result = Tuning.parse(
         '{"version": 2, "labels": {"styleMinScore": 0.5}}',

@@ -14,6 +14,7 @@ import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import 'analysis/analysis_wiring.dart';
+import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
 import 'wiring/play_recorder.dart';
 
@@ -81,6 +82,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(speedPitchProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
+    // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).
+    ref.read(carLibrarySyncProvider);
   }
 
   @override

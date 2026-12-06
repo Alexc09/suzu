@@ -92,6 +92,8 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `search.lyricsShown` | 3 | 1–100 | …Lyrics. |
 | `search.lyricsDelayMs` | 600 | 0–5000 | Lyrics are searched this many milliseconds after the last key press; "Searching lyrics…" shows meanwhile. |
 | `search.maxLyricResults` | 200 | 1–10000 | Search › Lyrics lists at most this many lines. |
+| `car.snapshotDelayMs` | 2000 | 0–60000 | Android Auto: after a change to the library, playlists, favourites, play history or mixes, the app waits this many milliseconds for more changes, then sends the car's browse tree to the playback service once. |
+| `car.recentSongCount` | 50 | 1–500 | Android Auto › Recently played shows this many songs, newest first. |
 | `sound.presets` | Flat, Bass boost, Vocal, Treble boost, Classical, Late night (spec §6.16) | each of `flat`, `bass`, `vocal`, `treble`, `classical`, `night` once, in that order; points `[Hz 20–20000, dB −24–24, Q > 0]` | Sound page presets: the peaking points each one sets. Kotlin keeps its own copy of the phone speaker's starting Vocal points. |
 | `sound.gainLimitDb` | 12 | 1–24 | Bass, Treble and each point go from −this to +this dB. |
 | `sound.gainStepDb` | 0.5 | 0.1–2 | …in steps of this size. |
