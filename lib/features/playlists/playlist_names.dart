@@ -21,7 +21,17 @@ String suggestPlaylistName(
 }
 
 /// Why a typed name can't be saved, or null when it can.
-enum PlaylistNameProblem { empty }
+enum PlaylistNameProblem { empty, taken }
 
-PlaylistNameProblem? checkPlaylistName(String typed) =>
-    typed.trim().isEmpty ? PlaylistNameProblem.empty : null;
+/// A playlist name as names are compared: without case and outer spaces.
+String comparablePlaylistName(String name) => name.trim().toLowerCase();
+
+/// Checks [typed] against the other playlists' names ([takenNames]; leave out the playlist
+/// being renamed, so keeping its own name, or changing only its case, is allowed).
+PlaylistNameProblem? checkPlaylistName(String typed, {Iterable<String> takenNames = const []}) {
+  if (typed.trim().isEmpty) return PlaylistNameProblem.empty;
+  final wanted = comparablePlaylistName(typed);
+  return takenNames.any((name) => comparablePlaylistName(name) == wanted)
+      ? PlaylistNameProblem.taken
+      : null;
+}

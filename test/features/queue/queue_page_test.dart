@@ -200,6 +200,19 @@ void main() {
     expect(find.text('Blue Static'), findsOneWidget);
   });
 
+  testWidgets('⋮ › Play next names the song in its snackbar, like Remove does', (tester) async {
+    await showQueue(
+      tester,
+      songCount: 4,
+      play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
+    );
+    await tester.tap(find.byTooltip('More for Neon Orchard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play next'));
+    await settle(tester);
+    expect(find.text('“Neon Orchard” plays next'), findsOneWidget);
+  });
+
   testWidgets('⋮ › Delete from phone (last) passes the song with no list place', (tester) async {
     final deletes = DeleteRecorder();
     final h = await showQueue(

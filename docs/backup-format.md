@@ -81,6 +81,8 @@ These keys are never saved in a backup, and a restore never replaces them:
   analysis).
 - `player.session`: "Playing from", shuffle and "Added by you" of the queue in this phone's
   player.
+- `export.folder`: the folder playlists are exported to (its access grant works only on the
+  phone that picked it).
 
 The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 

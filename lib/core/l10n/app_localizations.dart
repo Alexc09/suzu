@@ -2594,6 +2594,12 @@ abstract class AppLocalizations {
   /// **'Type a name first.'**
   String get playlistsNameEmpty;
 
+  /// Under the New or Rename playlist name field when another playlist has this name (case and outer spaces ignored); the Create or Rename button is off.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a playlist called “{name}”.'**
+  String playlistsNameTaken(String name);
+
   /// No description provided for @playlistsCancel.
   ///
   /// In en, this message translates to:
@@ -3428,11 +3434,11 @@ abstract class AppLocalizations {
   /// **'Removed “{title}”'**
   String queueRemoved(String title);
 
-  /// No description provided for @queuePlaysNext.
+  /// Pop-up after Queue ⋮ › Play next, naming the song like Removed “{title}” does.
   ///
   /// In en, this message translates to:
-  /// **'Plays next'**
-  String get queuePlaysNext;
+  /// **'“{title}” plays next'**
+  String queuePlaysNext(String title);
 
   /// No description provided for @queueDragHandle.
   ///
@@ -4831,6 +4837,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start {list} in a new order.'**
   String shuffleSheetStartList(String list);
+
+  /// Shuffle sheet subtitle when opened from the Library songs tab's Shuffle ▾ (it shuffles every song).
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle the whole library.'**
+  String get shuffleSheetStartLibrary;
 
   /// Shuffle sheet subtitle when opened from Now playing, the Queue or a snackbar's Options.
   ///

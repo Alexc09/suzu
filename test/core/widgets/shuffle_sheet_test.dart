@@ -161,6 +161,8 @@ void main() {
       ),
     );
     expect(find.text('Shuffles all 646 songs'), findsOneWidget);
+    expect(find.text('Shuffle the whole library.'), findsOneWidget);
+    expect(find.textContaining('Start Whole library'), findsNothing);
   });
 
   testWidgets('a list of one song says "the 1 song"', (tester) async {

@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../data/providers.dart';
 import 'playlist_names.dart';
 
 /// Opens "New playlist" or "Rename playlist" (spec §4.29). Returns the trimmed name, or null when
-/// the user cancels.
+/// the user cancels. A name another playlist already has is refused; pass [renamingPlaylistId]
+/// when renaming, so the playlist's own name doesn't count as taken.
 Future<String?> showPlaylistNameSheet(
   BuildContext context, {
   required String title,
   required String subtitle,
   required String initialName,
   required String confirmLabel,
+  int? renamingPlaylistId,
 }) => showAppBottomSheet<String>(
   context: context,
   builder: (context) => PlaylistNameSheet(
@@ -21,16 +25,26 @@ Future<String?> showPlaylistNameSheet(
     subtitle: subtitle,
     initialName: initialName,
     confirmLabel: confirmLabel,
+    renamingPlaylistId: renamingPlaylistId,
   ),
 );
 
-class PlaylistNameSheet extends StatefulWidget {
+/// Every playlist's id and name, for the taken-name check.
+final playlistNamesProvider = StreamProvider.autoDispose<List<({int id, String name})>>(
+  (ref) => ref
+      .watch(playlistRepositoryProvider)
+      .watchPlaylists()
+      .map((summaries) => [for (final s in summaries) (id: s.playlist.id, name: s.playlist.name)]),
+);
+
+class PlaylistNameSheet extends ConsumerStatefulWidget {
   const PlaylistNameSheet({
     super.key,
     required this.title,
     required this.subtitle,
     required this.initialName,
     required this.confirmLabel,
+    this.renamingPlaylistId,
   });
 
   final String title;
@@ -38,19 +52,19 @@ class PlaylistNameSheet extends StatefulWidget {
   final String initialName;
   final String confirmLabel;
 
+  /// The playlist being renamed, or null for a new one.
+  final int? renamingPlaylistId;
+
   @override
-  State<PlaylistNameSheet> createState() => _PlaylistNameSheetState();
+  ConsumerState<PlaylistNameSheet> createState() => _PlaylistNameSheetState();
 }
 
-class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
+class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
   // The name starts selected, so typing replaces it (spec: "preselected").
-  late final TextEditingController _name =
-      TextEditingController(text: widget.initialName)
-        ..selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: widget.initialName.length,
-        );
-  PlaylistNameProblem? _problem;
+  late final TextEditingController _name = TextEditingController(text: widget.initialName)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.initialName.length);
+  // Only "empty" waits for a tap on Create; "taken" shows as the user types.
+  bool _showEmpty = false;
 
   @override
   void dispose() {
@@ -58,12 +72,21 @@ class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
     super.dispose();
   }
 
+  /// The other playlists' names (not the one being renamed).
+  List<String> get _takenNames => [
+    for (final p in ref.watch(playlistNamesProvider).value ?? const <({int id, String name})>[])
+      if (p.id != widget.renamingPlaylistId) p.name,
+  ];
+
+  PlaylistNameProblem? _problemNow() => checkPlaylistName(_name.text, takenNames: _takenNames);
+
   void _confirm() {
-    final problem = checkPlaylistName(_name.text);
-    if (problem != null) {
-      setState(() => _problem = problem);
+    final problem = _problemNow();
+    if (problem == PlaylistNameProblem.empty) {
+      setState(() => _showEmpty = true);
       return;
     }
+    if (problem != null) return;
     Navigator.of(context).pop(_name.text.trim());
   }
 
@@ -71,6 +94,12 @@ class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final problem = _problemNow();
+    final errorText = switch (problem) {
+      PlaylistNameProblem.taken => l10n.playlistsNameTaken(_name.text.trim()),
+      PlaylistNameProblem.empty when _showEmpty => l10n.playlistsNameEmpty,
+      _ => null,
+    };
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: BottomSheetFrame(
@@ -88,19 +117,14 @@ class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
                 maxLength: maxPlaylistNameLength,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _confirm(),
-                onChanged: (_) {
-                  if (_problem != null) setState(() => _problem = null);
-                },
+                onChanged: (_) => setState(() => _showEmpty = false),
                 decoration: InputDecoration(
                   labelText: l10n.playlistsNameField,
                   border: const OutlineInputBorder(
-                    borderRadius: BorderRadius.all(
-                      Radius.circular(AppRadii.cover),
-                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
                   ),
-                  errorText: _problem == PlaylistNameProblem.empty
-                      ? l10n.playlistsNameEmpty
-                      : null,
+                  errorText: errorText,
+                  errorMaxLines: 3,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -114,7 +138,10 @@ class _PlaylistNameSheetState extends State<PlaylistNameSheet> {
                     style: PillButtonStyle.outline,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
-                  PillButton(label: widget.confirmLabel, onPressed: _confirm),
+                  PillButton(
+                    label: widget.confirmLabel,
+                    onPressed: problem == PlaylistNameProblem.taken ? null : _confirm,
+                  ),
                 ],
               ),
             ],

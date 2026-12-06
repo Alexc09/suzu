@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/clock.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
@@ -69,6 +70,49 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
     expect(find.text('Created “Road trip”'), findsOneWidget);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('New playlist and Rename refuse a name already in use', (tester) async {
+    usePhoneWindow(tester);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    await tester.runAsync(() async {
+      final repo = PlaylistRepository(db, systemClock);
+      await repo.create('Road trip');
+      await repo.create('Gym');
+    });
+    await tester.pumpWidget(pageApp(db, const PlaylistsPage()));
+    await settle(tester);
+
+    PillButton button(String label) =>
+        tester.widget<PillButton>(find.widgetWithText(PillButton, label));
+
+    await tester.tap(find.text('New playlist'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), '  ROAD TRIP ');
+    await tester.pump();
+    expect(find.text('You already have a playlist called “ROAD TRIP”.'), findsOneWidget);
+    expect(button('Create').onPressed, isNull, reason: 'Create is off');
+    await tester.enterText(find.byType(TextField), 'Road trip 2');
+    await tester.pump();
+    expect(find.textContaining('You already have'), findsNothing);
+    expect(button('Create').onPressed, isNotNull);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+
+    // Rename: the playlist's own name (any case) is fine; another playlist's is not.
+    await tester.tap(find.byTooltip('More for Gym'));
+    await settle(tester);
+    await tester.tap(find.text('Rename'));
+    await settle(tester);
+    expect(button('Rename').onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField), 'GYM');
+    await tester.pump();
+    expect(button('Rename').onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField), 'road trip');
+    await tester.pump();
+    expect(find.text('You already have a playlist called “road trip”.'), findsOneWidget);
+    expect(button('Rename').onPressed, isNull);
     await closeDatabase(tester, db);
   });
 

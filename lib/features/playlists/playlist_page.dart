@@ -207,6 +207,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       subtitle: l10n.playlistsRowSongs(state.songs.length),
       initialName: state.name,
       confirmLabel: l10n.playlistsRename,
+      renamingPlaylistId: widget.playlistId,
     );
     if (name != null && mounted) {
       await ref.read(_provider.notifier).rename(name);

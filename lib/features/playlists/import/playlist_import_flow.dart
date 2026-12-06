@@ -40,6 +40,7 @@ Future<void> importPlaylist(
         subtitle: l10n.playlistsRowSongs(result.songCount),
         initialName: result.playlistName,
         confirmLabel: l10n.playlistsRename,
+        renamingPlaylistId: result.playlistId,
       );
       if (name != null) await viewModel.rename(result.playlistId, name);
     case PlaylistImportSheetAction.done || null:

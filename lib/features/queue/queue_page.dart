@@ -202,7 +202,8 @@ class _Group extends ConsumerWidget {
           onTap: () => viewModel.playAt(entry),
           onRemove: () =>
               withUndo(() => viewModel.remove(entry), l10n.queueRemoved(entry.song.title)),
-          onPlayNext: () => withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext),
+          onPlayNext: () =>
+              withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext(entry.song.title)),
           // The queue is not a song list of its own: the Undo floats (no place).
           onDelete: () => deleteSongs(context, [entry.song.id]),
         );

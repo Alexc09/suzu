@@ -1,5 +1,6 @@
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/battery_helper_store.dart';
+import '../../../data/settings/export_folder_store.dart';
 import '../../../data/settings/playback_session_store.dart';
 import '../../../data/settings/shown_mixes_store.dart';
 import '../app_settings.dart';
@@ -19,4 +20,6 @@ const Set<String> _perPhoneKeys = {
   ShownMixesStore.shownByDayKey,
   // "Playing from" and shuffle of the queue in this phone's player.
   PlaybackSessionStore.sessionKey,
+  // The playlist export folder: its access grant works only on the phone that picked it.
+  ExportFolderStore.folderKey,
 };

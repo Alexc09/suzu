@@ -91,9 +91,11 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
     final isFromPage = options.place == ShuffleSheetPlace.listPage;
     return BottomSheetFrame(
       title: l10n.shuffleTitle,
-      subtitle: isFromPage
-          ? l10n.shuffleSheetStartList(options.listName)
-          : l10n.shuffleSheetPlayingFrom(options.listName),
+      subtitle: switch ((isFromPage, options.isWholeLibrary)) {
+        (true, true) => l10n.shuffleSheetStartLibrary,
+        (true, false) => l10n.shuffleSheetStartList(options.listName),
+        (false, _) => l10n.shuffleSheetPlayingFrom(options.listName),
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

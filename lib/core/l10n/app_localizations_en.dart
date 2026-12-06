@@ -1737,6 +1737,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsNameEmpty => 'Type a name first.';
 
   @override
+  String playlistsNameTaken(String name) {
+    return 'You already have a playlist called “$name”.';
+  }
+
+  @override
   String get playlistsCancel => 'Cancel';
 
   @override
@@ -2344,7 +2349,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get queuePlaysNext => 'Plays next';
+  String queuePlaysNext(String title) {
+    return '“$title” plays next';
+  }
 
   @override
   String queueDragHandle(String title) {
@@ -3326,6 +3333,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String shuffleSheetStartList(String list) {
     return 'Start $list in a new order.';
   }
+
+  @override
+  String get shuffleSheetStartLibrary => 'Shuffle the whole library.';
 
   @override
   String shuffleSheetPlayingFrom(String list) {
