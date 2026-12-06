@@ -9,6 +9,8 @@ import '../../core/settings/ai_enabled.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
+import '../../data/logic/home_mix_pick.dart' show ScoredMix;
+import '../../data/logic/mix_guesses.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart' hide clockProvider;
@@ -115,6 +117,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     List<int> strip(SoundMix mix) => _mixStrip(mix, lengthById, missingIds, sizes);
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();
+    final styleWords = await _mixStyleWords([...pick.shown, ...pick.others], missingIds, tuning);
     return _AiRows(
       analysedCount: matrix.songCount,
       seedId: seedId,
@@ -134,7 +137,29 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
           ? HomeMixReason.recentListeningLateNight
           : HomeMixReason.recentListening,
       exampleNames: ref.read(homeHostProvider).mixExampleNames,
+      styleWords: styleWords,
     );
+  }
+
+  /// The style words that tell same-mood mixes apart, from every mix's present songs, so Home
+  /// names a mix exactly as the Sound mixes pages do.
+  Future<Map<int, String>> _mixStyleWords(
+    List<ScoredMix> all,
+    Set<int> missingIds,
+    MixTuning tuning,
+  ) async {
+    final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    final words = mixStyleWords([
+      for (final scored in all)
+        if (scored.mix.songIds.where((id) => !missingIds.contains(id)).toList() case final present
+            when present.isNotEmpty)
+          (
+            mixIndex: scored.mix.mixIndex,
+            mood: scored.mix.mood,
+            styles: mixGuesses(present, labels, minSongs: tuning.guessMinSongs).styles,
+          ),
+    ]);
+    return {for (final MapEntry(:key, :value) in words.entries) key: value.displayName};
   }
 
   /// The present examples, then the most typical present songs, skipping very long files, up to
@@ -181,6 +206,7 @@ class _AiRows {
     required this.mixCount,
     required this.reason,
     required this.exampleNames,
+    required this.styleWords,
   });
 
   final int analysedCount;
@@ -192,6 +218,7 @@ class _AiRows {
   final int mixCount;
   final HomeMixReason reason;
   final List<String> Function(List<String> titles) exampleNames;
+  final Map<int, String> styleWords;
 
   Set<int> get songIds => {?seedId, ...nearestIds, for (final mix in mixes) ...mix.strip};
 
@@ -208,6 +235,7 @@ class _AiRows {
         HomeMixRow(
           mixIndex: mix.mixIndex,
           mood: mix.mood,
+          styleWord: styleWords[mix.mixIndex],
           names: mixRowNames(
             exampleNames,
             exampleTitles: [

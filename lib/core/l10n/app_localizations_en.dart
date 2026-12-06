@@ -730,6 +730,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mixesFullTitleAllNamed(String mood, String names) {
+    return '$mood · $names';
+  }
+
+  @override
+  String mixMoodWithStyle(String mood, String style) {
+    return '$mood $style';
+  }
+
+  @override
   String mixesGuessStyles(String styles) {
     return 'Sounds like $styles';
   }
@@ -1463,6 +1473,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String homeMixTitle(String mood, String names) {
     return '$mood · $names & more';
+  }
+
+  @override
+  String homeMixTitleAllNamed(String mood, String names) {
+    return '$mood · $names';
   }
 
   @override

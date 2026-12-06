@@ -198,7 +198,7 @@ void main() {
       await showVariant(tester, _full);
       await scrollTo(tester, find.text('See all 3 mixes'));
       expect(find.text(_calmTitle), findsOneWidget);
-      expect(find.text('Energetic · Neon & more'), findsOneWidget);
+      expect(find.text('Energetic · Neon'), findsOneWidget); // 1 song: no "& more"
       expect(find.text('31 songs · picked by sound'), findsOneWidget);
       expect(find.text('1 song · picked by sound'), findsOneWidget);
       expect(find.text('Close to how your last songs sound.'), findsOneWidget);

@@ -11,6 +11,7 @@ import '../../core/widgets/undo_snackbar.dart';
 import 'home_ai_row.dart';
 import 'home_analysis_indicator.dart';
 import 'home_host.dart';
+import 'home_mix_title.dart';
 import 'home_rows_visibility.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
@@ -78,12 +79,7 @@ class HomeAiSection extends ConsumerWidget {
           if (!visibility.hiddenRows.contains(HomeRowKeys.mix(mix.mixIndex)))
             aiRow(
               key: HomeRowKeys.mix(mix.mixIndex),
-              title: l10n.homeMixTitle(
-                mix.mood == MixMood.calm
-                    ? l10n.mixMoodCalm
-                    : l10n.mixMoodEnergetic,
-                mix.names.join(l10n.homeMixNamesSeparator),
-              ),
+              title: homeMixTitle(l10n, mix),
               subtitle: l10n.homeMixSubtitle(mix.songCount),
               songs: mix.songs,
               titleMaxLines: 2,

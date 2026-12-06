@@ -26,6 +26,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `mixes.medleyWords` | `["medley"]` | non-empty strings | A file name with one of these words (any case) is never an example. |
 | `mixes.calmEnergyBelow` | 0.0 | −1–1 | A mix whose mean energy is below this is "Calm", else "Energetic". Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
 | `mixes.homeMixCount` | 2 | 0–20 | Mixes shown on Home. |
+| `mixes.homeMinSongs` | 3 | 1–10000 | Home never shows a mix with fewer songs than this; it stays on the Sound mixes page. |
 | `mixes.recentSongsForCloseness` | 5 | 1–100 | Home compares each mix with the mean of this many last-played songs. |
 | `mixes.lateNightStartHour` | 22 | 0–23 | Night starts at this hour: calm mixes get the bonus below. |
 | `mixes.lateNightEndHour` | 6 | 0–23 | Night ends at this hour (runs past midnight when it is smaller than the start). |

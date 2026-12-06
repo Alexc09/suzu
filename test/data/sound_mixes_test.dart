@@ -166,6 +166,31 @@ void main() {
       expect(scoreOf(pick(now: DateTime(2026, 3, 2, 6)), mixOf(0)), 0);
     });
 
+    test('a mix below homeMinSongs is never shown, even when it scores best', () {
+      final tiny = SoundMix(
+        mixIndex: 9,
+        songIds: const [12],
+        centre: threeGroups.row(threeGroups.rowOf(12)),
+        energyMean: 0.5,
+        mood: MixMood.energetic,
+        exampleSongIds: const [12],
+      );
+      HomeMixPick pickWith(int minSongs) => pickHomeMixes(
+            mixes: [tiny, ...mixes],
+            matrix: threeGroups,
+            lastPlayedSongIds: const [12],
+            now: DateTime(2026, 3, 1, 15),
+            shownYesterdayMixIndexes: const {},
+            row1SongId: null,
+            tuning: MixTuning(mixCount: 3, homeMinSongs: minSongs),
+          );
+      expect(shown(pickWith(1)).first, 9);
+      final p = pickWith(2);
+      expect(shown(p), isNot(contains(9)));
+      expect(p.shown, hasLength(2));
+      expect([for (final s in p.others) s.mix.mixIndex], contains(9));
+    });
+
     test('shown yesterday costs 0.15', () {
       final p = pick(lastPlayed: [12], shownYesterday: {mixOf(12)});
       final scored = [...p.shown, ...p.others]

@@ -27,6 +27,7 @@ class MixView {
     required this.styleGuesses,
     required this.languageGuesses,
     required this.isOnHome,
+    this.styleWord,
   });
 
   final int mixIndex;
@@ -42,6 +43,9 @@ class MixView {
   final List<MixGuess> styleGuesses;
   final List<MixGuess> languageGuesses;
   final bool isOnHome;
+
+  /// The style that tells this mix apart from another of the same mood ([mixStyleWords]).
+  final MixGuess? styleWord;
 }
 
 @immutable
@@ -143,9 +147,18 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         song.id: song.title,
     };
 
+    final guessesByIndex = {
+      for (final mix in mixes)
+        mix.mixIndex: mixGuesses(mix.songIds, labels, minSongs: tuning.mixes.guessMinSongs),
+    };
+    final styleWords = mixStyleWords([
+      for (final mix in mixes)
+        (mixIndex: mix.mixIndex, mood: mix.mood, styles: guessesByIndex[mix.mixIndex]!.styles),
+    ]);
+
     MixView view(SoundMix mix, {required bool isOnHome}) {
       final examples = [for (final id in mix.exampleSongIds) ?songById[id]];
-      final mixGuess = mixGuesses(mix.songIds, labels, minSongs: tuning.mixes.guessMinSongs);
+      final mixGuess = guessesByIndex[mix.mixIndex]!;
       return MixView(
         mixIndex: mix.mixIndex,
         mood: mix.mood,
@@ -158,6 +171,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         styleGuesses: mixGuess.styles,
         languageGuesses: mixGuess.languages,
         isOnHome: isOnHome,
+        styleWord: styleWords[mix.mixIndex],
       );
     }
 

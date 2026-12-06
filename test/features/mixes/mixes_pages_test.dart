@@ -44,6 +44,9 @@ final _calmSongs = [_song(11, 'Moon Pool'), _song(12, 'Quiet Harbour')];
 
 const _energeticTitle = 'Energetic · Paper Lanterns, Glass River & more';
 
+/// Both of its 2 songs are named, so no "& more".
+const _calmTitle = 'Calm · Moon Pool, Quiet Harbour';
+
 MixView _energeticMix({bool isOnHome = true}) => MixView(
   mixIndex: 0,
   mood: MixMood.energetic,
@@ -189,7 +192,7 @@ void main() {
       expect(find.text('Sound mixes'), findsOneWidget);
       expect(find.text(_energeticTitle), findsOneWidget);
       await expectAccessibleTapTargets(tester);
-      await tester.scrollUntilVisible(find.text('Calm · Moon Pool, Quiet Harbour & more'), 300);
+      await tester.scrollUntilVisible(find.text(_calmTitle), 300);
       await tester.pumpAndSettle();
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
@@ -226,7 +229,7 @@ void main() {
     final onHome = tester.getTopLeft(find.text('On Home now').first).dy;
     final more = tester.getTopLeft(find.text('More mixes')).dy;
     final energetic = tester.getTopLeft(find.text(_energeticTitle)).dy;
-    final calm = tester.getTopLeft(find.text('Calm · Moon Pool, Quiet Harbour & more')).dy;
+    final calm = tester.getTopLeft(find.text(_calmTitle)).dy;
     expect(onHome, lessThan(energetic));
     expect(energetic, lessThan(more));
     expect(more, lessThan(calm));

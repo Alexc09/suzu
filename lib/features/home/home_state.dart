@@ -51,10 +51,14 @@ class HomeMixRow {
     required this.names,
     required this.songCount,
     required this.songs,
+    this.styleWord,
   });
 
   final int mixIndex;
   final MixMood mood;
+
+  /// A style shown after the mood when another mix has the same mood ("K-pop"), else null.
+  final String? styleWord;
 
   /// Short names from the example songs.
   final List<String> names;

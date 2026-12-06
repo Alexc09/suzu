@@ -168,6 +168,7 @@ class MixTuning {
     this.medleyWords = const ['medley'],
     this.calmEnergyBelow = 0.0,
     this.homeMixCount = 2,
+    this.homeMinSongs = 3,
     this.recentSongsForCloseness = 5,
     this.lateNightStartHour = 22,
     this.lateNightEndHour = 6,
@@ -189,6 +190,7 @@ class MixTuning {
       medleyWords: r.words('medleyWords', d.medleyWords),
       calmEnergyBelow: r.number('calmEnergyBelow', d.calmEnergyBelow, min: -1, max: 1),
       homeMixCount: r.integer('homeMixCount', d.homeMixCount, min: 0, max: 20),
+      homeMinSongs: r.integer('homeMinSongs', d.homeMinSongs, min: 1, max: 10000),
       recentSongsForCloseness: r.integer(
         'recentSongsForCloseness',
         d.recentSongsForCloseness,
@@ -238,6 +240,9 @@ class MixTuning {
 
   /// How many mixes Home shows.
   final int homeMixCount;
+
+  /// Home never shows a mix with fewer songs than this (it stays on the Sound mixes page).
+  final int homeMinSongs;
 
   /// Home compares each mix with the mean of this many last-played songs.
   final int recentSongsForCloseness;

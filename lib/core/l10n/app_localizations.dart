@@ -1166,6 +1166,18 @@ abstract class AppLocalizations {
   /// **'{mood} · {names} & more'**
   String mixesFullTitle(String mood, String names);
 
+  /// Title of a sound mix whose songs are all named in it (no '& more').
+  ///
+  /// In en, this message translates to:
+  /// **'{mood} · {names}'**
+  String mixesFullTitleAllNamed(String mood, String names);
+
+  /// Start of a sound mix title when another mix has the same mood: the mood and the mix's most common style, e.g. 'Energetic K-pop'.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood} {style}'**
+  String mixMoodWithStyle(String mood, String style);
+
   /// No description provided for @mixesGuessStyles.
   ///
   /// In en, this message translates to:
@@ -2209,6 +2221,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{mood} · {names} & more'**
   String homeMixTitle(String mood, String names);
+
+  /// Home mix title when its songs are all named in it (no '& more').
+  ///
+  /// In en, this message translates to:
+  /// **'{mood} · {names}'**
+  String homeMixTitleAllNamed(String mood, String names);
 
   /// No description provided for @homeMixSubtitle.
   ///

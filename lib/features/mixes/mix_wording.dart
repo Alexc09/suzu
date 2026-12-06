@@ -5,19 +5,30 @@ import 'mixes_view_model.dart';
 /// Words for a mix, from [MixView] facts. Kept apart from the widgets so every place names a mix
 /// the same way.
 extension MixWording on MixView {
-  /// "Paper Lanterns, Ember Road & more".
-  String namesTitle(AppLocalizations l10n) =>
-      l10n.mixesNamesTitle(names.join(l10n.mixesNamesSeparator));
+  /// "Paper Lanterns, Ember Road & more"; no "& more" when the names are all its songs.
+  String namesTitle(AppLocalizations l10n) {
+    final joined = names.join(l10n.mixesNamesSeparator);
+    return _namesAll ? joined : l10n.mixesNamesTitle(joined);
+  }
 
-  /// "Energetic · Paper Lanterns, Ember Road & more", also the "Playing from" name.
-  String fullTitle(AppLocalizations l10n) =>
-      l10n.mixesFullTitle(moodWord(l10n), names.join(l10n.mixesNamesSeparator));
+  /// "Energetic · Paper Lanterns, Ember Road & more", or "Energetic K-pop · …" when another mix
+  /// has the same mood; also the "Playing from" name.
+  String fullTitle(AppLocalizations l10n) {
+    final joined = names.join(l10n.mixesNamesSeparator);
+    final mood = styleWord == null
+        ? moodWord(l10n)
+        : l10n.mixMoodWithStyle(moodWord(l10n), styleWord!.displayName);
+    return _namesAll
+        ? l10n.mixesFullTitleAllNamed(mood, joined)
+        : l10n.mixesFullTitle(mood, joined);
+  }
+
+  bool get _namesAll => songIds.length <= names.length;
 
   String moodWord(AppLocalizations l10n) =>
       mood == MixMood.calm ? l10n.mixMoodCalm : l10n.mixMoodEnergetic;
 
-  card.MixMood get cardMood =>
-      mood == MixMood.calm ? card.MixMood.calm : card.MixMood.energetic;
+  card.MixMood get cardMood => mood == MixMood.calm ? card.MixMood.calm : card.MixMood.energetic;
 
   /// "Sounds like J-pop, Trance · mostly Japanese", or null when no guess covers enough songs.
   String? guessLine(AppLocalizations l10n) {

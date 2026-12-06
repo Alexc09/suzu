@@ -102,6 +102,12 @@ void main() {
           moodHappy: isCalm ? 0.1 : 0.8,
           moodRelaxed: isCalm ? 0.9 : 0.1,
           moodAggressive: isCalm ? 0 : 0.5,
+          // The two energetic groups have their own style, so their titles can differ.
+          styles: switch (g) {
+            1 => const [('Electronic---Trance', 0.6)],
+            2 => const [('Electronic---House', 0.6)],
+            _ => const [],
+          },
         );
       }
       groups.add(ids);
@@ -255,6 +261,19 @@ void main() {
     expect(state.analysedSongCount, 36);
     expect(state.songCount, 38);
     expect(state.mixReason, HomeMixReason.recentListening);
+  });
+
+  test('an energetic mix row gets its style word (another mix is energetic too); calm gets none',
+      () async {
+    await seedLibrary();
+    final c = container();
+    await seedHistory(c);
+    final state = await load(c);
+    final mixes = await c.read(soundRepositoryProvider).soundMixes();
+    int mixOf(int songId) => mixes.singleWhere((m) => m.songIds.contains(songId)).mixIndex;
+    final byIndex = {for (final row in state.mixRows) row.mixIndex: row};
+    expect(byIndex[mixOf(groups[1].first)]!.styleWord, 'Trance');
+    expect(byIndex[mixOf(groups[0].first)]!.styleWord, isNull);
   });
 
   test(

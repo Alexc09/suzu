@@ -296,11 +296,14 @@ void main() {
       MixMood mood = MixMood.energetic,
       List<MixGuess> styles = const [],
       List<MixGuess> languages = const [],
+      List<int> songIds = const [1, 2, 3],
+      MixGuess? styleWord,
     }) => MixView(
       mixIndex: 0,
       mood: mood,
       names: const ['Paper Lanterns', 'Glass River'],
-      songIds: const [1, 2, 3],
+      songIds: songIds,
+      styleWord: styleWord,
       singingCount: 2,
       exampleSongs: const [],
       styleGuesses: styles,
@@ -321,6 +324,18 @@ void main() {
       expect(
         mix(mood: MixMood.calm).fullTitle(l10n),
         'Calm · Paper Lanterns, Glass River & more',
+      );
+    });
+
+    test('no "& more" when the names are all of its songs', () {
+      expect(mix(songIds: const [1, 2]).namesTitle(l10n), 'Paper Lanterns, Glass River');
+      expect(mix(songIds: const [1, 2]).fullTitle(l10n), 'Energetic · Paper Lanterns, Glass River');
+    });
+
+    test('a style word follows the mood when another mix has the same mood', () {
+      expect(
+        mix(styleWord: kpop).fullTitle(l10n),
+        'Energetic K-pop · Paper Lanterns, Glass River & more',
       );
     });
 

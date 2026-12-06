@@ -33,7 +33,7 @@ class HomeMixPick {
 /// `lateNightStartHour` until `lateNightEndHour` (− `lateNightEnergeticPenalty` for
 /// energetic ones), − `shownYesterdayPenalty` when the mix was shown
 /// yesterday. The mix that holds [row1SongId] (the song Home's first row is
-/// built from) is never shown.
+/// built from) is never shown, nor a mix with fewer than `homeMinSongs` songs.
 HomeMixPick pickHomeMixes({
   required List<SoundMix> mixes,
   required EmbeddingMatrix matrix,
@@ -60,7 +60,8 @@ HomeMixPick pickHomeMixes({
   for (final candidate in scored) {
     final holdsRow1Song =
         row1SongId != null && candidate.mix.songIds.contains(row1SongId);
-    if (!holdsRow1Song && shown.length < tuning.homeMixCount) {
+    final isTooSmall = candidate.mix.songIds.length < tuning.homeMinSongs;
+    if (!holdsRow1Song && !isTooSmall && shown.length < tuning.homeMixCount) {
       shown.add(candidate);
     } else {
       others.add(candidate);

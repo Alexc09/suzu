@@ -16,6 +16,7 @@
     "medleyWords": ["medley"],
     "calmEnergyBelow": 0.0,
     "homeMixCount": 2,
+    "homeMinSongs": 3,
     "recentSongsForCloseness": 5,
     "lateNightStartHour": 22,
     "lateNightEndHour": 6,
