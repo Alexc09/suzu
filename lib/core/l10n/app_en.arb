@@ -628,6 +628,8 @@
   "searchBrowseLanguages": "Languages sung",
   "searchBrowseNote": "Guessed on your phone from the sound of each song. Counts cover all {count} songs.",
   "@searchBrowseNote": { "placeholders": { "count": { "type": "int" } } },
+  "searchBrowseNoteTagged": "Guessed on your phone from the sound of each song. Counts cover the {count} of {total} songs with AI tags.",
+  "@searchBrowseNoteTagged": { "description": "Search › Browse by note when analysis is not running but some songs have no AI tags (not analysed yet, or couldn't be read).", "placeholders": { "count": { "type": "int" }, "total": { "type": "int" } } },
   "searchBrowseNoteSoFar": "Guessed on your phone from the sound of each song. Counts cover the {count} songs analysed so far.",
   "@searchBrowseNoteSoFar": { "placeholders": { "count": { "type": "int" } } },
   "searchChipLabel": "{label}, {count, plural, =1{1 song} other{{count} songs}}",

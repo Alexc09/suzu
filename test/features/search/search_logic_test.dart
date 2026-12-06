@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/search.dart';
@@ -14,11 +16,11 @@ import 'package:music_player/features/search/search_engine.dart';
 import 'package:music_player/features/search/search_lyrics_source.dart';
 import 'package:music_player/features/search/search_view_model.dart';
 
+import '../../data/test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
 import 'search_test_kit.dart';
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 50));
+Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 50));
 
 const _songs = [
   SearchSong(
@@ -38,21 +40,13 @@ const _songs = [
     albumId: 7,
     durationMs: 1,
   ),
-  SearchSong(
-    id: 3,
-    title: 'Straße',
-    artist: '',
-    album: '',
-    albumId: 8,
-    durationMs: 1,
-  ),
+  SearchSong(id: 3, title: 'Straße', artist: '', album: '', albumId: 8, durationMs: 1),
 ];
 
-SearchCatalog _catalog({List<SearchLyricLine> lines = const []}) =>
-    SearchCatalog(
-      SearchSource(songs: _songs, playlists: const [], lyricLines: lines),
-      const SearchTuning(),
-    );
+SearchCatalog _catalog({List<SearchLyricLine> lines = const []}) => SearchCatalog(
+  SearchSource(songs: _songs, playlists: const [], lyricLines: lines),
+  const SearchTuning(),
+);
 
 void main() {
   test('highlights map back to the original text', () {
@@ -71,30 +65,27 @@ void main() {
     );
   });
 
-  test(
-    'songs match on title, artist, album or folder; artists and albums group once',
-    () {
-      final catalog = _catalog();
-      final groups = catalog.search(const SearchRequest('night')).groups;
-      expect(groups.keys, [SearchKind.song, SearchKind.album]);
-      expect(groups[SearchKind.album]!.single.doc.count, 2);
-      final paper = groups[SearchKind.song]!.first;
-      expect(matchRanges(paper, songAlbumField), [(0, 5)]);
-      expect(matchRanges(paper, songTitleField), isEmpty);
-      expect(
-        catalog
-            .search(const SearchRequest('made band'))
-            .groups[SearchKind.artist]!
-            .single
-            .doc
-            .mainText,
-        'Made-Up Band',
-      );
-      final rainy = catalog.search(const SearchRequest('rainy')).groups;
-      expect(rainy.keys, [SearchKind.song], reason: 'no folder group');
-      expect(rainy[SearchKind.song]!.single.doc.key, '1');
-    },
-  );
+  test('songs match on title, artist, album or folder; artists and albums group once', () {
+    final catalog = _catalog();
+    final groups = catalog.search(const SearchRequest('night')).groups;
+    expect(groups.keys, [SearchKind.song, SearchKind.album]);
+    expect(groups[SearchKind.album]!.single.doc.count, 2);
+    final paper = groups[SearchKind.song]!.first;
+    expect(matchRanges(paper, songAlbumField), [(0, 5)]);
+    expect(matchRanges(paper, songTitleField), isEmpty);
+    expect(
+      catalog
+          .search(const SearchRequest('made band'))
+          .groups[SearchKind.artist]!
+          .single
+          .doc
+          .mainText,
+      'Made-Up Band',
+    );
+    final rainy = catalog.search(const SearchRequest('rainy')).groups;
+    expect(rainy.keys, [SearchKind.song], reason: 'no folder group');
+    expect(rainy[SearchKind.song]!.single.doc.key, '1');
+  });
 
   test('the typo line reads the typed words as the best result did', () {
     final catalog = _catalog();
@@ -108,11 +99,7 @@ void main() {
   test('lyric lines of songs in the library are searched apart', () {
     final catalog = _catalog(
       lines: const [
-        SearchLyricLine(
-          songId: 2,
-          text: 'Down by the glass river',
-          startMs: 40000,
-        ),
+        SearchLyricLine(songId: 2, text: 'Down by the glass river', startMs: 40000),
         SearchLyricLine(songId: 99, text: 'A river of a missing song'),
       ],
     );
@@ -135,9 +122,7 @@ void main() {
       final first = backend.search(const SearchRequest('paper'));
       final replaced = backend.search(const SearchRequest('glass'));
       final latest = backend.search(const SearchRequest('river'));
-      final lyrics = backend.search(
-        const SearchRequest('river', isLyrics: true),
-      );
+      final lyrics = backend.search(const SearchRequest('river', isLyrics: true));
       final results = await Future.wait([first, replaced, latest, lyrics]);
       expect(results[0]!.groups[SearchKind.song]!.single.doc.key, '1');
       expect(results[1], isNull, reason: 'replaced before it ran');
@@ -175,175 +160,155 @@ void main() {
       await db.close();
     });
 
-    test(
-      'groups results, plays from the tapped song, and remembers the search',
-      () async {
-        final provider = searchViewModelProvider('Favourites');
-        final sub = container.listen(provider, (_, _) {});
-        await _settle();
-        final viewModel = container.read(provider.notifier);
-        expect(sub.read().isLoading, isFalse);
-        expect(
-          sub.read().browseBy!.languages,
-          isEmpty,
-          reason: 'fewer than 5 songs per language',
-        );
-        expect(sub.read().browseBy!.styles.first.songCount, 3);
+    test('Browse by counts follow newly saved AI tags', () async {
+      // Song 5 is not analysed yet.
+      await (db.delete(db.songAnalysis)..where((row) => row.songId.equals(songIds[4]))).go();
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      expect(sub.read().browseBy!.analysedSongCount, 4);
+      expect(sub.read().browseBy!.isAnalysing, isTrue);
+      expect(sub.read().browseBy!.isAnalysisActive, isFalse);
 
-        viewModel.setQuery('lantern');
-        final songs = sub.read().groups[SearchKind.song]!;
-        expect(
-          [for (final s in songs) s.doc.key],
-          ['${songIds[4]}', '${songIds[0]}'],
-          reason:
-              'album "Lantern Days" starts with it (4), beats a title word start (3.5)',
-        );
-        expect(
-          sub.read().groups[SearchKind.album]!.single.doc.mainText,
-          'Lantern Days',
-        );
+      await seedAnalysis(db, songIds[4], embedding: axisEmbedding(0, Random(2)));
+      container.read(analysisResultsRevisionProvider.notifier).bump();
+      await _settle();
 
-        viewModel.playSongResult('${songIds[0]}');
-        expect(played.single.$2, 1);
-        expect(sub.read().recent, ['lantern']);
+      expect(sub.read().browseBy!.analysedSongCount, 5);
+      expect(sub.read().browseBy!.isAnalysing, isFalse);
+    });
 
-        viewModel.setQuery('favour');
-        expect(
-          sub.read().groups[SearchKind.playlist]!.single.doc.key,
-          favouritesKey,
-        );
+    test('groups results, plays from the tapped song, and remembers the search', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = container.read(provider.notifier);
+      expect(sub.read().isLoading, isFalse);
+      expect(sub.read().browseBy!.languages, isEmpty, reason: 'fewer than 5 songs per language');
+      expect(sub.read().browseBy!.styles.first.songCount, 3);
 
-        viewModel.setQuery('zzz');
-        expect(sub.read().hasNoResults, isTrue);
-      },
-    );
+      viewModel.setQuery('lantern');
+      final songs = sub.read().groups[SearchKind.song]!;
+      expect(
+        [for (final s in songs) s.doc.key],
+        ['${songIds[4]}', '${songIds[0]}'],
+        reason: 'album "Lantern Days" starts with it (4), beats a title word start (3.5)',
+      );
+      expect(sub.read().groups[SearchKind.album]!.single.doc.mainText, 'Lantern Days');
 
-    test(
-      'language filter keeps only songs sung in that language, fixes applied',
-      () async {
-        final provider = searchViewModelProvider('Favourites');
-        final sub = container.listen(provider, (_, _) {});
-        await _settle();
-        final viewModel = container.read(provider.notifier);
-        expect(sub.read().languageFilterCounts, {'ja': 1, 'ko': 2});
+      viewModel.playSongResult('${songIds[0]}');
+      expect(played.single.$2, 1);
+      expect(sub.read().recent, ['lantern']);
 
-        viewModel.toggleLanguageFilter('ko');
-        expect(sub.read().groups[SearchKind.song]!.length, 2);
-        viewModel.setQuery('paper');
-        expect(
-          sub.read().groups[SearchKind.song]!.single.doc.key,
-          '${songIds[0]}',
-        );
-        viewModel.setQuery('glass');
-        expect(
-          sub.read().groups[SearchKind.song]!.single.doc.key,
-          '${songIds[1]}',
-        );
-        viewModel.setQuery('sunday');
-        expect(sub.read().hasNoResults, isTrue);
-        viewModel.clearFilters();
-        expect(sub.read().groups[SearchKind.song], isNotNull);
-      },
-    );
+      viewModel.setQuery('favour');
+      expect(sub.read().groups[SearchKind.playlist]!.single.doc.key, favouritesKey);
 
-    test(
-      'with the AI switch off there are no labels, filters or Browse by',
-      () async {
-        final off = ProviderContainer(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            searchOnTestThread,
-            aiEnabledProvider.overrideWithValue(false),
-          ],
-        );
-        addTearDown(off.dispose);
-        final provider = searchViewModelProvider('Favourites');
-        final sub = off.listen(provider, (_, _) {});
-        await _settle();
-        off.read(provider.notifier).setQuery('k-pop');
-        expect(sub.read().browseBy, isNull);
-        expect(sub.read().groups[SearchKind.label], isNull);
-      },
-    );
+      viewModel.setQuery('zzz');
+      expect(sub.read().hasNoResults, isTrue);
+    });
 
-    test(
-      'lyrics come after a pause, follow the filters, and play from the line',
-      () async {
-        final lines = StreamController<List<SearchLyricLine>>();
-        final lyricPlays = <(int, int?)>[];
-        final withLyrics = ProviderContainer(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            searchOnTestThread,
-            tuningProvider.overrideWithValue(
-              const Tuning(search: SearchTuning(lyricsDelayMs: 200)),
+    test('language filter keeps only songs sung in that language, fixes applied', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = container.read(provider.notifier);
+      expect(sub.read().languageFilterCounts, {'ja': 1, 'ko': 2});
+
+      viewModel.toggleLanguageFilter('ko');
+      expect(sub.read().groups[SearchKind.song]!.length, 2);
+      viewModel.setQuery('paper');
+      expect(sub.read().groups[SearchKind.song]!.single.doc.key, '${songIds[0]}');
+      viewModel.setQuery('glass');
+      expect(sub.read().groups[SearchKind.song]!.single.doc.key, '${songIds[1]}');
+      viewModel.setQuery('sunday');
+      expect(sub.read().hasNoResults, isTrue);
+      viewModel.clearFilters();
+      expect(sub.read().groups[SearchKind.song], isNotNull);
+    });
+
+    test('with the AI switch off there are no labels, filters or Browse by', () async {
+      final off = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          searchOnTestThread,
+          aiEnabledProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(off.dispose);
+      final provider = searchViewModelProvider('Favourites');
+      final sub = off.listen(provider, (_, _) {});
+      await _settle();
+      off.read(provider.notifier).setQuery('k-pop');
+      expect(sub.read().browseBy, isNull);
+      expect(sub.read().groups[SearchKind.label], isNull);
+    });
+
+    test('lyrics come after a pause, follow the filters, and play from the line', () async {
+      final lines = StreamController<List<SearchLyricLine>>();
+      final lyricPlays = <(int, int?)>[];
+      final withLyrics = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          searchOnTestThread,
+          tuningProvider.overrideWithValue(const Tuning(search: SearchTuning(lyricsDelayMs: 200))),
+          searchLyricsSourceProvider.overrideWithValue(_LyricsFrom(lines.stream)),
+          searchActionsProvider.overrideWithValue(
+            SearchActions(
+              onPlayFromLyricLine: (songId, startMs) => lyricPlays.add((songId, startMs)),
             ),
-            searchLyricsSourceProvider.overrideWithValue(
-              _LyricsFrom(lines.stream),
-            ),
-            searchActionsProvider.overrideWithValue(
-              SearchActions(
-                onPlayFromLyricLine: (songId, startMs) =>
-                    lyricPlays.add((songId, startMs)),
-              ),
-            ),
-          ],
-        );
-        addTearDown(() {
-          withLyrics.dispose();
-          lines.close();
-        });
-        final provider = searchViewModelProvider('Favourites');
-        final sub = withLyrics.listen(provider, (_, _) {});
-        await _settle();
-        expect(sub.read().isLoading, isTrue, reason: 'waits for the lyrics');
-        lines.add([
-          SearchLyricLine(songId: songIds[0], text: 'Lights over the harbour'),
-          SearchLyricLine(
-            songId: songIds[1],
-            text: 'Harbour lights at night',
-            startMs: 40000,
           ),
-        ]);
-        await _settle();
-        final viewModel = withLyrics.read(provider.notifier);
+        ],
+      );
+      addTearDown(() {
+        withLyrics.dispose();
+        lines.close();
+      });
+      final provider = searchViewModelProvider('Favourites');
+      final sub = withLyrics.listen(provider, (_, _) {});
+      await _settle();
+      expect(sub.read().isLoading, isTrue, reason: 'waits for the lyrics');
+      lines.add([
+        SearchLyricLine(songId: songIds[0], text: 'Lights over the harbour'),
+        SearchLyricLine(songId: songIds[1], text: 'Harbour lights at night', startMs: 40000),
+      ]);
+      await _settle();
+      final viewModel = withLyrics.read(provider.notifier);
 
-        viewModel.setQuery('harbour');
-        expect(sub.read().lyricsSearch, LyricsSearch.searching);
-        expect(sub.read().hasNoResults, isTrue);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        expect(sub.read().lyricsSearch, LyricsSearch.done);
-        expect(
-          [for (final hit in sub.read().lyricHits) hit.doc.songId],
-          [songIds[1], songIds[0]],
-          reason: 'the line that starts with it first',
-        );
-        expect(sub.read().hasNoResults, isFalse);
+      viewModel.setQuery('harbour');
+      expect(sub.read().lyricsSearch, LyricsSearch.searching);
+      expect(sub.read().hasNoResults, isTrue);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(sub.read().lyricsSearch, LyricsSearch.done);
+      expect(
+        [for (final hit in sub.read().lyricHits) hit.doc.songId],
+        [songIds[1], songIds[0]],
+        reason: 'the line that starts with it first',
+      );
+      expect(sub.read().hasNoResults, isFalse);
 
-        viewModel.toggleLanguageFilter('ko'); // songs 1 and 2 are Korean
-        expect(sub.read().lyricHits, hasLength(2));
-        viewModel.toggleLanguageFilter('ko');
-        viewModel.toggleLanguageFilter('ja');
-        expect(sub.read().lyricHits, isEmpty);
-        viewModel.clearFilters();
+      viewModel.toggleLanguageFilter('ko'); // songs 1 and 2 are Korean
+      expect(sub.read().lyricHits, hasLength(2));
+      viewModel.toggleLanguageFilter('ko');
+      viewModel.toggleLanguageFilter('ja');
+      expect(sub.read().lyricHits, isEmpty);
+      viewModel.clearFilters();
 
-        viewModel.playLyricResult(sub.read().lyricHits.first);
-        expect(lyricPlays.single, (songIds[1], 40000));
-        expect(sub.read().recent, ['harbour']);
+      viewModel.playLyricResult(sub.read().lyricHits.first);
+      expect(lyricPlays.single, (songIds[1], 40000));
+      expect(sub.read().recent, ['harbour']);
 
-        viewModel.setQuery('harbr');
-        expect(sub.read().lyricsSearch, LyricsSearch.searching);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        expect(sub.read().lyricHits, hasLength(2), reason: 'one typo away');
-        expect(sub.read().fixedQuery, 'harbour', reason: 'no other results');
+      viewModel.setQuery('harbr');
+      expect(sub.read().lyricsSearch, LyricsSearch.searching);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(sub.read().lyricHits, hasLength(2), reason: 'one typo away');
+      expect(sub.read().fixedQuery, 'harbour', reason: 'no other results');
 
-        viewModel.setQuery('zzzz');
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        expect(sub.read().lyricsSearch, LyricsSearch.done);
-        expect(sub.read().lyricHits, isEmpty);
-        expect(sub.read().hasNoResults, isTrue);
-      },
-    );
+      viewModel.setQuery('zzzz');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(sub.read().lyricsSearch, LyricsSearch.done);
+      expect(sub.read().lyricHits, isEmpty);
+      expect(sub.read().hasNoResults, isTrue);
+    });
 
     test('a typo fix shows "Showing results for"', () async {
       final provider = searchViewModelProvider('Favourites');
@@ -351,10 +316,7 @@ void main() {
       await _settle();
       final viewModel = container.read(provider.notifier);
       viewModel.setQuery('papr lantrens');
-      expect(
-        sub.read().groups[SearchKind.song]!.first.doc.key,
-        '${songIds[0]}',
-      );
+      expect(sub.read().groups[SearchKind.song]!.first.doc.key, '${songIds[0]}');
       expect(sub.read().fixedQuery, 'paper lanterns');
       viewModel.setQuery('paper');
       expect(sub.read().fixedQuery, isNull);
@@ -377,9 +339,7 @@ void main() {
       expect(sub.read().recent, isEmpty);
       viewModel.restoreRecent(cleared);
       await _settle();
-      expect(await container.read(savedRecentSearchesProvider).load(), [
-        'glass',
-      ]);
+      expect(await container.read(savedRecentSearchesProvider).load(), ['glass']);
       // Saved on the phone: a new Search screen shows it again.
       container.invalidate(provider);
       await _settle();

@@ -1928,6 +1928,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchBrowseNoteTagged(int count, int total) {
+    return 'Guessed on your phone from the sound of each song. Counts cover the $count of $total songs with AI tags.';
+  }
+
+  @override
   String searchBrowseNoteSoFar(int count) {
     return 'Guessed on your phone from the sound of each song. Counts cover the $count songs analysed so far.';
   }

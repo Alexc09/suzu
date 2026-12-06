@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/analysis/analysis_running.dart';
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/fuzzy_search.dart';
@@ -40,6 +41,7 @@ class BrowseBy {
     required this.languages,
     required this.analysedSongCount,
     required this.songCount,
+    this.isAnalysisActive = false,
   });
 
   final List<LabelCount> styles;
@@ -47,6 +49,10 @@ class BrowseBy {
   final int analysedSongCount;
   final int songCount;
 
+  /// The phone is analysing songs now (or waits for charging to go on).
+  final bool isAnalysisActive;
+
+  /// Some songs have no AI tags yet: still being analysed, or they couldn't be analysed.
   bool get isAnalysing => analysedSongCount < songCount;
   bool get isEmpty => styles.isEmpty && languages.isEmpty;
 }
@@ -114,8 +120,7 @@ class SearchState {
   /// Typing or a filter is on: the page shows results (or "No results") instead of recent
   /// searches and Browse by.
   bool get showsResults => hasQuery || hasFilters;
-  bool get hasNoResults =>
-      showsResults && !isLoading && groups.isEmpty && lyricHits.isEmpty;
+  bool get hasNoResults => showsResults && !isLoading && groups.isEmpty && lyricHits.isEmpty;
 
   /// The Lyrics group shows (searching, lines, or none) whenever text is typed.
   bool get showsLyrics => hasQuery && !isLoading && loadError == null;
@@ -200,10 +205,7 @@ class SearchViewModel extends Notifier<SearchState> {
     _isRecentChanged = false;
     _loadRecent();
     final subscriptions = [
-      ref
-          .watch(libraryRepositoryProvider)
-          .watchPresentSongs()
-          .listen(_onSongs, onError: _onError),
+      ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
       ref
           .watch(playlistRepositoryProvider)
           .watchPlaylists()
@@ -212,11 +214,13 @@ class SearchViewModel extends Notifier<SearchState> {
           .watch(favouritesRepositoryProvider)
           .watchFavouriteSongIds()
           .listen(_onFavourites, onError: _onError),
-      ref
-          .watch(searchLyricsSourceProvider)
-          .watchLines()
-          .listen(_onLyricLines, onError: _onError),
+      ref.watch(searchLyricsSourceProvider).watchLines().listen(_onLyricLines, onError: _onError),
     ];
+    // New AI tags were saved: the Browse by counts read the labels again (review R1-C08).
+    ref.listen(analysisResultsRevisionProvider, (_, _) => _rebuild(reloadLabels: true));
+    ref.listen(analysisProgressProvider, (previous, next) {
+      if (previous?.value?.isActive != next.value?.isActive) _rebuild();
+    });
     ref.onDispose(() {
       _lyricsTimer?.cancel();
       for (final s in subscriptions) {
@@ -275,8 +279,7 @@ class SearchViewModel extends Notifier<SearchState> {
     _rebuild();
   }
 
-  void _onError(Object error) =>
-      state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
   /// Rebuilds the index in the background, then runs the current query again.
   Future<void> _rebuild({bool reloadLabels = false}) async {
@@ -289,21 +292,11 @@ class SearchViewModel extends Notifier<SearchState> {
       final source = SearchSource(
         songs: _songs,
         playlists: [
-          SearchPlaylist(
-            id: null,
-            name: favouritesName,
-            songCount: _favouriteCount,
-          ),
+          SearchPlaylist(id: null, name: favouritesName, songCount: _favouriteCount),
           for (final p in _playlists)
-            SearchPlaylist(
-              id: p.playlist.id,
-              name: p.playlist.name,
-              songCount: p.songCount,
-            ),
+            SearchPlaylist(id: p.playlist.id, name: p.playlist.name, songCount: p.songCount),
         ],
-        labels: state.isAiEnabled
-            ? [...?_labels?.styleCounts, ...?_labels?.languageCounts]
-            : null,
+        labels: state.isAiEnabled ? [...?_labels?.styleCounts, ...?_labels?.languageCounts] : null,
         lyricLines: _lyricLines,
       );
       await _backend.load(source);
@@ -328,9 +321,7 @@ class SearchViewModel extends Notifier<SearchState> {
       for (final label in _labels?.languageCounts ?? const <LabelCount>[])
         label.label: label.songCount,
     };
-    return {
-      for (final code in searchLanguageFilterCodes) code: counts[code] ?? 0,
-    };
+    return {for (final code in searchLanguageFilterCodes) code: counts[code] ?? 0};
   }
 
   BrowseBy? _browseBy() {
@@ -344,6 +335,7 @@ class SearchViewModel extends Notifier<SearchState> {
       ],
       analysedSongCount: labels.stylesBySongId.length,
       songCount: _songs.length,
+      isAnalysisActive: ref.read(analysisProgressProvider).value?.isActive ?? false,
     );
   }
 
@@ -446,9 +438,7 @@ class SearchViewModel extends Notifier<SearchState> {
     }
     return next.copyWith(
       groups: groups,
-      lyricsSearch: lyricsAnswer == null
-          ? LyricsSearch.searching
-          : LyricsSearch.done,
+      lyricsSearch: lyricsAnswer == null ? LyricsSearch.searching : LyricsSearch.done,
       lyricHits: lyricHits,
       fixedQuery: () => fixedQuery,
     );
@@ -485,9 +475,7 @@ class SearchViewModel extends Notifier<SearchState> {
   /// Saves the current text as a recent search (Enter, or a tap on a result).
   void rememberQuery() {
     final query = state.query;
-    _showRecent(
-      addRecentSearch(state.recent, query, maxCount: maxRecentSearches),
-    );
+    _showRecent(addRecentSearch(state.recent, query, maxCount: maxRecentSearches));
     _save((store) => store.add(query, maxCount: maxRecentSearches));
   }
 
@@ -525,10 +513,7 @@ class SearchViewModel extends Notifier<SearchState> {
     final store = _recentStore;
     _lastSave = _lastSave
         .then((_) => change(store))
-        .catchError(
-          (Object error) =>
-              debugPrint('Could not save recent searches: $error'),
-        );
+        .catchError((Object error) => debugPrint('Could not save recent searches: $error'));
   }
 
   /// Plays the song results from the tapped one.
@@ -544,9 +529,7 @@ class SearchViewModel extends Notifier<SearchState> {
   /// Plays a Lyrics result's song from its line.
   void playLyricResult(FuzzyHit line) {
     rememberQuery();
-    ref
-        .read(searchActionsProvider)
-        .onPlayFromLyricLine(line.doc.songId!, line.doc.startMs);
+    ref.read(searchActionsProvider).onPlayFromLyricLine(line.doc.songId!, line.doc.startMs);
   }
 
   /// The label behind a Browse by chip or a label result.

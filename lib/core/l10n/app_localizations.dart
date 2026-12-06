@@ -2858,6 +2858,12 @@ abstract class AppLocalizations {
   /// **'Guessed on your phone from the sound of each song. Counts cover all {count} songs.'**
   String searchBrowseNote(int count);
 
+  /// Search › Browse by note when analysis is not running but some songs have no AI tags (not analysed yet, or couldn't be read).
+  ///
+  /// In en, this message translates to:
+  /// **'Guessed on your phone from the sound of each song. Counts cover the {count} of {total} songs with AI tags.'**
+  String searchBrowseNoteTagged(int count, int total);
+
   /// No description provided for @searchBrowseNoteSoFar.
   ///
   /// In en, this message translates to:
