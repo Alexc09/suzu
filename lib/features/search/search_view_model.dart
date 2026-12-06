@@ -361,7 +361,12 @@ class SearchViewModel extends Notifier<SearchState> {
     final lyricHits = lyrics[SearchKind.lyric] ?? const <FuzzyHit>[];
     final String? fixedQuery;
     if (groups.isNotEmpty) {
-      fixedQuery = fixedQueryOf(groups.values.first.first, main!.request.query);
+      // A group that matched the words as typed (a sound mix "Calm …") means they need no fix,
+      // even when another group only matched a near word ("call"; design review A06).
+      final isTypedRight = groups.values.any((hits) => !hits.first.usedTypo);
+      fixedQuery = isTypedRight
+          ? null
+          : fixedQueryOf(groups.values.first.first, main!.request.query);
     } else if (lyricHits.isNotEmpty) {
       fixedQuery = fixedQueryOf(lyricHits.first, next.query);
     } else {

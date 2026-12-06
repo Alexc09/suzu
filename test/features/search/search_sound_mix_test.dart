@@ -7,6 +7,7 @@ import 'package:music_player/features/search/search_page.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
+import '../../data/test_kit.dart';
 import 'search_test_kit.dart';
 
 /// Search finds a sound mix by the words of its full title, as Home shows it (design
@@ -20,6 +21,8 @@ void main() {
       final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       addTearDown(() => closeDatabase(tester, db));
       await tester.runAsync(() => seedLabels(db, songIds));
+      // A song one letter away from "calm": the mix matches as typed, so no typo line.
+      await tester.runAsync(() => seedSongs(db, [scannedSong(900, title: 'Client call')]));
       await tester.pumpWidget(
         pageApp(
           db,
