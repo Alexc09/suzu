@@ -146,6 +146,21 @@ void main() {
     expect(find.text('Trimmed “Song 1” · 3:20 → 3:18'), findsOneWidget);
   });
 
+  testWidgets('a dragged handle lands on a 0.1 s step, so the cut matches the times shown', (
+    tester,
+  ) async {
+    await openPage(tester);
+    await tester.drag(find.byKey(const ValueKey('trim-end-handle')), const Offset(-37, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cut and save'));
+    await tester.pumpAndSettle();
+    final endMs = files.trims.single.endMs;
+    expect(endMs, lessThan(200000));
+    expect(endMs % 100, 0);
+  });
+
   testWidgets('a failed cut keeps the page and says the file was not changed', (tester) async {
     files.nextProblem = TrimProblem.verifyFailed;
     await openPage(tester);

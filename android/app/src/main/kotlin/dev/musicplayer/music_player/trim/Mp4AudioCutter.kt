@@ -5,6 +5,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -34,7 +35,12 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
         if (range.endMs != null) clipping.setEndPositionMs(endMs)
         val item = MediaItem.Builder().setUri(android.net.Uri.fromFile(source)).setClippingConfiguration(clipping.build()).build()
         export(EditedMediaItem.Builder(item).setRemoveVideo(true).build(), target)
-        if (!tags.write(target, oldTags.properties, oldTags.pictures)) throw TrimCutException("Can't copy the tags back")
+        // No pictures: pass null, as an empty list makes TagLib write an empty `covr` box, and
+        // Android's MP4 reader then finds no audio track in the file (seen on Android 16).
+        if (!tags.write(target, oldTags.properties, oldTags.pictures.ifEmpty { null })) {
+            Log.w(TAG, "Couldn't copy the tags back")
+            throw TrimCutException("Can't copy the tags back")
+        }
         return endMs - range.startMs
     }
 
@@ -60,10 +66,14 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
             main.post { transformer?.cancel() }
             throw TrimCutException("Transformer took too long")
         }
-        error?.let { throw TrimCutException("Transformer failed: ${it.errorCodeName}") }
+        error?.let {
+            Log.w(TAG, "Transformer failed: ${it.errorCodeName}", it)
+            throw TrimCutException("Transformer failed: ${it.errorCodeName}")
+        }
     }
 
     companion object {
+        private const val TAG = "Mp4AudioCutter"
         private const val AAC_MIME = "audio/mp4a-latm"
         private const val EXPORT_TIMEOUT_MINUTES = 10L
 

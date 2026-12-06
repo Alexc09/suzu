@@ -36,7 +36,7 @@ Future<void> confirmAndTrim(BuildContext context, int songId) async {
     null => l10n.trimSongDone(
       result.title,
       formatSongDuration(Duration(milliseconds: result.oldDurationMs)),
-      formatSongDuration(Duration(milliseconds: outcome.durationMs)),
+      formatSongDuration(Duration(milliseconds: result.keptMs)),
     ),
     TrimProblem.accessDenied => null,
     TrimProblem.androidTooOld => l10n.trimSongAndroidTooOld,

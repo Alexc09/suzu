@@ -153,7 +153,9 @@ class _HandleState extends State<_Handle> {
           onHorizontalDragUpdate: widget.isEnabled
               ? (details) {
                   _dragDx += details.delta.dx;
-                  widget.onChanged(_dragStartMs + widget.msPerDx(_dragDx));
+                  // Snapped to 0.1 s, so the times shown (0:06.0) are the times cut.
+                  final ms = _dragStartMs + widget.msPerDx(_dragDx);
+                  widget.onChanged((ms / trimSmallStepMs).round() * trimSmallStepMs);
                 }
               : null,
           child: Center(
@@ -167,6 +169,8 @@ class _HandleState extends State<_Handle> {
                   decoration: BoxDecoration(
                     color: knobColor,
                     borderRadius: BorderRadius.circular(_knobWidth / 2),
+                    // An outline in the page colour keeps the knob visible over the kept bars.
+                    border: Border.all(color: context.colors.surface, width: 2),
                   ),
                 ),
               ],
@@ -204,11 +208,14 @@ class _WaveformPainter extends CustomPainter {
     final middle = size.height / 2;
     final keptPaint = Paint()..color = kept;
     final cutPaint = Paint()..color = cut;
+    // Scaled to the loudest bin, so a quiet song still shows its shape.
+    final loudest = peaks.reduce((a, b) => a > b ? a : b);
+    final scale = loudest > 0 ? 1 / loudest : 1.0;
     for (var i = 0; i < peaks.length; i++) {
       final centre = (i + 0.5) / peaks.length;
       final isKept = centre >= startFraction && centre <= endFraction;
       // A floor of 1 dp keeps silence visible as a line.
-      final half = (peaks[i] * (middle - 2)).clamp(0.5, middle);
+      final half = (peaks[i] * scale * (middle - 2)).clamp(0.5, middle);
       canvas.drawRect(
         Rect.fromLTRB(
           inset + i * slice,

@@ -179,7 +179,7 @@ class _Note extends StatelessWidget {
   );
 }
 
-/// "Start  0:01.5" with −1 s, −0.1 s, +0.1 s and +1 s (none for New length).
+/// "Start  0:01.5", with −1 s, −0.1 s, +0.1 s and +1 s on the line below (none for New length).
 class _TimeRow extends StatelessWidget {
   const _TimeRow({required this.label, required this.timeMs, this.onNudge, this.isEnabled = true});
 
@@ -201,42 +201,53 @@ class _TimeRow extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.xs),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.sm,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 96, minHeight: AppSizes.minTouchTarget),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              widthFactor: 1,
-              child: Text(
-                label,
-                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-          Text(
-            formatTrimTime(timeMs),
-            style: context.appText.rowTitle.copyWith(
-              color: colors.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          if (nudge != null)
-            for (final (text, delta) in steps)
-              Semantics(
-                label: l10n.trimSongNudgeLabel(label, text),
-                excludeSemantics: true,
-                button: true,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 96, minHeight: AppSizes.minTouchTarget),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                   ),
-                  onPressed: isEnabled ? () => nudge(delta) : null,
-                  child: Text(text),
                 ),
               ),
+              Text(
+                formatTrimTime(timeMs),
+                style: context.appText.rowTitle.copyWith(
+                  color: colors.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          // The four steps on their own line, so they stay together on a phone.
+          if (nudge != null)
+            Wrap(
+              spacing: AppSpacing.xs,
+              children: [
+                for (final (text, delta) in steps)
+                  Semantics(
+                    label: l10n.trimSongNudgeLabel(label, text),
+                    excludeSemantics: true,
+                    button: true,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(AppSizes.minTouchTarget, AppSizes.minTouchTarget),
+                      ),
+                      onPressed: isEnabled ? () => nudge(delta) : null,
+                      child: Text(text),
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

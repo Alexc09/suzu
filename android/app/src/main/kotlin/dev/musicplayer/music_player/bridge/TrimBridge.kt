@@ -78,7 +78,10 @@ class TrimBridge(
         // An end at (or past) the song's length means the end handle was not moved: keep it all.
         val range = TrimRange(startMs, endMs.takeIf { it < before.durationMs })
         val outcome = withContext(Dispatchers.IO) { safeTrim.trim(mediaStoreId, range) }
-        outcome.problem?.let { return failed(it) }
+        outcome.problem?.let {
+            Log.w(TAG, "Trim of song $mediaStoreId failed: $it")
+            return failed(it)
+        }
         before.path?.let { rescan.rescan(it) }
         val after = withContext(Dispatchers.IO) { facts(mediaStoreId) }
         return TrimResult(
