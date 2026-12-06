@@ -2744,6 +2744,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song here} other{{count} songs here}}'**
   String playlistsSongsHere(int count);
 
+  /// No description provided for @playlistsLastUsedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used · Add puts songs here in one tap'**
+  String get playlistsLastUsedHint;
+
   /// No description provided for @playlistsCountAlreadyIn.
   ///
   /// In en, this message translates to:

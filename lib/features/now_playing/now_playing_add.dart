@@ -2,8 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
-import '../../data/settings/key_value_settings.dart';
-import '../../data/settings/settings_providers.dart';
+import '../../data/settings/now_playing_add_target_store.dart';
 
 /// What Now playing needs from other features for its ⋮ menu and its Add button, filled in by
 /// the app. Null parts are not wired yet: their menu item or pop-up button is left out.
@@ -20,27 +19,6 @@ class NowPlayingMenuSeams {
 
 final nowPlayingMenuSeamsProvider = Provider<NowPlayingMenuSeams>(
   (ref) => const NowPlayingMenuSeams(),
-);
-
-/// Remembers the playlist the Add button puts songs in. Nothing saved means Favourites.
-class NowPlayingAddTargetStore {
-  NowPlayingAddTargetStore(this._settings);
-
-  final KeyValueSettings _settings;
-
-  static const String key = 'nowPlaying.addPlaylistId';
-
-  Future<int?> read() async {
-    final saved = await _settings.read(key);
-    return saved is int ? saved : null;
-  }
-
-  /// [playlistId] null means Favourites.
-  Future<void> save(int? playlistId) => _settings.write(key, playlistId);
-}
-
-final nowPlayingAddTargetStoreProvider = Provider<NowPlayingAddTargetStore>(
-  (ref) => NowPlayingAddTargetStore(ref.watch(keyValueSettingsProvider)),
 );
 
 /// What the Add button did: the playlist's name (null for Favourites) and whether the song was

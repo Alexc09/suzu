@@ -602,6 +602,7 @@
   "@playlistsSongsAndLength": { "placeholders": { "count": { "type": "int" }, "minutes": { "type": "int" } } },
   "playlistsSongsHere": "{count, plural, =1{1 song here} other{{count} songs here}}",
   "@playlistsSongsHere": { "placeholders": { "count": { "type": "int" } } },
+  "playlistsLastUsedHint": "Last used · Add puts songs here in one tap",
   "playlistsCountAlreadyIn": "{count, plural, =1{1 song} other{{count} songs}} · Already in",
   "@playlistsCountAlreadyIn": { "placeholders": { "count": { "type": "int" } } },
   "playlistsMoreFor": "More for {name}",

@@ -1849,6 +1849,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get playlistsLastUsedHint => 'Last used · Add puts songs here in one tap';
+
+  @override
   String playlistsCountAlreadyIn(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

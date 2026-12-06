@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
+import '../../data/settings/now_playing_add_target_store.dart';
 import 'playlist_editor.dart';
 import 'playlist_names.dart';
 import 'playlists_view_model.dart';
@@ -19,6 +20,7 @@ class AddToPlaylistState {
     this.holdingIds = const {},
     this.isFavourite = false,
     this.favouriteCount = 0,
+    this.lastUsedPlaylistId,
   });
 
   final bool isLoading;
@@ -30,6 +32,9 @@ class AddToPlaylistState {
   final bool isFavourite;
   final int favouriteCount;
 
+  /// The playlist the Now playing Add button uses; null means Favourites.
+  final int? lastUsedPlaylistId;
+
   AddToPlaylistState copyWith({
     bool? isLoading,
     Object? loadError,
@@ -37,6 +42,7 @@ class AddToPlaylistState {
     Set<int>? holdingIds,
     bool? isFavourite,
     int? favouriteCount,
+    int? lastUsedPlaylistId,
   }) => AddToPlaylistState(
     isLoading: isLoading ?? this.isLoading,
     loadError: loadError ?? this.loadError,
@@ -44,6 +50,7 @@ class AddToPlaylistState {
     holdingIds: holdingIds ?? this.holdingIds,
     isFavourite: isFavourite ?? this.isFavourite,
     favouriteCount: favouriteCount ?? this.favouriteCount,
+    lastUsedPlaylistId: lastUsedPlaylistId ?? this.lastUsedPlaylistId,
   );
 
   @override
@@ -57,7 +64,8 @@ class AddToPlaylistState {
       ) &&
       const SetEquality<int>().equals(other.holdingIds, holdingIds) &&
       other.isFavourite == isFavourite &&
-      other.favouriteCount == favouriteCount;
+      other.favouriteCount == favouriteCount &&
+      other.lastUsedPlaylistId == lastUsedPlaylistId;
 
   @override
   int get hashCode => Object.hash(
@@ -67,6 +75,7 @@ class AddToPlaylistState {
     Object.hashAllUnordered(holdingIds),
     isFavourite,
     favouriteCount,
+    lastUsedPlaylistId,
   );
 }
 
@@ -104,7 +113,7 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
   PlaylistEditor get _editor => ref.read(playlistEditorProvider);
 
   final Set<String> _loaded = {};
-  static const _parts = {'playlists', 'holding', 'favourites'};
+  static const _parts = {'playlists', 'holding', 'favourites', 'lastUsed'};
 
   @override
   AddToPlaylistState build() {
@@ -123,12 +132,27 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
           .watchFavouriteSongIds()
           .listen(_onFavourites, onError: _onError),
     ];
+    unawaited(_loadLastUsed());
     ref.onDispose(() {
       for (final s in subscriptions) {
         s.cancel();
       }
     });
     return const AddToPlaylistState();
+  }
+
+  Future<void> _loadLastUsed() async {
+    int? id;
+    try {
+      id = await ref.read(nowPlayingAddTargetStoreProvider).read();
+    } on Object {
+      // No saved pick counts as Favourites.
+    }
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      isLoading: _isLoadingAfter('lastUsed'),
+      lastUsedPlaylistId: id,
+    );
   }
 
   bool _isLoadingAfter(String part) {
@@ -171,21 +195,26 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
 
   /// Adds the song, or takes it out when the playlist already holds it.
   Future<PlaylistToggle> togglePlaylist(PlaylistRowItem playlist) async {
+    // Read now: the sheet closes on the tap, and its view model with it.
+    final target = ref.read(nowPlayingAddTargetStoreProvider);
     if (state.holdingIds.contains(playlist.id)) {
       final removed = await _editor.removeSong(playlist.id, songId);
       if (removed != null) return RemovedFromPlaylist(playlist.name, removed);
     }
     await _editor.addSong(playlist.id, songId);
+    await target.save(playlist.id);
     return AddedToPlaylist(playlist.name, playlist.id);
   }
 
   Future<PlaylistToggle> toggleFavourite(String favouritesName) async {
     final favourites = ref.read(favouritesRepositoryProvider);
+    final target = ref.read(nowPlayingAddTargetStoreProvider);
     if (await favourites.isFavourite(songId)) {
       await favourites.removeFavourite(songId);
       return RemovedFromFavourites(favouritesName);
     }
     await favourites.addFavourite(songId);
+    await target.save(null);
     return AddedToFavourites(favouritesName);
   }
 }

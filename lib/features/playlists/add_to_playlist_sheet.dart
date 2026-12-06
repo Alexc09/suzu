@@ -9,6 +9,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
+import '../../data/settings/now_playing_add_target_store.dart';
 import 'add_to_playlist_rows.dart';
 import 'sheet_list_card.dart';
 import 'add_to_playlist_view_model.dart';
@@ -78,7 +79,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
                       isIconPrimary: true,
                       tick: _tick(state.isFavourite),
                       title: l10n.playlistsFavourites,
-                      subtitle: state.isFavourite
+                      subtitle: state.lastUsedPlaylistId == null
+                          ? l10n.playlistsLastUsedHint
+                          : state.isFavourite
                           ? l10n.playlistsCountAlreadyIn(state.favouriteCount)
                           : l10n.playlistsRowSongs(state.favouriteCount),
                       onTap: () =>
@@ -89,7 +92,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
                         icon: AppIcons.queueMusic,
                         tick: _tick(state.holdingIds.contains(playlist.id)),
                         title: playlist.name,
-                        subtitle: state.holdingIds.contains(playlist.id)
+                        subtitle: playlist.id == state.lastUsedPlaylistId
+                            ? l10n.playlistsLastUsedHint
+                            : state.holdingIds.contains(playlist.id)
                             ? l10n.playlistsCountAlreadyIn(playlist.songCount)
                             : l10n.playlistsRowSongs(playlist.songCount),
                         onTap: () => _apply(context, ref, viewModel.togglePlaylist(playlist)),
@@ -147,6 +152,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final editor = ref.read(playlistEditorProvider);
     final favourites = ref.read(favouritesRepositoryProvider);
+    final target = ref.read(nowPlayingAddTargetStoreProvider);
     final suggested = viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered);
     // The caller learns whether a playlist was made only once the New playlist sheet closes.
     final isCreated = Completer<bool>();
@@ -168,6 +174,7 @@ class AddToPlaylistSheet extends ConsumerWidget {
     if (name == null) return;
     // The sheet's view model closed with the sheet, so the editor makes the playlist.
     final id = await editor.createWithSong(name, songId);
+    await target.save(id);
     if (!pageContext.mounted) return;
     _showToggleSnackBar(
       AddedToPlaylist(name, id),
