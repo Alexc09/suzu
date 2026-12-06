@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../data/lyrics/lyrics_config.dart';
 import '../../../data/lyrics/lyrics_models.dart';
@@ -199,9 +200,13 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
             child: LyricsEdgeFade(
               child: SingleChildScrollView(
                 controller: _scroll,
-                padding: EdgeInsets.only(
-                  top: constraints.maxHeight * _topSpace,
-                  bottom: constraints.maxHeight * _bottomSpace,
+                // The pane runs to the screen's edges; the list keeps 16 at the sides
+                // (design `.lyr-list { padding: 38cqh 16px 52cqh }`).
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.listSide,
+                  constraints.maxHeight * _topSpace,
+                  AppSpacing.listSide,
+                  constraints.maxHeight * _bottomSpace,
                 ),
                 child: ValueListenableBuilder<int>(
                   valueListenable: _currentIndex,
