@@ -51,8 +51,8 @@ class TagEditorPage extends ConsumerWidget {
           title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
           actions: [
             Padding(
-              // The bar has no side padding of its own: the design's 4 (`.opage-bar`) + 8 (`.te-save`).
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
+              // PageBar adds the design's 4 (`.opage-bar`); this is `.te-save`'s 8.
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
               child: PillButton(
                 label: l10n.tagEditorSave,
                 isSmall: true,
