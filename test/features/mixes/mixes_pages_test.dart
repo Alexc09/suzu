@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
@@ -11,6 +12,7 @@ import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../delete_test_kit.dart';
 
 /// A made-up song row (the pages only read it).
 Song _song(int id, String title) => Song(
@@ -66,11 +68,7 @@ MixView _calmMix() => MixView(
   isOnHome: false,
 );
 
-final _twoMixes = MixesState(
-  groupedSongCount: 6,
-  onHome: [_energeticMix()],
-  others: [_calmMix()],
-);
+final _twoMixes = MixesState(groupedSongCount: 6, onHome: [_energeticMix()], others: [_calmMix()]);
 
 /// The view model with a fixed result, or an error when [state] is null.
 class _FixedMixes extends MixesViewModel {
@@ -93,15 +91,7 @@ class _SongIsPlaying implements Exception {}
 
 /// Records every call the mix pages make on the player host.
 class _RecordingMixesHost implements MixesHost {
-  final List<
-    ({
-      List<int> songIds,
-      String listName,
-      int startIndex,
-      bool shuffle,
-      bool withOptions,
-    })
-  >
+  final List<({List<int> songIds, String listName, int startIndex, bool shuffle, bool withOptions})>
   played = [];
 
   final List<int> playNextCalls = [];
@@ -111,17 +101,14 @@ class _RecordingMixesHost implements MixesHost {
   Set<int> playingNow = {};
 
   @override
-  Future<void> playSongs(
-    List<int> songIds, {
-    required String listName,
-    int startIndex = 0,
-  }) async => played.add((
-    songIds: songIds,
-    listName: listName,
-    startIndex: startIndex,
-    shuffle: false,
-    withOptions: false,
-  ));
+  Future<void> playSongs(List<int> songIds, {required String listName, int startIndex = 0}) async =>
+      played.add((
+        songIds: songIds,
+        listName: listName,
+        startIndex: startIndex,
+        shuffle: false,
+        withOptions: false,
+      ));
 
   @override
   Future<void> shuffleSongs(
@@ -171,8 +158,10 @@ void main() {
     bool songsFail = false,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    List<Override> overrides = const [],
   }) => ProviderScope(
     overrides: [
+      ...overrides,
       mixesViewModelProvider.overrideWith(() => _FixedMixes(state, builds)),
       soundMixSongsProvider.overrideWith((ref, mixIndex) async {
         if (songsFail) throw StateError('made-up load failure');
@@ -182,12 +171,7 @@ void main() {
       playerServiceProvider.overrideWithValue(player),
       libraryServiceProvider.overrideWithValue(FakeLibraryService()),
     ],
-    child: themedApp(
-      page,
-      brightness: brightness,
-      textScale: textScale,
-      disableAnimations: true,
-    ),
+    child: themedApp(page, brightness: brightness, textScale: textScale, disableAnimations: true),
   );
 
   for (final variant in themeVariants) {
@@ -205,10 +189,7 @@ void main() {
       expect(find.text('Sound mixes'), findsOneWidget);
       expect(find.text(_energeticTitle), findsOneWidget);
       await expectAccessibleTapTargets(tester);
-      await tester.scrollUntilVisible(
-        find.text('Calm · Moon Pool, Quiet Harbour & more'),
-        300,
-      );
+      await tester.scrollUntilVisible(find.text('Calm · Moon Pool, Quiet Harbour & more'), 300);
       await tester.pumpAndSettle();
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
@@ -234,24 +215,18 @@ void main() {
     });
   }
 
-  testWidgets('Sound mixes lists On Home first, then the others with a count', (
-    tester,
-  ) async {
+  testWidgets('Sound mixes lists On Home first, then the others with a count', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const AllSoundMixesPage(), state: _twoMixes));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'Your 6 songs, grouped on your phone by how they sound. Each song is in one mix.',
-      ),
+      find.text('Your 6 songs, grouped on your phone by how they sound. Each song is in one mix.'),
       findsOneWidget,
     );
     final onHome = tester.getTopLeft(find.text('On Home now').first).dy;
     final more = tester.getTopLeft(find.text('More mixes')).dy;
     final energetic = tester.getTopLeft(find.text(_energeticTitle)).dy;
-    final calm = tester
-        .getTopLeft(find.text('Calm · Moon Pool, Quiet Harbour & more'))
-        .dy;
+    final calm = tester.getTopLeft(find.text('Calm · Moon Pool, Quiet Harbour & more')).dy;
     expect(onHome, lessThan(energetic));
     expect(energetic, lessThan(more));
     expect(more, lessThan(calm));
@@ -265,10 +240,7 @@ void main() {
     await tester.tap(find.text(_energeticTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SoundMixPage), findsOneWidget);
-    expect(
-      find.text('4 songs · 3 with singing · picked by sound'),
-      findsOneWidget,
-    );
+    expect(find.text('4 songs · 3 with singing · picked by sound'), findsOneWidget);
     expect(find.text('K-pop · 4'), findsOneWidget);
     expect(find.text('Korean · 3'), findsOneWidget);
   });
@@ -283,16 +255,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No sound mixes yet'), findsOneWidget);
-    expect(
-      find.text('Sound mixes show here once your songs are analysed.'),
-      findsOneWidget,
-    );
+    expect(find.text('Sound mixes show here once your songs are analysed.'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('a load error offers Try again, which loads again', (
-    tester,
-  ) async {
+  testWidgets('a load error offers Try again, which loads again', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const AllSoundMixesPage()));
     await tester.pumpAndSettle();
@@ -304,24 +271,19 @@ void main() {
     expect(builds.length, buildsBefore + 1);
   });
 
-  testWidgets(
-    'the mix page shows the error state when its songs fail to load',
-    (tester) async {
-      usePhoneWindow(tester);
-      await tester.pumpWidget(
-        app(const SoundMixPage(mixIndex: 0), state: _twoMixes, songsFail: true),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
-      expect(find.text('Try again'), findsOneWidget);
-    },
-  );
+  testWidgets('the mix page shows the error state when its songs fail to load', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      app(const SoundMixPage(mixIndex: 0), state: _twoMixes, songsFail: true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+  });
 
   testWidgets('a mix that is gone shows the error state', (tester) async {
     usePhoneWindow(tester);
-    await tester.pumpWidget(
-      app(const SoundMixPage(mixIndex: 7), state: _twoMixes),
-    );
+    await tester.pumpWidget(app(const SoundMixPage(mixIndex: 7), state: _twoMixes));
     await tester.pumpAndSettle();
     expect(find.text("Couldn't load the sound mixes"), findsOneWidget);
   });
@@ -329,9 +291,7 @@ void main() {
   group('playing from a mix page', () {
     Future<void> openMix(WidgetTester tester) async {
       usePhoneWindow(tester);
-      await tester.pumpWidget(
-        app(const SoundMixPage(mixIndex: 0), state: _twoMixes),
-      );
+      await tester.pumpWidget(app(const SoundMixPage(mixIndex: 0), state: _twoMixes));
       await tester.pumpAndSettle();
     }
 
@@ -352,9 +312,7 @@ void main() {
       expect(call.withOptions, withOptions);
     }
 
-    testWidgets('Play plays every song in order under the full title', (
-      tester,
-    ) async {
+    testWidgets('Play plays every song in order under the full title', (tester) async {
       await openMix(tester);
       await tester.tap(find.text('Play'));
       await tester.pump();
@@ -368,18 +326,14 @@ void main() {
       expectPlayedOnce(startIndex: 0, shuffle: true);
     });
 
-    testWidgets('Shuffle\'s ▾ asks for the Shuffle sheet first', (
-      tester,
-    ) async {
+    testWidgets('Shuffle\'s ▾ asks for the Shuffle sheet first', (tester) async {
       await openMix(tester);
       await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
       await tester.pump();
       expectPlayedOnce(startIndex: 0, shuffle: true, withOptions: true);
     });
 
-    testWidgets('tapping a song plays the whole mix from that song', (
-      tester,
-    ) async {
+    testWidgets('tapping a song plays the whole mix from that song', (tester) async {
       await openMix(tester);
       await tester.scrollUntilVisible(find.text('Night Market'), 200);
       await tester.tap(find.text('Night Market'));
@@ -387,34 +341,42 @@ void main() {
       expectPlayedOnce(startIndex: 2, shuffle: false);
     });
 
-    testWidgets(
-      '⋮ › Play next shows "Plays next" with an Undo that runs the undo',
-      (tester) async {
-        await openMix(tester);
-        await tester.scrollUntilVisible(
-          find.byTooltip('More for Glass River'),
-          200,
-        );
-        await tester.tap(find.byTooltip('More for Glass River'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Play next'));
-        await tester.pumpAndSettle();
-        expect(host.playNextCalls, [2]);
-        expect(find.text('Plays next'), findsOneWidget);
-        expect(host.undoCount, 0);
-        await tester.tap(find.text('Undo'));
-        await tester.pumpAndSettle();
-        expect(host.undoCount, 1);
-      },
-    );
+    testWidgets('⋮ › Play next shows "Plays next" with an Undo that runs the undo', (tester) async {
+      await openMix(tester);
+      await tester.scrollUntilVisible(find.byTooltip('More for Glass River'), 200);
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Play next'));
+      await tester.pumpAndSettle();
+      expect(host.playNextCalls, [2]);
+      expect(find.text('Plays next'), findsOneWidget);
+      expect(host.undoCount, 0);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(host.undoCount, 1);
+    });
+
+    testWidgets('⋮ › Delete from phone (last) passes the song and the mix list', (tester) async {
+      final deletes = DeleteRecorder();
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        app(const SoundMixPage(mixIndex: 0), state: _twoMixes, overrides: [deletes.override]),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.byTooltip('More for Glass River'), 200);
+      await tester.tap(find.byTooltip('More for Glass River'));
+      await tester.pumpAndSettle();
+      expect(openMenuLabels(), ['Play next', 'Add to end of queue', 'Delete from phone']);
+      await tester.tap(find.text('Delete from phone'));
+      await tester.pumpAndSettle();
+      expect(deletes.calls, ['[2] place:(mix, 0) $allIds']);
+      expect(host.playNextCalls, isEmpty);
+    });
 
     testWidgets('Play next on the song playing now says so', (tester) async {
       host.playingNow = {2};
       await openMix(tester);
-      await tester.scrollUntilVisible(
-        find.byTooltip('More for Glass River'),
-        200,
-      );
+      await tester.scrollUntilVisible(find.byTooltip('More for Glass River'), 200);
       await tester.tap(find.byTooltip('More for Glass River'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Play next'));

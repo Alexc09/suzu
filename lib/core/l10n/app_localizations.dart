@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesTip.
   ///
   /// In en, this message translates to:
-  /// **'Wrong song here? Long-press it, or tap ⋮, then “Not {label}”.'**
+  /// **'Wrong song here? Tap ⋮, then “Not {label}”.'**
   String stylesTip(String label);
 
   /// No description provided for @stylesNotLabel.

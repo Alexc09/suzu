@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/default_pins.dart';
@@ -19,6 +21,7 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import '../analysis_fakes.dart';
+import '../delete_test_kit.dart';
 
 /// Widget tests for Library › Styles, the label picker and a label page.
 ///
@@ -28,6 +31,7 @@ import '../analysis_fakes.dart';
 void main() {
   late AppDatabase db;
   late FakeAnalysis analysis;
+  late List<int> seededIds;
   const kpop = LabelKey(LabelKind.style, 'Pop---K-pop');
 
   setUpAll(loadAppFonts);
@@ -40,25 +44,15 @@ void main() {
 
   /// Four made-up songs; three analysed, so analysis is "partway".
   Future<void> seed() async {
-    final ids = await seedSongs(db, [
+    final ids = seededIds = await seedSongs(db, [
       scannedSong(1, title: 'Paper Lanterns', artist: 'Made-up Band'),
       scannedSong(2, title: 'Blue Static', artist: 'Made-up Band'),
       scannedSong(3, title: 'Quiet Harbour', artist: ''),
       scannedSong(4, title: 'Not Yet Heard'),
     ]);
     final random = Random(1);
-    await seedAnalysis(
-      db,
-      ids[0],
-      embedding: axisEmbedding(0, random),
-      languageCode: 'ja',
-    );
-    await seedAnalysis(
-      db,
-      ids[1],
-      embedding: axisEmbedding(0, random),
-      languageCode: 'ja',
-    );
+    await seedAnalysis(db, ids[0], embedding: axisEmbedding(0, random), languageCode: 'ja');
+    await seedAnalysis(db, ids[1], embedding: axisEmbedding(0, random), languageCode: 'ja');
     await seedAnalysis(
       db,
       ids[2],
@@ -74,13 +68,13 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     bool disableAnimations = false,
+    List<Override> overrides = const [],
   }) => ProviderScope(
     overrides: [
+      ...overrides,
       ...analysis.overrides,
       databaseProvider.overrideWithValue(db),
-      libraryServiceProvider.overrideWithValue(
-        FakeLibraryService(isPermissionGranted: true),
-      ),
+      libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
       playerServiceProvider.overrideWithValue(FakePlayerService()),
       // The default pins were set on an earlier day, so these tests start
       // with nothing pinned (styles_actions_test covers the default pins).
@@ -96,17 +90,12 @@ void main() {
     ),
   );
 
-  const stylesTab = LibraryPage(
-    stylesTab: StylesTabSliver(),
-    initialTab: LibraryTab.styles,
-  );
+  const stylesTab = LibraryPage(stylesTab: StylesTabSliver(), initialTab: LibraryTab.styles);
 
   /// Lets drift queries and the background isolate finish, then draws frames.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 300));
     }
   }
@@ -119,41 +108,28 @@ void main() {
   }
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Styles tab: analysis card, pinned, more styles, languages (${variant.name})',
-      (tester) async {
-        await show(
-          tester,
-          app(
-            stylesTab,
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
-        expect(find.text('Pick labels'), findsOneWidget);
-        expect(
-          find.text(
-            'Nothing pinned. Tap Pick labels to choose the styles you care about.',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('K-pop'), findsOneWidget);
-        expect(find.text('2 songs so far'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-      },
-    );
-
-    testWidgets('label picker: search and pin (${variant.name})', (
+    testWidgets('Styles tab: analysis card, pinned, more styles, languages (${variant.name})', (
       tester,
     ) async {
       await show(
         tester,
-        app(
-          stylesTab,
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
+      );
+      expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+      expect(find.text('Pick labels'), findsOneWidget);
+      expect(
+        find.text('Nothing pinned. Tap Pick labels to choose the styles you care about.'),
+        findsOneWidget,
+      );
+      expect(find.text('K-pop'), findsOneWidget);
+      expect(find.text('2 songs so far'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+    });
+
+    testWidgets('label picker: search and pin (${variant.name})', (tester) async {
+      await show(
+        tester,
+        app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.tap(find.text('Pick labels'));
       await settle(tester);
@@ -163,110 +139,114 @@ void main() {
       await tester.enterText(find.byType(SearchBar), 'K');
       await tester.pump();
       expect(find.text('1 label'), findsOneWidget);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(BottomSheet),
-          matching: find.text('K-pop'),
-        ),
-      );
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('K-pop')));
       await settle(tester);
       final pinned = await tester.runAsync(db.labelQueries.pinnedLabelsInOrder);
       expect([for (final p in pinned!) p.label], ['Pop---K-pop']);
     });
 
-    testWidgets(
-      'label page: songs, Play, Pin and the honesty line (${variant.name})',
-      (tester) async {
-        await show(
-          tester,
-          app(
-            const LabelPage(labelKey: kpop),
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        expect(find.text('Pop · 2 songs so far'), findsOneWidget);
-        expect(find.text('Blue Static'), findsOneWidget);
-        expect(find.text('Paper Lanterns'), findsOneWidget);
-        expect(find.text('Play'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-      },
-    );
-  }
-
-  testWidgets(
-    'label page: "Not K-pop" moves the song to "Removed by you" with Undo',
-    (tester) async {
-      await show(tester, app(const LabelPage(labelKey: kpop)));
-      await tester.longPress(find.text('Blue Static'));
-      await settle(tester);
-      await tester.tap(find.text('Not K-pop'));
-      await settle(tester);
-      expect(find.text('Removed from K-pop'), findsOneWidget);
-      expect(find.text('You said: not K-pop'), findsOneWidget);
-      expect(find.text('Put back'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'under "Remove animations" the analysis bar stops, so the tab settles',
-    (tester) async {
-      await show(tester, app(stylesTab, disableAnimations: true));
-      await tester.pumpAndSettle();
-      expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
-      expect(tester.binding.hasScheduledFrame, isFalse);
-    },
-  );
-
-  for (final variant in themeVariants) {
-    testWidgets(
-      'Styles card while waiting for charging: Start now and Undo (${variant.name})',
-      (tester) async {
-        analysis = FakeAnalysis(waitingProgress(3, 4));
-        await show(
-          tester,
-          app(
-            stylesTab,
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        await tester.pumpAndSettle(); // A waiting bar is still.
-        expect(find.text('Paused · waiting for charging'), findsOneWidget);
-        expect(
-          find.text(
-            '3 of 4 songs done. Counts show the songs analysed so far.',
-          ),
-          findsOneWidget,
-        );
-        // Imported or saved tags are not a running analysis: no "so far".
-        expect(find.text('2 songs'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-
-        await tester.tap(find.text('Start now'));
-        await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
-        expect(
-          find.text('Analysing now, without waiting for charging'),
-          findsOneWidget,
-        );
-        // The test page's own Scaffold sits over the snackbar's: press Undo directly.
-        tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
-        await tester.pump();
-        expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
-      },
-    );
-
-    testWidgets('Styles card while analysis is not running (${variant.name})', (
+    testWidgets('label page: songs, Play, Pin and the honesty line (${variant.name})', (
       tester,
     ) async {
-      analysis = FakeAnalysis(notRunningProgress(3, 4));
       await show(
         tester,
         app(
-          stylesTab,
+          const LabelPage(labelKey: kpop),
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
+      );
+      expect(find.text('Pop · 2 songs so far'), findsOneWidget);
+      expect(find.text('Blue Static'), findsOneWidget);
+      expect(find.text('Paper Lanterns'), findsOneWidget);
+      expect(find.text('Play'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  testWidgets('label page: "Not K-pop" moves the song to "Removed by you" with Undo', (
+    tester,
+  ) async {
+    await show(tester, app(const LabelPage(labelKey: kpop)));
+    await tester.tap(find.byTooltip('More for Blue Static'));
+    await settle(tester);
+    await tester.tap(find.text('Not K-pop'));
+    await settle(tester);
+    expect(find.text('Removed from K-pop'), findsOneWidget);
+    expect(find.text('You said: not K-pop'), findsOneWidget);
+    expect(find.text('Put back'), findsOneWidget);
+  });
+
+  testWidgets('label page: a long-press starts selection and opens no menu', (tester) async {
+    await show(tester, app(const LabelPage(labelKey: kpop)));
+    await tester.longPress(find.text('Blue Static'));
+    await settle(tester);
+    expect(find.text('Not K-pop'), findsNothing);
+    final selection = ProviderScope.containerOf(
+      tester.element(find.byType(LabelPage)),
+    ).read(songSelectionProvider);
+    expect(selection.isActive, isTrue);
+    expect(selection.listKey, ('label', kpop.kind, kpop.label));
+  });
+
+  testWidgets('label page: ⋮ › Delete from phone (last) passes the song and the page list', (
+    tester,
+  ) async {
+    final deletes = DeleteRecorder();
+    await show(tester, app(const LabelPage(labelKey: kpop), overrides: [deletes.override]));
+    await tester.tap(find.byTooltip('More for Blue Static'));
+    await settle(tester);
+    expect(openMenuLabels().last, 'Delete from phone');
+    await tester.tap(find.text('Delete from phone'));
+    await settle(tester);
+    // Songs 1 and 2 are K-pop, listed by title: Blue Static (2), Paper Lanterns (1).
+    expect(deletes.calls, [
+      '${[seededIds[1]]} place:(label, LabelKind.style, Pop---K-pop) ${[seededIds[1], seededIds[0]]}',
+    ]);
+  });
+
+  testWidgets('under "Remove animations" the analysis bar stops, so the tab settles', (
+    tester,
+  ) async {
+    await show(tester, app(stylesTab, disableAnimations: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  for (final variant in themeVariants) {
+    testWidgets('Styles card while waiting for charging: Start now and Undo (${variant.name})', (
+      tester,
+    ) async {
+      analysis = FakeAnalysis(waitingProgress(3, 4));
+      await show(
+        tester,
+        app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
+      );
+      await tester.pumpAndSettle(); // A waiting bar is still.
+      expect(find.text('Paused · waiting for charging'), findsOneWidget);
+      expect(
+        find.text('3 of 4 songs done. Counts show the songs analysed so far.'),
+        findsOneWidget,
+      );
+      // Imported or saved tags are not a running analysis: no "so far".
+      expect(find.text('2 songs'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+
+      await tester.tap(find.text('Start now'));
+      await tester.pump(const Duration(seconds: 1)); // The snackbar rises.
+      expect(find.text('Analysing now, without waiting for charging'), findsOneWidget);
+      // The test page's own Scaffold sits over the snackbar's: press Undo directly.
+      tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+      await tester.pump();
+      expect(analysis.calls, ['startWithoutCharging', 'waitForCharging']);
+    });
+
+    testWidgets('Styles card while analysis is not running (${variant.name})', (tester) async {
+      analysis = FakeAnalysis(notRunningProgress(3, 4));
+      await show(
+        tester,
+        app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
       expect(find.text('3 of 4 songs analysed'), findsOneWidget);
@@ -281,9 +261,7 @@ void main() {
     });
   }
 
-  testWidgets('no Styles card once analysis is done; label page counts', (
-    tester,
-  ) async {
+  testWidgets('no Styles card once analysis is done; label page counts', (tester) async {
     analysis = FakeAnalysis(doneProgress(4));
     await show(tester, app(stylesTab));
     await tester.pumpAndSettle();
@@ -293,14 +271,9 @@ void main() {
     expect(find.text('2 songs'), findsOneWidget);
   });
 
-  testWidgets('label page shows the same card while analysing', (
-    tester,
-  ) async {
+  testWidgets('label page shows the same card while analysing', (tester) async {
     await show(tester, app(const LabelPage(labelKey: kpop)));
     expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('3 of 4 songs analysed'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('3 of 4 songs analysed'), findsOneWidget);
   });
 }

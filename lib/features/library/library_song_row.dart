@@ -11,19 +11,14 @@ import 'package:music_player/data/queries/library_song.dart';
 const int libraryRowArtworkPx = 160;
 
 /// The song that plays now and whether it is playing (not paused).
-final libraryNowPlayingProvider =
-    StreamProvider<({int? songId, bool isPlaying})>((ref) {
-      final player = ref.watch(playerServiceProvider);
-      final initial = player.state;
-      return Stream.value((
-        songId: initial.currentSongId,
-        isPlaying: initial.isPlaying,
-      )).followedBy(
-        player.states.map(
-          (s) => (songId: s.currentSongId, isPlaying: s.isPlaying),
-        ),
-      );
-    });
+final libraryNowPlayingProvider = StreamProvider<({int? songId, bool isPlaying})>((ref) {
+  final player = ref.watch(playerServiceProvider);
+  final initial = player.state;
+  return Stream.value((
+    songId: initial.currentSongId,
+    isPlaying: initial.isPlaying,
+  )).followedBy(player.states.map((s) => (songId: s.currentSongId, isPlaying: s.isPlaying)));
+});
 
 extension<T> on Stream<T> {
   Stream<T> followedBy(Stream<T> next) async* {
@@ -35,12 +30,7 @@ extension<T> on Stream<T> {
 /// A Library song row: the shared [SongRow] with the song's cover and the
 /// "now playing" look. Rebuilds only when this song starts or stops playing.
 class LibrarySongRow extends ConsumerWidget {
-  const LibrarySongRow({
-    super.key,
-    required this.song,
-    this.onTap,
-    this.onMore,
-  });
+  const LibrarySongRow({super.key, required this.song, this.onTap, this.onMore});
 
   final LibrarySong song;
   final VoidCallback? onTap;
@@ -49,12 +39,7 @@ class LibrarySongRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final artwork = ref
-        .watch(
-          artworkProvider((
-            mediaStoreId: song.mediaStoreId,
-            sizePx: libraryRowArtworkPx,
-          )),
-        )
+        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: libraryRowArtworkPx)))
         .value;
     final nowPlaying = ref.watch(
       libraryNowPlayingProvider.select((state) {
@@ -67,15 +52,12 @@ class LibrarySongRow extends ConsumerWidget {
       title: song.title,
       artist: song.artist,
       duration: Duration(milliseconds: song.durationMs),
-      cover: CoverArt(
-        seedKey: '${song.id}',
-        title: song.title,
-        artworkBytes: artwork,
-      ),
+      cover: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
       isNowPlaying: nowPlaying != null,
       isPlaying: nowPlaying ?? false,
       onTap: onTap,
       onMore: onMore,
+      songId: song.id,
     );
   }
 }

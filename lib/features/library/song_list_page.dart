@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/delete/delete_songs_seam.dart';
+import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -24,18 +27,16 @@ enum SongListKind { album, artist, folder }
 /// The generic song list (spec §4.6), used for an album, an artist or a
 /// folder: large title, "12 songs", a header with Shuffle and Play, then song rows.
 class SongListPage extends ConsumerWidget {
-  const SongListPage({
-    super.key,
-    required this.title,
-    required this.songIds,
-    required this.kind,
-  });
+  const SongListPage({super.key, required this.title, required this.songIds, required this.kind});
 
   final String title;
 
   /// In list order.
   final List<int> songIds;
   final SongListKind kind;
+
+  /// Tells this page's list apart for selection mode and the In-list Undo strip.
+  Object get listKey => (kind.name, title);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,13 +48,7 @@ class SongListPage extends ConsumerWidget {
       slivers: [
         SliverToBoxAdapter(child: LargePageTitle(title)),
         ...switch (songsById) {
-          AsyncData(value: final byId) => _songSlivers(
-            context,
-            ref,
-            byId,
-            actions,
-            l10n,
-          ),
+          AsyncData(value: final byId) => _songSlivers(context, ref, byId, actions, l10n),
           AsyncError() => [
             SliverToBoxAdapter(
               child: EmptyState(
@@ -85,13 +80,12 @@ class SongListPage extends ConsumerWidget {
     // A song may have gone missing since the page opened; show the rest.
     final songs = [for (final id in songIds) ?byId[id]];
     final ids = [for (final s in songs) s.id];
+    final withStrip = SongListWithStrip.of(ref, listKey, ids);
+    final undo = ref.watch(inListUndoProvider);
     if (songs.isEmpty) {
       return [
         SliverToBoxAdapter(
-          child: EmptyState(
-            icon: AppIcons.libraryMusic,
-            title: l10n.songCount(0),
-          ),
+          child: EmptyState(icon: AppIcons.libraryMusic, title: l10n.songCount(0)),
         ),
       ];
     }
@@ -107,9 +101,9 @@ class SongListPage extends ConsumerWidget {
           child: _ListHeader(
             songsHere: Text(
               l10n.librarySongsHere(songs.length),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
             buttons: [
               if (kind == SongListKind.album)
@@ -126,14 +120,9 @@ class SongListPage extends ConsumerWidget {
                   ),
                 ),
               ShuffleSplitButton(
-                onShuffle: () =>
-                    actions.shuffleSongs(context, ids, listName: title),
-                onOptions: () => actions.shuffleSongs(
-                  context,
-                  ids,
-                  listName: title,
-                  withOptions: true,
-                ),
+                onShuffle: () => actions.shuffleSongs(context, ids, listName: title),
+                onOptions: () =>
+                    actions.shuffleSongs(context, ids, listName: title, withOptions: true),
               ),
               PillButton(
                 label: l10n.play,
@@ -145,20 +134,24 @@ class SongListPage extends ConsumerWidget {
           ),
         ),
       ),
-      SliverList.builder(
-        itemCount: songs.length,
-        itemBuilder: (context, index) {
-          final song = songs[index];
-          return Builder(
-            builder: (rowContext) => LibrarySongRow(
-              song: song,
-              onTap: () =>
-                  actions.playSongs(ids, startIndex: index, listName: title),
-              onMore: () =>
-                  showLibrarySongMenu(rowContext, ref, song, from: kind),
-            ),
-          );
-        },
+      SelectableSongList(
+        listKey: listKey,
+        songIds: ids,
+        child: SliverList.builder(
+          itemCount: withStrip.itemCount,
+          itemBuilder: (context, itemIndex) {
+            if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
+            final index = withStrip.songIndex(itemIndex);
+            final song = songs[index];
+            return Builder(
+              builder: (rowContext) => LibrarySongRow(
+                song: song,
+                onTap: () => actions.playSongs(ids, startIndex: index, listName: title),
+                onMore: () => showLibrarySongMenu(rowContext, ref, song, from: kind),
+              ),
+            );
+          },
+        ),
       ),
     ];
   }
@@ -205,8 +198,9 @@ class _ListHeader extends StatelessWidget {
 }
 
 /// The song ⋮ menu (spec §3): Play next · Add to end of queue · Add to
-/// playlist… · Go to album (if known) · Go to artist (if known) · Edit tags. The album
-/// or artist page the menu was opened on is left out.
+/// playlist… · Go to album (if known) · Go to artist (if known) · Edit tags · Delete from
+/// phone. The album or artist page the menu was opened on is left out. [rowContext] is the
+/// row's, inside its list, so a delete knows where the row was.
 Future<void> showLibrarySongMenu(
   BuildContext rowContext,
   WidgetRef ref,
@@ -216,8 +210,9 @@ Future<void> showLibrarySongMenu(
   final l10n = AppLocalizations.of(rowContext);
   final actions = ref.read(librarySongActionsProvider);
   final hasAlbum = !isUnknownAlbum(song.album) && from != SongListKind.album;
-  final hasArtist =
-      !isUnknownArtist(song.artist) && from != SongListKind.artist;
+  final hasArtist = !isUnknownArtist(song.artist) && from != SongListKind.artist;
+  final deleteSongs = ref.read(deleteSongsProvider);
+  final place = SelectableSongList.readPlaceOf(rowContext);
   return showSongMenu(rowContext, [
     SongMenuItem(
       icon: AppIcons.playlistPlay,
@@ -238,47 +233,34 @@ Future<void> showLibrarySongMenu(
       SongMenuItem(
         icon: AppIcons.album,
         label: l10n.libraryGoToAlbum,
-        onSelected: () => openGroupPage(
-          rowContext,
-          ref,
-          SongListKind.album,
-          song.album.trim(),
-        ),
+        onSelected: () => openGroupPage(rowContext, ref, SongListKind.album, song.album.trim()),
       ),
     if (hasArtist)
       SongMenuItem(
         icon: AppIcons.person,
         label: l10n.libraryGoToArtist,
-        onSelected: () => openGroupPage(
-          rowContext,
-          ref,
-          SongListKind.artist,
-          song.artist.trim(),
-        ),
+        onSelected: () => openGroupPage(rowContext, ref, SongListKind.artist, song.artist.trim()),
       ),
     SongMenuItem(
       icon: AppIcons.edit,
       label: l10n.tagEditorMenuItem,
       onSelected: () => actions.editTags(rowContext, [song.id]),
     ),
+    SongMenuItem(
+      icon: AppIcons.delete,
+      label: l10n.deleteFromPhone,
+      onSelected: () => deleteSongs(rowContext, [song.id], place: place),
+    ),
   ]);
 }
 
 /// Opens the song list of the album or artist called [name].
-Future<void> openGroupPage(
-  BuildContext context,
-  WidgetRef ref,
-  SongListKind kind,
-  String name,
-) => openSongGroup(context, kind, name);
+Future<void> openGroupPage(BuildContext context, WidgetRef ref, SongListKind kind, String name) =>
+    openSongGroup(context, kind, name);
 
 /// Pushes the song list of the album, artist or folder called [name]; does nothing when the
 /// library has no such group. For other features (through lib/app), which have no WidgetRef.
-Future<void> openSongGroup(
-  BuildContext context,
-  SongListKind kind,
-  String name,
-) async {
+Future<void> openSongGroup(BuildContext context, SongListKind kind, String name) async {
   final groups = await ProviderScope.containerOf(
     context,
     listen: false,

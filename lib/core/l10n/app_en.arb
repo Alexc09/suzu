@@ -226,7 +226,7 @@
   "@stylesStyleInfo": { "placeholders": { "label": { "type": "String" } } },
   "stylesLanguageInfo": "Guessed on your phone from the sound of the song. A song is here when the AI is at least {percent}% sure it is sung in {label}.",
   "@stylesLanguageInfo": { "placeholders": { "percent": { "type": "int" }, "label": { "type": "String" } } },
-  "stylesTip": "Wrong song here? Long-press it, or tap ⋮, then “Not {label}”.",
+  "stylesTip": "Wrong song here? Tap ⋮, then “Not {label}”.",
   "@stylesTip": { "placeholders": { "label": { "type": "String" } } },
   "stylesNotLabel": "Not {label}",
   "@stylesNotLabel": { "placeholders": { "label": { "type": "String" } } },

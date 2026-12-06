@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -46,27 +48,17 @@ class SongListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppSpacing.textSide,
-        0,
-        AppSpacing.listSide,
-        8,
-      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 0, AppSpacing.listSide, 8),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: context.appText.note.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
           if (onShuffle != null)
-            ShuffleSplitButton(
-              onShuffle: onShuffle,
-              onOptions: onShuffleOptions,
-            ),
+            ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
           if (onMore != null)
             Builder(
               builder: (buttonContext) => IconButton(
@@ -85,12 +77,7 @@ class SongListHeader extends StatelessWidget {
 
 /// A square 52 icon tile, radius 12 (spec §2 "Icon tile"); [isPrimary] uses `primary`.
 class IconTile extends StatelessWidget {
-  const IconTile({
-    super.key,
-    required this.icon,
-    this.isPrimary = false,
-    this.isFilled = false,
-  });
+  const IconTile({super.key, required this.icon, this.isPrimary = false, this.isFilled = false});
 
   final IconData icon;
   final bool isPrimary;
@@ -119,18 +106,11 @@ class IconTile extends StatelessWidget {
 typedef MenuEntry = ({IconData icon, String label, VoidCallback onSelected});
 
 /// Opens the design's menu under [anchorContext]'s widget, right-aligned (spec §2 "Menu").
-Future<void> showAnchoredMenu(
-  BuildContext anchorContext,
-  List<MenuEntry> entries,
-) async {
+Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entries) async {
   final box = anchorContext.findRenderObject()! as RenderBox;
-  final overlay =
-      Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
+  final overlay = Overlay.of(anchorContext).context.findRenderObject()! as RenderBox;
   final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
-  final bottomRight = box.localToGlobal(
-    box.size.bottomRight(Offset.zero),
-    ancestor: overlay,
-  );
+  final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
   final position = RelativeRect.fromRect(
     Rect.fromPoints(topLeft, bottomRight),
     Offset.zero & overlay.size,
@@ -157,7 +137,8 @@ Future<void> showAnchoredMenu(
 }
 
 /// A song row with the song menu (spec §3 "Song ⋮"): Play next · Add to end of queue · Add to
-/// playlist… · Go to album · Go to artist. Entries whose callback is not wired yet are hidden.
+/// playlist… · Go to album · Go to artist · Delete from phone. Entries whose callback is not
+/// wired yet are hidden. Selectable inside a [SelectableSongList].
 class PlaylistSongRow extends ConsumerWidget {
   const PlaylistSongRow({super.key, required this.song, required this.onTap});
 
@@ -172,23 +153,22 @@ class PlaylistSongRow extends ConsumerWidget {
       duration: Duration(milliseconds: song.durationMs),
       cover: CoverArt(seedKey: '${song.songId}', title: song.title),
       onTap: onTap,
-      onMore: () =>
-          showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
+      onMore: () => showAnchoredMenu(rowContext, songMenuEntries(rowContext, ref, song)),
+      songId: song.songId,
     ),
   );
 }
 
-List<MenuEntry> songMenuEntries(
-  BuildContext context,
-  WidgetRef ref,
-  PlaylistSongItem song,
-) {
+/// [context] is the row's, inside its list, so a delete knows where the row was.
+List<MenuEntry> songMenuEntries(BuildContext context, WidgetRef ref, PlaylistSongItem song) {
   final l10n = AppLocalizations.of(context);
   final actions = ref.read(playlistsActionsProvider);
   final playNext = actions.onPlayNext;
   final addToEnd = actions.onAddToEnd;
   final goToAlbum = actions.onGoToAlbum;
   final goToArtist = actions.onGoToArtist;
+  final deleteSongs = ref.read(deleteSongsProvider);
+  final place = SelectableSongList.readPlaceOf(context);
   return [
     if (playNext != null)
       (
@@ -205,11 +185,7 @@ List<MenuEntry> songMenuEntries(
     (
       icon: AppIcons.playlistAdd,
       label: l10n.playlistsAddToPlaylist,
-      onSelected: () => showAddToPlaylistSheet(
-        context,
-        songId: song.songId,
-        songTitle: song.title,
-      ),
+      onSelected: () => showAddToPlaylistSheet(context, songId: song.songId, songTitle: song.title),
     ),
     if (goToAlbum != null)
       (
@@ -223,6 +199,11 @@ List<MenuEntry> songMenuEntries(
         label: l10n.playlistsGoToArtist,
         onSelected: () => goToArtist(context, song.songId),
       ),
+    (
+      icon: AppIcons.delete,
+      label: l10n.deleteFromPhone,
+      onSelected: () => deleteSongs(context, [song.songId], place: place),
+    ),
   ];
 }
 
@@ -239,11 +220,7 @@ class LoadFailedState extends StatelessWidget {
       icon: AppIcons.errorIcon,
       title: l10n.playlistsLoadFailed,
       actions: [
-        PillButton(
-          label: l10n.playlistsTryAgain,
-          onPressed: onRetry,
-          style: PillButtonStyle.tonal,
-        ),
+        PillButton(label: l10n.playlistsTryAgain, onPressed: onRetry, style: PillButtonStyle.tonal),
       ],
     );
   }

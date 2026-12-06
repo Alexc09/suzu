@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:intl/intl.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
+import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -24,6 +26,24 @@ import 'song_list_page.dart';
 import 'song_sort.dart';
 import 'songs_tab_view_model.dart';
 import 'sort_sheet.dart';
+
+/// The Songs tab's list, for selection mode and the In-list Undo strip.
+const Object librarySongsListKey = 'library-songs';
+
+/// Where the In-list Undo strip goes among [entries] (songs and group headers): the index of the
+/// entry it sits before, given [songIndex], the index among the songs alone. It goes right after
+/// the song above it, or, for the first song, right before that song (under its header).
+int? stripEntryIndex(List<SongListEntry> entries, int? songIndex) {
+  if (songIndex == null) return null;
+  final songAbove = songIndex - 1;
+  for (var i = 0; i < entries.length; i++) {
+    if (entries[i] case SongEntry(:final indexInSongs)) {
+      if (songIndex == 0 && indexInSongs == 0) return i;
+      if (indexInSongs == songAbove) return i + 1;
+    }
+  }
+  return songIndex == 0 ? entries.length : null;
+}
 
 /// Library › Songs (spec §4.4): count and Shuffle, the sort and Filter
 /// buttons, active filter chips, then the songs with group headers.
@@ -53,12 +73,7 @@ class SongsTabSliver extends ConsumerWidget {
     };
   }
 
-  Widget _ready(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-    SongsTabView view,
-  ) {
+  Widget _ready(BuildContext context, WidgetRef ref, AppLocalizations l10n, SongsTabView view) {
     if (view.totalSongCount == 0) {
       return SliverToBoxAdapter(
         child: EmptyState(
@@ -70,12 +85,16 @@ class SongsTabSliver extends ConsumerWidget {
     }
     final actions = ref.watch(librarySongActionsProvider);
     final entries = view.entries;
+    final undo = ref.watch(inListUndoProvider);
+    final stripAt = stripEntryIndex(
+      entries,
+      SongListWithStrip.of(ref, librarySongsListKey, view.songIdsInOrder).stripIndex,
+    );
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(child: _HeaderRow(view: view)),
         const SliverToBoxAdapter(child: _ControlRow()),
-        if (view.isFilterActive)
-          const SliverToBoxAdapter(child: _ActiveFilterChips()),
+        if (view.isFilterActive) const SliverToBoxAdapter(child: _ActiveFilterChips()),
         if (view.isFilterActive && view.shownSongCount == 0)
           SliverToBoxAdapter(
             child: EmptyState(
@@ -86,28 +105,32 @@ class SongsTabSliver extends ConsumerWidget {
                 PillButton(
                   label: l10n.libraryFilterClearFilters,
                   style: PillButtonStyle.tonal,
-                  onPressed: () =>
-                      ref.read(songFilterProvider.notifier).clear(),
+                  onPressed: () => ref.read(songFilterProvider.notifier).clear(),
                 ),
               ],
             ),
           )
         else
-          SliverList.builder(
-            itemCount: entries.length,
-            itemBuilder: (context, index) => switch (entries[index]) {
-              HeaderEntry(:final header) => _GroupHeader(header: header),
-              SongEntry(:final song, :final indexInSongs) => Builder(
-                builder: (rowContext) => LibrarySongRow(
-                  song: song,
-                  onTap: () => actions.playSongs(
-                    view.songIdsInOrder,
-                    startIndex: indexInSongs,
+          SelectableSongList(
+            listKey: librarySongsListKey,
+            songIds: view.songIdsInOrder,
+            child: SliverList.builder(
+              itemCount: entries.length + (stripAt == null ? 0 : 1),
+              itemBuilder: (context, itemIndex) {
+                if (itemIndex == stripAt) return InListUndoStrip(undo: undo!);
+                final index = stripAt != null && itemIndex > stripAt ? itemIndex - 1 : itemIndex;
+                return switch (entries[index]) {
+                  HeaderEntry(:final header) => _GroupHeader(header: header),
+                  SongEntry(:final song, :final indexInSongs) => Builder(
+                    builder: (rowContext) => LibrarySongRow(
+                      song: song,
+                      onTap: () => actions.playSongs(view.songIdsInOrder, startIndex: indexInSongs),
+                      onMore: () => showLibrarySongMenu(rowContext, ref, song),
+                    ),
                   ),
-                  onMore: () => showLibrarySongMenu(rowContext, ref, song),
-                ),
-              ),
-            },
+                };
+              },
+            ),
           ),
       ],
     );
@@ -146,17 +169,15 @@ class _HeaderRow extends ConsumerWidget {
           Expanded(
             child: Text(
               countText,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
           ShuffleSplitButton(
             showsLabel: true,
             onShuffle: view.shownSongCount == 0 ? null : () => shuffle(),
-            onOptions: view.shownSongCount == 0
-                ? null
-                : () => shuffle(withOptions: true),
+            onOptions: view.shownSongCount == 0 ? null : () => shuffle(withOptions: true),
           ),
         ],
       ),
@@ -172,15 +193,11 @@ class _ControlRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final choice = ref.watch(songSortProvider);
     final isAiOn = ref.watch(aiEnabledProvider);
-    final canFilter =
-        isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
+    final canFilter = isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
     final pickCount = ref.watch(songFilterProvider.select((s) => s.pickCount));
     final sortLabel = sortChoiceLabel(l10n, choice);
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.listSide,
-        vertical: AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.xs),
       child: Wrap(
         spacing: AppSpacing.sm,
         children: [
@@ -193,18 +210,13 @@ class _ControlRow extends ConsumerWidget {
               icon: const Icon(AppIcons.swapVert, size: 20),
               label: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(sortLabel),
-                  const Icon(AppIcons.arrowDropDown, size: 20),
-                ],
+                children: [Text(sortLabel), const Icon(AppIcons.arrowDropDown, size: 20)],
               ),
             ),
           ),
           if (canFilter)
             Semantics(
-              label: pickCount == 0
-                  ? l10n.libraryFilter
-                  : l10n.libraryFilterOn(pickCount),
+              label: pickCount == 0 ? l10n.libraryFilter : l10n.libraryFilterOn(pickCount),
               excludeSemantics: true,
               button: true,
               child: pickCount == 0
@@ -241,27 +253,17 @@ class _ActiveFilterChips extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final selection = ref.watch(songFilterProvider);
     final notifier = ref.read(songFilterProvider.notifier);
-    final bounds = ref.watch(
-      libraryTagsProvider.select((tags) => tags.value?.bpmBounds),
-    );
+    final bounds = ref.watch(libraryTagsProvider.select((tags) => tags.value?.bpmBounds));
     final chips = <(String, VoidCallback)>[
-      for (final s in selection.styles)
-        (shortStyleName(s), () => notifier.toggleStyle(s)),
+      for (final s in selection.styles) (shortStyleName(s), () => notifier.toggleStyle(s)),
       for (final l in selection.languages)
         (languageName(l, l10n), () => notifier.toggleLanguage(l)),
-      for (final v in selection.voices)
-        (v.label(l10n), () => notifier.toggleVoice(v)),
-      for (final m in selection.moods)
-        (m.label(l10n), () => notifier.toggleMood(m)),
-      for (final t in selection.sounds)
-        (t.label(l10n), () => notifier.toggleSound(t)),
-      for (final t in selection.instruments)
-        (t.label(l10n), () => notifier.toggleInstrument(t)),
+      for (final v in selection.voices) (v.label(l10n), () => notifier.toggleVoice(v)),
+      for (final m in selection.moods) (m.label(l10n), () => notifier.toggleMood(m)),
+      for (final t in selection.sounds) (t.label(l10n), () => notifier.toggleSound(t)),
+      for (final t in selection.instruments) (t.label(l10n), () => notifier.toggleInstrument(t)),
       if (selection.bpm case final range?)
-        (
-          tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)),
-          () => notifier.setBpm(null),
-        ),
+        (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -322,9 +324,7 @@ class _GroupHeader extends StatelessWidget {
         header: true,
         child: Text(
           text,
-          style: context.appText.groupLabel.copyWith(
-            color: context.colors.primary,
-          ),
+          style: context.appText.groupLabel.copyWith(color: context.colors.primary),
         ),
       ),
     );

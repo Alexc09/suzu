@@ -640,7 +640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String stylesTip(String label) {
-    return 'Wrong song here? Long-press it, or tap ⋮, then “Not $label”.';
+    return 'Wrong song here? Tap ⋮, then “Not $label”.';
   }
 
   @override
