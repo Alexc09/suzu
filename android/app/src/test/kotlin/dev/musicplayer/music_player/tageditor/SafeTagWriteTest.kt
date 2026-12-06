@@ -26,13 +26,23 @@ class SafeTagWriteTest {
     private lateinit var writer: FakeTagWriter
     private var freeBytes = Long.MAX_VALUE
 
+    // Android's media reader: the original and work copies read as 2-second songs unless a test
+    // changes what it sees in the written work copy.
+    private var androidLengthOfBackupMs: Long? = 2000L
+    private var androidLengthOfWorkMs: Long? = 2000L
+    private val androidReader = AndroidAudioReader { file ->
+        if (file.name.startsWith("work-")) androidLengthOfWorkMs else androidLengthOfBackupMs
+    }
+
     @Before
     fun setUp() {
         store = FakeSongFileStore(original)
         writer = FakeTagWriter()
     }
 
-    private fun procedure() = SafeTagWrite(store, writer, File(temp.root, "work"), File(temp.root, "rescue")) { freeBytes }
+    private fun procedure() = SafeTagWrite(store, writer, androidReader, File(temp.root, "work"), File(temp.root, "rescue")) {
+        freeBytes
+    }
 
     private fun write(
         edits: Map<String, List<String>> = mapOf("TITLE" to listOf("New")),
@@ -78,6 +88,30 @@ class SafeTagWriteTest {
         assertNull(write(emptyMap(), listOf(cover)))
         assertNull(write(mapOf("LYRICS" to listOf("Line one\nLine two"))))
         assertTrue(picturesInSong().single().sameAs(cover))
+    }
+
+    @Test
+    fun aWriteAfterWhichAndroidFindsNoAudioLeavesTheSong() {
+        androidLengthOfWorkMs = null
+        assertEquals(TagFileProblem.VERIFY_FAILED, write(emptyMap(), emptyList()))
+        assertEquals(0, store.overwriteCount)
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun aWriteThatChangesTheLengthAndroidReadsLeavesTheSong() {
+        androidLengthOfWorkMs = 2000L + TagFileRules.ANDROID_LENGTH_TOLERANCE_MS + 1
+        assertEquals(TagFileProblem.VERIFY_FAILED, write())
+        assertArrayEquals(original, store.bytes)
+        androidLengthOfWorkMs = 2000L + TagFileRules.ANDROID_LENGTH_TOLERANCE_MS
+        assertNull(write())
+    }
+
+    @Test
+    fun aSongAndroidCouldNotReadBeforeCanStillBeSaved() {
+        androidLengthOfBackupMs = null
+        androidLengthOfWorkMs = null
+        assertNull(write())
     }
 
     @Test

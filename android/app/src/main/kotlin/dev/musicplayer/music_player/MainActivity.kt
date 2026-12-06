@@ -63,6 +63,7 @@ import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
 import dev.musicplayer.music_player.system.TextFileSharer
 import dev.musicplayer.music_player.tageditor.CoverPicker
+import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
 import dev.musicplayer.music_player.tageditor.MediaRescan
 import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
@@ -182,7 +183,9 @@ class MainActivity : FlutterActivity() {
         val files = MediaStoreSongFileStore(resolver, getSystemService(StorageManager::class.java))
         val tagLib = TagLibTagWriter()
         val workDir = File(cacheDir, "tag-edit")
-        val safeWrite = SafeTagWrite(files, tagLib, workDir, File(filesDir, "tag-rescue")) { cacheDir.usableSpace }
+        val safeWrite = SafeTagWrite(files, tagLib, MediaExtractorAudioReader(), workDir, File(filesDir, "tag-rescue")) {
+            cacheDir.usableSpace
+        }
         return TagEditorBridge(
             resolver,
             files,

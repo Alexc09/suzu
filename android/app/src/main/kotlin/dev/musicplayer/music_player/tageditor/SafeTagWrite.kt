@@ -7,13 +7,15 @@ import java.io.IOException
 /**
  * Changes one song's tags so the file is either fully saved or left as it was:
  * copy it into the cache twice (a backup and a work copy), edit the work copy, read it back and
- * check it, write it over the song, check the size; on any failure after the song's bytes were
+ * check it (with TagLib and with Android's own media reader), write it over the song, check the
+ * size; on any failure after the song's bytes were
  * touched, write the backup back. Temporary copies are always deleted, except a backup that
  * could not be put back, which moves to [rescueDir] so the old file is not lost.
  */
 class SafeTagWrite(
     private val files: SongFileStore,
     private val writer: TagWriter,
+    private val androidReader: AndroidAudioReader,
     private val workDir: File,
     private val rescueDir: File,
     private val freeBytes: () -> Long,
@@ -40,11 +42,16 @@ class SafeTagWrite(
                 return TagFileProblem.READ_FAILED
             }
             val before = writer.read(work) ?: return TagFileProblem.READ_FAILED
+            val androidLengthBeforeMs = androidReader.audioTrackLengthMs(backup)
             if (!writer.write(work, TagFileRules.merged(before.properties, edits), pictures)) {
                 return TagFileProblem.WRITE_FAILED
             }
             val after = writer.read(work) ?: return TagFileProblem.VERIFY_FAILED
             if (!TagFileRules.readsBackAsExpected(before, after, edits, pictures)) return TagFileProblem.VERIFY_FAILED
+            val androidLengthAfterMs = androidReader.audioTrackLengthMs(work)
+            if (!TagFileRules.stillPlaysOnAndroid(androidLengthBeforeMs, androidLengthAfterMs)) {
+                return TagFileProblem.VERIFY_FAILED
+            }
             val writtenSize = try {
                 files.overwrite(song, work)
             } catch (e: SecurityException) {

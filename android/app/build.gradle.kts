@@ -23,6 +23,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // On-device tests (src/androidTest): TagLib and Android's media reader need a real phone.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Native song analysis (src/main/cpp): whisper.cpp language detection and Essentia BPM/key;
@@ -92,6 +94,10 @@ dependencies {
     // Runs Media3 session and ExoPlayer code in JVM unit tests (playback security tests).
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
+    // On-device tests: `./gradlew :app:connectedDebugAndroidTest` (newest stable on Google Maven,
+    // checked 2026-12-06).
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
 // Privacy guard: ONNX Runtime's AAR adds a start-up provider (ai.onnxruntime.TelemetryInitializer)

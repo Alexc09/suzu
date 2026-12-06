@@ -11,7 +11,8 @@ import java.io.File
  * [TagWriter] on TagLib (io.github.kyant0:taglib). TagLib closes each descriptor it is given,
  * so it always gets a detached duplicate. It picks the file format from the descriptor's file
  * name, so work copies keep the song's own extension. Pictures go through TagLib's PICTURE
- * property, which covers MP3 (APIC), M4A (`covr`), FLAC and Ogg/Opus (PICTURE blocks).
+ * property, which covers MP3 (APIC), M4A (`covr`), FLAC and Ogg/Opus (PICTURE blocks), except
+ * removing every cover from an MP4, which [Mp4CoverRemover] does.
  */
 class TagLibTagWriter : TagWriter {
     override fun read(file: File): FileTagSnapshot? =
@@ -31,7 +32,12 @@ class TagLibTagWriter : TagWriter {
             val map = HashMap<String, Array<String>>()
             for ((key, values) in properties) map[key] = values.toTypedArray()
             if (!TagLib.savePropertyMap(pfd.dup().detachFd(), map)) return false
-            pictures == null || TagLib.savePictures(pfd.dup().detachFd(), pictures.map(::pictureOf).toTypedArray())
+            when {
+                pictures == null -> true
+                // TagLib would write an empty `covr` box, which stops Android playing the file.
+                pictures.isEmpty() && TagFileRules.isMp4(file.name) -> Mp4CoverRemover.removeCovers(file)
+                else -> TagLib.savePictures(pfd.dup().detachFd(), pictures.map(::pictureOf).toTypedArray())
+            }
         }
 
     /** The editable tags and the number of pictures of a song read in place (no copy). */
