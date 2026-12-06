@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../data/config/tuning.dart' show SongTagTuning;
 import '../../../data/logic/labels.dart' show shortStyleName, styleGroupSeparator;
 import '../../../data/smart_playlist_providers.dart';
 
@@ -143,10 +144,19 @@ class SmartWording {
   }
 
   /// The rule sheet's hint for [field] (empty when it has none). Year and Play count use the
-  /// library's numbers.
-  String hint(SmartField field, SmartLibrary library) => switch (field) {
+  /// library's numbers; Tempo uses the cut-offs of Song info's tempo words ([tempoWords]), so
+  /// "slow" means the same in both.
+  String hint(
+    SmartField field,
+    SmartLibrary library, {
+    SongTagTuning tempoWords = const SongTagTuning(),
+  }) => switch (field) {
     SmartField.year => l10n.smartYearHint(library.songsWithYearCount, library.songs.length),
     SmartField.plays => library.hasPlays ? '' : l10n.smartNoPlays,
+    SmartField.bpm => l10n.smartHintBpm(
+      tempoWords.tempoMediumFromBpm.ceil(),
+      tempoWords.tempoFastFromBpm.ceil(),
+    ),
     _ => l10n.smartHint(field.name),
   };
 }

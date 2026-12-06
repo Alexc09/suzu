@@ -2549,12 +2549,16 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(field, {
       'mood': 'The song’s strongest mood.',
       'energy': 'From danceability and mood, on a Calm to Energetic scale.',
-      'bpm': 'Beats per minute. Slow is under 90, fast is 130 or more.',
       'language': 'Language sung. Shown only when the AI is sure.',
       'folder': 'Songs in sub-folders count too.',
       'other': '',
     });
     return '$_temp0';
+  }
+
+  @override
+  String smartHintBpm(int mediumFrom, int fastFrom) {
+    return 'Beats per minute. Slow is under $mediumFrom, fast is $fastFrom or more.';
   }
 
   @override

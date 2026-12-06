@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
+import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
@@ -174,5 +175,20 @@ void main() {
     // The style values stay full labels; the sheet shows the short name.
     expect(wording.valueLabel(SmartField.style, 'Pop---K-pop'), 'K-pop');
     expect(shortStyleName('Pop---K-pop'), 'K-pop');
+  });
+
+  test('the Tempo hint uses the tempo cut-offs from tuning.json', () {
+    expect(
+      wording.hint(SmartField.bpm, SmartLibrary.empty),
+      'Beats per minute. Slow is under 90, fast is 130 or more.',
+    );
+    expect(
+      wording.hint(
+        SmartField.bpm,
+        SmartLibrary.empty,
+        tempoWords: const SongTagTuning(tempoMediumFromBpm: 85, tempoFastFromBpm: 140),
+      ),
+      'Beats per minute. Slow is under 85, fast is 140 or more.',
+    );
   });
 }

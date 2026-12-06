@@ -10,6 +10,7 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
+import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/smart_playlist_providers.dart';
 import 'rule_draft.dart';
 import 'smart_widgets.dart';
@@ -110,7 +111,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     final colors = context.colors;
     final wording = SmartWording(l10n);
     final library = ref.watch(smartLibraryProvider).value ?? SmartLibrary.empty;
-    final hint = wording.hint(_field, library);
+    final hint = wording.hint(_field, library, tempoWords: ref.watch(tuningProvider).songTags);
     final isRunning = ref.watch(isAnalysisRunningProvider);
 
     return BottomSheetFrame(

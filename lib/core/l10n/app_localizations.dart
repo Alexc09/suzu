@@ -3533,8 +3533,14 @@ abstract class AppLocalizations {
   /// The rule sheet's hint for a field; empty for fields without one.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, mood{The song’s strongest mood.} energy{From danceability and mood, on a Calm to Energetic scale.} bpm{Beats per minute. Slow is under 90, fast is 130 or more.} language{Language sung. Shown only when the AI is sure.} folder{Songs in sub-folders count too.} other{}}'**
+  /// **'{field, select, mood{The song’s strongest mood.} energy{From danceability and mood, on a Calm to Energetic scale.} language{Language sung. Shown only when the AI is sure.} folder{Songs in sub-folders count too.} other{}}'**
   String smartHint(String field);
+
+  /// The Tempo (BPM) rule sheet's hint. The numbers are the song info tempo words' cut-offs (tuning.json songTags), 90 and 130 by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Beats per minute. Slow is under {mediumFrom}, fast is {fastFrom} or more.'**
+  String smartHintBpm(int mediumFrom, int fastFrom);
 
   /// No description provided for @smartYearHint.
   ///
