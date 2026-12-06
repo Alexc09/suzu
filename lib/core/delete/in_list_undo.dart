@@ -47,17 +47,41 @@ final inListUndoProvider = NotifierProvider<InListUndoNotifier, InListUndo?>(
 
 /// Where the strip goes in [songIds] (the list [listKey] as shown now): the index of the row it
 /// sits before (songIds.length = after the last row), or null when the strip is not for this
-/// list. It goes right after the nearest song above the deleted one that is still shown.
+/// list. It goes right after the nearest song above the deleted one that is still shown. While
+/// the deleted row itself is still shown (the list has not reloaded yet) there is no strip, so
+/// the row and its strip never show together.
 int? inListUndoIndex(InListUndo? undo, Object listKey, List<int> songIds) {
   if (undo == null || undo.listKey != listKey) return null;
+  if (songIds.contains(undo.songId)) return null;
   final before = undo.songIdsBefore;
   final deletedAt = before.indexOf(undo.songId);
   if (deletedAt < 0) return null;
   for (var i = deletedAt - 1; i >= 0; i--) {
-    final shownAt = songIds.indexOf(before[i]);
+    // A playlist may hold a song twice: follow the same copy (the n-th one) as before.
+    final copy = _countOf(before[i], before, end: i);
+    final shownAt = _indexOfCopy(songIds, before[i], copy);
     if (shownAt >= 0) return shownAt + 1;
   }
   return 0;
+}
+
+int _countOf(int songId, List<int> songIds, {required int end}) {
+  var count = 0;
+  for (var i = 0; i < end; i++) {
+    if (songIds[i] == songId) count++;
+  }
+  return count;
+}
+
+/// The index of copy number [copy] (0 = the first) of [songId] in [songIds], or -1.
+int _indexOfCopy(List<int> songIds, int songId, int copy) {
+  var seen = 0;
+  for (var i = 0; i < songIds.length; i++) {
+    if (songIds[i] != songId) continue;
+    if (seen == copy) return i;
+    seen++;
+  }
+  return -1;
 }
 
 /// A list's rows with the In-list Undo strip put in: maps a list item index to a song index.
@@ -67,10 +91,11 @@ class SongListWithStrip {
 
   /// Reads [inListUndoProvider] for the list [listKey] showing [songIds].
   factory SongListWithStrip.of(WidgetRef ref, Object listKey, List<int> songIds) =>
-      SongListWithStrip._(
-        inListUndoIndex(ref.watch(inListUndoProvider), listKey, songIds),
-        songIds.length,
-      );
+      SongListWithStrip.from(ref.watch(inListUndoProvider), listKey, songIds);
+
+  /// The list [listKey] showing [songIds] with [undo] (the strip showing now, if any).
+  factory SongListWithStrip.from(InListUndo? undo, Object listKey, List<int> songIds) =>
+      SongListWithStrip._(inListUndoIndex(undo, listKey, songIds), songIds.length);
 
   final int? stripIndex;
   final int songCount;
