@@ -7716,6 +7716,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
   String get tagEditorProblemRestore;
+
+  /// Settings › What's new: the row and the page title (design set-whatsnew).
+  ///
+  /// In en, this message translates to:
+  /// **'What’s new'**
+  String get whatsNewTitle;
+
+  /// Settings › What's new row subtitle: the newest version in whats_new.json. The design added '· new layouts are your choice', left out while there is no other layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String whatsNewRowSubtitle(String version);
+
+  /// What's new: the promise card's title (design whatsnew-promise).
+  ///
+  /// In en, this message translates to:
+  /// **'Our promise: no update removes a feature'**
+  String get whatsNewPromiseTitle;
+
+  /// What's new: the promise card's text (design whatsnew-promise).
+  ///
+  /// In en, this message translates to:
+  /// **'Big redesigns are always your choice, and your current layout stays until you switch.'**
+  String get whatsNewPromiseBody;
+
+  /// What's new: the header above one version's changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String whatsNewVersion(String version);
+
+  /// What's new: the note under the list (design credit line).
+  ///
+  /// In en, this message translates to:
+  /// **'Every version is listed here, with what changed.'**
+  String get whatsNewFooter;
 }
 
 class _AppLocalizationsDelegate

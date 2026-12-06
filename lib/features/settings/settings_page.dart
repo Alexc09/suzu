@@ -20,6 +20,7 @@ import 'look_section.dart';
 import 'lyrics_section.dart';
 import 'saved_tags_import_view_model.dart';
 import 'settings_ports.dart';
+import 'whats_new/whats_new_row.dart';
 import '../../core/widgets/settings_group.dart';
 
 /// Settings (spec §4.20): Library, Playback, Sound, AI features, Lyrics, Backup, Look and About.
@@ -50,6 +51,7 @@ class SettingsPage extends ConsumerWidget {
           child: SettingsGroup(
             label: l10n.settingsGroupAbout,
             children: [
+              const WhatsNewRow(),
               SettingsRow(
                 icon: AppIcons.info,
                 title: l10n.settingsAbout,

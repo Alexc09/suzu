@@ -119,6 +119,16 @@ Folder names that look like audiobooks, podcasts, ringtones or voice notes. On t
 - A pattern that is not a valid regular expression is skipped. A broken file, or a different `version` than 1, means no folder starts unticked; the app still starts.
 - `test/features/library_scan/not_music_folder_hints_test.dart` fails if this file has any problem.
 
+## whats_new.json
+
+What Settings › What's new lists: each version's changes, newest version first. Read by `lib/features/settings/whats_new/whats_new.dart`. Add a release at the top of `releases` with every user-visible change of that version, in the app's plain words.
+
+- `version`: file format version; must be 1.
+- `releases`: a list, newest first. Each has `version` (as shown, such as `"1.0"`; the newest one is also the Settings row's subtitle) and `changes`, a list of texts in the order shown.
+- Each change is an object of texts by language code: `{"en": "…", "de": "…"}`. `en` is required; a language without a text shows the English one.
+- A bad change or release is skipped; a broken file, or a different `version` than 1, shows no versions (the promise card still shows, and the app still starts).
+- `test/features/settings/whats_new_test.dart` fails if this file has any problem.
+
 ## credits.json
 
 The open-source libraries About › "Libraries" lists, with their licences. Read by `lib/features/settings/credits.dart`. The full licence texts of every Flutter package are on About › "All open-source licences" (Flutter collects them itself).
