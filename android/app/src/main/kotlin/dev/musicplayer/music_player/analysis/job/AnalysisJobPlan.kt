@@ -26,6 +26,10 @@ data class AnalysisJobState(
     val doneCount: Int = 0,
     /** Full analyses in this run. A run starts when songs are added while none waits. */
     val totalCount: Int = 0,
+    /** Fill-ins finished in this fill-in run (saved or failed); shown only in the notification. */
+    val fillInDoneCount: Int = 0,
+    /** Fill-ins in this fill-in run. It starts when fill-ins are added while none waits. */
+    val fillInTotalCount: Int = 0,
     val onlyWhileCharging: Boolean = true,
     val isPaused: Boolean = false,
 )
@@ -102,9 +106,13 @@ object AnalysisJobPlan {
         addPart(languageIds, SongPart.LANGUAGE)
         addPart(tempoKeyIds, SongPart.TEMPO_KEY)
         addPart(loudnessIds, SongPart.LOUDNESS)
+        val fresh = masks.keys.filterNot { it in state.fillIn }
+        val isNewRun = state.fillIn.isEmpty()
         return state.copy(
-            pending = state.pending + masks.keys.filterNot { it in state.fillIn },
+            pending = state.pending + fresh,
             fillIn = masks,
+            fillInDoneCount = if (isNewRun) 0 else state.fillInDoneCount,
+            fillInTotalCount = (if (isNewRun) 0 else state.fillInTotalCount) + fresh.size,
             onlyWhileCharging = onlyWhileCharging,
         )
     }
@@ -119,7 +127,8 @@ object AnalysisJobPlan {
     /** Fill-ins still waiting. */
     fun fillInCount(state: AnalysisJobState): Int = state.fillIn.size
 
-    private fun fullCount(state: AnalysisJobState): Int = state.pending.size - state.fillIn.size
+    /** Full analyses still waiting. */
+    fun fullCount(state: AnalysisJobState): Int = state.pending.size - state.fillIn.size
 
     /**
      * [id] is finished. A song that was cancelled meanwhile does not count. [hasFailed]: nothing could
@@ -136,6 +145,7 @@ object AnalysisJobPlan {
             pending = state.pending - id,
             fillIn = state.fillIn - id,
             doneCount = if (isFillIn) state.doneCount else state.doneCount + 1,
+            fillInDoneCount = if (isFillIn) state.fillInDoneCount + 1 else state.fillInDoneCount,
             failed = if (hasFailed && !isFillIn) state.failed + id else state.failed,
             failedParts = if (newlyFailedParts == 0) state.failedParts
             else state.failedParts + (id to ((state.failedParts[id] ?: 0) or newlyFailedParts)),
@@ -151,7 +161,15 @@ object AnalysisJobPlan {
         else state.copy(failed = emptySet(), failedParts = emptyMap(), failuresBuild = build)
 
     fun cancel(state: AnalysisJobState): AnalysisJobState =
-        state.copy(pending = emptyList(), fillIn = emptyMap(), doneCount = 0, totalCount = 0, isPaused = false)
+        state.copy(
+            pending = emptyList(),
+            fillIn = emptyMap(),
+            doneCount = 0,
+            totalCount = 0,
+            fillInDoneCount = 0,
+            fillInTotalCount = 0,
+            isPaused = false,
+        )
 
     fun schedule(state: AnalysisJobState): AnalysisSchedule =
         if (state.pending.isEmpty() || state.isPaused) AnalysisSchedule.None

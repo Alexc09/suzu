@@ -49,12 +49,10 @@ class AnalysisNotification(private val context: Context) {
             .setContentTitle(context.getString(R.string.analysis_notification_title))
         val progress = progressOf(state)
         if (progress != null) {
+            val text = if (progress.isFillIn) R.string.analysis_notification_fill_in_of else R.string.analysis_notification_song_of
             builder
-                .setContentText(context.getString(R.string.analysis_notification_song_of, progress.song, progress.total))
+                .setContentText(context.getString(text, progress.song, progress.total))
                 .setProgress(progress.total, progress.done, false)
-        } else {
-            val remaining = state.pending.size
-            builder.setContentText(context.resources.getQuantityString(R.plurals.analysis_notification_remaining, remaining, remaining))
         }
         val notification = builder
             .setOngoing(true)
@@ -83,22 +81,30 @@ class AnalysisNotification(private val context: Context) {
         )
     }
 
-    /** Full analyses in this run: [done] finished, [song] is the one being analysed now. */
-    data class Progress(val done: Int, val total: Int) {
+    /**
+     * The run the next song belongs to: [done] finished, [song] is the one being worked on now.
+     * [isFillIn]: a fill-in run (adding tempo/key, language or loudness to songs that have tags).
+     */
+    data class Progress(val done: Int, val total: Int, val isFillIn: Boolean) {
         val song get() = done + 1
     }
 
     companion object {
         /**
-         * The same run counts as Home's "Analysing 3 of 120 songs". Null when no full analysis is
-         * left, as when only fill-ins (BPM/key, language) run; they are not counted in the run.
+         * Full analyses use the same run counts as Home's "Analysing 3 of 120 songs"; fill-ins have
+         * their own run. The total is never below what is done plus what still waits (a state saved
+         * before the fill-in counts existed has none). Null when nothing waits.
          */
-        fun progressOf(state: AnalysisJobState): Progress? =
-            if (state.totalCount > 0 && state.doneCount < state.totalCount) {
-                Progress(state.doneCount, state.totalCount)
+        fun progressOf(state: AnalysisJobState): Progress? {
+            val next = AnalysisJobPlan.next(state) ?: return null
+            return if (next in state.fillIn) {
+                val done = state.fillInDoneCount
+                Progress(done, maxOf(state.fillInTotalCount, done + state.fillIn.size), isFillIn = true)
             } else {
-                null
+                val done = state.doneCount
+                Progress(done, maxOf(state.totalCount, done + AnalysisJobPlan.fullCount(state)), isFillIn = false)
             }
+        }
 
         private const val TAG = "AnalysisNotification"
         private const val CHANNEL_ID = "song-analysis"

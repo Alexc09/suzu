@@ -14,6 +14,8 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         failuresBuild = prefs.getLong(FAILURES_BUILD, 0L),
         doneCount = prefs.getInt(DONE, 0),
         totalCount = prefs.getInt(TOTAL, 0),
+        fillInDoneCount = prefs.getInt(FILL_IN_DONE, 0),
+        fillInTotalCount = prefs.getInt(FILL_IN_TOTAL, 0),
         onlyWhileCharging = prefs.getBoolean(ONLY_WHILE_CHARGING, true),
         isPaused = prefs.getBoolean(PAUSED, false),
     )
@@ -29,6 +31,8 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             .putLong(FAILURES_BUILD, state.failuresBuild)
             .putInt(DONE, state.doneCount)
             .putInt(TOTAL, state.totalCount)
+            .putInt(FILL_IN_DONE, state.fillInDoneCount)
+            .putInt(FILL_IN_TOTAL, state.fillInTotalCount)
             .putBoolean(ONLY_WHILE_CHARGING, state.onlyWhileCharging)
             .putBoolean(PAUSED, state.isPaused)
             .commit()
@@ -67,6 +71,8 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val FAILURES_BUILD = "failuresBuild"
         const val DONE = "doneCount"
         const val TOTAL = "totalCount"
+        const val FILL_IN_DONE = "fillInDoneCount"
+        const val FILL_IN_TOTAL = "fillInTotalCount"
         const val ONLY_WHILE_CHARGING = "onlyWhileCharging"
         const val PAUSED = "paused"
         const val SCHEDULED_CHARGING = "scheduledWithCharging"
