@@ -55,6 +55,15 @@ class MiddleWindowTest {
     }
 
     @Test
+    fun aFileFarLongerThanDeclaredKeepsNothingRatherThanTheWholeSong() {
+        // Declared 5 s, but 9 s came: more than the 6-second window, so decode again.
+        val window = MiddleWindow(sampleRate = 10, expectedFrames = 50, maxSeconds = 6)
+        pushInChunks(window, total = 90, chunk = 7)
+        assertFalse(window.isComplete)
+        assertEquals(90, window.receivedFrames)
+    }
+
+    @Test
     fun anUnknownLengthKeepsEverythingUpToTheWindow() {
         val window = MiddleWindow(sampleRate = 10, expectedFrames = null, maxSeconds = 3)
         pushInChunks(window, total = 30, chunk = 4)

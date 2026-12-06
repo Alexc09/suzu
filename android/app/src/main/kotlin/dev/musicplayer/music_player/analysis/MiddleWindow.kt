@@ -6,12 +6,13 @@ package dev.musicplayer.music_player.analysis
  * memory of hour-long mixes. [expectedFrames] is the length the file declares. When it is known, the
  * buffer is allocated once at its final size and handed over without a copy: a growing buffer plus a
  * copy needed over twice the window (about 250 MB for 10 minutes at 48 kHz) and ran out of memory.
- * When it is unknown, every sample is kept up to [maxSeconds]; a longer song keeps nothing
- * ([isComplete] false) and the caller decodes it again with the now known length ([receivedFrames]).
+ * When it is unknown, or declared no longer than the window, every sample is kept up to
+ * [maxSeconds]; a song that turns out longer keeps nothing ([isComplete] false), so a wrong length
+ * never makes it hold the whole song, and the caller decodes it again with the now known length
+ * ([receivedFrames]).
  */
 class MiddleWindow(sampleRate: Int, expectedFrames: Long?, maxSeconds: Int = TempoKeyDetector.MAX_SECONDS) {
     private val windowFrames = sampleRate.toLong() * maxSeconds
-    private val isLengthKnown = expectedFrames != null
     private val start: Long =
         if (expectedFrames != null && expectedFrames > windowFrames) expectedFrames / 2 - windowFrames / 2 else 0L
     private val end: Long =
@@ -24,13 +25,13 @@ class MiddleWindow(sampleRate: Int, expectedFrames: Long?, maxSeconds: Int = Tem
     var receivedFrames = 0L
         private set
 
-    /** False when the length was unknown and the song turned out longer than the window. */
+    /** False when the song turned out longer than the window, its length unknown or declared shorter. */
     val isComplete: Boolean get() = kept != null
 
     fun push(samples: FloatArray, count: Int) {
         val builder = kept
         if (builder != null) {
-            if (!isLengthKnown && receivedFrames + count > windowFrames) {
+            if (end == Long.MAX_VALUE && receivedFrames + count > windowFrames) {
                 kept = null // Too long to keep it all: decode again once the length is known.
             } else {
                 val from = maxOf(start - receivedFrames, 0L)
