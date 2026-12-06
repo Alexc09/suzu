@@ -54,6 +54,17 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+        <!-- Android Auto: this app is a media app; the car browses PlaybackService. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <!-- Covers for the car's browse rows (car/CarArtwork). Not exported: the car's own app
+             gets a read grant when it connects. -->
+        <provider
+            android:name=".car.CarArtworkProvider"
+            android:authorities="${applicationId}.carartwork"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <!-- WorkManager's own service, given the analysis worker's foreground service types. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

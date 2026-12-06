@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Words Android shows for the app when Flutter may not be running (the analysis notification).
+<!-- Words Android shows for the app when Flutter may not be running (the analysis notification,
+     the Android Auto browse tree).
      Every other on-screen word is in lib/core/l10n/app_en.arb. -->
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
@@ -7,5 +8,38 @@
     <plurals name="analysis_notification_remaining">
         <item quantity="one">%d song to go</item>
         <item quantity="other">%d songs to go</item>
+    </plurals>
+
+    <!-- Android Auto browse tree (car/CarBrowseTree). -->
+    <string name="car_recently_played">Recently played</string>
+    <string name="car_playlists">Playlists</string>
+    <string name="car_sound_mixes">Sound mixes</string>
+    <string name="car_library">Library</string>
+    <string name="car_shuffle_all">Shuffle all</string>
+    <string name="car_folders">Folders</string>
+    <string name="car_artists">Artists</string>
+    <string name="car_favourites">Favourites</string>
+    <string name="car_favourites_subtitle">Songs with a heart</string>
+    <string name="car_unknown_artist">Unknown artist</string>
+    <string name="car_no_history">Songs you play show here</string>
+    <string name="car_open_app_first">Open the app on your phone to pick your music</string>
+    <string name="car_search_songs">Songs</string>
+    <string name="car_search_artists">Artists</string>
+    <string name="car_search_playlists">Playlists</string>
+    <!-- A folder row for the songs right in a top folder, e.g. "Songs directly in Music". -->
+    <string name="car_folder_root">Songs directly in %s</string>
+    <!-- Between folder names in a folder row: "Anime › OST". -->
+    <string name="car_folder_separator">" › "</string>
+    <plurals name="car_song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="car_folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="car_artist_count">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
     </plurals>
 </resources>

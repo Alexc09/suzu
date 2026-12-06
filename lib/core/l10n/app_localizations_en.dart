@@ -261,8 +261,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryFilterEmptyTitle => 'No songs match these filters';
 
   @override
-  String get libraryFilterEmptyText =>
-      'Remove a filter above, or clear them all.';
+  String get libraryFilterEmptyText => 'Remove a filter above, or clear them all.';
 
   @override
   String get libraryFilterClearFilters => 'Clear filters';
@@ -449,8 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryNoMusicTitle => 'No music found on this phone';
 
   @override
-  String get libraryNoMusicText =>
-      'Put songs in your music folders, then scan again.';
+  String get libraryNoMusicText => 'Put songs in your music folders, then scan again.';
 
   @override
   String get libraryLoadError => 'Couldn’t load your songs.';
@@ -470,8 +468,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       done,
       locale: localeName,
-      other:
-          '$done of $total songs done. Counts show the songs analysed so far.',
+      other: '$done of $total songs done. Counts show the songs analysed so far.',
       zero: 'Counts show the songs analysed so far.',
     );
     return '$_temp0';
@@ -570,8 +567,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesBeforeCheck =>
-      'Songs, albums, artists and folders work as normal.';
+  String get stylesBeforeCheck => 'Songs, albums, artists and folders work as normal.';
 
   @override
   String get stylesMoveUp => 'Move up';
@@ -674,15 +670,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesChangesStay =>
-      'Your changes stay. A new analysis never undoes them.';
+  String get stylesChangesStay => 'Your changes stay. A new analysis never undoes them.';
 
   @override
   String get stylesNotStartedTitle => 'Analysing…';
 
   @override
-  String get stylesNotStartedText =>
-      'Songs show here once the app has listened to them.';
+  String get stylesNotStartedText => 'Songs show here once the app has listened to them.';
 
   @override
   String get stylesEmptyTitle => 'No songs here (yet)';
@@ -789,8 +783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesEmptyTitle => 'No sound mixes yet';
 
   @override
-  String get mixesEmptyMessage =>
-      'Sound mixes show here once your songs are analysed.';
+  String get mixesEmptyMessage => 'Sound mixes show here once your songs are analysed.';
 
   @override
   String get mixesLoadError => 'Couldn\'t load the sound mixes';
@@ -956,8 +949,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryScanTickAll => 'Tick all folders';
 
   @override
-  String get libraryScanUnsavedChanges =>
-      'Rescan to use the folders you ticked.';
+  String get libraryScanUnsavedChanges => 'Rescan to use the folders you ticked.';
 
   @override
   String get libraryScanNoFolderTicked => 'Tick at least one folder.';
@@ -1004,22 +996,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAnalysisStartNow => 'Start now';
 
   @override
-  String get onboardingAnalysisStartNowHint =>
-      'Runs in the background. Fastest while charging.';
+  String get onboardingAnalysisStartNowHint => 'Runs in the background. Fastest while charging.';
 
   @override
   String get onboardingAnalysisWhileCharging => 'Only while charging';
 
   @override
-  String get onboardingAnalysisWhileChargingHint =>
-      'Saves battery, but takes longer.';
+  String get onboardingAnalysisWhileChargingHint => 'Saves battery, but takes longer.';
 
   @override
   String get onboardingAnalysisNotNow => 'Not now';
 
   @override
-  String get onboardingAnalysisNotNowHint =>
-      'You can start it later in Settings › AI features.';
+  String get onboardingAnalysisNotNowHint => 'You can start it later in Settings › AI features.';
 
   @override
   String get onboardingDone => 'Done';
@@ -1040,12 +1029,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRescanRunning => 'Checking your music…';
 
   @override
-  String get settingsRescanAccessLost =>
-      'Music access is off. Tap to turn it back on.';
+  String get settingsRescanAccessLost => 'Music access is off. Tap to turn it back on.';
 
   @override
-  String get settingsRescanFailed =>
-      'Couldn\'t check your music. Tap to try again.';
+  String get settingsRescanFailed => 'Couldn\'t check your music. Tap to try again.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -1054,16 +1041,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAiSwitch => 'Song analysis and suggestions';
 
   @override
-  String get settingsAiOnSubtitle =>
-      'Tags, suggestions and sound mixes are shown.';
+  String get settingsAiOnSubtitle => 'Tags, suggestions and sound mixes are shown.';
 
   @override
-  String get settingsAiOffSubtitle =>
-      'Off. Tags, suggestions and smart playlists are hidden.';
+  String get settingsAiOffSubtitle => 'Off. Tags, suggestions and smart playlists are hidden.';
 
   @override
-  String get settingsAiOffSnack =>
-      'AI features off. Tags and suggestions are hidden.';
+  String get settingsAiOffSnack => 'AI features off. Tags and suggestions are hidden.';
 
   @override
   String get settingsAiOnSnack => 'AI features on.';
@@ -1072,8 +1056,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsImportTags => 'Import saved tags';
 
   @override
-  String get settingsImportTagsSubtitle =>
-      'Tags made on a computer, from a file you pick';
+  String get settingsImportTagsSubtitle => 'Tags made on a computer, from a file you pick';
 
   @override
   String get settingsImporting => 'Importing tags…';
@@ -1112,10 +1095,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count songs in the file fit more than one song here, so they were left out.',
-      one:
-          '1 song in the file fits more than one song here, so it was left out.',
+      other: '$count songs in the file fit more than one song here, so they were left out.',
+      one: '1 song in the file fits more than one song here, so it was left out.',
     );
     return '$_temp0';
   }
@@ -1147,8 +1128,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This file isn\'t a saved-tags file, or it is damaged. Nothing was changed.';
 
   @override
-  String get settingsImportUnreadable =>
-      'Couldn\'t read this file. Nothing was changed.';
+  String get settingsImportUnreadable => 'Couldn\'t read this file. Nothing was changed.';
 
   @override
   String get settingsGroupLook => 'Look';
@@ -1181,8 +1161,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsColourThemeCloud => 'Cloud';
 
   @override
-  String get settingsColourThemeTonalNote =>
-      'Colours follow the cover of the song playing.';
+  String get settingsColourThemeTonalNote => 'Colours follow the cover of the song playing.';
 
   @override
   String get settingsColourThemeCandyNote =>
@@ -1282,8 +1261,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pure black background. Saves battery on phones with AMOLED screens.';
 
   @override
-  String get settingsThemeSystemNoteNowDark =>
-      'Light or dark, the same as your phone. Now: dark.';
+  String get settingsThemeSystemNoteNowDark => 'Light or dark, the same as your phone. Now: dark.';
 
   @override
   String get settingsThemeSystemNoteNowLight =>
@@ -1384,8 +1362,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFavourites => 'Favourites';
 
   @override
-  String get homeFavouritesEmpty =>
-      'Tap the heart on any song to keep it here.';
+  String get homeFavouritesEmpty => 'Tap the heart on any song to keep it here.';
 
   @override
   String get homeMostPlayed => 'Most played this month';
@@ -1445,8 +1422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMixWhyRecent => 'Close to how your last songs sound.';
 
   @override
-  String get homeMixWhyLateNight =>
-      'Close to how your last songs sound, calmer for late at night.';
+  String get homeMixWhyLateNight => 'Close to how your last songs sound, calmer for late at night.';
 
   @override
   String homeSeeAllMixes(int count) {
@@ -1533,8 +1509,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsFavourites => 'Favourites';
 
   @override
-  String get playlistsFavouritesHint =>
-      'Liked songs · tap the heart on any song';
+  String get playlistsFavouritesHint => 'Liked songs · tap the heart on any song';
 
   @override
   String get playlistsNone => 'No playlists yet. Tap New playlist to make one.';
@@ -1653,8 +1628,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsFavouritesEmptyTitle => 'No favourites yet';
 
   @override
-  String get playlistsFavouritesEmptyText =>
-      'Tap the heart on any song to keep it here.';
+  String get playlistsFavouritesEmptyText => 'Tap the heart on any song to keep it here.';
 
   @override
   String get playlistsPlayNext => 'Play next';
@@ -1770,8 +1744,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportForComputer => 'For a computer';
 
   @override
-  String get exportForComputerHint =>
-      'Works when you copy your whole Music folder over';
+  String get exportForComputerHint => 'Works when you copy your whole Music folder over';
 
   @override
   String get exportFileLooks => 'What the file looks like';
@@ -1863,8 +1836,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFallbackFileName => 'Playlist';
 
   @override
-  String get searchFieldLabel =>
-      'Search songs, artists, albums, playlists, labels and lyrics';
+  String get searchFieldLabel => 'Search songs, artists, albums, playlists, labels and lyrics';
 
   @override
   String get searchFieldHint => 'Songs, artists, lyrics — 日本語, 한국어, romaji';
@@ -1879,8 +1851,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchClear => 'Clear';
 
   @override
-  String get searchRecentEmpty =>
-      'Searches you run show here. They stay on this phone.';
+  String get searchRecentEmpty => 'Searches you run show here. They stay on this phone.';
 
   @override
   String searchRemoveRecent(String query) {
@@ -2074,16 +2045,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingLooselySimilar => 'Loosely similar';
 
   @override
-  String get nowPlayingMoreLikeNote =>
-      'Matched on your phone by how the songs sound.';
+  String get nowPlayingMoreLikeNote => 'Matched on your phone by how the songs sound.';
 
   @override
   String get nowPlayingMoreLikeNone =>
       'No other songs in your library sound close to this one yet.';
 
   @override
-  String get nowPlayingMoreLikeError =>
-      'Couldn\'t find songs like this one. Try again later.';
+  String get nowPlayingMoreLikeError => 'Couldn\'t find songs like this one. Try again later.';
 
   @override
   String get nowPlayingPlayTheseNext => 'Play these next';
@@ -2137,8 +2106,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingNotAnalysed => 'Not analysed yet';
 
   @override
-  String get nowPlayingTagsNote =>
-      'Guessed on your phone from the sound of the song.';
+  String get nowPlayingTagsNote => 'Guessed on your phone from the sound of the song.';
 
   @override
   String get nowPlayingStyleLabel => 'Style';
@@ -2482,10 +2450,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagFixKeyValue(String note, String scale) {
-    String _temp0 = intl.Intl.selectLogic(scale, {
-      'major': 'major',
-      'other': 'minor',
-    });
+    String _temp0 = intl.Intl.selectLogic(scale, {'major': 'major', 'other': 'minor'});
     return '$note $_temp0';
   }
 
@@ -2524,10 +2489,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String tagFixNoMatch(String field, String typed) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'style':
-          'Nothing starts with “$typed”. The AI only knows a fixed list of styles.',
-      'other':
-          'Nothing starts with “$typed”. The AI only knows a fixed list of languages.',
+      'style': 'Nothing starts with “$typed”. The AI only knows a fixed list of styles.',
+      'other': 'Nothing starts with “$typed”. The AI only knows a fixed list of languages.',
     });
     return '$_temp0';
   }
@@ -2536,8 +2499,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFixNoSingingChoice => 'It has no singing';
 
   @override
-  String get tagFixNoSingingChoiceDetail =>
-      'Marks it Instrumental and removes the language';
+  String get tagFixNoSingingChoiceDetail => 'Marks it Instrumental and removes the language';
 
   @override
   String tagFixAlsoRemovesLanguage(String language) {
@@ -2557,8 +2519,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFixBpm => 'BPM';
 
   @override
-  String get tagFixTempoHelp =>
-      'Tempo guesses are often half or double the real speed.';
+  String get tagFixTempoHelp => 'Tempo guesses are often half or double the real speed.';
 
   @override
   String tagFixHalfTempo(int bpm) {
@@ -2581,10 +2542,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tagFixScale(String scale) {
-    String _temp0 = intl.Intl.selectLogic(scale, {
-      'major': 'Major',
-      'other': 'Minor',
-    });
+    String _temp0 = intl.Intl.selectLogic(scale, {'major': 'Major', 'other': 'Minor'});
     return '$_temp0';
   }
 
@@ -2605,8 +2563,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagFixGuessedOnPhone =>
-      'Guessed on your phone from the sound of the song.';
+  String get tagFixGuessedOnPhone => 'Guessed on your phone from the sound of the song.';
 
   @override
   String get tagFixStaysInApp =>
@@ -2654,8 +2611,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFixMarkedInstrumental => 'Marked Instrumental';
 
   @override
-  String get tagFixMarkedInstrumentalLanguageToo =>
-      'Marked Instrumental. Language removed too.';
+  String get tagFixMarkedInstrumentalLanguageToo => 'Marked Instrumental. Language removed too.';
 
   @override
   String get tagFixMarkedSinging => 'Marked as having singing';
@@ -3170,22 +3126,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAccessFactOnlyAudio => 'Only music and audio files';
 
   @override
-  String get onboardingAccessFactOnlyAudioHint =>
-      'Not your photos, videos or other files.';
+  String get onboardingAccessFactOnlyAudioHint => 'Not your photos, videos or other files.';
 
   @override
   String get onboardingAccessFactFilesKept => 'Your files stay as they are';
 
   @override
-  String get onboardingAccessFactFilesKeptHint =>
-      'The app never changes or deletes them.';
+  String get onboardingAccessFactFilesKeptHint => 'The app never changes or deletes them.';
 
   @override
   String get onboardingAccessFactNothingSent => 'Nothing is sent anywhere';
 
   @override
-  String get onboardingAccessFactNothingSentHint =>
-      'Your music stays on this phone.';
+  String get onboardingAccessFactNothingSentHint => 'Your music stays on this phone.';
 
   @override
   String get onboardingDeniedBody =>
@@ -3208,10 +3161,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String onboardingBlockedStepPermissions(
-    String permissions,
-    String musicAndAudio,
-  ) {
+  String onboardingBlockedStepPermissions(String permissions, String musicAndAudio) {
     return 'Tap $permissions, then $musicAndAudio.';
   }
 
@@ -3262,10 +3212,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count folders looked like audiobooks or ringtones, so they start unticked.',
-      one:
-          '1 folder looked like audiobooks or ringtones, so it starts unticked.',
+      other: '$count folders looked like audiobooks or ringtones, so they start unticked.',
+      one: '1 folder looked like audiobooks or ringtones, so it starts unticked.',
     );
     return '$_temp0';
   }
@@ -3292,8 +3240,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAnalysisFactOnPhone => 'On this phone';
 
   @override
-  String get onboardingAnalysisFactOnPhoneHint =>
-      'Nothing leaves the phone, and it works offline.';
+  String get onboardingAnalysisFactOnPhoneHint => 'Nothing leaves the phone, and it works offline.';
 
   @override
   String get onboardingAnalysisFactBackground => 'In the background';
@@ -3320,16 +3267,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shuffleSimilarityAiOff =>
-      'Needs AI features. They are off in Settings.';
+  String get shuffleSimilarityAiOff => 'Needs AI features. They are off in Settings.';
 
   @override
   String get shuffleSimilarityNoSongsAnalysed =>
       'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.';
 
   @override
-  String get shuffleSimilarityNoneInList =>
-      'None of these songs are analysed yet.';
+  String get shuffleSimilarityNoneInList => 'None of these songs are analysed yet.';
 
   @override
   String shuffleCoversList(int count, String list) {
@@ -3381,8 +3326,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shuffleRowSimilarityOn => 'Shuffle by similarity is on';
 
   @override
-  String get shuffleRowSimilarityDetail =>
-      'Each next song sounds like the one before';
+  String get shuffleRowSimilarityDetail => 'Each next song sounds like the one before';
 
   @override
   String shuffleUpNextShuffled(String songs) {
@@ -3540,8 +3484,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesSoundNotStyleGroup =>
-      'This is a sound tag, not the Electronic style group.';
+  String get stylesSoundNotStyleGroup => 'This is a sound tag, not the Electronic style group.';
 
   @override
   String stylesInstrumentInfo(String instrument, int rank, int percent) {
@@ -3581,8 +3524,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisStartNow => 'Start now';
 
   @override
-  String get analysisStartedNowSnack =>
-      'Analysing now, without waiting for charging';
+  String get analysisStartedNowSnack => 'Analysing now, without waiting for charging';
 
   @override
   String settingsAiAllAnalysed(int total) {
@@ -3618,8 +3560,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAnalysisStartButton => 'Start';
 
   @override
-  String get settingsAnalysisStartsWhenCharging =>
-      'Song analysis starts when the phone charges';
+  String get settingsAnalysisStartsWhenCharging => 'Song analysis starts when the phone charges';
 
   @override
   String get settingsAnalysisStarted => 'Song analysis started';
@@ -3662,19 +3603,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get onboardingDoneWhenCharging =>
-      'All set. Analysis starts when the phone charges.';
+  String get onboardingDoneWhenCharging => 'All set. Analysis starts when the phone charges.';
 
   @override
-  String get onboardingDoneNotNow =>
-      'All set. Start song analysis any time in Settings.';
+  String get onboardingDoneNotNow => 'All set. Start song analysis any time in Settings.';
 
   @override
   String get speedPitchTitle => 'Speed and pitch';
 
   @override
-  String get speedPitchSubtitle =>
-      'For this song and the ones after it, until you reset.';
+  String get speedPitchSubtitle => 'For this song and the ones after it, until you reset.';
 
   @override
   String get speedPitchSpeed => 'Speed';
@@ -3692,8 +3630,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedPitchResetPitch => 'Reset pitch';
 
   @override
-  String get speedPitchFooter =>
-      'Pitch moves the key up or down without changing the speed.';
+  String get speedPitchFooter => 'Pitch moves the key up or down without changing the speed.';
 
   @override
   String speedPitchSpeedValue(String speed) {
@@ -3720,8 +3657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBatteryHelper => 'Music stops in the background?';
 
   @override
-  String get settingsBatteryHelperSubtitle =>
-      'Battery helper: steps for Samsung, Xiaomi, Pixel';
+  String get settingsBatteryHelperSubtitle => 'Battery helper: steps for Samsung, Xiaomi, Pixel';
 
   @override
   String get batteryHelperTitle => 'Battery helper';
@@ -3734,8 +3670,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batteryUseOptimisedTitle => 'Battery use: Optimised';
 
   @override
-  String get batteryUseOptimisedBody =>
-      'Android may stop the music after a while.';
+  String get batteryUseOptimisedBody => 'Android may stop the music after a while.';
 
   @override
   String get batteryUseUnrestrictedTitle => 'Battery use: Unrestricted';
@@ -3754,8 +3689,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batteryUseUnknownTitle => 'Battery use: unknown';
 
   @override
-  String get batteryUseUnknownBody =>
-      'The app could not check this phone’s battery setting.';
+  String get batteryUseUnknownBody => 'The app could not check this phone’s battery setting.';
 
   @override
   String get batteryOpenSettings => 'Open battery settings';
@@ -3803,8 +3737,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get batteryNotePixel =>
-      'Pixel phones rarely stop music. Do this only if it happens.';
+  String get batteryNotePixel => 'Pixel phones rarely stop music. Do this only if it happens.';
 
   @override
   String get batteryNoteOther => 'dontkillmyapp.com has steps for most brands.';
@@ -3881,8 +3814,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsTopArtists => 'Top artists';
 
   @override
-  String get statsListeningEmptyTitle =>
-      'Most played, top artists, time per week';
+  String get statsListeningEmptyTitle => 'Most played, top artists, time per week';
 
   @override
   String get statsListeningEmptyText => 'Starts counting from your first play.';
@@ -3934,8 +3866,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsTurnOnOnline => 'Turn on online lyrics';
 
   @override
-  String get lyricsOnlineOnSnack =>
-      'Online lyrics on. Only lyrics lookups use the internet.';
+  String get lyricsOnlineOnSnack => 'Online lyrics on. Only lyrics lookups use the internet.';
 
   @override
   String get lyricsSearchesNote => 'Searches LRCLIB for this title and artist.';
@@ -3950,15 +3881,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lyricsNotOnLrclib => 'LRCLIB has no lyrics for this song';
 
   @override
-  String get lyricsInstrumentalOnLrclib =>
-      'LRCLIB lists this song as instrumental';
+  String get lyricsInstrumentalOnLrclib => 'LRCLIB lists this song as instrumental';
 
   @override
   String get lyricsSearchAgain => 'Search again';
 
   @override
-  String get lyricsNoInternet =>
-      'No internet connection. Lyrics lookups need it';
+  String get lyricsNoInternet => 'No internet connection. Lyrics lookups need it';
 
   @override
   String get lyricsUnreachable => 'Couldn’t reach LRCLIB. Try again later';
@@ -4245,8 +4174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundFindHeadphones => 'Find your headphones';
 
   @override
-  String get soundFindHeadphonesSubtitle =>
-      'AutoEq corrects your model’s sound. Works offline.';
+  String get soundFindHeadphonesSubtitle => 'AutoEq corrects your model’s sound. Works offline.';
 
   @override
   String get soundHeadphoneCorrection => 'Headphone correction';
@@ -4281,8 +4209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundTargetLoud => 'Loud';
 
   @override
-  String get soundTargetCaption =>
-      'In LUFS, the unit for how loud a song feels on average.';
+  String get soundTargetCaption => 'In LUFS, the unit for how loud a song feels on average.';
 
   @override
   String get soundFooter => 'Changes are kept separately for each output.';
@@ -4353,8 +4280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundSettingsLevelling => 'Loudness levelling';
 
   @override
-  String get soundSettingsLevellingSubtitle =>
-      'Keeps every song at a similar volume';
+  String get soundSettingsLevellingSubtitle => 'Keeps every song at a similar volume';
 
   @override
   String get soundSettingsGroup => 'Sound';
@@ -4539,8 +4465,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPageTitle => 'Backup';
 
   @override
-  String get backupStatusSafeTitle =>
-      'Your playlists and settings are backed up';
+  String get backupStatusSafeTitle => 'Your playlists and settings are backed up';
 
   @override
   String get backupStatusOffTitle => 'Automatic backup is off';
@@ -4650,8 +4575,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupHoldsAll => 'All';
 
   @override
-  String get backupMusicNotCopied =>
-      'Your music files are not copied. They stay where they are.';
+  String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
   String get backupRecentHeader => 'Recent backups';
@@ -4697,8 +4621,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupOpenRestoreSubtitle =>
-      'Pick a backup and see what it holds first';
+  String get backupOpenRestoreSubtitle => 'Pick a backup and see what it holds first';
 
   @override
   String backupSavedSnack(String folder, String fileName) {
@@ -4711,8 +4634,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupRestoreIntro =>
-      'Pick a backup. You see what it holds before anything changes.';
+  String get backupRestoreIntro => 'Pick a backup. You see what it holds before anything changes.';
 
   @override
   String backupRestoreInFolder(String folder) {
@@ -4723,8 +4645,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupChooseFile => 'Choose a backup file…';
 
   @override
-  String get backupChooseFileSubtitle =>
-      'From another folder, or a backup from your old phone';
+  String get backupChooseFileSubtitle => 'From another folder, or a backup from your old phone';
 
   @override
   String backupRestoreNoneTitle(String folder) {
@@ -4785,8 +4706,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupWrongNewerTitle =>
-      'This backup is from a newer version of the app';
+  String get backupWrongNewerTitle => 'This backup is from a newer version of the app';
 
   @override
   String backupWrongNewerBody(String fileName) {
@@ -4812,8 +4732,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupRestoreFailedSnack =>
-      'Couldn’t restore. Nothing was changed.';
+  String get backupRestoreFailedSnack => 'Couldn’t restore. Nothing was changed.';
 
   @override
   String get backupDoneTitle => 'Backup restored';
@@ -4846,10 +4765,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count songs in the backup aren’t on this phone. What belongs to them was left out:',
-      one:
-          '1 song in the backup isn’t on this phone. What belongs to it was left out:',
+      other: '$count songs in the backup aren’t on this phone. What belongs to them was left out:',
+      one: '1 song in the backup isn’t on this phone. What belongs to it was left out:',
     );
     return '$_temp0';
   }
@@ -5038,8 +4955,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only a suggestion: some names have a comma, & or / in them.';
 
   @override
-  String get tagEditorSplitGenresNote =>
-      'Only a suggestion: some genres have a / or & in them.';
+  String get tagEditorSplitGenresNote => 'Only a suggestion: some genres have a / or & in them.';
 
   @override
   String tagEditorSplitIntoArtists(int count) {
@@ -5054,8 +4970,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count songs have more than one artist in one name, like “$example”.',
+      other: '$count songs have more than one artist in one name, like “$example”.',
       one: '1 song has more than one artist in one name, like “$example”.',
     );
     return '$_temp0';
@@ -5066,8 +4981,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          '$count songs have more than one genre in one name, like “$example”.',
+      other: '$count songs have more than one genre in one name, like “$example”.',
       one: '1 song has more than one genre in one name, like “$example”.',
     );
     return '$_temp0';
@@ -5136,10 +5050,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'The changes to $count songs are not saved. The files stay as they are.',
-      one:
-          'The changes to this song are not saved. The files stay as they are.',
+      other: 'The changes to $count songs are not saved. The files stay as they are.',
+      one: 'The changes to this song are not saved. The files stay as they are.',
     );
     return '$_temp0';
   }
@@ -5247,8 +5159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagEditorUndoFailed =>
-      'Couldn’t undo. The files keep their new tags.';
+  String get tagEditorUndoFailed => 'Couldn’t undo. The files keep their new tags.';
 
   @override
   String tagEditorResultTitle(int saved, int total) {
@@ -5280,8 +5191,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'None of the $count songs could be changed. They were left as they were.',
+      other: 'None of the $count songs could be changed. They were left as they were.',
       one: 'This song couldn’t be changed. It was left as it was.',
     );
     return '$_temp0';
@@ -5332,8 +5242,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagEditorProblemStorage =>
-      'On the SD card, which this app may not change.';
+  String get tagEditorProblemStorage => 'On the SD card, which this app may not change.';
 
   @override
   String get tagEditorProblemAndroidTooOld =>
@@ -5344,12 +5253,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not enough free space on the phone to change this file safely.';
 
   @override
-  String get tagEditorProblemAccess =>
-      'You didn’t allow the app to change this file.';
+  String get tagEditorProblemAccess => 'You didn’t allow the app to change this file.';
 
   @override
-  String get tagEditorProblemNotFound =>
-      'The file is gone. It may have been moved or deleted.';
+  String get tagEditorProblemNotFound => 'The file is gone. It may have been moved or deleted.';
 
   @override
   String get tagEditorProblemRead => 'The file’s tags couldn’t be read.';
@@ -5358,8 +5265,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorProblemWrite => 'Writing the new tags failed.';
 
   @override
-  String get tagEditorProblemVerify =>
-      'The new tags didn’t read back as expected.';
+  String get tagEditorProblemVerify => 'The new tags didn’t read back as expected.';
 
   @override
   String get tagEditorProblemRestore =>
@@ -5386,6 +5292,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get whatsNewFooter =>
-      'Every version is listed here, with what changed.';
+  String get whatsNewFooter => 'Every version is listed here, with what changed.';
+
+  @override
+  String get settingsGroupCar => 'Car and Bluetooth';
+
+  @override
+  String get settingsBluetoothAutoPlay => 'Start playing when Bluetooth connects';
 }

@@ -1,0 +1,72 @@
+package dev.musicplayer.music_player.car
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CarSearchTest {
+    private val search = CarSearch(CarTestKit.library(), favouritesName = "Favourites")
+
+    private fun songTitles(query: String) = search.search(query).songs.map { it.title }
+
+    @Test
+    fun everyWordMustMatchTitleArtistOrAlbum() {
+        assertEquals(listOf("Glass Harbour"), songTitles("glass harbour"))
+        assertEquals(listOf("Paper Lanterns", "Ember Road"), songTitles("mira vale"))
+        assertEquals(listOf("Ember Road"), songTitles("ember night"))
+        assertEquals(emptyList<String>(), songTitles("ember hymns"))
+    }
+
+    @Test
+    fun caseAccentsAndFullWidthLettersAreIgnored() {
+        assertEquals(listOf("Café Noir"), songTitles("CAFE"))
+        assertEquals(listOf("Glass Harbour"), songTitles("ｇｌａｓｓ ｈａｒｂｏｕｒ"))
+        assertEquals(listOf("ほたる"), songTitles("ほたる"))
+    }
+
+    @Test
+    fun titlesStartingWithTheSearchComeFirst() {
+        assertEquals("Ember Road", songTitles("e").first())
+    }
+
+    @Test
+    fun artistsAndPlaylistsAreFoundByName() {
+        val results = search.search("road")
+
+        assertEquals(listOf("Road trip"), results.playlists.map { it.name })
+        assertEquals(listOf(0), search.search("mira").artistIndexes)
+        assertTrue(search.search("favou").hasFavourites)
+        assertTrue(search.search("   ").isEmpty)
+    }
+
+    @Test
+    fun voiceRequestWithNoWordsShufflesEverything() {
+        assertEquals(VoiceMatch.ShuffleAll, search.resolve(VoiceRequest("")))
+    }
+
+    @Test
+    fun voiceRequestPrefersAnExactPlaylistOrArtistName() {
+        assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), search.resolve(VoiceRequest("Road Trip")))
+        assertEquals(VoiceMatch.List(CarMediaId.Artist(0)), search.resolve(VoiceRequest("mira vale")))
+        assertEquals(VoiceMatch.List(CarMediaId.Favourites), search.resolve(VoiceRequest("favourites")))
+    }
+
+    @Test
+    fun voiceRequestOtherwisePlaysTheMatchingSongs() {
+        assertEquals(VoiceMatch.Songs(listOf(3L)), search.resolve(VoiceRequest("glass harbour")))
+        assertEquals(VoiceMatch.Songs(listOf(2L)), search.resolve(VoiceRequest("road")))
+        assertNull(search.resolve(VoiceRequest("no such song")))
+    }
+
+    @Test
+    fun voiceRequestFollowsTheKindTheCarHeard() {
+        val artist = VoiceRequest("songs by the quiet hours", VoiceRequest.Focus.ARTIST, artist = "The Quiet Hours")
+        val song = VoiceRequest("ember road by mira vale", title = "Ember Road", artist = "Mira Vale")
+        val playlist = VoiceRequest("my road playlist", VoiceRequest.Focus.PLAYLIST, playlist = "road")
+
+        assertEquals(VoiceMatch.List(CarMediaId.Artist(2)), search.resolve(artist))
+        assertEquals(VoiceMatch.Songs(listOf(2L)), search.resolve(song))
+        assertEquals(VoiceMatch.List(CarMediaId.Playlist(9)), search.resolve(playlist))
+    }
+}

@@ -926,3 +926,23 @@ abstract class TagEditorHostApi {
   @async
   SongTagWriteResult writeTags(SongTagEdit edit);
 }
+
+// ---- Android Auto and Bluetooth (milestone 6) ----
+
+/// The car's browse tree data and the Bluetooth auto-play switch. Kotlin owns both: the car and
+/// a Bluetooth connection may need them while Flutter is not running.
+@HostApi()
+abstract class CarHostApi {
+  /// Saves the car library snapshot (JSON, format in docs/architecture.md › Android Auto) and
+  /// refreshes what the car shows. Error code `car-library-invalid` for a snapshot Kotlin can't
+  /// read; the old one is kept.
+  @async
+  void setCarLibrary(String snapshotJson);
+
+  /// Settings › Car and Bluetooth › "Start playing when Bluetooth connects". Off by default.
+  @async
+  bool isBluetoothAutoPlayOn();
+
+  @async
+  void setBluetoothAutoPlay(bool isOn);
+}

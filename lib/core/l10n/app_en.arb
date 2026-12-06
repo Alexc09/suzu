@@ -1959,5 +1959,10 @@
   "whatsNewVersion": "Version {version}",
   "@whatsNewVersion": {"description": "What's new: the header above one version's changes.", "placeholders": {"version": {"type": "String", "example": "1.0"}}},
   "whatsNewFooter": "Every version is listed here, with what changed.",
-  "@whatsNewFooter": {"description": "What's new: the note under the list (design credit line)."}
+  "@whatsNewFooter": {"description": "What's new: the note under the list (design credit line)."},
+  "@@x_milestone6_car": "Android Auto and Bluetooth: Settings › Car and Bluetooth (milestone 6).",
+  "settingsGroupCar": "Car and Bluetooth",
+  "@settingsGroupCar": {"description": "Settings group label for car and Bluetooth settings."},
+  "settingsBluetoothAutoPlay": "Start playing when Bluetooth connects",
+  "@settingsBluetoothAutoPlay": {"description": "Settings › Car and Bluetooth switch, off by default: when a Bluetooth speaker, headphones or car connects, the music that is loaded starts playing."}
 }

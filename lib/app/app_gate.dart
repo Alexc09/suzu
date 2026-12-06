@@ -14,6 +14,7 @@ import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import 'analysis/analysis_wiring.dart';
+import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/play_recorder.dart';
@@ -84,6 +85,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(playRecorderRunnerProvider);
     // Automatic backup when one is due (Settings › Backup), now and when the app comes back.
     ref.read(autoBackupRunnerProvider);
+    // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).
+    ref.read(carLibrarySyncProvider);
   }
 
   @override

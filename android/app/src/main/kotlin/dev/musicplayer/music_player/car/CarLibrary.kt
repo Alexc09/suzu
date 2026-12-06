@@ -1,0 +1,145 @@
+package dev.musicplayer.music_player.car
+
+import dev.musicplayer.music_player.playback.RecordedPlay
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** One song as the car shows and plays it. */
+data class CarSong(
+    val id: Long,
+    val mediaStoreId: Long,
+    val title: String,
+    /** Empty when unknown. */
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+)
+
+data class CarPlaylist(val id: Long, val name: String, val songIds: List<Long>)
+
+data class CarMix(val title: String, val songIds: List<Long>)
+
+/** A folder: [path] is below [topFolder] ("Anime/OST"), empty for songs right in it. */
+data class CarFolder(val topFolder: String, val path: String, val songIds: List<Long>)
+
+/** An artist; an empty [name] is "Unknown artist". */
+data class CarArtist(val name: String, val songIds: List<Long>)
+
+/** Dart's play rule (tuning.json `plays`), for plays the app has not saved yet. */
+data class CarPlayRule(val countMinSeconds: Long, val countMinPercent: Long) {
+    fun counts(playedMs: Long, durationMs: Long): Boolean =
+        playedMs >= countMinSeconds * MS_PER_SECOND ||
+            (durationMs > 0 && playedMs * PERCENT >= durationMs * countMinPercent)
+
+    private companion object {
+        const val MS_PER_SECOND = 1_000L
+        const val PERCENT = 100L
+    }
+}
+
+/**
+ * Everything the car's browse tree shows, as the app last sent it (CarHostApi.setCarLibrary).
+ * Flutter works out the lists (the user's folders, playlists, mixes and play history), so the
+ * car shows the same as the app; Kotlin only reads them. Format: docs/architecture.md ›
+ * Android Auto.
+ */
+class CarLibrary(
+    val songs: List<CarSong>,
+    val recentSongIds: List<Long>,
+    val recentLimit: Int,
+    val favouriteSongIds: List<Long>,
+    val playlists: List<CarPlaylist>,
+    val mixes: List<CarMix>,
+    val folders: List<CarFolder>,
+    val artists: List<CarArtist>,
+    val isAiOn: Boolean,
+    val playRule: CarPlayRule,
+    /** False before the app has sent a snapshot (it has never run, or never scanned). */
+    val isFromApp: Boolean = true,
+) {
+    private val songById: Map<Long, CarSong> = songs.associateBy { it.id }
+
+    fun song(songId: Long): CarSong? = songById[songId]
+
+    /** [songIds] that are still songs, in order. */
+    fun songsOf(songIds: List<Long>): List<CarSong> = songIds.mapNotNull(songById::get)
+
+    /**
+     * Recently played, newest first: plays the playback service recorded since the app last
+     * saved them ([waitingPlays], counted by the app's play rule), then the app's list.
+     */
+    fun recentSongIdsWith(waitingPlays: List<RecordedPlay>): List<Long> {
+        val newest = waitingPlays
+            .filter { play -> song(play.songId)?.let { playRule.counts(play.playedMs, it.durationMs) } == true }
+            .sortedByDescending { it.startedAtMs }
+            .map { it.songId }
+        return (newest + recentSongIds).distinct().take(recentLimit)
+    }
+
+    companion object {
+        const val FORMAT_VERSION = 1
+
+        val NOTHING_FROM_APP = CarLibrary(
+            songs = emptyList(),
+            recentSongIds = emptyList(),
+            recentLimit = 0,
+            favouriteSongIds = emptyList(),
+            playlists = emptyList(),
+            mixes = emptyList(),
+            folders = emptyList(),
+            artists = emptyList(),
+            isAiOn = false,
+            playRule = CarPlayRule(countMinSeconds = 30, countMinPercent = 50),
+            isFromApp = false,
+        )
+
+        /** Reads a snapshot; throws [IllegalArgumentException] for one that is not valid. */
+        fun parse(json: String): CarLibrary = try {
+            fromJson(JSONObject(json))
+        } catch (e: JSONException) {
+            throw IllegalArgumentException("Car library snapshot is not valid: ${e.message}", e)
+        }
+
+        private fun fromJson(root: JSONObject): CarLibrary {
+            val version = root.getInt("version")
+            require(version == FORMAT_VERSION) { "Car library snapshot version $version, expected $FORMAT_VERSION" }
+            val rule = root.getJSONObject("playRule")
+            val songs = root.getJSONArray("songs").objects().map { song ->
+                CarSong(
+                    id = song.getLong("id"),
+                    mediaStoreId = song.getLong("mediaStoreId"),
+                    title = song.getString("title"),
+                    artist = song.getString("artist"),
+                    album = song.getString("album"),
+                    durationMs = song.getLong("durationMs"),
+                )
+            }
+            songs.forEach { require(it.id > 0 && it.mediaStoreId > 0) { "Song ${it.id} has no MediaStore id" } }
+            return CarLibrary(
+                songs = songs,
+                recentSongIds = root.getJSONArray("recentSongIds").longs(),
+                recentLimit = root.getInt("recentLimit"),
+                favouriteSongIds = root.getJSONArray("favouriteSongIds").longs(),
+                playlists = root.getJSONArray("playlists").objects().map {
+                    CarPlaylist(it.getLong("id"), it.getString("name"), it.getJSONArray("songIds").longs())
+                },
+                mixes = root.getJSONArray("mixes").objects().map {
+                    CarMix(it.getString("title"), it.getJSONArray("songIds").longs())
+                },
+                folders = root.getJSONArray("folders").objects().map {
+                    CarFolder(it.getString("topFolder"), it.getString("path"), it.getJSONArray("songIds").longs())
+                },
+                artists = root.getJSONArray("artists").objects().map {
+                    CarArtist(it.getString("name"), it.getJSONArray("songIds").longs())
+                },
+                isAiOn = root.getBoolean("isAiOn"),
+                playRule = CarPlayRule(rule.getLong("countMinSeconds"), rule.getLong("countMinPercent")),
+            )
+        }
+
+        private fun JSONArray.objects(): List<JSONObject> = List(length(), ::getJSONObject)
+
+        private fun JSONArray.longs(): List<Long> = List(length(), ::getLong)
+    }
+}

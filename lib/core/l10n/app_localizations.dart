@@ -61,8 +61,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,8 +69,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -4658,10 +4656,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Tap {permissions}, then {musicAndAudio}.'**
-  String onboardingBlockedStepPermissions(
-    String permissions,
-    String musicAndAudio,
-  );
+  String onboardingBlockedStepPermissions(String permissions, String musicAndAudio);
 
   /// Step 3; the name is Android's own label, shown in bold.
   ///
@@ -7752,10 +7747,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every version is listed here, with what changed.'**
   String get whatsNewFooter;
+
+  /// Settings group label for car and Bluetooth settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Car and Bluetooth'**
+  String get settingsGroupCar;
+
+  /// Settings › Car and Bluetooth switch, off by default: when a Bluetooth speaker, headphones or car connects, the music that is loaded starts playing.
+  ///
+  /// In en, this message translates to:
+  /// **'Start playing when Bluetooth connects'**
+  String get settingsBluetoothAutoPlay;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -7764,8 +7770,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

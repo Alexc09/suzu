@@ -1,0 +1,150 @@
+package dev.musicplayer.music_player.car
+
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.ListeningExecutorService
+import dev.musicplayer.music_player.playback.RecordedPlay
+import java.util.concurrent.Executor
+import kotlin.random.Random
+
+/**
+ * The Media3 library calls for Android Auto (and any trusted browser): the browse tree, search,
+ * and turning a tapped row or a voice request into one queue. The snapshot file and the play
+ * inbox are read on [background]; search results are announced on [mainThread].
+ */
+class CarLibrarySession(
+    private val store: CarLibraryStore,
+    private val words: CarWords,
+    private val waitingPlays: () -> List<RecordedPlay>,
+    private val artworkUriOf: (mediaStoreId: Long) -> Uri,
+    private val background: ListeningExecutorService,
+    private val mainThread: Executor,
+    private val random: Random = Random.Default,
+) {
+    fun onGetLibraryRoot(): ListenableFuture<LibraryResult<MediaItem>> =
+        background.submit<LibraryResult<MediaItem>> {
+            val tree = tree()
+            LibraryResult.ofItem(tree.root(), LibraryParams.Builder().setExtras(tree.rootExtras()).build())
+        }
+
+    fun onGetChildren(parentId: String, page: Int, pageSize: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+        background.submit<LibraryResult<ImmutableList<MediaItem>>> {
+            val children = CarMediaId.parse(parentId)?.let(tree()::children)
+            if (children == null) {
+                LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+            } else {
+                LibraryResult.ofItemList(pageOf(children, page, pageSize), null)
+            }
+        }
+
+    fun onGetItem(mediaId: String): ListenableFuture<LibraryResult<MediaItem>> =
+        background.submit<LibraryResult<MediaItem>> {
+            CarMediaId.parse(mediaId)?.let(tree()::item)?.let { LibraryResult.ofItem(it, null) }
+                ?: LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE)
+        }
+
+    /** Counts the results, tells the car they are ready, and lets it page through them. */
+    fun onSearch(
+        session: MediaLibrarySession,
+        browser: MediaSession.ControllerInfo,
+        query: String,
+        params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<Void>> {
+        val count = background.submit<Int> { searchRows(query).size }
+        return Futures.transform(count, { found ->
+            session.notifySearchResultChanged(browser, query, found, params)
+            LibraryResult.ofVoid()
+        }, mainThread)
+    }
+
+    fun onGetSearchResult(query: String, page: Int, pageSize: Int): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
+        background.submit<LibraryResult<ImmutableList<MediaItem>>> {
+            LibraryResult.ofItemList(pageOf(searchRows(query), page, pageSize), null)
+        }
+
+    /**
+     * The queue for a car request: a tapped row (one item with a car media id) or a voice
+     * request (one item with a search query). Null when [mediaItems] is not a car request; a
+     * failed future when it is one that plays nothing (the car says it couldn't play it).
+     * The returned items carry our song ids, like the app's own queue items.
+     */
+    fun queueFor(mediaItems: List<MediaItem>): ListenableFuture<MediaItemsWithStartPosition>? {
+        val item = mediaItems.singleOrNull() ?: return null
+        val searchQuery = item.requestMetadata.searchQuery
+        val carId = CarMediaId.parse(item.mediaId)
+        if (searchQuery == null && carId == null) return null
+        return background.submit<MediaItemsWithStartPosition> {
+            val tree = tree()
+            val queue = if (searchQuery != null) {
+                CarSearch(store.current(), words.favourites)
+                    .resolve(voiceRequestOf(searchQuery, item.requestMetadata.extras))
+                    ?.let { tree.queueFor(it, random) }
+            } else {
+                tree.queueFor(requireNotNull(carId), random)
+            }
+            queue ?: throw IllegalArgumentException("Nothing to play for ${searchQuery?.let { "a voice request" } ?: item.mediaId}")
+            MediaItemsWithStartPosition(queue.songs.map(::queueItemOf), queue.startIndex, C.TIME_UNSET)
+        }
+    }
+
+    private fun tree() = CarBrowseTree(store.current(), words, artworkUriOf, waitingPlays())
+
+    private fun searchRows(query: String): List<MediaItem> {
+        val library = store.current()
+        return CarBrowseTree(library, words, artworkUriOf).searchRows(CarSearch(library, words.favourites).search(query))
+    }
+
+    /** A queue item as the app's own bridge makes it; the session callback adds the URI. */
+    private fun queueItemOf(song: CarSong): MediaItem = MediaItem.Builder()
+        .setMediaId(song.id.toString())
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(song.title)
+                .setArtist(song.artist.ifEmpty { words.unknownArtist })
+                .setAlbumTitle(song.album)
+                .setIsBrowsable(false)
+                .setIsPlayable(true)
+                .build(),
+        )
+        .build()
+
+    private fun <T> pageOf(items: List<T>, page: Int, pageSize: Int): ImmutableList<T> {
+        if (page < 0 || pageSize <= 0) return ImmutableList.copyOf(items)
+        val from = page.toLong() * pageSize
+        if (from >= items.size) return ImmutableList.of()
+        val to = minOf(items.size.toLong(), from + pageSize).toInt()
+        return ImmutableList.copyOf(items.subList(from.toInt(), to))
+    }
+
+    companion object {
+        /** Android's voice search extras (MediaStore.EXTRA_MEDIA_*) as a [VoiceRequest]. */
+        fun voiceRequestOf(query: String, extras: Bundle?): VoiceRequest {
+            @Suppress("DEPRECATION") // EXTRA_MEDIA_FOCUS is what the car still sends.
+            val focus = when (extras?.getString(MediaStore.EXTRA_MEDIA_FOCUS)) {
+                MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE -> VoiceRequest.Focus.ARTIST
+                MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE -> VoiceRequest.Focus.PLAYLIST
+                MediaStore.Audio.Media.ENTRY_CONTENT_TYPE -> VoiceRequest.Focus.SONG
+                else -> VoiceRequest.Focus.ANY
+            }
+            return VoiceRequest(
+                query = query,
+                focus = focus,
+                artist = extras?.getString(MediaStore.EXTRA_MEDIA_ARTIST)?.takeIf { it.isNotBlank() },
+                playlist = extras?.getString(MediaStore.EXTRA_MEDIA_PLAYLIST)?.takeIf { it.isNotBlank() },
+                title = extras?.getString(MediaStore.EXTRA_MEDIA_TITLE)?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+}
