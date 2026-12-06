@@ -21,6 +21,7 @@ import 'analysis/analysis_wiring.dart';
 import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
+import 'wiring/cover_hue_sync.dart';
 import 'wiring/now_playing_extras_sync.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
@@ -103,6 +104,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(carLibrarySyncProvider);
     // Like and Shuffle on the notification, lock screen and widgets, and the widgets' colours.
     ref.read(nowPlayingExtrasSyncProvider);
+    // The Tonal theme follows the playing song's cover (Settings › Look › Colour source).
+    ref.read(coverHueSyncProvider);
     // New songs: looks again each time the app comes back to the front (not after quick switches).
     ref.read(rescanOnResumeProvider);
     // Settings › Playback: sends the saved choices to the player, and keeps the last tab for

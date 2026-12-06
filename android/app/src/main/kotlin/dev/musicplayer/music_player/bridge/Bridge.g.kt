@@ -3289,6 +3289,12 @@ interface SystemHostApi {
   suspend fun saveTextFiles(treeUri: String, files: List<TextFile>): SaveTextFilesResult
   /** Opens the system share sheet with the files attached. */
   suspend fun shareTextFiles(files: List<TextFile>)
+  /**
+   * The wallpaper's accent colour as an ARGB number (Android 12 and later: the system's
+   * `system_accent1_500`), or null below Android 12. Settings › Look › Colour source
+   * "Material You" takes the Tonal theme's hue from it.
+   */
+  suspend fun wallpaperAccentColor(): Long?
 
   companion object {
     /** The codec used by SystemHostApi. */
@@ -3366,6 +3372,23 @@ interface SystemHostApi {
               val wrapped: List<Any?> = try {
                 api.shareTextFiles(filesArg)
                 listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SystemHostApi.wallpaperAccentColor$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.wallpaperAccentColor())
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

@@ -340,6 +340,12 @@ abstract class SystemHostApi {
   /// Opens the system share sheet with the files attached.
   @async
   void shareTextFiles(List<TextFile> files);
+
+  /// The wallpaper's accent colour as an ARGB number (Android 12 and later: the system's
+  /// `system_accent1_500`), or null below Android 12. Settings › Look › Colour source
+  /// "Material You" takes the Tonal theme's hue from it.
+  @async
+  int? wallpaperAccentColor();
 }
 
 /// One style guess: a Discogs-400 label (`Group---Style`) and its score 0–1.

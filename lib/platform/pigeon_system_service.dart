@@ -19,6 +19,9 @@ class PigeonSystemService implements SystemService {
   Future<void> openAppSettings() => _hostApi.openAppSettings();
 
   @override
+  Future<int?> wallpaperAccentColor() => _hostApi.wallpaperAccentColor();
+
+  @override
   Future<ExportFolder?> pickExportFolder({String? initialRelativePath}) async {
     try {
       final folder = await _hostApi.pickExportFolder(initialRelativePath);

@@ -54,3 +54,24 @@ double _encodeSrgb(double linear) {
       : 1.055 * math.pow(clipped, 1 / 2.4) - 0.055;
   return encoded.clamp(0.0, 1.0);
 }
+
+/// The OKLCH hue (degrees, 0–360) of [color]: the inverse of `oklch()` (Björn Ottosson's
+/// OKLab reference).
+double oklchHueOf(Color color) => oklchChromaAndHue(color).hue;
+
+/// The OKLCH chroma (about 0–0.4; 0 is grey) and hue (degrees, 0–360) of [color].
+({double chroma, double hue}) oklchChromaAndHue(Color color) {
+  final red = _decodeSrgb(color.r);
+  final green = _decodeSrgb(color.g);
+  final blue = _decodeSrgb(color.b);
+  final l = _cubeRoot(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  final m = _cubeRoot(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  final s = _cubeRoot(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  final a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  final b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  final degrees = math.atan2(b, a) * 180 / math.pi;
+  return (chroma: math.sqrt(a * a + b * b), hue: degrees < 0 ? degrees + 360 : degrees);
+}
+
+double _cubeRoot(double value) =>
+    value < 0 ? -math.pow(-value, 1 / 3).toDouble() : math.pow(value, 1 / 3).toDouble();

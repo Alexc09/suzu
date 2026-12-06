@@ -1,8 +1,10 @@
 package dev.musicplayer.music_player.bridge
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import dev.musicplayer.music_player.system.ExportFileNames
 import dev.musicplayer.music_player.system.ExportFolderPicker
@@ -30,6 +32,12 @@ class SystemBridge(
             Uri.fromParts(PACKAGE_SCHEME, activity.packageName, null),
         )
         activity.startActivity(intent)
+    }
+
+    @SuppressLint("NewApi") // WallpaperAccent only reads the colour on Android 12+.
+    /** Android 12+: the wallpaper's accent (Material You's `system_accent1_500`); null below. */
+    override suspend fun wallpaperAccentColor(): Long? = WallpaperAccent.of(Build.VERSION.SDK_INT) {
+        activity.resources.getColor(android.R.color.system_accent1_500, activity.theme)
     }
 
     override suspend fun pickExportFolder(initialRelativePath: String?): ExportFolder? {

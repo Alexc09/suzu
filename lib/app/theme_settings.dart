@@ -4,13 +4,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/theme/app_color_theme.dart';
 import '../core/theme/app_palette.dart';
 import '../core/theme/app_theme_choice.dart';
+import '../core/theme/oklch.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
+import '../platform/providers.dart';
 
-/// The wallpaper's main hue (Android 12+ dynamic colour, "Material You"), or null when the phone
-/// does not offer one. Null until the platform bridge reads it (no bridge call exists yet), so
-/// Material You shows the default blue for now.
-final wallpaperHueProvider = Provider<double?>((ref) => null);
+/// The wallpaper's accent colour (Android 12+ dynamic colour, "Material You") as an ARGB number,
+/// or null while it is read and on phones below Android 12.
+final wallpaperAccentColorProvider = FutureProvider<int?>(
+  (ref) => ref.watch(systemServiceProvider).wallpaperAccentColor(),
+);
+
+/// The wallpaper's accent hue (OKLCH degrees, like the Tonal theme's), or null when the phone does
+/// not offer one (below Android 12) or it is not read yet: Material You then shows the default
+/// blue.
+final wallpaperHueProvider = Provider<double?>((ref) {
+  final accent = ref.watch(wallpaperAccentColorProvider).value;
+  return accent == null ? null : oklchHueOf(Color(accent));
+});
 
 /// The look the user picked: light, dark, AMOLED black or follow the system; the colour theme;
 /// and the hue the Tonal theme uses (the playing song's cover hue, or the default blue).

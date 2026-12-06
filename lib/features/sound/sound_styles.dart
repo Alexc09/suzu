@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_dimensions.dart';
@@ -121,26 +119,6 @@ abstract final class SoundAccent {
     return hash;
   }
 }
-
-/// The OKLCH hue (degrees, 0–360) of [color]: the inverse of `oklch()` (Björn Ottosson's
-/// OKLab reference).
-double oklchHueOf(Color color) {
-  double linear(double encoded) =>
-      encoded <= 0.04045 ? encoded / 12.92 : math.pow((encoded + 0.055) / 1.055, 2.4).toDouble();
-  final red = linear(color.r);
-  final green = linear(color.g);
-  final blue = linear(color.b);
-  final l = _cubeRoot(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
-  final m = _cubeRoot(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
-  final s = _cubeRoot(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
-  final a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
-  final b = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-  final degrees = math.atan2(b, a) * 180 / math.pi;
-  return degrees < 0 ? degrees + 360 : degrees;
-}
-
-double _cubeRoot(double value) =>
-    value < 0 ? -math.pow(-value, 1 / 3).toDouble() : math.pow(value, 1 / 3).toDouble();
 
 /// Hands the output's line colour to the curve, the sliders and the point card.
 class SoundAccentScope extends InheritedWidget {

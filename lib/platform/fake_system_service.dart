@@ -30,6 +30,12 @@ class FakeSystemService implements SystemService {
   @override
   Future<void> openAppSettings() async => appSettingsOpenCount++;
 
+  /// The wallpaper accent the phone "has" (ARGB); null is a phone below Android 12.
+  int? wallpaperAccent;
+
+  @override
+  Future<int?> wallpaperAccentColor() async => wallpaperAccent;
+
   @override
   Future<ExportFolder?> pickExportFolder({String? initialRelativePath}) async {
     pickRequests.add(initialRelativePath);
