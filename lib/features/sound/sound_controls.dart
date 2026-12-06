@@ -617,24 +617,36 @@ class ClipWarningCard extends StatelessWidget {
 }
 
 /// "Find your headphones" / "Headphone correction" (design `snd-aeq`).
+/// On an output where headphone correction makes no sense (the phone speaker) it is greyed
+/// out, cannot be tapped, and says why ([unavailableReason]).
 class AutoEqRow extends StatelessWidget {
-  const AutoEqRow({super.key, required this.appliedName, required this.onTap});
+  const AutoEqRow({
+    super.key,
+    required this.appliedName,
+    required this.onTap,
+    this.unavailableReason,
+  });
 
   /// "AutoEq · Sony WH-1000XM4 (oratory1990)", or null when none is applied.
   final String? appliedName;
   final VoidCallback onTap;
+
+  /// "Only for headphones, not the phone speaker.", or null when correction can be used.
+  final String? unavailableReason;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final name = appliedName;
-    return Material(
+    final reason = unavailableReason;
+    final isAvailable = reason == null;
+    final row = Material(
       color: colors.surfaceContainer,
       borderRadius: SoundSizes.largeRadius,
       child: InkWell(
         borderRadius: SoundSizes.largeRadius,
-        onTap: onTap,
+        onTap: isAvailable ? onTap : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: SoundSizes.mainCardMinHeight),
           child: Padding(
@@ -656,25 +668,30 @@ class AutoEqRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name == null ? l10n.soundFindHeadphones : l10n.soundHeadphoneCorrection,
+                        name == null || !isAvailable
+                            ? l10n.soundFindHeadphones
+                            : l10n.soundHeadphoneCorrection,
                         style: context.appText.rowTitle.copyWith(color: colors.onSurface),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        name ?? l10n.soundFindHeadphonesSubtitle,
+                        reason ?? name ?? l10n.soundFindHeadphonesSubtitle,
                         style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
-                Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+                if (isAvailable) Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
               ],
             ),
           ),
         ),
       ),
     );
+    return isAvailable ? row : Opacity(opacity: _unavailableOpacity, child: row);
   }
+
+  static const double _unavailableOpacity = 0.55;
 }
 
 /// Loudness levelling: switch, then Target Quiet / Normal / Loud and its caption.
@@ -723,12 +740,17 @@ class LevellingGroup extends StatelessWidget {
                       for (final (index, target) in targets.indexed)
                         ButtonSegment(
                           value: target,
-                          label: Text(
-                            '${format.targetName(index)} '
-                            '${format.signed(target, isWhole: true)}',
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.fade,
+                          // Name over number, shrunk to fit if needed: on one line the
+                          // number was cut off at large text (R1-C04).
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${format.targetName(index)}\n'
+                              '${format.signed(target, isWhole: true)}',
+                              maxLines: 2,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ),
                     ],

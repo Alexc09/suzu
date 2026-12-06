@@ -1441,6 +1441,8 @@
   "@soundFindHeadphones": {"description": "AutoEq row title and sheet title."},
   "soundFindHeadphonesSubtitle": "AutoEq corrects your model’s sound. Works offline.",
   "@soundFindHeadphonesSubtitle": {"description": "AutoEq row subtitle when no correction is applied."},
+  "soundAutoEqSpeakerNote": "Only for headphones, not the phone speaker.",
+  "@soundAutoEqSpeakerNote": {"description": "AutoEq row subtitle on the Phone speaker output, where the row is greyed out and cannot be tapped."},
   "soundHeadphoneCorrection": "Headphone correction",
   "@soundHeadphoneCorrection": {"description": "AutoEq row title when a correction is applied."},
   "soundCorrectionRemoved": "Headphone correction removed",

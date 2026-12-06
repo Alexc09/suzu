@@ -189,105 +189,119 @@ class _SoundBody extends ConsumerWidget {
             },
           );
 
-    return ListView(
+    // One short, fixed column, not a lazy list: when levelling turns off near the end, a lazy
+    // list lost its place and jumped to the top (review R1-C11).
+    return SingleChildScrollView(
       padding: EdgeInsets.only(bottom: AppSpacing.lg + MediaQuery.paddingOf(context).bottom),
-      children: [
-        SoundOutputsSection(
-          sound: sound,
-          selectedId: selected.id,
-          onSelect: viewModel.selectOutput,
-          onShowOptions: actions.showOutputMenu,
-        ),
-        const SizedBox(height: SoundSizes.gap),
-        padded(SoundViewSwitch(view: page.view, onChanged: viewModel.setView)),
-        const SizedBox(height: SoundSizes.gap),
-        padded(EqualizerCard(sound: settings, onChanged: actions.setEqOn)),
-        const SizedBox(height: SoundSizes.gap),
-        padded(
-          SoundCard(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CurveSourceLine(
-                  sound: settings,
-                  isAdvanced: isAdvanced,
-                  maxPoints: tuning.maxPoints,
-                  autoEqName: autoEqName,
-                  onRemoveAutoEq: actions.removeAutoEq,
-                ),
-                EqCurveView(
-                  key: ValueKey(selected.id),
-                  sound: settings,
-                  isAdvanced: isAdvanced,
-                  selectedPoint: page.selectedPointIndex,
-                  gestures: EqCurveGestures(
-                    onTapEmpty: actions.addPoint,
-                    onSelectPoint: viewModel.selectPoint,
-                    onMovePoint: actions.movePoint,
-                    onRemovePoint: actions.removePoint,
-                    onPointQ: viewModel.setPointQ,
-                    onPointGainStep: (index, steps) {
-                      final point = settings.points[index];
-                      actions.movePoint(
-                        index,
-                        point.frequencyHz,
-                        point.gainDb + steps * tuning.gainStepDb,
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SoundOutputsSection(
+            sound: sound,
+            selectedId: selected.id,
+            onSelect: viewModel.selectOutput,
+            onShowOptions: actions.showOutputMenu,
           ),
-        ),
-        const SizedBox(height: SoundSizes.gap),
-        padded(
-          AnimatedOpacity(
-            opacity: settings.isEqOn ? 1 : 0.55,
-            duration: isReduced ? Duration.zero : const Duration(milliseconds: 260),
-            child: AnimatedSwitcher(
-              duration: isReduced ? Duration.zero : AppMotion.standard.settleDuration,
-              child: pane,
-            ),
-          ),
-        ),
-        if (clip != null) ...[
           const SizedBox(height: SoundSizes.gap),
-          padded(ClipWarningCard(lowerByDb: clip.lowerByDb, onLowerPreamp: actions.lowerPreamp)),
+          padded(SoundViewSwitch(view: page.view, onChanged: viewModel.setView)),
+          const SizedBox(height: SoundSizes.gap),
+          padded(EqualizerCard(sound: settings, onChanged: actions.setEqOn)),
+          const SizedBox(height: SoundSizes.gap),
+          padded(
+            SoundCard(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CurveSourceLine(
+                    sound: settings,
+                    isAdvanced: isAdvanced,
+                    maxPoints: tuning.maxPoints,
+                    autoEqName: autoEqName,
+                    onRemoveAutoEq: actions.removeAutoEq,
+                  ),
+                  EqCurveView(
+                    key: ValueKey(selected.id),
+                    sound: settings,
+                    isAdvanced: isAdvanced,
+                    selectedPoint: page.selectedPointIndex,
+                    gestures: EqCurveGestures(
+                      onTapEmpty: actions.addPoint,
+                      onSelectPoint: viewModel.selectPoint,
+                      onMovePoint: actions.movePoint,
+                      onRemovePoint: actions.removePoint,
+                      onPointQ: viewModel.setPointQ,
+                      onPointGainStep: (index, steps) {
+                        final point = settings.points[index];
+                        actions.movePoint(
+                          index,
+                          point.frequencyHz,
+                          point.gainDb + steps * tuning.gainStepDb,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: SoundSizes.gap),
+          padded(
+            AnimatedOpacity(
+              opacity: settings.isEqOn ? 1 : 0.55,
+              duration: isReduced ? Duration.zero : const Duration(milliseconds: 260),
+              child: AnimatedSwitcher(
+                duration: isReduced ? Duration.zero : AppMotion.standard.settleDuration,
+                child: pane,
+              ),
+            ),
+          ),
+          if (clip != null) ...[
+            const SizedBox(height: SoundSizes.gap),
+            padded(ClipWarningCard(lowerByDb: clip.lowerByDb, onLowerPreamp: actions.lowerPreamp)),
+          ],
+          const SizedBox(height: SoundSizes.gap),
+          padded(
+            Opacity(
+              opacity: settings.isEqOn ? 1 : 0.55,
+              child: AutoEqRow(
+                appliedName: autoEqName,
+                onTap: actions.openAutoEq,
+                // Headphone correction curves make no sense on the phone's own speaker (R1-C07).
+                unavailableReason: selected.kind == SoundOutputKind.phoneSpeaker
+                    ? l10n.soundAutoEqSpeakerNote
+                    : null,
+              ),
+            ),
+          ),
+          const SizedBox(height: SoundSizes.gap),
+          padded(
+            LevellingGroup(
+              key: levellingKey,
+              sound: settings,
+              targets: tuning.loudnessTargetsLufs,
+              isFlashing: isFlashing,
+              onLevelling: viewModel.setLevelling,
+              onTarget: viewModel.setTarget,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.textSide,
+              AppSpacing.lg,
+              AppSpacing.textSide,
+              AppSpacing.sm,
+            ),
+            child: Text(
+              l10n.soundFooter,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ),
         ],
-        const SizedBox(height: SoundSizes.gap),
-        padded(
-          Opacity(
-            opacity: settings.isEqOn ? 1 : 0.55,
-            child: AutoEqRow(appliedName: autoEqName, onTap: actions.openAutoEq),
-          ),
-        ),
-        const SizedBox(height: SoundSizes.gap),
-        padded(
-          LevellingGroup(
-            key: levellingKey,
-            sound: settings,
-            targets: tuning.loudnessTargetsLufs,
-            isFlashing: isFlashing,
-            onLevelling: viewModel.setLevelling,
-            onTarget: viewModel.setTarget,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            AppSpacing.lg,
-            AppSpacing.textSide,
-            AppSpacing.sm,
-          ),
-          child: Text(
-            l10n.soundFooter,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

@@ -4194,6 +4194,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundFindHeadphonesSubtitle => 'AutoEq corrects your model’s sound. Works offline.';
 
   @override
+  String get soundAutoEqSpeakerNote => 'Only for headphones, not the phone speaker.';
+
+  @override
   String get soundHeadphoneCorrection => 'Headphone correction';
 
   @override

@@ -6170,6 +6170,12 @@ abstract class AppLocalizations {
   /// **'AutoEq corrects your model’s sound. Works offline.'**
   String get soundFindHeadphonesSubtitle;
 
+  /// AutoEq row subtitle on the Phone speaker output, where the row is greyed out and cannot be tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for headphones, not the phone speaker.'**
+  String get soundAutoEqSpeakerNote;
+
   /// AutoEq row title when a correction is applied.
   ///
   /// In en, this message translates to:

@@ -42,60 +42,64 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
     final colors = context.colors;
     final tuning = ref.watch(tuningProvider).sound;
     final index = ref.watch(autoEqIndexProvider);
-    return BottomSheetFrame(
-      title: l10n.soundFindHeadphones,
-      subtitle: l10n.autoEqSubtitle(widget.outputName),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 4),
-            child: Semantics(
-              label: l10n.autoEqSearchLabel,
-              child: TextField(
-                onChanged: (text) => setState(() => _query = text),
-                textInputAction: TextInputAction.search,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(AppIcons.search),
-                  hintText: l10n.autoEqSearchHint,
+    // Lift the sheet above the keyboard, or a short "no match" sheet sits wholly under it.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: BottomSheetFrame(
+        title: l10n.soundFindHeadphones,
+        subtitle: l10n.autoEqSubtitle(widget.outputName),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 4),
+              child: Semantics(
+                label: l10n.autoEqSearchLabel,
+                child: TextField(
+                  onChanged: (text) => setState(() => _query = text),
+                  textInputAction: TextInputAction.search,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(AppIcons.search),
+                    hintText: l10n.autoEqSearchHint,
+                  ),
                 ),
               ),
             ),
-          ),
-          switch (index) {
-            AsyncData(:final value) => _Results(
-              index: value,
-              query: _query,
-              popularIds: tuning.autoEqPopularIds,
-              limit: tuning.autoEqResultLimit,
-              appliedId: widget.appliedId,
+            switch (index) {
+              AsyncData(:final value) => _Results(
+                index: value,
+                query: _query,
+                popularIds: tuning.autoEqPopularIds,
+                limit: tuning.autoEqResultLimit,
+                appliedId: widget.appliedId,
+              ),
+              AsyncError() => Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Text(l10n.autoEqLoadFailed, textAlign: TextAlign.center),
+              ),
+              _ => Padding(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: Center(child: CircularProgressIndicator(semanticsLabel: l10n.autoEqLoading)),
+              ),
+            },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.textSide,
+                AppSpacing.md,
+                AppSpacing.textSide,
+                0,
+              ),
+              child: Text(
+                l10n.autoEqCredit,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              ),
             ),
-            AsyncError() => Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Text(l10n.autoEqLoadFailed, textAlign: TextAlign.center),
-            ),
-            _ => Padding(
-              padding: const EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator(semanticsLabel: l10n.autoEqLoading)),
-            ),
-          },
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
-              AppSpacing.md,
-              AppSpacing.textSide,
-              0,
-            ),
-            child: Text(
-              l10n.autoEqCredit,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
