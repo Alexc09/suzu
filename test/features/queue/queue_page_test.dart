@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/widgets/playing_indicator.dart';
+import 'package:music_player/features/queue/queue_now_playing_card.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -110,6 +113,22 @@ void main() {
     await tester.scrollUntilVisible(find.text('7 songs · shuffled by similarity'), -200);
     await tester.scrollUntilVisible(find.text('Shuffle by similarity is on'), -200);
     expect(find.text('Each next song sounds like the one before'), findsOneWidget);
+  });
+
+  testWidgets('the Now playing card keeps a gap between the title and the playing bars', (
+    tester,
+  ) async {
+    await showQueue(
+      tester,
+      play: (h) => h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
+    );
+    final card = find.byType(QueueNowPlayingCard);
+    final bars = find.descendant(of: card, matching: find.byType(PlayingIndicator));
+    final titleColumn = find.ancestor(of: find.byType(Text), matching: find.byType(Expanded));
+    final columnRight = tester
+        .getRect(find.descendant(of: card, matching: titleColumn).first)
+        .right;
+    expect(tester.getRect(bars).left - columnRight, AppSpacing.sm);
   });
 
   testWidgets('a queue with only the current song shows Nothing up next', (tester) async {
