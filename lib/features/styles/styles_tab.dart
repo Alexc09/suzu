@@ -15,16 +15,34 @@ import 'package:music_player/data/database/enums.dart';
 import 'label_page.dart';
 import 'label_picker_sheet.dart';
 import 'label_row.dart';
+import 'more_styles_section.dart';
 import 'styles_analysis_card.dart';
+import 'styles_chips.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
 
-/// How many unpinned styles "More styles" shows before "Show all".
-const int _biggestStylesShown = 6;
+/// Styles tab spacing from the design (tonal-app.css `.tab-panel`, `.list-head`, `.sec-title`;
+/// tonal-styles.css `.sty-head`, `.sty-sec`, `.sty-hid`, `.sty-empty`).
+abstract final class _TabSizes {
+  /// The tab panel's 8 dp above everything.
+  static const double panelTop = AppSpacing.sm;
+  static const EdgeInsets pinnedHeaderPadding = EdgeInsets.fromLTRB(20, 8, 16, 8);
+  static const EdgeInsets sectionTitlePadding = EdgeInsets.fromLTRB(20, 20, 20, 12);
+  static const double hiddenRowMinHeight = AppSizes.minTouchTarget;
+  static const EdgeInsetsDirectional hiddenRowPadding = EdgeInsetsDirectional.only(
+    start: 20,
+    end: 12,
+  );
+  static const double hiddenRowGap = 12;
+  static const double emptyTop = 56;
+  static const EdgeInsets beforeNotePadding = EdgeInsets.symmetric(horizontal: 12, vertical: 6);
+  static const double beforeNoteGap = 6;
+  static const double beforeNoteIcon = 18;
+}
 
-/// Library › Styles (spec §4.4 Styles tab): the info line, the analysis card,
-/// pinned labels in the user's order, more styles, languages, hidden labels
-/// and the counting rule. A sliver for the Library page's scroll view.
+/// Library › Styles (spec §4.4 Styles tab): the analysis card, pinned labels in the user's
+/// order, more styles, languages, sound and instruments, and hidden labels. A sliver for the
+/// Library page's scroll view.
 class StylesTabSliver extends ConsumerStatefulWidget {
   const StylesTabSliver({super.key});
 
@@ -33,16 +51,12 @@ class StylesTabSliver extends ConsumerStatefulWidget {
 }
 
 class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
-  bool _isShowingAllStyles = false;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return switch (ref.watch(stylesStateProvider)) {
       AsyncValue(:final value?) =>
-        value.hasAnalysisStarted
-            ? _tab(context, l10n, value)
-            : _beforeAnalysis(l10n, value),
+        value.hasAnalysisStarted ? _tab(context, l10n, value) : _beforeAnalysis(l10n, value),
       AsyncError() => SliverToBoxAdapter(
         child: EmptyState(
           icon: AppIcons.errorIcon,
@@ -60,20 +74,20 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
     };
   }
 
-  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) =>
-      SliverToBoxAdapter(
-        child: Column(
-          children: [
-            const StylesAnalysisCard(),
-            EmptyState(
-              icon: AppIcons.graphicEq,
-              title: l10n.stylesBeforeTitle,
-              message: l10n.stylesBeforeText(state.songCount),
-            ),
-            _Note(icon: AppIcons.checkCircle, text: l10n.stylesBeforeCheck),
-          ],
+  Widget _beforeAnalysis(AppLocalizations l10n, StylesState state) => SliverToBoxAdapter(
+    child: Column(
+      children: [
+        const StylesAnalysisCard(),
+        const SizedBox(height: _TabSizes.emptyTop),
+        EmptyState(
+          icon: AppIcons.graphicEq,
+          title: l10n.stylesBeforeTitle,
+          message: l10n.stylesBeforeText(state.songCount),
         ),
-      );
+        _BeforeNote(text: l10n.stylesBeforeCheck),
+      ],
+    ),
+  );
 
   Widget _tab(BuildContext context, AppLocalizations l10n, StylesState state) {
     // "84 songs so far" only while the phone really analyses (not when imported tags cover part
@@ -97,20 +111,30 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
 
     return SliverMainAxisGroup(
       slivers: [
-        SliverToBoxAdapter(
-          child: _Note(icon: AppIcons.info, text: l10n.stylesInfo),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: _TabSizes.panelTop)),
         const SliverToBoxAdapter(child: StylesAnalysisCard()),
         SliverToBoxAdapter(
-          child: _SectionTitle(
-            title: l10n.stylesPinned,
-            isSmall: true,
-            trailing: PillButton(
-              label: l10n.stylesPickLabels,
-              icon: AppIcons.add,
-              style: PillButtonStyle.tonal,
-              isSmall: true,
-              onPressed: () => showLabelPickerSheet(context),
+          child: Padding(
+            padding: _TabSizes.pinnedHeaderPadding,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.stylesPinned,
+                      style: context.appText.groupLabel.copyWith(color: context.colors.primary),
+                    ),
+                  ),
+                ),
+                PillButton(
+                  label: l10n.stylesPickLabels,
+                  icon: AppIcons.add,
+                  style: PillButtonStyle.tonal,
+                  isSmall: true,
+                  onPressed: () => showLabelPickerSheet(context),
+                ),
+              ],
             ),
           ),
         ),
@@ -118,47 +142,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
           SliverToBoxAdapter(child: _Note(text: l10n.stylesNothingPinned))
         else
           _PinnedList(state: state, onOpen: open),
-        SliverToBoxAdapter(
-          child: _SectionTitle(
-            title: l10n.stylesMoreStyles,
-            subtitle: l10n.stylesStyleCount(unpinnedStyles.length),
-          ),
-        ),
-        if (_isShowingAllStyles)
-          ..._allStylesByGroup(l10n, unpinnedStyles, isAnalysing, open)
-        else
-          SliverList.builder(
-            itemCount: unpinnedStyles.length.clamp(0, _biggestStylesShown),
-            itemBuilder: (context, index) => _CompactLabelRow(
-              label: unpinnedStyles[index],
-              isAnalysing: isAnalysing,
-              onTap: () => open(unpinnedStyles[index].key),
-            ),
-          ),
-        if (unpinnedStyles.length > _biggestStylesShown)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.listSide,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: PillButton(
-                  style: PillButtonStyle.outline,
-                  isSmall: true,
-                  icon: _isShowingAllStyles
-                      ? AppIcons.expandLess
-                      : AppIcons.expandMore,
-                  label: _isShowingAllStyles
-                      ? l10n.stylesShowFewer
-                      : l10n.stylesShowAll(unpinnedStyles.length),
-                  onPressed: () => setState(
-                    () => _isShowingAllStyles = !_isShowingAllStyles,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        MoreStylesSection(styles: unpinnedStyles, isAnalysing: isAnalysing, onOpen: open),
         if (unpinnedLanguages.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: _SectionTitle(
@@ -167,96 +151,39 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.listSide,
-              ),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final language in unpinnedLanguages)
-                    ActionChip(
-                      avatar: const Icon(AppIcons.translate, size: 18),
-                      label: Text(
-                        l10n.libraryChipCount(
-                          labelName(l10n, language.key),
-                          language.songCount,
-                        ),
-                      ),
-                      onPressed: () => open(language.key),
-                    ),
-                ],
-              ),
+            child: StylesChipBlock(
+              children: [
+                for (final language in unpinnedLanguages)
+                  LanguageHoldChip(
+                    key: ValueKey(language.key),
+                    label: language,
+                    onTap: () => open(language.key),
+                  ),
+              ],
             ),
           ),
+          const SliverToBoxAdapter(child: HoldToHideNote()),
         ],
         if (unpinnedTags.isNotEmpty) ...[
+          SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesSoundAndInstruments)),
           SliverToBoxAdapter(
-            child: _SectionTitle(title: l10n.stylesSoundAndInstruments),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.listSide,
-              ),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final tag in unpinnedTags)
-                    _TagChip(
-                      label: tag,
-                      isAnalysing: isAnalysing,
-                      onTap: () => open(tag.key),
-                    ),
-                ],
-              ),
+            child: StylesChipBlock(
+              children: [
+                for (final tag in unpinnedTags)
+                  StylesTagChip(label: tag, isAnalysing: isAnalysing, onTap: () => open(tag.key)),
+              ],
             ),
           ),
         ],
         if (hidden.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: _SectionTitle(title: l10n.stylesHiddenByYou),
-          ),
+          SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesHiddenByYou)),
           SliverList.builder(
             itemCount: hidden.length,
-            itemBuilder: (context, index) =>
-                _HiddenRow(labelKey: hidden[index]),
+            itemBuilder: (context, index) => _HiddenRow(labelKey: hidden[index]),
           ),
         ],
-        SliverToBoxAdapter(
-          child: _Note(icon: AppIcons.info, text: l10n.stylesRule),
-        ),
       ],
     );
-  }
-
-  List<Widget> _allStylesByGroup(
-    AppLocalizations l10n,
-    List<LabelWithCount> styles,
-    bool isAnalysing,
-    void Function(LabelKey) open,
-  ) {
-    final byGroup = <String, List<LabelWithCount>>{};
-    for (final style in styles) {
-      (byGroup[style.key.styleGroup ?? ''] ??= []).add(style);
-    }
-    final groups = byGroup.keys.toList()..sort();
-    return [
-      for (final group in groups) ...[
-        if (group.isNotEmpty) SliverToBoxAdapter(child: _GroupHeading(group)),
-        SliverList.builder(
-          itemCount: byGroup[group]!.length,
-          itemBuilder: (context, index) {
-            final label = byGroup[group]![index];
-            return _CompactLabelRow(
-              label: label,
-              isAnalysing: isAnalysing,
-              onTap: () => open(label.key),
-            );
-          },
-        ),
-      ],
-    ];
   }
 }
 
@@ -306,10 +233,7 @@ class _PinnedList extends ConsumerWidget {
                   child: SizedBox(
                     width: _dragHandleWidth,
                     height: AppSizes.songRowMinHeight,
-                    child: Icon(
-                      AppIcons.dragIndicator,
-                      color: context.colors.onSurfaceVariant,
-                    ),
+                    child: Icon(AppIcons.dragIndicator, color: context.colors.onSurfaceVariant),
                   ),
                 ),
               ),
@@ -323,80 +247,6 @@ class _PinnedList extends ConsumerWidget {
 
 const double _dragHandleWidth = 44;
 
-class _CompactLabelRow extends StatelessWidget {
-  const _CompactLabelRow({
-    required this.label,
-    required this.isAnalysing,
-    required this.onTap,
-  });
-
-  final LabelWithCount label;
-  final bool isAnalysing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    // Its own Material: the page's ColoredBox would hide the ink (spec §2 pressed state).
-    return Material(
-      type: MaterialType.transparency,
-      child: ListTile(
-        minTileHeight: AppSizes.minTouchTarget,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.textSide,
-        ),
-        title: Text(labelName(l10n, label.key)),
-        subtitle: label.key.styleGroup == null
-            ? null
-            : Text(label.key.styleGroup!),
-        trailing: Text(
-          labelSongCountText(l10n, label.songCount, isAnalysing: isAnalysing),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
-/// A Sound or Instrument chip: icon, name and song count. Screen readers
-/// also hear the kind, so Electronic the sound is told from the style.
-class _TagChip extends StatelessWidget {
-  const _TagChip({
-    required this.label,
-    required this.isAnalysing,
-    required this.onTap,
-  });
-
-  final LabelWithCount label;
-  final bool isAnalysing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final key = label.key;
-    final name = labelName(l10n, key);
-    return Semantics(
-      button: true,
-      label: l10n.stylesTagChipLabel(
-        name,
-        labelKindText(l10n, key.kind),
-        labelSongCountText(l10n, label.songCount, isAnalysing: isAnalysing),
-      ),
-      excludeSemantics: true,
-      child: ActionChip(
-        avatar: Icon(labelIcon(key.kind), size: 18),
-        label: Text(l10n.libraryChipCount(name, label.songCount)),
-        onPressed: onTap,
-      ),
-    );
-  }
-}
-
 class _HiddenRow extends ConsumerWidget {
   const _HiddenRow({required this.labelKey});
   final LabelKey labelKey;
@@ -404,134 +254,125 @@ class _HiddenRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: ListTile(
-        leading: Icon(
-          AppIcons.visibilityOff,
-          color: context.colors.onSurfaceVariant,
-        ),
-        title: Text(labelName(l10n, labelKey)),
-        trailing: TextButton(
-          onPressed: () async {
-            await ref.read(stylesActionsProvider).showAgain(labelKey);
-            if (context.mounted) {
-              showAppSnackBar(
-                context,
-                message: l10n.stylesShowsAgain(labelName(l10n, labelKey)),
-              );
-            }
-          },
-          child: Text(l10n.stylesShowAgain),
+    final colors = context.colors;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _TabSizes.hiddenRowMinHeight),
+      child: Padding(
+        padding: _TabSizes.hiddenRowPadding,
+        child: Row(
+          children: [
+            Icon(AppIcons.visibilityOff, color: colors.onSurfaceVariant),
+            const SizedBox(width: _TabSizes.hiddenRowGap),
+            Expanded(
+              child: Text(
+                labelName(l10n, labelKey),
+                style: context.appText.rowTitle.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                await ref.read(stylesActionsProvider).showAgain(labelKey);
+                if (context.mounted) {
+                  showAppSnackBar(
+                    context,
+                    message: l10n.stylesShowsAgain(labelName(l10n, labelKey)),
+                  );
+                }
+              },
+              child: Text(l10n.stylesShowAgain),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// "Languages sung  3 languages": a 20 dp title with its small count at the end.
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.isSmall = false,
-  });
+  const _SectionTitle({required this.title, this.subtitle});
 
   final String title;
   final String? subtitle;
-  final Widget? trailing;
-  final bool isSmall;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final titleStyle = isSmall
-        ? context.appText.groupLabel.copyWith(color: colors.primary)
-        : textTheme.titleLarge?.copyWith(color: colors.onSurface);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        AppSpacing.lg,
-        AppSpacing.textSide,
-        AppSpacing.xs,
-      ),
+      padding: _TabSizes.sectionTitlePadding,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: titleStyle),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.onSurface),
+              ),
             ),
           ),
           if (subtitle != null)
             Text(
               subtitle!,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
             ),
-          ?trailing,
         ],
       ),
     );
   }
 }
 
-class _GroupHeading extends StatelessWidget {
-  const _GroupHeading(this.group);
-  final String group;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.textSide,
-      AppSpacing.md,
-      AppSpacing.textSide,
-      AppSpacing.xs,
-    ),
-    child: Semantics(
-      header: true,
-      child: Text(
-        group,
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
-      ),
-    ),
-  );
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text, this.icon});
+/// "Songs, albums, artists and folders work as normal." as a small pill before analysis.
+class _BeforeNote extends StatelessWidget {
+  const _BeforeNote({required this.text});
   final String text;
-  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.onSurfaceVariant;
+    final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        AppSpacing.sm,
-        AppSpacing.textSide,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          Expanded(
-            child: Text(
-              text,
-              style: context.appText.note.copyWith(color: color),
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: colors.surfaceContainer, shape: const StadiumBorder()),
+        child: Padding(
+          padding: _TabSizes.beforeNotePadding,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(AppIcons.checkCircle, size: _TabSizes.beforeNoteIcon, color: colors.primary),
+              const SizedBox(width: _TabSizes.beforeNoteGap),
+              Flexible(
+                child: Text(
+                  text,
+                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// "Nothing pinned. Tap Pick labels…" (design tonal-app.css `.note`).
+class _Note extends StatelessWidget {
+  const _Note({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide, vertical: AppSpacing.md),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+    ),
+  );
 }

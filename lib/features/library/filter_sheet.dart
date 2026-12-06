@@ -9,6 +9,7 @@ import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -26,6 +27,24 @@ import 'style_chip_order.dart';
 /// (spec §4.28).
 const int _biggestStylesShown = 12;
 const int _maxStyleMatchesShown = 30;
+
+/// Filter sheet sizes from the design (tonal-sort.css `.flt-*`, tonal-app.css `.chip`).
+abstract final class _FilterSizes {
+  /// Side margin of the chips, the style search, the notes and the tempo block.
+  static const double side = AppSpacing.textSide;
+  static const double searchHeight = 44;
+  static const double searchSidePadding = 14;
+  static const double searchIcon = 20;
+  static const double searchBottom = 10;
+  static const double noteTop = 2;
+  static const double tempoTopMinHeight = 32;
+
+  /// A chip's 14 dp sides: Flutter adds 8 dp around the label.
+  static const double chipPadding = 6;
+
+  /// Between a chip's name and its small count (the design's 6 dp gap plus 2 dp margin).
+  static const double countGap = AppSpacing.sm;
+}
 
 Future<void> showFilterSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const FilterSheet());
@@ -265,16 +284,27 @@ class _StyleChips extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.sm),
+          padding: const EdgeInsets.fromLTRB(
+            _FilterSizes.side,
+            0,
+            _FilterSizes.side,
+            _FilterSizes.searchBottom,
+          ),
           // One node named by the hint: the bar's own tap area has no label (R1-D01 made it
           // show when the sheet grows with the screen).
           child: MergeSemantics(
             child: SearchBar(
               controller: query,
               hintText: l10n.libraryFilterFindStyle,
-              leading: const Icon(AppIcons.search),
+              leading: const Icon(AppIcons.search, size: _FilterSizes.searchIcon),
               elevation: const WidgetStatePropertyAll(0),
-              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: _FilterSizes.searchSidePadding),
+              ),
+              constraints: const BoxConstraints(
+                minHeight: _FilterSizes.searchHeight,
+                maxHeight: _FilterSizes.searchHeight,
+              ),
               onChanged: (_) => onQueryChanged(),
             ),
           ),
@@ -290,7 +320,7 @@ class _StyleChips extends StatelessWidget {
               ),
           ],
         ),
-        if (note != null) _Note(text: note),
+        if (note != null) _StyleNote(text: note),
       ],
     );
   }
@@ -309,17 +339,28 @@ class _TempoPicker extends ConsumerWidget {
     final range = selected ?? bounds;
     final presets = tempoPresets(bounds, ref.watch(tuningProvider).songTags);
     final hasRange = bounds.high > bounds.low;
+    final endStyle = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(horizontal: _FilterSizes.side),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
-                  tempoRangeText(l10n, range, bounds),
-                  style: Theme.of(context).textTheme.titleSmall,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: _FilterSizes.tempoTopMinHeight),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      tempoRangeText(l10n, range, bounds),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
               if (selected != null)
@@ -341,12 +382,25 @@ class _TempoPicker extends ConsumerWidget {
                 notifier.setBpm(picked == bounds ? null : picked);
               },
             ),
+          if (hasRange)
+            // The slider's ends: "70" and "185 BPM".
+            Padding(
+              padding: const EdgeInsets.only(bottom: _FilterSizes.searchBottom),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('${bounds.low}', style: endStyle),
+                  Text(l10n.libraryTempoBpm(bounds.high), style: endStyle),
+                ],
+              ),
+            ),
           Wrap(
             spacing: AppSpacing.sm,
             children: [
               for (final preset in presets)
                 _SteadyChip(
-                  label: l10n.libraryJoined(preset.name(l10n), preset.rangeText(l10n)),
+                  label: preset.name(l10n),
+                  smallText: preset.rangeText(l10n),
                   isSelected: selected == preset.range,
                   onSelected: () => notifier.togglePreset(preset.range),
                 ),
@@ -380,12 +434,8 @@ class _Footer extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.sm,
-            AppSpacing.xl,
-            AppSpacing.lg,
-          ),
+          // The design's sheet buttons: 16 dp above and at the sides, 4 + 12 dp below.
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             children: [
               PillButton(
@@ -414,7 +464,7 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.sm),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
     child: Semantics(
       header: true,
       child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
@@ -448,13 +498,35 @@ class _Note extends StatelessWidget {
   }
 }
 
+/// The note under the Style chips: "Showing the 12 biggest of 87 styles…".
+class _StyleNote extends StatelessWidget {
+  const _StyleNote({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      _FilterSizes.side,
+      _FilterSizes.noteTop,
+      _FilterSizes.side,
+      0,
+    ),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+    ),
+  );
+}
+
 class _ChipWrap extends StatelessWidget {
   const _ChipWrap({required this.children});
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+    padding: const EdgeInsets.symmetric(horizontal: _FilterSizes.side),
     child: Wrap(spacing: AppSpacing.sm, children: children),
   );
 }
@@ -475,7 +547,8 @@ class _CountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SteadyChip(
-    label: AppLocalizations.of(context).libraryChipCount(label, count),
+    label: label,
+    smallText: '$count',
     isSelected: isSelected,
     onSelected: isSelected || count > 0 ? onTap : null,
   );
@@ -485,19 +558,47 @@ class _CountChip extends StatelessWidget {
 /// chip's fill, with no tick, so picking a chip never moves the chips after it. (A tick space
 /// kept on every chip left a blank gap on the left of each unpicked chip.)
 class _SteadyChip extends StatelessWidget {
-  const _SteadyChip({required this.label, required this.isSelected, required this.onSelected});
+  const _SteadyChip({
+    required this.label,
+    required this.smallText,
+    required this.isSelected,
+    required this.onSelected,
+  });
 
   final String label;
+
+  /// The count or tempo range after the name, smaller and muted: "K-pop 84", "Slow under 90".
+  final String smallText;
   final bool isSelected;
 
   /// Null shows the chip turned off.
   final VoidCallback? onSelected;
 
   @override
-  Widget build(BuildContext context) => FilterChip(
-    label: Text(label),
-    selected: isSelected,
-    showCheckmark: false,
-    onSelected: onSelected == null ? null : (_) => onSelected!(),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final textColor = isSelected ? colors.onSecondaryContainer : colors.onSurface;
+    return FilterChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          const SizedBox(width: _FilterSizes.countGap),
+          Text(
+            smallText,
+            style: textTheme.bodySmall?.copyWith(
+              color: isSelected ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+              fontFeatures: AppFonts.tabularFigures,
+            ),
+          ),
+        ],
+      ),
+      labelStyle: textTheme.bodyMedium?.copyWith(color: textColor),
+      padding: const EdgeInsets.symmetric(horizontal: _FilterSizes.chipPadding),
+      selected: isSelected,
+      showCheckmark: false,
+      onSelected: onSelected == null ? null : (_) => onSelected!(),
+    );
+  }
 }

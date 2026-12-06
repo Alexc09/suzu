@@ -14,18 +14,15 @@ class LabelKey {
 
   /// The style's group ("Pop" for "Pop---K-pop"); null for other kinds and
   /// styles without a group.
-  String? get styleGroup =>
-      kind == LabelKind.style ? styleGroupName(label) : null;
+  String? get styleGroup => kind == LabelKind.style ? styleGroupName(label) : null;
 
   /// Sound or Instrument; null for styles and languages.
   TagFamily? get family => tagFamilyOf(kind);
 
-  SoundTag? get soundTag =>
-      kind == LabelKind.sound ? SoundTag.values.asNameMap()[label] : null;
+  SoundTag? get soundTag => kind == LabelKind.sound ? SoundTag.values.asNameMap()[label] : null;
 
-  InstrumentTag? get instrumentTag => kind == LabelKind.instrument
-      ? InstrumentTag.values.asNameMap()[label]
-      : null;
+  InstrumentTag? get instrumentTag =>
+      kind == LabelKind.instrument ? InstrumentTag.values.asNameMap()[label] : null;
 
   /// The fix field of a style or language label; null for Sound and
   /// Instrument labels, whose fixes are `TagFamilyFix`es.
@@ -36,8 +33,7 @@ class LabelKey {
   };
 
   @override
-  bool operator ==(Object other) =>
-      other is LabelKey && other.kind == kind && other.label == label;
+  bool operator ==(Object other) => other is LabelKey && other.kind == kind && other.label == label;
 
   @override
   int get hashCode => Object.hash(kind, label);
@@ -64,9 +60,7 @@ class LabelWithCount {
 
   @override
   bool operator ==(Object other) =>
-      other is LabelWithCount &&
-      other.key == key &&
-      other.songCount == songCount;
+      other is LabelWithCount && other.key == key && other.songCount == songCount;
 
   @override
   int get hashCode => Object.hash(key, songCount);
@@ -122,8 +116,7 @@ class StylesState {
   /// Labels with songs of [kind], not hidden, most songs first, then name.
   List<LabelWithCount> visible(LabelKind kind) => sortByCount([
     for (final entry in countByLabel.entries)
-      if (entry.key.kind == kind && !isHidden(entry.key))
-        LabelWithCount(entry.key, entry.value),
+      if (entry.key.kind == kind && !isHidden(entry.key)) LabelWithCount(entry.key, entry.value),
   ]);
 
   /// Song ids under [key] after the user's fixes, by id.
@@ -145,13 +138,10 @@ class StylesState {
       switch (key.kind) {
         LabelKind.style => labels.stylesBySongId[songId]?.contains(key.label),
         LabelKind.language => labels.languageBySongId[songId] == key.label,
-        LabelKind.sound => labels.families.soundsBySongId[songId]?.contains(
-          key.soundTag,
+        LabelKind.sound => labels.families.soundsBySongId[songId]?.contains(key.soundTag),
+        LabelKind.instrument => labels.families.instrumentsBySongId[songId]?.contains(
+          key.instrumentTag,
         ),
-        LabelKind.instrument =>
-          labels.families.instrumentsBySongId[songId]?.contains(
-            key.instrumentTag,
-          ),
       } ??
       false;
 }
@@ -159,20 +149,17 @@ class StylesState {
 /// Most songs first, then name (spec §6.7). Sound and Instrument labels tie
 /// in their fixed order (Party, Acoustic, Electronic; Piano, Synth …), after
 /// styles and languages.
-List<LabelWithCount> sortByCount(List<LabelWithCount> labels) =>
-    labels..sort((a, b) {
-      final byCount = b.songCount.compareTo(a.songCount);
-      return byCount != 0 ? byCount : _compareNames(a.key, b.key);
-    });
+List<LabelWithCount> sortByCount(List<LabelWithCount> labels) => labels
+  ..sort((a, b) {
+    final byCount = b.songCount.compareTo(a.songCount);
+    return byCount != 0 ? byCount : _compareNames(a.key, b.key);
+  });
 
 int _compareNames(LabelKey a, LabelKey b) {
   final aFamily = a.family;
   final bFamily = b.family;
   if (aFamily == null && bFamily == null) {
-    final byName = labelDisplayName(
-      a.kind,
-      a.label,
-    ).compareTo(labelDisplayName(b.kind, b.label));
+    final byName = labelDisplayName(a.kind, a.label).compareTo(labelDisplayName(b.kind, b.label));
     return byName != 0 ? byName : a.label.compareTo(b.label);
   }
   if (aFamily == null) return -1;
@@ -181,8 +168,7 @@ int _compareNames(LabelKey a, LabelKey b) {
   return byKind != 0 ? byKind : _tagIndex(a).compareTo(_tagIndex(b));
 }
 
-int _tagIndex(LabelKey key) =>
-    key.soundTag?.index ?? key.instrumentTag?.index ?? -1;
+int _tagIndex(LabelKey key) => key.soundTag?.index ?? key.instrumentTag?.index ?? -1;
 
 /// Counts every label in [labels], hidden ones included (the counts in
 /// [LibraryLabels] leave hidden labels out, but the picker shows them).
@@ -199,10 +185,7 @@ Map<LabelKey, int> countAllLabels(LibraryLabels labels) {
     counts[key] = (counts[key] ?? 0) + 1;
   }
   final families = labels.families;
-  for (final count in [
-    ...families.allSoundCounts,
-    ...families.allInstrumentCounts,
-  ]) {
+  for (final count in [...families.allSoundCounts, ...families.allInstrumentCounts]) {
     final kind = switch (count.family) {
       TagFamily.sound => LabelKind.sound,
       TagFamily.instrument => LabelKind.instrument,

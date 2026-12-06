@@ -299,7 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String libraryFilterNoStyle(String query) {
-    return 'No style starts with or contains “$query”.';
+    return 'No style has “$query” in its name.';
   }
 
   @override
@@ -463,9 +463,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryTryAgain => 'Try again';
 
   @override
-  String get stylesInfo => 'Guessed on your phone from the sound of the song.';
-
-  @override
   String get stylesAnalysingText =>
       'Counts show the songs analysed so far. They grow as analysis goes on.';
 
@@ -561,10 +558,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesRule =>
-      'A song shows under a style when that style is one of the AI’s top 3 guesses for it.';
-
-  @override
   String get stylesBeforeTitle => 'Styles show up after analysis';
 
   @override
@@ -635,18 +628,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String stylesStyleInfo(String label) {
-    return 'Guessed on your phone from the sound of the song. A song is here when $label is one of the AI’s top 3 guesses for it.';
-  }
-
-  @override
-  String stylesLanguageInfo(int percent, String label) {
-    return 'Guessed on your phone from the sound of the song. A song is here when the AI is at least $percent% sure it is sung in $label.';
-  }
-
-  @override
   String stylesTip(String label) {
-    return 'Wrong song here? Tap ⋮, then “Not $label”.';
+    return 'Wrong song here? Tap ⋮ next to it, then “Not $label”.';
   }
 
   @override
@@ -685,15 +668,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stylesNotStartedText => 'Songs show here once the app has listened to them.';
 
   @override
-  String get stylesEmptyTitle => 'No songs here (yet)';
-
-  @override
   String get stylesEmptyText => 'You took them all out. Put any back below.';
 
   @override
   String stylesMoreFor(String label) {
     return 'More for $label';
   }
+
+  @override
+  String get stylesSortTitle => 'Sort styles';
+
+  @override
+  String get stylesSortSubtitle => 'For More styles on the Styles tab';
+
+  @override
+  String get stylesSortMost => 'Most songs';
+
+  @override
+  String get stylesSortMostHint => 'Biggest styles first';
+
+  @override
+  String get stylesSortFewest => 'Fewest songs';
+
+  @override
+  String get stylesSortFewestHint => 'Smallest styles first';
+
+  @override
+  String get stylesSortAToZ => 'A to Z';
+
+  @override
+  String get stylesSortAToZHint => 'By name';
+
+  @override
+  String get stylesSortFamily => 'By style family';
+
+  @override
+  String get stylesSortFamilyHint => 'Grouped, like Pop or Classical';
+
+  @override
+  String stylesSortButtonLabel(String order) {
+    return 'Sort styles: $order. Change';
+  }
+
+  @override
+  String stylesShowAllPlain(int count) {
+    return 'Show all $count styles';
+  }
+
+  @override
+  String get stylesHoldToHide => 'Hold a language to hide it.';
+
+  @override
+  String stylesHidLanguage(String label, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count songs stay.',
+      one: 'Its 1 song stays.',
+    );
+    return 'Hid “$label”. $_temp0';
+  }
+
+  @override
+  String get stylesEmptyNow => 'No songs here';
+
+  @override
+  String get stylesEmptyYet => 'No songs here yet';
 
   @override
   String get mixesAllTitle => 'All sound mixes';
@@ -3873,19 +3913,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String stylesTagChipLabel(String label, String kind, String songs) {
     return '$label, $kind, $songs';
-  }
-
-  @override
-  String stylesSoundInfo(int percent, String tag) {
-    return 'Guessed on your phone from the sound of the song. A song is here when the AI is at least $percent% sure it sounds $tag.';
-  }
-
-  @override
-  String get stylesSoundNotStyleGroup => 'This is a sound tag, not the Electronic style group.';
-
-  @override
-  String stylesInstrumentInfo(String instrument, int rank, int percent) {
-    return 'Guessed on your phone from the sound of the song. A song is here when $instrument is one of the $rank instruments the AI hears most in it, at $percent% or more.';
   }
 
   @override

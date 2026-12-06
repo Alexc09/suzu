@@ -107,7 +107,14 @@ void main() {
     await settle(tester);
   }
 
-  Finder chip(String label) => find.widgetWithText(FilterChip, label);
+  /// A chip by its name and small count, written "Ambient  3".
+  Finder chip(String label) {
+    final [name, count] = label.split('  ');
+    return find.ancestor(
+      of: find.text(count),
+      matching: find.ancestor(of: find.text(name), matching: find.byType(FilterChip)),
+    );
+  }
 
   testWidgets('the content scrolls right down to the footer, with no empty band (R1-B05)', (
     tester,
@@ -159,7 +166,7 @@ void main() {
     await openSheet(tester);
     final languages = ['Japanese', 'English', 'Korean', 'Chinese'];
     Finder languageChip(String name) =>
-        find.ancestor(of: find.textContaining(name), matching: find.byType(FilterChip));
+        find.ancestor(of: find.text(name), matching: find.byType(FilterChip));
     // Reading order: row by row, left to right. Only a chip's width changes with its count.
     List<String> shownOrder() {
       final at = {for (final name in languages) name: tester.getTopLeft(languageChip(name))};

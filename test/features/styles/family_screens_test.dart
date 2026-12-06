@@ -13,6 +13,7 @@ import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
 import 'package:music_player/features/styles/label_picker_sheet.dart';
 import 'package:music_player/features/styles/styles_providers.dart';
+import 'package:music_player/features/styles/styles_chips.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -129,9 +130,10 @@ void main() {
       );
       await tester.pump();
       expect(heading, findsOneWidget);
-      expect(find.text('Electronic  3'), findsOneWidget);
-      expect(find.text('Party  1'), findsOneWidget);
-      expect(find.text('Piano  2'), findsOneWidget);
+      // Each chip shows its name and, smaller, its song count.
+      for (final label in ['Electronic  3', 'Party  1', 'Piano  2']) {
+        expect(chipLabelled(label, StylesTagChip), findsOneWidget, reason: label);
+      }
       expect(
         find.bySemanticsLabel('Electronic, Sound, 3 songs'),
         findsOneWidget,
@@ -140,28 +142,15 @@ void main() {
     });
   }
 
-  testWidgets('label pages say why a song is there', (tester) async {
+  // The "why" line ("Guessed on your phone…") was dropped from the design on 2026-12-06.
+  testWidgets('label pages show the kind and count, with no "why" line', (tester) async {
     await show(tester, app(const LabelPage(labelKey: electronicSound)));
-    expect(
-      find.text(
-        'Guessed on your phone from the sound of the song. A song is here when '
-        'the AI is at least 70% sure it sounds electronic. This is a sound '
-        'tag, not the Electronic style group.',
-      ),
-      findsOneWidget,
-    );
     expect(find.text('Sound · 3 songs'), findsOneWidget);
+    expect(find.textContaining('Guessed on your phone'), findsNothing);
 
     await tester.pumpWidget(app(const LabelPage(labelKey: piano)));
     await settle(tester);
-    expect(
-      find.text(
-        'Guessed on your phone from the sound of the song. A song is here when '
-        'piano is one of the 3 instruments the AI hears most in it, at 30% or '
-        'more.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Guessed on your phone'), findsNothing);
     expect(find.text('Paper Lanterns'), findsOneWidget);
     expect(find.text('Quiet Harbour'), findsNothing);
   });
@@ -231,19 +220,21 @@ void main() {
         );
         await tester.tap(find.text('Open'));
         await settle(tester);
+        Finder shown(String text) =>
+            text.contains('  ') ? chipLabelled(text, FilterChip) : find.text(text);
         for (final text in ['Sound', 'Instruments', 'Party  1', 'Piano  2']) {
           await tester.scrollUntilVisible(
-            find.text(text),
+            shown(text),
             100,
             scrollable: find.byType(Scrollable).last,
           );
-          expect(find.text(text), findsOneWidget);
+          expect(shown(text), findsOneWidget);
         }
-        expect(find.text('Violin  0'), findsOneWidget);
-        await tester.tap(find.text('Party  1'));
+        expect(shown('Violin  0'), findsOneWidget);
+        await tester.tap(shown('Party  1'));
         await tester.pump();
         // Inside the Instruments group the counts now follow the Party pick.
-        expect(find.text('Piano  1'), findsOneWidget);
+        expect(shown('Piano  1'), findsOneWidget);
         // A tall window shows the whole sheet, so no chip is cut off by the
         // scroll edge when the touch targets are checked.
         usePhoneWindow(tester, size: const Size(412, 3000));
@@ -252,4 +243,13 @@ void main() {
       },
     );
   }
+}
+
+/// A chip of [type] by its name and small count, written "Piano  2".
+Finder chipLabelled(String label, Type type) {
+  final [name, count] = label.split('  ');
+  return find.ancestor(
+    of: find.text(count),
+    matching: find.ancestor(of: find.text(name), matching: find.byType(type)),
+  );
 }

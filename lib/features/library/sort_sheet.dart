@@ -10,6 +10,7 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'library_providers.dart';
 import 'song_sort.dart';
 import 'songs_tab_view_model.dart';
+import 'sort_rows.dart';
 
 /// The sort's name, hint and icon as the Sort sheet shows them.
 extension SongSortKeyWords on SongSortKey {
@@ -80,10 +81,7 @@ class SortSheet extends ConsumerWidget {
     return BottomSheetFrame(
       title: l10n.librarySortSheetTitle,
       subtitle: l10n.songCount(songs.length),
-      footer: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: PillButton(label: l10n.libraryDone, onPressed: () => Navigator.of(context).pop()),
-      ),
+      footer: PillButton(label: l10n.libraryDone, onPressed: () => Navigator.of(context).pop()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -92,23 +90,24 @@ class SortSheet extends ConsumerWidget {
             onChanged: (key) {
               if (key != null) notifier.sortBy(key);
             },
-            child: Column(
+            child: SortRowGroup(
               children: [
                 for (final key in SongSortKey.values)
-                  RadioListTile<SongSortKey>(
+                  SortRadioRow<SongSortKey>(
                     value: key,
-                    controlAffinity: ListTileControlAffinity.trailing,
-                    secondary: Icon(key.icon, color: context.colors.onSurfaceVariant),
-                    title: Text(key.label(l10n)),
-                    subtitle: Text(hint(key)),
+                    icon: key.icon,
+                    isPicked: key == choice.key,
+                    title: key.label(l10n),
+                    subtitle: hint(key),
                   ),
               ],
             ),
           ),
           Padding(
+            // The row group's 16 dp margin under it plus 8 dp (design tonal-sort.css `.srt-oh`).
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.xl,
-              AppSpacing.lg,
+              AppSpacing.xl,
               AppSpacing.xl,
               AppSpacing.sm,
             ),
@@ -121,7 +120,7 @@ class SortSheet extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
             child: SegmentedButton<SortDirection>(
               segments: [
                 for (final direction in SortDirection.values)

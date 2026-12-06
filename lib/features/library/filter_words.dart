@@ -44,10 +44,7 @@ class TempoPreset {
   /// "under 90", "90–129", "130 and up".
   String rangeText(AppLocalizations l10n) => switch (kind) {
     TempoPresetKind.slow => l10n.libraryTempoPresetUnder(range.high + 1),
-    TempoPresetKind.medium => l10n.libraryTempoPresetRange(
-      range.low,
-      range.high,
-    ),
+    TempoPresetKind.medium => l10n.libraryTempoPresetRange(range.low, range.high),
     TempoPresetKind.fast => l10n.libraryTempoPresetAndUp(range.low),
   };
 }
@@ -61,14 +58,8 @@ List<TempoPreset> tempoPresets(BpmRange bounds, SongTagTuning tuning) {
   final fastFromBpm = tuning.tempoFastFromBpm.ceil();
   return [
     if (bounds.low < mediumFromBpm)
-      TempoPreset(
-        TempoPresetKind.slow,
-        BpmRange(bounds.low, mediumFromBpm - 1),
-      ),
-    TempoPreset(
-      TempoPresetKind.medium,
-      BpmRange(mediumFromBpm, fastFromBpm - 1),
-    ),
+      TempoPreset(TempoPresetKind.slow, BpmRange(bounds.low, mediumFromBpm - 1)),
+    TempoPreset(TempoPresetKind.medium, BpmRange(mediumFromBpm, fastFromBpm - 1)),
     if (bounds.high >= fastFromBpm)
       TempoPreset(TempoPresetKind.fast, BpmRange(fastFromBpm, bounds.high)),
   ];

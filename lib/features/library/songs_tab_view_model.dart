@@ -40,8 +40,7 @@ class SongSortNotifier extends Notifier<SongSortChoice> {
     _pick(SongSortChoice(key, key.defaultDirection));
   }
 
-  void setDirection(SortDirection direction) =>
-      _pick(SongSortChoice(state.key, direction));
+  void setDirection(SortDirection direction) => _pick(SongSortChoice(state.key, direction));
 
   void _pick(SongSortChoice choice) {
     _isPicked = true;
@@ -55,9 +54,7 @@ class SongSortNotifier extends Notifier<SongSortChoice> {
   }
 }
 
-final songSortProvider = NotifierProvider<SongSortNotifier, SongSortChoice>(
-  SongSortNotifier.new,
-);
+final songSortProvider = NotifierProvider<SongSortNotifier, SongSortChoice>(SongSortNotifier.new);
 
 /// The Filter sheet's picks. Not saved: they reset when the app closes.
 class SongFilterNotifier extends Notifier<FilterSelection> {
@@ -69,15 +66,13 @@ class SongFilterNotifier extends Notifier<FilterSelection> {
   void toggleVoice(SongVoice voice) => state = state.toggleVoice(voice);
   void toggleMood(SongMood mood) => state = state.toggleMood(mood);
   void toggleSound(SoundTag tag) => state = state.toggleSound(tag);
-  void toggleInstrument(InstrumentTag tag) =>
-      state = state.toggleInstrument(tag);
+  void toggleInstrument(InstrumentTag tag) => state = state.toggleInstrument(tag);
 
   /// [range] null means any tempo.
   void setBpm(BpmRange? range) => state = state.copyWith(bpm: () => range);
 
   /// A tempo preset chip: tapping the chip that is on turns it off.
-  void togglePreset(BpmRange preset) =>
-      setBpm(state.bpm == preset ? null : preset);
+  void togglePreset(BpmRange preset) => setBpm(state.bpm == preset ? null : preset);
 
   /// Clears every pick and returns the old ones, for Undo.
   FilterSelection clear() {
@@ -89,10 +84,9 @@ class SongFilterNotifier extends Notifier<FilterSelection> {
   void restore(FilterSelection selection) => state = selection;
 }
 
-final songFilterProvider =
-    NotifierProvider<SongFilterNotifier, FilterSelection>(
-      SongFilterNotifier.new,
-    );
+final songFilterProvider = NotifierProvider<SongFilterNotifier, FilterSelection>(
+  SongFilterNotifier.new,
+);
 
 /// What the Songs tab shows.
 @immutable
@@ -119,9 +113,7 @@ class SongsTabView {
 
 /// Whether the Filter button shows: AI on and analysis started (spec §4.4).
 final libraryFilterAvailableProvider = Provider<AsyncValue<bool>>((ref) {
-  return ref
-      .watch(libraryTagsProvider)
-      .whenData((tags) => tags.analysedSongCount > 0);
+  return ref.watch(libraryTagsProvider).whenData((tags) => tags.analysedSongCount > 0);
 });
 
 /// The Songs tab: filter, then sort in the background.

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/providers.dart';
@@ -60,6 +62,78 @@ class StyleSongRow extends ConsumerWidget {
       onTap: onTap,
       onMore: onMore,
       songId: song.id,
+    );
+  }
+}
+
+/// A song the user took out of a label, under "Removed by you" (design tonal-styles.css
+/// `.sty-rm`): its cover faded to 55 %, the title muted, "You said: not K-pop", and a small
+/// outlined button ([action]: "Put back").
+class RemovedSongRow extends ConsumerWidget {
+  const RemovedSongRow({
+    super.key,
+    required this.song,
+    required this.subtitle,
+    required this.action,
+  });
+
+  final LibrarySong song;
+  final String subtitle;
+  final Widget action;
+
+  static const double _coverOpacity = 0.55;
+  static const double _gap = 14;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).extension<AppTextStyles>()!;
+    final artwork = ref
+        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: styleRowArtworkPx)))
+        .value;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.listSide,
+          vertical: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Opacity(
+              opacity: _coverOpacity,
+              child: SongCover(
+                art: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+                size: AppSizes.rowCover,
+                radius: AppRadii.cover,
+              ),
+            ),
+            const SizedBox(width: _gap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    song.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.rowTitle.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: _gap),
+            action,
+          ],
+        ),
+      ),
     );
   }
 }

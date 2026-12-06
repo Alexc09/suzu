@@ -17,6 +17,15 @@ import 'song_list_page.dart';
 const double _gridGap = 12;
 const int _albumColumns = 2;
 
+/// Space between a group row's text and its chevron, as between the tile and the text.
+const double _rowGap = 14;
+
+/// Gap above a group row's subtitle.
+const double _subtitleTop = 1;
+
+/// The Artists tile letter for "Unknown artist" (design tonal-app.js: "?").
+const String _unknownArtistLetter = '?';
+
 /// Library › Albums: a 2-column grid of album cards (spec §4.4). Each row is as tall as its
 /// tallest card, so two one-line titles leave no empty band under the counts (review R1-B17).
 class AlbumsTabSliver extends StatelessWidget {
@@ -28,7 +37,13 @@ class AlbumsTabSliver extends StatelessWidget {
   Widget build(BuildContext context) {
     final rowCount = (albums.length / _albumColumns).ceil();
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.sm),
+      // The tab panel's 8 dp plus the grid's own 4 dp above; 4 dp under the last row.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.listSide,
+        AppSpacing.md,
+        AppSpacing.listSide,
+        AppSpacing.xs,
+      ),
       sliver: SliverLayoutBuilder(
         builder: (context, constraints) {
           final tileWidth =
@@ -119,26 +134,30 @@ class ArtistsTabSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SliverList.builder(
-      itemCount: artists.length,
-      itemBuilder: (context, index) {
-        final artist = artists[index];
-        final name = artist.isUnknown ? l10n.unknownArtist : artist.name;
-        return GroupRow(
-          icon: null,
-          letter: coverInitial(name),
-          isRound: true,
-          title: name,
-          isMuted: artist.isUnknown,
-          subtitle: l10n.songCount(artist.songCount),
-          onTap: () => pushSongList(
-            context,
-            kind: SongListKind.artist,
+    // The tab panel's 8 dp above the first row.
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      sliver: SliverList.builder(
+        itemCount: artists.length,
+        itemBuilder: (context, index) {
+          final artist = artists[index];
+          final name = artist.isUnknown ? l10n.unknownArtist : artist.name;
+          return GroupRow(
+            icon: null,
+            letter: artist.isUnknown ? _unknownArtistLetter : coverInitial(name),
+            isRound: true,
             title: name,
-            songIds: artist.songIds,
-          ),
-        );
-      },
+            isMuted: artist.isUnknown,
+            subtitle: l10n.songCount(artist.songCount),
+            onTap: () => pushSongList(
+              context,
+              kind: SongListKind.artist,
+              title: name,
+              songIds: artist.songIds,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -165,9 +184,7 @@ class FoldersTabSliver extends StatelessWidget {
             ),
             child: Text(
               l10n.libraryFolderSummary(folders.length, songCount),
-              style: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
+              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
         ),
@@ -247,12 +264,15 @@ class GroupRow extends StatelessWidget {
                     ? ExcludeSemantics(
                         child: Text(
                           letter!,
-                          style: text.cardTitle.copyWith(color: colors.onSecondaryContainer),
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: colors.onSecondaryContainer,
+                            height: 1,
+                          ),
                         ),
                       )
                     : Icon(icon, color: colors.onSecondaryContainer),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: _rowGap),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,6 +286,7 @@ class GroupRow extends StatelessWidget {
                         color: isMuted ? colors.onSurfaceVariant : colors.onSurface,
                       ),
                     ),
+                    const SizedBox(height: _subtitleTop),
                     Text(
                       subtitle,
                       style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
@@ -273,6 +294,7 @@ class GroupRow extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: _rowGap),
               Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
             ],
           ),
