@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -25,10 +26,8 @@ import 'queue_view_model.dart';
 class QueuePage extends ConsumerWidget {
   const QueuePage({super.key});
 
-  static Route<void> route() => MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (_) => const QueuePage(),
-  );
+  static Route<void> route() =>
+      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const QueuePage());
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,9 +44,7 @@ class QueuePage extends ConsumerWidget {
           icon: const Icon(AppIcons.keyboardArrowDown),
         ),
         title: Text(l10n.queueTitle),
-        titleTextStyle: context.appText.pageBarTitle.copyWith(
-          color: context.colors.onSurface,
-        ),
+        titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
       ),
       body: state == null
           ? const SingleChildScrollView(child: ListSkeleton())
@@ -86,8 +83,7 @@ class QueuePage extends ConsumerWidget {
                   ],
                   SliverToBoxAdapter(
                     child: SectionHeader(
-                      title:
-                          state.addedByYou.isEmpty || session.listName == null
+                      title: state.addedByYou.isEmpty || session.listName == null
                           ? l10n.queueUpNext
                           : l10n.queueThenFrom(session.listName!),
                       trailing: _upNextCount(
@@ -114,10 +110,7 @@ class QueuePage extends ConsumerWidget {
                     ),
                 ],
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height:
-                        MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-                  ),
+                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
                 ),
               ],
             ),
@@ -150,23 +143,12 @@ class _ShuffleRow extends StatelessWidget {
     final (title, subtitle) = switch (kind) {
       ShuffleKind.off => (l10n.shuffleRowOff, l10n.shuffleKindOffDetail),
       ShuffleKind.random => (l10n.shuffleRowOn, l10n.shuffleKindRandomDetail),
-      ShuffleKind.similarity => (
-        l10n.shuffleRowSimilarityOn,
-        l10n.shuffleRowSimilarityDetail,
-      ),
+      ShuffleKind.similarity => (l10n.shuffleRowSimilarityOn, l10n.shuffleRowSimilarityDetail),
     };
     return Container(
-      margin: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        AppSpacing.sm,
-      ),
+      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.sm),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadii.cardRadius,
-      ),
+      decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
       child: Material(
         type: MaterialType.transparency,
         child: SettingsRow(
@@ -174,9 +156,7 @@ class _ShuffleRow extends StatelessWidget {
           leading: ShuffleKindIcon(
             // Off still shows the shuffle icon, muted; on is in primary.
             kind: kind == ShuffleKind.off ? ShuffleKind.random : kind,
-            color: kind == ShuffleKind.off
-                ? colors.onSurfaceVariant
-                : colors.primary,
+            color: kind == ShuffleKind.off ? colors.onSurfaceVariant : colors.primary,
           ),
           title: title,
           subtitle: subtitle,
@@ -198,11 +178,9 @@ class _Group extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(queueViewModelProvider.notifier);
+    final deleteSongs = ref.watch(deleteSongsProvider);
 
-    Future<void> withUndo(
-      Future<QueueUndo> Function() change,
-      String message,
-    ) async {
+    Future<void> withUndo(Future<QueueUndo> Function() change, String message) async {
       final undo = await change();
       if (context.mounted) {
         showAppSnackBar(context, message: message, onUndo: undo);
@@ -222,12 +200,11 @@ class _Group extends ConsumerWidget {
           index: index,
           entry: entry,
           onTap: () => viewModel.playAt(entry),
-          onRemove: () => withUndo(
-            () => viewModel.remove(entry),
-            l10n.queueRemoved(entry.song.title),
-          ),
-          onPlayNext: () =>
-              withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext),
+          onRemove: () =>
+              withUndo(() => viewModel.remove(entry), l10n.queueRemoved(entry.song.title)),
+          onPlayNext: () => withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext),
+          // The queue is not a song list of its own: the Undo floats (no place).
+          onDelete: () => deleteSongs(context, [entry.song.id]),
         );
       },
     );
@@ -269,9 +246,9 @@ class _EmptyQueue extends ConsumerWidget {
             if (isAiOn) l10n.shuffleEmptyQueueMoreLikeThisHint,
           ].join(' '),
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
         ),
       ],
     );

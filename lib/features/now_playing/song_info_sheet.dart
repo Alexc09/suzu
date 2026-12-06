@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -11,8 +12,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../data/database/enums.dart';
-import '../../data/repositories/favourites_repository.dart'
-    show maxStars, minStars;
+import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 import 'song_family_rows.dart';
@@ -21,18 +21,23 @@ import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
 /// Opens Song info for [songId] (spec §4.11).
-Future<void> showSongInfoSheet(BuildContext context, int songId) =>
-    showAppBottomSheet<void>(
-      context: context,
-      builder: (_) => SongInfoSheet(songId: songId),
-    );
+Future<void> showSongInfoSheet(BuildContext context, int songId) => showAppBottomSheet<void>(
+  context: context,
+  builder: (_) => SongInfoSheet(songId: songId, openerContext: context),
+);
 
 /// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
 /// Each tag row's "Wrong?" (or "Change" once fixed) opens the tag-fix sheet through the host.
+///
+/// Ends with "Delete from phone" (Now playing has no song ⋮ in the design, so it lives here).
 class SongInfoSheet extends ConsumerWidget {
-  const SongInfoSheet({super.key, required this.songId});
+  const SongInfoSheet({super.key, required this.songId, required this.openerContext});
 
   final int songId;
+
+  /// The context that opened the sheet. It outlives the sheet, so Delete from phone runs there
+  /// after the sheet closes.
+  final BuildContext openerContext;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,9 +51,7 @@ class SongInfoSheet extends ConsumerWidget {
       );
     }
     final song = details.song;
-    final artist = song.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : song.artist;
+    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
     final tags = details.tags;
     final isAiOn = ref.watch(aiEnabledProvider);
     final note = context.appText.note.copyWith(color: colors.onSurfaceVariant);
@@ -79,9 +82,8 @@ class SongInfoSheet extends ConsumerWidget {
                     ..._tagRows(
                       l10n,
                       tags,
-                      (field) => ref
-                          .read(nowPlayingHostProvider)
-                          .openWrongTag(context, songId, field),
+                      (field) =>
+                          ref.read(nowPlayingHostProvider).openWrongTag(context, songId, field),
                     ),
                     ..._familyRows(context, ref, tags),
                   ],
@@ -94,10 +96,7 @@ class SongInfoSheet extends ConsumerWidget {
                     0,
                   ),
                   child: Text(
-                    l10n.sentencesJoined(
-                      l10n.nowPlayingTagsNote,
-                      l10n.appSongInfoFixTip,
-                    ),
+                    l10n.sentencesJoined(l10n.nowPlayingTagsNote, l10n.appSongInfoFixTip),
                     style: note,
                   ),
                 ),
@@ -114,11 +113,26 @@ class SongInfoSheet extends ConsumerWidget {
                 _InfoRow(
                   icon: AppIcons.schedule,
                   label: l10n.nowPlayingLength,
-                  value: formatSongDuration(
-                    Duration(milliseconds: song.durationMs),
-                  ),
+                  value: formatSongDuration(Duration(milliseconds: song.durationMs)),
                 ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  final deleteSongs = ref.read(deleteSongsProvider);
+                  Navigator.of(context).pop();
+                  deleteSongs(openerContext, [songId]);
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.error,
+                  minimumSize: const Size(0, AppSizes.minTouchTarget),
+                ),
+                icon: const Icon(AppIcons.delete),
+                label: Text(l10n.deleteFromPhone),
+              ),
             ),
           ],
         ),
@@ -191,12 +205,8 @@ class SongInfoSheet extends ConsumerWidget {
         ?songFamilyRow(
           family: view.family,
           view: view,
-          onWrong: (tappedTag) => host.openWrongFamilyTag(
-            context,
-            songId,
-            view.family,
-            tappedTag: tappedTag,
-          ),
+          onWrong: (tappedTag) =>
+              host.openWrongFamilyTag(context, songId, view.family, tappedTag: tappedTag),
           onUndo: () => host.undoFamilyFix(context, songId, view.family),
         ),
       _EnergyRow(tags: tags),
@@ -227,17 +237,13 @@ class _RatingBlock extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                AppIcons.starRate,
-                size: songInfoRowIconSize,
-                color: colors.onSurfaceVariant,
-              ),
+              Icon(AppIcons.starRate, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
               const SizedBox(width: AppSpacing.md),
               Text(
                 l10n.nowPlayingRatingLabel,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -245,9 +251,7 @@ class _RatingBlock extends ConsumerWidget {
             children: [
               for (var stars = minStars; stars <= maxStars; stars++)
                 IconButton(
-                  onPressed: () => ref
-                      .read(songRatingProvider(songId).notifier)
-                      .tapStar(stars),
+                  onPressed: () => ref.read(songRatingProvider(songId).notifier).tapStar(stars),
                   tooltip: l10n.nowPlayingRateStars(stars),
                   isSelected: rating != null && stars <= rating,
                   icon: Icon(
@@ -262,12 +266,8 @@ class _RatingBlock extends ConsumerWidget {
             ],
           ),
           Text(
-            rating == null
-                ? l10n.nowPlayingRatingNote
-                : l10n.nowPlayingRatingNoteRated,
-            style: context.appText.note.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            rating == null ? l10n.nowPlayingRatingNote : l10n.nowPlayingRatingNoteRated,
+            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),
@@ -287,11 +287,7 @@ class _InfoBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0)
-            Divider(
-              height: AppSpacing.xl,
-              color: context.colors.outlineVariant,
-            ),
+          if (i > 0) Divider(height: AppSpacing.xl, color: context.colors.outlineVariant),
           rows[i],
         ],
       ],
@@ -306,10 +302,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.colors.surface,
-      borderRadius: AppRadii.cardRadius,
-    ),
+    decoration: BoxDecoration(color: context.colors.surface, borderRadius: AppRadii.cardRadius),
     child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: child),
   );
 }
@@ -350,12 +343,7 @@ class _InfoRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
+                Text(label, style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant)),
                 Text(
                   value,
                   style: textTheme.bodyLarge?.copyWith(
@@ -369,10 +357,8 @@ class _InfoRow extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.xs,
                     children: [
-                      if (isFixed)
-                        SongInfoFixedMark(label: l10n.nowPlayingFixedByYou),
-                      if (hint != null)
-                        _HintBadge(text: hint!, isStrong: isHintStrong),
+                      if (isFixed) SongInfoFixedMark(label: l10n.nowPlayingFixedByYou),
+                      if (hint != null) _HintBadge(text: hint!, isStrong: isHintStrong),
                     ],
                   ),
                 ],
@@ -382,9 +368,7 @@ class _InfoRow extends StatelessWidget {
           if (onWrong != null)
             TextButton(
               onPressed: onWrong,
-              child: Text(
-                isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong,
-              ),
+              child: Text(isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong),
             ),
         ],
       ),
@@ -403,25 +387,17 @@ class _HintBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final label = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: isStrong
-              ? colors.onSecondaryContainer
-              : colors.onSurfaceVariant,
+          color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant,
         ),
       ),
     );
     if (!isStrong) {
       return CustomPaint(
-        painter: DashedBorderPainter(
-          color: colors.outlineVariant,
-          radius: songInfoBadgeCorner,
-        ),
+        painter: DashedBorderPainter(color: colors.outlineVariant, radius: songInfoBadgeCorner),
         child: label,
       );
     }
@@ -459,11 +435,7 @@ class _EnergyRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            AppIcons.bolt,
-            size: songInfoRowIconSize,
-            color: colors.onSurfaceVariant,
-          ),
+          Icon(AppIcons.bolt, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -471,9 +443,7 @@ class _EnergyRow extends StatelessWidget {
               children: [
                 Text(
                   l10n.nowPlayingEnergyLabel,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: textTheme.labelMedium?.copyWith(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(
@@ -487,10 +457,7 @@ class _EnergyRow extends StatelessWidget {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(_trackHeight),
                             gradient: LinearGradient(
-                              colors: [
-                                colors.secondaryContainer,
-                                colors.primary,
-                              ],
+                              colors: [colors.secondaryContainer, colors.primary],
                             ),
                           ),
                         ),
@@ -502,10 +469,7 @@ class _EnergyRow extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: colors.surface,
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: colors.primary,
-                                width: 4,
-                              ),
+                              border: Border.all(color: colors.primary, width: 4),
                             ),
                           ),
                         ),
@@ -519,15 +483,11 @@ class _EnergyRow extends StatelessWidget {
                   children: [
                     Text(
                       l10n.nowPlayingEnergyCalm,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                     ),
                     Text(
                       l10n.nowPlayingEnergyEnergetic,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
