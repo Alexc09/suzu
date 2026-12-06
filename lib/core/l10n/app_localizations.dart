@@ -3728,6 +3728,132 @@ abstract class AppLocalizations {
   /// **'Length'**
   String get nowPlayingLength;
 
+  /// No description provided for @nowPlayingMenuLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get nowPlayingMenuLabel;
+
+  /// No description provided for @nowPlayingStylePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing style'**
+  String get nowPlayingStylePickerTitle;
+
+  /// No description provided for @nowPlayingStylePickerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Also in Settings › Look.'**
+  String get nowPlayingStylePickerSubtitle;
+
+  /// The name of a Now playing style.
+  ///
+  /// In en, this message translates to:
+  /// **'{style, select, bigCover{Big cover} blurredCover{Blurred cover} minimal{Minimal} other{Lyrics first}}'**
+  String nowPlayingStyleName(String style);
+
+  /// Quick action under the player: one tap adds the song to the last-used playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get nowPlayingAdd;
+
+  /// No description provided for @nowPlayingAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get nowPlayingAddLabel;
+
+  /// No description provided for @nowPlayingAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {playlist}'**
+  String nowPlayingAddedTo(String playlist);
+
+  /// No description provided for @nowPlayingAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in {playlist}'**
+  String nowPlayingAlreadyIn(String playlist);
+
+  /// No description provided for @nowPlayingAddChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get nowPlayingAddChange;
+
+  /// No description provided for @nowPlayingFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get nowPlayingFavourites;
+
+  /// No description provided for @sleepTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get sleepTimerTitle;
+
+  /// No description provided for @sleepTimerMenuOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer · on'**
+  String get sleepTimerMenuOn;
+
+  /// No description provided for @sleepTimerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music fades out and stops.'**
+  String get sleepTimerSubtitle;
+
+  /// No description provided for @sleepTimerMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes'**
+  String sleepTimerMinutes(int minutes);
+
+  /// No description provided for @sleepTimerOneHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get sleepTimerOneHour;
+
+  /// No description provided for @sleepTimerEndOfSong.
+  ///
+  /// In en, this message translates to:
+  /// **'End of this song'**
+  String get sleepTimerEndOfSong;
+
+  /// No description provided for @sleepTimerTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the timer'**
+  String get sleepTimerTurnOff;
+
+  /// Pop-up after setting the timer; time is a choice such as '30 minutes' or '1 hour'.
+  ///
+  /// In en, this message translates to:
+  /// **'Music stops in {time}'**
+  String sleepTimerStopsIn(String time);
+
+  /// No description provided for @sleepTimerStopsAfterSong.
+  ///
+  /// In en, this message translates to:
+  /// **'Music stops after this song'**
+  String get sleepTimerStopsAfterSong;
+
+  /// No description provided for @sleepTimerCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get sleepTimerCancel;
+
+  /// No description provided for @sleepTimerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer off'**
+  String get sleepTimerOff;
+
   /// Two short texts shown on one line, e.g. a label and its group, or a tempo name and its range.
   ///
   /// In en, this message translates to:

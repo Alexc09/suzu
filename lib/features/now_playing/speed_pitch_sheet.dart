@@ -112,17 +112,17 @@ class SpeedPitchSheet extends ConsumerWidget {
             ),
           ),
           Padding(
+            // `.why { margin: 12px 24px 4px; gap: 10px; align-items: center }`.
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
+              AppSpacing.xl,
               AppSpacing.md,
-              AppSpacing.textSide,
-              0,
+              AppSpacing.xl,
+              AppSpacing.xs,
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(AppIcons.info, size: 18, color: colors.onSurfaceVariant),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     l10n.speedPitchFooter,
@@ -189,7 +189,9 @@ class _SliderBlock extends StatelessWidget {
                   child: Text(
                     valueText,
                     textAlign: TextAlign.end,
+                    // `.spp-v`: Figtree 700 20px, line height 1.
                     style: textTheme.titleLarge?.copyWith(
+                      height: 1,
                       color: isNormal
                           ? colors.onSurfaceVariant
                           : colors.primary,

@@ -140,9 +140,11 @@ void main() {
     expect(find.text('Playing from'), findsOneWidget);
     expect(find.text('Road Trip'), findsOneWidget);
 
+    // No named list: the design's default, "Library".
     await tester.pumpWidget(app());
     await settle(tester);
-    expect(find.text('Playing from'), findsNothing);
+    expect(find.text('Playing from'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
     await finish(tester);
   });
 
@@ -475,7 +477,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('the heart adds to Favourites with a snackbar, and Undo takes it out', (
+  testWidgets('the heart adds to and removes from Favourites with a pop-up and no Undo', (
     tester,
   ) async {
     usePhoneWindow(tester);
@@ -489,8 +491,14 @@ void main() {
     final favourites = FavouritesRepository(db, clock.asClock);
     expect(await tester.runAsync(() => favourites.isFavourite(ids[0])), isTrue);
 
-    await tester.tap(find.text('Undo').first);
+    // The design's pop-up has no action.
+    expect(find.text('Undo'), findsNothing);
+
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+    await tester.pump();
+    await tester.tap(find.byTooltip('Remove from Favourites'));
     await settle(tester);
+    expect(find.text('Removed from Favourites'), findsWidgets);
     expect(await tester.runAsync(() => favourites.isFavourite(ids[0])), isFalse);
     expect(find.byTooltip('Add to Favourites'), findsOneWidget);
     await finish(tester);

@@ -2548,6 +2548,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingLength => 'Length';
 
   @override
+  String get nowPlayingMenuLabel => 'More options';
+
+  @override
+  String get nowPlayingStylePickerTitle => 'Now playing style';
+
+  @override
+  String get nowPlayingStylePickerSubtitle => 'Also in Settings › Look.';
+
+  @override
+  String nowPlayingStyleName(String style) {
+    String _temp0 = intl.Intl.selectLogic(style, {
+      'bigCover': 'Big cover',
+      'blurredCover': 'Blurred cover',
+      'minimal': 'Minimal',
+      'other': 'Lyrics first',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get nowPlayingAdd => 'Add';
+
+  @override
+  String get nowPlayingAddLabel => 'Add to playlist';
+
+  @override
+  String nowPlayingAddedTo(String playlist) {
+    return 'Added to $playlist';
+  }
+
+  @override
+  String nowPlayingAlreadyIn(String playlist) {
+    return 'Already in $playlist';
+  }
+
+  @override
+  String get nowPlayingAddChange => 'Change';
+
+  @override
+  String get nowPlayingFavourites => 'Favourites';
+
+  @override
+  String get sleepTimerTitle => 'Sleep timer';
+
+  @override
+  String get sleepTimerMenuOn => 'Sleep timer · on';
+
+  @override
+  String get sleepTimerSubtitle => 'Music fades out and stops.';
+
+  @override
+  String sleepTimerMinutes(int minutes) {
+    return '$minutes minutes';
+  }
+
+  @override
+  String get sleepTimerOneHour => '1 hour';
+
+  @override
+  String get sleepTimerEndOfSong => 'End of this song';
+
+  @override
+  String get sleepTimerTurnOff => 'Turn off the timer';
+
+  @override
+  String sleepTimerStopsIn(String time) {
+    return 'Music stops in $time';
+  }
+
+  @override
+  String get sleepTimerStopsAfterSong => 'Music stops after this song';
+
+  @override
+  String get sleepTimerCancel => 'Cancel';
+
+  @override
+  String get sleepTimerOff => 'Sleep timer off';
+
+  @override
   String libraryJoined(String first, String second) {
     return '$first · $second';
   }
