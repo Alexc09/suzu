@@ -5,11 +5,12 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import 'tag_editor_style.dart';
 import 'tag_field.dart';
 import 'tag_rules.dart';
 
-/// The design's outlined field radius (`.te-box`).
-const double _fieldRadius = 12;
+/// The lyrics field's least height (`.te-f textarea`).
+const double _lyricsMinHeight = 128;
 
 /// The small "Changed" mark in a field's label (`.te-ch`).
 class ChangedMark extends StatelessWidget {
@@ -17,14 +18,15 @@ class ChangedMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+    height: 16,
     padding: const EdgeInsets.symmetric(horizontal: 6),
     decoration: BoxDecoration(
       color: context.colors.secondaryContainer,
-      borderRadius: AppRadii.chipRadius,
+      borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
       AppLocalizations.of(context).tagEditorChanged,
-      style: context.appText.tagChip.copyWith(color: context.colors.onSecondaryContainer),
+      style: TagEditorText.changedMark.copyWith(color: context.colors.onSecondaryContainer),
     ),
   );
 }
@@ -99,24 +101,43 @@ class _TagTextFieldState extends State<TagTextField> {
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(_fieldRadius),
+      borderRadius: BorderRadius.circular(tagFieldRadius),
       borderSide: BorderSide(color: color, width: width),
     );
     final idleColor = widget.hasError ? colors.error : colors.outline;
     final focusColor = widget.hasError ? colors.error : colors.primary;
     final isNumber = widget.field == TagField.year || widget.field == TagField.trackNumber;
-    return TextField(
+    final isLyrics = widget.field == TagField.lyrics;
+    final field = TextField(
       controller: _controller,
       focusNode: _focus,
       onChanged: widget.onChanged,
       inputFormatters: _formatters,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      textInputAction: TextInputAction.next,
+      keyboardType: isNumber
+          ? TextInputType.number
+          : isLyrics
+          ? TextInputType.multiline
+          : TextInputType.text,
+      textInputAction: isLyrics ? TextInputAction.newline : TextInputAction.next,
+      minLines: isLyrics ? 4 : 1,
+      maxLines: isLyrics ? null : 1,
+      textAlignVertical: isLyrics ? TextAlignVertical.top : null,
       autocorrect: false,
       enableSuggestions: false,
-      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+      style: (isLyrics ? TagEditorText.lyricsValue : TagEditorText.fieldValue).copyWith(
+        color: colors.onSurface,
+      ),
       decoration: InputDecoration(
         floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: TagEditorText.fieldLabel.copyWith(color: colors.onSurfaceVariant),
+        floatingLabelStyle: WidgetStateTextStyle.resolveWith(
+          (states) => TagEditorText.fieldLabel.copyWith(
+            color: states.contains(WidgetState.focused) && !widget.hasError
+                ? colors.primary
+                : colors.onSurfaceVariant,
+          ),
+        ),
+        constraints: isLyrics ? const BoxConstraints(minHeight: _lyricsMinHeight) : null,
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -128,15 +149,24 @@ class _TagTextFieldState extends State<TagTextField> {
         hintStyle: TextStyle(color: colors.onSurfaceVariant, fontStyle: FontStyle.italic),
         enabledBorder: border(idleColor, widget.hasError ? 2 : 1),
         focusedBorder: border(focusColor, 2),
-        contentPadding: const EdgeInsets.fromLTRB(16, 16, 4, 14),
-        suffixIcon: widget.isChanged
-            ? IconButton(
-                onPressed: _revert,
-                tooltip: l10n.tagEditorRevert(widget.label),
-                icon: const Icon(AppIcons.undo),
-              )
-            : null,
+        // A fixed end gap, so the text does not move when the undo button shows.
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, tagFieldEndGap, 14),
       ),
+    );
+    return Stack(
+      children: [
+        field,
+        if (widget.isChanged)
+          PositionedDirectional(
+            end: AppSpacing.xs,
+            top: AppSpacing.xs,
+            child: IconButton(
+              onPressed: _revert,
+              tooltip: l10n.tagEditorRevert(widget.label),
+              icon: const Icon(AppIcons.undo),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -160,27 +190,27 @@ class TagNamesField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.outline),
-        borderRadius: BorderRadius.circular(_fieldRadius),
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(tagFieldRadius),
+      borderSide: BorderSide(color: colors.outline),
+    );
+    // The label sits on the outline, like the text fields' label (`.te-box-chips .te-l`).
+    return InputDecorator(
+      decoration: InputDecoration(
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: TagEditorText.fieldLabel.copyWith(color: colors.onSurfaceVariant),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+            if (isChanged) ...[const SizedBox(width: 6), const ChangedMark()],
+          ],
+        ),
+        border: outline,
+        enabledBorder: outline,
+        contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(label, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
-              if (isChanged) const ChangedMark(),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TagChips(names: names, icon: icon),
-        ],
-      ),
+      child: TagChips(names: names, icon: icon),
     );
   }
 }
@@ -217,9 +247,7 @@ class TagChips extends StatelessWidget {
                 Flexible(
                   child: Text(
                     name,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer),
+                    style: TagEditorText.chip.copyWith(color: colors.onSecondaryContainer),
                   ),
                 ),
               ],
@@ -255,7 +283,9 @@ class TagSuggestion extends StatelessWidget {
     final iconWidget = Icon(icon, color: colors.primary, size: 22);
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.sm),
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: isColumn
+          ? const EdgeInsets.all(14)
+          : const EdgeInsetsDirectional.fromSTEB(14, 10, AppSpacing.md, 10),
       decoration: BoxDecoration(
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
@@ -300,7 +330,7 @@ class TagHelpText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final style = context.appText.note.copyWith(
+    final style = TagEditorText.help.copyWith(
       color: isError ? colors.error : colors.onSurfaceVariant,
       fontWeight: isError ? FontWeight.w600 : null,
     );
@@ -308,7 +338,6 @@ class TagHelpText extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 6, AppSpacing.xs, 0),
       child: isError
           ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(AppIcons.errorIcon, size: 16, color: colors.error),
                 const SizedBox(width: 6),

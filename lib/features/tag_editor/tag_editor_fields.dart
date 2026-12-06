@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pill_button.dart';
 import 'tag_edit_plan.dart';
+import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
 import 'tag_editor_wording.dart';
 import 'tag_field.dart';
@@ -27,7 +28,9 @@ class TagEditorFields extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final field in TagField.values)
+        // `.te-fields` padding-top 4.
+        const SizedBox(height: AppSpacing.xs),
+        for (final field in TagField.tagsGroup)
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
             child: _Field(field: field, logic: logic, viewModel: viewModel),
@@ -124,6 +127,7 @@ class _Field extends StatelessWidget {
         label: l10n.tagEditorRemove,
         style: PillButtonStyle.tonal,
         isSmall: true,
+        height: tagEditorButtonHeight,
         onPressed: viewModel.removeTitleJunk,
       ),
     );
@@ -136,7 +140,7 @@ class _Field extends StatelessWidget {
       _isArtist
           ? AppLocalizations.of(context).tagEditorSplitArtistsNote
           : AppLocalizations.of(context).tagEditorSplitGenresNote,
-      style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+      style: TagEditorText.help.copyWith(color: context.colors.onSurfaceVariant),
     ),
   );
 
@@ -158,6 +162,7 @@ class _Field extends StatelessWidget {
         icon: AppIcons.callSplit,
         style: PillButtonStyle.tonal,
         isSmall: true,
+        height: tagEditorButtonHeight,
         onPressed: () => viewModel.split(field),
       ),
     );
@@ -192,6 +197,7 @@ class _Field extends StatelessWidget {
         icon: AppIcons.callSplit,
         style: PillButtonStyle.tonal,
         isSmall: true,
+        height: tagEditorButtonHeight,
         onPressed: () => viewModel.setSplitEach(field, isOn: true),
       ),
     );
@@ -211,14 +217,57 @@ class _Field extends StatelessWidget {
         TagHelpText(
           _isArtist ? l10n.tagEditorSavedAsArtists(count) : l10n.tagEditorSavedAsGenres(count),
         ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            onPressed: () => viewModel.join(field),
-            child: Text(l10n.tagEditorJoin),
+        Padding(
+          // 16 from the field's edge to the text, with the button's own 12 inside.
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => viewModel.join(field),
+              child: Text(l10n.tagEditorJoin),
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The Lyrics section (design `lyricsHTML`): a multi-line field, its undo button and help line.
+class TagLyricsField extends ConsumerWidget {
+  const TagLyricsField({super.key, required this.request});
+
+  final TagEditorRequest request;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final logic = ref.watch(tagEditorViewModelProvider(request)).logic;
+    final viewModel = ref.read(tagEditorViewModelProvider(request).notifier);
+    const field = TagField.lyrics;
+    final isKeptDifferent = logic.isKeptDifferent(field);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TagTextField(
+            field: field,
+            label: l10n.tagEditorFieldLyrics,
+            text: logic.textOf(field),
+            hint: isKeptDifferent ? l10n.tagEditorKeepEachLyrics : l10n.tagEditorNoLyrics,
+            isChanged: logic.isChanged(field),
+            hasError: false,
+            onChanged: (text) => viewModel.type(field, text),
+            onRevert: () => viewModel.revert(field),
+          ),
+          TagHelpText(
+            isKeptDifferent
+                ? l10n.tagEditorLyricsMixed(logic.lyricsSongCount, logic.songs.length)
+                : l10n.tagEditorLyricsHelp,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -5096,10 +5096,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorSplitArtistsNote =>
-      'Only a suggestion: some names have a comma, & or / in them.';
+      'Only a suggestion: some names have a comma, & or / in them, like AC/DC or Earth, Wind & Fire.';
 
   @override
-  String get tagEditorSplitGenresNote => 'Only a suggestion: some genres have a / or & in them.';
+  String get tagEditorSplitGenresNote =>
+      'Only a suggestion: some genres have a / or & in them, like R&B or Drum & Bass.';
 
   @override
   String tagEditorSplitIntoArtists(int count) {
@@ -5414,6 +5415,84 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tagEditorProblemRestore =>
       'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+
+  @override
+  String get tagEditorFieldLyrics => 'Lyrics';
+
+  @override
+  String get tagEditorLyricsHeader => 'Lyrics';
+
+  @override
+  String get tagEditorNoLyrics => 'No lyrics. Type or paste them here.';
+
+  @override
+  String get tagEditorKeepEachLyrics => 'Keep each song’s lyrics';
+
+  @override
+  String get tagEditorLyricsHelp => 'Plain text, saved inside the music file.';
+
+  @override
+  String tagEditorLyricsMixed(int count, int total) {
+    return '$count of $total songs have lyrics. Type to replace them on all $total.';
+  }
+
+  @override
+  String tagEditorNewLyrics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New lyrics, $count lines',
+      one: 'New lyrics, 1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorCoverHeader => 'Cover';
+
+  @override
+  String get tagEditorFieldCover => 'Cover';
+
+  @override
+  String get tagEditorCoverInFile => 'Cover in the file';
+
+  @override
+  String get tagEditorCoverInFileBody => 'The picture saved inside the song';
+
+  @override
+  String get tagEditorNoCoverInFile => 'No cover in the file';
+
+  @override
+  String get tagEditorNoCoverInFileBody => 'The app shows a default cover';
+
+  @override
+  String get tagEditorKeepEachCover => 'Keep each song’s cover';
+
+  @override
+  String tagEditorCoverCount(int count, int total) {
+    return '$count of $total songs have one';
+  }
+
+  @override
+  String get tagEditorChooseImage => 'Choose an image…';
+
+  @override
+  String get tagEditorChooseImageBody => 'From your photos';
+
+  @override
+  String get tagEditorImagePicked => 'New image picked. Tap to pick another.';
+
+  @override
+  String get tagEditorRemoveCover => 'Remove the cover';
+
+  @override
+  String get tagEditorRemoveCoverBody => 'The default cover shows instead';
+
+  @override
+  String get tagEditorNewCover => 'New image';
+
+  @override
+  String get tagEditorCoverRemoved => 'Removed. The default cover shows.';
 
   @override
   String get whatsNewTitle => 'What’s new';

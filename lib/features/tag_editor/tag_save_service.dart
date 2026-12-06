@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import '../../data/backup/backup_folder.dart';
 import '../../data/backup/tag_backup_file.dart';
 import '../../data/clock.dart';
@@ -49,7 +51,9 @@ class TagSaveDone extends TagSaveOutcome {
 /// The safe save (decision 2026-12-06): (1) back up the old tags of every song about to change
 /// to `tags-….zip` in the backup folder, else write nothing; (2) ask once for access; (3) write
 /// the files one by one; (4) update the saved songs' rows so the lists show the new tags. AI tags
-/// and label fixes are not touched. Undo runs the same steps with the old values.
+/// and label fixes are not touched. Undo runs the same steps with the old values. A cover change
+/// first reads the file's old pictures byte for byte, so Undo puts back exactly what was there;
+/// a song whose pictures can't be read is not changed.
 class TagSaveService {
   TagSaveService({
     required this._files,
@@ -95,13 +99,15 @@ class TagSaveService {
       for (final change in writable) change.song.mediaStoreId,
     ]);
     final saved = <SongTagChange>[];
+    final undo = <SongTagChange>[];
     for (final (index, change) in writable.indexed) {
       final mediaStoreId = change.song.mediaStoreId;
-      final problem = granted.contains(mediaStoreId)
-          ? await _files.writeTags(mediaStoreId, change.newTags)
-          : TagFileProblem.accessDenied;
+      final (problem, oldPictures) = granted.contains(mediaStoreId)
+          ? await _write(change)
+          : (TagFileProblem.accessDenied, null);
       if (problem == null) {
         saved.add(change);
+        undo.add(_undoOf(change, oldPictures));
       } else {
         failed.add((change: change, problem: problem));
       }
@@ -112,12 +118,27 @@ class TagSaveService {
       for (final change in saved)
         change.song.songId: songRowFromFileTags(_tagsAfter(change), fileName: change.song.fileName),
     });
-    return TagSaveDone(
-      saved: saved,
-      failed: failed,
-      backupFileName: backupFileName,
-      undo: [for (final change in saved) _undoOf(change)],
+    return TagSaveDone(saved: saved, failed: failed, backupFileName: backupFileName, undo: undo);
+  }
+
+  /// Writes one file. With a cover change, its old pictures are read first and returned for
+  /// Undo; when they can't be read the file is left alone.
+  Future<(TagFileProblem?, List<FilePicture>?)> _write(SongTagChange change) async {
+    final mediaStoreId = change.song.mediaStoreId;
+    List<FilePicture>? oldPictures;
+    if (change.newPictures != null) {
+      try {
+        oldPictures = await _files.readPictures(mediaStoreId);
+      } on PlatformException {
+        return (TagFileProblem.readFailed, null);
+      }
+    }
+    final problem = await _files.writeTags(
+      mediaStoreId,
+      change.newTags,
+      pictures: change.newPictures,
     );
+    return (problem, oldPictures);
   }
 
   Future<String> _backUp(List<SongTagChange> changes) async {
@@ -143,17 +164,22 @@ class TagSaveService {
       {...change.song.fileTags, ...change.newTags}..removeWhere((_, values) => values.isEmpty);
 
   /// The change that puts [change]'s song back: from its new tags to the old values of the
-  /// tags that changed.
-  static SongTagChange _undoOf(SongTagChange change) => SongTagChange(
-    song: EditedSong(
-      songId: change.song.songId,
-      mediaStoreId: change.song.mediaStoreId,
-      listTitle: change.song.listTitle,
-      path: change.song.path,
-      relativePath: change.song.relativePath,
-      fileName: change.song.fileName,
-      fileTags: _tagsAfter(change),
-    ),
-    newTags: {for (final key in change.newTags.keys) key: change.song.fileTags[key] ?? const []},
-  );
+  /// tags that changed, and to [oldPictures] when the cover changed.
+  static SongTagChange _undoOf(SongTagChange change, List<FilePicture>? oldPictures) =>
+      SongTagChange(
+        song: EditedSong(
+          songId: change.song.songId,
+          mediaStoreId: change.song.mediaStoreId,
+          listTitle: change.song.listTitle,
+          path: change.song.path,
+          relativePath: change.song.relativePath,
+          fileName: change.song.fileName,
+          fileTags: _tagsAfter(change),
+          pictureCount: change.newPictures?.length ?? change.song.pictureCount,
+        ),
+        newTags: {
+          for (final key in change.newTags.keys) key: change.song.fileTags[key] ?? const [],
+        },
+        newPictures: oldPictures,
+      );
 }

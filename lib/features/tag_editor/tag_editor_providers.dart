@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/backup/backup_providers.dart';
 import '../../data/providers.dart';
+import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import 'tag_edit_plan.dart';
 import 'tag_save_service.dart';
@@ -30,8 +31,17 @@ class TagUndoStore extends Notifier<List<SongTagChange>> {
     final changes = state;
     if (changes.isEmpty) return null;
     state = const [];
-    return ref.read(tagSaveServiceProvider).save(changes);
+    final outcome = await ref.read(tagSaveServiceProvider).save(changes);
+    if (changes.any((change) => change.newPictures != null)) forgetCachedCovers(ref);
+    return outcome;
   }
+}
+
+/// After a cover change the shared cover cache still holds the old pictures: forget them, so
+/// every screen loads the covers again.
+void forgetCachedCovers(Ref ref) {
+  ref.read(artworkCacheProvider).clear();
+  ref.invalidate(artworkProvider);
 }
 
 final tagUndoProvider = NotifierProvider<TagUndoStore, List<SongTagChange>>(TagUndoStore.new);

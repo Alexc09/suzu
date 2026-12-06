@@ -10,6 +10,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../data/backup/tag_backup_file.dart';
 import '../../data/providers.dart';
 import 'tag_editor_head.dart';
+import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
 import 'tag_editor_wording.dart';
 import 'tag_save_service.dart';
@@ -17,20 +18,75 @@ import 'tag_save_service.dart';
 // The tag editor's sheets (design `openConfirm`, `openDiscard`, `resultHTML`), plus the
 // backup-folder sheet.
 
+/// The backup note in a sheet (`.te-safe.in-sheet`): margin 12 16 8.
+const EdgeInsets _sheetNoteMargin = EdgeInsets.fromLTRB(
+  AppSpacing.listSide,
+  AppSpacing.md,
+  AppSpacing.listSide,
+  AppSpacing.sm,
+);
+
 class _Buttons extends StatelessWidget {
   const _Buttons(this.children);
   final List<Widget> children;
 
+  /// `.sheet-actions`: padding 16 16 4, the buttons share the width equally, 12 apart.
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, 0),
-    child: Wrap(
-      alignment: WrapAlignment.end,
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.sm,
-      children: children,
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.listSide,
+      AppSpacing.lg,
+      AppSpacing.listSide,
+      AppSpacing.xs,
+    ),
+    child: Row(
+      children: [
+        for (final (index, child) in children.indexed) ...[
+          if (index > 0) const SizedBox(width: AppSpacing.md),
+          Expanded(child: child),
+        ],
+      ],
     ),
   );
+}
+
+/// One row of the confirm sheet's change card (`.irow`): icon, label, value.
+class _ChangeRow extends StatelessWidget {
+  const _ChangeRow({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TagEditorText.infoLabel.copyWith(color: colors.onSurfaceVariant),
+                ),
+                Text(value, style: TagEditorText.infoValue.copyWith(color: colors.onSurface)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// "Save changes to N files?": the change lines, the backup note, Cancel and Save. Save calls
@@ -72,41 +128,28 @@ class TagConfirmSheet extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final line in plan.lines)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(changeLineIcon(line), color: colors.onSurfaceVariant),
-                    const SizedBox(width: AppSpacing.lg),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            changeLineLabel(l10n, line, isManySongs: logic.isManySongs),
-                            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-                          ),
-                          Text(
-                            changeLineValue(l10n, line),
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            TagBackupNote(
-              title: l10n.tagEditorBackedUpFirst,
-              body: l10n.tagEditorBackedUpTo('${state.backupFolderLabel ?? ''}/$zipName'),
+            // `.info`: a card in the page colour, margin 4 16 0, hairlines between rows.
+            TagRowsCard(
+              color: colors.surface,
               margin: const EdgeInsets.fromLTRB(
                 AppSpacing.listSide,
-                AppSpacing.md,
+                AppSpacing.xs,
                 AppSpacing.listSide,
                 0,
               ),
+              children: [
+                for (final line in plan.lines)
+                  _ChangeRow(
+                    icon: changeLineIcon(line),
+                    label: changeLineLabel(l10n, line, isManySongs: logic.isManySongs),
+                    value: changeLineValue(l10n, line),
+                  ),
+              ],
+            ),
+            TagBackupNote(
+              title: l10n.tagEditorBackedUpFirst,
+              body: l10n.tagEditorBackedUpTo('${state.backupFolderLabel ?? ''}/$zipName'),
+              margin: _sheetNoteMargin,
             ),
             if (progress != null)
               Padding(
@@ -264,60 +307,67 @@ class TagResultSheet extends StatelessWidget {
               style: muted,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
+          TagGroupHeading(l10n.tagEditorCouldntChangeHeader, start: AppSpacing.xl),
+          // `.sgroup.te-fail`: a card in the page colour, margin 0 16 16.
+          TagRowsCard(
+            color: colors.surface,
+            margin: const EdgeInsets.fromLTRB(
+              AppSpacing.listSide,
+              0,
+              AppSpacing.listSide,
               AppSpacing.lg,
-              AppSpacing.xl,
-              AppSpacing.xs,
             ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.tagEditorCouldntChangeHeader,
-                style: context.appText.groupLabel.copyWith(color: colors.primary),
-              ),
-            ),
-          ),
-          for (final failed in outcome.failed)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(tagProblemIcon(failed.problem), color: colors.onSurfaceVariant),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(
-                    child: Column(
+            children: [
+              for (final failed in outcome.failed)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          failed.change.song.listTitle,
-                          style: Theme.of(context).textTheme.titleSmall,
+                        Icon(tagProblemIcon(failed.problem), color: colors.onSurfaceVariant),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                failed.change.song.listTitle,
+                                style: TagEditorText.rowTitle.copyWith(color: colors.onSurface),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                tagProblemReason(l10n, failed.problem, failed.change.song),
+                                style: TagEditorText.rowBody.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              Opacity(
+                                opacity: 0.8,
+                                child: Text(
+                                  failed.change.song.filePath,
+                                  style: TagEditorText.filePath.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        Text(
-                          tagProblemReason(l10n, failed.problem, failed.change.song),
-                          style: muted,
-                        ),
-                        Text(failed.change.song.filePath, style: muted.copyWith(fontSize: 12)),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+            ],
+          ),
           if (savedCount > 0)
             TagBackupNote(
               title: l10n.tagEditorResultBackupTitle(savedCount),
               body: l10n.tagEditorResultBackupBody(
                 '${backupFolderLabel ?? ''}/${outcome.backupFileName ?? ''}',
               ),
-              margin: const EdgeInsets.fromLTRB(
-                AppSpacing.listSide,
-                AppSpacing.md,
-                AppSpacing.listSide,
-                0,
-              ),
+              margin: _sheetNoteMargin,
             ),
           _Buttons([
             if (savedCount > 0)

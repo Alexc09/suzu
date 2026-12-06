@@ -141,6 +141,7 @@ class TagEditorViewModel extends Notifier<TagEditorState> {
       fileName: row.fileName,
       fileTags: problem == null ? read!.tags : fileTagsFromSongRow(row),
       readProblem: problem,
+      pictureCount: problem == null ? read!.pictureCount : 0,
     );
   }
 
@@ -185,6 +186,19 @@ class TagEditorViewModel extends Notifier<TagEditorState> {
   void setSplitEach(TagField field, {required bool isOn}) =>
       _setDraft(state.draft.withSplitEach(field, isOn: isOn));
 
+  /// "Choose an image…": Android's photo picker; the picked image becomes the new cover.
+  /// Picking nothing keeps the current choice.
+  Future<void> pickCover() async {
+    final image = await ref.read(tagEditorServiceProvider).pickCoverImage();
+    if (image != null && ref.mounted) _setDraft(state.draft.withCover(NewCover(image)));
+  }
+
+  /// "Cover in the file" / "Keep each song’s cover".
+  void keepCover() => _setDraft(state.draft.withCover(null));
+
+  /// "Remove the cover".
+  void removeCover() => _setDraft(state.draft.withCover(const RemovedCover()));
+
   void toggleSongList() => state = state.copyWith(isSongListExpanded: !state.isSongListExpanded);
 
   /// Shows the backup folder picker (Settings › Backup's). True when a folder was picked.
@@ -212,6 +226,9 @@ class TagEditorViewModel extends Notifier<TagEditorState> {
           );
       if (outcome is TagSaveDone && outcome.undo.isNotEmpty) {
         ref.read(tagUndoProvider.notifier).remember(outcome.undo);
+      }
+      if (outcome is TagSaveDone && outcome.saved.any((change) => change.newPictures != null)) {
+        forgetCachedCovers(ref);
       }
       return outcome;
     } finally {

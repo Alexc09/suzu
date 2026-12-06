@@ -18,8 +18,11 @@ class SafeTagWrite(
     private val rescueDir: File,
     private val freeBytes: () -> Long,
 ) {
-    /** Null when saved, else why the file was left as it was. */
-    fun write(mediaStoreId: Long, edits: Map<String, List<String>>): TagFileProblem? {
+    /**
+     * Null when saved, else why the file was left as it was. [pictures], when not null, become
+     * the file's only pictures (empty removes the cover); they are checked byte for byte.
+     */
+    fun write(mediaStoreId: Long, edits: Map<String, List<String>>, pictures: List<CoverPicture>? = null): TagFileProblem? {
         val song = files.find(mediaStoreId) ?: return TagFileProblem.FILE_NOT_FOUND
         val extension = TagFileRules.extensionOf(song.displayName)
         if (!TagFileRules.isSupportedFileType(song.displayName)) return TagFileProblem.UNSUPPORTED_FILE_TYPE
@@ -37,11 +40,11 @@ class SafeTagWrite(
                 return TagFileProblem.READ_FAILED
             }
             val before = writer.read(work) ?: return TagFileProblem.READ_FAILED
-            if (!writer.write(work, TagFileRules.merged(before.properties, edits))) {
+            if (!writer.write(work, TagFileRules.merged(before.properties, edits), pictures)) {
                 return TagFileProblem.WRITE_FAILED
             }
             val after = writer.read(work) ?: return TagFileProblem.VERIFY_FAILED
-            if (!TagFileRules.readsBackAsExpected(before, after, edits)) return TagFileProblem.VERIFY_FAILED
+            if (!TagFileRules.readsBackAsExpected(before, after, edits, pictures)) return TagFileProblem.VERIFY_FAILED
             val writtenSize = try {
                 files.overwrite(song, work)
             } catch (e: SecurityException) {

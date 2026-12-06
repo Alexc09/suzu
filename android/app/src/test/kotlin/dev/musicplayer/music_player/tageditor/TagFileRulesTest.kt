@@ -39,13 +39,43 @@ class TagFileRulesTest {
 
     @Test
     fun readBackFailsWhenAnythingElseChanged() {
-        val before = FileTagSnapshot(mapOf("TITLE" to listOf("Old"), "LYRICS" to listOf("la")), 1000, 1)
+        val cover = CoverPicture(byteArrayOf(1, 2), "image/jpeg")
+        val before = FileTagSnapshot(mapOf("TITLE" to listOf("Old"), "LYRICS" to listOf("la")), 1000, listOf(cover))
         val edits = mapOf("TITLE" to listOf("New"))
         val good = before.copy(properties = mapOf("TITLE" to listOf("New"), "LYRICS" to listOf("la")))
         assertTrue(TagFileRules.readsBackAsExpected(before, good, edits))
         assertFalse(TagFileRules.readsBackAsExpected(before, good.copy(properties = mapOf("TITLE" to listOf("New"))), edits))
         assertFalse(TagFileRules.readsBackAsExpected(before, good.copy(audioLengthMs = 999), edits))
-        assertFalse(TagFileRules.readsBackAsExpected(before, good.copy(pictureCount = 0), edits))
+        assertFalse(TagFileRules.readsBackAsExpected(before, good.copy(pictures = emptyList()), edits))
         assertFalse(TagFileRules.readsBackAsExpected(before, before, edits))
+    }
+
+    @Test
+    fun aWrittenCoverMustReadBackByteForByte() {
+        val old = CoverPicture(byteArrayOf(1, 2), "image/jpeg")
+        val new = CoverPicture(byteArrayOf(3, 4, 5), "image/png")
+        val before = FileTagSnapshot(mapOf("TITLE" to listOf("A")), 1000, listOf(old))
+        val after = before.copy(pictures = listOf(CoverPicture(byteArrayOf(3, 4, 5), "image/png")))
+        assertTrue(TagFileRules.readsBackAsExpected(before, after, emptyMap(), listOf(new)))
+        val changedByte = before.copy(pictures = listOf(CoverPicture(byteArrayOf(3, 4, 6), "image/png")))
+        assertFalse(TagFileRules.readsBackAsExpected(before, changedByte, emptyMap(), listOf(new)))
+        assertFalse(TagFileRules.readsBackAsExpected(before, before, emptyMap(), listOf(new)))
+        assertTrue(TagFileRules.readsBackAsExpected(before, before.copy(pictures = emptyList()), emptyMap(), emptyList()))
+    }
+
+    @Test
+    fun lyricsAreEditable() {
+        assertEquals(mapOf("LYRICS" to listOf("la")), TagFileRules.editableOnly(mapOf("LYRICS" to listOf("la"), "COMMENT" to listOf("x"))))
+    }
+
+    @Test
+    fun largeOrUnusualImagesAreScaledDownToJpeg() {
+        assertTrue(CoverImageRules.isKeptAsIs("image/png", 1200, 800))
+        assertFalse(CoverImageRules.isKeptAsIs("image/png", 1201, 800))
+        assertFalse(CoverImageRules.isKeptAsIs("image/heic", 500, 500))
+        assertEquals(1200 to 900, CoverImageRules.scaledSize(4000, 3000))
+        assertEquals(500 to 400, CoverImageRules.scaledSize(500, 400))
+        assertEquals(2, CoverImageRules.sampleSize(4000, 3000))
+        assertEquals(1, CoverImageRules.sampleSize(2000, 1000))
     }
 }
