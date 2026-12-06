@@ -6,6 +6,7 @@ import 'default_pins.dart';
 import 'home_rows_store.dart';
 import 'key_value_settings.dart';
 import 'library_sort_store.dart';
+import 'playback_session_store.dart';
 import 'recent_searches_store.dart';
 import 'settings_store.dart';
 import 'shown_mixes_store.dart';
@@ -37,3 +38,6 @@ final defaultPinsSeederProvider = Provider<DefaultPinsSeeder>((ref) =>
 
 final backupSettingsStoreProvider = Provider<BackupSettingsStore>(
     (ref) => BackupSettingsStore(ref.watch(keyValueSettingsProvider)));
+
+final playbackSessionStoreProvider = Provider<PlaybackSessionStore>(
+    (ref) => PlaybackSessionStore(ref.watch(keyValueSettingsProvider)));

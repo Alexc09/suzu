@@ -79,6 +79,8 @@ These keys are never saved in a backup, and a restore never replaces them:
 - `batteryHelper.pickedMaker`: the phone brand picked in the Battery helper.
 - `home.mixesShownByDay`: which Home mixes this phone showed lately (it depends on this phone's
   analysis).
+- `player.session`: "Playing from", shuffle and "Added by you" of the queue in this phone's
+  player.
 
 The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 

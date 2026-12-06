@@ -1,5 +1,6 @@
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/battery_helper_store.dart';
+import '../../../data/settings/playback_session_store.dart';
 import '../../../data/settings/shown_mixes_store.dart';
 import '../app_settings.dart';
 
@@ -16,4 +17,6 @@ const Set<String> _perPhoneKeys = {
   BatteryHelperStore.pickedMakerKey,
   // Which Home mixes this phone showed lately; mixes come from this phone's analysis.
   ShownMixesStore.shownByDayKey,
+  // "Playing from" and shuffle of the queue in this phone's player.
+  PlaybackSessionStore.sessionKey,
 };
