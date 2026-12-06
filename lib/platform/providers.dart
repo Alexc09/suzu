@@ -18,6 +18,7 @@ import 'pigeon_tag_editor_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
+import 'song_trash_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
 
@@ -79,4 +80,10 @@ final soundServiceProvider = Provider<SoundService>((ref) {
 /// `FakeTagEditorService`.
 final tagEditorServiceProvider = Provider<TagEditorService>(
   (ref) => PigeonTagEditorService(),
+);
+
+// Delete songs: files go to Android's trash and back. Tests override it with a
+// `FakeSongTrashService`.
+final songTrashServiceProvider = Provider<SongTrashService>(
+  (ref) => PigeonSongTrashService(),
 );

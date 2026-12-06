@@ -1921,6 +1921,57 @@ data class SongTagWriteResult (
     return "SongTagWriteResult(mediaStoreId=$mediaStoreId, problem=$problem)"
   }
 }
+
+/**
+ * What happened to a move to the trash or back.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SongTrashResult (
+  /**
+   * The songs that are now in the asked state (in the trash, or back out of it), in the
+   * order given. Songs the user did not allow, or that the media store no longer has, are
+   * left out.
+   */
+  val changedIds: List<Long>,
+  /** False before Android 11, which has no trash: nothing was changed. */
+  val isSupported: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongTrashResult {
+      val changedIds = pigeonVar_list[0] as List<Long>
+      val isSupported = pigeonVar_list[1] as Boolean
+      return SongTrashResult(changedIds, isSupported)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      changedIds,
+      isSupported,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongTrashResult
+    return BridgePigeonUtils.deepEquals(this.changedIds, other.changedIds) && BridgePigeonUtils.deepEquals(this.isSupported, other.isSupported)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.changedIds)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isSupported)
+    return result
+  }
+  override fun toString(): String {
+    return "SongTrashResult(changedIds=$changedIds, isSupported=$isSupported)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -2089,6 +2140,11 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           SongTagWriteResult.fromList(it)
         }
       }
+      162.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongTrashResult.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -2224,6 +2280,10 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is SongTagWriteResult -> {
         stream.write(161)
+        writeValue(stream, value.toList())
+      }
+      is SongTrashResult -> {
+        stream.write(162)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -3660,6 +3720,113 @@ interface TagEditorHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.writeTags(editArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SongTrashHostApi {
+  /**
+   * Moves these songs' files to Android's trash (kept 30 days, then deleted). Files the app
+   * may already change move at once; the rest go in one system prompt
+   * (`MediaStore.createTrashRequest`). Error `picker-busy` while another prompt is open.
+   */
+  suspend fun moveToTrash(mediaStoreIds: List<Long>): SongTrashResult
+  /**
+   * Takes these songs' files back out of the trash, the same way (at once where the app may
+   * change the file, one system prompt for the rest).
+   */
+  suspend fun restoreFromTrash(mediaStoreIds: List<Long>): SongTrashResult
+
+  companion object {
+    /** The codec used by SongTrashHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SongTrashHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SongTrashHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongTrashHostApi.moveToTrash$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.moveToTrash(mediaStoreIdsArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongTrashHostApi.restoreFromTrash$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.restoreFromTrash(mediaStoreIdsArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface QueueEditHostApi {
+  /**
+   * Replaces the songs from [fromIndex] up to (not including) [toIndex] with [items] in one
+   * change (Media3 `replaceMediaItems`). The range must not hold the current song, so it
+   * keeps playing; use it to drop or put back songs before the current one.
+   */
+  suspend fun replaceRange(fromIndex: Long, toIndex: Long, items: List<QueueItem>)
+
+  companion object {
+    /** The codec used by QueueEditHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `QueueEditHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: QueueEditHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.QueueEditHostApi.replaceRange$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val fromIndexArg = args[0] as Long
+            val toIndexArg = args[1] as Long
+            val itemsArg = args[2] as List<QueueItem>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.replaceRange(fromIndexArg, toIndexArg, itemsArg)
+                listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }

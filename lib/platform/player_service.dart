@@ -44,6 +44,11 @@ abstract interface class PlayerService {
   /// song keeps playing. Use this instead of a loop of [moveItem] or [removeItem]: each queue
   /// change re-posts the media notification and sends the whole state back.
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items);
+
+  /// Replaces the songs from [fromIndex] up to (not including) [toIndex] with [items] in one
+  /// change. The range must not hold the current song, so it keeps playing (Delete from phone
+  /// drops deleted songs before it; Undo puts them back).
+  Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
   Future<void> setRepeatMode(RepeatMode mode);
 
   /// Sets the speed (1.0 = normal) and the pitch in semitones (0 = normal) for the whole

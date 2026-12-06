@@ -81,6 +81,11 @@ class LibraryRepository {
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       _db.songQueries.songsByIds(songIds);
 
+  /// Hides (Delete from phone) or shows again (Undo) these songs in every list. See
+  /// `SongQueries.setSongsMissing`.
+  Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) =>
+      _db.songQueries.setSongsMissing(songIds, isMissing: isMissing);
+
   Future<int> presentSongCount() => _db.songQueries.presentSongCount();
 
   /// Writes the tag editor's new title, artist, album, album artist, genre, year and track

@@ -926,3 +926,46 @@ abstract class TagEditorHostApi {
   @async
   SongTagWriteResult writeTags(SongTagEdit edit);
 }
+
+// ---------------------------------------------------------------------------
+// Delete songs (select-delete): move song files to Android's trash and back, and drop songs
+// before the current one from the queue. Kotlin `trash/` and `bridge/SongTrashBridge`,
+// docs/architecture.md › "Delete songs".
+
+/// What happened to a move to the trash or back.
+class SongTrashResult {
+  SongTrashResult({required this.changedIds, required this.isSupported});
+
+  /// The songs that are now in the asked state (in the trash, or back out of it), in the
+  /// order given. Songs the user did not allow, or that the media store no longer has, are
+  /// left out.
+  List<int> changedIds;
+
+  /// False before Android 11, which has no trash: nothing was changed.
+  bool isSupported;
+}
+
+// Async because each call may show Android's own "Allow … to move to trash?" prompt.
+@HostApi()
+abstract class SongTrashHostApi {
+  /// Moves these songs' files to Android's trash (kept 30 days, then deleted). Files the app
+  /// may already change move at once; the rest go in one system prompt
+  /// (`MediaStore.createTrashRequest`). Error `picker-busy` while another prompt is open.
+  @async
+  SongTrashResult moveToTrash(List<int> mediaStoreIds);
+
+  /// Takes these songs' files back out of the trash, the same way (at once where the app may
+  /// change the file, one system prompt for the rest).
+  @async
+  SongTrashResult restoreFromTrash(List<int> mediaStoreIds);
+}
+
+// Queue edits that keep the current song playing. Implemented by the player bridge.
+@HostApi()
+abstract class QueueEditHostApi {
+  /// Replaces the songs from [fromIndex] up to (not including) [toIndex] with [items] in one
+  /// change (Media3 `replaceMediaItems`). The range must not hold the current song, so it
+  /// keeps playing; use it to drop or put back songs before the current one.
+  @async
+  void replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
+}

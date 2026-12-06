@@ -7,12 +7,14 @@ import 'player_service.dart';
 
 /// [PlayerService] backed by the Kotlin playback service.
 class PigeonPlayerService implements PlayerService {
-  PigeonPlayerService({pg.PlayerHostApi? hostApi})
-    : _hostApi = hostApi ?? pg.PlayerHostApi() {
+  PigeonPlayerService({pg.PlayerHostApi? hostApi, pg.QueueEditHostApi? queueEditApi})
+    : _hostApi = hostApi ?? pg.PlayerHostApi(),
+      _queueEditApi = queueEditApi ?? pg.QueueEditHostApi() {
     pg.PlayerEvents.setUp(_PlayerEventsReceiver(this));
   }
 
   final pg.PlayerHostApi _hostApi;
+  final pg.QueueEditHostApi _queueEditApi;
   final StreamController<PlayerState> _states = StreamController.broadcast();
   final StreamController<SongPlayEvent> _playEvents =
       StreamController.broadcast();
@@ -75,6 +77,10 @@ class PigeonPlayerService implements PlayerService {
   @override
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) => _hostApi
       .replaceUpcoming(fromIndex, items.map(queueItemToBridge).toList());
+
+  @override
+  Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items) =>
+      _queueEditApi.replaceRange(fromIndex, toIndex, items.map(queueItemToBridge).toList());
 
   @override
   Future<void> setRepeatMode(RepeatMode mode) =>

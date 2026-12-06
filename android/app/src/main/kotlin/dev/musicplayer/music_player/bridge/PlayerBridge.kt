@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
 class PlayerBridge(
     context: Context,
     private val events: PlayerEvents,
-) : PlayerHostApi {
+) : PlayerHostApi, QueueEditHostApi {
     private val scope: CoroutineScope = MainScope()
     private val controllerFuture = MediaController.Builder(
         context,
@@ -138,6 +138,11 @@ class PlayerBridge(
         val player = controller()
         UpcomingQueue.replace(player, fromIndex, toKnownMediaItems(items))
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
+    }
+
+    override suspend fun replaceRange(fromIndex: Long, toIndex: Long, items: List<QueueItem>) {
+        val player = controller()
+        QueueRange.replace(player, fromIndex, toIndex, toKnownMediaItems(items))
     }
 
     override suspend fun setRepeatMode(mode: RepeatMode) {

@@ -146,6 +146,14 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
     }
   });
 
+  /// Hides or shows songs in every list at once (Delete from phone and its Undo), through the
+  /// same `isMissing` flag a rescan sets for a file that is gone. Their playlist entries,
+  /// favourites, ratings and plays stay, so Undo brings everything back.
+  Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) =>
+      (update(songs)..where((s) => s.id.isIn(songIds))).write(
+        SongsCompanion(isMissing: Value(isMissing)),
+      );
+
   // Music folders.
 
   Future<List<MusicFolder>> pickedMusicFolders() =>
