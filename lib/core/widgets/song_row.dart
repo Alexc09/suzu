@@ -87,7 +87,8 @@ class SongRow extends StatelessWidget {
         child: Padding(
           padding: EdgeInsetsDirectional.only(
             start: AppSpacing.listSide,
-            end: onMore == null ? AppSpacing.listSide : 0,
+            // Design `.row-wrap > .row { padding-right: 4px }` before the ⋮ button.
+            end: onMore == null ? AppSpacing.listSide : AppSpacing.xs,
             top: AppSpacing.sm,
             bottom: AppSpacing.sm,
           ),
@@ -114,7 +115,7 @@ class SongRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: _gap),
               if (isNowPlaying)
                 Semantics(
                   label: l10n.songNowPlaying,

@@ -198,21 +198,58 @@ class _TopBarSpaceDelegate extends SliverPersistentHeaderDelegate {
 /// The large page title of a pushed view, under the top bar (Figtree 700 34/39, max 2 lines;
 /// spec §1.3). Main tabs have none: their title is in the top bar.
 class LargePageTitle extends StatelessWidget {
-  const LargePageTitle(this.title, {super.key});
+  const LargePageTitle(this.title, {super.key, this.subtitle});
 
   final String title;
 
+  /// A muted 14/20 line under the title ("Smart playlist · Built from rules you set"): 6 under
+  /// the title and 18 above the next part (design `.large-sub { margin: -14px 20px 18px }`).
+  final String? subtitle;
+
+  static const double _titleBottom = 20;
+  static const double _subtitleTop = 6;
+  static const double _subtitleBottom = 18;
+  static const double _subtitleSize = 14;
+  static const double _subtitleLineHeight = 20;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 8, AppSpacing.textSide, 20),
-    child: Semantics(
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final titleText = Semantics(
       header: true,
       child: Text(
         title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.displaySmall?.copyWith(color: context.colors.onSurface),
+        style: Theme.of(context).textTheme.displaySmall?.copyWith(color: colors.onSurface),
       ),
-    ),
-  );
+    );
+    final sub = subtitle;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.textSide,
+        8,
+        AppSpacing.textSide,
+        sub == null ? _titleBottom : _subtitleBottom,
+      ),
+      child: sub == null
+          ? titleText
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                titleText,
+                const SizedBox(height: _subtitleTop),
+                Text(
+                  sub,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: _subtitleSize,
+                    height: _subtitleLineHeight / _subtitleSize,
+                    fontWeight: FontWeight.w400,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 }

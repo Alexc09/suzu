@@ -13,6 +13,9 @@ class SettingsGroup extends StatelessWidget {
 
   static const double _dividerOpacity = 0.55;
 
+  /// Design `13px/1`.
+  static const double _labelLineHeight = 1;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -34,7 +37,14 @@ class SettingsGroup extends StatelessWidget {
             ),
             child: Semantics(
               header: true,
-              child: Text(label, style: context.appText.groupLabel.copyWith(color: colors.primary)),
+              // Design `.sgroup-h { font: 650 13px/1 }`: the line is only as tall as the text.
+              child: Text(
+                label,
+                style: context.appText.groupLabel.copyWith(
+                  color: colors.primary,
+                  height: _labelLineHeight,
+                ),
+              ),
             ),
           ),
         Container(
@@ -77,6 +87,7 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.leading,
     this.isTopAligned = false,
+    this.isBelowFullWidth = false,
   });
 
   final IconData icon;
@@ -94,48 +105,69 @@ class SettingsRow extends StatelessWidget {
   /// text, for rows whose subtitle runs several lines (design `.stg-media`).
   final bool isTopAligned;
 
+  /// [below] spans the whole row (16 to 16, under the icon too) instead of the text column,
+  /// with the icon centred on the text above it (design `.thm-row`: the colour theme tiles).
+  final bool isBelowFullWidth;
+
   static const double _minHeight = 64;
   static const double _verticalPadding = 10;
 
-  /// Design `.stg-media > .ms { margin-top: 2px }`.
+  /// Design `.stg-media > .ms` and `.srow.col > .ms { margin-top: 2px }`.
   static const double _topAlignedIconOffset = 2;
+
+  /// Design `.srow { gap: 16px }` before the chevron, switch or button.
+  static const double _trailingGap = 16;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final spansRow = isBelowFullWidth && below != null;
+    final belowInText = spansRow ? null : below;
+    final head = Row(
+      crossAxisAlignment: belowInText == null && !isTopAligned
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(
+            top: isTopAligned || belowInText != null ? _topAlignedIconOffset : 0,
+          ),
+          child: leading ?? Icon(icon, color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ],
+              if (belowInText != null) ...[const SizedBox(height: AppSpacing.md), belowInText],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: _trailingGap), trailing!],
+      ],
+    );
     final content = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _minHeight),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _verticalPadding),
-        child: Row(
-          crossAxisAlignment: below == null && !isTopAligned
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: EdgeInsets.only(top: isTopAligned ? _topAlignedIconOffset : 0),
-              child: leading ?? Icon(icon, color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: spansRow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(title, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
-                  if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle!,
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                  if (below != null) ...[const SizedBox(height: AppSpacing.md), below!],
+                  head,
+                  const SizedBox(height: AppSpacing.md),
+                  below!,
                 ],
-              ),
-            ),
-            if (trailing != null) ...[const SizedBox(width: AppSpacing.md), trailing!],
-          ],
-        ),
+              )
+            : head,
       ),
     );
     if (onTap == null) return content;

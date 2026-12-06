@@ -24,13 +24,25 @@ class BottomSheetFrame extends StatelessWidget {
   final Widget child;
 
   /// The sheet's action buttons ("Done", "Save"), pinned under [child] so they always show,
-  /// however far the content scrolls (review R1-D04).
+  /// however far the content scrolls (review R1-D04). Usually a [SheetActions] row.
   final Widget? footer;
 
   /// For a short form (a name field and its buttons): the whole sheet scrolls as one, and when
   /// it is too short for everything (landscape with the keyboard up) the end of the form stays
   /// in view and the title scrolls away above it (review R3-A01).
   final bool keepsEndInView;
+
+  /// Design `.sheet-actions { padding: 16px 16px 4px }`, then the sheet body's 16 bottom padding
+  /// (the actions sit inside `.sheet-body`); the safe area is added under it.
+  static const EdgeInsets footerPadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.lg,
+    AppSpacing.xs + _bodyBottom,
+  );
+
+  /// Design `.sheet-body { padding-bottom: 16px }`.
+  static const double _bodyBottom = AppSpacing.lg;
 
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
@@ -41,18 +53,9 @@ class BottomSheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final handle = _handle(context);
     final header = _header(context);
-    final pinnedFooter = footer == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.lg,
-            ),
-            child: footer,
-          );
-    const contentPadding = EdgeInsets.only(bottom: AppSpacing.lg);
+    final pinnedFooter = footer == null ? null : Padding(padding: footerPadding, child: footer);
+    // With a footer the body's bottom padding goes under the buttons instead.
+    final contentPadding = EdgeInsets.only(bottom: footer == null ? _bodyBottom : 0);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: keepsEndInView
@@ -129,6 +132,26 @@ class BottomSheetFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A sheet's action buttons (design `.sheet-actions .pill-btn { flex: 1 }`): every button gets
+/// an equal share of the row, [gap] apart (8, or 12 on the Settings sheets). One button fills the
+/// row. Give it to [BottomSheetFrame.footer], which adds the 16 16 4 padding.
+class SheetActions extends StatelessWidget {
+  const SheetActions({super.key, required this.children, this.gap = AppSpacing.sm});
+
+  final List<Widget> children;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (index, child) in children.indexed) ...[
+        if (index > 0) SizedBox(width: gap),
+        Expanded(child: child),
+      ],
+    ],
+  );
 }
 
 /// Opens a sheet with the design's shape, colour, scrim and 86% height limit. Drag down or tap

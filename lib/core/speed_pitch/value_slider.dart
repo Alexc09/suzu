@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/app_theme.dart';
 
 /// The design's value slider (spec §2 "Value slider (speed / pitch)"): a 16-high track, a fill
-/// from the normal value to the current one, a dot on the normal value, a 4 × 44 bar thumb, and
-/// tick labels below. Built on Flutter's [Slider], so dragging, tapping, keys and the screen
+/// from the normal value to the current one, a dot on the normal value, a 4 × 40 bar thumb in a 48
+/// high slider area, and 11/14 tick labels pulled 6 up under it (design `.snd-sl`). Built on Flutter's [Slider], so dragging, tapping, keys and the screen
 /// reader work as usual.
 class ValueSlider extends StatelessWidget {
   const ValueSlider({
@@ -44,8 +45,13 @@ class ValueSlider extends StatelessWidget {
   final ValueChanged<double> onChangeEnd;
 
   static const double _trackHeight = 16;
-  static const double _thumbHeight = 44;
-  static const double _markGap = 2;
+  static const double _thumbHeight = 40;
+  static const double _sliderHeight = 48;
+
+  /// Design `.snd-sl-ends { margin-top: -6px; font-size: 11px; line-height: 14px }`.
+  static const double _markOverlap = 6;
+  static const double _markFontSize = 11;
+  static const double _markLineHeight = 14;
 
   double _fraction(double v) => (v - min) / (max - min);
 
@@ -53,9 +59,11 @@ class ValueSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final markStyle = Theme.of(
-      context,
-    ).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant);
+    final markStyle = Theme.of(context).textTheme.bodySmall!.copyWith(
+      color: colors.onSurfaceVariant,
+      fontSize: _markFontSize,
+      height: _markLineHeight / _markFontSize,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -80,7 +88,7 @@ class ValueSlider extends StatelessWidget {
           child: Semantics(
             label: label,
             child: SizedBox(
-              height: _thumbHeight,
+              height: _sliderHeight,
               child: Slider(
                 value: value,
                 min: min,
@@ -94,45 +102,82 @@ class ValueSlider extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: _markGap),
         ExcludeSemantics(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final inset = _BarThumbShape.width / 2;
-              final width = constraints.maxWidth - 2 * inset;
-              return SizedBox(
-                height: markStyle.fontSize! * (markStyle.height ?? 1.4),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (final mark in marks)
-                      _MarkLabel(
-                        x:
-                            inset +
-                            width *
-                                (isRtl ? 1 - _fraction(mark) : _fraction(mark)),
-                        // The end labels stay inside the slider instead of centring on the end.
-                        anchor: mark == min
-                            ? (isRtl ? 1.0 : 0.0)
-                            : mark == max
-                            ? (isRtl ? 0.0 : 1.0)
-                            : 0.5,
-                        text: markLabel(mark),
-                        style: mark == normalValue
-                            ? markStyle.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w600,
-                              )
-                            : markStyle,
-                      ),
-                  ],
-                ),
-              );
-            },
+          // The marks reach 6 up into the slider area, so they take 6 less room below it.
+          child: _PulledUp(
+            by: _markOverlap,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final inset = _BarThumbShape.width / 2;
+                final width = constraints.maxWidth - 2 * inset;
+                return SizedBox(
+                  height: markStyle.fontSize! * (markStyle.height ?? 1.4),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final mark in marks)
+                        _MarkLabel(
+                          x: inset + width * (isRtl ? 1 - _fraction(mark) : _fraction(mark)),
+                          // The end labels stay inside the slider instead of centring on the end.
+                          anchor: mark == min
+                              ? (isRtl ? 1.0 : 0.0)
+                              : mark == max
+                              ? (isRtl ? 0.0 : 1.0)
+                              : 0.5,
+                          text: markLabel(mark),
+                          style: mark == normalValue
+                              ? markStyle.copyWith(
+                                  color: colors.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                )
+                              : markStyle,
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
     );
+  }
+}
+
+/// Lays [child] out at its own height but takes [by] less room, painted [by] higher.
+class _PulledUp extends SingleChildRenderObjectWidget {
+  const _PulledUp({required this.by, required super.child});
+
+  final double by;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPulledUp(by);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPulledUp renderObject) =>
+      renderObject.by = by;
+}
+
+class _RenderPulledUp extends RenderShiftedBox {
+  _RenderPulledUp(this._by) : super(null);
+
+  double _by;
+  set by(double value) {
+    if (value == _by) return;
+    _by = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints.copyWith(minHeight: 0), parentUsesSize: true);
+    (child.parentData! as BoxParentData).offset = Offset(0, -_by);
+    size = constraints.constrain(Size(child.size.width, math.max(0, child.size.height - _by)));
   }
 }
 
@@ -201,10 +246,7 @@ class _NormalFillTrackShape extends SliderTrackShape with BaseSliderTrackShape {
       isDiscrete: isDiscrete,
     );
     final canvas = context.canvas;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(track, _trackRadius),
-      Paint()..color = trackColor,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(track, _trackRadius), Paint()..color = trackColor);
     final normalX = textDirection == TextDirection.ltr
         ? track.left + normalFraction * track.width
         : track.right - normalFraction * track.width;
@@ -214,10 +256,7 @@ class _NormalFillTrackShape extends SliderTrackShape with BaseSliderTrackShape {
       math.max(normalX, thumbCenter.dx),
       track.bottom,
     );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(fill, _fillRadius),
-      Paint()..color = fillColor,
-    );
+    canvas.drawRRect(RRect.fromRectAndRadius(fill, _fillRadius), Paint()..color = fillColor);
     canvas.drawCircle(
       Offset(normalX, track.center.dy),
       _normalDotRadius,
@@ -228,11 +267,7 @@ class _NormalFillTrackShape extends SliderTrackShape with BaseSliderTrackShape {
 
 /// A 4 × 44 bar (8 wide while dragged) with a 5 dp gap ring in the card's colour.
 class _BarThumbShape extends SliderComponentShape {
-  const _BarThumbShape({
-    required this.color,
-    required this.gapColor,
-    required this.height,
-  });
+  const _BarThumbShape({required this.color, required this.gapColor, required this.height});
 
   static const double width = 4;
   static const double _draggedExtraWidth = 4;
@@ -265,11 +300,7 @@ class _BarThumbShape extends SliderComponentShape {
     final canvas = context.canvas;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: center,
-          width: barWidth + 2 * _gap,
-          height: height,
-        ),
+        Rect.fromCenter(center: center, width: barWidth + 2 * _gap, height: height),
         _radius,
       ),
       Paint()..color = gapColor,
