@@ -54,9 +54,7 @@ void main() {
   );
 
   for (final variant in themeVariants) {
-    testWidgets('the sheet from Now playing in ${variant.name}', (
-      tester,
-    ) async {
+    testWidgets('the sheet from Now playing in ${variant.name}', (tester) async {
       await show(
         tester,
         fromNowPlaying,
@@ -64,10 +62,7 @@ void main() {
         textScale: variant.textScale,
       );
       expect(find.text('Shuffle'), findsWidgets);
-      expect(
-        find.text('Playing from Late night. Changes what plays next.'),
-        findsOneWidget,
-      );
+      expect(find.text('Playing from Late night. Changes what plays next.'), findsOneWidget);
       expect(find.text('Off'), findsOneWidget);
       expect(find.text('Songs play in list order'), findsOneWidget);
       expect(find.text('Random order'), findsOneWidget);
@@ -87,9 +82,7 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
 
-    testWidgets('the sheet from a list page in ${variant.name}', (
-      tester,
-    ) async {
+    testWidgets('the sheet from a list page in ${variant.name}', (tester) async {
       await show(
         tester,
         fromPlaylist,
@@ -104,9 +97,7 @@ void main() {
     });
   }
 
-  testWidgets('from a page, Shuffle is picked and Play confirms the pick', (
-    tester,
-  ) async {
+  testWidgets('from a page, Shuffle is picked and Play confirms the pick', (tester) async {
     await show(tester, fromPlaylist);
     await tester.tap(find.text('Play'));
     await tester.tap(find.text('Shuffle by similarity'));
@@ -129,14 +120,31 @@ void main() {
       ),
     );
     expect(
-      tester
-          .widget<RadioGroup<ShuffleKind>>(find.byType(RadioGroup<ShuffleKind>))
-          .groupValue,
+      tester.widget<RadioGroup<ShuffleKind>>(find.byType(RadioGroup<ShuffleKind>)).groupValue,
       ShuffleKind.similarity,
     );
     await tester.tap(find.text('Off'));
     await tester.pumpAndSettle();
     expect(find.text('Shuffles the 6 songs in Late night'), findsNothing);
+    await tester.tap(find.text('Done'));
+    expect(confirmed, [ShuffleKind.off]);
+  });
+
+  testWidgets('from the Queue with shuffle off, Off is picked and Done keeps '
+      'it off', (tester) async {
+    await show(
+      tester,
+      const ShuffleSheetOptions(
+        place: ShuffleSheetPlace.playing,
+        listName: 'Late night',
+        songCount: 6,
+        similarity: _allAnalysed,
+      ),
+    );
+    expect(
+      tester.widget<RadioGroup<ShuffleKind>>(find.byType(RadioGroup<ShuffleKind>)).groupValue,
+      ShuffleKind.off,
+    );
     await tester.tap(find.text('Done'));
     expect(confirmed, [ShuffleKind.off]);
   });
@@ -168,9 +176,7 @@ void main() {
     expect(find.text('Shuffles the 1 song in Late night'), findsOneWidget);
   });
 
-  testWidgets('some songs analysed: the similarity row says how many', (
-    tester,
-  ) async {
+  testWidgets('some songs analysed: the similarity row says how many', (tester) async {
     await show(
       tester,
       const ShuffleSheetOptions(
@@ -209,29 +215,17 @@ void main() {
     ),
     (
       'no song analysed',
-      const SimilarityCheck(
-        isAiOn: true,
-        libraryAnalysedCount: 0,
-        analysedCount: 0,
-        songCount: 6,
-      ),
+      const SimilarityCheck(isAiOn: true, libraryAnalysedCount: 0, analysedCount: 0, songCount: 6),
       'Needs song analysis. No songs are analysed yet. Import saved tags in '
           'Settings.',
     ),
     (
       'none of the list analysed',
-      const SimilarityCheck(
-        isAiOn: true,
-        libraryAnalysedCount: 40,
-        analysedCount: 0,
-        songCount: 6,
-      ),
+      const SimilarityCheck(isAiOn: true, libraryAnalysedCount: 40, analysedCount: 0, songCount: 6),
       'None of these songs are analysed yet.',
     ),
   ]) {
-    testWidgets('$name: similarity can\'t be picked and says why', (
-      tester,
-    ) async {
+    testWidgets('$name: similarity can\'t be picked and says why', (tester) async {
       final handle = tester.ensureSemantics();
       await show(
         tester,
@@ -258,9 +252,7 @@ void main() {
     });
   }
 
-  testWidgets('rows read as a radio group with the picked one checked', (
-    tester,
-  ) async {
+  testWidgets('rows read as a radio group with the picked one checked', (tester) async {
     final handle = tester.ensureSemantics();
     await show(tester, fromNowPlaying);
     expect(
