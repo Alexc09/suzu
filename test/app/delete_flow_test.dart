@@ -229,6 +229,11 @@ void main() {
 
     expect(find.byType(DeleteUndoTimerCard), findsOneWidget);
     expect(find.text('3 songs'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(DeleteUndoTimerCard), matching: find.byType(SongCover)),
+      findsNWidgets(3),
+      reason: 'the deleted songs\' covers fan out on the left',
+    );
     expect(said, ['3 songs moved to the phone’s trash. Undo button available.']);
 
     await tester.pump(const Duration(seconds: 8));

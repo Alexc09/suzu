@@ -27,15 +27,11 @@ class AlbumsTabSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.listSide,
-        vertical: AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: AppSpacing.sm),
       sliver: SliverGrid.builder(
         gridDelegate: _AlbumGridDelegate(
-          textRoom:
-              MediaQuery.textScalerOf(context).scale(_albumTextLinesHeight) +
-              _albumCardPadding,
+          cardHeightFor: (width) => AlbumCard.heightFor(context, width),
+          textScaler: MediaQuery.textScalerOf(context),
         ),
         itemCount: albums.length,
         itemBuilder: (context, index) => _AlbumTile(album: albums[index]),
@@ -44,34 +40,32 @@ class AlbumsTabSliver extends StatelessWidget {
   }
 }
 
-/// Room under the square cover for 2 title lines and the count, before text scaling.
-const double _albumTextLinesHeight = 60;
-const double _albumCardPadding = 34;
-
-/// Square covers plus a text area that grows with the text size.
+/// Two columns of album cards, each as tall as [AlbumCard.heightFor] says.
 class _AlbumGridDelegate extends SliverGridDelegate {
-  const _AlbumGridDelegate({required this.textRoom});
+  const _AlbumGridDelegate({required this.cardHeightFor, required this.textScaler});
 
-  final double textRoom;
+  final double Function(double width) cardHeightFor;
+
+  /// The card height follows the text size; a new size lays the grid out again.
+  final TextScaler textScaler;
 
   @override
   SliverGridLayout getLayout(SliverConstraints constraints) {
     final tileWidth =
-        (constraints.crossAxisExtent - _gridGap * (_albumColumns - 1)) /
-        _albumColumns;
+        (constraints.crossAxisExtent - _gridGap * (_albumColumns - 1)) / _albumColumns;
+    final tileHeight = cardHeightFor(tileWidth);
     return SliverGridRegularTileLayout(
       crossAxisCount: _albumColumns,
-      mainAxisStride: tileWidth + textRoom + _gridGap,
+      mainAxisStride: tileHeight + _gridGap,
       crossAxisStride: tileWidth + _gridGap,
-      childMainAxisExtent: tileWidth + textRoom,
+      childMainAxisExtent: tileHeight,
       childCrossAxisExtent: tileWidth,
       reverseCrossAxis: axisDirectionIsReversed(constraints.crossAxisDirection),
     );
   }
 
   @override
-  bool shouldRelayout(_AlbumGridDelegate oldDelegate) =>
-      oldDelegate.textRoom != textRoom;
+  bool shouldRelayout(_AlbumGridDelegate oldDelegate) => oldDelegate.textScaler != textScaler;
 }
 
 class _AlbumTile extends ConsumerWidget {
@@ -82,9 +76,7 @@ class _AlbumTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final firstSong = ref
-        .watch(librarySongsByIdProvider)
-        .value?[album.songIds.first];
+    final firstSong = ref.watch(librarySongsByIdProvider).value?[album.songIds.first];
     final artwork = firstSong == null
         ? null
         : ref
@@ -99,17 +91,9 @@ class _AlbumTile extends ConsumerWidget {
     return AlbumCard(
       title: title,
       songCount: album.songCount,
-      cover: CoverArt(
-        seedKey: 'album:$title',
-        title: title,
-        artworkBytes: artwork,
-      ),
-      onTap: () => pushSongList(
-        context,
-        kind: SongListKind.album,
-        title: title,
-        songIds: album.songIds,
-      ),
+      cover: CoverArt(seedKey: 'album:$title', title: title, artworkBytes: artwork),
+      onTap: () =>
+          pushSongList(context, kind: SongListKind.album, title: title, songIds: album.songIds),
     );
   }
 }
@@ -149,11 +133,7 @@ class ArtistsTabSliver extends StatelessWidget {
 
 /// Library › Folders: "75 folders · 646 songs", then one row per folder.
 class FoldersTabSliver extends StatelessWidget {
-  const FoldersTabSliver({
-    super.key,
-    required this.folders,
-    required this.songCount,
-  });
+  const FoldersTabSliver({super.key, required this.folders, required this.songCount});
 
   final List<SongGroup> folders;
   final int songCount;
@@ -173,9 +153,9 @@ class FoldersTabSliver extends StatelessWidget {
             ),
             child: Text(
               l10n.libraryFolderSummary(folders.length, songCount),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
         ),
@@ -183,9 +163,7 @@ class FoldersTabSliver extends StatelessWidget {
           itemCount: folders.length,
           itemBuilder: (context, index) {
             final folder = folders[index];
-            final name = folder.name.isEmpty
-                ? l10n.libraryMusicRoot
-                : folder.name;
+            final name = folder.name.isEmpty ? l10n.libraryMusicRoot : folder.name;
             return GroupRow(
               icon: AppIcons.folder,
               title: name,
@@ -251,17 +229,13 @@ class GroupRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.secondaryContainer,
                   shape: isRound ? BoxShape.circle : BoxShape.rectangle,
-                  borderRadius: isRound
-                      ? null
-                      : BorderRadius.circular(AppRadii.cover),
+                  borderRadius: isRound ? null : BorderRadius.circular(AppRadii.cover),
                 ),
                 child: letter != null
                     ? ExcludeSemantics(
                         child: Text(
                           letter!,
-                          style: text.cardTitle.copyWith(
-                            color: colors.onSecondaryContainer,
-                          ),
+                          style: text.cardTitle.copyWith(color: colors.onSecondaryContainer),
                         ),
                       )
                     : Icon(icon, color: colors.onSecondaryContainer),
@@ -277,16 +251,12 @@ class GroupRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.rowTitle.copyWith(
-                        color: isMuted
-                            ? colors.onSurfaceVariant
-                            : colors.onSurface,
+                        color: isMuted ? colors.onSurfaceVariant : colors.onSurface,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: text.rowSubtitle.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
