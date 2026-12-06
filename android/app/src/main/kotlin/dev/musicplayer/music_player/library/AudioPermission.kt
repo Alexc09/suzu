@@ -10,32 +10,41 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * Asks for the audio permission (and, from Android 13, the notification permission for the
- * playback notification) through the Flutter activity. The activity forwards
- * onRequestPermissionsResult to [onRequestPermissionsResult].
+ * Asks for the audio permission, and separately (from Android 13) the notification permission
+ * for the analysis progress notification, through the Flutter activity. Onboarding asks for music
+ * first, as its page says, and for notifications only when the user turns song analysis on
+ * (review R2-E05). The activity forwards onRequestPermissionsResult to [onRequestPermissionsResult].
  */
 class AudioPermission(private val activity: Activity) {
     private var pendingRequest: CancellableContinuation<Boolean>? = null
+    private var pendingPermission: String? = null
 
     fun isGranted(): Boolean = isGranted(activity)
 
     /** Returns whether the audio permission is granted after the system dialog. */
-    suspend fun request(): Boolean {
+    suspend fun request(): Boolean = requestOne(audioPermission())
+
+    /** Returns whether notifications may be shown after the system dialog (always below 13). */
+    suspend fun requestNotifications(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestOne(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            true
+        }
+
+    private suspend fun requestOne(permission: String): Boolean {
         check(pendingRequest == null) { "A permission request is already showing" }
-        val wanted = buildList {
-            add(audioPermission())
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                add(Manifest.permission.POST_NOTIFICATIONS)
-            }
+        if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            return true
         }
-        val missing = wanted.filter {
-            activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) return true
         return suspendCancellableCoroutine { continuation ->
             pendingRequest = continuation
-            continuation.invokeOnCancellation { pendingRequest = null }
-            activity.requestPermissions(missing.toTypedArray(), REQUEST_CODE)
+            pendingPermission = permission
+            continuation.invokeOnCancellation {
+                pendingRequest = null
+                pendingPermission = null
+            }
+            activity.requestPermissions(arrayOf(permission), REQUEST_CODE)
         }
     }
 
@@ -43,8 +52,12 @@ class AudioPermission(private val activity: Activity) {
     fun onRequestPermissionsResult(requestCode: Int): Boolean {
         if (requestCode != REQUEST_CODE) return false
         val request = pendingRequest ?: return true
+        val permission = pendingPermission ?: audioPermission()
         pendingRequest = null
-        request.resume(isGranted())
+        pendingPermission = null
+        request.resume(
+            activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED,
+        )
         return true
     }
 

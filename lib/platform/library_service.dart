@@ -9,9 +9,13 @@ import 'models.dart';
 abstract interface class LibraryService {
   Future<bool> hasAudioPermission();
 
-  /// Shows the system dialog when needed (also asks for notifications on
-  /// Android 13+). Returns whether the audio permission is granted.
+  /// Shows the system dialog when needed. Returns whether the audio permission
+  /// is granted. Asks only for music, as onboarding's page says.
   Future<bool> requestAudioPermission();
+
+  /// Android 13+'s "send you notifications" dialog, asked when song analysis
+  /// is turned on (its progress shows as a notification). True below 13.
+  Future<bool> requestNotificationPermission();
 
   /// Every folder that directly holds audio, sorted by path.
   Future<List<MusicFolder>> listMusicFolders();

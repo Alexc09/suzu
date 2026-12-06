@@ -17,6 +17,9 @@ class LibraryBridge(
 
     override suspend fun requestAudioPermission(): Boolean = permission.request()
 
+    override suspend fun requestNotificationPermission(): Boolean =
+        permission.requestNotifications()
+
     override suspend fun listMusicFolders(): List<MusicFolder> {
         requirePermission()
         return withContext(Dispatchers.IO) { scanner.listMusicFolders() }

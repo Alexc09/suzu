@@ -163,6 +163,10 @@ abstract class LibraryHostApi {
   @async
   bool requestAudioPermission();
 
+  /// Android 13+'s notification permission, asked when song analysis is turned on (true below 13).
+  @async
+  bool requestNotificationPermission();
+
   @async
   List<MusicFolder> listMusicFolders();
 

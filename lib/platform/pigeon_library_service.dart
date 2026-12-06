@@ -19,6 +19,9 @@ class PigeonLibraryService implements LibraryService {
   Future<bool> requestAudioPermission() => _hostApi.requestAudioPermission();
 
   @override
+  Future<bool> requestNotificationPermission() => _hostApi.requestNotificationPermission();
+
+  @override
   Future<List<MusicFolder>> listMusicFolders() => _withPermission(
     () async =>
         (await _hostApi.listMusicFolders()).map(musicFolderFromBridge).toList(),

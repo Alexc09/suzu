@@ -1580,6 +1580,12 @@ abstract class AppLocalizations {
   /// **'You can start it later in Settings › AI features.'**
   String get onboardingAnalysisNotNowHint;
 
+  /// Under the analysis choices when analysis is on (Start now / Only while charging): why the notification prompt comes next.
+  ///
+  /// In en, this message translates to:
+  /// **'After Done, Android asks if the app may send you notifications: analysis shows its progress there.'**
+  String get onboardingAnalysisNotificationsNote;
+
   /// No description provided for @onboardingDone.
   ///
   /// In en, this message translates to:

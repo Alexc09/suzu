@@ -29,6 +29,9 @@ class FakeLibraryService implements LibraryService {
   /// How many times the permission dialog was shown.
   int permissionRequestCount = 0;
 
+  /// How many times the notification dialog was asked for.
+  int notificationRequestCount = 0;
+
   /// The folder lists passed to [scanSongs], in call order.
   final List<List<String>> scannedFolderPaths = [];
 
@@ -42,6 +45,12 @@ class FakeLibraryService implements LibraryService {
       isPermissionGranted = grantsPermissionOnRequest;
     }
     return isPermissionGranted;
+  }
+
+  @override
+  Future<bool> requestNotificationPermission() async {
+    notificationRequestCount++;
+    return true;
   }
 
   @override

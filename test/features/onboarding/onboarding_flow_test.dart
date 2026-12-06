@@ -272,6 +272,22 @@ void main() {
       expect(finished, [expected]);
       expect(find.text(snackbar), findsOneWidget);
     });
+
+    testWidgets('notifications are asked only after music access, and only for "$choice" when '
+        'analysis is on (R2-E05)', (tester) async {
+      await openAnalysisStep(tester);
+      expect(library.notificationRequestCount, 0, reason: 'music access asks for music only');
+      await tester.scrollUntilVisible(find.text(choice), 200);
+      await tester.tap(find.text(choice));
+      await tester.pumpAndSettle();
+      const note =
+          'After Done, Android asks if the app may send you notifications: analysis shows its '
+          'progress there.';
+      final isOn = expected != OnboardingAnalysisChoice.notNow;
+      expect(find.text(note), isOn ? findsOneWidget : findsNothing);
+      await pickAndFinish(tester, choice);
+      expect(library.notificationRequestCount, isOn ? 1 : 0);
+    });
   }
 
   testWidgets('the snackbar stays when the main screen replaces onboarding', (

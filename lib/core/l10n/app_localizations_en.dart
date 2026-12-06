@@ -1067,6 +1067,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAnalysisNotNowHint => 'You can start it later in Settings › AI features.';
 
   @override
+  String get onboardingAnalysisNotificationsNote =>
+      'After Done, Android asks if the app may send you notifications: analysis shows its progress there.';
+
+  @override
   String get onboardingDone => 'Done';
 
   @override

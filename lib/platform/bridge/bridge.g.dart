@@ -2352,6 +2352,25 @@ class LibraryHostApi {
     return pigeonVar_replyValue! as bool;
   }
 
+  /// Android 13+'s notification permission, asked when song analysis is turned on (true below 13).
+  Future<bool> requestNotificationPermission() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.requestNotificationPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
   Future<List<MusicFolder>> listMusicFolders() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.LibraryHostApi.listMusicFolders$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

@@ -94,6 +94,13 @@ class OnboardingViewModel extends Notifier<OnboardingState> {
   void chooseAnalysis(OnboardingAnalysisChoice choice) =>
       state = state.copyWith(analysisChoice: choice);
 
+  /// Asks Android 13+ for notifications when [choice] turns song analysis on: its progress shows
+  /// as a notification. Asked here, not with music access, so each ask comes with its reason.
+  Future<void> askNotificationsFor(OnboardingAnalysisChoice choice) async {
+    if (choice == OnboardingAnalysisChoice.notNow) return;
+    await ref.read(libraryServiceProvider).requestNotificationPermission();
+  }
+
   /// One step back; the permission step is skipped once access is on.
   void back() {
     state = state.copyWith(

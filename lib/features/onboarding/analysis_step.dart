@@ -97,6 +97,19 @@ class AnalysisStep extends StatelessWidget {
             isSelected: option == choice,
             onTap: () => onChoose(option),
           ),
+        if (choice != OnboardingAnalysisChoice.notNow)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.textSide,
+              AppSpacing.xs,
+              AppSpacing.textSide,
+              0,
+            ),
+            child: Text(
+              l10n.onboardingAnalysisNotificationsNote,
+              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ),
       ],
       buttons: [PillButton(label: l10n.onboardingDone, onPressed: onDone)],
     );

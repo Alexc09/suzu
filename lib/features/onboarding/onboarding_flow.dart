@@ -65,6 +65,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   /// moves the snackbar to the main screen when onboarding closes.
   Future<void> _finishWithAnalysis(OnboardingAnalysisChoice choice) async {
     final l10n = AppLocalizations.of(context);
+    await ref.read(onboardingProvider.notifier).askNotificationsFor(choice);
+    if (!mounted) return;
     final songCount = choice == OnboardingAnalysisChoice.startNow
         ? await ref.read(onboardingSongCountProvider)()
         : 0;

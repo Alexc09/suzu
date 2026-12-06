@@ -352,6 +352,8 @@
   "onboardingAnalysisWhileChargingHint": "Saves battery, but takes longer.",
   "onboardingAnalysisNotNow": "Not now",
   "onboardingAnalysisNotNowHint": "You can start it later in Settings › AI features.",
+  "onboardingAnalysisNotificationsNote": "After Done, Android asks if the app may send you notifications: analysis shows its progress there.",
+  "@onboardingAnalysisNotificationsNote": { "description": "Under the analysis choices when analysis is on (Start now / Only while charging): why the notification prompt comes next." },
   "onboardingDone": "Done",
 
   "settingsGroupLibrary": "Library",
