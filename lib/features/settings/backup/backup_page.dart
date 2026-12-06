@@ -135,7 +135,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 AppSpacing.listSide,
                 AppSpacing.sm,
                 AppSpacing.listSide,
-                0,
+                AppSpacing.sm,
               ),
               child: _BackUpNowButton(isBusy: state.isBackingUp, onPressed: _backUpNow),
             ),
@@ -268,6 +268,7 @@ class _StatusCard extends ConsumerWidget {
 }
 
 /// A backup in the folder: when · file name · size. Tapping it opens "Restore this backup?".
+/// The copy saved just before a restore says so ("Today, 14:48 · Before restore").
 class BackupFileRow extends ConsumerWidget {
   const BackupFileRow({super.key, required this.file, required this.now});
 
@@ -280,7 +281,9 @@ class BackupFileRow extends ConsumerWidget {
     final madeAt = backupTimeOf(file.name) ?? file.modifiedAt ?? now;
     return SettingsRow(
       icon: AppIcons.description,
-      title: backupWhen(context, madeAt, now),
+      title: isBeforeRestoreBackup(file.name)
+          ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))
+          : backupWhen(context, madeAt, now),
       subtitle: l10n.backupFileDetails(file.name, backupSize(l10n, file.sizeBytes)),
       trailing: Icon(AppIcons.chevronRight, color: context.colors.onSurfaceVariant),
       onTap: () =>

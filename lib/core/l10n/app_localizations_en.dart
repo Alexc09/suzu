@@ -4637,6 +4637,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
+  String backupBeforeRestoreTitle(String when) {
+    return '$when · Before restore';
+  }
+
+  @override
   String get backupRecentHeader => 'Recent backups';
 
   @override
@@ -4646,12 +4651,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupFileDetails(String fileName, String size) {
-    return '$fileName · $size';
+    return '$fileName · $size';
   }
 
   @override
   String backupSizeKb(int kilobytes) {
-    return '$kilobytes KB';
+    return '$kilobytes KB';
   }
 
   @override

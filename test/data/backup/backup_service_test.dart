@@ -239,7 +239,7 @@ void main() {
 
       expect(newPhone.folderFiles.filesByFolder[newPhone.folderUri]!.keys, {
         'backup-2026-12-06-0930.zip',
-        'backup-2026-12-06-0930-2.zip',
+        'backup-2026-12-06-0930-before-restore.zip',
       });
     });
 

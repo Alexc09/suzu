@@ -104,10 +104,14 @@ class BackupService {
     return saved;
   }
 
-  Future<SavedBackup> _save(DateTime madeAt, Uint8List bytes) async {
+  Future<SavedBackup> _save(
+    DateTime madeAt,
+    Uint8List bytes, {
+    bool isBeforeRestore = false,
+  }) async {
     final taken = {for (final file in await _folder.listFiles()) file.name};
     final name = await _folder.writeFile(
-      backupFileName(madeAt.toLocal(), takenNames: taken),
+      backupFileName(madeAt.toLocal(), takenNames: taken, isBeforeRestore: isBeforeRestore),
       bytes,
     );
     final files = await _folder.listFiles();
@@ -159,7 +163,7 @@ class BackupService {
     if (await _folder.chosen() == null) return;
     final bytes = await runInBackground(() => encodeBackupZip(before));
     try {
-      await _save(before.createdAt, bytes);
+      await _save(before.createdAt, bytes, isBeforeRestore: true);
     } on Exception {
       // The copy in the folder is a second way back. Undo restore works from [before] in
       // memory, so a folder that can't be written does not stop the restore.

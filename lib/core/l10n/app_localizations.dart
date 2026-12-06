@@ -6836,6 +6836,12 @@ abstract class AppLocalizations {
   /// **'Your music files are not copied. They stay where they are.'**
   String get backupMusicNotCopied;
 
+  /// Title of the backup row for the copy the app saved just before a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'{when} · Before restore'**
+  String backupBeforeRestoreTitle(String when);
+
   /// Group header.
   ///
   /// In en, this message translates to:
@@ -6851,13 +6857,13 @@ abstract class AppLocalizations {
   /// Subtitle of a backup row.
   ///
   /// In en, this message translates to:
-  /// **'{fileName} · {size}'**
+  /// **'{fileName} · {size}'**
   String backupFileDetails(String fileName, String size);
 
   /// File size, rounded, at least 1.
   ///
   /// In en, this message translates to:
-  /// **'{kilobytes} KB'**
+  /// **'{kilobytes} KB'**
   String backupSizeKb(int kilobytes);
 
   /// When a backup was made.
