@@ -481,9 +481,9 @@ class _CountChip extends StatelessWidget {
   );
 }
 
-/// A filter chip that keeps its width when picked (review R3-B03): the tick's space is always
-/// there, so picking a chip never moves the chips after it. The tick is drawn as the chip's
-/// avatar, which Flutter keeps at full width whether picked or not.
+/// A filter chip that keeps its width when picked (review R3-B03): a pick shows only as the
+/// chip's fill, with no tick, so picking a chip never moves the chips after it. (A tick space
+/// kept on every chip left a blank gap on the left of each unpicked chip.)
 class _SteadyChip extends StatelessWidget {
   const _SteadyChip({required this.label, required this.isSelected, required this.onSelected});
 
@@ -498,7 +498,6 @@ class _SteadyChip extends StatelessWidget {
     label: Text(label),
     selected: isSelected,
     showCheckmark: false,
-    avatar: isSelected ? const Icon(AppIcons.check) : const SizedBox.shrink(),
     onSelected: onSelected == null ? null : (_) => onSelected!(),
   );
 }

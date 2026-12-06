@@ -140,7 +140,7 @@ void main() {
     tester,
   ) async {
     await openSheet(tester);
-    // Ambient is the first chip; its tick used to widen it and push the rest of the row along.
+    // Ambient is the first chip; a tick used to widen it and push the rest of the row along.
     final ambient = tester.getRect(chip('Ambient  3'));
     final house = tester.getTopLeft(chip('House  3'));
 
@@ -150,7 +150,9 @@ void main() {
     expect(tester.widget<FilterChip>(chip('Ambient  3')).selected, isTrue);
     expect(tester.getRect(chip('Ambient  3')), ambient);
     expect(tester.getTopLeft(chip('House  3')), house);
-    expect(find.descendant(of: chip('Ambient  3'), matching: find.byType(Icon)), findsOneWidget);
+    // The pick shows as the fill only: no tick, and no blank tick space on unpicked chips.
+    expect(find.descendant(of: chip('Ambient  3'), matching: find.byType(Icon)), findsNothing);
+    expect(find.descendant(of: chip('House  3'), matching: find.byType(Icon)), findsNothing);
   });
 
   testWidgets('picking a style keeps the language chips in their order (R2-G03)', (tester) async {
