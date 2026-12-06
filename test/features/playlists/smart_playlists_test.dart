@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -11,6 +12,7 @@ import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/playlists/smart/smart_builder_page.dart';
 import 'package:music_player/features/playlists/smart/smart_section.dart';
@@ -79,6 +81,7 @@ void main() {
     bool isAnalysing = false,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    List<Override> extraOverrides = const [],
   }) => pageApp(
     db,
     const PlaylistsPage(),
@@ -88,6 +91,7 @@ void main() {
       libraryServiceProvider.overrideWithValue(FakeLibraryService()),
       aiEnabledProvider.overrideWithValue(isAiOn),
       isAnalysisRunningProvider.overrideWithValue(isAnalysing),
+      ...extraOverrides,
     ],
   );
 
@@ -515,6 +519,39 @@ void main() {
       await settleSmart(tester);
       await scrollTo(tester, find.text('Calm band'));
       expect(find.text('Calm band'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('the ⋮ menu has Export for a playlist with songs, and it opens the export', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      final exported = <int>[];
+      await tester.pumpWidget(
+        app(
+          db,
+          extraOverrides: [
+            playlistsActionsProvider.overrideWithValue(
+              PlaylistsActions(onExportSmartPlaylist: (context, id) => exported.add(id)),
+            ),
+          ],
+        ),
+      );
+      await settleSmart(tester);
+      await scrollTo(tester, find.text('Calm band'));
+      await tester.tap(find.text('Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.byTooltip('More for Calm band'));
+      await settleSmart(tester);
+      await tester.tap(find.text('Export'));
+      await settleSmart(tester);
+      expect(exported, hasLength(1));
       await closeDatabase(tester, db);
     });
 

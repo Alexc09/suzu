@@ -113,6 +113,50 @@ void main() {
     });
   }
 
+  int shownTabIndex(WidgetTester tester) =>
+      tester.widget<TabBar>(find.byType(TabBar)).controller!.index;
+
+  testWidgets('a tab request made before the page shows opens that tab, then clears', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.runAsync(seedLibrary);
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+        playerServiceProvider.overrideWithValue(FakePlayerService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(libraryTabRequestProvider.notifier).request(LibraryTab.folders);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: themedApp(const LibraryPage(stylesTab: StylesTabSliver())),
+      ),
+    );
+    await settle(tester);
+
+    expect(container.read(libraryTabRequestProvider), isNull);
+    expect(shownTabIndex(tester), LibraryTab.folders.index);
+  });
+
+  testWidgets('a tab request made while the page shows switches to that tab', (tester) async {
+    usePhoneWindow(tester);
+    await tester.runAsync(seedLibrary);
+    await tester.pumpWidget(app(brightness: Brightness.light));
+    await settle(tester);
+    expect(shownTabIndex(tester), LibraryTab.songs.index);
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+    container.read(libraryTabRequestProvider.notifier).request(LibraryTab.folders);
+    await settle(tester);
+
+    expect(shownTabIndex(tester), LibraryTab.folders.index);
+    expect(container.read(libraryTabRequestProvider), isNull);
+  });
+
   testWidgets('the filters that are on wrap; "Clear all" keeps the side margin (R2-G05)', (
     tester,
   ) async {

@@ -34,6 +34,7 @@ class PlaylistsActions {
     this.onPlayNext,
     this.onAddToEnd,
     this.onExportPlaylist,
+    this.onExportSmartPlaylist,
     this.onExportFavourites,
     this.onExportAllPlaylists,
     this.onGoToSongs,
@@ -53,6 +54,7 @@ class PlaylistsActions {
   /// Export sheets (features/export: `showExportSheet` with `ExportOnePlaylist`,
   /// `ExportFavourites` or `ExportAllPlaylists`).
   final void Function(BuildContext context, int playlistId)? onExportPlaylist;
+  final void Function(BuildContext context, int smartPlaylistId)? onExportSmartPlaylist;
   final OpenFromContext? onExportFavourites;
   final OpenFromContext? onExportAllPlaylists;
 

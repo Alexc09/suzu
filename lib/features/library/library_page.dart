@@ -15,6 +15,21 @@ import 'songs_tab.dart';
 /// The Library tabs, in order. Styles is an AI part (spec §4.4).
 enum LibraryTab { songs, albums, artists, folders, styles }
 
+/// Asks the Library page to show [LibraryTab] (Home's Folders tile). The page takes the request
+/// when it shows or builds, then clears it.
+final libraryTabRequestProvider = NotifierProvider<LibraryTabRequest, LibraryTab?>(
+  LibraryTabRequest.new,
+);
+
+class LibraryTabRequest extends Notifier<LibraryTab?> {
+  @override
+  LibraryTab? build() => null;
+
+  void request(LibraryTab tab) => state = tab;
+
+  void clear() => state = null;
+}
+
 /// Space each side of a Library tab name: Material's usual, and the least it shrinks to.
 const double _tabSidePaddingDefault = 16;
 const double _minTabSidePadding = 4;
@@ -44,8 +59,19 @@ class LibraryPage extends ConsumerStatefulWidget {
 }
 
 class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderStateMixin {
-  late LibraryTab _selected = widget.initialTab;
+  late LibraryTab _selected = _takeRequest() ?? widget.initialTab;
   TabController? _controller;
+
+  LibraryTab? _takeRequest() {
+    final tab = ref.read(libraryTabRequestProvider);
+    if (tab != null) {
+      // Cleared after this build: a provider may not change while widgets build.
+      Future.microtask(() {
+        if (mounted) ref.read(libraryTabRequestProvider.notifier).clear();
+      });
+    }
+    return tab;
+  }
 
   List<LibraryTab> _visibleTabs(bool showsStyles) => [
     for (final tab in LibraryTab.values)
@@ -80,6 +106,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with TickerProviderSt
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // A request that comes while the page is already showing.
+    ref.listen(libraryTabRequestProvider, (_, tab) {
+      if (tab == null) return;
+      setState(() => _selected = tab);
+      ref.read(libraryTabRequestProvider.notifier).clear();
+    });
     final showsStyles = widget.stylesTab != null && ref.watch(aiEnabledProvider);
     final tabs = _visibleTabs(showsStyles);
     final controller = _controllerFor(tabs);

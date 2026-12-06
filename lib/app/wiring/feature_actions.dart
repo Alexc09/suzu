@@ -6,17 +6,27 @@ import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/providers.dart';
+import '../../data/smart_playlist_providers.dart';
 import '../../features/export/export_sheet.dart';
 import '../../features/export/export_sources.dart';
+import '../../features/home/home_library_links.dart';
 import '../../features/library/library_groups.dart';
+import '../../features/library/library_page.dart' show LibraryTab, libraryTabRequestProvider;
 import '../../features/library/library_seams.dart';
 import '../../features/library/song_list_page.dart';
+import '../../features/mixes/mix_wording.dart';
+import '../../features/mixes/mixes_view_model.dart';
+import '../../features/mixes/sound_mix_page.dart';
+import '../../features/now_playing/now_playing_add.dart';
+import '../../features/now_playing/song_info_seams.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/add_to_playlist_sheet.dart';
 import '../../features/playlists/favourites_page.dart';
 import '../../features/playlists/playlists_actions.dart';
 import '../../features/playlists/playlists_page.dart';
+import '../../features/playlists/smart/smart_navigation.dart';
 import '../../features/search/search_actions.dart';
+import '../../features/tag_fixes/tag_fix_flow.dart';
 import '../../features/settings/backup/backup_view_model.dart';
 import '../../features/stats/stats_seams.dart';
 import '../../features/styles/label_page.dart';
@@ -134,6 +144,7 @@ List<Override> featureActionOverrides() => [
       onPlayNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onExportPlaylist: (context, id) => showExportSheet(context, ExportOnePlaylist(id)),
+      onExportSmartPlaylist: (context, id) => showExportSheet(context, ExportSmartPlaylist(id)),
       onExportFavourites: (context) => showExportSheet(
         context,
         ExportFavourites(AppLocalizations.of(context).playlistsFavourites),
@@ -167,6 +178,67 @@ List<Override> featureActionOverrides() => [
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage())),
       onOpenLabel: (context, kind, label) => openLabelPage(context, LabelKey(kind, label)),
+      loadSoundMixes: () async {
+        final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
+        final mixes = await ref.read(mixesViewModelProvider.future);
+        return [
+          for (final m in [...mixes.onHome, ...mixes.others])
+            SearchListEntry(
+              id: '${m.mixIndex}',
+              name: m.fullTitle(l10n),
+              songCount: m.songIds.length,
+            ),
+        ];
+      },
+      onOpenSoundMix: (context, mixId) {
+        final index = int.tryParse(mixId);
+        if (index == null) return;
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => SoundMixPage(mixIndex: index)));
+      },
+      loadSmartPlaylists: () async {
+        final smart = await ref.read(smartPlaylistSongsProvider.future);
+        return [
+          for (final s in smart)
+            SearchListEntry(id: '${s.playlist.id}', name: s.playlist.name, songCount: s.songCount),
+        ];
+      },
+      onOpenSmartPlaylist: (context, id) {
+        final playlistId = int.tryParse(id);
+        if (playlistId != null) openSmartPlaylistPage(context, playlistId);
+      },
+    ),
+  ),
+  homeLibraryLinksProvider.overrideWith((ref) => _AppHomeLibraryLinks(ref)),
+  songInfoSeamsProvider.overrideWith(
+    (ref) => SongInfoSeams(
+      undoTagFix: (context, songId, field) =>
+          backToTagAiGuess(context, songId: songId, field: field),
+      editTags: (context, songId) => _openTagEditor(context, [songId]),
+    ),
+  ),
+  nowPlayingMenuSeamsProvider.overrideWith(
+    (ref) => NowPlayingMenuSeams(
+      openTagEditor: (context, songId) => _openTagEditor(context, [songId]),
+      openAddToPlaylist: (context, songId) => _addToPlaylist(ref, context, [songId]),
     ),
   ),
 ];
+
+/// Home's "Your library" tiles: Favourites opens its page; Folders shows Library › Folders.
+class _AppHomeLibraryLinks implements HomeLibraryLinks {
+  const _AppHomeLibraryLinks(this._ref);
+
+  final Ref _ref;
+
+  @override
+  void openFavourites(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FavouritesPage()));
+
+  @override
+  void openFolders(BuildContext context) {
+    _ref.read(libraryTabRequestProvider.notifier).request(LibraryTab.folders);
+    _ref.read(currentTabProvider.notifier).select(MainTab.library);
+  }
+}

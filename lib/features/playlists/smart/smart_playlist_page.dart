@@ -132,6 +132,7 @@ class SmartPlaylistPage extends ConsumerWidget {
     final name = data.playlist.playlist.name;
     final count = data.songs.length;
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
+    final export = ref.watch(playlistsActionsProvider).onExportSmartPlaylist;
     final songIds = [for (final song in data.songs) song.songId];
     return SongListHeader(
       label: data.playlist.isSoFar ? l10n.smartMatchCountSoFar(count) : l10n.smartMatchCount(count),
@@ -154,6 +155,12 @@ class SmartPlaylistPage extends ConsumerWidget {
           label: l10n.smartRename,
           onSelected: () => openSmartBuilder(context, ref, playlistId: playlistId, focusName: true),
         ),
+        if (export != null && count > 0)
+          (
+            icon: AppIcons.fileExport,
+            label: l10n.playlistsExport,
+            onSelected: () => export(context, playlistId),
+          ),
         (icon: AppIcons.delete, label: l10n.smartDelete, onSelected: () => _delete(context, ref)),
       ]),
     );
