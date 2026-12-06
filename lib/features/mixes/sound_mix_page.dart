@@ -38,7 +38,7 @@ class SoundMixPage extends ConsumerWidget {
     final mix = mixes.value?.mix(mixIndex);
     if (mixes.hasError || songs.hasError || (mixes.hasValue && mix == null)) {
       return Scaffold(
-        appBar: PageBar(title: l10n.mixesAllTitle),
+        appBar: PageBar(title: l10n.mixesOneTitle),
         body: Center(
           child: SingleChildScrollView(
             child: EmptyState(
@@ -63,7 +63,7 @@ class SoundMixPage extends ConsumerWidget {
     final songList = songs.value;
     if (mix == null || songList == null) {
       return Scaffold(
-        appBar: PageBar(title: l10n.mixesAllTitle),
+        appBar: PageBar(title: l10n.mixesOneTitle),
         body: const SingleChildScrollView(child: ListSkeleton()),
       );
     }

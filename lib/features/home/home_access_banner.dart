@@ -12,54 +12,67 @@ class HomeAccessBanner extends StatelessWidget {
 
   final VoidCallback onTurnOn;
 
+  /// `.dev-banner`: 4 above, 16 at the sides, 12 below; padding 16, 18 at the bottom; the icon
+  /// in its own column 14 from the text; title Figtree 650 16/22, 4 to the message, 14 to the
+  /// button.
+  static const EdgeInsets _margin = EdgeInsets.fromLTRB(
+    AppSpacing.listSide,
+    AppSpacing.xs,
+    AppSpacing.listSide,
+    AppSpacing.md,
+  );
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 16, 16, 18);
+  static const double _iconGap = 14;
+  static const double _iconTop = 1;
+  static const double _buttonGap = 14;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        12,
-      ),
+      padding: _margin,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.errorContainer,
-          borderRadius: AppRadii.cardRadius,
-        ),
+        decoration: BoxDecoration(color: colors.errorContainer, borderRadius: AppRadii.cardRadius),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
+          padding: _padding,
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(AppIcons.folderOff, color: colors.onErrorContainer),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Semantics(
+              Padding(
+                padding: const EdgeInsets.only(top: _iconTop),
+                child: Icon(AppIcons.folderOff, color: colors.onErrorContainer),
+              ),
+              const SizedBox(width: _iconGap),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
                       header: true,
+                      // Figtree 650 16/22, as the Stats card titles.
                       child: Text(
                         l10n.homeAccessLostTitle,
-                        style: textTheme.titleSmall?.copyWith(
+                        style: context.appText.statsCardTitle.copyWith(
                           color: colors.onErrorContainer,
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                l10n.homeAccessLostMessage,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colors.onErrorContainer,
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      l10n.homeAccessLostMessage,
+                      style: textTheme.bodyMedium?.copyWith(color: colors.onErrorContainer),
+                    ),
+                    const SizedBox(height: _buttonGap),
+                    PillButton(
+                      label: l10n.homeAccessTurnOn,
+                      style: PillButtonStyle.filledError,
+                      onPressed: onTurnOn,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              PillButton(label: l10n.homeAccessTurnOn, onPressed: onTurnOn),
             ],
           ),
         ),

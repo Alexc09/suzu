@@ -40,6 +40,24 @@ class HomeAiRow extends StatelessWidget {
   static const double _headerMinHeight = 56;
   static const double _collapsedTurns = -0.25;
 
+  /// `.airow-head` padding 4 above and below; mix rows (2-line titles) 8 above and 6 below.
+  static const EdgeInsetsDirectional _headerPadding = EdgeInsetsDirectional.fromSTEB(
+    AppSpacing.textSide,
+    AppSpacing.xs,
+    AppSpacing.xs,
+    AppSpacing.xs,
+  );
+  static const EdgeInsetsDirectional _mixHeaderPadding = EdgeInsetsDirectional.fromSTEB(
+    AppSpacing.textSide,
+    8,
+    AppSpacing.xs,
+    6,
+  );
+
+  /// `gap: 2` between the text, the chevron and ⋮; their icons are 20 (`.icon-btn.sm`).
+  static const double _headerGap = 2;
+  static const double _buttonIconSize = 20;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -63,82 +81,76 @@ class HomeAiRow extends StatelessWidget {
                   title,
                   maxLines: titleMaxLines,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colors.onSurface,
-                  ),
+                  style: textTheme.titleSmall?.copyWith(color: colors.onSurface),
                 ),
               ),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
         ),
       ],
     );
+    final padding = titleMaxLines > 1 ? _mixHeaderPadding : _headerPadding;
+    // The vertical padding sits inside the title's tap area, so the whole header height (at least
+    // 56) is the tap target, not just the text lines.
+    final headingArea = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _headerMinHeight),
+      child: Padding(
+        padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: heading),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _headerMinHeight),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.textSide,
-              end: AppSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: onOpen == null
-                      ? heading
-                      : Pressable(
-                          onTap: onOpen,
-                          pressedScale: 1,
-                          // The whole header height is the tap target, not just the text lines.
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: _headerMinHeight,
-                            ),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: heading,
-                            ),
-                          ),
-                        ),
-                ),
-                IconButton(
-                  onPressed: onToggleCollapsed,
-                  tooltip: isCollapsed
-                      ? l10n.homeExpandRow(title)
-                      : l10n.homeCollapseRow(title),
-                  icon: AnimatedRotation(
-                    turns: isCollapsed ? _collapsedTurns : 0,
-                    duration: duration,
-                    curve: AppMotion.standard.curve,
-                    child: const Icon(AppIcons.expandMore),
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: padding.start, end: padding.end),
+          child: Row(
+            children: [
+              Expanded(
+                child: onOpen == null
+                    ? headingArea
+                    : Pressable(onTap: onOpen, pressedScale: 1, child: headingArea),
+              ),
+              const SizedBox(width: _headerGap),
+              IconButton(
+                onPressed: onToggleCollapsed,
+                tooltip: isCollapsed ? l10n.homeExpandRow(title) : l10n.homeCollapseRow(title),
+                icon: AnimatedRotation(
+                  turns: isCollapsed ? _collapsedTurns : 0,
+                  duration: duration,
+                  curve: AppMotion.standard.curve,
+                  child: Icon(
+                    AppIcons.expandMore,
+                    size: _buttonIconSize,
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: l10n.homeRowMoreFor(title),
-                  icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                  onSelected: (action) => action(),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: onHide,
-                      child: ListTile(
-                        leading: const Icon(AppIcons.visibilityOff),
-                        title: Text(l10n.homeHideRow),
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: _headerGap),
+              PopupMenuButton<VoidCallback>(
+                tooltip: l10n.homeRowMoreFor(title),
+                icon: Icon(
+                  AppIcons.moreVert,
+                  size: _buttonIconSize,
+                  color: colors.onSurfaceVariant,
                 ),
-              ],
-            ),
+                onSelected: (action) => action(),
+                itemBuilder: (context) => [
+                  _menuItem(
+                    context,
+                    value: onHide,
+                    icon: AppIcons.visibilityOff,
+                    label: l10n.homeHideRow,
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         AnimatedSize(
@@ -153,6 +165,31 @@ class HomeAiRow extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+
+  /// The design's menu item (`.menu button`): 48 high, padding 0 16, icon 20 muted, 12 gap, 14 dp.
+  static PopupMenuItem<VoidCallback> _menuItem(
+    BuildContext context, {
+    required VoidCallback value,
+    required IconData icon,
+    required String label,
+  }) {
+    final colors = context.colors;
+    return PopupMenuItem(
+      value: value,
+      height: AppSizes.minTouchTarget,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Row(
+        children: [
+          Icon(icon, size: _buttonIconSize, color: colors.onSurfaceVariant),
+          const SizedBox(width: AppSpacing.md),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+          ),
+        ],
+      ),
     );
   }
 }

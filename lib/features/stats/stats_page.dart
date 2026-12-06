@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import 'stats_library.dart';
+import 'stats_library_cards.dart';
 import 'stats_listening_cards.dart';
 import 'stats_view_model.dart';
 
-/// Your stats (spec: Stats, a small personal "Wrapped" with real numbers only). For now only
-/// its Listening section; the Your library cards come later.
+/// Your stats (spec: Stats, a small personal "Wrapped" with real numbers only): Your library
+/// (song total; vocals, styles and languages from the AI tags, hidden when AI is off), then
+/// Listening.
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -20,11 +24,34 @@ class StatsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final listening = ref.watch(statsListeningProvider);
+    final library = ref.watch(statsLibraryProvider).value;
+    final isAiOn = ref.watch(aiEnabledProvider);
     return TabPageScaffold(
       title: l10n.pageStats,
       hasLargeTitle: false,
       buttons: TopBarButtons.settingsOnly,
       slivers: [
+        if (library != null) ...[
+          SliverToBoxAdapter(child: _SectionHeading(l10n.statsYourLibrary)),
+          SliverToBoxAdapter(child: LibraryTotalCard(songCount: library.songCount)),
+          if (isAiOn) ...[
+            SliverToBoxAdapter(child: VocalsSplitCard(library: library)),
+            SliverToBoxAdapter(
+              child: LabelCountsCard(
+                title: l10n.statsTopStyles,
+                counts: library.topStyles,
+                isSoFar: library.isSoFar,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: LabelCountsCard(
+                title: l10n.statsTopLanguages,
+                counts: library.topLanguages,
+                isSoFar: library.isSoFar,
+              ),
+            ),
+          ],
+        ],
         SliverToBoxAdapter(child: _SectionHeading(l10n.statsListening)),
         // `value` stays while a new play reloads the numbers, so the page does not flash.
         ...switch ((listening.value, listening.hasError)) {
@@ -96,17 +123,40 @@ class _SectionHeading extends StatelessWidget {
 class _ListeningEmptyCard extends StatelessWidget {
   const _ListeningEmptyCard();
 
+  /// The card's 20 plus the design's `.empty` padding 16 8 inside it.
+  static const EdgeInsets _padding = EdgeInsets.symmetric(vertical: 36, horizontal: 28);
+
+  /// `.empty`: icon 40 in `primary` with 4 below, 8 between the lines.
+  static const double _iconSize = 40;
+  static const double _gap = 8;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
     return StatsCard(
-      padding: EdgeInsets.zero,
-      child: Center(
-        child: EmptyState(
-          icon: AppIcons.headphones,
-          title: l10n.statsListeningEmptyTitle,
-          message: l10n.statsListeningEmptyText,
-        ),
+      padding: _padding,
+      child: Column(
+        children: [
+          Icon(AppIcons.headphones, size: _iconSize, color: colors.primary),
+          const SizedBox(height: AppSpacing.xs + _gap),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.statsListeningEmptyTitle,
+              textAlign: TextAlign.center,
+              style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
+            ),
+          ),
+          const SizedBox(height: _gap),
+          Text(
+            l10n.statsListeningEmptyText,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -68,9 +68,7 @@ void main() {
         core.clockProvider.overrideWithValue(_CoreClock(clock)),
         tuningProvider.overrideWithValue(tuning),
         libraryServiceProvider.overrideWithValue(library),
-        playerServiceProvider.overrideWithValue(
-          FakePlayerService(periodicTimer: timers.create),
-        ),
+        playerServiceProvider.overrideWithValue(FakePlayerService(periodicTimer: timers.create)),
         homeHostProvider.overrideWithValue(host),
         aiEnabledProvider.overrideWithValue(isAiOn),
       ],
@@ -135,13 +133,8 @@ void main() {
 
   /// A (group 0) 3 plays, B (group 1) 2, C (group 2) 1, then the untagged song skipped last.
   /// Distinct songs newest first: untagged, C, B, A.
-  Future<({int a, int b, int c, int untagged})> seedHistory(
-    ProviderContainer c,
-  ) async {
-    final a = groups[0][0],
-        b = groups[1][0],
-        cSong = groups[2][0],
-        untagged = unanalysed[0];
+  Future<({int a, int b, int c, int untagged})> seedHistory(ProviderContainer c) async {
+    final a = groups[0][0], b = groups[1][0], cSong = groups[2][0], untagged = unanalysed[0];
     await play(c, a, 9, 0);
     await play(c, a, 9, 10);
     await play(c, a, 9, 20);
@@ -152,8 +145,7 @@ void main() {
     return (a: a, b: b, c: cSong, untagged: untagged);
   }
 
-  Future<HomeState> load(ProviderContainer c) =>
-      c.read(homeViewModelProvider.future);
+  Future<HomeState> load(ProviderContainer c) => c.read(homeViewModelProvider.future);
 
   test('no songs → hasNoSongs and empty rows', () async {
     final state = await load(container());
@@ -163,70 +155,48 @@ void main() {
     expect(state.mixRows, isEmpty);
   });
 
-  test(
-    'music access off → hasMusicAccess false; songs still counted',
-    () async {
-      await seedLibrary();
-      library.isPermissionGranted = false;
-      final state = await load(container());
-      expect(state.hasMusicAccess, isFalse);
-      expect(state.hasNoSongs, isFalse);
-    },
-  );
+  test('music access off → hasMusicAccess false; songs still counted', () async {
+    await seedLibrary();
+    library.isPermissionGranted = false;
+    final state = await load(container());
+    expect(state.hasMusicAccess, isFalse);
+    expect(state.hasNoSongs, isFalse);
+  });
 
-  test(
-    'recently played is newest first and capped by recentlyPlayedCount',
-    () async {
-      await seedLibrary();
-      final c = container();
-      final played = await seedHistory(c);
-      final state = await load(c);
-      // 4 distinct songs were played; the tuned cap is 2 (the default would show all 4).
-      expect(
-        [for (final s in state.recentlyPlayed) s.id],
-        [played.untagged, played.c],
-      );
-      expect(state.recentlyPlayed.first.title, 'Quiet Attic 1');
-      expect(state.hasHistory, isTrue);
-    },
-  );
+  test('recently played is newest first and capped by recentlyPlayedCount', () async {
+    await seedLibrary();
+    final c = container();
+    final played = await seedHistory(c);
+    final state = await load(c);
+    // 4 distinct songs were played; the tuned cap is 2 (the default would show all 4).
+    expect([for (final s in state.recentlyPlayed) s.id], [played.untagged, played.c]);
+    expect(state.recentlyPlayed.first.title, 'Quiet Attic 1');
+    expect(state.hasHistory, isTrue);
+  });
 
-  test(
-    'favourites are capped by favouritesCount; favouriteCount counts them all',
-    () async {
-      await seedLibrary();
-      final c = container();
-      final favourites = c.read(favouritesRepositoryProvider);
-      for (final (minute, id) in [
-        (1, groups[0][2]),
-        (2, groups[1][2]),
-        (3, groups[2][2]),
-      ]) {
-        clock.now = DateTime(2026, 3, 15, 14, minute);
-        await favourites.addFavourite(id);
-      }
-      final state = await load(c);
-      expect(
-        [for (final s in state.favourites) s.id],
-        [groups[2][2], groups[1][2]],
-      );
-      expect(state.favouriteCount, 3);
-    },
-  );
+  test('favourites are capped by favouritesCount; favouriteCount counts them all', () async {
+    await seedLibrary();
+    final c = container();
+    final favourites = c.read(favouritesRepositoryProvider);
+    for (final (minute, id) in [(1, groups[0][2]), (2, groups[1][2]), (3, groups[2][2])]) {
+      clock.now = DateTime(2026, 3, 15, 14, minute);
+      await favourites.addFavourite(id);
+    }
+    final state = await load(c);
+    expect([for (final s in state.favourites) s.id], [groups[2][2], groups[1][2]]);
+    expect(state.favouriteCount, 3);
+  });
 
-  test(
-    'most played this month has play counts, skips not counted, capped',
-    () async {
-      await seedLibrary();
-      final c = container();
-      final played = await seedHistory(c);
-      final state = await load(c);
-      expect(
-        [for (final p in state.mostPlayed) (p.song.id, p.playCount)],
-        [(played.a, 3), (played.b, 2)],
-      );
-    },
-  );
+  test('most played this month has play counts, skips not counted, capped', () async {
+    await seedLibrary();
+    final c = container();
+    final played = await seedHistory(c);
+    final state = await load(c);
+    expect(
+      [for (final p in state.mostPlayed) (p.song.id, p.playCount)],
+      [(played.a, 3), (played.b, 2)],
+    );
+  });
 
   test('no history → hasHistory false, mixReason library, no Row 1', () async {
     await seedLibrary();
@@ -235,10 +205,23 @@ void main() {
     expect(state.mixReason, HomeMixReason.library);
     expect(state.mostPlayed, isEmpty);
     expect(state.moreLikeRow, isNull);
-    expect(
-      state.mixRows,
-      hasLength(2),
-    ); // mixes still show, picked from the library
+    expect(state.mixRows, hasLength(2)); // mixes still show, picked from the library
+  });
+
+  test('folderCount counts folders as Library › Folders does, the root included', () async {
+    await seedSongs(db, [
+      scannedSong(901, relativePath: 'Music/Anime/OST/'),
+      scannedSong(902, relativePath: 'Music/Anime/OST/'),
+      scannedSong(903, relativePath: 'Music/Piano/'),
+      scannedSong(904, relativePath: 'Music/'),
+    ]);
+    final state = await load(container());
+    expect(state.folderCount, 3);
+  });
+
+  test('homeFolderName drops the music root', () {
+    expect(homeFolderName('Music/Anime/OST/'), 'Anime/OST');
+    expect(homeFolderName('Music/'), '');
   });
 
   test('Row 1 seeds from the newest played song with sound tags', () async {
@@ -251,11 +234,7 @@ void main() {
     expect(row.seed.id, played.c);
     expect(row.songs, hasLength(_tuning.home.moreLikeCount));
     for (final song in row.songs) {
-      expect(
-        groups[2],
-        contains(song.id),
-        reason: '${song.title} sounds close to the seed',
-      );
+      expect(groups[2], contains(song.id), reason: '${song.title} sounds close to the seed');
       expect(song.id, isNot(played.c));
     }
     expect(state.analysedSongCount, 36);
@@ -263,91 +242,69 @@ void main() {
     expect(state.mixReason, HomeMixReason.recentListening);
   });
 
-  test('an energetic mix row gets its style word (another mix is energetic too); calm gets none',
-      () async {
-    await seedLibrary();
-    final c = container();
-    await seedHistory(c);
-    final state = await load(c);
-    final mixes = await c.read(soundRepositoryProvider).soundMixes();
-    int mixOf(int songId) => mixes.singleWhere((m) => m.songIds.contains(songId)).mixIndex;
-    final byIndex = {for (final row in state.mixRows) row.mixIndex: row};
-    expect(byIndex[mixOf(groups[1].first)]!.styleWord, 'Trance');
-    expect(byIndex[mixOf(groups[0].first)]!.styleWord, isNull);
-  });
-
   test(
-    'mix rows: host names, strips skip long songs and stop at mixStripSongCount',
+    'an energetic mix row gets its style word (another mix is energetic too); calm gets none',
     () async {
       await seedLibrary();
       final c = container();
       await seedHistory(c);
       final state = await load(c);
       final mixes = await c.read(soundRepositoryProvider).soundMixes();
-      final titleById = <int, String>{
+      int mixOf(int songId) => mixes.singleWhere((m) => m.songIds.contains(songId)).mixIndex;
+      final byIndex = {for (final row in state.mixRows) row.mixIndex: row};
+      expect(byIndex[mixOf(groups[1].first)]!.styleWord, 'Trance');
+      expect(byIndex[mixOf(groups[0].first)]!.styleWord, isNull);
+    },
+  );
+
+  test('mix rows: host names, strips skip long songs and stop at mixStripSongCount', () async {
+    await seedLibrary();
+    final c = container();
+    await seedHistory(c);
+    final state = await load(c);
+    final mixes = await c.read(soundRepositoryProvider).soundMixes();
+    final titleById = <int, String>{
+      for (var g = 0; g < groups.length; g++)
+        for (var i = 0; i < _songsPerGroup; i++) groups[g][i]: '${_groupNames[g]} ${i + 1}',
+    };
+
+    expect(state.mixRows, hasLength(2)); // MixTuning.homeMixCount default
+    expect(state.mixCount, 3);
+    // Row 1's mix (group 2) is not repeated as a mix row.
+    expect(state.mixRows.expand((r) => r.songs).where((s) => groups[2].contains(s.id)), isEmpty);
+
+    var skippedLongSongs = 0;
+    for (final row in state.mixRows) {
+      final mix = mixes.singleWhere((m) => m.mixIndex == row.mixIndex);
+      expect(row.names, [
+        for (final id in mix.exampleSongIds) FakeHomeHost.shortName(titleById[id]!),
+      ]);
+      expect(row.songCount, _songsPerGroup);
+      final strip = [for (final s in row.songs) s.id];
+      expect(strip, hasLength(_tuning.home.mixStripSongCount));
+      expect(strip.take(mix.exampleSongIds.length), mix.exampleSongIds);
+      final longIds = {
         for (var g = 0; g < groups.length; g++)
-          for (var i = 0; i < _songsPerGroup; i++)
-            groups[g][i]: '${_groupNames[g]} ${i + 1}',
+          for (var i = 1; i < _songsPerGroup; i += 2) groups[g][i],
       };
+      expect(strip.where(longIds.contains), isEmpty, reason: 'mix ${row.mixIndex} strip');
+      // Long songs the mix ranks before the strip's last song were really skipped.
+      final lastPosition = mix.songIds.indexOf(strip.last);
+      skippedLongSongs += mix.songIds.take(lastPosition).where(longIds.contains).length;
+    }
+    expect(skippedLongSongs, greaterThan(0), reason: 'the skip rule must have had work to do');
+  });
 
-      expect(state.mixRows, hasLength(2)); // MixTuning.homeMixCount default
-      expect(state.mixCount, 3);
-      // Row 1's mix (group 2) is not repeated as a mix row.
-      expect(
-        state.mixRows
-            .expand((r) => r.songs)
-            .where((s) => groups[2].contains(s.id)),
-        isEmpty,
-      );
-
-      var skippedLongSongs = 0;
-      for (final row in state.mixRows) {
-        final mix = mixes.singleWhere((m) => m.mixIndex == row.mixIndex);
-        expect(row.names, [
-          for (final id in mix.exampleSongIds)
-            FakeHomeHost.shortName(titleById[id]!),
-        ]);
-        expect(row.songCount, _songsPerGroup);
-        final strip = [for (final s in row.songs) s.id];
-        expect(strip, hasLength(_tuning.home.mixStripSongCount));
-        expect(strip.take(mix.exampleSongIds.length), mix.exampleSongIds);
-        final longIds = {
-          for (var g = 0; g < groups.length; g++)
-            for (var i = 1; i < _songsPerGroup; i += 2) groups[g][i],
-        };
-        expect(
-          strip.where(longIds.contains),
-          isEmpty,
-          reason: 'mix ${row.mixIndex} strip',
-        );
-        // Long songs the mix ranks before the strip's last song were really skipped.
-        final lastPosition = mix.songIds.indexOf(strip.last);
-        skippedLongSongs += mix.songIds
-            .take(lastPosition)
-            .where(longIds.contains)
-            .length;
-      }
-      expect(
-        skippedLongSongs,
-        greaterThan(0),
-        reason: 'the skip rule must have had work to do',
-      );
-    },
-  );
-
-  test(
-    'Home saves which mixes it showed, for tomorrow\'s "shown yesterday" penalty',
-    () async {
-      await seedLibrary();
-      final c = container();
-      await seedHistory(c);
-      final state = await load(c);
-      clock.now = DateTime(2026, 3, 16, 15);
-      expect(await c.read(shownMixesStoreProvider).shownYesterday(), {
-        for (final row in state.mixRows) row.mixIndex,
-      });
-    },
-  );
+  test('Home saves which mixes it showed, for tomorrow\'s "shown yesterday" penalty', () async {
+    await seedLibrary();
+    final c = container();
+    await seedHistory(c);
+    final state = await load(c);
+    clock.now = DateTime(2026, 3, 16, 15);
+    expect(await c.read(shownMixesStoreProvider).shownYesterday(), {
+      for (final row in state.mixRows) row.mixIndex,
+    });
+  });
 
   test('late at night with history → recentListeningLateNight', () async {
     await seedLibrary();
@@ -371,22 +328,17 @@ void main() {
     expect(state.recentlyPlayed, isNotEmpty); // listening rows stay
   });
 
-  test(
-    'play() hands the row ids, start index and list name to the host',
-    () async {
-      await seedLibrary();
-      final c = container();
-      final played = await seedHistory(c);
-      final state = await load(c);
-      await c
-          .read(homeViewModelProvider.notifier)
-          .play(state.recentlyPlayed, 1, 'Recently played');
-      expect(host.playCalls, hasLength(1));
-      expect(host.playCalls.single.songIds, [played.untagged, played.c]);
-      expect(host.playCalls.single.startIndex, 1);
-      expect(host.playCalls.single.listName, 'Recently played');
-    },
-  );
+  test('play() hands the row ids, start index and list name to the host', () async {
+    await seedLibrary();
+    final c = container();
+    final played = await seedHistory(c);
+    final state = await load(c);
+    await c.read(homeViewModelProvider.notifier).play(state.recentlyPlayed, 1, 'Recently played');
+    expect(host.playCalls, hasLength(1));
+    expect(host.playCalls.single.songIds, [played.untagged, played.c]);
+    expect(host.playCalls.single.startIndex, 1);
+    expect(host.playCalls.single.listName, 'Recently played');
+  });
 
   test('a new favourite reloads Home', () async {
     await seedLibrary();
@@ -394,9 +346,7 @@ void main() {
     final reloaded = Completer<HomeState>();
     c.listen(homeViewModelProvider, (_, next) {
       final value = next.value;
-      if (value != null &&
-          value.favourites.isNotEmpty &&
-          !reloaded.isCompleted) {
+      if (value != null && value.favourites.isNotEmpty && !reloaded.isCompleted) {
         reloaded.complete(value);
       }
     });
@@ -425,10 +375,9 @@ void main() {
     });
 
     test('come from the other strip songs when no example gives a name', () {
-      expect(
-        mixRowNames(names, exampleTitles: ['', ' '], otherTitles: ['Glass Rivers']),
-        ['Glass Rivers'],
-      );
+      expect(mixRowNames(names, exampleTitles: ['', ' '], otherTitles: ['Glass Rivers']), [
+        'Glass Rivers',
+      ]);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/features/home/home_host.dart';
+import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
@@ -116,10 +117,12 @@ const _calmTitle = 'Calm · Harbour, Moonlit & more';
 
 void main() {
   late FakeHomeHost host;
+  late FakeHomeLibraryLinks links;
   late FakeAnalysis analysis;
   setUpAll(loadAppFonts);
   setUp(() {
     host = FakeHomeHost();
+    links = FakeHomeLibraryLinks();
     analysis = FakeAnalysis();
   });
 
@@ -134,6 +137,7 @@ void main() {
     overrides: [
       homeViewModelProvider.overrideWith(() => _FixedHomeViewModel(state, failures ?? [0])),
       homeHostProvider.overrideWithValue(host),
+      homeLibraryLinksProvider.overrideWithValue(links),
       aiEnabledProvider.overrideWithValue(isAiOn),
       ...analysis.overrides,
       libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
@@ -207,7 +211,7 @@ void main() {
       expect(find.text('Energetic · Neon'), findsOneWidget); // 1 song: no "& more"
       expect(find.text('31 songs · picked by sound'), findsOneWidget);
       expect(find.text('1 song · picked by sound'), findsOneWidget);
-      expect(find.text('Close to how your last songs sound.'), findsOneWidget);
+      expect(find.text('Sound close to your last songs, for this evening.'), findsOneWidget);
     });
 
     testWidgets('sound mix rows meet the tap-target guidelines in ${variant.name}', (tester) async {
@@ -448,5 +452,69 @@ void main() {
     expect(find.text(_moreLikeTitle), findsNothing);
     expect(find.text(_calmTitle), findsNothing);
     expect(find.text('See all 3 mixes'), findsNothing);
+  });
+
+  group('Your library', () {
+    final withFolders = HomeState(
+      hasMusicAccess: true,
+      songCount: 40,
+      folderCount: 7,
+      analysedSongCount: 25,
+      recentlyPlayed: _recent,
+      favourites: _favourites,
+      favouriteCount: 5,
+      mostPlayed: _mostPlayed,
+      hasHistory: true,
+    );
+
+    testWidgets('the tiles show the song and folder counts and meet tap targets', (tester) async {
+      await show(tester, withFolders);
+      await scrollTo(tester, find.text('Your hearts'));
+      expect(find.text('Your library'), findsOneWidget);
+      expect(find.text('Shuffle all'), findsOneWidget);
+      expect(find.text('40 songs'), findsOneWidget);
+      expect(find.text('7 folders'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+    });
+
+    testWidgets('Shuffle all, Favourites and Folders reach the app', (tester) async {
+      await show(tester, withFolders);
+      await scrollTo(tester, find.text('Your hearts'));
+      await tester.tap(find.text('Shuffle all'));
+      await tester.tap(find.text('Your hearts'));
+      await tester.tap(find.text('7 folders'));
+      await tester.pumpAndSettle();
+      expect(host.shuffleAllCount, 1);
+      expect(links.openFavouritesCount, 1);
+      expect(links.openFoldersCount, 1);
+    });
+
+    testWidgets('the tiles stay when the AI features are off', (tester) async {
+      await show(tester, withFolders, isAiOn: false);
+      await scrollTo(tester, find.text('Shuffle all'));
+      expect(find.text('Your library'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the mix reason names the style most of the last songs share', (tester) async {
+    await show(
+      tester,
+      HomeState(
+        hasMusicAccess: true,
+        songCount: 40,
+        analysedSongCount: 25,
+        recentlyPlayed: _recent,
+        favourites: _favourites,
+        favouriteCount: 5,
+        mostPlayed: _mostPlayed,
+        hasHistory: true,
+        mixRows: [_calmMix],
+        mixCount: 3,
+        mixReason: HomeMixReason.recentListeningLateNight,
+        recentStyle: 'K-pop',
+      ),
+    );
+    await scrollTo(tester, find.text('See all 3 mixes'));
+    expect(find.text('Calmer mixes for late at night, after your K-pop songs.'), findsOneWidget);
   });
 }

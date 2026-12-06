@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/logic/sound_mixes.dart';
+import 'home_mix_reason.dart';
 
 export '../../data/logic/sound_mixes.dart' show MixMood;
+export 'home_mix_reason.dart' show PartOfDay;
 
 /// A song as Home's rows show it.
 @immutable
@@ -76,6 +78,7 @@ class HomeState {
   const HomeState({
     required this.hasMusicAccess,
     required this.songCount,
+    this.folderCount = 0,
     required this.analysedSongCount,
     required this.recentlyPlayed,
     required this.favourites,
@@ -86,12 +89,17 @@ class HomeState {
     this.mixRows = const [],
     this.mixCount = 0,
     this.mixReason = HomeMixReason.library,
+    this.recentStyle,
+    this.partOfDay = PartOfDay.evening,
   });
 
   final bool hasMusicAccess;
 
   /// Songs whose files are present.
   final int songCount;
+
+  /// Folders in Library › Folders, for the "Folders" tile.
+  final int folderCount;
 
   /// Songs with sound tags (0 when the AI features are off).
   final int analysedSongCount;
@@ -106,6 +114,12 @@ class HomeState {
   /// All mixes, for "See all 8 mixes".
   final int mixCount;
   final HomeMixReason mixReason;
+
+  /// The style most of the last played songs share ("K-pop"), or null; named in the reason line.
+  final String? recentStyle;
+
+  /// Now, for "for this evening" in the reason line.
+  final PartOfDay partOfDay;
 
   bool get hasNoSongs => songCount == 0;
 }

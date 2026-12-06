@@ -14,6 +14,8 @@ import 'home_access_banner.dart';
 import 'home_ai_section.dart';
 import 'home_carousel.dart';
 import 'home_host.dart';
+import 'home_library_links.dart';
+import 'home_library_tiles.dart';
 import 'home_song_strip.dart';
 import 'home_state.dart';
 import 'home_view_model.dart';
@@ -55,18 +57,15 @@ class HomePage extends ConsumerWidget {
           if (!state.hasMusicAccess)
             SliverToBoxAdapter(
               child: HomeAccessBanner(
-                onTurnOn: () => ref
-                    .read(homeViewModelProvider.notifier)
-                    .requestMusicAccess(),
+                onTurnOn: () => ref.read(homeViewModelProvider.notifier).requestMusicAccess(),
               ),
             ),
           if (state.hasNoSongs)
-            SliverToBoxAdapter(
-              child: _NoMusic(host: ref.read(homeHostProvider)),
-            )
+            SliverToBoxAdapter(child: _NoMusic(host: ref.read(homeHostProvider)))
           else ...[
             SliverToBoxAdapter(child: _ListeningSections(state: state)),
             SliverToBoxAdapter(child: HomeAiSection(state: state)),
+            SliverToBoxAdapter(child: _YourLibrary(state: state)),
           ],
         ],
       ],
@@ -94,7 +93,6 @@ class _NoMusic extends StatelessWidget {
         ),
         PillButton(
           label: l10n.homeScanAgain,
-          icon: AppIcons.refresh,
           style: PillButtonStyle.outline,
           onPressed: host.scanAgain,
         ),
@@ -119,15 +117,11 @@ class _ListeningSections extends ConsumerWidget {
       children: [
         SectionHeader(title: l10n.homeRecentlyPlayed),
         if (state.recentlyPlayed.isEmpty)
-          _Note(l10n.homeRecentEmpty)
+          _RecentEmptyNote(l10n.homeRecentEmpty)
         else
           HomeCarousel(
             songs: state.recentlyPlayed,
-            onPlay: (index) => viewModel.play(
-              state.recentlyPlayed,
-              index,
-              l10n.homeRecentlyPlayed,
-            ),
+            onPlay: (index) => viewModel.play(state.recentlyPlayed, index, l10n.homeRecentlyPlayed),
           ),
         const SizedBox(height: AppSpacing.sm),
         _SmallSection(
@@ -135,43 +129,28 @@ class _ListeningSections extends ConsumerWidget {
             icon: AppIcons.favorite,
             isIconFilled: true,
             title: l10n.homeFavourites,
-            trailing: state.favouriteCount == 0
-                ? null
-                : l10n.songCount(state.favouriteCount),
+            trailing: state.favouriteCount == 0 ? null : l10n.songCount(state.favouriteCount),
           ),
           body: state.favourites.isEmpty
               ? _Note(l10n.homeFavouritesEmpty)
               : _StripWithGap(
                   HomeSongStrip(
                     songs: state.favourites,
-                    onPlay: (index) => viewModel.play(
-                      state.favourites,
-                      index,
-                      l10n.homeFavourites,
-                    ),
+                    onPlay: (index) => viewModel.play(state.favourites, index, l10n.homeFavourites),
                   ),
                 ),
         ),
         _SmallSection(
-          header: SmallSectionHeader(
-            icon: AppIcons.trendingUp,
-            title: l10n.homeMostPlayed,
-          ),
+          header: SmallSectionHeader(icon: AppIcons.trendingUp, title: l10n.homeMostPlayed),
           body: mostPlayed.isEmpty
-              ? _Note(
-                  state.hasHistory
-                      ? l10n.homeMostPlayedEmpty
-                      : l10n.homeMostPlayedNoHistory,
-                )
+              ? _Note(state.hasHistory ? l10n.homeMostPlayedEmpty : l10n.homeMostPlayedNoHistory)
               : _StripWithGap(
                   HomeSongStrip(
                     songs: mostPlayed,
                     secondLines: [
-                      for (final played in state.mostPlayed)
-                        l10n.homePlayCount(played.playCount),
+                      for (final played in state.mostPlayed) l10n.homePlayCount(played.playCount),
                     ],
-                    onPlay: (index) =>
-                        viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
+                    onPlay: (index) => viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
                   ),
                 ),
         ),
@@ -190,10 +169,7 @@ class _SmallSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [header, body],
-    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, body]),
   );
 }
 
@@ -210,24 +186,61 @@ class _StripWithGap extends StatelessWidget {
   );
 }
 
-class _Note extends StatelessWidget {
-  const _Note(this.text);
+/// "Your library": the heading and the Shuffle all, Favourites and Folders tiles.
+class _YourLibrary extends ConsumerWidget {
+  const _YourLibrary({required this.state});
+
+  final HomeState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: l10n.homeYourLibrary),
+        HomeLibraryTiles(
+          songCount: state.songCount,
+          folderCount: state.folderCount,
+          onShuffleAll: () => ref.read(homeHostProvider).shuffleWholeLibrary(context),
+          onOpenFavourites: () => ref.read(homeLibraryLinksProvider).openFavourites(context),
+          onOpenFolders: () => ref.read(homeLibraryLinksProvider).openFolders(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// Recently played with no plays yet: the design's plain `.note`, 12 above and below, 14/20.
+class _RecentEmptyNote extends StatelessWidget {
+  const _RecentEmptyNote(this.text);
 
   final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.textSide,
-      2,
-      AppSpacing.textSide,
-      8,
-    ),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide, vertical: AppSpacing.md),
     child: Text(
       text,
-      style: context.appText.note.copyWith(
-        color: context.colors.onSurfaceVariant,
-      ),
+      style: Theme.of(
+        context,
+      ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
     ),
+  );
+}
+
+/// The note in an empty Favourites or Most played section (`.mini-sec .note`): lined up under
+/// the heading's text, past its 18 dp icon and 10 dp gap.
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  static const double _start = 48;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(_start, 0, AppSpacing.textSide, AppSpacing.sm),
+    child: Text(text, style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant)),
   );
 }

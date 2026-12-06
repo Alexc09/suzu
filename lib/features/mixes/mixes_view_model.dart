@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/clock.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/analysis/analysis_running.dart';
-import '../../data/providers.dart';
+import '../../data/providers.dart' hide clockProvider;
 import '../../data/settings/settings_providers.dart';
 import 'mix_guesses.dart';
 import 'mix_names.dart';
+import 'mix_reason.dart';
 
 export '../../data/logic/sound_mixes.dart' show MixMood;
 export 'mix_guesses.dart' show MixGuess;
@@ -50,7 +52,12 @@ class MixView {
 
 @immutable
 class MixesState {
-  const MixesState({required this.groupedSongCount, required this.onHome, required this.others});
+  const MixesState({
+    required this.groupedSongCount,
+    required this.onHome,
+    required this.others,
+    this.reason = (kind: MixReasonKind.library, recentStyle: null, partOfDay: 'evening'),
+  });
 
   /// Songs that are in a mix (the analysed ones).
   final int groupedSongCount;
@@ -58,6 +65,9 @@ class MixesState {
   /// The mixes Home shows now, best first.
   final List<MixView> onHome;
   final List<MixView> others;
+
+  /// Why Home shows its mixes, for the line under "On Home now".
+  final MixReason reason;
 
   bool get isEmpty => onHome.isEmpty && others.isEmpty;
 
@@ -127,6 +137,19 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       row1SongId: await sound.newestPlayedSongWithSoundTags(),
     );
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
+    final recentIds = await ref
+        .read(playHistoryRepositoryProvider)
+        .recentlyPlayedSongIds(tuning.mixes.recentSongsForCloseness);
+    final hour = ref.read(clockProvider).now().hour;
+    final MixReason reason = (
+      kind: recentIds.isEmpty
+          ? MixReasonKind.library
+          : tuning.mixes.isLateNight(hour)
+          ? MixReasonKind.recentListeningLateNight
+          : MixReasonKind.recentListening,
+      recentStyle: mixesRecentStyleName(recentIds, labels.stylesBySongId),
+      partOfDay: partOfDayWord(hour),
+    );
     final facts = await ref.read(songFactsRepositoryProvider).factsForSongs(matrix.songIds);
     final singingSongIds = {
       for (final fact in facts.values)
@@ -177,6 +200,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
 
     return MixesState(
       groupedSongCount: matrix.songIds.where((id) => !missingIds.contains(id)).length,
+      reason: reason,
       onHome: [
         for (final scored in pick.shown)
           if (presentByIndex[scored.mix.mixIndex] case final mix?) view(mix, isOnHome: true),
