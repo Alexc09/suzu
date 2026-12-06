@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../format/artist_name.dart';
 import '../l10n/app_localizations.dart';
 import '../speed_pitch/speed_badge.dart';
 import '../theme/app_dimensions.dart';
@@ -125,9 +126,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
     final appColors = context.appColors;
     final text = context.appText;
     final state = widget.state;
-    final artist = (state.artist == null || state.artist!.trim().isEmpty)
-        ? l10n.unknownArtist
-        : state.artist!;
+    final artist = shownArtist(state.artist, l10n.unknownArtist);
     final isReduced = AppMotion.isReduced(context);
 
     return LayoutBuilder(

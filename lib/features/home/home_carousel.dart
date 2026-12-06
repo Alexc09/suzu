@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/widgets/song_cover.dart';
@@ -58,7 +59,7 @@ class _CarouselItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final artist = shownArtist(song.artist, l10n.unknownArtist);
     return Semantics(
       label: l10n.homePlaySong(song.title),
       button: true,

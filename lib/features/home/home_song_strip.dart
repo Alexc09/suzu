@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
@@ -66,9 +67,7 @@ class _StripItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final artist = song.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : song.artist;
+    final artist = shownArtist(song.artist, l10n.unknownArtist);
     return SizedBox(
       width: _width,
       child: Material(

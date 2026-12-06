@@ -41,7 +41,11 @@ final _mostPlayed = [
 ];
 final _moreLike = HomeMoreLikeRow(
   seed: _song(1, 'Paper Kites Fly'),
-  songs: [_song(8, 'Tin Garden'), _song(9, 'Fern Static')],
+  songs: [
+    _song(8, 'Tin Garden'),
+    // A "no artist" tag shows as the app's own "Unknown artist" (R2-F09).
+    HomeSong(id: 9, mediaStoreId: 1009, title: 'Fern Static', artist: 'Unknown Artist'),
+  ],
 );
 final _calmMix = HomeMixRow(
   mixIndex: 4,
@@ -191,6 +195,8 @@ void main() {
       await scrollTo(tester, find.text(_moreLikeTitle));
       expect(find.text('Sounds close to Paper Kites Fly'), findsOneWidget);
       await scrollTo(tester, find.text('Fern Static'));
+      expect(find.text('Unknown Artist'), findsNothing);
+      expect(find.text('Unknown artist'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
     });
 

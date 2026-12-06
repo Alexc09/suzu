@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../format/artist_name.dart';
 import '../format/duration_format.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
@@ -72,7 +73,7 @@ class SongRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final text = context.appText;
-    final artistName = (artist == null || artist!.trim().isEmpty) ? l10n.unknownArtist : artist!;
+    final artistName = shownArtist(artist, l10n.unknownArtist);
 
     final titleStyle = isNowPlaying && selection != true
         ? text.rowTitle.copyWith(color: colors.primary, fontWeight: AppFontWeights.semiBoldPlus)

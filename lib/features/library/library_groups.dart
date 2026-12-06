@@ -1,7 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:music_player/data/queries/library_song.dart';
+
+import '../../core/format/artist_name.dart';
 import 'song_sort.dart';
+
+// The artist rule moved to core so shared widgets and Home use it too; kept for importers.
+export '../../core/format/artist_name.dart' show isUnknownArtist, junkArtistTags;
 
 /// Album tags that a downloader wrote instead of a real album (spec §4.4).
 /// They count as "Unknown album". This list belongs in an editable file
@@ -11,16 +16,6 @@ const Set<String> junkAlbumTags = {'atoz downloader'};
 bool isUnknownAlbum(String album) {
   final trimmed = album.trim();
   return trimmed.isEmpty || junkAlbumTags.contains(trimmed.toLowerCase());
-}
-
-/// Artist tags that stand for "no artist": some taggers and rippers write them, and Android
-/// reports `<unknown>`. They count as "Unknown artist" (review R1-B09). Like
-/// [junkAlbumTags], this list belongs in an editable file.
-const Set<String> junkArtistTags = {'unknown artist', '<unknown>'};
-
-bool isUnknownArtist(String artist) {
-  final trimmed = artist.trim();
-  return trimmed.isEmpty || junkArtistTags.contains(trimmed.toLowerCase());
 }
 
 /// One album, artist or folder with its songs.
