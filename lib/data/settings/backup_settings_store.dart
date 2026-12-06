@@ -34,6 +34,9 @@ class BackupSettings {
   /// Set when a backup could not be saved; cleared by the next backup that is.
   final DateTime? lastFailedAt;
 
+  /// Automatic backup is on and has a folder to write to (so the background job should run).
+  bool get isAutomaticBackupPossible => isAutomatic && folder != null;
+
   BackupSettings copyWith({
     BackupFolderChoice? Function()? folder,
     bool? isAutomatic,

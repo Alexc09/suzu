@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/platform/automatic_backup_service.dart';
 import 'package:music_player/platform/fake_playback_settings_service.dart';
 import 'package:music_player/platform/playback_settings_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
@@ -61,6 +62,8 @@ class _App {
 
   final FakeCarService car = FakeCarService();
 
+  final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
+
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -79,6 +82,7 @@ class _App {
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           carServiceProvider.overrideWithValue(car),
+          automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
@@ -132,7 +136,10 @@ void main() {
     });
 
     testWidgets('after onboarding, the app opens on Home in the main shell', (tester) async {
-      await _App(isOnboardingFinished: true).pump(tester);
+      final app = _App(isOnboardingFinished: true);
+      await app.pump(tester);
+      // The background backup job is set to match Settings › Backup (off: no folder picked).
+      expect(app.automaticBackup.scheduled, [false]);
       expect(_onboarding, findsNothing);
       expect(_shell, findsOneWidget);
       expect(find.byType(HomePage), findsOneWidget);

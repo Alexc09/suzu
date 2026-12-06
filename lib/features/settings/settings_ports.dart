@@ -57,6 +57,13 @@ final settingsSoundPageProvider = Provider<SettingsSoundPageBuilder?>((ref) => n
 /// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);
 
+/// Tells the background backup job whether to run: [isOn] is automatic backup on with a folder
+/// picked. Called after each change on Settings › Backup. lib/app fills it in; the default does
+/// nothing.
+final automaticBackupScheduleProvider = Provider<Future<void> Function({required bool isOn})>(
+  (ref) => ({required bool isOn}) async {},
+);
+
 /// Called after a restore (or its undo) wrote the settings file, so other features' screens
 /// read their saved settings again. lib/app fills it in; the default does nothing.
 final settingsRestoredProvider = Provider<void Function()>((ref) => () {});

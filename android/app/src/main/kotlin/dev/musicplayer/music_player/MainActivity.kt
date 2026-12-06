@@ -1,6 +1,10 @@
 package dev.musicplayer.music_player
 
+import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
+import dev.musicplayer.music_player.backup.BackgroundBackupGate
 import dev.musicplayer.music_player.bridge.AnalysisBridge
+import dev.musicplayer.music_player.bridge.AutomaticBackupBridge
+import dev.musicplayer.music_player.bridge.AutomaticBackupHostApi
 import dev.musicplayer.music_player.bridge.AnalysisEvents
 import dev.musicplayer.music_player.bridge.AnalysisHostApi
 import dev.musicplayer.music_player.bridge.BatteryBridge
@@ -71,6 +75,7 @@ import dev.musicplayer.music_player.tageditor.TagLibTagWriter
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
 import android.content.Intent
 import android.os.storage.StorageManager
+import androidx.work.WorkManager
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -131,6 +136,15 @@ class MainActivity : FlutterActivity() {
         BackupFolderHostApi.setUp(
             messenger,
             BackupFolderBridge(BackupFolderFiles(applicationContext.contentResolver)),
+        )
+        // The background backup job skips its runs while this engine lives (BackgroundBackupGate).
+        BackgroundBackupGate.inThisProcess.onScreenEngineStarted()
+        AutomaticBackupHostApi.setUp(
+            messenger,
+            AutomaticBackupBridge(
+                AutomaticBackupScheduler(WorkManager.getInstance(applicationContext)),
+                BackgroundBackupGate.inThisProcess,
+            ),
         )
         val analysis = AnalysisBridge(applicationContext, audioPermission, AnalysisEvents(messenger))
         AnalysisHostApi.setUp(messenger, analysis)
@@ -220,6 +234,8 @@ class MainActivity : FlutterActivity() {
         PlayerHostApi.setUp(messenger, null)
         SystemHostApi.setUp(messenger, null)
         BackupFolderHostApi.setUp(messenger, null)
+        AutomaticBackupHostApi.setUp(messenger, null)
+        BackgroundBackupGate.inThisProcess.onScreenEngineStopped()
         AnalysisHostApi.setUp(messenger, null)
         BatteryHostApi.setUp(messenger, null)
         LyricsHostApi.setUp(messenger, null)

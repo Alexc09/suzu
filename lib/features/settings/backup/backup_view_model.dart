@@ -13,6 +13,7 @@ import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/settings_providers.dart';
 import '../../../platform/backup_folder_service.dart';
 import '../../../platform/providers.dart';
+import '../settings_ports.dart';
 import 'backup_wiring.dart';
 
 /// Settings › Backup: the backup settings, the backups in the folder and the counts.
@@ -153,6 +154,7 @@ class BackupViewModel extends Notifier<BackupState> {
   Future<void> _saveSettings(BackupSettings settings) async {
     state = state.copyWith(settings: settings);
     await _store.save(settings);
+    await ref.read(automaticBackupScheduleProvider)(isOn: settings.isAutomaticBackupPossible);
   }
 
   Future<void> setAutomatic(bool isOn) => _saveSettings(state.settings.copyWith(isAutomatic: isOn));
@@ -202,11 +204,12 @@ class BackupViewModel extends Notifier<BackupState> {
   }
 
   /// The automatic backup: made when it is on, a folder is picked and one is due (the app's
-  /// clock). Called when the app starts and each time it comes to the front.
-  Future<void> backUpIfDue() async {
+  /// clock). Called when the app starts, each time it comes to the front, and by the background
+  /// job while the app is closed. Null when none was due.
+  Future<BackupNowResult?> backUpIfDue() async {
     final settings = await _store.read();
-    if (!isAutomaticBackupDue(settings, ref.read(clockProvider)())) return;
-    await backUpNow(mayAskForFolder: false);
+    if (!isAutomaticBackupDue(settings, ref.read(clockProvider)())) return null;
+    return backUpNow(mayAskForFolder: false);
   }
 }
 

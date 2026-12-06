@@ -17,6 +17,7 @@ import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/playback/playback_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
 import '../features/sound/sound_page.dart';
+import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
 import 'shell/main_tab.dart';
 import 'wiring/app_navigation.dart';
@@ -89,6 +90,10 @@ List<Override> appOverrides(StartupValues startup) => [
       ref.invalidate(songSortProvider);
       ref.invalidate(playbackSettingsProvider);
     },
+  ),
+  automaticBackupScheduleProvider.overrideWith(
+    (ref) =>
+        ({required bool isOn}) => ref.read(automaticBackupServiceProvider).setScheduled(isOn: isOn),
   ),
   settingsMusicFoldersPageProvider.overrideWith(
     (ref) =>

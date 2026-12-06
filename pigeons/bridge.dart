@@ -875,6 +875,42 @@ abstract class BackupFolderHostApi {
 }
 
 // ---------------------------------------------------------------------------
+// Automatic backup while the app is closed: a daily WorkManager job (Kotlin `backup/`) starts a
+// Flutter engine with no screen that runs `backgroundBackupMain` (lib/main.dart).
+// docs/architecture.md › "Backup and restore".
+
+/// What one run of the background backup did.
+enum BackgroundBackupOutcome {
+  /// A backup was saved in the folder.
+  saved,
+
+  /// Automatic backup is off, no folder is picked, or the last backup is recent enough.
+  notDue,
+
+  /// The folder could not be written (gone, access taken back, storage full).
+  failed,
+}
+
+/// Called by the app's screen.
+@HostApi()
+abstract class AutomaticBackupHostApi {
+  /// Starts the daily background check when [isOn] (automatic backup is on and a folder is
+  /// picked), or cancels it.
+  void setAutomaticBackup(bool isOn);
+
+  /// Returns once no background backup is running, so the app reads its settings after the
+  /// job wrote them. Returns at once when none runs.
+  @async
+  void waitForBackgroundBackup();
+}
+
+/// Called by `backgroundBackupMain` in the engine with no screen.
+@HostApi()
+abstract class BackgroundBackupJobHostApi {
+  void reportFinished(BackgroundBackupOutcome outcome);
+}
+
+// ---------------------------------------------------------------------------
 // Tag editor (milestone 4): read and safely change the tags inside music files.
 // Kotlin `tageditor/` (TagLib), docs/architecture.md › "Tag editor".
 
