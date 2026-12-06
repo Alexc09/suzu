@@ -20,6 +20,7 @@ Future<void> importPlaylist(
   final outcome = await viewModel.pickAndImport((
     numberedName: l10n.playlistImportNumberedName,
     fallbackName: l10n.playlistImportFallbackName,
+    favouritesName: l10n.playlistsFavourites,
   ));
   if (!context.mounted) return;
   if (outcome.hasFailed) {

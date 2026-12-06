@@ -11,6 +11,9 @@ import 'playlist_file_picker.dart';
 typedef PlaylistImportWording = ({
   String Function(String name, int number) numberedName,
   String fallbackName,
+
+  /// The built-in Favourites list's name: an imported "Favourites.m3u" becomes "Favourites 2".
+  String favouritesName,
 });
 
 /// What Import playlist ended with: a result to show, nothing (the picker was closed), or a
@@ -64,9 +67,13 @@ class PlaylistImportViewModel extends Notifier<bool> {
       ref.read(playlistEditorProvider).rename(playlistId, name);
 }
 
-/// The file's name, or "Name 2", "Name 3" … when taken (names compare without case).
+/// The file's name, or "Name 2", "Name 3" … when taken (names compare without case; the
+/// built-in Favourites counts as taken).
 String _uniqueName(String baseName, List<String> takenNames, PlaylistImportWording wording) =>
-    suggestPlaylistName(baseName, (number) => wording.numberedName(baseName, number), takenNames);
+    suggestPlaylistName(baseName, (number) => wording.numberedName(baseName, number), [
+      wording.favouritesName,
+      ...takenNames,
+    ]);
 
 final playlistImportViewModelProvider = NotifierProvider.autoDispose<PlaylistImportViewModel, bool>(
   PlaylistImportViewModel.new,

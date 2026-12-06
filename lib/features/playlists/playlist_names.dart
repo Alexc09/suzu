@@ -27,11 +27,19 @@ enum PlaylistNameProblem { empty, taken }
 String comparablePlaylistName(String name) => name.trim().toLowerCase();
 
 /// Checks [typed] against the other playlists' names ([takenNames]; leave out the playlist
-/// being renamed, so keeping its own name, or changing only its case, is allowed).
+/// being renamed, so keeping its own name, or changing only its case, is allowed). The built-in
+/// Favourites list counts as taken too: pass its on-screen name in [takenNames].
 PlaylistNameProblem? checkPlaylistName(String typed, {Iterable<String> takenNames = const []}) {
   if (typed.trim().isEmpty) return PlaylistNameProblem.empty;
+  return existingPlaylistName(typed, takenNames) == null ? null : PlaylistNameProblem.taken;
+}
+
+/// The name in [takenNames] that [typed] clashes with, as that playlist is named ("aPL One" for
+/// "apl one "), or null when none does.
+String? existingPlaylistName(String typed, Iterable<String> takenNames) {
   final wanted = comparablePlaylistName(typed);
-  return takenNames.any((name) => comparablePlaylistName(name) == wanted)
-      ? PlaylistNameProblem.taken
-      : null;
+  for (final name in takenNames) {
+    if (comparablePlaylistName(name) == wanted) return name;
+  }
+  return null;
 }

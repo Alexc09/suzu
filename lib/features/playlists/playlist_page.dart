@@ -76,20 +76,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           SliverToBoxAdapter(child: _EmptyPlaylist(onMore: _menuEntries))
         else ...[
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                0,
-                AppSpacing.textSide,
-                AppSpacing.md,
-              ),
-              child: Text(
-                l10n.playlistsSongsAndLength(state.songs.length, minutes),
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
             child: state.isEditing
                 ? SongListHeader(
                     label: l10n.playlistsMoveOrRemove,
@@ -98,7 +84,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                     onButton: () => viewModel.setEditing(false),
                   )
                 : SongListHeader(
-                    label: l10n.playlistsSongsHere(state.songs.length),
+                    label: l10n.playlistsSongsAndLength(state.songs.length, minutes),
                     buttonLabel: l10n.play,
                     buttonIcon: AppIcons.playArrow,
                     onButton: viewModel.play,

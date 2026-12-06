@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
-import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
@@ -53,20 +51,6 @@ class FavouritesPage extends ConsumerWidget {
             ),
           )
         else ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                0,
-                AppSpacing.textSide,
-                AppSpacing.md,
-              ),
-              child: Text(
-                l10n.playlistsRowSongs(state.songs.length),
-                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-              ),
-            ),
-          ),
           SliverToBoxAdapter(
             child: SongListHeader(
               label: l10n.playlistsSongsHere(state.songs.length),

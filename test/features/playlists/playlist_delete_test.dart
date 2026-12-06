@@ -105,6 +105,9 @@ void main() {
     });
     await tester.pumpWidget(pageApp(db, const FavouritesPage(), overrides: [deletes.override]));
     await settle(tester);
+    // One count only (R2-E07): the list header's.
+    expect(find.text('1 song here'), findsOneWidget);
+    expect(find.text('1 song'), findsNothing);
     await tester.tap(find.byTooltip('More for Glass River'));
     await settle(tester);
     expect(openMenuLabels().last, 'Delete from phone');

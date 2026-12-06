@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -91,12 +92,18 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField), '  ROAD TRIP ');
     await tester.pump();
-    expect(find.text('You already have a playlist called “ROAD TRIP”.'), findsOneWidget);
+    // The message quotes the existing playlist's name, not what was typed.
+    expect(find.text('You already have a playlist called “Road trip”.'), findsOneWidget);
     expect(button('Create').onPressed, isNull, reason: 'Create is off');
     await tester.enterText(find.byType(TextField), 'Road trip 2');
     await tester.pump();
     expect(find.textContaining('You already have'), findsNothing);
     expect(button('Create').onPressed, isNotNull);
+    // The built-in Favourites list's name is taken too.
+    await tester.enterText(find.byType(TextField), 'favourites ');
+    await tester.pump();
+    expect(find.text('You already have a playlist called “Favourites”.'), findsOneWidget);
+    expect(button('Create').onPressed, isNull);
     await tester.tap(find.text('Cancel'));
     await settle(tester);
 
@@ -111,7 +118,11 @@ void main() {
     expect(button('Rename').onPressed, isNotNull);
     await tester.enterText(find.byType(TextField), 'road trip');
     await tester.pump();
-    expect(find.text('You already have a playlist called “road trip”.'), findsOneWidget);
+    expect(find.text('You already have a playlist called “Road trip”.'), findsOneWidget);
+    expect(button('Rename').onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'FAVOURITES');
+    await tester.pump();
+    expect(find.text('You already have a playlist called “Favourites”.'), findsOneWidget);
     expect(button('Rename').onPressed, isNull);
     await closeDatabase(tester, db);
   });
@@ -142,6 +153,36 @@ void main() {
       await closeDatabase(tester, db);
     });
   }
+
+  testWidgets('a playlist page shows its song count once, with the length', (tester) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final id = await tester.runAsync(() async {
+      final repo = PlaylistRepository(db, systemClock);
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, [songIds[0], songIds[3]]);
+      return id;
+    });
+    await tester.pumpWidget(pageApp(db, PlaylistPage(playlistId: id!)));
+    await settle(tester);
+    expect(find.text('2 songs · 6 min'), findsOneWidget);
+    expect(find.textContaining('songs here'), findsNothing);
+    expect(find.textContaining('2 songs'), findsOneWidget);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('the Favourites row shows its count, or the hint while empty', (tester) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    await tester.pumpWidget(pageApp(db, const PlaylistsPage()));
+    await settle(tester);
+    expect(find.text('Liked songs · tap the heart on any song'), findsOneWidget);
+    await tester.runAsync(() => FavouritesRepository(db, systemClock).addFavourite(songIds[0]));
+    await settle(tester);
+    expect(find.text('1 song'), findsOneWidget);
+    expect(find.text('Liked songs · tap the heart on any song'), findsNothing);
+    await closeDatabase(tester, db);
+  });
 
   testWidgets('empty playlist page offers no dead buttons', (tester) async {
     usePhoneWindow(tester);

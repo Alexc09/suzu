@@ -244,6 +244,13 @@ void main() {
       await closeDatabase(tester, db);
     });
 
+    testWidgets('a file named like the built-in Favourites becomes "Favourites 2"', (tester) async {
+      final (db, _, _) = await start(tester, file: madeUpFile('favourites.m3u8', roadTripFile));
+      await tapImport(tester);
+      expect(find.text('Imported “favourites 2”'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
     testWidgets('Rename opens the name sheet and renames the new playlist', (tester) async {
       final (db, _, _) = await start(
         tester,

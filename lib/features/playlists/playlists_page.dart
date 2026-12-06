@@ -70,7 +70,10 @@ class PlaylistsPage extends ConsumerWidget {
           child: _TileRow(
             tile: const IconTile(icon: AppIcons.favorite, isPrimary: true, isFilled: true),
             title: l10n.playlistsFavourites,
-            subtitle: l10n.playlistsFavouritesHint,
+            // The hint only while it is empty; then its count, like the other rows.
+            subtitle: state.favouriteCount == 0
+                ? l10n.playlistsFavouritesHint
+                : l10n.playlistsRowSongs(state.favouriteCount),
             trailing: const Icon(AppIcons.chevronRight),
             onTap: () => Navigator.of(
               context,

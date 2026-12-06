@@ -72,8 +72,9 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
     super.dispose();
   }
 
-  /// The other playlists' names (not the one being renamed).
+  /// The other playlists' names (not the one being renamed), and the built-in Favourites.
   List<String> get _takenNames => [
+    AppLocalizations.of(context).playlistsFavourites,
     for (final p in ref.watch(playlistNamesProvider).value ?? const <({int id, String name})>[])
       if (p.id != widget.renamingPlaylistId) p.name,
   ];
@@ -96,7 +97,9 @@ class _PlaylistNameSheetState extends ConsumerState<PlaylistNameSheet> {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final problem = _problemNow();
     final errorText = switch (problem) {
-      PlaylistNameProblem.taken => l10n.playlistsNameTaken(_name.text.trim()),
+      PlaylistNameProblem.taken => l10n.playlistsNameTaken(
+        existingPlaylistName(_name.text, _takenNames)!,
+      ),
       PlaylistNameProblem.empty when _showEmpty => l10n.playlistsNameEmpty,
       _ => null,
     };
