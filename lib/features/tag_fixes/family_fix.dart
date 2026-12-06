@@ -14,8 +14,7 @@ final class RemoveFamilyTag extends FamilyPick {
   const RemoveFamilyTag(this.tag);
   final String tag;
   @override
-  bool operator ==(Object other) =>
-      other is RemoveFamilyTag && other.tag == tag;
+  bool operator ==(Object other) => other is RemoveFamilyTag && other.tag == tag;
   @override
   int get hashCode => Object.hash(RemoveFamilyTag, tag);
 }
@@ -40,15 +39,14 @@ final class ClearFamilyTags extends FamilyPick {
 }
 
 /// The song's tags after [pick], from the tags it shows now ([current]).
-List<String> tagsAfterPick(List<String> current, FamilyPick pick) =>
-    switch (pick) {
-      RemoveFamilyTag(:final tag) => [
-        for (final t in current)
-          if (t != tag) t,
-      ],
-      AddFamilyTag(:final tag) => [...current, if (!current.contains(tag)) tag],
-      ClearFamilyTags() => const [],
-    };
+List<String> tagsAfterPick(List<String> current, FamilyPick pick) => switch (pick) {
+  RemoveFamilyTag(:final tag) => [
+    for (final t in current)
+      if (t != tag) t,
+  ],
+  AddFamilyTag(:final tag) => [...current, if (!current.contains(tag)) tag],
+  ClearFamilyTags() => const [],
+};
 
 /// The tags the sheet offers to remove: the tapped tag first, then the rest
 /// in the order Song info shows them.
@@ -59,38 +57,29 @@ List<String> removableTags(List<String> current, String? tappedTag) => [
 ];
 
 /// "Party" or "Piano".
-String familyTagName(AppLocalizations l10n, TagFamily family, String tag) =>
-    switch (family) {
-      TagFamily.sound => l10n.soundTagName(tag),
-      TagFamily.instrument => l10n.instrumentTagName(tag),
-    };
+String familyTagName(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
+  TagFamily.sound => l10n.soundTagName(tag),
+  TagFamily.instrument => l10n.instrumentTagName(tag),
+};
 
 /// "Party · Electronic", or "None" for no tags.
-String familyTagsText(
-  AppLocalizations l10n,
-  TagFamily family,
-  List<String> tags,
-) => tags.isEmpty
+String familyTagsText(AppLocalizations l10n, TagFamily family, List<String> tags) => tags.isEmpty
     ? l10n.tagFamilyNone
     : [
         for (final tag in tags) familyTagName(l10n, family, tag),
       ].join(l10n.nowPlayingStyleSeparator);
 
 /// "Not Party" or "No violin".
-String removeTagText(AppLocalizations l10n, TagFamily family, String tag) =>
-    switch (family) {
-      TagFamily.sound => l10n.soundNotTag(l10n.soundTagName(tag)),
-      TagFamily.instrument => l10n.instrumentNoTag(
-        l10n.instrumentTagNameLower(tag),
-      ),
-    };
+String removeTagText(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
+  TagFamily.sound => l10n.soundNotTag(l10n.soundTagName(tag)),
+  TagFamily.instrument => l10n.instrumentNoTag(l10n.instrumentTagNameLower(tag)),
+};
 
-/// The snackbar after a fix: "Sound set to Party · Electronic", or "Sound
-/// tags removed" when none is left.
-String familyFixDoneText(
-  AppLocalizations l10n,
-  TagFamily family,
-  List<String> tagsAfter,
-) => tagsAfter.isEmpty
-    ? l10n.tagFamilyRemoved(family.name)
-    : l10n.tagFamilySet(family.name, familyTagsText(l10n, family, tagsAfter));
+/// The snackbar after a fix (design): "Party removed", "Violin added", or
+/// "Sound tags removed" after "None of these".
+String familyFixDoneText(AppLocalizations l10n, TagFamily family, FamilyPick pick) =>
+    switch (pick) {
+      RemoveFamilyTag(:final tag) => l10n.tagFixFamilyTagRemoved(familyTagName(l10n, family, tag)),
+      AddFamilyTag(:final tag) => l10n.tagFixFamilyTagAdded(familyTagName(l10n, family, tag)),
+      ClearFamilyTags() => l10n.tagFamilyRemoved(family.name),
+    };

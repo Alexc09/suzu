@@ -4,6 +4,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -50,7 +51,9 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
           if (songs == null)
             const ListSkeleton(rowCount: 3)
           else
+            // Design `.sgroup.sty-cands`: 16 below, then the note.
             ChoiceGroup(
+              bottom: AppSpacing.lg,
               children: [
                 for (final song in songs)
                   _SimilarRow(
@@ -65,27 +68,30 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
                   ),
               ],
             ),
-          SheetNote(icon: AppIcons.lightbulb, text: l10n.tagFixSimilarNote),
+          SheetNote(icon: AppIcons.lightbulb, text: l10n.tagFixSimilarNote, top: 0),
+          // Design `.sheet-actions.sty-simact`: two equal halves, 8 apart, padding 16 16 4.
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
               AppSpacing.lg,
-              AppSpacing.xl,
-              0,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.xs,
             ),
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            child: Row(
               children: [
-                PillButton(
-                  label: l10n.tagFixNotNow,
-                  style: PillButtonStyle.outline,
-                  onPressed: () => Navigator.of(context).pop(),
+                Expanded(
+                  child: PillButton(
+                    label: l10n.tagFixNotNow,
+                    style: PillButtonStyle.outline,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
                 ),
-                PillButton(
-                  label: l10n.tagFixFixSongs(ticked.length),
-                  onPressed: () => Navigator.of(context).pop(ticked),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: PillButton(
+                    label: l10n.tagFixFixSongs(ticked.length),
+                    onPressed: () => Navigator.of(context).pop(ticked),
+                  ),
                 ),
               ],
             ),
@@ -102,10 +108,7 @@ class _FixSimilarSheetState extends ConsumerState<FixSimilarSheet> {
         ? ''
         : languageName(request.aiLanguageCode!, l10n);
     return switch (request.choice) {
-      StyleChoice() => l10n.tagFixSimilarStyle(
-        count,
-        shortStyleName(request.aiTopStyle ?? ''),
-      ),
+      StyleChoice() => l10n.tagFixSimilarStyle(count, shortStyleName(request.aiTopStyle ?? '')),
       VoiceChoice() => l10n.tagFixSimilarVoice(count, language),
       _ => l10n.tagFixSimilarLanguage(count, language),
     };
@@ -130,14 +133,8 @@ class _SimilarRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final artwork = ref
-        .watch(
-          artworkProvider((
-            mediaStoreId: song.mediaStoreId,
-            sizePx: similarSongArtworkPx,
-          )),
-        )
+        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: similarSongArtworkPx)))
         .value;
     final language = song.aiLanguageCode;
     final tagged = choice is StyleChoice
@@ -146,58 +143,68 @@ class _SimilarRow extends ConsumerWidget {
             language == null ? '' : languageName(language, l10n),
             percentOf(song.aiLanguageProbability ?? 0),
           );
+    // Unticked rows fade to 55% (design `.sty-cand[aria-checked="false"]`).
+    final fade = isTicked ? 1.0 : _untickedOpacity;
     return Semantics(
       checked: isTicked,
       child: InkWell(
         onTap: onToggle,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                isTicked ? AppIcons.checkBox : TagFixIcons.checkBoxOutlineBlank,
-                fill: isTicked ? 1 : 0,
-                color: isTicked ? colors.primary : colors.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              SongCover(
-                art: CoverArt(
-                  seedKey: '${song.id}',
-                  title: song.title,
-                  artworkBytes: artwork,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _rowMinHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: _rowVerticalPadding,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isTicked ? AppIcons.checkBox : TagFixIcons.checkBoxOutlineBlank,
+                  fill: isTicked ? 1 : 0,
+                  color: isTicked ? colors.primary : colors.onSurfaceVariant,
                 ),
-                size: AppSizes.smallCover,
-                radius: AppRadii.smallCover,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      song.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      tagged,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: AppSpacing.md),
+                Opacity(
+                  opacity: fade,
+                  child: SongCover(
+                    art: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+                    size: _coverSize,
+                    radius: AppRadii.chip,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Opacity(
+                    opacity: fade,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          song.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                        ),
+                        Text(
+                          tagged,
+                          style: context.appText.rowSubtitle.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  static const double _rowMinHeight = 64;
+  static const double _rowVerticalPadding = 10;
+  static const double _coverSize = 40;
+  static const double _untickedOpacity = 0.55;
 }

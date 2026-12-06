@@ -22,46 +22,28 @@ Future<void> showWrongFamilySheet(
   required TagFamily family,
   String? tappedTag,
 }) async {
-  final actions = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(familyFixActionsProvider);
+  final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
   final picked = await showAppBottomSheet<FamilySheetPick>(
     context: context,
-    builder: (_) => WrongFamilySheet(
-      songId: songId,
-      family: family,
-      tappedTag: tappedTag,
-      onBackToAiGuess: () =>
-          backToFamilyAiGuess(context, songId: songId, family: family),
-    ),
+    builder: (_) => WrongFamilySheet(songId: songId, family: family, tappedTag: tappedTag),
   );
   if (picked == null) return; // Closed without a pick: back to Song info.
   final tagsAfter = tagsAfterPick(picked.tagsBefore, picked.pick);
   final undo = await actions.apply(songId, family, tagsAfter);
   if (!context.mounted) return;
-  showAppSnackBar(
-    context,
-    message: familyFixDoneText(l10n, family, tagsAfter),
-    onUndo: undo,
-  );
+  showAppSnackBar(context, message: familyFixDoneText(l10n, family, picked.pick), onUndo: undo);
 }
 
 /// "Undo" on a "Fixed by you" mark of a Sound or Instruments row: the AI's
-/// tags show again, with a snackbar whose Undo puts the fix back.
+/// tags show again, with "Back to the AI’s guess" and no Undo action (design).
 Future<void> backToFamilyAiGuess(
   BuildContext context, {
   required int songId,
   required TagFamily family,
 }) async {
-  final actions = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(familyFixActionsProvider);
+  final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final undo = await actions.backToAiGuess(songId, family);
-  if (context.mounted) {
-    showAppSnackBar(context, message: l10n.tagFixBackToAi, onUndo: undo);
-  }
+  await actions.backToAiGuess(songId, family);
+  if (context.mounted) showAppSnackBar(context, message: l10n.tagFixBackToAi);
 }

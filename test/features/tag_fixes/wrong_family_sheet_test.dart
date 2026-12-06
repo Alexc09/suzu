@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_fixes/family_fix_flow.dart';
-import 'package:music_player/features/tag_fixes/fixed_by_you_mark.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -57,14 +56,24 @@ void main() {
     child: themedApp(
       Builder(
         builder: (context) => Center(
-          child: TextButton(
-            onPressed: () => showWrongFamilySheet(
-              context,
-              songId: songId,
-              family: family,
-              tappedTag: tappedTag,
-            ),
-            child: const Text('Open'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => showWrongFamilySheet(
+                  context,
+                  songId: songId,
+                  family: family,
+                  tappedTag: tappedTag,
+                ),
+                child: const Text('Open'),
+              ),
+              // Song info's Undo on a fixed row, which calls this seam.
+              TextButton(
+                onPressed: () => backToFamilyAiGuess(context, songId: songId, family: family),
+                child: const Text('Back to AI'),
+              ),
+            ],
           ),
         ),
       ),
@@ -158,12 +167,12 @@ void main() {
     });
   }
 
-  testWidgets('"Not Party" saves the whole list, marks it fixed; Undo works', (
+  testWidgets('"Not Party" saves the whole list; Song info\'s Undo goes back', (
     tester,
   ) async {
     await open(tester, app(family: TagFamily.sound));
     await tapText(tester, 'Not Party');
-    expect(find.text('Sound set to Electronic'), findsOneWidget);
+    expect(find.text('Party removed'), findsOneWidget);
     var fixes = await tester.runAsync(
       () => db.tagFamilyFixQueries.fixesForSong(songId),
     );
@@ -172,21 +181,20 @@ void main() {
       [(LabelFixAction.clear, null), (LabelFixAction.set, 'electronic')],
     );
 
-    // Reopened, the sheet shows the fix and what the AI said.
+    // Reopened, the sheet has no "Fixed by you" mark (it lives on Song
+    // info's row, design) and no "Not Party" choice.
     await tester.tap(find.text('Open'));
     await settle(tester);
-    expect(find.text('Fixed by you'), findsOneWidget);
-    expect(find.text('AI said: Party · Electronic'), findsOneWidget);
-    expect(find.text('Not Party'), findsNothing);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(FixedByYouMark),
-        matching: find.text('Undo'),
-      ),
-    );
-    await settle(tester);
     expect(find.text('Fixed by you'), findsNothing);
-    expect(find.text('Not Party'), findsOneWidget);
+    expect(find.text('Not Party'), findsNothing);
+    Navigator.of(tester.element(find.text('Wrong sound tag?'))).pop();
+    await settle(tester);
+
+    await tester.tap(find.text('Back to AI'));
+    await settle(tester);
+    // "Back to the AI's guess" with no Undo action (design).
+    expect(find.text('Back to the AI’s guess'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
     fixes = await tester.runAsync(
       () => db.tagFamilyFixQueries.fixesForSong(songId),
     );
@@ -198,10 +206,7 @@ void main() {
   ) async {
     await open(tester, app(family: TagFamily.instrument));
     await tapText(tester, 'Violin');
-    expect(
-      find.text('Instruments set to Synth · Drums · Violin'),
-      findsOneWidget,
-    );
+    expect(find.text('Violin added'), findsOneWidget);
     await tester.tap(find.text('Open'));
     await settle(tester);
     await tapText(tester, 'None of these / don’t tag');

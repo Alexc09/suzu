@@ -238,13 +238,14 @@ void main() {
       expect(tags.isLanguageFixed, isTrue);
     });
 
-    test('a rejected language guess is not offered as a hint', () {
+    test('a rejected language guess is not offered as "Maybe …"', () {
       final tags = tagsOf(
         analysis(languageCode: 'km', languageProbability: 0.3),
         fixes: [fix(LabelField.language, LabelFixAction.remove, 'km')],
       );
-      expect(tags.language, isA<LanguageUnsure>());
-      expect(tags.languageHint(l10n), isNull);
+      // Design: "Unknown" with "You said: not Khmer" instead.
+      expect(tags.language, isA<LanguageRemovedByYou>());
+      expect(tags.languageHint(l10n), 'You said: not Khmer');
     });
   });
 
@@ -333,5 +334,104 @@ void main() {
     expect(tags.instruments!.aiTags, ['synth', 'drums']);
     expect(tags.instruments!.tags, ['piano']);
     expect(tags.instruments!.isFixed, isTrue);
+  });
+
+  group('Song info after the user\'s tempo, key and mood fixes (design 2026-12-06c)', () {
+    test('a tempo, key and mood fix show instead of the AI\'s guess', () {
+      final tags = tagsOf(
+        analysis(bpm: 140, musicalKey: 'C major', happy: 0.9, aggressive: 0.3),
+        fixes: [
+          fix(LabelField.bpm, LabelFixAction.set, '80'),
+          fix(LabelField.key, LabelFixAction.set, 'D minor'),
+          fix(LabelField.mood, LabelFixAction.set, 'sad'),
+        ],
+      );
+      expect(tags.tempoValue(l10n), '80 BPM (slow)');
+      expect(tags.keyValue(l10n), 'D minor');
+      expect(tags.moodValue(l10n), 'Sad');
+      for (final field in [LabelField.bpm, LabelField.key, LabelField.mood]) {
+        expect(tags.isFixed(field), isTrue, reason: '$field');
+      }
+      expect(tags.aiSaid(l10n, LabelField.bpm), '140 BPM');
+      expect(tags.aiSaid(l10n, LabelField.key), 'C major');
+      expect(tags.aiSaid(l10n, LabelField.mood), 'Very happy, also aggressive');
+    });
+
+    test('"don\'t tag" shows "Not tagged" for voice, tempo, key and mood', () {
+      final tags = tagsOf(
+        analysis(),
+        fixes: [
+          fix(LabelField.vocals, LabelFixAction.clear, null),
+          fix(LabelField.bpm, LabelFixAction.clear, null),
+          fix(LabelField.key, LabelFixAction.clear, null),
+          fix(LabelField.mood, LabelFixAction.clear, null),
+        ],
+      );
+      expect(tags.voiceValue(l10n), 'Not tagged');
+      expect(tags.tempoValue(l10n), 'Not tagged');
+      expect(tags.keyValue(l10n), 'Not tagged');
+      expect(tags.moodValue(l10n), 'Not tagged');
+    });
+
+    test('no fix: the AI\'s values and no "Fixed by you"', () {
+      final tags = tagsOf(analysis(bpm: null, musicalKey: null));
+      expect(tags.tempoValue(l10n), isNull);
+      expect(tags.keyValue(l10n), isNull);
+      for (final field in LabelField.values) {
+        expect(tags.isFixed(field), isFalse, reason: '$field');
+      }
+    });
+
+    test('style and language "don\'t tag" say "No style" and "No language"', () {
+      final tags = tagsOf(
+        analysis(),
+        fixes: [
+          fix(LabelField.style, LabelFixAction.clear, null),
+          fix(LabelField.language, LabelFixAction.clear, null),
+        ],
+      );
+      expect(tags.styleValue(l10n), 'No style');
+      expect(tags.languageValue(l10n), 'No language');
+      expect(tags.isFixed(LabelField.language), isTrue);
+      expect(tags.aiSaid(l10n, LabelField.style), 'K-pop');
+      expect(tags.aiSaid(l10n, LabelField.language), 'Korean');
+    });
+  });
+
+  group('Song info explains a missing language', () {
+    test('Instrumental took the language away', () {
+      final tags = tagsOf(
+        analysis(),
+        fixes: [fix(LabelField.vocals, LabelFixAction.set, VocalsValue.instrumental)],
+      );
+      expect(tags.languageValue(l10n), 'No singing');
+      expect(tags.languageHint(l10n), 'Removed when you marked it Instrumental');
+      // A linked change is not a language fix.
+      expect(tags.isFixed(LabelField.language), isFalse);
+    });
+
+    test('a language hidden from Styles says "Not shown"', () {
+      final tags = songTags(
+        analysis(),
+        const [],
+        const LabelTuning(),
+        const SongTagTuning(),
+        hiddenLanguages: const {'ko'},
+      );
+      expect(tags.languageValue(l10n), 'Not shown');
+      expect(
+        tags.languageHint(l10n),
+        'You hid Korean. Show it again in Library › Styles.',
+      );
+    });
+
+    test('"Not Korean" says "You said: not Korean"', () {
+      final tags = tagsOf(
+        analysis(),
+        fixes: [fix(LabelField.language, LabelFixAction.remove, 'ko')],
+      );
+      expect(tags.languageValue(l10n), 'Unknown');
+      expect(tags.languageHint(l10n), 'You said: not Korean');
+    });
   });
 }

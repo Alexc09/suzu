@@ -3585,6 +3585,54 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get songInfoNotTagged => 'Not tagged';
+
+  @override
+  String get songInfoNoStyle => 'No style';
+
+  @override
+  String get songInfoNoLanguage => 'No language';
+
+  @override
+  String get songInfoLanguageNotShown => 'Not shown';
+
+  @override
+  String songInfoLanguageHiddenHint(String language) {
+    return 'You hid $language. Show it again in Library › Styles.';
+  }
+
+  @override
+  String get songInfoLanguageRemovedHint => 'Removed when you marked it Instrumental';
+
+  @override
+  String songInfoBpm(int bpm) {
+    return '$bpm BPM';
+  }
+
+  @override
+  String get songInfoEditTags => 'Edit tags';
+
+  @override
+  String songInfoRowWrongLabel(String label) {
+    return '$label is wrong? Change it';
+  }
+
+  @override
+  String tagFixFamilyTagRemoved(String tag) {
+    return '$tag removed';
+  }
+
+  @override
+  String tagFixFamilyTagAdded(String tag) {
+    return '$tag added';
+  }
+
+  @override
+  String tagFixAiGuessAlsoRemovesLanguage(String language) {
+    return 'The AI’s guess. Also removes the language ($language)';
+  }
+
+  @override
   String get stylesSoundAndInstruments => 'Sound and instruments';
 
   @override

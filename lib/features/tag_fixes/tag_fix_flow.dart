@@ -23,26 +23,11 @@ Future<void> showWrongTagSheet(
   required int songId,
   required LabelField field,
 }) async {
-  final actions = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(tagFixActionsProvider);
+  final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-
-  Future<void> backToAiGuess() async {
-    final undo = await actions.backToAiGuess(songId, field);
-    if (context.mounted) {
-      showAppSnackBar(context, message: l10n.tagFixBackToAi, onUndo: undo);
-    }
-  }
-
   final pick = await showAppBottomSheet<WrongTagPick>(
     context: context,
-    builder: (_) => WrongTagSheet(
-      songId: songId,
-      field: field,
-      onBackToAiGuess: backToAiGuess,
-    ),
+    builder: (_) => WrongTagSheet(songId: songId, field: field),
   );
   if (pick == null) return; // Closed without a pick: back to Song info.
   final (:choice, :before) = pick;
@@ -50,11 +35,7 @@ Future<void> showWrongTagSheet(
   if (!context.mounted) return;
   showAppSnackBar(
     context,
-    message: fixDoneText(
-      l10n,
-      choice,
-      hadLanguage: before.shownLanguageCode != null,
-    ),
+    message: fixDoneText(l10n, choice, hadLanguage: before.shownLanguageCode != null),
     onUndo: undo,
   );
 
@@ -75,10 +56,21 @@ Future<void> showWrongTagSheet(
   if (ticked == null || ticked.isEmpty) return; // "Not now" or "Fix none".
   final undoAll = await actions.applyToAll(ticked, choice);
   if (context.mounted) {
-    showAppSnackBar(
-      context,
-      message: l10n.tagFixFixedMore(ticked.length),
-      onUndo: undoAll,
-    );
+    showAppSnackBar(context, message: l10n.tagFixFixedMore(ticked.length), onUndo: undoAll);
   }
+}
+
+/// "Undo" on a fixed Song info row (Style, Voice, Language, Tempo, Key,
+/// Mood): the AI's guess shows again, with "Back to the AI’s guess" and no
+/// Undo action (design). This is the seam Song info uses; `lib/app` passes
+/// it to Now playing.
+Future<void> backToTagAiGuess(
+  BuildContext context, {
+  required int songId,
+  required LabelField field,
+}) async {
+  final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
+  final l10n = AppLocalizations.of(context);
+  await actions.backToAiGuess(songId, field);
+  if (context.mounted) showAppSnackBar(context, message: l10n.tagFixBackToAi);
 }

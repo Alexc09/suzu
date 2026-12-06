@@ -18,6 +18,7 @@ class WrongTagFrame extends StatelessWidget {
   static const double _handleWidth = 32;
   static const double _handleHeight = 4;
   static const double _handleOpacity = 0.6;
+  static const double _backButtonLift = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +50,14 @@ class WrongTagFrame extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton(
-                tooltip: l10n.tagFixBackToSongInfo,
-                icon: const Icon(AppIcons.arrowBack),
-                onPressed: () => Navigator.of(context).pop(),
+              // Design `.sty-fixhead > .icon-btn`: moved up 10.
+              Transform.translate(
+                offset: const Offset(0, -_backButtonLift),
+                child: IconButton(
+                  tooltip: l10n.tagFixBackToSongInfo,
+                  icon: const Icon(AppIcons.arrowBack),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -66,6 +71,7 @@ class WrongTagFrame extends StatelessWidget {
                         style: textTheme.headlineSmall?.copyWith(color: colors.onSurface),
                       ),
                     ),
+                    if (subtitle != null) const SizedBox(height: AppSpacing.xs),
                     if (subtitle != null)
                       Text(
                         subtitle!,

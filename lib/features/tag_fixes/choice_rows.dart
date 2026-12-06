@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_typography.dart';
 
 import 'tag_fix_icons.dart';
 
-/// Dividers start where the row text starts: row padding, icon, gap.
-const double _dividerIndent = AppSpacing.lg + _choiceIconSize + AppSpacing.lg;
+/// Icon → text in a choice row (design `.sty-opt` gap 14).
+const double _choiceIconGap = 14;
 
-/// Material icons' default size, which the rows' radio circles use.
-const double _choiceIconSize = 24;
+/// Choice rows: 10 above and below (design `.srow`).
+const double _choiceVerticalPadding = 10;
 
-/// Rows on a `surface` block inside the sheet, with thin dividers between
-/// them (spec §2 "Settings row" group, as the prototype's sheets use it).
+/// Title → subtitle (design `.srow-main small` margin-top 2).
+const double _subtitleGap = 2;
+
+/// Rows on a `surface` block inside the sheet, with full-width lines between
+/// them (design `.sgroup.sty-optlist`, `.srow + .srow`).
 class ChoiceGroup extends StatelessWidget {
-  const ChoiceGroup({super.key, required this.children});
+  const ChoiceGroup({super.key, required this.children, this.bottom = AppSpacing.sm});
 
   final List<Widget> children;
+
+  /// Space below the group: 8 for option lists (`.sty-optlist`), 16 for
+  /// other groups (`.sgroup`).
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      padding: EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, bottom),
       child: Material(
         color: colors.surface,
         borderRadius: AppRadii.cardRadius,
@@ -30,12 +38,7 @@ class ChoiceGroup extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: 1,
-                  indent: _dividerIndent,
-                  color: colors.outlineVariant,
-                ),
+              if (i > 0) Divider(height: 1, thickness: 1, color: colors.outlineVariant),
               children[i],
             ],
           ],
@@ -70,10 +73,7 @@ class ChoiceRow extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final leading =
-        icon ??
-        (isSelected
-            ? TagFixIcons.radioButtonChecked
-            : TagFixIcons.radioButtonUnchecked);
+        icon ?? (isSelected ? TagFixIcons.radioButtonChecked : TagFixIcons.radioButtonUnchecked);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isSelected,
@@ -81,13 +81,11 @@ class ChoiceRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.songRowMinHeight - AppSpacing.lg,
-          ),
+          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight - AppSpacing.lg),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+              vertical: _choiceVerticalPadding,
             ),
             child: Row(
               children: [
@@ -96,24 +94,25 @@ class ChoiceRow extends StatelessWidget {
                   fill: isSelected ? 1 : 0,
                   color: isSelected ? colors.primary : colors.onSurfaceVariant,
                 ),
-                const SizedBox(width: AppSpacing.lg),
+                const SizedBox(width: _choiceIconGap),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Design `.srow-main b` 15/20 w500; w650 when picked.
                       Text(
                         title,
-                        style: textTheme.titleSmall?.copyWith(
+                        style: textTheme.bodyLarge?.copyWith(
                           color: colors.onSurface,
+                          fontWeight: isSelected ? AppFontWeights.semiBoldPlus : FontWeight.w500,
                         ),
                       ),
+                      if (subtitle != null) const SizedBox(height: _subtitleGap),
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          style: context.appText.note.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
+                          style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                         ),
                     ],
                   ),
@@ -127,33 +126,31 @@ class ChoiceRow extends StatelessWidget {
   }
 }
 
-/// A muted note with an icon ("Guessed on your phone …").
+/// A muted note with an icon ("Your fix stays in this app …"): design
+/// `.why`, margin [top] 24 4, icon 18 centred, gap 10.
 class SheetNote extends StatelessWidget {
-  const SheetNote({super.key, required this.icon, required this.text});
+  const SheetNote({super.key, required this.icon, required this.text, this.top = AppSpacing.md});
 
   final IconData icon;
   final String text;
+
+  /// Space above the note: 12, or 4 after an option list (`.sty-quiet`).
+  final double top;
+
+  static const double _iconSize = 18;
+  static const double _iconGap = 10;
 
   @override
   Widget build(BuildContext context) {
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.md,
-        AppSpacing.xl,
-        0,
-      ),
+      padding: EdgeInsets.fromLTRB(AppSpacing.xl, top, AppSpacing.xl, AppSpacing.xs),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: AppSpacing.sm),
+          Icon(icon, size: _iconSize, color: color),
+          const SizedBox(width: _iconGap),
           Expanded(
-            child: Text(
-              text,
-              style: context.appText.note.copyWith(color: color),
-            ),
+            child: Text(text, style: context.appText.note.copyWith(color: color)),
           ),
         ],
       ),
@@ -161,7 +158,8 @@ class SheetNote extends StatelessWidget {
   }
 }
 
-/// A small heading in `primary` ("Pick the right answer"), announced as a header.
+/// A small heading in `primary` ("Pick the right answer"), announced as a
+/// header: design `.sgroup-h`, padding 16 20 8, 13 w650 with line height 1.
 class SheetGroupLabel extends StatelessWidget {
   const SheetGroupLabel(this.text, {super.key});
 
@@ -170,18 +168,16 @@ class SheetGroupLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
+      AppSpacing.textSide,
       AppSpacing.lg,
-      AppSpacing.xl,
+      AppSpacing.textSide,
       AppSpacing.sm,
     ),
     child: Semantics(
       header: true,
       child: Text(
         text,
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
+        style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
       ),
     ),
   );

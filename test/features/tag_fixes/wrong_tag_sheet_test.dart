@@ -8,7 +8,6 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/labels/style_catalogue.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/tag_fixes/fixed_by_you_mark.dart';
 import 'package:music_player/features/tag_fixes/tag_fix.dart';
 import 'package:music_player/features/tag_fixes/tag_fix_actions.dart';
 import 'package:music_player/features/tag_fixes/tag_fix_flow.dart';
@@ -100,9 +99,19 @@ void main() {
     child: themedApp(
       Builder(
         builder: (context) => Center(
-          child: TextButton(
-            onPressed: () => showWrongTagSheet(context, songId: ids[0], field: field),
-            child: const Text('Open'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => showWrongTagSheet(context, songId: ids[0], field: field),
+                child: const Text('Open'),
+              ),
+              // Song info's Undo on a fixed row, which calls this seam.
+              TextButton(
+                onPressed: () => backToTagAiGuess(context, songId: ids[0], field: field),
+                child: const Text('Back to AI'),
+              ),
+            ],
           ),
         ),
       ),
@@ -182,14 +191,17 @@ void main() {
       const StyleChoice('Classical---Ballad'),
     );
 
-    // Reopened, the sheet marks the fix; its Undo goes back to the AI's guess.
+    // Reopened, the sheet has no "Fixed by you" mark (it lives on Song
+    // info's row, design). Song info's Undo goes back to the AI's guess.
     await tester.tap(find.text('Open'));
     await settle(tester);
-    expect(find.text('Fixed by you'), findsOneWidget);
-    expect(find.text('AI said: K-pop'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(FixedByYouMark), matching: find.text('Undo')));
+    expect(find.text('Fixed by you'), findsNothing);
+    Navigator.of(tester.element(find.text('Wrong style?'))).pop();
+    await settle(tester);
+    await tester.tap(find.text('Back to AI'));
     await settle(tester);
     expect(await fixesOf(tester, ids[0]), isEmpty);
+    expect(find.text('Undo'), findsNothing);
     expect(find.text('Back to the AI’s guess'), findsOneWidget);
   });
 

@@ -13,6 +13,7 @@ import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
+import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/features/now_playing/snack_bar_place.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -618,12 +619,35 @@ void main() {
         ),
       ),
     );
-    await tester.pumpWidget(app());
+    final undone = <(int, LabelField)>[];
+    final edited = <int>[];
+    await tester.pumpWidget(
+      app(
+        overrides: [
+          songInfoSeamsProvider.overrideWithValue(
+            SongInfoSeams(
+              undoTagFix: (_, songId, field) => undone.add((songId, field)),
+              editTags: (_, songId) => edited.add(songId),
+            ),
+          ),
+        ],
+      ),
+    );
     await settle(tester);
     await tapText(tester, 'Song info');
 
     expect(find.text('Sounds like: K-pop · Punk'), findsWidgets);
     expect(find.text('Fixed by you'), findsOneWidget);
+    // The fixed row says what the AI said, and its Undo goes through the seam.
+    expect(find.text('AI said: K-pop'), findsOneWidget);
+    await tester.ensureVisible(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    expect(undone, [(ids[0], LabelField.style)]);
+    // "Edit tags" opens the tag editor through the seam; the old note is gone.
+    await tester.ensureVisible(find.text('Edit tags'));
+    await tester.tap(find.text('Edit tags'));
+    expect(edited, [ids[0]]);
+    expect(find.textContaining('Tap “Wrong?”'), findsNothing);
     expect(find.text('Vocals'), findsOneWidget);
     expect(find.text('Korean'), findsOneWidget);
     expect(find.text('Music/Test/song 1.mp3'), findsOneWidget);
@@ -640,6 +664,36 @@ void main() {
     await tester.ensureVisible(find.text('Wrong?').first);
     await tester.tap(find.text('Wrong?').first);
     expect(host.wrongTagCalls, [(ids[0], LabelField.style), (ids[0], LabelField.vocals)]);
+    await finish(tester);
+  });
+
+  testWidgets('Song info shows a tempo, key and mood fix with what the AI said', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    final labels = LabelsRepository(db, clock.asClock, const LabelTuning());
+    await tester.runAsync(() async {
+      for (final (field, value) in [
+        (LabelField.bpm, '80'),
+        (LabelField.key, 'D minor'),
+        (LabelField.mood, 'happy'),
+      ]) {
+        await labels.addFix(
+          UserLabelFix(songId: ids[0], field: field, action: LabelFixAction.set, value: value),
+        );
+      }
+    });
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'Song info');
+
+    expect(find.text('80 BPM (slow)'), findsOneWidget);
+    expect(find.text('D minor'), findsOneWidget);
+    expect(find.text('Happy'), findsOneWidget);
+    expect(find.text('Fixed by you'), findsNWidgets(3));
+    expect(find.text('Change'), findsNWidgets(3));
+    // No seam wired: the rows show no Undo and there is no "Edit tags".
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Edit tags'), findsNothing);
     await finish(tester);
   });
 
