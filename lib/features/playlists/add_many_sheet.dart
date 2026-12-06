@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +17,8 @@ import 'playlist_widgets.dart';
 
 /// Opens "Add to playlist" for the picked songs (selection mode). [songTitles] are the titles
 /// of [songIds] in the same order, for the subtitle. With one song it is the one-song sheet.
-/// True when a row was picked; false when the sheet was closed with nothing picked.
+/// True when a row was picked or a new playlist was made; false when the sheet, or the New
+/// playlist sheet after it, was closed with nothing done (review R3-B01).
 Future<bool> showAddSongsToPlaylistSheet(
   BuildContext context, {
   required List<int> songIds,
@@ -26,7 +29,7 @@ Future<bool> showAddSongsToPlaylistSheet(
   if (songIds.length == 1) {
     return showAddToPlaylistSheet(context, songId: songIds.first, songTitle: songTitles.first);
   }
-  final isPicked = await showAppBottomSheet<bool>(
+  final isDone = await showAppBottomSheet<Future<bool>>(
     context: context,
     builder: (sheetContext) => AddManySheet(
       songIds: List.unmodifiable(songIds),
@@ -34,7 +37,7 @@ Future<bool> showAddSongsToPlaylistSheet(
       pageContext: context,
     ),
   );
-  return isPicked ?? false;
+  return await isDone ?? false;
 }
 
 /// The snackbar text after a tap; null when nothing went in (all were already there).
@@ -125,7 +128,7 @@ class AddManySheet extends ConsumerWidget {
   /// Tapping closes the sheet; the snackbar says what happened and offers Undo.
   Future<void> _apply(BuildContext context, WidgetRef ref, Future<AddManyResult> change) async {
     final writer = ref.read(addManyWriterProvider);
-    if (context.mounted) Navigator.of(context).pop(true);
+    if (context.mounted) Navigator.of(context).pop(Future.value(true));
     final result = await change;
     if (!pageContext.mounted) return;
     _showSnackBar(result, writer);
@@ -147,15 +150,23 @@ class AddManySheet extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final writer = ref.read(addManyWriterProvider);
     final suggested = viewModel.suggestName(l10n.playlistsNew, l10n.playlistsNewNumbered);
-    Navigator.of(context).pop(true);
-    if (!pageContext.mounted) return;
-    final name = await showPlaylistNameSheet(
-      pageContext,
-      title: l10n.playlistsNameNewTitle,
-      subtitle: l10n.addManyNewHint(_count),
-      initialName: suggested,
-      confirmLabel: l10n.playlistsCreate,
-    );
+    // The caller learns whether a playlist was made only once the New playlist sheet closes.
+    final isCreated = Completer<bool>();
+    Navigator.of(context).pop(isCreated.future);
+    if (!pageContext.mounted) return isCreated.complete(false);
+    String? name;
+    try {
+      name = await showPlaylistNameSheet(
+        pageContext,
+        title: l10n.playlistsNameNewTitle,
+        subtitle: l10n.addManyNewHint(_count),
+        initialName: suggested,
+        confirmLabel: l10n.playlistsCreate,
+      );
+    } finally {
+      // Always answers, so the caller never waits for ever.
+      isCreated.complete(name != null);
+    }
     if (name == null) return;
     // The sheet's view model closed with the sheet, so the writer makes the playlist.
     final result = await writer.createWithSongs(name, songIds);

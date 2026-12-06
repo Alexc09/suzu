@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Import saved tags'), findsNothing);
-    expect(find.text('AI features off. Tags and suggestions are hidden.'), findsOneWidget);
+    expect(find.text('AI features off. Tags, suggestions and sound mixes are hidden.'), findsOneWidget);
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
     expect(library.notificationRequestCount, 0);
 

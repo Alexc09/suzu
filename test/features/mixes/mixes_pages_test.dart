@@ -243,7 +243,9 @@ void main() {
     await tester.tap(find.text(_energeticTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SoundMixPage), findsOneWidget);
-    expect(find.text('4 songs · 3 with singing · picked by sound'), findsOneWidget);
+    expect(find.text('3 with singing · picked by sound'), findsOneWidget);
+    // The song count shows once, beside Play (review R3-A04).
+    expect(find.textContaining('4 songs'), findsOneWidget);
     expect(find.text('K-pop · 4'), findsOneWidget);
     expect(find.text('Korean · 3'), findsOneWidget);
   });
@@ -353,7 +355,7 @@ void main() {
       expectPlayedOnce(startIndex: 2, shuffle: false);
     });
 
-    testWidgets('⋮ › Play next shows "Plays next" with an Undo that runs the undo', (tester) async {
+    testWidgets('⋮ › Play next names the song, with an Undo that runs the undo (R3-B02)', (tester) async {
       await openMix(tester);
       await tester.scrollUntilVisible(find.byTooltip('More for Glass River'), 200);
       await tester.tap(find.byTooltip('More for Glass River'));
@@ -361,7 +363,7 @@ void main() {
       await tester.tap(find.text('Play next'));
       await tester.pumpAndSettle();
       expect(host.playNextCalls, [2]);
-      expect(find.text('Plays next'), findsOneWidget);
+      expect(find.text('“Glass River” plays next'), findsOneWidget);
       expect(host.undoCount, 0);
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
@@ -396,7 +398,7 @@ void main() {
       expect(host.playNextCalls, isEmpty);
       expect(find.text('This song is playing now'), findsOneWidget);
       expect(find.text('Undo'), findsNothing);
-      expect(find.text('Plays next'), findsNothing);
+      expect(find.textContaining('plays next'), findsNothing);
     });
   });
 }

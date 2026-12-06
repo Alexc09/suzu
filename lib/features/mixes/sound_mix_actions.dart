@@ -17,11 +17,12 @@ final mixesPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((
 });
 
 /// Song ⋮ › Play next / Add to end of queue on a mix page, with the snackbar and Undo
-/// (spec §6.10).
+/// (spec §6.10). Play next names the song, as everywhere (user, 2026-12-06; review R3-B02).
 Future<void> queueSongFromMix(
   BuildContext context,
   WidgetRef ref, {
   required int songId,
+  required String songTitle,
   required bool playsNext,
 }) async {
   final l10n = AppLocalizations.of(context);
@@ -33,7 +34,7 @@ Future<void> queueSongFromMix(
     if (!context.mounted) return;
     showAppSnackBar(
       context,
-      message: playsNext ? l10n.mixesPlaysNext : l10n.mixesAddedToEnd,
+      message: playsNext ? l10n.queuePlaysNext(songTitle) : l10n.mixesAddedToEnd,
       onUndo: undo,
     );
   } catch (error) {

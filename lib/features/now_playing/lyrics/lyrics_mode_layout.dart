@@ -17,6 +17,10 @@ import 'lyrics_view_model.dart';
 ///
 /// The page passes in its own parts ([head], [titleRow], [seekBar], [controls],
 /// [quickActions]) so both modes share them.
+///
+/// Landscape keeps the cover mode's two columns (review R3-A02: one column pushed every control
+/// below the screen): the head, lyrics and quick actions on the left, where the cover was, and
+/// the title, seek bar and controls on the right.
 class LyricsModeLayout extends StatelessWidget {
   const LyricsModeLayout({
     super.key,
@@ -26,6 +30,7 @@ class LyricsModeLayout extends StatelessWidget {
     required this.seekBar,
     required this.controls,
     required this.quickActions,
+    required this.landscapeLeftShare,
     this.onLyricsRect,
   });
 
@@ -36,6 +41,10 @@ class LyricsModeLayout extends StatelessWidget {
   final Widget controls;
   final Widget quickActions;
 
+  /// Landscape: the left column's share of the width, the same as in cover mode, so the quick
+  /// actions (and Lyrics, to close) stay where they were.
+  final double landscapeLeftShare;
+
   /// Where the lyrics are on screen (Now playing floats its snackbars over them).
   final ValueChanged<Rect>? onLyricsRect;
 
@@ -43,6 +52,9 @@ class LyricsModeLayout extends StatelessWidget {
 
   /// The lyrics never get less than this, even at 200% text (the page scrolls instead).
   static const double _minLyricsHeight = 240;
+
+  /// Landscape: the lyrics' smallest height before the page scrolls (as the cover's there).
+  static const double _landscapeMinLyricsHeight = 120;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -54,39 +66,82 @@ class LyricsModeLayout extends StatelessWidget {
         child: IntrinsicHeight(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                head,
-                Row(
-                  children: [
-                    _SmallCover(songId: songId),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: titleRow),
-                  ],
-                ),
-                LyricsToolChips(songId: songId),
-                Expanded(
-                  child: _IntrinsicFloor(
-                    minHeight: _minLyricsHeight,
-                    child: RectReporter(
-                      onRect: onLyricsRect ?? _ignore,
-                      child: LyricsPane(songId: songId),
-                    ),
-                  ),
-                ),
-                seekBar,
-                const SizedBox(height: AppSpacing.sm),
-                controls,
-                const SizedBox(height: AppSpacing.sm),
-                quickActions,
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ),
+            child: constraints.maxWidth > constraints.maxHeight
+                ? _landscape(constraints)
+                : _portrait(),
           ),
         ),
       ),
     ),
+  );
+
+  Widget _titleWithCover() => Row(
+    children: [
+      _SmallCover(songId: songId),
+      const SizedBox(width: AppSpacing.md),
+      Expanded(child: titleRow),
+    ],
+  );
+
+  Widget _lyrics({required double minHeight}) => Expanded(
+    child: _IntrinsicFloor(
+      minHeight: minHeight,
+      child: RectReporter(
+        onRect: onLyricsRect ?? _ignore,
+        child: LyricsPane(songId: songId),
+      ),
+    ),
+  );
+
+  Widget _portrait() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      head,
+      _titleWithCover(),
+      LyricsToolChips(songId: songId),
+      _lyrics(minHeight: _minLyricsHeight),
+      seekBar,
+      const SizedBox(height: AppSpacing.sm),
+      controls,
+      const SizedBox(height: AppSpacing.sm),
+      quickActions,
+      const SizedBox(height: AppSpacing.lg),
+    ],
+  );
+
+  Widget _landscape(BoxConstraints constraints) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(
+        width: (constraints.maxWidth - 2 * AppSpacing.xl) * landscapeLeftShare,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            head,
+            LyricsToolChips(songId: songId),
+            _lyrics(minHeight: _landscapeMinLyricsHeight),
+            const SizedBox(height: AppSpacing.sm),
+            quickActions,
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+      const SizedBox(width: AppSpacing.xl),
+      // As in cover mode: the title at the top, the controls at the bottom.
+      Expanded(
+        child: Column(
+          children: [
+            const SizedBox(height: AppSpacing.sm),
+            _titleWithCover(),
+            const Spacer(),
+            seekBar,
+            const SizedBox(height: AppSpacing.xs),
+            controls,
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+      ),
+    ],
   );
 }
 

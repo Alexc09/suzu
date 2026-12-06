@@ -309,6 +309,51 @@ void main() {
     });
   }
 
+  for (final rows in [
+    [1],
+    [1, 2],
+  ]) {
+    for (final (way, close) in [
+      ('Cancel', (WidgetTester tester) => tester.tap(find.text('Cancel'))),
+      ('Back', (WidgetTester tester) => tester.binding.handlePopRoute()),
+    ]) {
+      testWidgets('$way on New playlist after Add to playlist (${rows.length} songs) keeps the '
+          'selection (R3-B01)', (tester) async {
+        final shell = _Shell();
+        await shell.pump(tester);
+        await _longPress(tester, rows.first);
+        for (final row in rows.skip(1)) {
+          await _tap(tester, _row(row));
+        }
+        await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+        await shell.settleAsync(tester);
+        await tester.tap(find.text('New playlist').first);
+        await shell.settleAsync(tester);
+        expect(find.text('Create'), findsOneWidget, reason: 'the New playlist sheet is open');
+
+        await close(tester);
+        await shell.settleAsync(tester);
+        expect(find.text('Create'), findsNothing, reason: 'the sheet closed');
+        _expectSelecting(tester, rows.length);
+      });
+    }
+  }
+
+  testWidgets('Create on New playlist after Add to playlist leaves selection mode', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 1);
+    await _tap(tester, _row(2));
+    await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+    await shell.settleAsync(tester);
+    await tester.tap(find.text('New playlist').first);
+    await shell.settleAsync(tester);
+
+    await tester.tap(find.text('Create'));
+    await shell.settleAsync(tester);
+    _expectNotSelecting(shell);
+  });
+
   testWidgets('switching tab leaves', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);
@@ -494,6 +539,20 @@ void main() {
       expect(shell.h.queue, [ids[1]], reason: 'all or nothing');
     });
   }
+
+  testWidgets('Play next of one song names it, as Queue ⋮ does (R3-B02)', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final ids = shell.songIds;
+    await tester.runAsync(() => shell.h.controller.playSongs([ids[1]], listName: 'Made-up list'));
+    await shell.settleAsync(tester);
+
+    await queuePicked(tester, shell, [2], 'Play next');
+
+    expect(shell.h.queue, [ids[1], ids[2]]);
+    expect(find.text('“${harnessTitles[2]}” plays next'), findsOneWidget);
+    expect(find.text('Plays next'), findsNothing);
+  });
 
   testWidgets('Play next of several songs with no queue plays them in list order', (tester) async {
     final shell = _Shell();

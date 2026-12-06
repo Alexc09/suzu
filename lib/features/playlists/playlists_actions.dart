@@ -39,6 +39,7 @@ class PlaylistsActions {
     this.onGoToSongs,
     this.onGoToAlbum,
     this.onGoToArtist,
+    this.onEditTags,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -61,6 +62,10 @@ class PlaylistsActions {
   /// Song ⋮ › Go to album / Go to artist (Library's song list pages).
   final void Function(BuildContext context, int songId)? onGoToAlbum;
   final void Function(BuildContext context, int songId)? onGoToArtist;
+
+  /// Song ⋮ › Edit tags (features/tag_editor), as in the Library and on album and style pages
+  /// (review R3-B05).
+  final void Function(BuildContext context, List<int> songIds)? onEditTags;
 }
 
 final playlistsActionsProvider = Provider<PlaylistsActions>(

@@ -1196,11 +1196,11 @@ abstract class AppLocalizations {
   /// **'Sounds like {styles} · mostly {language}'**
   String mixesGuessStylesAndLanguage(String styles, String language);
 
-  /// No description provided for @mixesPageMeta.
+  /// Under a sound mix page's title. The song count shows once, beside Play (review R3-A04).
   ///
   /// In en, this message translates to:
-  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound'**
-  String mixesPageMeta(int songCount, int singingCount);
+  /// **'{singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound'**
+  String mixesPageMeta(int singingCount);
 
   /// No description provided for @mixesSoundsLike.
   ///
@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAiOffSnack.
   ///
   /// In en, this message translates to:
-  /// **'AI features off. Tags and suggestions are hidden.'**
+  /// **'AI features off. Tags, suggestions and sound mixes are hidden.'**
   String get settingsAiOffSnack;
 
   /// No description provided for @settingsAiOnSnack.
@@ -3464,7 +3464,7 @@ abstract class AppLocalizations {
   /// **'Removed “{title}”'**
   String queueRemoved(String title);
 
-  /// Pop-up after Queue ⋮ › Play next, naming the song like Removed “{title}” does.
+  /// Pop-up after Play next on one song (Queue ⋮, any song ⋮, selection of one), naming the song like Removed “{title}” does.
   ///
   /// In en, this message translates to:
   /// **'“{title}” plays next'**
@@ -7217,7 +7217,7 @@ abstract class AppLocalizations {
   /// Design wording (tonal-tageditor.js). Screen-reader label of that pill.
   ///
   /// In en, this message translates to:
-  /// **'Edit tags for all {count, plural, =1{1 song} other{{count} songs}}'**
+  /// **'{count, plural, =1{Edit tags for this song} other{Edit tags for all {count} songs}}'**
   String tagEditorEditAlbumLabel(int count);
 
   /// Design wording (tonal-tageditor.js). Page title, one song.

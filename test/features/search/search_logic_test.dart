@@ -63,6 +63,25 @@ void main() {
     expect([for (final doc in docs) if (doc.kind == SearchKind.artist) doc.key], ['Made-Up Band']);
   });
 
+  test('one album with two MediaStore album ids is one result, as in Library (R3-A03)', () {
+    SearchSong song(int id, String album, int albumId) =>
+        SearchSong(id: id, title: 'T$id', artist: 'X', album: album, albumId: albumId, durationMs: 1);
+    final docs = buildSearchDocs(
+      SearchSource(
+        songs: [
+          song(1, 'Made-Up Suite', 4),
+          song(2, 'Made-Up Suite', 4),
+          song(3, 'Made-Up Suite ', 9),
+          song(4, 'Made-Up Suite', 9),
+        ],
+        playlists: const [],
+      ),
+    );
+    final albums = [for (final doc in docs) if (doc.kind == SearchKind.album) doc];
+    expect([for (final album in albums) (album.mainText, album.count)], [('Made-Up Suite', 4)]);
+    expect(albumIdOfKey(albums.single.key), 4, reason: 'the first song\'s album id opens it');
+  });
+
   test('highlights map back to the original text', () {
     final catalog = _catalog();
     final river = catalog.search(const SearchRequest('glass riv'));

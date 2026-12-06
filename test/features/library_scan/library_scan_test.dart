@@ -132,6 +132,27 @@ void main() {
     expect(container.read(libraryScanProvider), const LibraryScanIdle(songCount: 2));
   });
 
+  test('the count shown with the last scan follows Delete from phone and its Undo', () async {
+    await pick(['Music/', 'Music/Anime/']);
+    await container.read(libraryScanProvider.notifier).scan();
+    final finished = container.read(libraryScanProvider) as LibraryScanFinished;
+    expect(finished.songCount, 2);
+    final song = (await db.select(db.songs).get()).first.id;
+    final repository = container.read(libraryRepositoryProvider);
+
+    await repository.setSongsMissing([song], isMissing: true);
+    await pumpEventQueue();
+    var state = container.read(libraryScanProvider) as LibraryScanFinished;
+    expect(state.songCount, 1, reason: 'Settings said "75 songs" while Library had 78 (round 3)');
+    expect(state.finishedAt, finished.finishedAt, reason: 'still the same check');
+    expect(state.outcome.hasChanges, finished.outcome.hasChanges);
+
+    await repository.setSongsMissing([song], isMissing: false);
+    await pumpEventQueue();
+    state = container.read(libraryScanProvider) as LibraryScanFinished;
+    expect(state.songCount, 2);
+  });
+
   group('Delete from phone and its Undo during a scan', () {
     late _HeldLibraryService held;
 

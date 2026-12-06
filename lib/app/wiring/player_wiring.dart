@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../data/database/enums.dart';
+import '../../data/providers.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import '../../features/home/home_host.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
@@ -143,8 +144,9 @@ List<Override> playerOverrides() => [
 
 /// Plays next or adds to the end in one queue change, in the order given, and says so in a
 /// snackbar with Undo (spec §6.10). The song playing now is skipped; if it was the only one,
-/// "This song is playing now" shows instead. Used by the screens whose seams carry no context
-/// (Library, Styles, Playlists) and selection mode.
+/// "This song is playing now" shows instead. Play next of one song names it, as Queue ⋮ does
+/// (user, 2026-12-06; review R3-B02). Used by the screens whose seams carry no context
+/// (Library, Styles, Playlists, Search) and selection mode.
 Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool isPlayNext}) async {
   final key = ref.read(rootNavigatorKeyProvider);
   final controller = ref.read(playerControllerProvider.notifier);
@@ -156,9 +158,14 @@ Future<void> queueSongsWithSnackBar(Ref ref, List<int> songIds, {required bool i
     return;
   }
   final l10n = appL10nOf(key);
-  showRootSnackBar(
-    key,
-    message: isPlayNext ? l10n.mixesPlaysNext : l10n.mixesAddedToEnd,
-    onUndo: undo,
-  );
+  final String message;
+  if (!isPlayNext) {
+    message = l10n.mixesAddedToEnd;
+  } else if (songIds.length == 1) {
+    final songs = await ref.read(libraryRepositoryProvider).songsByIds(songIds);
+    message = songs.isEmpty ? l10n.mixesPlaysNext : l10n.queuePlaysNext(songs.single.title);
+  } else {
+    message = l10n.mixesPlaysNext;
+  }
+  showRootSnackBar(key, message: message, onUndo: undo);
 }

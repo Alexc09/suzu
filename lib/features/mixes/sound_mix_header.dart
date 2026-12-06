@@ -14,7 +14,8 @@ import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 
 /// The top of a sound mix page (spec §4.3): a large fan of 3 covers, the mood and "On Home now"
-/// badges, the title, counts, the "Sounds like" chips and the info line.
+/// badges, the title, the singing count, the "Sounds like" chips and the info line. The song
+/// count shows once, beside Play (review R3-A04).
 class SoundMixHeader extends ConsumerWidget {
   const SoundMixHeader({super.key, required this.mix});
 
@@ -71,7 +72,7 @@ class SoundMixHeader extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            l10n.mixesPageMeta(mix.songIds.length, mix.singingCount),
+            l10n.mixesPageMeta(mix.singingCount),
             style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
           if (guesses.isNotEmpty) ...[

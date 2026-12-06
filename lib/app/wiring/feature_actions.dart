@@ -142,6 +142,7 @@ List<Override> featureActionOverrides() => [
       onGoToSongs: (context) => ref.read(currentTabProvider.notifier).select(MainTab.library),
       onGoToAlbum: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.album),
       onGoToArtist: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.artist),
+      onEditTags: _openTagEditor,
     ),
   ),
   searchActionsProvider.overrideWith(

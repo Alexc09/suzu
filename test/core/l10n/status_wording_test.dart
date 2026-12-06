@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 
-/// Wording fixes from review round 2 (R2-G06, R2-G08, R1-C16).
+/// Wording fixes from review rounds 2 and 3 (R2-G06, R2-G08, R1-C16, R3-B04, R3-B06).
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
@@ -30,5 +30,15 @@ void main() {
     for (final message in [l10n.settingsAiOnSnack, l10n.settingsColourThemeOn('Candy')]) {
       expect(message, isNot(endsWith('.')), reason: message);
     }
+  });
+
+  test('the album page\'s Edit tags button reads well for one song (R3-B06)', () {
+    expect(l10n.tagEditorEditAlbumLabel(1), 'Edit tags for this song');
+    expect(l10n.tagEditorEditAlbumLabel(4), 'Edit tags for all 4 songs');
+  });
+
+  test('the AI off snackbar lists what the Settings row lists (R3-B04)', () {
+    expect(l10n.settingsAiOffSnack, 'AI features off. Tags, suggestions and sound mixes are hidden.');
+    expect(l10n.settingsAiOffSubtitle, endsWith('Tags, suggestions and sound mixes are hidden.'));
   });
 }
