@@ -2649,7 +2649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFileLooks => 'What the file looks like';
 
   @override
-  String get exportFileNames => 'The files';
+  String get exportFirstFile => 'First file';
 
   @override
   String exportMoreSongs(int count) {
@@ -2663,15 +2663,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String exportMoreFiles(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count more files',
-      one: '1 more file',
-    );
-    return '…and $_temp0';
-  }
+  String get exportFileNameSeparator => ' · ';
 
   @override
   String get exportSaveTo => 'Save to';
@@ -2733,6 +2725,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportFallbackFileName => 'Playlist';
+
+  @override
+  String exportSnapshotNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Saves the $_temp0 it holds now. The file will not change later.';
+  }
+
+  @override
+  String get exportSnapshotNoteAll =>
+      'Smart playlists save the songs they hold now. The files will not change later.';
 
   @override
   String get searchFieldLabel => 'Search songs, artists, albums, playlists and lyrics';

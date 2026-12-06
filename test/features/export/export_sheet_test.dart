@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/export/export_sheet.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
@@ -63,6 +64,50 @@ void main() {
       await closeDatabase(tester, db);
     });
   }
+
+  testWidgets('a smart playlist says the file keeps the songs it holds now', (tester) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showExportSheet(context, const ExportSmartPlaylist(4)),
+            child: const Text('open'),
+          ),
+        ),
+        overrides: [
+          playlistFileExporterProvider.overrideWithValue(FakePlaylistFileExporter()),
+          smartPlaylistSongsProvider.overrideWith(
+            (ref) async => [
+              SmartPlaylistSongs(
+                playlist: SmartPlaylist(
+                  id: 4,
+                  name: 'Calm evenings',
+                  rules: const [],
+                  createdAt: DateTime(2026),
+                  updatedAt: DateTime(2026),
+                ),
+                songIds: [songIds[0], songIds[1]],
+                isSoFar: false,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await open(tester);
+    expect(find.text('“Calm evenings” · 2 songs'), findsOneWidget);
+    expect(
+      find.text('Saves the 2 songs it holds now. The file will not change later.'),
+      findsOneWidget,
+    );
+    expect(find.text('Calm evenings.m3u8'), findsOneWidget);
+    expect(find.text('Save to'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await closeDatabase(tester, db);
+  });
 
   testWidgets('Save asks for the folder, writes the file and says where; a failure says so', (
     tester,

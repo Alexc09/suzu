@@ -63,12 +63,37 @@ class CarBrowseTreeTest {
     }
 
     @Test
-    fun playlistsTabListsFavouritesFirstAndPlaylistsPlayOrOpen() {
+    fun playlistsTabListsFavouritesThenSmartPlaylistsThenTheUsersAndEachPlaysOrOpens() {
         val rows = CarTestKit.tree().rows(CarMediaId.PlaylistsTab)
 
-        assertEquals(listOf("Favourites", "Road trip"), rows.titles())
-        assertEquals(listOf("Songs with a heart", "4 songs"), rows.subtitles())
+        assertEquals(listOf("Favourites", "Calm evenings", "Road trip"), rows.titles())
+        assertEquals(listOf("Songs with a heart", "Built from rules you set", "4 songs"), rows.subtitles())
+        assertEquals(listOf("favourites", "smart:4", "playlist:9"), rows.map { it.mediaId })
         assertTrue(rows.all { it.mediaMetadata.isPlayable == true && it.mediaMetadata.isBrowsable == true })
+    }
+
+    @Test
+    fun aSmartPlaylistOpensAndPlaysItsSongs() {
+        val tree = CarTestKit.tree()
+        val id = CarMediaId.SmartPlaylist(4)
+
+        assertEquals(listOf("ほたる", "Glass Harbour"), tree.rows(id).titles())
+        assertEquals(listOf(5L, 3L), tree.queueFor(id, Random(1))!!.songs.map { it.id })
+        assertEquals("Calm evenings", tree.item(id)!!.mediaMetadata.title)
+        val second = CarMediaId.Song(id, 1, 3)
+        assertEquals(CarQueue(CarTestKit.library().songsOf(listOf(5, 3)), 1), tree.queueFor(second, Random(1)))
+        assertEquals(id, CarMediaId.parse(id.text))
+        assertEquals(second, CarMediaId.parse(second.text))
+    }
+
+    @Test
+    fun smartPlaylistsAreHiddenWhileAiIsOff() {
+        val tree = CarTestKit.tree(CarTestKit.library(isAiOn = false))
+
+        assertEquals(listOf("Favourites", "Road trip"), tree.rows(CarMediaId.PlaylistsTab).titles())
+        assertNull(tree.children(CarMediaId.SmartPlaylist(4)))
+        assertNull(tree.item(CarMediaId.SmartPlaylist(4)))
+        assertNull(tree.queueFor(CarMediaId.SmartPlaylist(4), Random(1)))
     }
 
     @Test

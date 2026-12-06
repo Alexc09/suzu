@@ -14,6 +14,7 @@ interface CarWords {
     val artists: String
     val favourites: String
     val favouritesSubtitle: String
+    val smartPlaylistSubtitle: String
     val unknownArtist: String
     val noHistory: String
     val openAppFirst: String
@@ -43,6 +44,7 @@ class ResourceCarWords(context: Context) : CarWords {
     override val artists get() = text(R.string.car_artists)
     override val favourites get() = text(R.string.car_favourites)
     override val favouritesSubtitle get() = text(R.string.car_favourites_subtitle)
+    override val smartPlaylistSubtitle get() = text(R.string.car_smart_playlist_subtitle)
     override val unknownArtist get() = text(R.string.car_unknown_artist)
     override val noHistory get() = text(R.string.car_no_history)
     override val openAppFirst get() = text(R.string.car_open_app_first)

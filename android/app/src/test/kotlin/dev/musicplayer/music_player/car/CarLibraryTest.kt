@@ -21,6 +21,7 @@ class CarLibraryTest {
 
         assertEquals(expected.songs, parsed.songs)
         assertEquals(expected.playlists, parsed.playlists)
+        assertEquals(expected.smartPlaylists, parsed.smartPlaylists)
         assertEquals(expected.mixes, parsed.mixes)
         assertEquals(expected.folders, parsed.folders)
         assertEquals(expected.artists, parsed.artists)
@@ -28,6 +29,17 @@ class CarLibraryTest {
         assertEquals(expected.favouriteSongIds, parsed.favouriteSongIds)
         assertEquals(expected.playRule, parsed.playRule)
         assertTrue(parsed.isAiOn && parsed.isFromApp)
+    }
+
+    @Test
+    fun aSnapshotSavedBeforeSmartPlaylistsStillReads() {
+        val line = "  \"smartPlaylists\": [{\"id\": 4, \"name\": \"Calm evenings\", \"songIds\": [5, 3]}],\n"
+        assertTrue(CarTestKit.snapshotJson.contains(line))
+
+        val parsed = CarLibrary.parse(CarTestKit.snapshotJson.replace(line, ""))
+
+        assertEquals(emptyList<CarPlaylist>(), parsed.smartPlaylists)
+        assertEquals(CarTestKit.library().playlists, parsed.playlists)
     }
 
     @Test(expected = IllegalArgumentException::class)

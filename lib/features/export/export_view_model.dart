@@ -3,8 +3,10 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/settings/ai_enabled.dart';
 import '../../data/providers.dart';
 import '../../data/settings/export_folder_store.dart';
+import '../../data/smart_playlist_providers.dart';
 import '../../data/settings/settings_providers.dart';
 import 'export_sources.dart';
 import 'm3u8_builder.dart';
@@ -58,6 +60,12 @@ class ExportState {
   final bool isWorking;
 
   bool get isAll => lists.length != 1;
+
+  /// One smart playlist: "Saves the 37 songs it holds now." (design `export-snapshot-note`).
+  bool get isSnapshot => !isAll && lists.isNotEmpty && lists.first.isSnapshot;
+
+  /// Export all with smart playlists in it: "Smart playlists save the songs they hold now."
+  bool get hasSnapshots => isAll && lists.any((list) => list.isSnapshot);
   int get songCount => files.fold(0, (sum, file) => sum + file.songCount);
   bool get hasSongs => songCount > 0;
 
@@ -118,6 +126,8 @@ class ExportViewModel extends Notifier<ExportState> {
         ref.read(playlistRepositoryProvider),
         ref.read(favouritesRepositoryProvider),
         ref.read(libraryRepositoryProvider),
+        smartPlaylists: _smartPlaylists,
+        isAiOn: ref.read(aiEnabledProvider),
       ).load(request.selection);
       final saved = await _folderStore.read();
       if (!ref.mounted) return;
@@ -131,6 +141,16 @@ class ExportViewModel extends Notifier<ExportState> {
     } catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, loadError: error);
+    }
+  }
+
+  /// Held while it loads, so the smart playlists are worked out even when no page shows them.
+  Future<List<SmartPlaylistSongs>> _smartPlaylists() async {
+    final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+    try {
+      return await subscription.read();
+    } finally {
+      subscription.close();
     }
   }
 

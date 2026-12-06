@@ -53,6 +53,7 @@ class CarBrowseTree(
         CarMediaId.Artists -> artistsRow()
         CarMediaId.Favourites -> favouritesRow()
         is CarMediaId.Playlist -> library.playlists.firstOrNull { it.id == id.playlistId }?.let(::playlistRow)
+        is CarMediaId.SmartPlaylist -> smartPlaylist(id.smartPlaylistId)?.let(::smartPlaylistRow)
         is CarMediaId.Mix -> library.mixes.getOrNull(id.index)?.let { mixRow(id.index) }
         is CarMediaId.Folder -> library.folders.getOrNull(id.index)?.let { folderRow(id.index) }
         is CarMediaId.Artist -> library.artists.getOrNull(id.index)?.let { artistRow(id.index) }
@@ -106,12 +107,19 @@ class CarBrowseTree(
         return if (library.songs.isEmpty()) listOf(noteRow) else listOf(noteRow, shuffleAllRow())
     }
 
-    private fun playlistRows(): List<MediaItem> = listOf(favouritesRow()) + library.playlists.map(::playlistRow)
+    /** Favourites, then the smart playlists (only while AI is on), then the user's playlists. */
+    private fun playlistRows(): List<MediaItem> =
+        listOf(favouritesRow()) + smartPlaylists().map(::smartPlaylistRow) + library.playlists.map(::playlistRow)
+
+    private fun smartPlaylists(): List<CarPlaylist> = if (library.isAiOn) library.smartPlaylists else emptyList()
+
+    private fun smartPlaylist(id: Long): CarPlaylist? = smartPlaylists().firstOrNull { it.id == id }
 
     private fun songIdsOf(list: CarMediaId.SongList): List<Long>? = when (list) {
         CarMediaId.RecentTab -> recentSongIds
         CarMediaId.Favourites -> library.favouriteSongIds
         is CarMediaId.Playlist -> library.playlists.firstOrNull { it.id == list.playlistId }?.songIds
+        is CarMediaId.SmartPlaylist -> smartPlaylist(list.smartPlaylistId)?.songIds
         is CarMediaId.Mix -> if (library.isAiOn) library.mixes.getOrNull(list.index)?.songIds else null
         is CarMediaId.Folder -> library.folders.getOrNull(list.index)?.songIds
         is CarMediaId.Artist -> library.artists.getOrNull(list.index)?.songIds
@@ -163,6 +171,11 @@ class CarBrowseTree(
     private fun playlistRow(playlist: CarPlaylist, group: String? = null) = item(
         CarMediaId.Playlist(playlist.id), playlist.name, words.songCount(library.songsOf(playlist.songIds).size),
         isBrowsable = true, isPlayable = true, group = group,
+    )
+
+    private fun smartPlaylistRow(playlist: CarPlaylist) = item(
+        CarMediaId.SmartPlaylist(playlist.id), playlist.name, words.smartPlaylistSubtitle,
+        isBrowsable = true, isPlayable = true,
     )
 
     private fun mixRow(index: Int): MediaItem {

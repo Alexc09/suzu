@@ -23,6 +23,7 @@
     <string name="car_artists">Artists</string>
     <string name="car_favourites">Favourites</string>
     <string name="car_favourites_subtitle">Songs with a heart</string>
+    <string name="car_smart_playlist_subtitle">Built from rules you set</string>
     <string name="car_unknown_artist">Unknown artist</string>
     <!-- Media notification and lock screen: a song with no artist, as the app shows it. -->
     <string name="unknown_artist">Unknown artist</string>

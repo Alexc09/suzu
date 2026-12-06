@@ -71,7 +71,8 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BackupContentsList(
-            playlists: document.playlists?.length ?? 0,
+            playlists:
+                (document.playlists?.length ?? 0) + (document.smartPlaylists?.length ?? 0),
             favourites: document.favourites?.length ?? 0,
             ratings: document.ratings?.length ?? 0,
             tagFixes: document.tagFixCount,
@@ -249,7 +250,8 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
         children: [
           BackupHeader(l10n.backupDoneWhatCameBack),
           BackupContentsList(
-            playlists: restored.playlists?.length ?? 0,
+            playlists:
+                (restored.playlists?.length ?? 0) + (restored.smartPlaylists?.length ?? 0),
             favourites: (restored.favourites?.length ?? 0) - skips.favourites,
             ratings: (restored.ratings?.length ?? 0) - skips.ratings,
             tagFixes: restored.tagFixCount - skips.tagFixes,

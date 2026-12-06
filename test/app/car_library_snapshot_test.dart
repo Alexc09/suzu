@@ -43,6 +43,9 @@ CarSnapshotInputs _inputs({bool isAiOn = true, List<LibrarySong>? songs}) => Car
   playlists: const [
     CarPlaylistInput(id: 9, name: 'Road trip', songIds: [2, 3, 2, 1]),
   ],
+  smartPlaylists: const [
+    CarPlaylistInput(id: 4, name: 'Calm evenings', songIds: [5, 3]),
+  ],
   mixes: const [
     CarMixInput(title: 'Calm · Glass Harbour, Ember Road & more', songIds: [3, 2]),
   ],
@@ -81,8 +84,11 @@ void main() {
     );
   });
 
-  test('with AI off the car gets no mixes', () {
-    expect(_snapshot(_inputs(isAiOn: false))['mixes'], isEmpty);
+  test('with AI off the car gets no mixes and no smart playlists', () {
+    final snapshot = _snapshot(_inputs(isAiOn: false));
+
+    expect(snapshot['mixes'], isEmpty);
+    expect(snapshot['smartPlaylists'], isEmpty);
   });
 
   test('lists name only songs that are still in the library', () {
@@ -91,5 +97,6 @@ void main() {
     expect((snapshot['playlists']! as List).single, containsPair('songIds', [3, 1]));
     expect(snapshot['favouriteSongIds'], isEmpty);
     expect((snapshot['mixes']! as List).single, containsPair('songIds', [3]));
+    expect((snapshot['smartPlaylists']! as List).single, containsPair('songIds', [5, 3]));
   });
 }
