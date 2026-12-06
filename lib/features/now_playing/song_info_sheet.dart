@@ -183,7 +183,7 @@ class SongInfoSheet extends ConsumerWidget {
         _InfoRow(
           icon: AppIcons.musicNote,
           label: l10n.nowPlayingKeyLabel,
-          value: l10n.nowPlayingKey(key),
+          value: key,
           onWrong: () => onWrong(LabelField.key),
         ),
       _InfoRow(

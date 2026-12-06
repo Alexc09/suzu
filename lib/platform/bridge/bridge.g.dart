@@ -2736,6 +2736,10 @@ abstract class PlayerEvents {
   /// Sent after the playback service recorded a skipped song (see takeFinishedPlays).
   void onSongSkipped(int songId, int playedMs);
 
+  /// The song could not be played. isSkipped: the service moved on to the next song (false when
+  /// it stopped: no next song, or every song in a row failed).
+  void onSongFailed(int songId, bool isSkipped);
+
   static void setUp(PlayerEvents? api, {
     BinaryMessenger? binaryMessenger,
     String messageChannelSuffix = '',
@@ -2798,6 +2802,28 @@ abstract class PlayerEvents {
           final int arg_playedMs = args[1]! as int;
           try {
             api.onSongSkipped(arg_songId, arg_playedMs);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.PlayerEvents.onSongFailed$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_songId = args[0]! as int;
+          final bool arg_isSkipped = args[1]! as bool;
+          try {
+            api.onSongFailed(arg_songId, arg_isSkipped);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

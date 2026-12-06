@@ -337,12 +337,12 @@ void main() {
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
-      expect(find.text('Analysing 25 of 40 songs'), findsOneWidget);
+      expect(find.text('25 of 40 songs analysed'), findsOneWidget);
       expect(find.bySemanticsLabel('25 of 40 songs analysed'), findsOneWidget);
       expect(find.text('Start now'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
-      await tester.tap(find.text('Analysing 25 of 40 songs'));
+      await tester.tap(find.text('25 of 40 songs analysed'));
       await tester.pump(const Duration(milliseconds: 500));
       expect(
         find.textContaining('The app listens to each song once, on your phone'),
@@ -392,7 +392,7 @@ void main() {
     analysis.progress = runningProgress(3, 40);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Analysing 3 of 40 songs'), findsOneWidget);
+    expect(find.text('3 of 40 songs analysed'), findsOneWidget);
 
     analysis.progress = doneProgress(40);
     await tester.pumpAndSettle();

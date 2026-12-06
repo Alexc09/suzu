@@ -115,7 +115,7 @@ void main() {
         tester,
         app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
       );
-      expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+      expect(find.text('3 of 4 songs analysed'), findsOneWidget);
       expect(find.text('Pick labels'), findsOneWidget);
       expect(
         find.text('Nothing pinned. Tap Pick labels to choose the styles you care about.'),
@@ -210,7 +210,7 @@ void main() {
   ) async {
     await show(tester, app(stylesTab, disableAnimations: true));
     await tester.pumpAndSettle();
-    expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+    expect(find.text('3 of 4 songs analysed'), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
@@ -273,7 +273,7 @@ void main() {
 
   testWidgets('label page shows the same card while analysing', (tester) async {
     await show(tester, app(const LabelPage(labelKey: kpop)));
-    expect(find.text('Analysing 3 of 4 songs'), findsOneWidget);
+    expect(find.text('3 of 4 songs analysed'), findsOneWidget);
     expect(find.bySemanticsLabel('3 of 4 songs analysed'), findsOneWidget);
   });
 }

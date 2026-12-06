@@ -55,15 +55,14 @@ SongAnalysisRow analysis({
   );
 }
 
-LabelFix fix(LabelField field, LabelFixAction action, String? value) =>
-    LabelFix(
-      id: 1,
-      songId: 1,
-      field: field,
-      action: action,
-      value: value,
-      createdAt: DateTime(2026, 2, 1),
-    );
+LabelFix fix(LabelField field, LabelFixAction action, String? value) => LabelFix(
+  id: 1,
+  songId: 1,
+  field: field,
+  action: action,
+  value: value,
+  createdAt: DateTime(2026, 2, 1),
+);
 
 SongTags tagsOf(
   SongAnalysisRow row, {
@@ -103,10 +102,7 @@ void main() {
     });
 
     test('no style guesses at all is unsure', () {
-      expect(
-        tagsOf(analysis(styles: const [])).styleConfidence,
-        StyleConfidence.unsure,
-      );
+      expect(tagsOf(analysis(styles: const [])).styleConfidence, StyleConfidence.unsure);
     });
   });
 
@@ -131,8 +127,7 @@ void main() {
   });
 
   group('mood level', () {
-    MoodLevel at(double happy) =>
-        tagsOf(analysis(happy: happy, relaxed: 0.1)).moodLevel;
+    MoodLevel at(double happy) => tagsOf(analysis(happy: happy, relaxed: 0.1)).moodLevel;
 
     test('Very from 0.90, plain just below', () {
       expect(at(0.90), MoodLevel.very);
@@ -147,15 +142,12 @@ void main() {
 
   group('energy', () {
     test('is (danceability + happy + aggressive)/3 − relaxed/3', () {
-      final tags = tagsOf(
-        analysis(danceability: 0.9, happy: 0.6, aggressive: 0.3, relaxed: 0.3),
-      );
+      final tags = tagsOf(analysis(danceability: 0.9, happy: 0.6, aggressive: 0.3, relaxed: 0.3));
       expect(tags.energy, closeTo(0.5, 1e-9));
     });
 
-    EnergyWord at({double danceability = 0, double relaxed = 0}) => tagsOf(
-      analysis(danceability: danceability, relaxed: relaxed),
-    ).energyWord;
+    EnergyWord at({double danceability = 0, double relaxed = 0}) =>
+        tagsOf(analysis(danceability: danceability, relaxed: relaxed)).energyWord;
 
     test('Calm below 0, Steady at 0', () {
       expect(at(relaxed: 0.03), EnergyWord.calm); // energy −0.01
@@ -172,9 +164,7 @@ void main() {
       expect(tagsOf(analysis()).energyPosition, closeTo(0.25, 1e-9));
       expect(tagsOf(analysis(relaxed: 0.5)).energyPosition, closeTo(0.125, 1e-9));
       expect(
-        tagsOf(
-          analysis(danceability: 1, happy: 1, aggressive: 1),
-        ).energyPosition,
+        tagsOf(analysis(danceability: 1, happy: 1, aggressive: 1)).energyPosition,
         closeTo(1, 1e-9),
       );
     });
@@ -182,10 +172,7 @@ void main() {
     test('words Calm, Steady and Energetic', () {
       expect(tagsOf(analysis(relaxed: 0.9)).energyValue(l10n), 'Calm');
       expect(tagsOf(analysis()).energyValue(l10n), 'Steady');
-      expect(
-        tagsOf(analysis(danceability: 0.9, happy: 0.9)).energyValue(l10n),
-        'Energetic',
-      );
+      expect(tagsOf(analysis(danceability: 0.9, happy: 0.9)).energyValue(l10n), 'Energetic');
     });
   });
 
@@ -203,12 +190,7 @@ void main() {
     // Each value is on the "higher" side of the default cut-off and the "lower" side of the
     // tuned one, so the defaults would give a different answer every time.
     final tags = tagsOf(
-      analysis(
-        styles: [('Pop---K-pop', 0.7)],
-        bpm: 140,
-        happy: 0.9,
-        danceability: 0.3,
-      ),
+      analysis(styles: [('Pop---K-pop', 0.7)], bpm: 140, happy: 0.9, danceability: 0.3),
       words: words,
     );
     expect(tags.styleConfidence, StyleConfidence.maybe); // default: sure
@@ -217,39 +199,28 @@ void main() {
     expect(tags.energy, closeTo(0.4, 1e-9));
     expect(tags.energyWord, EnergyWord.steady); // default: energetic
 
-    final low = tagsOf(
-      analysis(styles: [('Pop---K-pop', 0.5)], bpm: 95),
-      words: words,
-    );
+    final low = tagsOf(analysis(styles: [('Pop---K-pop', 0.5)], bpm: 95), words: words);
     expect(low.styleConfidence, StyleConfidence.unsure); // default: sure
     expect(low.tempo, Tempo.slow); // default: medium
-    expect(
-      tagsOf(analysis(danceability: 0.45), words: words).energyWord,
-      EnergyWord.calm,
-    );
+    expect(tagsOf(analysis(danceability: 0.45), words: words).energyWord, EnergyWord.calm);
   });
 
   group('fixes', () {
-    test(
-      'a style fix makes the style "fixed by you" and shows the fixed style',
-      () {
-        final tags = tagsOf(
-          analysis(styles: [('Pop---K-pop', 0.15)]),
-          fixes: [fix(LabelField.style, LabelFixAction.set, 'Rock---Punk')],
-        );
-        expect(tags.styleConfidence, StyleConfidence.fixedByYou);
-        expect(tags.styleNames, containsAll(['K-pop', 'Punk']));
-        expect(tags.styleHint(l10n), isNull);
-        expect(tags.chipConfidence.name, 'fixedByYou');
-      },
-    );
+    test('a style fix makes the style "fixed by you" and shows the fixed style', () {
+      final tags = tagsOf(
+        analysis(styles: [('Pop---K-pop', 0.15)]),
+        fixes: [fix(LabelField.style, LabelFixAction.set, 'Rock---Punk')],
+      );
+      expect(tags.styleConfidence, StyleConfidence.fixedByYou);
+      expect(tags.styleNames, containsAll(['K-pop', 'Punk']));
+      expect(tags.styleHint(l10n), isNull);
+      expect(tags.chipConfidence.name, 'fixedByYou');
+    });
 
     test('marking a sung song Instrumental drops its language', () {
       final tags = tagsOf(
         analysis(languageCode: 'ko', languageProbability: 0.95),
-        fixes: [
-          fix(LabelField.vocals, LabelFixAction.set, VocalsValue.instrumental),
-        ],
+        fixes: [fix(LabelField.vocals, LabelFixAction.set, VocalsValue.instrumental)],
       );
       expect(tags.hasVocals, isFalse);
       expect(tags.isVocalsFixed, isTrue);
@@ -277,37 +248,29 @@ void main() {
     });
   });
 
-  test(
-    'an unsure language shows "Language: unsure" with the guess as a hint',
-    () {
-      final tags = tagsOf(
-        analysis(languageCode: 'km', languageProbability: 0.3),
-      );
-      expect(tags.languageValue(l10n), 'Language: unsure');
-      expect(tags.languageHint(l10n), 'Maybe Khmer, too unsure to show');
-      expect(tags.isLanguageFixed, isFalse);
-    },
-  );
+  test('an unsure language shows "Language: unsure" with the guess as a hint', () {
+    final tags = tagsOf(analysis(languageCode: 'km', languageProbability: 0.3));
+    expect(tags.languageValue(l10n), 'Unsure');
+    expect(tags.languageHint(l10n), 'Maybe Khmer, too unsure to show');
+    expect(tags.isLanguageFixed, isFalse);
+  });
 
-  test(
-    'songs tagged on the phone show language, tempo and key like imported ones',
-    () {
-      final tags = tagsOf(
-        analysis(
-          source: AnalysisSource.phone,
-          languageCode: 'ja',
-          languageProbability: 0.93,
-          bpm: 128.4,
-          musicalKey: 'Eb major',
-        ),
-      );
-      expect(tags.language, isA<LanguageShown>());
-      expect((tags.language as LanguageShown).code, 'ja');
-      expect(tags.bpm, 128);
-      expect(tags.tempo, Tempo.medium);
-      expect(tags.musicalKey, 'Eb major');
-    },
-  );
+  test('songs tagged on the phone show language, tempo and key like imported ones', () {
+    final tags = tagsOf(
+      analysis(
+        source: AnalysisSource.phone,
+        languageCode: 'ja',
+        languageProbability: 0.93,
+        bpm: 128.4,
+        musicalKey: 'Eb major',
+      ),
+    );
+    expect(tags.language, isA<LanguageShown>());
+    expect((tags.language as LanguageShown).code, 'ja');
+    expect(tags.bpm, 128);
+    expect(tags.tempo, Tempo.medium);
+    expect(tags.musicalKey, 'Eb major');
+  });
 
   test('a confident language shows its name with no hint', () {
     final tags = tagsOf(analysis(languageCode: 'ko', languageProbability: 0.9));
@@ -317,55 +280,33 @@ void main() {
 
   group('wording', () {
     test('style: "Sounds like: Pop · K-pop", "Maybe …", "Style: unsure"', () {
-      final sure = tagsOf(
-        analysis(styles: [('Pop---Pop', 0.6), ('Pop---K-pop', 0.3)]),
-      );
+      final sure = tagsOf(analysis(styles: [('Pop---Pop', 0.6), ('Pop---K-pop', 0.3)]));
       expect(sure.styleValue(l10n), 'Sounds like: Pop · K-pop');
       expect(sure.styleHint(l10n), 'Fairly sure');
-      final maybe = tagsOf(
-        analysis(styles: [('Pop---Pop', 0.3), ('Pop---K-pop', 0.2)]),
-      );
+      final maybe = tagsOf(analysis(styles: [('Pop---Pop', 0.3), ('Pop---K-pop', 0.2)]));
       expect(maybe.styleValue(l10n), 'Maybe Pop · K-pop');
       expect(maybe.styleHint(l10n), 'Not sure, a rough guess');
       final unsure = tagsOf(analysis(styles: [('Pop---Pop', 0.15)]));
-      expect(unsure.styleValue(l10n), 'Style: unsure');
+      expect(unsure.styleValue(l10n), 'Unsure');
       expect(unsure.styleHint(l10n), 'Too unsure to name');
     });
 
     test('only the first two styles are named, best first', () {
       final tags = tagsOf(
-        analysis(
-          styles: [
-            ('Pop---K-pop', 0.6),
-            ('Pop---Pop', 0.3),
-            ('Rock---Punk', 0.2),
-          ],
-        ),
+        analysis(styles: [('Pop---K-pop', 0.6), ('Pop---Pop', 0.3), ('Rock---Punk', 0.2)]),
       );
       expect(tags.styleNames, ['K-pop', 'Pop']);
     });
 
-    test('tempo: "Tempo 123 BPM (medium)"', () {
-      expect(
-        tagsOf(analysis(bpm: 123.4)).tempoValue(l10n),
-        'Tempo 123 BPM (medium)',
-      );
-      expect(tagsOf(analysis(bpm: 80)).tempoValue(l10n), 'Tempo 80 BPM (slow)');
-      expect(
-        tagsOf(analysis(bpm: 140)).tempoValue(l10n),
-        'Tempo 140 BPM (fast)',
-      );
+    test('tempo: "123 BPM (medium)"', () {
+      expect(tagsOf(analysis(bpm: 123.4)).tempoValue(l10n), '123 BPM (medium)');
+      expect(tagsOf(analysis(bpm: 80)).tempoValue(l10n), '80 BPM (slow)');
+      expect(tagsOf(analysis(bpm: 140)).tempoValue(l10n), '140 BPM (fast)');
     });
 
     test('mood: "Relaxed, also happy", "Very …", "A bit …"', () {
-      expect(
-        tagsOf(analysis(relaxed: 0.75, happy: 0.5)).moodValue(l10n),
-        'Relaxed, also happy',
-      );
-      expect(
-        tagsOf(analysis(sad: 0.95, relaxed: 0.4)).moodValue(l10n),
-        'Very sad, also relaxed',
-      );
+      expect(tagsOf(analysis(relaxed: 0.75, happy: 0.5)).moodValue(l10n), 'Relaxed, also happy');
+      expect(tagsOf(analysis(sad: 0.95, relaxed: 0.4)).moodValue(l10n), 'Very sad, also relaxed');
       expect(
         tagsOf(analysis(aggressive: 0.5, happy: 0.3)).moodValue(l10n),
         'A bit aggressive, also happy',

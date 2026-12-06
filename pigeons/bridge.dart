@@ -272,6 +272,10 @@ abstract class PlayerEvents {
 
   /// Sent after the playback service recorded a skipped song (see takeFinishedPlays).
   void onSongSkipped(int songId, int playedMs);
+
+  /// The song could not be played. isSkipped: the service moved on to the next song (false when
+  /// it stopped: no next song, or every song in a row failed).
+  void onSongFailed(int songId, bool isSkipped);
 }
 
 // Async because each call starts or waits on another screen, or writes files.

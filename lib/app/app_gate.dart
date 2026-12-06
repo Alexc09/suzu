@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/playback/speed_pitch_controller.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
+import '../features/library_scan/music_folder_picker_view_model.dart';
 import '../features/now_playing/now_playing_page.dart';
 import '../features/now_playing/speed_pitch_sheet.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/onboarding_state.dart';
+import '../features/onboarding/onboarding_view_model.dart';
 import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
@@ -18,14 +20,13 @@ import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/play_recorder.dart';
+import 'wiring/player_failure_messages.dart';
 
-AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) =>
-    switch (choice) {
-      OnboardingAnalysisChoice.startNow => AnalysisStart.now,
-      OnboardingAnalysisChoice.onlyWhileCharging =>
-        AnalysisStart.onlyWhileCharging,
-      OnboardingAnalysisChoice.notNow => AnalysisStart.notNow,
-    };
+AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
+  OnboardingAnalysisChoice.startNow => AnalysisStart.now,
+  OnboardingAnalysisChoice.onlyWhileCharging => AnalysisStart.onlyWhileCharging,
+  OnboardingAnalysisChoice.notNow => AnalysisStart.notNow,
+};
 
 /// Shows onboarding on the first start, then the main shell (brief §4A, wiring note 5).
 class AppGate extends ConsumerWidget {
@@ -37,21 +38,17 @@ class AppGate extends ConsumerWidget {
       appSettingsProvider.select((settings) => settings.isOnboardingFinished),
     );
     if (!isOnboardingFinished) {
+      // The folder picker's state is freed with its step, so Back from "Pick music folders"
+      // lost the user's unticks (R1-A03). Keep it while onboarding is open, from the folders
+      // step on (listing folders needs music access).
+      if (ref.watch(onboardingProvider.select((state) => state.hasReachedFolders))) {
+        ref.listen(musicFolderPickerProvider, (_, _) {});
+      }
       return OnboardingFlow(
-        folderStep:
-            (
-              context, {
-              required header,
-              required continueLabel,
-              required onSaved,
-            }) => MusicFolderPickerStep(
-              header: header,
-              continueLabel: continueLabel,
-              onSaved: onSaved,
-            ),
-        onFinished: (choice) => ref
-            .read(appSettingsProvider.notifier)
-            .finishOnboarding(_analysisStart(choice)),
+        folderStep: (context, {required header, required continueLabel, required onSaved}) =>
+            MusicFolderPickerStep(header: header, continueLabel: continueLabel, onSaved: onSaved),
+        onFinished: (choice) =>
+            ref.read(appSettingsProvider.notifier).finishOnboarding(_analysisStart(choice)),
       );
     }
     return const _MainShell();
@@ -83,6 +80,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(speedPitchProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
+    // A song that can't be played: says so in a snackbar (the service skips it).
+    ref.read(playerFailureMessagesProvider);
     // Automatic backup when one is due (Settings › Backup), now and when the app comes back.
     ref.read(autoBackupRunnerProvider);
     // Android Auto: keeps the car's browse tree up to date (the car reads it without Flutter).
@@ -91,9 +90,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSong = ref.watch(
-      miniPlayerViewModelProvider.select((state) => state != null),
-    );
+    final hasSong = ref.watch(miniPlayerViewModelProvider.select((state) => state != null));
     return AppShell(
       miniPlayer: hasSong
           ? PlayerBar(

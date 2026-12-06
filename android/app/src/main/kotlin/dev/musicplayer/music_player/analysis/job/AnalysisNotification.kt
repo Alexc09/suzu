@@ -46,7 +46,7 @@ class AnalysisNotification(private val context: Context) {
         if (progress != null) {
             val text = if (progress.isFillIn) R.string.analysis_notification_fill_in_of else R.string.analysis_notification_song_of
             builder
-                .setContentText(context.getString(text, progress.song, progress.total))
+                .setContentText(context.getString(text, progress.done, progress.total))
                 .setProgress(progress.total, progress.done, false)
         }
         val notification = builder
@@ -77,16 +77,15 @@ class AnalysisNotification(private val context: Context) {
     }
 
     /**
-     * The run the next song belongs to: [done] finished, [song] is the one being worked on now.
+     * The run the next song belongs to: [done] finished, shown as "3 of 120 songs analysed", the
+     * same words and number as Home's indicator (R1-A05).
      * [isFillIn]: a fill-in run (adding tempo/key, language or loudness to songs that have tags).
      */
-    data class Progress(val done: Int, val total: Int, val isFillIn: Boolean) {
-        val song get() = done + 1
-    }
+    data class Progress(val done: Int, val total: Int, val isFillIn: Boolean)
 
     companion object {
         /**
-         * Full analyses use the same run counts as Home's "Analysing 3 of 120 songs"; fill-ins have
+         * Full analyses use the same run counts as Home's "3 of 120 songs analysed"; fill-ins have
          * their own run. The total is never below what is done plus what still waits (a state saved
          * before the fill-in counts existed has none). Null when nothing waits.
          */

@@ -2878,6 +2878,29 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
       }
     }
   }
+  /**
+   * The song could not be played. isSkipped: the service moved on to the next song (false when
+   * it stopped: no next song, or every song in a row failed).
+   */
+  suspend fun onSongFailed(songIdArg: Long, isSkippedArg: Boolean)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.PlayerEvents.onSongFailed$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(songIdArg, isSkippedArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
 }
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface SystemHostApi {

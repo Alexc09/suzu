@@ -5,10 +5,11 @@
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
     <string name="analysis_notification_title">Analysing songs</string>
-    <!-- Shown with a progress bar while songs are analysed: "Song 3 of 120". -->
-    <string name="analysis_notification_song_of">Song %1$d of %2$d</string>
+    <!-- Shown with a progress bar while songs are analysed: "3 of 120 songs analysed" (songs done,
+         the same words and number as Home's indicator). -->
+    <string name="analysis_notification_song_of">%1$d of %2$d songs analysed</string>
     <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags. -->
-    <string name="analysis_notification_fill_in_of">Updating song %1$d of %2$d</string>
+    <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>
@@ -21,6 +22,8 @@
     <string name="car_favourites">Favourites</string>
     <string name="car_favourites_subtitle">Songs with a heart</string>
     <string name="car_unknown_artist">Unknown artist</string>
+    <!-- Media notification and lock screen: a song with no artist, as the app shows it. -->
+    <string name="unknown_artist">Unknown artist</string>
     <string name="car_no_history">Songs you play show here</string>
     <string name="car_open_app_first">Open the app on your phone to pick your music</string>
     <string name="car_search_songs">Songs</string>

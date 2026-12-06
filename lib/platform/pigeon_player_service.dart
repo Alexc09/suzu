@@ -16,8 +16,8 @@ class PigeonPlayerService implements PlayerService {
   final pg.PlayerHostApi _hostApi;
   final pg.QueueEditHostApi _queueEditApi;
   final StreamController<PlayerState> _states = StreamController.broadcast();
-  final StreamController<SongPlayEvent> _playEvents =
-      StreamController.broadcast();
+  final StreamController<SongPlayEvent> _playEvents = StreamController.broadcast();
+  final StreamController<SongFailure> _failures = StreamController.broadcast();
   PlayerState _state = PlayerState.empty;
 
   @override
@@ -28,6 +28,9 @@ class PigeonPlayerService implements PlayerService {
 
   @override
   Stream<SongPlayEvent> get playEvents => _playEvents.stream;
+
+  @override
+  Stream<SongFailure> get failures => _failures.stream;
 
   @override
   Future<void> setQueue(
@@ -75,16 +78,15 @@ class PigeonPlayerService implements PlayerService {
   Future<void> removeItem(int index) => _hostApi.removeItem(index);
 
   @override
-  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) => _hostApi
-      .replaceUpcoming(fromIndex, items.map(queueItemToBridge).toList());
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) =>
+      _hostApi.replaceUpcoming(fromIndex, items.map(queueItemToBridge).toList());
 
   @override
   Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items) =>
       _queueEditApi.replaceRange(fromIndex, toIndex, items.map(queueItemToBridge).toList());
 
   @override
-  Future<void> setRepeatMode(RepeatMode mode) =>
-      _hostApi.setRepeatMode(repeatModeToBridge(mode));
+  Future<void> setRepeatMode(RepeatMode mode) => _hostApi.setRepeatMode(repeatModeToBridge(mode));
 
   @override
   Future<void> setSpeedAndPitch(double speed, int pitchSemitones) =>
@@ -98,8 +100,7 @@ class PigeonPlayerService implements PlayerService {
 
   @override
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async => [
-    for (final play in await _hostApi.takeFinishedPlays(maxCount))
-      finishedPlayFromBridge(play),
+    for (final play in await _hostApi.takeFinishedPlays(maxCount)) finishedPlayFromBridge(play),
   ];
 
   @override
@@ -111,6 +112,7 @@ class PigeonPlayerService implements PlayerService {
     pg.PlayerEvents.setUp(null);
     _states.close();
     _playEvents.close();
+    _failures.close();
   }
 
   void _publish(PlayerState newState) {
@@ -120,6 +122,10 @@ class PigeonPlayerService implements PlayerService {
 
   void _publishPlayEvent(SongPlayEvent event) {
     if (!_playEvents.isClosed) _playEvents.add(event);
+  }
+
+  void _publishFailure(SongFailure failure) {
+    if (!_failures.isClosed) _failures.add(failure);
   }
 }
 
@@ -131,24 +137,19 @@ class _PlayerEventsReceiver implements pg.PlayerEvents {
   final PigeonPlayerService _service;
 
   @override
-  void onStateChanged(pg.PlayerState state) =>
-      _service._publish(playerStateFromBridge(state));
+  void onStateChanged(pg.PlayerState state) => _service._publish(playerStateFromBridge(state));
 
   @override
   void onSongCompleted(int songId, int playedMs) => _service._publishPlayEvent(
-    SongPlayEvent(
-      songId: songId,
-      playedMs: playedMs,
-      outcome: SongPlayOutcome.completed,
-    ),
+    SongPlayEvent(songId: songId, playedMs: playedMs, outcome: SongPlayOutcome.completed),
   );
 
   @override
   void onSongSkipped(int songId, int playedMs) => _service._publishPlayEvent(
-    SongPlayEvent(
-      songId: songId,
-      playedMs: playedMs,
-      outcome: SongPlayOutcome.skipped,
-    ),
+    SongPlayEvent(songId: songId, playedMs: playedMs, outcome: SongPlayOutcome.skipped),
   );
+
+  @override
+  void onSongFailed(int songId, bool isSkipped) =>
+      _service._publishFailure(SongFailure(songId: songId, isSkipped: isSkipped));
 }

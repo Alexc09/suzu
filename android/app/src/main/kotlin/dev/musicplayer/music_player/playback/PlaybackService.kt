@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
@@ -57,6 +58,17 @@ class PlaybackService : MediaLibraryService() {
     private var playStats: PlayStatsTracker? = null
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
+    private var failuresInARow = 0
+    private val failureListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) failuresInARow = 0
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val player = session?.player ?: return
+            onSongFailed(player, error)
+        }
+    }
     private val playStatsListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playStats?.onPlayingChanged(isPlaying)
@@ -97,6 +109,7 @@ class PlaybackService : MediaLibraryService() {
         guard.start()
         bluetoothGuard = guard
         startPlayStats(player)
+        player.addListener(failureListener)
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
@@ -154,6 +167,7 @@ class PlaybackService : MediaLibraryService() {
         playStats = null
         session?.run {
             player.removeListener(playStatsListener)
+            player.removeListener(failureListener)
             songLeveller?.let(player::removeListener)
             player.release()
             release()
@@ -195,6 +209,38 @@ class PlaybackService : MediaLibraryService() {
             // A full disk must not stop the music; only this one play is lost.
             Log.e(TAG, "Play of song ${song.songId} not saved", e)
         }
+    }
+
+    /**
+     * A song could not be played: log what is needed to find out why, move on to the next song
+     * (the player stops in its error state otherwise, with nothing said), and tell Flutter, which
+     * says so in plain words.
+     */
+    private fun onSongFailed(player: Player, error: PlaybackException) {
+        failuresInARow++
+        val failedIndex = player.currentMediaItemIndex
+        val songId = player.currentMediaItem?.let(::songIdOf)
+        val format = (player as? ExoPlayer)?.audioFormat
+        Log.e(
+            TAG,
+            "Song $songId could not be played (${error.errorCodeName}) at ${player.currentPosition} of " +
+                "${player.duration} ms, item ${failedIndex + 1} of ${player.mediaItemCount}, " +
+                "${format?.sampleMimeType} ${format?.sampleRate} Hz ${format?.channelCount} ch, " +
+                "speed ${player.playbackParameters.speed}, pitch ${player.playbackParameters.pitch}",
+            error,
+        )
+        val next = SkipAfterFailure.nextIndex(
+            failedIndex,
+            player.mediaItemCount,
+            isRepeatAll = player.repeatMode == Player.REPEAT_MODE_ALL,
+            failuresInARow = failuresInARow,
+        )
+        if (next != null) {
+            player.seekTo(next, 0)
+            player.prepare()
+            player.play()
+        }
+        if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
     }
 
     /** The song id in the item's media id (the rule of the bridge's QueueItemMapping.songIdOf). */

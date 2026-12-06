@@ -67,6 +67,13 @@ class QueueItemMappingTest {
     }
 
     @Test
+    fun mediaItemShowsUnknownArtistLikeTheApp() {
+        val metadata = QueueItemMapping.toMediaItem(queueItem(artist = " ", album = ""), "Unknown artist").mediaMetadata
+
+        assertEquals("Unknown artist", metadata.artist)
+    }
+
+    @Test
     fun mediaItemKeepsARealArtist() {
         val metadata = QueueItemMapping.toMediaItem(queueItem(artist = "IU", album = "Palette")).mediaMetadata
 

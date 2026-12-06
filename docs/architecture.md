@@ -50,6 +50,7 @@ Player (Flutter → Kotlin):
 Player events (Kotlin → Flutter, `PlayerEvents` Flutter API):
 - `onStateChanged(PlayerState)`: `isPlaying`, `currentIndex`, `currentSongId?`, `positionMs`, `durationMs`, `bufferedMs`, `repeatMode`, `queueSongIds`, `errorMessage?`. Sent on every change, and every 500 ms while playing.
 - `onSongCompleted(int songId, int playedMs)` and `onSongSkipped(int songId, int playedMs)`: a finished song was just put in the play stats inbox.
+- `onSongFailed(int songId, bool isSkipped)`: the player could not play the song. `PlaybackService` logs the error (song, position, format, speed, pitch), moves on to the next song (`SkipAfterFailure`: stops at the end without repeat all, or once every song in a row failed) and reports it through `PlaybackFailures`; Dart's `PlayerService.failures` → `lib/app/wiring/player_failure_messages.dart` shows "Couldn't play “Title”, so it was skipped."
 
 As built (Media3 1.11.1, Pigeon 30):
 - Pigeon API names: `LibraryHostApi`, `PlayerHostApi` (host) and `PlayerEvents` (Flutter). Every host method except `hasAudioPermission` is async.

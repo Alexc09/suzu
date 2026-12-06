@@ -11,7 +11,7 @@ import 'undo_snackbar.dart';
 /// screens show nothing in any other state.
 enum AnalysisIndicatorState { running, waitingForCharging }
 
-/// "Analysing 212 of 646 songs", "Starting to analyse 646 songs" (none done yet) or
+/// "212 of 646 songs analysed", "Starting to analyse 646 songs" (none done yet) or
 /// "Paused · waiting for charging".
 String analysisHeadline(
   AppLocalizations l10n,
@@ -19,9 +19,7 @@ String analysisHeadline(
   required int analysedCount,
   required int songCount,
 }) => switch (state) {
-  AnalysisIndicatorState.running when analysedCount == 0 => l10n.analysisStarting(
-    songCount,
-  ),
+  AnalysisIndicatorState.running when analysedCount == 0 => l10n.analysisStarting(songCount),
   AnalysisIndicatorState.running => l10n.analysisRunning(analysedCount, songCount),
   AnalysisIndicatorState.waitingForCharging => l10n.analysisWaitingForCharging,
 };
@@ -58,11 +56,7 @@ class AnalysisStatusIcon extends StatelessWidget {
 /// [onStartNow] and shows "Analysing now, without waiting for charging" with Undo, which calls
 /// [onUndo].
 class AnalysisStartNowButton extends StatelessWidget {
-  const AnalysisStartNowButton({
-    super.key,
-    required this.onStartNow,
-    required this.onUndo,
-  });
+  const AnalysisStartNowButton({super.key, required this.onStartNow, required this.onUndo});
 
   final VoidCallback onStartNow;
   final VoidCallback onUndo;
@@ -76,11 +70,7 @@ class AnalysisStartNowButton extends StatelessWidget {
       isSmall: true,
       onPressed: () {
         onStartNow();
-        showAppSnackBar(
-          context,
-          message: l10n.analysisStartedNowSnack,
-          onUndo: onUndo,
-        );
+        showAppSnackBar(context, message: l10n.analysisStartedNowSnack, onUndo: onUndo);
       },
     );
   }
@@ -115,10 +105,7 @@ class _AnalysisProgressBarState extends State<AnalysisProgressBar>
   /// restart together and never jump.
   static const Duration _loop = Duration(seconds: 24);
 
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: _loop,
-  );
+  late final AnimationController _clock = AnimationController(vsync: this, duration: _loop);
 
   @override
   void didChangeDependencies() {
@@ -133,8 +120,7 @@ class _AnalysisProgressBarState extends State<AnalysisProgressBar>
   }
 
   bool get _isMoving =>
-      widget.state == AnalysisIndicatorState.running &&
-      !AppMotion.isReduced(context);
+      widget.state == AnalysisIndicatorState.running && !AppMotion.isReduced(context);
 
   void _syncMotion() {
     if (_isMoving) {
@@ -158,11 +144,12 @@ class _AnalysisProgressBarState extends State<AnalysisProgressBar>
     final isRunning = widget.state == AnalysisIndicatorState.running;
     final songCount = widget.songCount;
     final analysedCount = widget.analysedCount;
+    // While running, the headline already says "212 of 646 songs analysed": no second reading.
+    final isSaidByHeadline = isRunning && analysedCount > 0;
     return Semantics(
-      label: AppLocalizations.of(context).analysisSongsAnalysed(
-        analysedCount,
-        songCount,
-      ),
+      label: isSaidByHeadline
+          ? null
+          : AppLocalizations.of(context).analysisSongsAnalysed(analysedCount, songCount),
       child: ExcludeSemantics(
         child: RepaintBoundary(
           child: SizedBox(
@@ -174,14 +161,10 @@ class _AnalysisProgressBarState extends State<AnalysisProgressBar>
                 loopSeconds: _loop.inMilliseconds / 1000,
                 isMoving: _isMoving,
                 isIndeterminate: isRunning && analysedCount == 0,
-                fraction: songCount == 0
-                    ? 0
-                    : (analysedCount / songCount).clamp(0, 1).toDouble(),
+                fraction: songCount == 0 ? 0 : (analysedCount / songCount).clamp(0, 1).toDouble(),
                 trackColor: isRunning
                     ? colors.primary.withValues(alpha: _runningTrackAlpha)
-                    : colors.onSurfaceVariant.withValues(
-                        alpha: _pausedTrackAlpha,
-                      ),
+                    : colors.onSurfaceVariant.withValues(alpha: _pausedTrackAlpha),
                 fillColor: isRunning ? colors.primary : colors.onSurfaceVariant,
                 sheenColor: colors.onPrimary.withValues(alpha: _sheenAlpha),
               ),
@@ -247,14 +230,10 @@ class _AnalysisBarPainter extends CustomPainter {
     if (isIndeterminate) {
       final pieceWidth = size.width * _pieceWidthShare;
       final travel = isMoving
-          ? Curves.easeInOut.transform(
-              _phase(AppMotion.analysisIndeterminate),
-            )
+          ? Curves.easeInOut.transform(_phase(AppMotion.analysisIndeterminate))
           : 0.0;
       // Still: the piece rests at the start (prototype `.no-motion .anx-bar.indet i`).
-      final left = isMoving
-          ? -pieceWidth + travel * (size.width + pieceWidth)
-          : 0.0;
+      final left = isMoving ? -pieceWidth + travel * (size.width + pieceWidth) : 0.0;
       fill = Rect.fromLTWH(left, 0, pieceWidth, size.height);
     } else {
       fill = Rect.fromLTWH(0, 0, size.width * fraction, size.height);
@@ -270,15 +249,8 @@ class _AnalysisBarPainter extends CustomPainter {
   void _paintSheen(Canvas canvas, RRect fillShape) {
     final fill = fillShape.outerRect;
     final sheenWidth = fill.width * _sheenWidthShare;
-    final offset =
-        _sheenStart +
-        (_sheenEnd - _sheenStart) * _phase(AppMotion.analysisSheen);
-    final sheen = Rect.fromLTWH(
-      fill.left + offset * sheenWidth,
-      fill.top,
-      sheenWidth,
-      fill.height,
-    );
+    final offset = _sheenStart + (_sheenEnd - _sheenStart) * _phase(AppMotion.analysisSheen);
+    final sheen = Rect.fromLTWH(fill.left + offset * sheenWidth, fill.top, sheenWidth, fill.height);
     final transparent = sheenColor.withValues(alpha: 0);
     canvas
       ..save()

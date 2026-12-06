@@ -3239,7 +3239,7 @@ abstract class AppLocalizations {
   /// No description provided for @nowPlayingLanguageUnsure.
   ///
   /// In en, this message translates to:
-  /// **'Language: unsure'**
+  /// **'Unsure'**
   String get nowPlayingLanguageUnsure;
 
   /// No description provided for @nowPlayingLanguageMaybe.
@@ -3257,14 +3257,8 @@ abstract class AppLocalizations {
   /// No description provided for @nowPlayingTempo.
   ///
   /// In en, this message translates to:
-  /// **'Tempo {bpm} BPM ({speed, select, slow{slow} medium{medium} other{fast}})'**
+  /// **'{bpm} BPM ({speed, select, slow{slow} medium{medium} other{fast}})'**
   String nowPlayingTempo(int bpm, String speed);
-
-  /// No description provided for @nowPlayingKey.
-  ///
-  /// In en, this message translates to:
-  /// **'Key: {key}'**
-  String nowPlayingKey(String key);
 
   /// No description provided for @nowPlayingMoodName.
   ///
@@ -4727,7 +4721,7 @@ abstract class AppLocalizations {
   /// Under the summary when some folders are unticked; count is the number of unticked folders.
   ///
   /// In en, this message translates to:
-  /// **'{count} skipped. Their songs stay out of the app, but are not deleted.'**
+  /// **'{count, plural, =1{1 folder skipped. Its songs stay out of the app, but are not deleted.} other{{count} folders skipped. Their songs stay out of the app, but are not deleted.}}'**
   String onboardingFoldersSummarySkipped(int count);
 
   /// No description provided for @onboardingFoldersSummaryAllTicked.
@@ -5099,7 +5093,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisRunning.
   ///
   /// In en, this message translates to:
-  /// **'Analysing {done} of {total} songs'**
+  /// **'{done} of {total} songs analysed'**
   String analysisRunning(int done, int total);
 
   /// Shown while analysis runs and no song is done yet.
@@ -7999,6 +7993,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added {count, plural, =1{1 song} other{{count} songs}} to {name} · {already} already in'**
   String addManyAddedSomeIn(int count, String name, int already);
+
+  /// Snackbar when a song can't be played (broken or unreadable file) and the player moved on to the next song.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play “{title}”, so it was skipped.'**
+  String playerSongFailedSkipped(String title);
+
+  /// Snackbar when a song can't be played and there is no next song, so the player stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play “{title}”.'**
+  String playerSongFailed(String title);
+
+  /// No description provided for @playerSongFailedNoTitleSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play a song, so it was skipped.'**
+  String get playerSongFailedNoTitleSkipped;
+
+  /// No description provided for @playerSongFailedNoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t play this song.'**
+  String get playerSongFailedNoTitle;
+
+  /// Song info › Style row when the AI is too unsure to name a style (the row label already says Style).
+  ///
+  /// In en, this message translates to:
+  /// **'Unsure'**
+  String get nowPlayingStyleUnsure;
+
+  /// Wrong mood? sheet: under the mood the AI named second ("Relaxed, also sad").
+  ///
+  /// In en, this message translates to:
+  /// **'The AI’s second guess'**
+  String get tagFixTheAisSecondGuess;
+
+  /// No description provided for @onboardingAnalysisFactChargingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On battery it goes slower, to save power.'**
+  String get onboardingAnalysisFactChargingHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

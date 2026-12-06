@@ -4,8 +4,7 @@ import 'models.dart';
 import 'player_service.dart';
 
 /// Starts a repeating timer. Tests pass one they can fire by hand.
-typedef PeriodicTimerFactory =
-    Timer Function(Duration period, void Function(Timer timer) onTick);
+typedef PeriodicTimerFactory = Timer Function(Duration period, void Function(Timer timer) onTick);
 
 /// In-memory [PlayerService] that follows the same rules as the Kotlin side
 /// (Media3's ExoPlayer and the PlayStatsTracker), for widget tests and screen
@@ -14,11 +13,9 @@ typedef PeriodicTimerFactory =
 /// playing, so tests drive time through [periodicTimer]. Finished songs wait in an inbox
 /// until confirmed, like the playback service's; [now] stamps their start time.
 class FakePlayerService implements PlayerService {
-  FakePlayerService({
-    PeriodicTimerFactory? periodicTimer,
-    DateTime Function()? now,
-  }) : _periodicTimer = periodicTimer ?? Timer.periodic,
-       _now = now ?? DateTime.now;
+  FakePlayerService({PeriodicTimerFactory? periodicTimer, DateTime Function()? now})
+    : _periodicTimer = periodicTimer ?? Timer.periodic,
+      _now = now ?? DateTime.now;
 
   /// The Kotlin side sends state every 500 ms while playing.
   static const Duration tickInterval = Duration(milliseconds: 500);
@@ -31,8 +28,8 @@ class FakePlayerService implements PlayerService {
   final List<FinishedPlay> _finishedPlays = [];
   int _playKeyCount = 0;
   final StreamController<PlayerState> _states = StreamController.broadcast();
-  final StreamController<SongPlayEvent> _playEvents =
-      StreamController.broadcast();
+  final StreamController<SongPlayEvent> _playEvents = StreamController.broadcast();
+  final StreamController<SongFailure> _failures = StreamController.broadcast();
 
   final List<QueueItem> _queue = [];
   int _currentIndex = PlayerState.noIndex;
@@ -59,6 +56,14 @@ class FakePlayerService implements PlayerService {
 
   @override
   Stream<SongPlayEvent> get playEvents => _playEvents.stream;
+
+  @override
+  Stream<SongFailure> get failures => _failures.stream;
+
+  /// Test helper: the playback service could not play [songId].
+  void emitFailure(int songId, {bool isSkipped = true}) {
+    if (!_failures.isClosed) _failures.add(SongFailure(songId: songId, isSkipped: isSkipped));
+  }
 
   bool get _isPlaying => _playWhenReady && _queue.isNotEmpty && !_hasEnded;
 
@@ -210,12 +215,7 @@ class FakePlayerService implements PlayerService {
   Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {
     _commandCount++;
     final firstAllowedIndex = _queue.isEmpty ? 0 : _currentIndex + 1;
-    RangeError.checkValueInInterval(
-      fromIndex,
-      firstAllowedIndex,
-      _queue.length,
-      'fromIndex',
-    );
+    RangeError.checkValueInInterval(fromIndex, firstAllowedIndex, _queue.length, 'fromIndex');
     _queue
       ..removeRange(fromIndex, _queue.length)
       ..addAll(items);
@@ -272,6 +272,7 @@ class FakePlayerService implements PlayerService {
     _ticker = null;
     _states.close();
     _playEvents.close();
+    _failures.close();
   }
 
   void _onTick(Timer timer) {
@@ -382,8 +383,7 @@ class FakePlayerService implements PlayerService {
   Future<List<FinishedPlay>> takeFinishedPlays(int maxCount) async {
     _commandCount++;
     if (maxCount <= 0) throw ArgumentError.value(maxCount, 'maxCount');
-    final oldestFirst = [..._finishedPlays]
-      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    final oldestFirst = [..._finishedPlays]..sort((a, b) => a.startedAt.compareTo(b.startedAt));
     return oldestFirst.take(maxCount).toList();
   }
 
@@ -399,9 +399,7 @@ class FakePlayerService implements PlayerService {
     _playedMs = 0;
     addFinishedPlay(songId: songId, playedMs: playedMs, outcome: outcome);
     if (_playEvents.isClosed) return;
-    _playEvents.add(
-      SongPlayEvent(songId: songId, playedMs: playedMs, outcome: outcome),
-    );
+    _playEvents.add(SongPlayEvent(songId: songId, playedMs: playedMs, outcome: outcome));
   }
 
   void _changed() {

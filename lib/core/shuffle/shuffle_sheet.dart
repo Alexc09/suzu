@@ -46,41 +46,30 @@ class ShuffleSheetOptions {
   final ShuffleKind currentKind;
   final SimilarityCheck similarity;
 
-  /// The kind picked when the sheet opens: Shuffle from a page, else what is on now (Shuffle
-  /// when nothing is), never a kind that can't be picked.
+  /// The kind picked when the sheet opens: Shuffle from a page, else what is on now (Off when
+  /// shuffle is off, so "Done" alone changes nothing), never a kind that can't be picked.
   ShuffleKind get firstPick {
-    final kind =
-        place == ShuffleSheetPlace.playing && currentKind != ShuffleKind.off
-        ? currentKind
-        : ShuffleKind.random;
-    return kind == ShuffleKind.similarity && !similarity.isAvailable
-        ? ShuffleKind.random
-        : kind;
+    final kind = place == ShuffleSheetPlace.playing ? currentKind : ShuffleKind.random;
+    return kind == ShuffleKind.similarity && !similarity.isAvailable ? ShuffleKind.random : kind;
   }
 }
 
 /// Opens the Shuffle sheet. Returns the confirmed kind, or null when the sheet was closed.
-Future<ShuffleKind?> showShuffleSheet(
-  BuildContext context,
-  ShuffleSheetOptions options,
-) => showAppBottomSheet<ShuffleKind>(
-  context: context,
-  builder: (sheetContext) => ShuffleSheet(
-    options: options,
-    onConfirmed: (kind) => Navigator.of(sheetContext).pop(kind),
-  ),
-);
+Future<ShuffleKind?> showShuffleSheet(BuildContext context, ShuffleSheetOptions options) =>
+    showAppBottomSheet<ShuffleKind>(
+      context: context,
+      builder: (sheetContext) => ShuffleSheet(
+        options: options,
+        onConfirmed: (kind) => Navigator.of(sheetContext).pop(kind),
+      ),
+    );
 
 /// The Shuffle sheet (design 2026-12-05, prototype `tonal-queue.js` `sheetHTML`): radio rows
 /// (Off only from [ShuffleSheetPlace.playing], Shuffle, Shuffle by similarity), a muted note
 /// saying which songs are covered, then "Play" or "Done". The scope is never asked: it follows
 /// the list the user is in (user decision, 2026-12-05).
 class ShuffleSheet extends StatefulWidget {
-  const ShuffleSheet({
-    super.key,
-    required this.options,
-    required this.onConfirmed,
-  });
+  const ShuffleSheet({super.key, required this.options, required this.onConfirmed});
 
   final ShuffleSheetOptions options;
   final ValueChanged<ShuffleKind> onConfirmed;
@@ -143,12 +132,7 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
           ),
           if (_picked != ShuffleKind.off) _CoverNote(options: options),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              0,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, 0),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: PillButton(
@@ -166,17 +150,16 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
 
 /// The "Shuffle by similarity" row's subtitle: what it does (and how many songs are analysed so
 /// far), or why it can't be picked.
-String similarityDetail(AppLocalizations l10n, SimilarityCheck check) =>
-    switch (check.block) {
-      SimilarityBlock.aiOff => l10n.shuffleSimilarityAiOff,
-      SimilarityBlock.noSongsAnalysed => l10n.shuffleSimilarityNoSongsAnalysed,
-      SimilarityBlock.noneOfTheseAnalysed => l10n.shuffleSimilarityNoneInList,
-      null when check.isPartial => l10n.sentencesJoined(
-        l10n.shuffleKindSimilarityDetail,
-        l10n.shuffleSimilarityPartial(check.analysedCount, check.songCount),
-      ),
-      null => l10n.shuffleKindSimilarityDetail,
-    };
+String similarityDetail(AppLocalizations l10n, SimilarityCheck check) => switch (check.block) {
+  SimilarityBlock.aiOff => l10n.shuffleSimilarityAiOff,
+  SimilarityBlock.noSongsAnalysed => l10n.shuffleSimilarityNoSongsAnalysed,
+  SimilarityBlock.noneOfTheseAnalysed => l10n.shuffleSimilarityNoneInList,
+  null when check.isPartial => l10n.sentencesJoined(
+    l10n.shuffleKindSimilarityDetail,
+    l10n.shuffleSimilarityPartial(check.analysedCount, check.songCount),
+  ),
+  null => l10n.shuffleKindSimilarityDetail,
+};
 
 /// One radio row: kind icon, title and subtitle, radio on the right. A row that can't be
 /// picked shows its title and icon at half strength and the reason as its subtitle.
@@ -241,17 +224,13 @@ class _KindRow extends StatelessWidget {
                         opacity: dimmed,
                         child: Text(
                           title,
-                          style: context.appText.rowTitle.copyWith(
-                            color: colors.onSurface,
-                          ),
+                          style: context.appText.rowTitle.copyWith(color: colors.onSurface),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: context.appText.rowSubtitle.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -280,18 +259,11 @@ class _CoverNote extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xs,
-        AppSpacing.xl,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
       child: Row(
         children: [
           Icon(
-            options.isWholeLibrary
-                ? AppIcons.libraryMusic
-                : AppIcons.queueMusic,
+            options.isWholeLibrary ? AppIcons.libraryMusic : AppIcons.queueMusic,
             size: _iconSize,
             color: color,
           ),

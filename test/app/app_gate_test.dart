@@ -26,6 +26,7 @@ import 'package:music_player/platform/fake_analysis_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../core/ui_test_kit.dart';
@@ -38,27 +39,22 @@ import '../platform/platform_test_kit.dart' show ManualTimers;
 /// behind fakes: an in-memory database and settings file, and a fake library, player and
 /// analysis job.
 class _App {
-  _App({required bool isOnboardingFinished})
-    : store = InMemorySettingsStore({
-        'onboardingFinished': isOnboardingFinished,
-      }),
+  _App({required bool isOnboardingFinished, List<SongRecord> moreSongs = const []})
+    : library = FakeLibraryService(
+        songs: [songRecord(1), songRecord(2), ...moreSongs],
+        isPermissionGranted: true,
+      ),
+      store = InMemorySettingsStore({'onboardingFinished': isOnboardingFinished}),
       settings = AppSettings(isOnboardingFinished: isOnboardingFinished);
 
   final AppDatabase db = inMemoryDatabase();
-  final Directory lyricsCacheFolder = Directory.systemTemp.createTempSync(
-    'lyrics_cache',
-  );
+  final Directory lyricsCacheFolder = Directory.systemTemp.createTempSync('lyrics_cache');
   final InMemorySettingsStore store;
   final AppSettings settings;
-  final FakePlayerService player = FakePlayerService(
-    periodicTimer: ManualTimers().create,
-  );
+  final FakePlayerService player = FakePlayerService(periodicTimer: ManualTimers().create);
 
-  /// Two made-up songs in one folder, with music access already on.
-  final FakeLibraryService library = FakeLibraryService(
-    songs: [songRecord(1), songRecord(2)],
-    isPermissionGranted: true,
-  );
+  /// Two made-up songs in one folder (plus [moreSongs]), with music access already on.
+  final FakeLibraryService library;
 
   final FakeCarService car = FakeCarService();
 
@@ -74,26 +70,16 @@ class _App {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          ...appOverrides(
-            StartupValues(
-              store: store,
-              settings: settings,
-              tuning: const Tuning(),
-            ),
-          ),
+          ...appOverrides(StartupValues(store: store, settings: settings, tuning: const Tuning())),
           databaseProvider.overrideWithValue(db),
           libraryServiceProvider.overrideWithValue(library),
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           carServiceProvider.overrideWithValue(car),
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
-          analysisJobServiceProvider.overrideWithValue(
-            FakeAnalysisJobService(),
-          ),
+          analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
           searchOnTestThread,
-          lyricsCacheFolderProvider.overrideWithValue(
-            () async => lyricsCacheFolder,
-          ),
+          lyricsCacheFolderProvider.overrideWithValue(() async => lyricsCacheFolder),
         ],
         child: const MusicPlayerApp(),
       ),
@@ -105,9 +91,7 @@ class _App {
   /// Frames are pumped one by one meanwhile: a scan's spinner never settles while it runs.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pumpAndSettle();
@@ -124,8 +108,7 @@ final _shell = find.byType(AppShell);
 final _nav = find.byType(AppBottomNav);
 
 /// The bottom navigation's button for [label]; the page's own title has the same words.
-Finder _navButton(String label) =>
-    find.descendant(of: _nav, matching: find.text(label));
+Finder _navButton(String label) => find.descendant(of: _nav, matching: find.text(label));
 
 void main() {
   setUpAll(loadAppFonts);
@@ -135,9 +118,7 @@ void main() {
   setUp(rootBundle.clear);
 
   group('onboarding gate', () {
-    testWidgets('a fresh install shows onboarding, not the main screens', (
-      tester,
-    ) async {
+    testWidgets('a fresh install shows onboarding, not the main screens', (tester) async {
       await _App(isOnboardingFinished: false).pump(tester);
       expect(_onboarding, findsOneWidget);
       expect(find.text('Your music, on your phone'), findsOneWidget);
@@ -145,9 +126,7 @@ void main() {
       expect(_nav, findsNothing);
     });
 
-    testWidgets('after onboarding, the app opens on Home in the main shell', (
-      tester,
-    ) async {
+    testWidgets('after onboarding, the app opens on Home in the main shell', (tester) async {
       await _App(isOnboardingFinished: true).pump(tester);
       expect(_onboarding, findsNothing);
       expect(_shell, findsOneWidget);
@@ -155,32 +134,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'finishing onboarding opens the main shell and saves that it is done',
-      (tester) async {
-        final app = _App(isOnboardingFinished: false);
-        await app.pump(tester);
+    testWidgets('finishing onboarding opens the main shell and saves that it is done', (
+      tester,
+    ) async {
+      final app = _App(isOnboardingFinished: false);
+      await app.pump(tester);
 
-        await app.tap(tester, find.text('Get started'));
-        expect(
-          find.text('Pick music folders'),
-          findsOneWidget,
-          reason: 'music access is on, so the access step is skipped',
-        );
-        await app.tap(tester, find.text('Continue'));
-        expect(find.text('Song analysis'), findsOneWidget);
-        await app.tap(tester, find.text('Not now'));
-        expect(_shell, findsNothing, reason: 'only Done finishes onboarding');
+      await app.tap(tester, find.text('Get started'));
+      expect(
+        find.text('Pick music folders'),
+        findsOneWidget,
+        reason: 'music access is on, so the access step is skipped',
+      );
+      await app.tap(tester, find.text('Continue'));
+      expect(find.text('Song analysis'), findsOneWidget);
+      await app.tap(tester, find.text('Not now'));
+      expect(_shell, findsNothing, reason: 'only Done finishes onboarding');
 
-        await app.tap(tester, find.text('Done'));
-        expect(_onboarding, findsNothing);
-        expect(_shell, findsOneWidget);
-        expect(find.byType(HomePage), findsOneWidget);
-        final saved = await tester.runAsync(app.store.read);
-        expect(saved!['onboardingFinished'], isTrue);
-        expect(saved['analysisStart'], AnalysisStart.notNow.name);
-      },
+      await app.tap(tester, find.text('Done'));
+      expect(_onboarding, findsNothing);
+      expect(_shell, findsOneWidget);
+      expect(find.byType(HomePage), findsOneWidget);
+      final saved = await tester.runAsync(app.store.read);
+      expect(saved!['onboardingFinished'], isTrue);
+      expect(saved['analysisStart'], AnalysisStart.notNow.name);
+    });
+  });
+
+  testWidgets('folder unticks stay after Back to the welcome step (R1-A03)', (tester) async {
+    final app = _App(
+      isOnboardingFinished: false,
+      moreSongs: [songRecord(3, folder: 'Music/Made-up Podcasts/')],
     );
+    await app.pump(tester);
+    await app.tap(tester, find.text('Get started'));
+    final podcasts = find.ancestor(
+      of: find.text('Made-up Podcasts'),
+      matching: find.byType(CheckboxListTile),
+    );
+    await tester.scrollUntilVisible(find.text('Made-up Podcasts'), 200);
+    expect(tester.widget<CheckboxListTile>(podcasts).value, isTrue);
+    await app.tap(tester, podcasts);
+    expect(tester.widget<CheckboxListTile>(podcasts).value, isFalse);
+
+    await app.tap(tester, find.byTooltip('Back'));
+    expect(find.text('Get started'), findsOneWidget);
+    await app.tap(tester, find.text('Get started'));
+    await tester.scrollUntilVisible(find.text('Made-up Podcasts'), 200);
+    expect(tester.widget<CheckboxListTile>(podcasts).value, isFalse);
   });
 
   group('main shell tabs', () {
@@ -191,24 +192,15 @@ void main() {
       (label: 'Search', tab: MainTab.search, page: SearchPage),
     ];
 
-    testWidgets('the bottom navigation has the 4 tabs, left to right', (
-      tester,
-    ) async {
+    testWidgets('the bottom navigation has the 4 tabs, left to right', (tester) async {
       await _App(isOnboardingFinished: true).pump(tester);
-      final navButtons = find.descendant(
-        of: _nav,
-        matching: find.byType(InkWell),
-      );
+      final navButtons = find.descendant(of: _nav, matching: find.byType(InkWell));
       expect(navButtons, findsNWidgets(4));
-      final lefts = [
-        for (final tab in tabs) tester.getCenter(_navButton(tab.label)).dx,
-      ];
+      final lefts = [for (final tab in tabs) tester.getCenter(_navButton(tab.label)).dx];
       expect(lefts, orderedEquals([...lefts]..sort()));
     });
 
-    testWidgets('each tab shows its own page and marks itself selected', (
-      tester,
-    ) async {
+    testWidgets('each tab shows its own page and marks itself selected', (tester) async {
       final app = _App(isOnboardingFinished: true);
       await app.pump(tester);
       final semantics = tester.ensureSemantics();

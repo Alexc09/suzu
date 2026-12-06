@@ -26,6 +26,7 @@ class OnboardingState {
     this.denialCount = 0,
     this.isAskingPermission = false,
     this.analysisChoice = OnboardingAnalysisChoice.onlyWhileCharging,
+    this.hasReachedFolders = false,
   });
 
   final OnboardingStep step;
@@ -35,6 +36,10 @@ class OnboardingState {
   final int denialCount;
   final bool isAskingPermission;
   final OnboardingAnalysisChoice analysisChoice;
+
+  /// The folders step was shown (music access is on). From then on lib/app keeps the folder
+  /// ticks while the user steps back and forth, until onboarding closes.
+  final bool hasReachedFolders;
 
   OnboardingState copyWith({
     OnboardingStep? step,
@@ -48,6 +53,7 @@ class OnboardingState {
     denialCount: denialCount ?? this.denialCount,
     isAskingPermission: isAskingPermission ?? this.isAskingPermission,
     analysisChoice: analysisChoice ?? this.analysisChoice,
+    hasReachedFolders: hasReachedFolders || (step ?? this.step) == OnboardingStep.folders,
   );
 
   @override
@@ -57,7 +63,8 @@ class OnboardingState {
       other.musicAccess == musicAccess &&
       other.denialCount == denialCount &&
       other.isAskingPermission == isAskingPermission &&
-      other.analysisChoice == analysisChoice;
+      other.analysisChoice == analysisChoice &&
+      other.hasReachedFolders == hasReachedFolders;
 
   @override
   int get hashCode => Object.hash(
@@ -66,5 +73,6 @@ class OnboardingState {
     denialCount,
     isAskingPermission,
     analysisChoice,
+    hasReachedFolders,
   );
 }

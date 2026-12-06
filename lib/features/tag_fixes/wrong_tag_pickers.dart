@@ -32,11 +32,8 @@ class WrongTagPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (field) {
-    LabelField.style || LabelField.language => _SearchPicker(
-      data: data,
-      field: field,
-      onChoose: onChoose,
-    ),
+    LabelField.style ||
+    LabelField.language => _SearchPicker(data: data, field: field, onChoose: onChoose),
     LabelField.vocals => _VoicePicker(data: data, onChoose: onChoose),
     LabelField.mood => _MoodPicker(data: data, onChoose: onChoose),
     LabelField.bpm => _TempoPicker(data: data, onChoose: onChoose),
@@ -47,11 +44,7 @@ class WrongTagPicker extends StatelessWidget {
 /// Style and language: a search field over the AI's list, then the matches
 /// (spec §4.12). Language also offers "It has no singing" first.
 class _SearchPicker extends StatefulWidget {
-  const _SearchPicker({
-    required this.data,
-    required this.field,
-    required this.onChoose,
-  });
+  const _SearchPicker({required this.data, required this.field, required this.onChoose});
 
   final WrongTagData data;
   final LabelField field;
@@ -77,13 +70,10 @@ class _SearchPickerState extends State<_SearchPicker> {
     final isStyle = widget.field == LabelField.style;
     final current = data.choiceFor(widget.field);
     final isMarkedInstrumental =
-        data.choiceFor(LabelField.vocals) ==
-            const VoiceChoice(hasSinging: false) ||
+        data.choiceFor(LabelField.vocals) == const VoiceChoice(hasSinging: false) ||
         (!data.aiHasVocals && data.choiceFor(LabelField.vocals) == null);
     final typed = _query.text.trim();
-    final rows = isStyle
-        ? _styleRows(l10n, current)
-        : _languageRows(l10n, current);
+    final rows = isStyle ? _styleRows(l10n, current) : _languageRows(l10n, current);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -102,9 +92,7 @@ class _SearchPickerState extends State<_SearchPicker> {
               hintText: l10n.tagFixSearchHint(widget.field.name),
               leading: const Icon(AppIcons.search),
               elevation: const WidgetStatePropertyAll(0),
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.minTouchTarget,
-              ),
+              constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
               trailing: [
                 if (_query.text.isNotEmpty)
                   IconButton(
@@ -125,8 +113,7 @@ class _SearchPickerState extends State<_SearchPicker> {
                 title: l10n.tagFixNoSingingChoice,
                 subtitle: l10n.tagFixNoSingingChoiceDetail,
                 isSelected: false,
-                onTap: () =>
-                    widget.onChoose(const VoiceChoice(hasSinging: false)),
+                onTap: () => widget.onChoose(const VoiceChoice(hasSinging: false)),
               ),
             ],
           ),
@@ -142,9 +129,7 @@ class _SearchPickerState extends State<_SearchPicker> {
                   ),
                   child: Text(
                     l10n.tagFixNoMatch(widget.field.name, typed),
-                    style: context.appText.note.copyWith(
-                      color: context.colors.onSurfaceVariant,
-                    ),
+                    style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                 )
               : Column(
@@ -182,8 +167,7 @@ class _SearchPickerState extends State<_SearchPicker> {
             title: shortStyleName(option.label),
             subtitle: [
               ?styleGroupOf(option.label),
-              if (option.aiScore != null)
-                l10n.tagFixAiGuessPercent(percentOf(option.aiScore!)),
+              if (option.aiScore != null) l10n.tagFixAiGuessPercent(percentOf(option.aiScore!)),
               if (option.songCount > 0) l10n.songCount(option.songCount),
             ].join(_dot(l10n)),
             isSelected: current == StyleChoice(option.label),
@@ -249,8 +233,7 @@ class _VoicePicker extends StatelessWidget {
           title: l10n.tagFixInstrumental,
           subtitle: [
             if (!data.aiHasVocals) l10n.tagFixTheAisGuess,
-            if (language != null)
-              l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n)),
+            if (language != null) l10n.tagFixAlsoRemovesLanguage(languageName(language, l10n)),
           ].join(_dot(l10n)).nullIfEmpty,
           isSelected: current == const VoiceChoice(hasSinging: false),
           onTap: () => onChoose(const VoiceChoice(hasSinging: false)),
@@ -270,13 +253,18 @@ class _MoodPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final current = data.choiceFor(LabelField.mood);
-    final strongest = data.moodsByStrength.first;
+    // The header names two moods ("Relaxed, also sad"), so both are marked (R1-A09).
+    final [strongest, second, ...] = data.moodsByStrength;
     return ChoiceGroup(
       children: [
         for (final mood in Mood.values)
           ChoiceRow(
             title: l10n.tagFixMood(mood.name),
-            subtitle: mood == strongest ? l10n.tagFixTheAisGuess : null,
+            subtitle: mood == strongest
+                ? l10n.tagFixTheAisGuess
+                : mood == second
+                ? l10n.tagFixTheAisSecondGuess
+                : null,
             isSelected: current == MoodChoice(mood.name),
             onTap: () => onChoose(MoodChoice(mood.name)),
           ),
@@ -297,9 +285,7 @@ class _TempoPicker extends StatefulWidget {
 }
 
 class _TempoPickerState extends State<_TempoPicker> {
-  late final TextEditingController _bpm = TextEditingController(
-    text: '${_startBpm()}',
-  );
+  late final TextEditingController _bpm = TextEditingController(text: '${_startBpm()}');
 
   int _startBpm() {
     final fixed = widget.data.choiceFor(LabelField.bpm);
@@ -352,9 +338,7 @@ class _TempoPickerState extends State<_TempoPicker> {
                     labelText: l10n.tagFixTempoField,
                     suffixText: l10n.tagFixBpm,
                     border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(AppRadii.cover),
-                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(AppRadii.cover)),
                     ),
                   ),
                 ),
@@ -370,9 +354,7 @@ class _TempoPickerState extends State<_TempoPicker> {
           const SizedBox(height: AppSpacing.md),
           Text(
             l10n.tagFixTempoHelp,
-            style: context.appText.note.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
           if (suggestions != null) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -463,14 +445,10 @@ class _KeyPickerState extends State<_KeyPicker> {
             child: SegmentedButton<KeyScale>(
               segments: [
                 for (final scale in KeyScale.values)
-                  ButtonSegment(
-                    value: scale,
-                    label: Text(l10n.tagFixScale(scale.name)),
-                  ),
+                  ButtonSegment(value: scale, label: Text(l10n.tagFixScale(scale.name))),
               ],
               selected: {_scale},
-              onSelectionChanged: (picked) =>
-                  setState(() => _scale = picked.single),
+              onSelectionChanged: (picked) => setState(() => _scale = picked.single),
             ),
           ),
           const SizedBox(height: AppSpacing.md),

@@ -2163,7 +2163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingInstrumental => 'Instrumental';
 
   @override
-  String get nowPlayingLanguageUnsure => 'Language: unsure';
+  String get nowPlayingLanguageUnsure => 'Unsure';
 
   @override
   String nowPlayingLanguageMaybe(String language) {
@@ -2180,12 +2180,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'medium': 'medium',
       'other': 'fast',
     });
-    return 'Tempo $bpm BPM ($_temp0)';
-  }
-
-  @override
-  String nowPlayingKey(String key) {
-    return 'Key: $key';
+    return '$bpm BPM ($_temp0)';
   }
 
   @override
@@ -3217,7 +3212,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingFoldersSummarySkipped(int count) {
-    return '$count skipped. Their songs stay out of the app, but are not deleted.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count folders skipped. Their songs stay out of the app, but are not deleted.',
+      one: '1 folder skipped. Its songs stay out of the app, but are not deleted.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3515,7 +3516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analysisRunning(int done, int total) {
-    return 'Analysing $done of $total songs';
+    return '$done of $total songs analysed';
   }
 
   @override
@@ -5494,4 +5495,29 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Added $_temp0 to $name · $already already in';
   }
+
+  @override
+  String playerSongFailedSkipped(String title) {
+    return 'Couldn’t play “$title”, so it was skipped.';
+  }
+
+  @override
+  String playerSongFailed(String title) {
+    return 'Couldn’t play “$title”.';
+  }
+
+  @override
+  String get playerSongFailedNoTitleSkipped => 'Couldn’t play a song, so it was skipped.';
+
+  @override
+  String get playerSongFailedNoTitle => 'Couldn’t play this song.';
+
+  @override
+  String get nowPlayingStyleUnsure => 'Unsure';
+
+  @override
+  String get tagFixTheAisSecondGuess => 'The AI’s second guess';
+
+  @override
+  String get onboardingAnalysisFactChargingHint => 'On battery it goes slower, to save power.';
 }
