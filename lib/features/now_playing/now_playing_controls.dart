@@ -40,10 +40,16 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     );
     final maxMs = durationMs <= 0 ? 1.0 : durationMs.toDouble();
     final shownMs = (_dragMs ?? positionMs.toDouble()).clamp(0.0, maxMs);
-    final position = formatSongDuration(
-      Duration(milliseconds: shownMs.round()),
+    final position = formatSongDuration(Duration(milliseconds: shownMs.round()));
+    // The length the Library and Song info show (review R1-A04: the player's own length can be
+    // a few ms shorter, so a 40 s song read 0:39 here and 0:40 there).
+    final songId = ref.watch(nowPlayingSongIdProvider);
+    final libraryMs = songId == null
+        ? null
+        : ref.watch(nowPlayingSongProvider(songId).select((s) => s.value?.song.durationMs));
+    final duration = formatSongDuration(
+      Duration(milliseconds: (libraryMs ?? 0) > 0 ? libraryMs! : durationMs),
     );
-    final duration = formatSongDuration(Duration(milliseconds: durationMs));
     final timeStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -55,20 +61,14 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
           value: l10n.nowPlayingSeekValue(position, duration),
           // The 2024 Material 3 look: a 4 dp vertical bar thumb, as spec §2 "Seek bar" draws.
           child: SliderTheme(
-            data: SliderTheme.of(
-              context,
-            ).copyWith(year2023: false, trackHeight: _trackHeight),
+            data: SliderTheme.of(context).copyWith(year2023: false, trackHeight: _trackHeight),
             child: Slider(
               value: shownMs,
               max: maxMs,
-              onChanged: durationMs <= 0
-                  ? null
-                  : (value) => setState(() => _dragMs = value),
+              onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
               onChangeEnd: (value) {
                 setState(() => _dragMs = null);
-                ref
-                    .read(nowPlayingActionsProvider)
-                    .seekTo(Duration(milliseconds: value.round()));
+                ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
               },
             ),
           ),
@@ -110,13 +110,9 @@ class NowPlayingControls extends ConsumerWidget {
       nowPlayingPlayerStateProvider.select((s) => s.value?.isPlaying ?? false),
     );
     final repeatMode = ref.watch(
-      nowPlayingPlayerStateProvider.select(
-        (s) => s.value?.repeatMode ?? RepeatMode.off,
-      ),
+      nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
     );
-    final shuffleKind = ref.watch(
-      nowPlayingSessionProvider.select((s) => s.shuffleKind),
-    );
+    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
     final onState = colors.secondaryContainer;
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -126,20 +122,14 @@ class NowPlayingControls extends ConsumerWidget {
           _ShuffleButton(
             kind: shuffleKind,
             onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
-            onLongPress: () =>
-                ref.read(nowPlayingHostProvider).chooseShuffle(context),
+            onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
           ),
           const SizedBox(width: 8),
           _CircleButton(
             size: _skipSize,
             color: colors.surfaceContainer,
             tooltip: l10n.previous,
-            icon: Icon(
-              AppIcons.skipPrevious,
-              size: 32,
-              fill: 1,
-              color: colors.onSurface,
-            ),
+            icon: Icon(AppIcons.skipPrevious, size: 32, fill: 1, color: colors.onSurface),
             onPressed: () => actions().previous(),
           ),
           const SizedBox(width: 12),
@@ -175,12 +165,7 @@ class NowPlayingControls extends ConsumerWidget {
             size: _skipSize,
             color: colors.surfaceContainer,
             tooltip: l10n.next,
-            icon: Icon(
-              AppIcons.skipNext,
-              size: 32,
-              fill: 1,
-              color: colors.onSurface,
-            ),
+            icon: Icon(AppIcons.skipNext, size: 32, fill: 1, color: colors.onSurface),
             onPressed: () => actions().next(),
           ),
           const SizedBox(width: 8),
@@ -194,11 +179,7 @@ class NowPlayingControls extends ConsumerWidget {
             style: IconButton.styleFrom(
               backgroundColor: repeatMode == RepeatMode.off ? null : onState,
             ),
-            icon: Icon(
-              repeatMode == RepeatMode.one
-                  ? AppIcons.repeatOne
-                  : AppIcons.repeat,
-            ),
+            icon: Icon(repeatMode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat),
           ),
         ],
       ),
@@ -237,11 +218,7 @@ class _CircleButton extends StatelessWidget {
 /// on or off, a long-press opens the Shuffle sheet. Off is a plain icon; on adds a tonal circle;
 /// Shuffle by similarity adds a small `auto_awesome` badge too.
 class _ShuffleButton extends StatelessWidget {
-  const _ShuffleButton({
-    required this.kind,
-    required this.onTap,
-    required this.onLongPress,
-  });
+  const _ShuffleButton({required this.kind, required this.onTap, required this.onLongPress});
 
   final ShuffleKind kind;
   final VoidCallback onTap;
@@ -256,9 +233,7 @@ class _ShuffleButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final isOn = kind != ShuffleKind.off;
-    final iconColor = isOn
-        ? colors.onSecondaryContainer
-        : colors.onSurfaceVariant;
+    final iconColor = isOn ? colors.onSecondaryContainer : colors.onSurfaceVariant;
     return Semantics(
       container: true,
       button: true,
@@ -283,12 +258,7 @@ class _ShuffleButton extends StatelessWidget {
                   Positioned(
                     right: _badgeInset,
                     top: _badgeInset,
-                    child: Icon(
-                      AppIcons.autoAwesome,
-                      size: _badgeSize,
-                      fill: 1,
-                      color: iconColor,
-                    ),
+                    child: Icon(AppIcons.autoAwesome, size: _badgeSize, fill: 1, color: iconColor),
                   ),
               ],
             ),

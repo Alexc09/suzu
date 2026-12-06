@@ -6,6 +6,7 @@ import '../../core/selection/song_selection.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../core/widgets/app_nav_rail.dart';
 import '../routes.dart';
 import '../selection/leave_selection_observer.dart';
 import '../selection/selection_action_bar.dart';
@@ -186,6 +187,40 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     });
     ref.watch(currentTabProvider);
     final isSelecting = ref.watch(songSelectionProvider.select((state) => state.isActive));
+    // Landscape: a navigation rail at the side replaces the bottom navigation, so the pages keep
+    // the height for several rows (review R1-D08).
+    final size = MediaQuery.sizeOf(context);
+    final hasRail = size.width > size.height;
+    final l10n = AppLocalizations.of(context);
+    final tabs = Stack(
+      fit: StackFit.expand,
+      children: [
+        _entrance(
+          IndexedStack(
+            index: _currentTab.index,
+            children: [
+              for (final tab in MainTab.values)
+                TickerMode(
+                  enabled: tab == _currentTab,
+                  child: HeroControllerScope.none(
+                    child: _tabNavigator(tab, isSelecting: isSelecting),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SelectionSlide(
+            isShown: isSelecting,
+            hiddenOffset: const Offset(0, -1),
+            child: const SelectionTopBar(),
+          ),
+        ),
+      ],
+    );
     return PopScope(
       canPop: !isSelecting,
       onPopInvokedWithResult: (didPop, result) {
@@ -193,45 +228,30 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
       },
       child: Scaffold(
         extendBody: true,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            _entrance(
-              IndexedStack(
-                index: _currentTab.index,
+        body: hasRail
+            ? Row(
                 children: [
-                  for (final tab in MainTab.values)
-                    TickerMode(
-                      enabled: tab == _currentTab,
-                      child: HeroControllerScope.none(
-                        child: _tabNavigator(tab, isSelecting: isSelecting),
-                      ),
-                    ),
+                  AppNavRail(
+                    items: [for (final tab in MainTab.values) tab.navItem(l10n)],
+                    selectedIndex: _currentTab.index,
+                    onSelected: _onTabSelected,
+                  ),
+                  Expanded(child: tabs),
                 ],
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SelectionSlide(
-                isShown: isSelecting,
-                hiddenOffset: const Offset(0, -1),
-                child: const SelectionTopBar(),
-              ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: _bottomBars(isSelecting: isSelecting),
+              )
+            : tabs,
+        bottomNavigationBar: _bottomBars(isSelecting: isSelecting, hasRail: hasRail),
       ),
     );
   }
 
   /// The mini player and the nav bar; while selecting, the action bar slides up over them and
   /// they hide. Floating snackbars sit above whichever shows.
-  Widget _bottomBars({required bool isSelecting}) {
+  /// With the landscape rail ([hasRail]) only the mini player shows here, beside the rail.
+  Widget _bottomBars({required bool isSelecting, required bool hasRail}) {
     final l10n = AppLocalizations.of(context);
     final miniPlayer = widget.miniPlayer;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
       fit: StackFit.passthrough,
       alignment: Alignment.bottomCenter,
@@ -243,19 +263,22 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
             children: [
               if (miniPlayer != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSizes.miniPlayerSideMargin,
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    AppSizes.miniPlayerSideMargin + (hasRail ? AppSizes.navRailWidth : 0),
                     0,
                     AppSizes.miniPlayerSideMargin,
                     AppSizes.miniPlayerGapAboveNav,
                   ),
                   child: miniPlayer,
                 ),
-              AppBottomNav(
-                items: [for (final tab in MainTab.values) tab.navItem(l10n)],
-                selectedIndex: _currentTab.index,
-                onSelected: _onTabSelected,
-              ),
+              if (hasRail)
+                SizedBox(height: bottomInset)
+              else
+                AppBottomNav(
+                  items: [for (final tab in MainTab.values) tab.navItem(l10n)],
+                  selectedIndex: _currentTab.index,
+                  onSelected: _onTabSelected,
+                ),
             ],
           ),
         ),

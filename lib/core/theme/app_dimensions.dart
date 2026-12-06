@@ -21,6 +21,9 @@ abstract final class AppSizes {
   static const double topBarHeight = 64;
   static const double topBarSidePadding = 4;
   static const double navBarHeight = 80;
+
+  /// Landscape: the navigation rail at the start side that replaces the bottom navigation.
+  static const double navRailWidth = 80;
   static const double miniPlayerHeight = 64;
   static const double miniPlayerSideMargin = 12;
   static const double miniPlayerGapAboveNav = 8;

@@ -135,6 +135,12 @@ class _NowPlayingBody extends ConsumerWidget {
   /// font sizes).
   static const double _coverMinSize = 160;
 
+  /// Landscape: the share of the width for the head, cover and quick actions.
+  static const double _landscapeLeftShare = 0.4;
+
+  /// Landscape: the cover's smallest side before the page scrolls.
+  static const double _landscapeCoverMinSize = 120;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -180,10 +186,31 @@ class _NowPlayingBody extends ConsumerWidget {
   }
 
   Widget _coverMode(BuildContext context, WidgetRef ref, Widget quickActions) {
-    final l10n = AppLocalizations.of(context);
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
     final isAiOn = ref.watch(aiEnabledProvider);
     final tags = details?.tags;
+    final tagChip = isAiOn && tags != null
+        ? AiTagChip(
+            confidence: tags.chipConfidence,
+            styleNames: tags.styleNames,
+            onTap: () => showSongInfoSheet(context, songId),
+          )
+        : null;
+    final pills = [
+      if (isAiOn && tags != null)
+        PillButton(
+          label: AppLocalizations.of(context).nowPlayingMoreLikeThis,
+          icon: AppIcons.autoAwesome,
+          style: PillButtonStyle.tonal,
+          onPressed: () => showMoreLikeThisSheet(context, songId),
+        ),
+      PillButton(
+        label: AppLocalizations.of(context).nowPlayingSongInfo,
+        icon: AppIcons.info,
+        style: PillButtonStyle.outline,
+        onPressed: () => showSongInfoSheet(context, songId),
+      ),
+    ];
     return LayoutBuilder(
       key: const ValueKey('cover'),
       builder: (context, constraints) => SingleChildScrollView(
@@ -191,62 +218,111 @@ class _NowPlayingBody extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: CoverFitLayout(
-            viewportHeight: constraints.maxHeight,
-            maxCoverSize: constraints.maxHeight * _coverMaxHeightShare,
-            minCoverSize: _coverMinSize,
-            gapAboveCover: AppSpacing.sm,
-            gapBelowCover: AppSpacing.xl,
-            top: const _Head(),
-            cover: _Cover(songId: songId),
-            bottom: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _TitleRow(songId: songId),
-                if (isAiOn && tags != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: AiTagChip(
-                      confidence: tags.chipConfidence,
-                      styleNames: tags.styleNames,
-                      onTap: () => showSongInfoSheet(context, songId),
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.sm),
-                const NowPlayingSeekBar(),
-                const SizedBox(height: AppSpacing.sm),
-                const NowPlayingControls(),
-                const SizedBox(height: AppSpacing.lg),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    if (isAiOn && tags != null)
-                      PillButton(
-                        label: l10n.nowPlayingMoreLikeThis,
-                        icon: AppIcons.autoAwesome,
-                        style: PillButtonStyle.tonal,
-                        onPressed: () => showMoreLikeThisSheet(context, songId),
-                      ),
-                    PillButton(
-                      label: l10n.nowPlayingSongInfo,
-                      icon: AppIcons.info,
-                      style: PillButtonStyle.outline,
-                      onPressed: () => showSongInfoSheet(context, songId),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                quickActions,
-                const SizedBox(height: AppSpacing.lg),
-              ],
-            ),
-          ),
+          child: constraints.maxWidth > constraints.maxHeight
+              ? _landscape(constraints, quickActions, tagChip, pills)
+              : _portrait(constraints, quickActions, tagChip, pills),
         ),
       ),
     );
   }
+
+  /// One column: head, cover, then title, seek bar, controls and quick actions.
+  Widget _portrait(
+    BoxConstraints constraints,
+    Widget quickActions,
+    Widget? tagChip,
+    List<Widget> pills,
+  ) => CoverFitLayout(
+    viewportHeight: constraints.maxHeight,
+    maxCoverSize: constraints.maxHeight * _coverMaxHeightShare,
+    minCoverSize: _coverMinSize,
+    gapAboveCover: AppSpacing.sm,
+    gapBelowCover: AppSpacing.xl,
+    top: const _Head(),
+    cover: _Cover(songId: songId),
+    bottom: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _TitleRow(songId: songId),
+        if (tagChip != null) Align(alignment: AlignmentDirectional.centerStart, child: tagChip),
+        const SizedBox(height: AppSpacing.sm),
+        const NowPlayingSeekBar(),
+        const SizedBox(height: AppSpacing.sm),
+        const NowPlayingControls(),
+        const SizedBox(height: AppSpacing.lg),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: pills,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        quickActions,
+        const SizedBox(height: AppSpacing.lg),
+      ],
+    ),
+  );
+
+  /// Landscape (review R1-D02: every control was below the screen): the head, cover and quick
+  /// actions on the left, the title, tags, seek bar and controls on the right, so all of it
+  /// shows without scrolling. At big text sizes the page still scrolls.
+  Widget _landscape(
+    BoxConstraints constraints,
+    Widget quickActions,
+    Widget? tagChip,
+    List<Widget> pills,
+  ) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: (constraints.maxWidth - 2 * AppSpacing.xl) * _landscapeLeftShare,
+            child: CoverFitLayout(
+              viewportHeight: constraints.maxHeight,
+              maxCoverSize: constraints.maxHeight,
+              minCoverSize: _landscapeCoverMinSize,
+              gapAboveCover: 0,
+              gapBelowCover: AppSpacing.sm,
+              top: const _Head(),
+              cover: _Cover(songId: songId),
+              bottom: Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: quickActions,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xl),
+          // The title at the top and the controls at the bottom, so neither moves when the tags
+          // and buttons between them take one line or two.
+          Expanded(
+            child: Column(
+              children: [
+                const SizedBox(height: AppSpacing.sm),
+                _TitleRow(songId: songId),
+                const SizedBox(height: AppSpacing.xs),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [?tagChip, ...pills],
+                  ),
+                ),
+                const Spacer(),
+                const NowPlayingSeekBar(),
+                const SizedBox(height: AppSpacing.xs),
+                const NowPlayingControls(),
+                const SizedBox(height: AppSpacing.md),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Head extends ConsumerWidget {
@@ -381,28 +457,45 @@ class _TitleRow extends ConsumerWidget {
     final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
     final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
     final artist = song == null || song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
+    final titleStyle = (isCompact ? AppLyricsText.compactTitle : textTheme.headlineSmall)?.copyWith(
+      color: colors.onSurface,
+    );
+    final artistStyle = (isCompact ? AppLyricsText.compactArtist : textTheme.bodyLarge)?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              Text(
-                song?.title ?? '',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: (isCompact ? AppLyricsText.compactTitle : textTheme.headlineSmall)?.copyWith(
-                  color: colors.onSurface,
+              // In cover mode the block is always as high as a 2-line title and the artist, so
+              // the controls below keep their place when a 2-line title gives way to a 1-line
+              // one (review R1-A06). The spare line goes below the artist.
+              if (!isCompact)
+                ExcludeSemantics(
+                  child: Opacity(
+                    opacity: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('\n', maxLines: 2, style: titleStyle),
+                        Text(' ', maxLines: 1, style: artistStyle),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              Text(
-                artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: (isCompact ? AppLyricsText.compactArtist : textTheme.bodyLarge)?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    song?.title ?? '',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                  Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: artistStyle),
+                ],
               ),
             ],
           ),

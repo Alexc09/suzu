@@ -209,6 +209,134 @@ void main() {
     await finish(tester);
   });
 
+  /// Every control of cover mode, by what the user sees or hears.
+  List<Finder> everyControl() => [
+    find.byTooltip('Close Now playing'),
+    find.bySemanticsLabel(RegExp('^Shuffle: ')),
+    find.byTooltip('Previous'),
+    find.bySemanticsLabel('Play'),
+    find.byTooltip('Next'),
+    find.byTooltip('Repeat off'),
+    find.byType(Slider),
+    find.text('More like this'),
+    find.text('Song info'),
+    find.text('Queue'),
+    find.text('Sound'),
+    find.text('Speed'),
+    find.text('Lyrics'),
+  ];
+
+  /// Checks that each of [everyControl] is fully inside the window minus the system bars.
+  void expectEveryControlOnScreen(WidgetTester tester, EdgeInsets systemBars) {
+    final window = Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final visible = systemBars.deflateRect(window);
+    for (final control in everyControl()) {
+      expect(control, findsOneWidget, reason: '$control');
+      final rect = tester.getRect(control.first);
+      expect(
+        visible.contains(rect.topLeft) && visible.contains(rect.bottomRight - const Offset(1, 1)),
+        isTrue,
+        reason: '$control at $rect is outside $visible',
+      );
+    }
+  }
+
+  // Review R1-D02: in landscape every control was below the screen until the page was scrolled.
+  for (final (name, bars) in [
+    ('gesture navigation', const FakeViewPadding(top: 90, bottom: 63)),
+    ('3-button navigation', const FakeViewPadding(top: 63, right: 126)),
+  ]) {
+    testWidgets('in landscape on a Galaxy S23 ($name) every control shows without scrolling', (
+      tester,
+    ) async {
+      usePhoneWindow(tester, size: const Size(2340, 1080) / 2.625, pixelRatio: 2.625);
+      tester.view.padding = bars;
+      tester.view.viewPadding = bars;
+      await start(tester);
+      await tester.pumpWidget(
+        app(
+          session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
+        ),
+      );
+      await settle(tester);
+      expect(scrollRange(tester), 0);
+      final systemBars = EdgeInsets.fromLTRB(bars.left, bars.top, bars.right, bars.bottom) / 2.625;
+      expectEveryControlOnScreen(tester, systemBars);
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  testWidgets('in landscape at 200% text the page scrolls instead of overflowing', (tester) async {
+    usePhoneWindow(tester, size: const Size(2340, 1080) / 2.625, pixelRatio: 2.625);
+    await start(tester);
+    await tester.pumpWidget(
+      app(
+        textScale: largeTextScale,
+        session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
+      ),
+    );
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(scrollRange(tester), greaterThan(0));
+    await tester.ensureVisible(find.byTooltip('Next'));
+    await tester.pump();
+    expect(find.byTooltip('Next').hitTestable(), findsOneWidget);
+    await finish(tester);
+  });
+
+  // Review R1-A06: the control row moved up when a 2-line title gave way to a 1-line one.
+  for (final (name, setWindow) in [
+    ('portrait', (WidgetTester tester) => useS23Window(tester)),
+    (
+      'landscape',
+      (WidgetTester tester) =>
+          usePhoneWindow(tester, size: const Size(2340, 1080) / 2.625, pixelRatio: 2.625),
+    ),
+  ]) {
+    testWidgets('in $name the controls stay put when the title needs 2 lines or 1', (tester) async {
+      setWindow(tester);
+      await start(tester);
+      const longTitle = 'A Made-Up Song Title So Long That It Has To Wrap Onto A Second Line';
+      await tester.runAsync(
+        () => db.customStatement('UPDATE songs SET title = ? WHERE id = ?', [longTitle, ids[1]]),
+      );
+      await tester.pumpWidget(app());
+      await settle(tester);
+      final shortTitleRow = tester.getRect(find.byTooltip('Next'));
+      final shortTitleLines = tester.getSize(find.text(madeUpTitles[0])).height;
+
+      await player.skipToNext();
+      await settle(tester);
+      expect(find.text(longTitle), findsOneWidget);
+      expect(
+        tester.getSize(find.text(longTitle)).height,
+        greaterThan(shortTitleLines * 1.5),
+        reason: 'the long title takes 2 lines',
+      );
+      expect(tester.getRect(find.byTooltip('Next')), shortTitleRow);
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  // Review R1-A04: a 40.000 s song read 0:39 here (the player's length) and 0:40 in the Library.
+  testWidgets('the end time is the length the Library shows', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.runAsync(
+      () => db.customStatement('UPDATE songs SET duration_ms = 40000 WHERE id = ?', [ids[0]]),
+    );
+    await player.setQueue([
+      queueItem(ids[0], title: madeUpTitles[0], durationMs: 39990),
+    ], playWhenReady: false);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('0:40'), findsOneWidget);
+    expect(find.text('0:39'), findsNothing);
+    await finish(tester);
+  });
+
   testWidgets('an empty queue says nothing is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester, isEmpty: true);

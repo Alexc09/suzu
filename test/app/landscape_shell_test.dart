@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/shell/app_shell.dart';
+import 'package:music_player/app/shell/main_tab.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/app_nav_rail.dart';
+import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+
+import '../core/ui_test_kit.dart';
+
+/// Review R1-D08: in landscape the top bar, the Library tabs, the mini player and the bottom
+/// navigation left room for about one song row. A Galaxy S23 (2340 × 1080 px at 2.625) with
+/// gesture navigation: status bar 90 px, gesture bar 63 px.
+
+const _pixelRatio = 2.625;
+const _bars = FakeViewPadding(top: 90, bottom: 63);
+const _miniPlayerKey = ValueKey('mini player');
+const _tabsHeaderHeight = 48.0;
+const _tabsKey = ValueKey('tabs');
+
+void _useWindow(WidgetTester tester, Size physical) {
+  tester.view.physicalSize = physical;
+  tester.view.devicePixelRatio = _pixelRatio;
+  tester.view.padding = _bars;
+  tester.view.viewPadding = _bars;
+  addTearDown(tester.view.reset);
+}
+
+/// A Library-like page: the top bar, a pinned row of tabs, then song rows.
+Route<void> _tabRoute(
+  RouteSettings settings, {
+  required MainTab tab,
+  required ScrollController rootScrollController,
+}) => MaterialPageRoute<void>(
+  settings: settings,
+  builder: (context) => TabPageScaffold(
+    title: tab.name,
+    scrollController: rootScrollController,
+    slivers: [
+      const TabPagePinnedHeader(
+        child: SizedBox(key: _tabsKey, height: _tabsHeaderHeight),
+      ),
+      SliverList.list(
+        children: [
+          for (var i = 0; i < 20; i++)
+            SizedBox(height: AppSizes.songRowMinHeight, child: Text('${tab.name} row $i')),
+        ],
+      ),
+    ],
+  ),
+);
+
+Future<void> _pumpShell(WidgetTester tester) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      child: themedApp(
+        const AppShell(
+          miniPlayer: SizedBox(key: _miniPlayerKey, height: AppSizes.miniPlayerHeight),
+          tabRouteBuilder: _tabRoute,
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// How many rows show whole between the pinned tabs and the mini player.
+int _wholeRows(WidgetTester tester, String tabName) {
+  final top = tester.getBottomLeft(find.byKey(_tabsKey).first).dy;
+  final bottom = tester.getTopLeft(find.byKey(_miniPlayerKey)).dy;
+  var count = 0;
+  for (var i = 0; i < 20; i++) {
+    final row = find.text('$tabName row $i');
+    if (row.evaluate().isEmpty) continue;
+    final rect = tester.getRect(row);
+    if (rect.top >= top && rect.top + AppSizes.songRowMinHeight <= bottom) count++;
+  }
+  return count;
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('landscape: a navigation rail at the side, and at least 2 whole rows show', (
+    tester,
+  ) async {
+    _useWindow(tester, const Size(2340, 1080));
+    await _pumpShell(tester);
+
+    expect(find.byType(AppNavRail), findsOneWidget);
+    expect(find.byType(AppBottomNav), findsNothing);
+    expect(_wholeRows(tester, 'home'), greaterThanOrEqualTo(2));
+    final rail = tester.getRect(find.byType(AppNavRail));
+    expect(tester.getRect(find.byKey(_miniPlayerKey)).left, greaterThanOrEqualTo(rail.right));
+
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('library row 0'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('portrait keeps the bottom navigation', (tester) async {
+    _useWindow(tester, const Size(1080, 2340));
+    await _pumpShell(tester);
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    expect(find.byType(AppNavRail), findsNothing);
+    expect(_wholeRows(tester, 'home'), greaterThanOrEqualTo(7));
+  });
+}
