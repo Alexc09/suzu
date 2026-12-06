@@ -6,11 +6,11 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/sort_rows.dart';
 
 import 'library_providers.dart';
 import 'song_sort.dart';
 import 'songs_tab_view_model.dart';
-import 'sort_rows.dart';
 
 /// The sort's name, hint and icon as the Sort sheet shows them.
 extension SongSortKeyWords on SongSortKey {
