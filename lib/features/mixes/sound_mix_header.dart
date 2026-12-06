@@ -27,12 +27,7 @@ class SoundMixHeader extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final guesses = [...mix.styleGuesses, ...mix.languageGuesses];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        8,
-        AppSpacing.textSide,
-        8,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 8, AppSpacing.textSide, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -45,10 +40,7 @@ class SoundMixHeader extends ConsumerWidget {
                     title: song.title,
                     artworkBytes: ref
                         .watch(
-                          artworkProvider((
-                            mediaStoreId: song.mediaStoreId,
-                            sizePx: mixArtworkPx,
-                          )),
+                          artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: mixArtworkPx)),
                         )
                         .value,
                   ),
@@ -66,11 +58,7 @@ class SoundMixHeader extends ConsumerWidget {
                 isFilled: true,
               ),
               if (mix.isOnHome)
-                _Badge(
-                  icon: AppIcons.home,
-                  label: l10n.mixesOnHomeNow,
-                  isFilled: false,
-                ),
+                _Badge(icon: AppIcons.home, label: l10n.mixesOnHomeNow, isFilled: false),
             ],
           ),
           const SizedBox(height: 10),
@@ -84,9 +72,7 @@ class SoundMixHeader extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             l10n.mixesPageMeta(mix.songIds.length, mix.singingCount),
-            style: textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
           if (guesses.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -96,15 +82,12 @@ class SoundMixHeader extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.sm,
               children: [
                 for (final guess in guesses)
-                  _GuessChip(
-                    label: l10n.mixesGuessChip(
-                      guess.displayName,
-                      guess.songCount,
-                    ),
+                  _GuessLabel(
+                    label: l10n.mixesGuessChip(guess.displayName, guess.songCount),
                     isLanguage: guess.kind == LabelKind.language,
                   ),
               ],
@@ -113,9 +96,7 @@ class SoundMixHeader extends ConsumerWidget {
           const SizedBox(height: 12),
           Text(
             l10n.mixesGuessNote,
-            style: context.appText.note.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),
@@ -123,8 +104,10 @@ class SoundMixHeader extends ConsumerWidget {
   }
 }
 
-class _GuessChip extends StatelessWidget {
-  const _GuessChip({required this.label, required this.isLanguage});
+/// One "Sounds like" guess as plain text with an icon. It is not tappable, so it has no chip
+/// border (R1-D06: the outlined look read as a tappable style chip).
+class _GuessLabel extends StatelessWidget {
+  const _GuessLabel({required this.label, required this.isLanguage});
 
   final String label;
   final bool isLanguage;
@@ -132,42 +115,25 @@ class _GuessChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.outlineVariant),
-        borderRadius: AppRadii.chipRadius,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            isLanguage ? AppIcons.translate : AppIcons.graphicEq,
-            size: 16,
-            color: colors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              style: context.appText.filterChip.copyWith(
-                color: colors.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          isLanguage ? AppIcons.translate : AppIcons.graphicEq,
+          size: 16,
+          color: colors.onSurfaceVariant,
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(label, style: context.appText.filterChip.copyWith(color: colors.onSurface)),
+        ),
+      ],
     );
   }
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({
-    required this.icon,
-    required this.label,
-    required this.isFilled,
-  });
+  const _Badge({required this.icon, required this.label, required this.isFilled});
 
   /// Spec §2 "Mix card": the mood and "On Home" badges are 24 high, icon 15.
   static const double _height = 24;
@@ -196,10 +162,9 @@ class _Badge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -250,11 +215,7 @@ class _BigCoverFan extends StatelessWidget {
                 child: _side(shown[2], _sideTurnRadians),
               ),
             if (shown.isNotEmpty)
-              SongCover(
-                art: shown[0],
-                size: _coverSize,
-                radius: AppRadii.cover,
-              ),
+              SongCover(art: shown[0], size: _coverSize, radius: AppRadii.cover),
           ],
         ),
       ),
