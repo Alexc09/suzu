@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/section_header.dart';
+import '../../core/widgets/page_bar.dart';
 
 import 'library_scan_state.dart';
 import 'library_scan_status_line.dart';
@@ -57,10 +58,7 @@ class MusicFoldersPage extends ConsumerWidget {
         if (!didPop && pending != null) _onBack(context, ref, pending);
       },
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: AppSizes.topBarHeight,
-          title: Text(l10n.libraryScanFoldersPageTitle, style: context.appText.pageBarTitle),
-        ),
+        appBar: PageBar(title: l10n.libraryScanFoldersPageTitle),
         bottomNavigationBar: switch (picker) {
           final MusicFolderPickerLoaded loaded when loaded.folders.isNotEmpty => _RescanBar(
             loaded: loaded,

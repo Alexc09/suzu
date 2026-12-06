@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/page_bar.dart';
 import 'playback_settings.dart';
 import 'playback_settings_view_model.dart';
 
@@ -22,10 +22,7 @@ class PlaybackPage extends ConsumerWidget {
     final settings = ref.watch(playbackSettingsProvider).value;
     final viewModel = ref.read(playbackSettingsProvider.notifier);
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.playbackPageTitle, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.playbackPageTitle),
       body: settings == null
           ? const SizedBox.shrink()
           : ListView(

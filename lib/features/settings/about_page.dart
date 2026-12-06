@@ -14,6 +14,7 @@ import 'whats_new/promise_card.dart';
 import 'whats_new/whats_new.dart';
 import 'whats_new/whats_new_page.dart';
 import '../../core/widgets/settings_group.dart';
+import '../../core/widgets/page_bar.dart';
 
 /// About and credits (spec §4.26, design `renderAbout`): the app and its version, "What's new in
 /// 1.0" (the newest release's first changes from whats_new.json), the promise card, the credits
@@ -38,10 +39,7 @@ class AboutPage extends ConsumerWidget {
     final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
     final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.settingsAbout, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.settingsAbout),
       body: ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [

@@ -11,6 +11,7 @@ import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_status_bar.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/theme/blurred_cover_colors.dart';
@@ -197,7 +198,10 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     );
     if (!isBlurred) return page;
     // Light status bar icons over the dark blur (design `.screen.np-light-ui`).
-    return AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.light, child: page);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyleOver(Brightness.dark),
+      child: page,
+    );
   }
 }
 

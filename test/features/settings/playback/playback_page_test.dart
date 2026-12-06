@@ -59,6 +59,16 @@ void main() {
     });
   }
 
+  testWidgets('the title starts 56 dp in, like every pushed page (design review C05)', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    final title = find.descendant(of: find.byType(AppBar), matching: find.text('Playback'));
+    expect(tester.getTopLeft(title).dx, 56);
+  });
+
   testWidgets('switches start at the design defaults', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());

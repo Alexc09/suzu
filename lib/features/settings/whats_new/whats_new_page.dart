@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../backup/backup_widgets.dart';
 import 'promise_card.dart';
 import 'whats_new.dart';
+import '../../../core/widgets/page_bar.dart';
 
 /// Settings › What's new (design `renderWhatsNew`): the promise card, then each version's changes
 /// from `assets/config/whats_new.json`, newest first. The design's "Try the new layout" card is a
@@ -20,10 +21,7 @@ class WhatsNewPage extends ConsumerWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final releases = ref.watch(whatsNewProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.whatsNewTitle, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.whatsNewTitle),
       body: ListView(
         padding: EdgeInsets.only(
           top: AppSpacing.sm,

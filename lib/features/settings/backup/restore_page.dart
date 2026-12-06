@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
+import '../../../core/widgets/page_bar.dart';
 import 'backup_page.dart';
 import 'backup_view_model.dart';
 import 'restore_actions.dart';
@@ -90,10 +91,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.backupRestoreRowTitle, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.backupRestoreRowTitle),
       body: body,
     );
   }

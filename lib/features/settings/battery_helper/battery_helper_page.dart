@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/page_bar.dart';
 import '../../../platform/models.dart';
 import 'battery_helper_view_model.dart';
 import 'battery_status_card.dart';
@@ -91,10 +92,7 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
       ],
     );
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.batteryHelperTitle, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.batteryHelperTitle),
       body: ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [

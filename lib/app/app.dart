@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/settings/ai_enabled.dart';
 import '../core/theme/app_motion.dart';
+import '../core/theme/app_status_bar.dart';
 import '../core/theme/app_theme.dart';
 import '../features/settings/app_languages.dart';
 import '../features/settings/app_settings_view_model.dart';
@@ -20,9 +21,7 @@ class MusicPlayerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(themeSettingsProvider);
-    final appLanguage = ref.watch(
-      appSettingsProvider.select((settings) => settings.appLanguage),
-    );
+    final appLanguage = ref.watch(appSettingsProvider.select((settings) => settings.appLanguage));
     ref.listen<bool>(aiEnabledProvider, (wasOn, isOn) {
       if (wasOn == true && !isOn) ref.read(shuffleFlowProvider).onAiTurnedOff();
     });
@@ -30,11 +29,7 @@ class MusicPlayerApp extends ConsumerWidget {
       navigatorKey: ref.watch(rootNavigatorKeyProvider),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(
-        settings.colorTheme,
-        Brightness.light,
-        tonalHue: settings.tonalHue,
-      ),
+      theme: buildAppTheme(settings.colorTheme, Brightness.light, tonalHue: settings.tonalHue),
       darkTheme: buildAppTheme(
         settings.colorTheme,
         Brightness.dark,
@@ -49,6 +44,7 @@ class MusicPlayerApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       // Null follows the phone's language (Settings › Look › App language).
       locale: pickedAppLanguage(appLanguage),
+      builder: (context, child) => AppStatusBarStyle(child: child!),
       home: const AppGate(),
     );
   }

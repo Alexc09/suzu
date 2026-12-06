@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/page_bar.dart';
 import 'app_languages.dart';
 import 'app_settings_view_model.dart';
 
@@ -31,10 +32,7 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
     final hasSearch = appLanguages.length >= _searchFromLanguageCount;
     final matches = hasSearch ? matchingAppLanguages(_query, l10n) : appLanguages;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.settingsAppLanguage, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.settingsAppLanguage),
       body: RadioGroup<String>(
         groupValue: picked?.toLanguageTag() ?? _phoneValue,
         onChanged: (value) =>

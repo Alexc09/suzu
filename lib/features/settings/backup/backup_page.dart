@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../core/widgets/page_bar.dart';
 import '../../../data/backup/backup_file_names.dart';
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/backup_settings_store.dart';
@@ -65,10 +66,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final now = ref.watch(clockProvider).now();
     final hasBackups = state.backups.isNotEmpty;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        title: Text(l10n.backupPageTitle, style: context.appText.pageBarTitle),
-      ),
+      appBar: PageBar(title: l10n.backupPageTitle),
       body: ListView(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [

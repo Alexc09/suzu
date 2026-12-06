@@ -50,5 +50,13 @@ abstract final class BlurredCoverColors {
       onPrimary: onPrimary,
     ),
     scaffoldBackgroundColor: Colors.transparent,
+    // The app's outlined buttons take their text and border from the base theme, so "Song info"
+    // stayed dark grey on the blur (design review C02); here they follow `--on` and `--outline`.
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: (base.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(
+        foregroundColor: const WidgetStatePropertyAll(onSurface),
+        side: const WidgetStatePropertyAll(BorderSide(color: outline)),
+      ),
+    ),
   );
 }
