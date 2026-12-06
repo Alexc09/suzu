@@ -15,24 +15,22 @@ final librarySongsProvider = StreamProvider<List<LibrarySong>>(
 
 /// Present songs by id, for album, artist and folder pages.
 final librarySongsByIdProvider = Provider<AsyncValue<Map<int, LibrarySong>>>(
-  (ref) => ref
-      .watch(librarySongsProvider)
-      .whenData((songs) => {for (final s in songs) s.id: s}),
+  (ref) => ref.watch(librarySongsProvider).whenData((songs) => {for (final s in songs) s.id: s}),
 );
 
-/// Ticks whenever tags or the user's fixes change, so tag-based views reload.
-final _tagTablesChangedProvider = StreamProvider<void>((ref) {
+/// Loads [ref] again when songs, tags or the user's fixes change (a scan, Delete from phone and
+/// its Undo, a fix), so tag-based views follow. A direct subscription, because watching a
+/// `StreamProvider<void>` of these ticks reloaded only on the first change
+/// (missing_songs_tags_test).
+void _reloadOnTagTableChanges(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return db
+  final changes = db
       .tableUpdates(
-        TableUpdateQuery.onAllTables([
-          db.songAnalysis,
-          db.labelFixes,
-          db.tagFamilyFixes,
-        ]),
+        TableUpdateQuery.onAllTables([db.songs, db.songAnalysis, db.labelFixes, db.tagFamilyFixes]),
       )
-      .map((_) {});
-});
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+}
 
 /// The library's tags after the user's fixes, for the Filter sheet.
 @immutable
@@ -54,7 +52,7 @@ class LibraryTags {
 }
 
 final libraryTagsProvider = FutureProvider<LibraryTags>((ref) async {
-  ref.watch(_tagTablesChangedProvider);
+  _reloadOnTagTableChanges(ref);
   final facts = await ref.watch(songFactsRepositoryProvider).libraryFacts();
   final filterTags = facts.factsBySongId;
   return LibraryTags(
@@ -68,11 +66,7 @@ final libraryTagsProvider = FutureProvider<LibraryTags>((ref) async {
 /// Albums, artists and folders, grouped in the background.
 @immutable
 class LibraryGroups {
-  const LibraryGroups({
-    required this.albums,
-    required this.artists,
-    required this.folders,
-  });
+  const LibraryGroups({required this.albums, required this.artists, required this.folders});
   final List<SongGroup> albums;
   final List<SongGroup> artists;
   final List<SongGroup> folders;

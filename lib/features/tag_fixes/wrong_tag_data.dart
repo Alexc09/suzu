@@ -84,19 +84,20 @@ class WrongTagData {
 
   /// The AI's moods, strongest first.
   List<Mood> get moodsByStrength =>
-      Mood.values.toList()
-        ..sort((a, b) => moodScores[b]!.compareTo(moodScores[a]!));
+      Mood.values.toList()..sort((a, b) => moodScores[b]!.compareTo(moodScores[a]!));
 }
 
-/// Ticks when tags or fixes change, so an open sheet shows the new choice.
-final _tagTablesChangedProvider = StreamProvider.autoDispose<void>((ref) {
+/// Loads [ref] again when songs, tags or fixes change, so an open sheet shows the new choice
+/// and counts (Delete from phone and its Undo change the counts). A direct subscription, because
+/// watching a `StreamProvider<void>` of these ticks reloaded only on the first change
+/// (missing_songs_tags_test).
+void _reloadOnTagTableChanges(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return db
-      .tableUpdates(
-        TableUpdateQuery.onAllTables([db.songAnalysis, db.labelFixes]),
-      )
-      .map((_) {});
-});
+  final changes = db
+      .tableUpdates(TableUpdateQuery.onAllTables([db.songs, db.songAnalysis, db.labelFixes]))
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+}
 
 /// The "Wrong tag?" data for one song. Errors when the song has no tags: the
 /// sheet only opens for tagged songs.
@@ -104,14 +105,12 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
   ref,
   songId,
 ) async {
-  ref.watch(_tagTablesChangedProvider);
+  _reloadOnTagTableChanges(ref);
   final db = ref.watch(databaseProvider);
   final tuning = ref.watch(tuningProvider);
   final labelsRepository = ref.watch(labelsRepositoryProvider);
   final analysis = await db.analysisQueries.analysisFor(songId);
-  final song = (await ref.watch(libraryRepositoryProvider).songsByIds([
-    songId,
-  ])).firstOrNull;
+  final song = (await ref.watch(libraryRepositoryProvider).songsByIds([songId])).firstOrNull;
   if (analysis == null || song == null) {
     throw StateError(
       'Song $songId has no tags; the "Wrong tag?" sheet only opens for tagged songs.',
@@ -119,12 +118,7 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
   }
   final fixes = [
     for (final fix in await labelsRepository.fixesForSong(songId))
-      UserLabelFix(
-        songId: fix.songId,
-        field: fix.field,
-        action: fix.action,
-        value: fix.value,
-      ),
+      UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value),
   ];
   final labels = await labelsRepository.libraryLabels();
   final knownStyles = await ref.watch(styleCatalogueProvider.future);
