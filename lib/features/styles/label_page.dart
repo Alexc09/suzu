@@ -14,11 +14,7 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/song_menu.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
-import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
-import 'package:music_player/data/database/enums.dart';
-import 'package:music_player/data/logic/labels.dart';
-import 'package:music_player/data/providers.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
 
 import 'label_row.dart';
@@ -26,6 +22,27 @@ import 'styles_analysis_card.dart';
 import 'style_song.dart';
 import 'styles_providers.dart';
 import 'styles_state.dart';
+
+/// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
+/// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
+abstract final class _PageSizes {
+  static const double metaBottom = 18;
+  static const EdgeInsetsDirectional actionsPadding = EdgeInsetsDirectional.fromSTEB(20, 0, 12, 4);
+  static const double pinChipHeight = AppSizes.pillButtonSmallHeight;
+  static const double pinChipSide = 16;
+  static const double pinChipPinnedStart = 12;
+  static const double pinChipIcon = 18;
+  static const double pinChipGap = 6;
+  static const EdgeInsets tipMargin = EdgeInsets.fromLTRB(16, 4, 16, 8);
+  static const EdgeInsets tipPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+  static const double tipRadius = 12;
+  static const double noteIcon = 18;
+  static const double noteGap = 10;
+  static const double removedTop = 12;
+  static const double removedLineOpacity = 0.55;
+  static const EdgeInsets removedTitlePadding = EdgeInsets.fromLTRB(20, 20, 20, 12);
+  static const EdgeInsets whyPadding = EdgeInsets.fromLTRB(24, 12, 24, 4);
+}
 
 void openLabelPage(BuildContext context, LabelKey key) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabelPage(labelKey: key)));
@@ -93,6 +110,7 @@ class LabelPage extends ConsumerWidget {
     final undo = ref.watch(inListUndoProvider);
     final actions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
+    final isAnalysing = ref.watch(isAnalysisRunningProvider);
 
     return [
       SliverToBoxAdapter(
@@ -101,18 +119,13 @@ class LabelPage extends ConsumerWidget {
             AppSpacing.textSide,
             0,
             AppSpacing.textSide,
-            AppSpacing.md,
+            _PageSizes.metaBottom,
           ),
           child: Text(
-            labelMetaText(
-              l10n,
-              labelKey,
-              songIds.length,
-              isAnalysing: ref.watch(isAnalysisRunningProvider),
-            ),
+            labelMetaText(l10n, labelKey, songIds.length, isAnalysing: isAnalysing),
             style: Theme.of(
               context,
-            ).textTheme.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
           ),
         ),
       ),
@@ -120,23 +133,15 @@ class LabelPage extends ConsumerWidget {
         child: _ActionsRow(labelKey: labelKey, state: state, songIds: shownIds),
       ),
       const SliverToBoxAdapter(child: StylesAnalysisCard()),
-      SliverToBoxAdapter(
-        child: _Note(
-          icon: AppIcons.autoAwesome,
-          text: _infoText(l10n, ref.watch(tuningProvider).labels, name),
-        ),
-      ),
       if (removed.isEmpty && songIds.isNotEmpty)
-        SliverToBoxAdapter(
-          child: _Note(icon: AppIcons.lightbulb, text: l10n.stylesTip(name)),
-        ),
+        SliverToBoxAdapter(child: _TipCard(text: l10n.stylesTip(name))),
       if (songs.isLoading && songs.value == null)
         const SliverToBoxAdapter(child: ListSkeleton())
       else if (shownSongs.isEmpty)
         SliverToBoxAdapter(
           child: EmptyState(
             icon: AppIcons.graphicEq,
-            title: l10n.stylesEmptyTitle,
+            title: isAnalysing ? l10n.stylesEmptyYet : l10n.stylesEmptyNow,
             message: removed.isEmpty ? null : l10n.stylesEmptyText,
           ),
         )
@@ -165,79 +170,34 @@ class LabelPage extends ConsumerWidget {
           ),
         ),
       if (removed.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.textSide,
-              AppSpacing.xl,
-              AppSpacing.textSide,
-              AppSpacing.xs,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.libraryJoined(l10n.stylesRemovedByYou, l10n.songCount(removed.length)),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-          ),
-        ),
+        SliverToBoxAdapter(child: _RemovedHeading(count: removed.length)),
         SliverList.builder(
           itemCount: removedSongs.value?.length ?? 0,
           itemBuilder: (context, index) {
             final song = removedSongs.value![index];
             final fix = removed.firstWhere((r) => r.songId == song.id);
-            // Its own Material: the page's ColoredBox would hide the ink.
-            return Material(
-              type: MaterialType.transparency,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
-                title: Text(song.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: Text(l10n.stylesYouSaidNot(name)),
-                trailing: OutlinedButton(
-                  onPressed: () async {
-                    await ref.read(stylesActionsProvider).putBack(fix);
-                    if (context.mounted) {
-                      showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
-                    }
-                  },
-                  child: Text(l10n.stylesPutBack),
-                ),
+            return RemovedSongRow(
+              song: song,
+              subtitle: l10n.stylesYouSaidNot(name),
+              action: PillButton(
+                label: l10n.stylesPutBack,
+                style: PillButtonStyle.outline,
+                isSmall: true,
+                onPressed: () async {
+                  await ref.read(stylesActionsProvider).putBack(fix);
+                  if (context.mounted) {
+                    showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
+                  }
+                },
               ),
             );
           },
         ),
         SliverToBoxAdapter(
-          child: _Note(icon: AppIcons.verifiedUser, text: l10n.stylesChangesStay),
+          child: _Note(icon: AppIcons.lockIcon, text: l10n.stylesChangesStay),
         ),
       ],
     ];
-  }
-
-  /// The info line: why a song is under this label.
-  String _infoText(AppLocalizations l10n, LabelTuning tuning, String name) {
-    int percent(double score) => (score * 100).round();
-    switch (labelKey.kind) {
-      case LabelKind.style:
-        return l10n.stylesStyleInfo(name);
-      case LabelKind.language:
-        return l10n.stylesLanguageInfo(percent(tuning.languageMinConfidence), name);
-      case LabelKind.sound:
-        final info = l10n.stylesSoundInfo(
-          percent(tuning.soundMinScore),
-          l10n.soundTagNameLower(labelKey.label),
-        );
-        // "Electronic" is also a style group (user decision, 2026-12-04).
-        return labelKey.soundTag == SoundTag.electronic
-            ? l10n.sentencesJoined(info, l10n.stylesSoundNotStyleGroup)
-            : info;
-      case LabelKind.instrument:
-        return l10n.stylesInstrumentInfo(
-          l10n.instrumentTagNameLower(labelKey.label),
-          tuning.instrumentTopRank,
-          percent(tuning.instrumentMinScore),
-        );
-    }
   }
 
   /// The song menu on a style page (spec §3): Not K-pop, then the Library's song menu (Play next ·
@@ -333,12 +293,13 @@ class _ActionsRow extends ConsumerWidget {
           withOptions: withOptions,
         );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+      padding: _PageSizes.actionsPadding,
       child: Row(
         children: [
           PillButton(
             label: l10n.play,
             icon: AppIcons.playArrow,
+            isSmall: true,
             onPressed: songIds.isEmpty
                 ? null
                 : () => ref
@@ -350,12 +311,8 @@ class _ActionsRow extends ConsumerWidget {
             onShuffle: songIds.isEmpty ? null : () => shuffle(),
             onOptions: songIds.isEmpty ? null : () => shuffle(withOptions: true),
           ),
-          FilterChip(
-            avatar: isPinned ? null : const Icon(AppIcons.pushPin, size: 18),
-            label: Text(isPinned ? l10n.stylesPinned : l10n.stylesPin),
-            selected: isPinned,
-            onSelected: (_) => actions.togglePin(labelKey),
-          ),
+          const SizedBox(width: AppSpacing.sm),
+          _PinChip(isPinned: isPinned, onTap: () => actions.togglePin(labelKey)),
           const Spacer(),
           PopupMenuButton<bool>(
             tooltip: l10n.stylesMoreFor(labelName(l10n, labelKey)),
@@ -389,6 +346,132 @@ class _ActionsRow extends ConsumerWidget {
   }
 }
 
+/// The Pin chip: a 40 dp outlined pill "Pin", or filled "✓ Pinned".
+class _PinChip extends StatelessWidget {
+  const _PinChip({required this.isPinned, required this.onTap});
+
+  final bool isPinned;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final textColor = isPinned ? colors.onSecondaryContainer : colors.onSurface;
+    return Semantics(
+      button: true,
+      toggled: isPinned,
+      label: l10n.stylesPin,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: AppSizes.minTouchTarget,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              height: _PageSizes.pinChipHeight,
+              padding: EdgeInsetsDirectional.only(
+                start: isPinned ? _PageSizes.pinChipPinnedStart : _PageSizes.pinChipSide,
+                end: _PageSizes.pinChipSide,
+              ),
+              decoration: ShapeDecoration(
+                color: isPinned ? colors.secondaryContainer : null,
+                shape: StadiumBorder(
+                  side: isPinned ? BorderSide.none : BorderSide(color: colors.outline),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isPinned) ...[
+                    Icon(AppIcons.check, size: _PageSizes.pinChipIcon, color: textColor),
+                    const SizedBox(width: _PageSizes.pinChipGap),
+                  ],
+                  Text(
+                    isPinned ? l10n.stylesPinned : l10n.stylesPin,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textColor),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Wrong song here? Tap ⋮ next to it, then “Not K-pop”." in a tinted card.
+class _TipCard extends StatelessWidget {
+  const _TipCard({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      margin: _PageSizes.tipMargin,
+      padding: _PageSizes.tipPadding,
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(_PageSizes.tipRadius),
+      ),
+      child: Row(
+        children: [
+          Icon(AppIcons.touchApp, size: _PageSizes.noteIcon, color: colors.primary),
+          const SizedBox(width: _PageSizes.noteGap),
+          Expanded(
+            child: Text(text, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Removed by you  2 songs" under a thin line.
+class _RemovedHeading extends StatelessWidget {
+  const _RemovedHeading({required this.count});
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(top: _PageSizes.removedTop),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: colors.outline.withValues(alpha: _PageSizes.removedLineOpacity)),
+        ),
+      ),
+      padding: _PageSizes.removedTitlePadding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.stylesRemovedByYou,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.onSurface),
+              ),
+            ),
+          ),
+          Text(
+            l10n.songCount(count),
+            style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Your changes stay. A new analysis never undoes them." with its lock.
 class _Note extends StatelessWidget {
   const _Note({required this.text, required this.icon});
   final String text;
@@ -398,17 +481,11 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        AppSpacing.md,
-        AppSpacing.textSide,
-        AppSpacing.xs,
-      ),
+      padding: _PageSizes.whyPadding,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: AppSpacing.sm),
+          Icon(icon, size: _PageSizes.noteIcon, color: color),
+          const SizedBox(width: _PageSizes.noteGap),
           Expanded(
             child: Text(text, style: context.appText.note.copyWith(color: color)),
           ),

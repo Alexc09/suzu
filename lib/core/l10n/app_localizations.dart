@@ -806,12 +806,6 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get libraryTryAgain;
 
-  /// No description provided for @stylesInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song.'**
-  String get stylesInfo;
-
   /// No description provided for @stylesAnalysingText.
   ///
   /// In en, this message translates to:
@@ -919,12 +913,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} shows on Styles again'**
   String stylesShowsAgain(String label);
-
-  /// No description provided for @stylesRule.
-  ///
-  /// In en, this message translates to:
-  /// **'A song shows under a style when that style is one of the AI’s top 3 guesses for it.'**
-  String get stylesRule;
 
   /// No description provided for @stylesBeforeTitle.
   ///
@@ -1034,22 +1022,10 @@ abstract class AppLocalizations {
   /// **'{label} is hidden from Styles'**
   String stylesHidden(String label);
 
-  /// No description provided for @stylesStyleInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song. A song is here when {label} is one of the AI’s top 3 guesses for it.'**
-  String stylesStyleInfo(String label);
-
-  /// No description provided for @stylesLanguageInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song. A song is here when the AI is at least {percent}% sure it is sung in {label}.'**
-  String stylesLanguageInfo(int percent, String label);
-
   /// No description provided for @stylesTip.
   ///
   /// In en, this message translates to:
-  /// **'Wrong song here? Tap ⋮, then “Not {label}”.'**
+  /// **'Wrong song here? Tap ⋮ next to it, then “Not {label}”.'**
   String stylesTip(String label);
 
   /// No description provided for @stylesNotLabel.
@@ -1106,12 +1082,6 @@ abstract class AppLocalizations {
   /// **'Songs show here once the app has listened to them.'**
   String get stylesNotStartedText;
 
-  /// No description provided for @stylesEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No songs here (yet)'**
-  String get stylesEmptyTitle;
-
   /// No description provided for @stylesEmptyText.
   ///
   /// In en, this message translates to:
@@ -1123,6 +1093,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More for {label}'**
   String stylesMoreFor(String label);
+
+  /// No description provided for @stylesSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort styles'**
+  String get stylesSortTitle;
+
+  /// No description provided for @stylesSortSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For More styles on the Styles tab'**
+  String get stylesSortSubtitle;
+
+  /// No description provided for @stylesSortMost.
+  ///
+  /// In en, this message translates to:
+  /// **'Most songs'**
+  String get stylesSortMost;
+
+  /// No description provided for @stylesSortMostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest styles first'**
+  String get stylesSortMostHint;
+
+  /// No description provided for @stylesSortFewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewest songs'**
+  String get stylesSortFewest;
+
+  /// No description provided for @stylesSortFewestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest styles first'**
+  String get stylesSortFewestHint;
+
+  /// No description provided for @stylesSortAToZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A to Z'**
+  String get stylesSortAToZ;
+
+  /// No description provided for @stylesSortAToZHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By name'**
+  String get stylesSortAToZHint;
+
+  /// No description provided for @stylesSortFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'By style family'**
+  String get stylesSortFamily;
+
+  /// No description provided for @stylesSortFamilyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped, like Pop or Classical'**
+  String get stylesSortFamilyHint;
+
+  /// No description provided for @stylesSortButtonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort styles: {order}. Change'**
+  String stylesSortButtonLabel(String order);
+
+  /// No description provided for @stylesShowAllPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} styles'**
+  String stylesShowAllPlain(int count);
+
+  /// No description provided for @stylesHoldToHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a language to hide it.'**
+  String get stylesHoldToHide;
+
+  /// No description provided for @stylesHidLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hid “{label}”. {count, plural, =1{Its 1 song stays.} other{Its {count} songs stay.}}'**
+  String stylesHidLanguage(String label, int count);
+
+  /// No description provided for @stylesEmptyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs here'**
+  String get stylesEmptyNow;
+
+  /// No description provided for @stylesEmptyYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs here yet'**
+  String get stylesEmptyYet;
 
   /// No description provided for @mixesAllTitle.
   ///
@@ -5155,24 +5221,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label}, {kind}, {songs}'**
   String stylesTagChipLabel(String label, String kind, String songs);
-
-  /// No description provided for @stylesSoundInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song. A song is here when the AI is at least {percent}% sure it sounds {tag}.'**
-  String stylesSoundInfo(int percent, String tag);
-
-  /// Added to the Electronic sound page's info line.
-  ///
-  /// In en, this message translates to:
-  /// **'This is a sound tag, not the Electronic style group.'**
-  String get stylesSoundNotStyleGroup;
-
-  /// No description provided for @stylesInstrumentInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Guessed on your phone from the sound of the song. A song is here when {instrument} is one of the {rank} instruments the AI hears most in it, at {percent}% or more.'**
-  String stylesInstrumentInfo(String instrument, int rank, int percent);
 
   /// Filter songs group: Party, Acoustic, Electronic.
   ///

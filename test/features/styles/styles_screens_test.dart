@@ -12,6 +12,7 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
+import 'package:music_player/features/styles/label_picker_sheet.dart';
 import 'package:music_player/features/styles/styles_providers.dart';
 import 'package:music_player/features/styles/styles_state.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
@@ -134,7 +135,10 @@ void main() {
       );
       await tester.tap(find.text('Pick labels'));
       await settle(tester);
-      expect(find.text('Most songs'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(LabelPickerSheet), matching: find.text('Most songs')),
+        findsOneWidget,
+      );
       await expectAccessibleTapTargets(tester);
 
       await tester.enterText(find.byType(SearchBar), 'K');

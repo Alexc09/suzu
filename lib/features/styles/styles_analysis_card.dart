@@ -28,15 +28,12 @@ class StylesAnalysisCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = switch (progress.activity) {
       AnalysisActivity.running => AnalysisIndicatorState.running,
-      AnalysisActivity.waitingForCharging =>
-        AnalysisIndicatorState.waitingForCharging,
+      AnalysisActivity.waitingForCharging => AnalysisIndicatorState.waitingForCharging,
       AnalysisActivity.notRunning || AnalysisActivity.done => null,
     };
     if (state == null) {
       final isPartway =
-          progress.activity == AnalysisActivity.notRunning &&
-          done > 0 &&
-          done < total;
+          progress.activity == AnalysisActivity.notRunning && done > 0 && done < total;
       if (!isPartway) return const SizedBox.shrink();
       return _Card(
         child: _Texts(
@@ -61,12 +58,7 @@ class StylesAnalysisCard extends ConsumerWidget {
               const SizedBox(width: _iconGap),
               Expanded(
                 child: _Texts(
-                  title: analysisHeadline(
-                    l10n,
-                    state,
-                    analysedCount: done,
-                    songCount: total,
-                  ),
+                  title: analysisHeadline(l10n, state, analysedCount: done, songCount: total),
                   text: isWaiting
                       ? l10n.stylesAnalysisPausedText(done, total)
                       : l10n.stylesAnalysingText,
@@ -82,15 +74,8 @@ class StylesAnalysisCard extends ConsumerWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: _iconSize + _iconGap,
-              top: _barTop,
-            ),
-            child: AnalysisProgressBar(
-              state: state,
-              analysedCount: done,
-              songCount: total,
-            ),
+            padding: const EdgeInsetsDirectional.only(start: _iconSize + _iconGap, top: _barTop),
+            child: AnalysisProgressBar(state: state, analysedCount: done, songCount: total),
           ),
         ],
       ),
@@ -132,12 +117,7 @@ class _Texts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: textTheme.labelLarge),
-        Text(
-          text,
-          style: textTheme.bodySmall?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
-        ),
+        Text(text, style: textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
       ],
     );
   }

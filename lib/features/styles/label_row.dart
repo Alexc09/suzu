@@ -10,33 +10,23 @@ import 'package:music_player/data/logic/labels.dart';
 import 'styles_state.dart';
 
 /// "84 songs", or "84 songs so far" while analysis runs.
-String labelSongCountText(
-  AppLocalizations l10n,
-  int count, {
-  required bool isAnalysing,
-}) => isAnalysing ? l10n.stylesSongsSoFar(count) : l10n.songCount(count);
+String labelSongCountText(AppLocalizations l10n, int count, {required bool isAnalysing}) =>
+    isAnalysing ? l10n.stylesSongsSoFar(count) : l10n.songCount(count);
 
 /// "K-pop", "Japanese", or the translated Sound or Instrument name ("Party",
 /// "Piano").
 String labelName(AppLocalizations l10n, LabelKey key) => switch (key.kind) {
-  LabelKind.style ||
-  LabelKind.language => labelDisplayName(key.kind, key.label),
+  LabelKind.style || LabelKind.language => labelDisplayName(key.kind, key.label),
   LabelKind.sound => l10n.soundTagName(key.label),
   LabelKind.instrument => l10n.instrumentTagName(key.label),
 };
 
 /// "Style", "Language", "Sound" or "Instrument": tells Electronic the Sound
 /// tag from the Electronic style group.
-String labelKindText(AppLocalizations l10n, LabelKind kind) =>
-    l10n.tagKindName(kind.name);
+String labelKindText(AppLocalizations l10n, LabelKind kind) => l10n.tagKindName(kind.name);
 
 /// "Pop · 84 songs", "Language sung · 84 songs" or "Sound · 84 songs".
-String labelMetaText(
-  AppLocalizations l10n,
-  LabelKey key,
-  int count, {
-  required bool isAnalysing,
-}) {
+String labelMetaText(AppLocalizations l10n, LabelKey key, int count, {required bool isAnalysing}) {
   final songs = labelSongCountText(l10n, count, isAnalysing: isAnalysing);
   final group = switch (key.kind) {
     LabelKind.style => key.styleGroup,
@@ -96,10 +86,7 @@ class LabelRow extends StatelessWidget {
                   color: colors.secondaryContainer,
                   borderRadius: BorderRadius.circular(AppRadii.cover),
                 ),
-                child: Icon(
-                  labelIcon(labelKey.kind),
-                  color: colors.onSecondaryContainer,
-                ),
+                child: Icon(labelIcon(labelKey.kind), color: colors.onSecondaryContainer),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -113,12 +100,7 @@ class LabelRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: text.rowTitle.copyWith(color: colors.onSurface),
                     ),
-                    Text(
-                      meta,
-                      style: text.rowSubtitle.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
+                    Text(meta, style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant)),
                   ],
                 ),
               ),

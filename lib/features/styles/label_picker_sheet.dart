@@ -19,19 +19,12 @@ import 'styles_state.dart';
 const int _mostSongsShown = 8;
 
 Future<void> showLabelPickerSheet(BuildContext context) =>
-    showAppBottomSheet<void>(
-      context: context,
-      builder: (_) => const LabelPickerSheet(),
-    );
+    showAppBottomSheet<void>(context: context, builder: (_) => const LabelPickerSheet());
 
 /// The labels the picker lists for [query]: one search over styles and
 /// languages with the app's one search rule (spec §0, §6.7): word-start
 /// matches first, then matches inside a word, then most songs.
-List<LabelWithCount> searchLabels(
-  StylesState state,
-  String query,
-  AppLocalizations l10n,
-) {
+List<LabelWithCount> searchLabels(StylesState state, String query, AppLocalizations l10n) {
   final index = SearchIndex([
     for (final MapEntry(key: key, value: count) in state.countByLabel.entries)
       SearchItem(
@@ -41,13 +34,9 @@ List<LabelWithCount> searchLabels(
         count: count,
       ),
   ]);
-  final byId = {
-    for (final key in state.countByLabel.keys)
-      '${key.kind.name}:${key.label}': key,
-  };
+  final byId = {for (final key in state.countByLabel.keys) '${key.kind.name}:${key.label}': key};
   return [
-    for (final hit in index.search(query))
-      LabelWithCount(byId[hit.item.key]!, hit.item.count),
+    for (final hit in index.search(query)) LabelWithCount(byId[hit.item.key]!, hit.item.count),
   ];
 }
 
@@ -97,9 +86,7 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
                       hintText: l10n.stylesPickerSearch,
                       leading: const Icon(AppIcons.search),
                       elevation: const WidgetStatePropertyAll(0),
-                      constraints: const BoxConstraints(
-                        minHeight: AppSizes.minTouchTarget,
-                      ),
+                      constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
                       trailing: [
                         if (_query.text.isNotEmpty)
                           IconButton(
@@ -136,9 +123,7 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
         for (final label in matches) _PickerRow(label: label, state: state),
       ];
     }
-    final pinned = [
-      for (final key in state.pinned) LabelWithCount(key, state.countOf(key)),
-    ];
+    final pinned = [for (final key in state.pinned) LabelWithCount(key, state.countOf(key))];
     final mostSongs = sortByCount([
       for (final entry in state.countByLabel.entries)
         if (!state.isPinned(entry.key)) LabelWithCount(entry.key, entry.value),
@@ -190,9 +175,7 @@ class _PickerRow extends ConsumerWidget {
             label.songCount,
             isAnalysing: ref.watch(isAnalysisRunningProvider),
           ),
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
         ),
         onTap: () => ref.read(stylesActionsProvider).togglePin(key),
       ),
@@ -206,20 +189,10 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.lg,
-      AppSpacing.xl,
-      AppSpacing.xs,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
     child: Semantics(
       header: true,
-      child: Text(
-        text,
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
-      ),
+      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
     ),
   );
 }
