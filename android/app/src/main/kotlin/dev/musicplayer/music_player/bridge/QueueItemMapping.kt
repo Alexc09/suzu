@@ -17,8 +17,9 @@ object QueueItemMapping {
     /**
      * Carries no URI: the session plays only songs in [KnownSongs] and builds the URI itself
      * (see PlaybackSessionCallback). Call [KnownSongs.remember] for the item first.
+     * [unknownArtist] is shown for a song with no artist, as the app shows it (null: no line).
      */
-    fun toMediaItem(item: QueueItem): MediaItem {
+    fun toMediaItem(item: QueueItem, unknownArtist: String? = null): MediaItem {
         val extras = Bundle().apply {
             putLong(EXTRA_MEDIA_STORE_ID, item.mediaStoreId)
             putLong(EXTRA_DURATION_MS, item.durationMs)
@@ -28,8 +29,8 @@ object QueueItemMapping {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(item.title)
-                    // Null, not "": the notification then shows no artist line at all.
-                    .setArtist(item.artist.ifBlank { null })
+                    // Never "": the notification would show an empty artist line.
+                    .setArtist(item.artist.ifBlank { unknownArtist })
                     .setAlbumTitle(item.album.ifBlank { null })
                     .setArtworkUri(SongArtwork.uriOf(item.mediaStoreId))
                     .setIsPlayable(true)

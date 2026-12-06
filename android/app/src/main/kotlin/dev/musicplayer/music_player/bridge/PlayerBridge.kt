@@ -7,7 +7,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.playback.KnownSongs
+import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SpeedAndPitch
@@ -36,6 +38,7 @@ class PlayerBridge(
         SessionToken(context, ComponentName(context, PlaybackService::class.java)),
     ).buildAsync()
     private var positionTicks: Job? = null
+    private val unknownArtist = context.getString(R.string.unknown_artist)
     private val playInbox = PlayHistoryInbox.inThisProcess(context)
 
     /** The service records plays; this only tells Flutter that one is waiting. */
@@ -49,6 +52,11 @@ class PlayerBridge(
         }
     }
 
+    /** The service could not play a song: Flutter says so in plain words. */
+    private val songFailed = PlaybackFailures.Listener { failure ->
+        send { events.onSongFailed(failure.songId, failure.isSkipped) }
+    }
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, changes: Player.Events) = pushState(player)
 
@@ -59,6 +67,7 @@ class PlayerBridge(
 
     init {
         playInbox.addListener(playRecorded)
+        PlaybackFailures.inThisProcess.addListener(songFailed)
         scope.launch {
             val player = controller()
             player.addListener(listener)
@@ -170,6 +179,7 @@ class PlayerBridge(
 
     fun release() {
         playInbox.removeListener(playRecorded)
+        PlaybackFailures.inThisProcess.removeListener(songFailed)
         stopPositionTicks()
         if (controllerFuture.isDone && !controllerFuture.isCancelled) {
             controllerFuture.get().removeListener(listener)
@@ -216,7 +226,7 @@ class PlayerBridge(
     private fun toKnownMediaItems(items: List<QueueItem>): List<MediaItem> =
         items.map { item ->
             KnownSongs.inThisProcess.remember(item.songId, item.mediaStoreId)
-            QueueItemMapping.toMediaItem(item)
+            QueueItemMapping.toMediaItem(item, unknownArtist)
         }
 
     private fun requireQueueIndex(player: Player, index: Long) {
