@@ -1,0 +1,411 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/selection/selection_action_bar.dart';
+import 'package:music_player/app/selection/selection_top_bar.dart';
+import 'package:music_player/app/shell/app_shell.dart';
+import 'package:music_player/app/shell/main_tab.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/core/delete/delete_songs_seam.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/selection/selectable_song_list.dart';
+import 'package:music_player/core/selection/song_selection.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/core/widgets/song_row.dart';
+
+import '../core/ui_test_kit.dart';
+import '../features/player_bar/player_test_kit.dart';
+
+/// Selection mode's bars in the shell (design tonal-select.js): the contextual top bar, the
+/// action bar in place of the mini player and nav bar, and every way of leaving.
+
+const _songCount = 4;
+const _miniPlayerText = 'Mini player stand-in';
+const _pushedPageText = 'Pushed page';
+
+/// One recorded call of the Delete seam.
+typedef _DeleteCall = ({List<int> songIds, SongListPlace? place});
+
+class _Shell {
+  late PlayerHarness h;
+  final List<_DeleteCall> deletes = [];
+
+  List<int> get songIds => h.songIds;
+  SongSelectionState get selection => h.container.read(songSelectionProvider);
+  GlobalKey<NavigatorState> get rootKey => h.container.read(rootNavigatorKeyProvider);
+
+  Future<void> pump(
+    WidgetTester tester, {
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) async {
+    usePhoneWindow(tester);
+    h = (await tester.runAsync(
+      () => PlayerHarness.start(
+        songCount: _songCount,
+        overrides: [
+          deleteSongsProvider.overrideWithValue((context, songIds, {place}) async {
+            deletes.add((songIds: songIds, place: place));
+          }),
+        ],
+      ),
+    ))!;
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(h.dispose);
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: h.container,
+        child: MaterialApp(
+          navigatorKey: rootKey,
+          theme: buildAppTheme(AppColorTheme.tonal, brightness),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: app!,
+          ),
+          home: AppShell(
+            miniPlayer: const SizedBox(height: 64, child: Text(_miniPlayerText)),
+            tabRouteBuilder: _tabRoute,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Every tab shows the made-up songs as one selectable list.
+  Route<void> _tabRoute(
+    RouteSettings settings, {
+    required MainTab tab,
+    required ScrollController rootScrollController,
+  }) => MaterialPageRoute<void>(
+    settings: settings,
+    builder: (_) => _SongsPage(listKey: ('test', tab.name), songIds: songIds),
+  );
+
+  /// Pushes a page with its own list on the current tab's navigator.
+  Future<void> pushPageOnTab(WidgetTester tester) async {
+    _tabNavigator(tester).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _SongsPage(listKey: 'pushed', songIds: songIds, title: _pushedPageText),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Lets the database and the player's async work finish in real time.
+  Future<void> settleAsync(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+  }
+}
+
+class _SongsPage extends StatelessWidget {
+  const _SongsPage({required this.listKey, required this.songIds, this.title});
+
+  final Object listKey;
+  final List<int> songIds;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SelectableSongList(
+      listKey: listKey,
+      songIds: songIds,
+      child: ListView(
+        children: [
+          // Room for the page's own top bar, which the selection bar covers.
+          SizedBox(height: 120, child: title == null ? null : Text(title!)),
+          for (final (i, id) in songIds.indexed)
+            SongRow(
+              songId: id,
+              title: harnessTitles[i],
+              artist: harnessArtists[i % harnessArtists.length],
+              duration: const Duration(minutes: 3),
+              cover: CoverArt(seedKey: '$id', title: harnessTitles[i]),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+final _topBar = find.byType(SelectionTopBar);
+final _actionBar = find.byType(SelectionActionBar);
+final _nav = find.byType(AppBottomNav);
+
+/// The row of the song at [index] in the page that shows (the other tabs and covered pages are
+/// offstage).
+Finder _row(int index) => find.text(harnessTitles[index]);
+
+/// The navigator of the tab that shows.
+NavigatorState _tabNavigator(WidgetTester tester) => tester.state<NavigatorState>(
+  find.ancestor(of: _row(0), matching: find.byType(Navigator)).first,
+);
+
+Future<void> _longPress(WidgetTester tester, int index) async {
+  await tester.longPress(_row(index));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Selection mode shows: both bars, no nav bar or mini player.
+void _expectSelecting(WidgetTester tester, int count) {
+  expect(find.descendant(of: _topBar, matching: find.text('$count selected')), findsOneWidget);
+  expect(_actionBar, findsOneWidget);
+  expect(_nav, findsNothing, reason: 'the action bar replaces the nav bar');
+  expect(find.text(_miniPlayerText), findsNothing, reason: '…and the mini player');
+}
+
+/// Not selecting: no bars, the nav bar and mini player are back.
+void _expectNotSelecting(_Shell shell) {
+  expect(shell.selection.isActive, isFalse);
+  expect(find.textContaining('selected'), findsNothing);
+  expect(_actionBar, findsNothing);
+  expect(_nav, findsOneWidget);
+  expect(find.text(_miniPlayerText), findsOneWidget);
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('a long-press enters; taps tick and untick; unticking the last leaves', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    _expectNotSelecting(shell);
+
+    await _longPress(tester, 1);
+    _expectSelecting(tester, 1);
+
+    await _tap(tester, _row(3));
+    _expectSelecting(tester, 2);
+    await _tap(tester, _row(3));
+    _expectSelecting(tester, 1);
+
+    await _tap(tester, _row(1));
+    _expectNotSelecting(shell);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Select all ticks the list and turns into Deselect all, which leaves', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final handle = tester.ensureSemantics();
+    await _longPress(tester, 0);
+    expect(find.bySemanticsLabel('Select all $_songCount songs in this list'), findsOneWidget);
+
+    await _tap(tester, find.text('Select all'));
+    _expectSelecting(tester, _songCount);
+    expect(find.text('Select all'), findsNothing);
+    expect(find.bySemanticsLabel('Deselect all songs'), findsOneWidget);
+
+    await _tap(tester, find.text('Deselect all'));
+    _expectNotSelecting(shell);
+    handle.dispose();
+  });
+
+  testWidgets('the count is a live header, inside the named top bar', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    final handle = tester.ensureSemantics();
+    await _longPress(tester, 0);
+    expect(
+      tester.getSemantics(find.text('1 selected')),
+      isSemantics(label: '1 selected', isHeader: true, isLiveRegion: true),
+    );
+    expect(find.bySemanticsLabel('Selected songs'), findsOneWidget);
+    expect(find.bySemanticsLabel('Actions for the selected songs'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('✕ leaves', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+    await _tap(tester, find.byTooltip('Close selection'));
+    _expectNotSelecting(shell);
+  });
+
+  testWidgets('system Back leaves selection mode without popping the page; then pops it', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await shell.pushPageOnTab(tester);
+    await _longPress(tester, 2);
+    _expectSelecting(tester, 1);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectNotSelecting(shell);
+    expect(find.text(_pushedPageText), findsOneWidget, reason: 'the page stays');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(_pushedPageText), findsNothing, reason: 'Back works as before');
+  });
+
+  testWidgets('switching tab leaves', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+    shell.h.container.read(currentTabProvider.notifier).select(MainTab.search);
+    await tester.pumpAndSettle();
+    _expectNotSelecting(shell);
+  });
+
+  testWidgets('leaving the page leaves: a page pushed or popped on the tab', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+    await shell.pushPageOnTab(tester);
+    _expectNotSelecting(shell);
+
+    await _longPress(tester, 0);
+    _expectSelecting(tester, 1);
+    _tabNavigator(tester).pop();
+    await tester.pumpAndSettle();
+    _expectNotSelecting(shell);
+  });
+
+  testWidgets('a page over the whole shell (Now playing) leaves; a sheet does not', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+
+    showModalBottomSheet<void>(
+      context: shell.rootKey.currentContext!,
+      builder: (_) => const SizedBox(height: 200, child: Text('A sheet')),
+    );
+    await tester.pumpAndSettle();
+    expect(shell.selection.isActive, isTrue, reason: 'a sheet leaves the page in place');
+    shell.rootKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    // Now playing is a full-screen page on the root navigator (app_gate.dart).
+    shell.rootKey.currentState!.push(
+      MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const Scaffold()),
+    );
+    await tester.pumpAndSettle();
+    expect(shell.selection.isActive, isFalse);
+  });
+
+  testWidgets('Delete sends the ticked songs in list order', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 3);
+    await _tap(tester, _row(0));
+    await _tap(tester, _row(2));
+
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('Delete')));
+    expect(shell.deletes, hasLength(1));
+    expect(shell.deletes.single.songIds, [shell.songIds[0], shell.songIds[2], shell.songIds[3]]);
+    expect(shell.deletes.single.place, isNull, reason: 'several songs get the floating Undo');
+  });
+
+  testWidgets('Delete of one song says which list it came from', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 1);
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('Delete')));
+    final call = shell.deletes.single;
+    expect(call.songIds, [shell.songIds[1]]);
+    expect(call.place?.listKey, ('test', MainTab.home.name));
+    expect(call.place?.songIds, shell.songIds);
+  });
+
+  testWidgets('More › Play next queues the ticked songs in list order and leaves', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    // Something plays, as when anyone queues a song.
+    await tester.runAsync(
+      () => shell.h.controller.playSongs([shell.songIds[1]], listName: 'Made-up list'),
+    );
+    await shell.settleAsync(tester);
+    await _longPress(tester, 2);
+    await _tap(tester, _row(0));
+
+    await _tap(tester, find.descendant(of: _actionBar, matching: find.text('More')));
+    final playNext = find.text('Play next');
+    expect(
+      tester.getBottomLeft(playNext).dy,
+      lessThan(tester.getTopLeft(_actionBar).dy),
+      reason: 'the menu opens above the bar',
+    );
+    await tester.tap(playNext);
+    await shell.settleAsync(tester);
+    expect(shell.h.queue, [shell.songIds[1], shell.songIds[0], shell.songIds[2]]);
+    _expectNotSelecting(shell);
+    expect(find.text('Plays next'), findsOneWidget, reason: 'the usual snackbar');
+    expect(
+      tester.getBottomLeft(find.byType(SnackBar)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(_nav).dy),
+      reason: 'the snackbar sits above the bars',
+    );
+  });
+
+  testWidgets('a snackbar while selecting sits above the action bar', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+    ScaffoldMessenger.of(shell.rootKey.currentContext!).showSnackBar(
+      const SnackBar(content: Text('Something happened'), behavior: SnackBarBehavior.floating),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.byType(SnackBar)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(_actionBar).dy),
+    );
+  });
+
+  for (final variant in themeVariants) {
+    testWidgets('both bars fit with system insets (${variant.name})', (tester) async {
+      const statusBar = 24.0;
+      const gestureBar = 16.0;
+      final shell = _Shell();
+      await shell.pump(tester, brightness: variant.brightness, textScale: variant.textScale);
+      tester.view.padding = FakeViewPadding(
+        top: statusBar * tester.view.devicePixelRatio,
+        bottom: gestureBar * tester.view.devicePixelRatio,
+      );
+      await _longPress(tester, 0);
+      _expectSelecting(tester, 1);
+
+      final topBar = tester.getRect(_topBar);
+      final actionBar = tester.getRect(_actionBar);
+      final screen = tester.getRect(find.byType(AppShell));
+      expect(topBar.top, screen.top);
+      expect(actionBar.bottom, screen.bottom);
+      if (variant.textScale == 1) {
+        expect(topBar.height, statusBar + 64);
+        expect(actionBar.height, gestureBar + 80);
+      }
+      final context = tester.element(_topBar);
+      expect(
+        Theme.of(context).colorScheme.brightness,
+        variant.brightness,
+        reason: 'checked in the theme the name says',
+      );
+      expect(MediaQuery.textScalerOf(context).scale(10), 10 * variant.textScale);
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull, reason: 'no overflow');
+    });
+  }
+}
