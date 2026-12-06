@@ -21,7 +21,7 @@ object DefaultOutputSounds {
         EqPoint(frequencyHz = 4000.0, gainDb = 3.0, q = 1.2),
     )
 
-    /** Equalizer on with nothing changed, no AutoEq, levelling off. */
+    /** Equalizer on with nothing changed, no AutoEq, levelling on (user 2026-12-06: on for every output). */
     val flat = OutputSound(
         isEqOn = true,
         preset = FLAT_PRESET,
@@ -32,18 +32,19 @@ object DefaultOutputSounds {
         preampDb = 0.0,
         autoEqId = null,
         autoEqFilters = emptyList(),
-        isLevellingOn = false,
+        isLevellingOn = true,
         targetLufs = DEFAULT_TARGET_LUFS,
     )
 
     /**
-     * Phone speaker: Vocal and levelling on (small speakers lose the voice first). Wired: flat.
+     * Every output has levelling on. Phone speaker: Vocal (small speakers lose the voice first).
+     * Wired: flat.
      * USB: equalizer off (a USB DAC is often chosen for its own sound). A Bluetooth or other
      * device seen for the first time: flat, its own settings, not a copy of another output's
      * curve, which was tuned for different hardware.
      */
     fun forOutput(outputId: String): OutputSound = when (outputId) {
-        OutputRules.PHONE_ID -> flat.copy(preset = VOCAL_PRESET, points = vocalPoints, isLevellingOn = true)
+        OutputRules.PHONE_ID -> flat.copy(preset = VOCAL_PRESET, points = vocalPoints)
         OutputRules.USB_ID -> flat.copy(isEqOn = false)
         else -> flat
     }

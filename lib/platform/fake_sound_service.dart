@@ -25,11 +25,11 @@ class FakeSoundService implements SoundService {
     preampDb: 0,
     autoEqId: null,
     autoEqFilters: [],
-    isLevellingOn: false,
+    isLevellingOn: true,
     targetLufs: -14,
   );
 
-  /// Phone speaker: the Vocal preset with levelling on.
+  /// Phone speaker: the Vocal preset (levelling is on for every output).
   static final OutputSound phoneDefault = flat.copyWith(
     preset: 'vocal',
     points: const [
@@ -37,7 +37,6 @@ class FakeSoundService implements SoundService {
       EqPoint(frequencyHz: 1800, gainDb: 2.5, q: 1.0),
       EqPoint(frequencyHz: 4000, gainDb: 3, q: 1.2),
     ],
-    isLevellingOn: true,
   );
 
   /// USB: equalizer off.

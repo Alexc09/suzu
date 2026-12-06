@@ -131,4 +131,17 @@ void main() {
     );
     expect(edits.defaultsFor(buds), FakeSoundService.flat);
   });
+
+  test('loudness levelling starts on for every kind of output (user decision)', () {
+    for (final kind in SoundOutputKind.values) {
+      final output = SoundOutput(
+        id: 'any:${kind.name}',
+        name: kind.name,
+        kind: kind,
+        isNew: true,
+        sound: FakeSoundService.flat,
+      );
+      expect(edits.defaultsFor(output).isLevellingOn, isTrue, reason: kind.name);
+    }
+  });
 }

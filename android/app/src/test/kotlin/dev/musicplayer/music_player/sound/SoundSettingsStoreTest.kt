@@ -28,7 +28,7 @@ class SoundSettingsStoreTest {
     private fun store() = SoundSettingsStore(folder.root.resolve("sound_settings.json")) { nowMs }
 
     @Test
-    fun `the fixed outputs start with the design's defaults`() {
+    fun `the fixed outputs start with their defaults, levelling on everywhere`() {
         val outputs = store().state("phone").outputs
         assertEquals(listOf("phone", "wired", "usb"), outputs.map { it.id })
         val (phone, wired, usb) = outputs.map { it.sound }
@@ -37,7 +37,7 @@ class SoundSettingsStoreTest {
         assertEquals(DefaultOutputSounds.vocalPoints, phone.points)
         assertEquals(-14.0, phone.targetLufs, 0.0)
         assertEquals(DefaultOutputSounds.flat, wired)
-        assertFalse(wired.isLevellingOn)
+        assertTrue(wired.isLevellingOn && usb.isLevellingOn)
         assertFalse(usb.isEqOn)
         assertTrue(outputs.none { it.isNew } && outputs.all { it.name.isEmpty() })
     }

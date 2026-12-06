@@ -135,9 +135,9 @@ class SoundEdits {
 
   OutputSound setTarget(OutputSound sound, double lufs) => sound.copyWith(targetLufs: lufs);
 
-  /// The settings [output] starts with (Kotlin `DefaultOutputSounds`, from the design): Phone
-  /// speaker Vocal with levelling on; Wired flat; USB with the equalizer off; any other device
-  /// flat with levelling off. "Reset this output" goes back to these.
+  /// The settings [output] starts with (Kotlin `DefaultOutputSounds`): levelling on for every
+  /// output (user 2026-12-06); Phone speaker Vocal; Wired flat; USB with the equalizer off; any
+  /// other device flat. "Reset this output" goes back to these.
   OutputSound defaultsFor(SoundOutput output) {
     final flat = OutputSound(
       isEqOn: true,
@@ -149,14 +149,11 @@ class SoundEdits {
       preampDb: 0,
       autoEqId: null,
       autoEqFilters: const [],
-      isLevellingOn: false,
+      isLevellingOn: true,
       targetLufs: tuning.loudnessTargetsLufs[_normalTargetIndex],
     );
     return switch (output.kind) {
-      SoundOutputKind.phoneSpeaker => choosePreset(
-        flat,
-        _vocalPreset,
-      ).copyWith(isLevellingOn: true),
+      SoundOutputKind.phoneSpeaker => choosePreset(flat, _vocalPreset),
       SoundOutputKind.usb => flat.copyWith(isEqOn: false),
       SoundOutputKind.wired || SoundOutputKind.bluetooth || SoundOutputKind.other => flat,
     };
