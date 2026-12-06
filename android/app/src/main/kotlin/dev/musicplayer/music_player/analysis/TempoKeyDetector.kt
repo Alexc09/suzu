@@ -22,10 +22,12 @@ interface TempoKeyDetector {
     val version: Int
 
     /**
-     * [monoSamples] is the song (only its middle [MAX_SECONDS] for longer songs) at the file's own
-     * [sampleRate]. The detector resamples to 44.1 kHz itself. Returns null when it can't tell.
+     * The first [count] samples of [monoSamples] are the song (only its middle [MAX_SECONDS] for
+     * longer songs) at the file's own [sampleRate]; the rest of the array is unused (passing the
+     * count avoids trimming a copy of a 10-minute window). The detector resamples to 44.1 kHz
+     * itself. Returns null when it can't tell.
      */
-    fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey?
+    fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey?
 
     companion object {
         /** tag.py LONG_S: songs longer than this use their middle 10 minutes. */
@@ -36,7 +38,7 @@ interface TempoKeyDetector {
 /** No BPM/key detector: BPM and key stay empty ("not known"). The default in [SongAnalyser]. */
 object NoTempoKeyDetector : TempoKeyDetector {
     override val version = 0
-    override fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey? = null
+    override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey? = null
 }
 
 /** The detector the app uses: Essentia, built from src/main/cpp/tempokey/. */

@@ -3,53 +3,68 @@ package dev.musicplayer.music_player.analysis
 /**
  * Keeps, as the decoded song streams in, only the samples a [TempoKeyDetector] reads: the whole song,
  * or its middle [maxSeconds] when it is longer (tag.py LONG_S). Keeping only that window bounds the
- * memory of hour-long mixes. [expectedFrames] is the length the file declares. When it is known, the
- * buffer is allocated once at its final size and handed over without a copy: a growing buffer plus a
- * copy needed over twice the window (about 250 MB for 10 minutes at 48 kHz) and ran out of memory.
- * When it is unknown, or declared no longer than the window, every sample is kept up to
- * [maxSeconds]; a song that turns out longer keeps nothing ([isComplete] false), so a wrong length
- * never makes it hold the whole song, and the caller decodes it again with the now known length
- * ([receivedFrames]).
+ * memory of hour-long mixes. [expectedFrames] is the length the file declares.
+ *
+ * The buffer is allocated once and never grows or is copied: the detector gets it with the
+ * [keptFrames] count. A growing buffer doubled on the phone for m4a songs, whose AAC decoder sends a
+ * few thousand frames more than the file declares (a 182 MB array beside the 91 MB one for a
+ * 9.5-minute song), and a trimming copy needs twice the window too.
+ *
+ * A song declared longer than the window keeps exactly its middle window. Otherwise the buffer holds
+ * the declared length plus [OVERRUN_SECONDS] (MP3 lengths are estimates, AAC adds padding), capped
+ * at the window, or the whole window when the length is unknown. A song that turns out longer than
+ * that keeps nothing ([isComplete] false), so a wrong length never makes it hold more, and the caller
+ * decodes it again with the now known length ([receivedFrames]).
  */
 class MiddleWindow(sampleRate: Int, expectedFrames: Long?, maxSeconds: Int = TempoKeyDetector.MAX_SECONDS) {
     private val windowFrames = sampleRate.toLong() * maxSeconds
-    private val start: Long =
-        if (expectedFrames != null && expectedFrames > windowFrames) expectedFrames / 2 - windowFrames / 2 else 0L
-    private val end: Long =
-        if (expectedFrames != null && expectedFrames > windowFrames) start + windowFrames else Long.MAX_VALUE
-    private var kept: FloatArrayBuilder? = FloatArrayBuilder(
-        if (expectedFrames != null && expectedFrames > 0) minOf(expectedFrames, windowFrames).toInt() else INITIAL_CAPACITY,
-    )
+    private val isDeclaredLonger = expectedFrames != null && expectedFrames > windowFrames
+    private val start: Long = if (isDeclaredLonger) expectedFrames!! / 2 - windowFrames / 2 else 0L
+    private val end: Long = if (isDeclaredLonger) start + windowFrames else Long.MAX_VALUE
+    private val capacity: Int = when {
+        isDeclaredLonger -> windowFrames
+        expectedFrames != null -> minOf(maxOf(expectedFrames, 0L) + sampleRate.toLong() * OVERRUN_SECONDS, windowFrames)
+        else -> windowFrames
+    }.toInt()
+    private var kept: FloatArray? = FloatArray(capacity)
+
+    /** Samples kept so far, from the start of [samples]. */
+    var keptFrames = 0
+        private set
 
     /** Frames pushed so far. */
     var receivedFrames = 0L
         private set
 
-    /** False when the song turned out longer than the window, its length unknown or declared shorter. */
+    /** False when the song turned out longer than the buffer: its length unknown or declared shorter. */
     val isComplete: Boolean get() = kept != null
 
     fun push(samples: FloatArray, count: Int) {
-        val builder = kept
-        if (builder != null) {
-            if (end == Long.MAX_VALUE && receivedFrames + count > windowFrames) {
-                kept = null // Too long to keep it all: decode again once the length is known.
+        val buffer = kept
+        if (buffer != null) {
+            if (end == Long.MAX_VALUE && receivedFrames + count > capacity) {
+                kept = null // Longer than the buffer: decode again once the length is known.
             } else {
                 val from = maxOf(start - receivedFrames, 0L)
                 val to = minOf(end - receivedFrames, count.toLong())
                 if (to > from) {
-                    val slice = if (from == 0L) samples else samples.copyOfRange(from.toInt(), to.toInt())
-                    builder.addAll(slice, (to - from).toInt())
+                    val length = (to - from).toInt()
+                    System.arraycopy(samples, from.toInt(), buffer, keptFrames, length)
+                    keptFrames += length
                 }
             }
         }
         receivedFrames += count
     }
 
-    /** The kept samples. Call once, after the last [push], and only when [isComplete]. */
-    fun samples(): FloatArray = checkNotNull(kept) { "The window was not kept" }.takeArray()
+    /**
+     * The buffer, without a copy: only its first [keptFrames] samples are the song's. Call after the
+     * last [push], and only when [isComplete].
+     */
+    fun samples(): FloatArray = checkNotNull(kept) { "The window was not kept" }
 
-    private companion object {
-        /** For a file that does not declare its length. */
-        const val INITIAL_CAPACITY = 1 shl 20
+    companion object {
+        /** How much longer than declared a song may turn out and still be kept in one decode. */
+        const val OVERRUN_SECONDS = 60
     }
 }

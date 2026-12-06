@@ -18,10 +18,11 @@ class EssentiaTempoKeyDetector : TempoKeyDetector {
     /** Saved with each song as tempo_key_version; bump when the output changes. */
     override val version: Int = 1
 
-    override fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey? {
-        if (!loaded || monoSamples.isEmpty() || sampleRate <= 0) return null
+    override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey? {
+        require(count in 0..monoSamples.size) { "count $count is outside the ${monoSamples.size} samples" }
+        if (!loaded || count == 0 || sampleRate <= 0) return null
         val out = DoubleArray(3)
-        val key = nativeDetect(monoSamples, sampleRate, out) ?: return null
+        val key = nativeDetect(monoSamples, count, sampleRate, out) ?: return null
         return TempoKey(bpm = out[0], bpmConfidence = out[1], key = key, keyStrength = out[2])
     }
 
@@ -37,8 +38,11 @@ class EssentiaTempoKeyDetector : TempoKeyDetector {
             }
         }
 
-        /** out[0] = bpm, out[1] = bpm confidence, out[2] = key strength; returns "Eb major" etc., or null on error. */
+        /**
+         * Reads the first [count] of [samples]. out[0] = bpm, out[1] = bpm confidence, out[2] = key
+         * strength; returns "Eb major" etc., or null on error.
+         */
         @JvmStatic
-        external fun nativeDetect(samples: FloatArray, sampleRate: Int, out: DoubleArray): String?
+        external fun nativeDetect(samples: FloatArray, count: Int, sampleRate: Int, out: DoubleArray): String?
     }
 }

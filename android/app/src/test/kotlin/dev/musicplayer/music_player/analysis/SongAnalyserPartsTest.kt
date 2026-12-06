@@ -28,7 +28,7 @@ class SongAnalyserPartsTest {
 
     private class TempoKeys(private val detect: () -> TempoKey?) : TempoKeyDetector {
         override val version = 1
-        override fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey? = detect()
+        override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey? = detect()
     }
 
     private val japanese = Language { LanguageGuess("ja", 0.9) }
@@ -94,8 +94,8 @@ class SongAnalyserPartsTest {
             clip = clip16k
             return LanguageGuess("ja", 0.9)
         }
-        override fun detect(monoSamples: FloatArray, sampleRate: Int): TempoKey {
-            window = monoSamples
+        override fun detect(monoSamples: FloatArray, count: Int, sampleRate: Int): TempoKey {
+            window = monoSamples.copyOf(count)
             return TempoKey(120.0, 3.0, "C major", 0.8)
         }
         override fun close() {}

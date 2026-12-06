@@ -9,7 +9,8 @@ import kotlin.math.sin
 /**
  * Sends [seconds] of a 1 kHz sine at [levelDb] dBFS on every channel, in chunks, as the platform
  * decoder would. [levelDb] null sends silence. [declaresLength] false acts like a file that does
- * not declare its length.
+ * not declare its length. [extraFrames] are sent after the declared length, as AAC decoders send
+ * their priming and padding frames beyond the length an m4a declares.
  */
 class SineDecoder(
     context: Context,
@@ -18,6 +19,7 @@ class SineDecoder(
     private val rate: Int = 44_100,
     private val levelDb: Double? = -23.0,
     private val declaresLength: Boolean = true,
+    private val extraFrames: Int = 0,
 ) : AudioDecoder(context, mp3 = null) {
     var decodeCount = 0
 
@@ -28,8 +30,9 @@ class SineDecoder(
         onInterleaved: InterleavedChunk?,
     ): Int {
         decodeCount++
-        val total = seconds.toLong() * rate
-        onFormat(DecodedFormat(rate, if (declaresLength) total else null))
+        val declared = seconds.toLong() * rate
+        val total = declared + extraFrames
+        onFormat(DecodedFormat(rate, if (declaresLength) declared else null))
         val frames = 4096
         val chunk = FloatArray(frames * channels)
         val mono = FloatArray(frames)

@@ -223,7 +223,7 @@ class SongAnalyser(
             Callable {
                 val start = System.nanoTime()
                 val failed = HashMap<SongPart, String>(1)
-                val value = part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(window.samples(), sampleRate) }
+                val value = part(SongPart.TEMPO_KEY, failed) { tempoKeyDetector.detect(window.samples(), window.keptFrames, sampleRate) }
                 TimedPart(value, failed[SongPart.TEMPO_KEY], (System.nanoTime() - start) / NANOS_PER_MS)
             },
         )

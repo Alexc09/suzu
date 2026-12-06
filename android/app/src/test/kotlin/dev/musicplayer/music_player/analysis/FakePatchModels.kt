@@ -68,3 +68,11 @@ class FakePatchModels : PatchModels {
         return PatchTags(FloatArray(size) { (sum[it] / n).toFloat() }, scores, n)
     }
 }
+
+/** Answers at once with zeros, so a memory test counts only the app's own buffers. */
+object ZeroPatchModels : PatchModels {
+    override val classes = FakePatchModels().classes
+    override fun embed(patches: FloatArray, count: Int) = FloatArray(count * EssentiaModels.EMBEDDING_SIZE)
+    override fun runHeads(embeddings: FloatArray, count: Int) =
+        classes.mapValues { (_, names) -> FloatArray(count * names.size) }
+}
