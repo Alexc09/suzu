@@ -38,13 +38,47 @@ class SearchPage extends ConsumerStatefulWidget {
 
 class _SearchPageState extends ConsumerState<SearchPage> {
   final TextEditingController _text = TextEditingController();
+  final FocusNode _fieldFocus = FocusNode();
+
+  /// Whether the page has been on screen yet. The tab's page is built at app start, hidden.
+  bool _hasBeenShown = false;
+
+  /// False while the page is hidden; passed to the field, which applies it to [_fieldFocus].
+  bool _fieldCanFocus = false;
 
   NotifierProvider<SearchViewModel, SearchState> get _provider =>
       searchViewModelProvider(AppLocalizations.of(context).playlistsFavourites);
 
+  /// Keyboard rule (R1-D09): the field takes focus only the first time the Search tab is shown,
+  /// and only with an empty query. While the page is hidden (another tab, a page opened from a
+  /// result, Now playing) the field cannot take focus, so Flutter does not hand focus back to it
+  /// on Back and the keyboard stays closed when you return.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!TickerMode.valuesOf(context).enabled) {
+      _fieldCanFocus = false;
+      return;
+    }
+    if (_fieldCanFocus) return;
+    // A frame later, so the focus Flutter restores as the page comes back skips the field.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+      setState(() => _fieldCanFocus = true);
+      final isFirstShow = !_hasBeenShown;
+      _hasBeenShown = true;
+      if (isFirstShow && _text.text.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _fieldFocus.requestFocus();
+        });
+      }
+    });
+  }
+
   @override
   void dispose() {
     _text.dispose();
+    _fieldFocus.dispose();
     super.dispose();
   }
 
@@ -73,6 +107,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: _SearchField(
               controller: _text,
+              focusNode: _fieldFocus,
+              canFocus: _fieldCanFocus,
               onChanged: viewModel.setQuery,
               onSubmitted: viewModel.rememberQuery,
               onClear: () => _setText(''),
@@ -251,7 +287,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       case SearchKind.artist:
         final openArtist = actions.onOpenArtist;
         return SearchResultRow(
-          leading: SearchTile(letter: doc.mainText.characters.first.toUpperCase(), isRound: true),
+          leading: SearchTile(letter: coverInitial(doc.mainText), isRound: true),
           title: doc.mainText,
           titleRanges: nameRanges,
           subtitle: l10n.searchSongCount(doc.count),
@@ -281,7 +317,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
           title: doc.mainText,
           titleRanges: nameRanges,
-          subtitle: l10n.searchSongCount(doc.count),
+          // Same wording as the Playlists tab: an empty playlist reads "No songs yet".
+          subtitle: l10n.playlistsRowSongs(doc.count),
           onTap: open(onTap),
         );
       case SearchKind.label:
@@ -357,12 +394,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 class _SearchField extends StatelessWidget {
   const _SearchField({
     required this.controller,
+    required this.focusNode,
+    required this.canFocus,
     required this.onChanged,
     required this.onSubmitted,
     required this.onClear,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool canFocus;
   final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
   final VoidCallback onClear;
@@ -378,6 +419,8 @@ class _SearchField extends StatelessWidget {
         label: l10n.searchFieldLabel,
         child: TextField(
           controller: controller,
+          focusNode: focusNode,
+          canRequestFocus: canFocus,
           onChanged: onChanged,
           onSubmitted: (_) => onSubmitted(),
           textInputAction: TextInputAction.search,

@@ -94,6 +94,30 @@ void main() {
     });
   }
 
+  testWidgets('an empty playlist reads "No songs yet", as on the Playlists tab (R1-D12)', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final (db, _) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    addTearDown(() => closeDatabase(tester, db));
+    await tester.runAsync(() => db.playlistQueries.insertPlaylist('Empty Shelf', DateTime(2026)));
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        const SearchPage(),
+        overrides: [
+          searchOnTestThread,
+          searchLyricsSourceProvider.overrideWithValue(const FixedSearchLyrics([])),
+        ],
+      ),
+    );
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'shelf');
+    await settle(tester);
+    expect(find.text('No songs yet'), findsOneWidget);
+    expect(find.text('0 songs'), findsNothing);
+  });
+
   group('a song result\'s ⋮', () {
     Future<List<int>> showSearch(
       WidgetTester tester,
