@@ -45,6 +45,9 @@ abstract final class AppSizes {
   static const double pillButtonHeight = 48;
   static const double pillButtonSmallHeight = 40;
 
+  /// Small buttons inside a red error card (design `.stg-err .pill-btn.sm`).
+  static const double pillButtonErrorCardHeight = 44;
+
   /// Scroll distance after which the top bar turns `surfaceContainer`.
   static const double topBarTintAfterScroll = 4;
 

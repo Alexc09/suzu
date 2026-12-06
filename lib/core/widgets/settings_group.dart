@@ -76,6 +76,7 @@ class SettingsRow extends StatelessWidget {
     this.below,
     this.onTap,
     this.leading,
+    this.isTopAligned = false,
   });
 
   final IconData icon;
@@ -89,8 +90,15 @@ class SettingsRow extends StatelessWidget {
   final Widget? below;
   final VoidCallback? onTap;
 
+  /// Lines the icon and the trailing part up with the title instead of centring them on the
+  /// text, for rows whose subtitle runs several lines (design `.stg-media`).
+  final bool isTopAligned;
+
   static const double _minHeight = 64;
   static const double _verticalPadding = 10;
+
+  /// Design `.stg-media > .ms { margin-top: 2px }`.
+  static const double _topAlignedIconOffset = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -100,9 +108,14 @@ class SettingsRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _verticalPadding),
         child: Row(
-          crossAxisAlignment: below == null ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          crossAxisAlignment: below == null && !isTopAligned
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
-            leading ?? Icon(icon, color: colors.onSurfaceVariant),
+            Padding(
+              padding: EdgeInsets.only(top: isTopAligned ? _topAlignedIconOffset : 0),
+              child: leading ?? Icon(icon, color: colors.onSurfaceVariant),
+            ),
             const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(
@@ -139,6 +152,7 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.isTopAligned = false,
   });
 
   final IconData icon;
@@ -147,14 +161,33 @@ class SettingsSwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
+  /// See [SettingsRow.isTopAligned].
+  final bool isTopAligned;
+
+  /// Material 3's switch track height; it sits in the middle of a 48 dp touch box.
+  static const double _switchTrackHeight = 32;
+  static const double _trackTopInTouchBox = (AppSizes.minTouchTarget - _switchTrackHeight) / 2;
+
+  /// Design `.stg-media .switch { margin-top: 4px }`: the track starts 4 below the row's text top.
+  static const double _topAlignedTrackTop = 4;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: SettingsRow(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      onTap: () => onChanged(!value),
-      trailing: Switch(value: value, onChanged: onChanged),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final toggle = Switch(value: value, onChanged: onChanged);
+    return MergeSemantics(
+      child: SettingsRow(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        isTopAligned: isTopAligned,
+        onTap: () => onChanged(!value),
+        trailing: isTopAligned
+            ? Transform.translate(
+                offset: const Offset(0, _topAlignedTrackTop - _trackTopInTouchBox),
+                child: toggle,
+              )
+            : toggle,
+      ),
+    );
+  }
 }

@@ -17,11 +17,13 @@ abstract final class AppIcons {
   static const IconData arrowUpward = IconData(0xe5d8, fontFamily: fontFamily); // arrow_upward
   static const IconData artist = IconData(0xe01a, fontFamily: fontFamily); // artist
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
+  static const IconData autoDelete = IconData(0xea4c, fontFamily: fontFamily); // auto_delete
   static const IconData autoFixHigh = IconData(0xe663, fontFamily: fontFamily); // auto_fix_high
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
   static const IconData batteryAlert = IconData(0xe19c, fontFamily: fontFamily); // battery_alert
   static const IconData batteryChargingFull = IconData(0xe1a3, fontFamily: fontFamily); // battery_charging_full
+  static const IconData batteryError = IconData(0xf7ea, fontFamily: fontFamily); // battery_error
   static const IconData batteryFull = IconData(0xe1a5, fontFamily: fontFamily); // battery_full
   static const IconData batterySaver = IconData(0xefde, fontFamily: fontFamily); // battery_saver
   static const IconData batteryUnknown = IconData(0xe1a6, fontFamily: fontFamily); // battery_unknown

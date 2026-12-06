@@ -1093,15 +1093,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteWithoutAskingOffSubtitle =>
-      'Songs go to the phone\'s trash without a pop-up each time. Allow this app in Media management (Samsung: Manage media).';
+      'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).';
 
   @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
-      'Songs go to the phone\'s trash without a pop-up. Undo still brings them back.';
+      'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
 
   @override
   String get settingsDeleteWithoutAskingOpenFailed =>
-      'Couldn\'t open the settings. Open the Settings app and search for Media management or Manage media.';
+      'Couldn’t open the settings. Open the Settings app and search for Media management or Manage media.';
+
+  @override
+  String get settingsDeleteWithoutAskingTurnedOn =>
+      'Delete without asking is on. Deleted songs still go to the phone’s trash.';
+
+  @override
+  String get settingsDeleteWithoutAskingTurnedOff =>
+      'Delete without asking is off. Android will ask before each delete.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -5440,7 +5448,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get batteryStillStopsTitle => 'Still stops? See the steps';
 
   @override
-  String get batteryStillStopsSubtitle => 'Some phones also put apps to sleep';
+  String get batteryStillStopsSubtitle =>
+      'Xiaomi and some other phones have their own battery saver';
 
   @override
   String get deleteFromPhone => 'Delete from phone';

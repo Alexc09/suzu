@@ -1643,20 +1643,32 @@ abstract class AppLocalizations {
   /// Subtitle while Media management is off. Android names the page 'Media management apps' (Pixel); Samsung calls it 'Manage media'.
   ///
   /// In en, this message translates to:
-  /// **'Songs go to the phone\'s trash without a pop-up each time. Allow this app in Media management (Samsung: Manage media).'**
+  /// **'Off. Android asks before each delete and each Undo. Allow this app in Media management (Samsung: Manage media).'**
   String get settingsDeleteWithoutAskingOffSubtitle;
 
   /// Subtitle while Media management is on.
   ///
   /// In en, this message translates to:
-  /// **'Songs go to the phone\'s trash without a pop-up. Undo still brings them back.'**
+  /// **'Songs go to the phone’s trash without a pop-up. Undo still brings them back.'**
   String get settingsDeleteWithoutAskingOnSubtitle;
 
   /// Snackbar when the phone has no settings page to open.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open the settings. Open the Settings app and search for Media management or Manage media.'**
+  /// **'Couldn’t open the settings. Open the Settings app and search for Media management or Manage media.'**
   String get settingsDeleteWithoutAskingOpenFailed;
+
+  /// Snackbar after the user comes back from Android's Media management page having turned the access on.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete without asking is on. Deleted songs still go to the phone’s trash.'**
+  String get settingsDeleteWithoutAskingTurnedOn;
+
+  /// Snackbar after the user comes back from Android's Media management page having turned the access off.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete without asking is off. Android will ask before each delete.'**
+  String get settingsDeleteWithoutAskingTurnedOff;
 
   /// No description provided for @settingsGroupAi.
   ///
@@ -7883,7 +7895,7 @@ abstract class AppLocalizations {
   /// Second line of the 'Still stops?' row.
   ///
   /// In en, this message translates to:
-  /// **'Some phones also put apps to sleep'**
+  /// **'Xiaomi and some other phones have their own battery saver'**
   String get batteryStillStopsSubtitle;
 
   /// Song ⋮ menu item: moves the song's file to Android's trash at once, with Undo.

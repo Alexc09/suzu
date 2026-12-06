@@ -5,16 +5,23 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/pill_button.dart';
 import '../../../platform/models.dart';
 
-/// The battery status card (design `battery-status`, `-unrestricted`, `-unknown`). Tonal has no
-/// "Restricted" state yet (brief item A1), so that one keeps plain wording in the same card.
+/// The battery status card (design `battery-status`, `-unrestricted`, `-restricted`, `-unknown`).
+/// Restricted is the red error card with its own "Open battery settings" button inside.
 class BatteryStatusCard extends StatelessWidget {
-  const BatteryStatusCard({super.key, required this.batteryUse});
+  const BatteryStatusCard({super.key, required this.batteryUse, required this.onOpenSettings});
 
   final BatteryUse batteryUse;
 
+  /// The Restricted card's own button; the other states have the button under the card.
+  final VoidCallback onOpenSettings;
+
   static const double _iconSize = 28;
+
+  /// Design `.stg-card.stg-err > .ms` (tonal-dev.css): the red card's icon is 24.
+  static const double _errorIconSize = 24;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +39,7 @@ class BatteryStatusCard extends StatelessWidget {
         l10n.batteryUseUnrestrictedBody,
       ),
       BatteryUse.restricted => (
-        AppIcons.batteryAlert,
+        AppIcons.batteryError,
         l10n.batteryUseRestrictedTitle,
         l10n.batteryUseRestrictedBody,
       ),
@@ -43,9 +50,10 @@ class BatteryStatusCard extends StatelessWidget {
       ),
     };
     // Design states (tonal-settings.js `renderBattery`): Optimised is the amber caution card,
-    // Unrestricted the calm card, "couldn't check" the plain promise card. Restricted has no
-    // design yet, so it uses the error colours: it is worse than Optimised.
+    // Unrestricted the calm card, Restricted the red error card with a red icon, "couldn't
+    // check" the plain promise card.
     final appColors = AppColors.of(context);
+    final isRestricted = batteryUse == BatteryUse.restricted;
     final (background, foreground, bodyColor) = switch (batteryUse) {
       BatteryUse.optimised => (
         appColors.cautionContainer,
@@ -77,7 +85,12 @@ class BatteryStatusCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: _iconSize, fill: isIconFilled ? 1 : 0, color: foreground),
+          Icon(
+            icon,
+            size: isRestricted ? _errorIconSize : _iconSize,
+            fill: isIconFilled ? 1 : 0,
+            color: isRestricted ? colors.error : foreground,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -86,6 +99,16 @@ class BatteryStatusCard extends StatelessWidget {
                 Text(title, style: textTheme.titleMedium?.copyWith(color: foreground)),
                 const SizedBox(height: 6),
                 Text(body, style: context.appText.note.copyWith(color: bodyColor)),
+                if (isRestricted) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  PillButton(
+                    label: l10n.batteryOpenSettings,
+                    icon: AppIcons.openInNew,
+                    style: PillButtonStyle.filledError,
+                    height: AppSizes.pillButtonErrorCardHeight,
+                    onPressed: onOpenSettings,
+                  ),
+                ],
               ],
             ),
           ),

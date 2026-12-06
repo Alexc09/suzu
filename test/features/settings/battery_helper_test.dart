@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_colors.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/settings/battery_helper_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
@@ -186,6 +187,55 @@ void main() {
         expect(find.widgetWithText(FilledButton, 'Open battery settings'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       }
+    });
+
+    testWidgets('Restricted: the red button sits inside the card, none above the steps', (
+      tester,
+    ) async {
+      battery.batteryUse = BatteryUse.restricted;
+      await showPage(tester);
+      final button = find.widgetWithText(FilledButton, 'Open battery settings');
+      expect(find.text('Open battery settings'), findsOneWidget);
+      expect(find.descendant(of: find.byType(BatteryStatusCard), matching: button), findsOneWidget);
+      final style = tester.widget<FilledButton>(button).style!;
+      final colors = Theme.of(tester.element(button)).colorScheme;
+      expect(style.backgroundColor?.resolve({}), colors.error);
+      expect(style.foregroundColor?.resolve({}), colors.onError);
+      expect(style.minimumSize?.resolve({})?.height, 44);
+      expect(
+        tester.getBottomLeft(button).dy,
+        lessThan(tester.getTopLeft(find.text('Steps for your phone')).dy),
+      );
+
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(battery.openCount, 1);
+    });
+
+    testWidgets('Restricted shows the battery_error icon, filled, in the error colour', (
+      tester,
+    ) async {
+      battery.batteryUse = BatteryUse.restricted;
+      await showPage(tester);
+      final icon = tester.widget<Icon>(
+        find.descendant(of: find.byType(BatteryStatusCard), matching: find.byType(Icon)).first,
+      );
+      final colors = Theme.of(tester.element(find.byType(BatteryStatusCard))).colorScheme;
+      expect(icon.icon, AppIcons.batteryError);
+      expect(icon.fill, 1);
+      expect(icon.color, colors.error);
+      expect(icon.size, 24);
+    });
+
+    testWidgets('Unrestricted: "Still stops?" names the phones with their own saver', (
+      tester,
+    ) async {
+      battery.batteryUse = BatteryUse.unrestricted;
+      await showPage(tester);
+      expect(
+        find.text('Xiaomi and some other phones have their own battery saver'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Optimised uses the amber caution card', (tester) async {

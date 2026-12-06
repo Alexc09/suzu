@@ -3,10 +3,19 @@ import 'package:flutter/material.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 
-enum PillButtonStyle { filled, tonal, outline }
+enum PillButtonStyle {
+  filled,
+  tonal,
+  outline,
+
+  /// Filled in the error colours, for the main button of a red error card (design
+  /// `.stg-err .pill-btn.filled`: Backup failed, Battery use: Restricted).
+  filledError,
+}
 
 /// The design's pill button (spec §2): 48 high (small 40), full radius, icon 20 + label.
-/// Filled is `primary`, tonal is `secondaryContainer`, outline has a 1 dp border.
+/// Filled is `primary`, tonal is `secondaryContainer`, outline has a 1 dp border, filledError is
+/// `error`. [height] replaces the usual height (red error cards use 44).
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -15,6 +24,7 @@ class PillButton extends StatelessWidget {
     this.icon,
     this.style = PillButtonStyle.filled,
     this.isSmall = false,
+    this.height,
   });
 
   final String label;
@@ -24,13 +34,15 @@ class PillButton extends StatelessWidget {
   final IconData? icon;
   final PillButtonStyle style;
   final bool isSmall;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final height = isSmall ? AppSizes.pillButtonSmallHeight : AppSizes.pillButtonHeight;
+    final shownHeight =
+        height ?? (isSmall ? AppSizes.pillButtonSmallHeight : AppSizes.pillButtonHeight);
     final buttonStyle = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(0, height)),
+      minimumSize: WidgetStatePropertyAll(Size(0, shownHeight)),
       // Small buttons still get a 48 dp touch target.
       tapTargetSize: MaterialTapTargetSize.padded,
       padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: isSmall ? 16 : 20)),
@@ -44,6 +56,20 @@ class PillButton extends StatelessWidget {
         icon: iconWidget,
         label: child,
         style: buttonStyle,
+      ),
+      PillButtonStyle.filledError => FilledButton.icon(
+        onPressed: onPressed,
+        icon: iconWidget,
+        label: child,
+        // Disabled falls back to the usual disabled colours.
+        style: buttonStyle.copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? null : colors.error,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled) ? null : colors.onError,
+          ),
+        ),
       ),
       PillButtonStyle.tonal => FilledButton.tonalIcon(
         onPressed: onPressed,

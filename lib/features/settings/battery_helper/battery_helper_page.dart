@@ -61,25 +61,30 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
     final viewModel = ref.read(batteryHelperProvider.notifier);
     final muted = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     // Design: when Android already lets the app run, the button is outlined and the steps fold
-    // away under "Still stops? See the steps".
+    // away under "Still stops? See the steps". Restricted has the button inside its red card.
     final isFine = state.batteryUse == BatteryUse.unrestricted;
+    final hasButtonInCard = state.batteryUse == BatteryUse.restricted;
     final steps = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.listSide,
-            AppSpacing.lg,
-            AppSpacing.listSide,
-            AppSpacing.sm,
+        if (hasButtonInCard)
+          // Design: the red card's 16 px bottom margin, then "Steps for your phone".
+          const SizedBox(height: AppSpacing.lg)
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.listSide,
+              AppSpacing.lg,
+              AppSpacing.listSide,
+              AppSpacing.sm,
+            ),
+            child: PillButton(
+              label: l10n.batteryOpenSettings,
+              icon: AppIcons.openInNew,
+              style: isFine ? PillButtonStyle.outline : PillButtonStyle.filled,
+              onPressed: _openSettings,
+            ),
           ),
-          child: PillButton(
-            label: l10n.batteryOpenSettings,
-            icon: AppIcons.openInNew,
-            style: isFine ? PillButtonStyle.outline : PillButtonStyle.filled,
-            onPressed: _openSettings,
-          ),
-        ),
         BatterySteps(shownMaker: state.shownMaker, onPickMaker: viewModel.pickMaker),
       ],
     );
@@ -100,7 +105,10 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
             ),
             child: Text(l10n.batteryHelperIntro, style: muted),
           ),
-          Semantics(liveRegion: true, child: BatteryStatusCard(batteryUse: state.batteryUse)),
+          Semantics(
+            liveRegion: true,
+            child: BatteryStatusCard(batteryUse: state.batteryUse, onOpenSettings: _openSettings),
+          ),
           if (isFine) ...[
             BatteryStillStopsRow(
               isOpen: _isStepsOpen,

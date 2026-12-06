@@ -223,13 +223,14 @@ class _StatusCard extends ConsumerWidget {
           PillButton(
             label: l10n.backupChooseFolder,
             icon: AppIcons.folderOpen,
-            isSmall: true,
+            style: PillButtonStyle.filledError,
+            height: AppSizes.pillButtonErrorCardHeight,
             onPressed: ref.read(backupViewModelProvider.notifier).chooseFolder,
           ),
           PillButton(
             label: state.isBackingUp ? l10n.backupNowBusy : l10n.backupTryAgain,
             style: PillButtonStyle.outline,
-            isSmall: true,
+            height: AppSizes.pillButtonErrorCardHeight,
             onPressed: state.isBackingUp ? null : onBackUpNow,
           ),
         ],

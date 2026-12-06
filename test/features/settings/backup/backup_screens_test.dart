@@ -231,6 +231,19 @@ void main() {
       expect(find.text('Try again'), findsOneWidget);
     });
 
+    testWidgets('Backup page: the failed card’s Choose folder button is red, 44 high', (
+      tester,
+    ) async {
+      phone.folder.unavailableFolders.add(_folderUri);
+      await show(tester, const BackupPage());
+      final button = find.widgetWithText(FilledButton, 'Choose folder');
+      final style = tester.widget<FilledButton>(button).style!;
+      final colors = Theme.of(tester.element(button)).colorScheme;
+      expect(style.backgroundColor?.resolve({}), colors.error);
+      expect(style.foregroundColor?.resolve({}), colors.onError);
+      expect(style.minimumSize?.resolve({})?.height, 44);
+    });
+
     testWidgets('Settings row says when the last backup failed', (tester) async {
       phone.store.saved[BackupSettingsStore.lastFailedAtKey] = '2026-12-06T01:00:00.000Z';
       await show(tester, const BackupSettingsGroup());

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/features/settings/delete_without_asking/delete_without_asking_row.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -17,9 +18,12 @@ void main() {
 
   const title = 'Delete without asking';
   const offSubtitle =
-      "Songs go to the phone's trash without a pop-up each time. "
+      'Off. Android asks before each delete and each Undo. '
       'Allow this app in Media management (Samsung: Manage media).';
-  const onSubtitle = "Songs go to the phone's trash without a pop-up. Undo still brings them back.";
+  const onSubtitle = 'Songs go to the phone’s trash without a pop-up. Undo still brings them back.';
+  const turnedOnMessage =
+      'Delete without asking is on. Deleted songs still go to the phone’s trash.';
+  const turnedOffMessage = 'Delete without asking is off. Android will ask before each delete.';
 
   Future<void> showRow(
     WidgetTester tester, {
@@ -93,6 +97,60 @@ void main() {
     expect(find.text(onSubtitle), findsOneWidget);
   });
 
+  testWidgets('says it is on after the user allowed it on Android\'s page', (tester) async {
+    await showRow(tester);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+
+    trash.access = MediaManagementAccess.on;
+    comeBackToTheApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(turnedOnMessage), findsOneWidget);
+    expect(find.text(turnedOffMessage), findsNothing);
+  });
+
+  testWidgets('says it is off after the user turned it off on Android\'s page', (tester) async {
+    trash.access = MediaManagementAccess.on;
+    await showRow(tester);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+
+    trash.access = MediaManagementAccess.off;
+    comeBackToTheApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(turnedOffMessage), findsOneWidget);
+    expect(switchValue(tester), isFalse);
+  });
+
+  testWidgets('no message when nothing changed, or when the row did not open the page', (
+    tester,
+  ) async {
+    await showRow(tester);
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    comeBackToTheApp(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(turnedOnMessage), findsNothing);
+    expect(find.text(turnedOffMessage), findsNothing);
+
+    trash.access = MediaManagementAccess.on;
+    comeBackToTheApp(tester);
+    await tester.pumpAndSettle();
+    expect(switchValue(tester), isTrue);
+    expect(find.text(turnedOnMessage), findsNothing);
+  });
+
+  testWidgets('uses the auto_delete icon, lined up with the title like the switch', (tester) async {
+    await showRow(tester);
+    final icon = find.byType(Icon).first;
+    expect(tester.widget<Icon>(icon).icon, AppIcons.autoDelete);
+    final titleTop = tester.getTopLeft(find.text(title)).dy;
+    // Design `.stg-media`: icon 2 px and switch track 4 px below the text top; the track is
+    // 32 high in the middle of the switch's 48 dp touch box.
+    expect(tester.getTopLeft(icon).dy, titleTop + 2);
+    expect(tester.getTopLeft(find.byType(Switch)).dy, titleTop + 4 - 8);
+  });
+
   testWidgets('says so when no settings page could be opened', (tester) async {
     trash.canOpenSettings = false;
     await showRow(tester);
@@ -102,7 +160,7 @@ void main() {
 
     expect(
       find.text(
-        "Couldn't open the settings. Open the Settings app and search for Media management "
+        'Couldn’t open the settings. Open the Settings app and search for Media management '
         'or Manage media.',
       ),
       findsOneWidget,
