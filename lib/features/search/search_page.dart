@@ -244,7 +244,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   onSwitchToOr: viewModel.flipJoin,
                   onClear: viewModel.clearBlocks,
                 )
-              : SearchEmptyState(
+              : EmptyState(
+                  icon: AppIcons.searchOff,
+                  padding: searchEmptyPadding,
+                  actionsGap: AppSpacing.lg,
+                  wrapsActions: true,
                   title: l10n.searchNoResults(typed),
                   message: l10n.searchNoResultsHint,
                   actions: [

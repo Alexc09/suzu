@@ -174,6 +174,35 @@ void main() {
     expect(first.center.dx, closeTo(second.center.dx, 0.01));
   });
 
+  testWidgets('empty state can wrap its buttons in one row with its own padding and gap', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      themedApp(
+        EmptyState(
+          icon: Icons.search_off,
+          title: 'Nothing',
+          message: 'Try again',
+          padding: const EdgeInsets.fromLTRB(28, 40, 28, 16),
+          actionsGap: 16,
+          wrapsActions: true,
+          actions: [
+            PillButton(label: 'Switch', onPressed: () {}),
+            PillButton(label: 'Clear', style: PillButtonStyle.outline, onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    final first = tester.getRect(find.widgetWithText(FilledButton, 'Switch'));
+    final second = tester.getRect(find.widgetWithText(OutlinedButton, 'Clear'));
+    expect(first.center.dy, closeTo(second.center.dy, 0.01));
+    expect(second.left - first.right, 8);
+    final message = tester.getRect(find.text('Try again'));
+    expect(first.top - message.bottom, 16);
+    expect(tester.getTopLeft(find.byIcon(Icons.search_off)).dy, greaterThanOrEqualTo(40));
+  });
+
   testWidgets('a snackbar floats 8 above what is under it', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(

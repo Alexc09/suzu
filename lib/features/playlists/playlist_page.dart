@@ -71,8 +71,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         SliverToBoxAdapter(
           child: state.isLoading || state.loadError != null
               ? LargePageTitle(state.name)
-              : _TitleWithSubtitle(
-                  title: state.name,
+              : LargePageTitle(
+                  state.name,
                   subtitle: state.songs.isEmpty
                       ? l10n.playlistsYourPlaylist
                       : l10n.playlistsSongsAndLength(state.songs.length, minutes),
@@ -224,45 +224,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     );
     Navigator.of(context).pop();
   }
-}
-
-/// The big title with a muted line under it (design `.large-title` + `.large-sub`: 14/20, 6 under
-/// the title's text, 18 above the bar).
-class _TitleWithSubtitle extends StatelessWidget {
-  const _TitleWithSubtitle({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  /// `.large-sub { margin-top: -14px }`, against the title's 20 below.
-  static const double _lift = 14;
-  static const double _bottomGap = 18;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      LargePageTitle(title),
-      // Drawn 14 higher, with 14 less below, so the space it takes matches where it shows.
-      Transform.translate(
-        offset: const Offset(0, -_lift),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            0,
-            AppSpacing.textSide,
-            _bottomGap - _lift,
-          ),
-          child: Text(
-            subtitle,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ),
-      ),
-    ],
-  );
 }
 
 /// An empty playlist: the bar says "Empty" and keeps ⋮ (Rename, Delete), then "No songs yet"

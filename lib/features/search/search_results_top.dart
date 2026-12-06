@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
@@ -13,6 +14,9 @@ import 'search_blocks.dart';
 /// they share with Browse by, and the no-results box.
 
 const double _smallIconSize = 18;
+
+/// Design `.ss-empty { padding: 40px 28px 16px }`.
+const EdgeInsets searchEmptyPadding = EdgeInsets.fromLTRB(28, 40, 28, AppSpacing.lg);
 
 /// "Songs that are J-pop or K-pop, and sung in Japanese · 12 songs" (design `.sq-say`), and with
 /// one style, language, sound or instrument block "Open J-pop page ›".
@@ -279,7 +283,11 @@ class SearchBlocksNoResults extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final short = l10n.searchBlocksShort(blocks);
     final canSwitch = blocks.length > 1 && blocks.last.join == SearchJoin.and;
-    return SearchEmptyState(
+    return EmptyState(
+      icon: AppIcons.searchOff,
+      padding: searchEmptyPadding,
+      actionsGap: AppSpacing.lg,
+      wrapsActions: true,
       title: typed.isEmpty
           ? l10n.searchBlocksNoMatch(short)
           : l10n.searchBlocksNoMatchWithText(short, typed),
@@ -300,64 +308,6 @@ class SearchBlocksNoResults extends StatelessWidget {
           onPressed: onClear,
         ),
       ],
-    );
-  }
-}
-
-/// Search's no-results box (design `.ss-empty`): icon 40, 40 above, 28 at the sides, 16 below,
-/// 16 between the message and the buttons. The shared [EmptyState] has fixed paddings, so
-/// Search draws its own with the same parts.
-class SearchEmptyState extends StatelessWidget {
-  const SearchEmptyState({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.actions,
-  });
-
-  final String title;
-  final String message;
-  final List<Widget> actions;
-
-  static const double _iconSize = 40;
-  static const double _top = 40;
-  static const double _side = 28;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_side, _top, _side, AppSpacing.lg),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(AppIcons.searchOff, size: _iconSize, color: colors.primary),
-          const SizedBox(height: AppSpacing.md),
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-          ),
-          if (actions.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: actions,
-            ),
-          ],
-        ],
-      ),
     );
   }
 }

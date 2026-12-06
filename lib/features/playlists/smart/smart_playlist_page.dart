@@ -60,9 +60,7 @@ class SmartPlaylistPage extends ConsumerWidget {
                 : const ListSkeleton(),
           )
         else ...[
-          SliverToBoxAdapter(
-            child: TitleWithSubtitle(title: name, subtitle: l10n.smartPageSubtitle),
-          ),
+          SliverToBoxAdapter(child: LargePageTitle(name, subtitle: l10n.smartPageSubtitle)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(

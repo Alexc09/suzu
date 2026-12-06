@@ -4,7 +4,7 @@ import '../theme/app_theme.dart';
 
 /// A centred empty or problem state (spec §2): icon 40 in `primary`, a title, muted text and
 /// optional buttons (for example [PillButton]s), stacked one under the other at their own width,
-/// 20 apart (design `.empty` is a centred grid; `.empty .pill-btn { margin-top: 12px }` + gap 8).
+/// 20 apart (or in a wrapping row, see [wrapsActions]) (design `.empty` is a centred grid; `.empty .pill-btn { margin-top: 12px }` + gap 8).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -13,6 +13,8 @@ class EmptyState extends StatelessWidget {
     this.message,
     this.actions = const [],
     this.padding = defaultPadding,
+    this.actionsGap = defaultActionsGap,
+    this.wrapsActions = false,
   });
 
   final IconData icon;
@@ -23,12 +25,22 @@ class EmptyState extends StatelessWidget {
   /// Design `.empty { padding: 48px 32px }`; a screen may set its own (Search uses 40 28 16).
   final EdgeInsetsGeometry padding;
 
+  /// The space above the buttons: above each one when stacked, once above the row when
+  /// [wrapsActions] (Search and Queue use 16).
+  final double actionsGap;
+
+  /// Puts the buttons side by side, centred and wrapping to the next line, 8 apart (design
+  /// `.ss-empty-acts`), instead of one under the other.
+  final bool wrapsActions;
+
   static const EdgeInsets defaultPadding = EdgeInsets.symmetric(horizontal: 32, vertical: 48);
 
   static const double _iconSize = 40;
 
   /// Gap 8 + the button's margin-top 12, above each button.
-  static const double _buttonGap = 20;
+  static const double defaultActionsGap = 20;
+
+  static const double _wrapSpacing = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +70,16 @@ class EmptyState extends StatelessWidget {
               ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
-          for (final action in actions) ...[const SizedBox(height: _buttonGap), action],
+          if (wrapsActions && actions.isNotEmpty) ...[
+            SizedBox(height: actionsGap),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: _wrapSpacing,
+              runSpacing: _wrapSpacing,
+              children: actions,
+            ),
+          ] else
+            for (final action in actions) ...[SizedBox(height: actionsGap), action],
         ],
       ),
     );

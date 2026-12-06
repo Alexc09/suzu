@@ -282,8 +282,8 @@ class _Group extends ConsumerWidget {
 class _EmptyQueue extends ConsumerWidget {
   const _EmptyQueue({required this.onShuffle, required this.onMoreLikeThis});
 
-  static const double _hintFontSize = 12;
-  static const double _hintLineHeight = 17;
+  /// Design `.q-empty { padding: 32px 24px 24px }`.
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(24, 32, 24, 24);
 
   final VoidCallback onShuffle;
   final VoidCallback onMoreLikeThis;
@@ -294,6 +294,8 @@ class _EmptyQueue extends ConsumerWidget {
     final isAiOn = ref.watch(aiEnabledProvider);
     final songCount = ref.watch(queueLibrarySongCountProvider).value;
     return EmptyState(
+      padding: _padding,
+      actionsGap: AppSpacing.lg,
       icon: AppIcons.queueMusic,
       title: l10n.queueEmptyTitle,
       message: l10n.queueEmptyMessage,
@@ -317,13 +319,7 @@ class _EmptyQueue extends ConsumerWidget {
             if (isAiOn) l10n.shuffleEmptyQueueMoreLikeThisHint,
           ].join(' '),
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(
-            // `.q-hint`: 12/17.
-            height: _hintLineHeight / _hintFontSize,
-            color: context.colors.onSurfaceVariant,
-          ),
+          style: context.appText.caption.copyWith(color: context.colors.onSurfaceVariant),
         ),
       ],
     );
