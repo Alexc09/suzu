@@ -720,7 +720,9 @@ class SongFileTags {
 
   /// TITLE, ARTIST, ALBUM, ALBUMARTIST, GENRE, DATE and TRACKNUMBER, each with every value the
   /// file holds (several for multi-value artists or genres). A missing key means no value.
-  Map<String, List<String>> tags;
+  /// The values are strings; the list is typed `Object?` because Pigeon's Dart side casts only
+  /// the outer map, and a `List<String>` here fails at run time (`List<Object?>` arrives).
+  Map<String, List<Object?>> tags;
 
   /// Set when the file could not be read, or is known not to be changeable (file type, Android
   /// version). [tags] is then empty.

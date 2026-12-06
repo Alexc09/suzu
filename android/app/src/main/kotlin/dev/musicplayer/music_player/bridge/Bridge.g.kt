@@ -1440,8 +1440,10 @@ data class SongFileTags (
   /**
    * TITLE, ARTIST, ALBUM, ALBUMARTIST, GENRE, DATE and TRACKNUMBER, each with every value the
    * file holds (several for multi-value artists or genres). A missing key means no value.
+   * The values are strings; the list is typed `Object?` because Pigeon's Dart side casts only
+   * the outer map, and a `List<String>` here fails at run time (`List<Object?>` arrives).
    */
-  val tags: Map<String, List<String>>,
+  val tags: Map<String, List<Any?>>,
   /**
    * Set when the file could not be read, or is known not to be changeable (file type, Android
    * version). [tags] is then empty.
@@ -1452,7 +1454,7 @@ data class SongFileTags (
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): SongFileTags {
       val mediaStoreId = pigeonVar_list[0] as Long
-      val tags = pigeonVar_list[1] as Map<String, List<String>>
+      val tags = pigeonVar_list[1] as Map<String, List<Any?>>
       val problem = pigeonVar_list[2] as TagFileProblem?
       return SongFileTags(mediaStoreId, tags, problem)
     }

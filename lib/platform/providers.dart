@@ -13,9 +13,11 @@ import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_system_service.dart';
+import 'pigeon_tag_editor_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'system_service.dart';
+import 'tag_editor_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
 final libraryServiceProvider = Provider<LibraryService>(
@@ -62,4 +64,10 @@ final batteryServiceProvider = Provider<BatteryService>(
 /// it with a `FakeSongLyricsService`.
 final songLyricsServiceProvider = Provider<SongLyricsService>(
   (ref) => PigeonSongLyricsService(),
+);
+
+/// Reads and safely changes the tags inside song files. Tests override it with a
+/// `FakeTagEditorService`.
+final tagEditorServiceProvider = Provider<TagEditorService>(
+  (ref) => PigeonTagEditorService(),
 );

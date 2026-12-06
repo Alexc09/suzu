@@ -138,6 +138,14 @@ class SongQueries extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// Writes new columns into existing song rows in one transaction (the tag editor's saved
+  /// songs), so lists show the new tags at once.
+  Future<void> updateSongRows(Map<int, SongsCompanion> rowsBySongId) => batch((b) {
+    for (final MapEntry(key: songId, value: row) in rowsBySongId.entries) {
+      b.update(songs, row, where: (s) => s.id.equals(songId));
+    }
+  });
+
   // Music folders.
 
   Future<List<MusicFolder>> pickedMusicFolders() =>

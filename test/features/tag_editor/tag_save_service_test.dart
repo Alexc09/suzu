@@ -1,0 +1,236 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/tag_editor/tag_draft.dart';
+import 'package:music_player/features/tag_editor/tag_editor_providers.dart';
+import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
+import 'package:music_player/features/tag_editor/tag_field.dart';
+import 'package:music_player/features/tag_editor/tag_save_service.dart';
+import 'package:music_player/platform/backup_folder_service.dart';
+import 'package:music_player/platform/tag_editor_service.dart';
+
+import 'tag_editor_test_kit.dart';
+
+void main() {
+  late TagEditorPhone phone;
+  late ProviderContainer container;
+
+  setUp(() {
+    phone = TagEditorPhone();
+    container = ProviderContainer(overrides: phone.overrides);
+  });
+  tearDown(() async {
+    container.dispose();
+    await phone.db.close();
+  });
+
+  /// Opens the editor for [ids] and waits until the files are read.
+  Future<TagEditorViewModel> open(List<int> ids) async {
+    final provider = tagEditorViewModelProvider(TagEditorRequest(ids));
+    container.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    expect(container.read(provider).isLoading, isFalse);
+    return container.read(provider.notifier);
+  }
+
+  TagEditorState stateOf(List<int> ids) =>
+      container.read(tagEditorViewModelProvider(TagEditorRequest(ids)));
+
+  test('the editor shows the file values, not the database ones', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['File title'],
+        'ARTIST': ['Alpha', 'Beta'],
+      },
+    ]);
+    phone.files.files[1]!['TITLE'] = ['Changed on disk'];
+    await open(ids);
+    final logic = stateOf(ids).logic;
+    expect(logic.textOf(TagField.title), 'Changed on disk');
+    expect(logic.shownNames(TagField.artist), ['Alpha', 'Beta']);
+    expect(stateOf(ids).backupFolderLabel, 'Backups');
+  });
+
+  test('save backs up the old tags first, then asks once, writes, and updates the rows', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+        'ALBUM': ['Old album'],
+        'DATE': ['2016-05-01'],
+      },
+      {
+        'TITLE': ['Two'],
+        'ALBUM': ['Old album'],
+        'TRACKNUMBER': ['2/9'],
+      },
+    ]);
+    final editor = await open(ids);
+    editor.type(TagField.album, 'New album');
+    editor.type(TagField.year, '2017');
+    final progress = <(int, int)?>[];
+    container.listen(
+      tagEditorViewModelProvider(TagEditorRequest(ids)).select((s) => s.savingProgress),
+      (_, next) => progress.add(next),
+    );
+
+    final outcome = await editor.save() as TagSaveDone;
+
+    expect(outcome.saved, hasLength(2));
+    expect(outcome.failed, isEmpty);
+    expect(outcome.backupFileName, 'tags-2026-12-06-0930.zip');
+    expect(phone.files.calls, [
+      'read 1,2',
+      'access 1,2',
+      'write 1 {ALBUM: [New album], DATE: [2017]}',
+      'write 2 {ALBUM: [New album], DATE: [2017]}',
+    ]);
+    expect(progress, [(0, 2), (1, 2), (2, 2), null]);
+    final backup = phone.backupNamed('tags-2026-12-06-0930.zip');
+    expect(backup.songs.map((s) => s.tags), [
+      {
+        'TITLE': ['One'],
+        'ALBUM': ['Old album'],
+        'DATE': ['2016-05-01'],
+      },
+      {
+        'TITLE': ['Two'],
+        'ALBUM': ['Old album'],
+        'TRACKNUMBER': ['2/9'],
+      },
+    ]);
+    expect(backup.songs.first.path, '/storage/emulated/0/Music/Test/song 1.mp3');
+
+    final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+    expect(
+      [for (final r in rows) (r.album, r.year, r.trackNumber)],
+      [('New album', 2017, null), ('New album', 2017, 2)],
+    );
+    expect(phone.files.files[1]!['DATE'], ['2017']);
+  });
+
+  test('no backup folder, or one that fails: nothing is written', () async {
+    final noFolder = TagEditorPhone(hasBackupFolder: false);
+    final other = ProviderContainer(overrides: noFolder.overrides);
+    addTearDown(() async {
+      other.dispose();
+      await noFolder.db.close();
+    });
+    final ids = await noFolder.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    final provider = tagEditorViewModelProvider(TagEditorRequest(ids));
+    other.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    other.read(provider.notifier).type(TagField.title, 'New');
+    final outcome = await other.read(provider.notifier).save();
+    expect(outcome, isA<TagSaveNeedsBackupFolder>());
+    expect((outcome as TagSaveNeedsBackupFolder).isFolderUnavailable, isFalse);
+    expect(noFolder.files.calls, ['read 1']);
+
+    final ids2 = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    final editor = await open(ids2);
+    editor.type(TagField.title, 'New');
+    phone.backupFolder.nextWriteFailure = const BackupFolderException(
+      BackupFolderFailure.writeFailed,
+      'full',
+    );
+    final failed = await editor.save();
+    expect((failed as TagSaveNeedsBackupFolder).isFolderUnavailable, isTrue);
+    expect(phone.files.calls, ['read 1']);
+    expect(phone.files.files[1]!['TITLE'], ['One']);
+  });
+
+  test('a taken backup name gets -2', () async {
+    phone.backupFolder.addFile(TagEditorPhone.backupFolderUri, 'tags-2026-12-06-0930.zip', [1]);
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    final editor = await open(ids);
+    editor.type(TagField.title, 'New');
+    expect((await editor.save() as TagSaveDone).backupFileName, 'tags-2026-12-06-0930-2.zip');
+  });
+
+  test(
+    'a partial save: unreadable, refused and failing files are left; Undo covers the saved',
+    () async {
+      final ids = await phone.seed([
+        {
+          'ALBUM': ['A'],
+        },
+        {
+          'ALBUM': ['A'],
+        },
+        {
+          'ALBUM': ['A'],
+        },
+      ]);
+      phone.files.readProblems[2] = TagFileProblem.unsupportedFileType;
+      phone.files.nextWriteProblems[3] = TagFileProblem.verifyFailed;
+      final editor = await open(ids);
+      expect(stateOf(ids).songs[1].readProblem, TagFileProblem.unsupportedFileType);
+      editor.type(TagField.album, 'B');
+
+      final outcome = await editor.save() as TagSaveDone;
+      expect([for (final c in outcome.saved) c.song.mediaStoreId], [1]);
+      expect(
+        [for (final f in outcome.failed) (f.change.song.mediaStoreId, f.problem)],
+        [(2, TagFileProblem.unsupportedFileType), (3, TagFileProblem.verifyFailed)],
+      );
+      // The backup holds only the songs that were about to change.
+      expect(phone.backupNamed(outcome.backupFileName!).songs.map((s) => s.mediaStoreId), [1, 3]);
+      expect(phone.files.calls, contains('access 1,3'));
+
+      final undo = await container.read(tagUndoProvider.notifier).undo() as TagSaveDone;
+      expect(undo.saved.single.song.mediaStoreId, 1);
+      expect(phone.files.files[1]!['ALBUM'], ['A']);
+      final rows = await container.read(libraryRepositoryProvider).songsByIds(ids);
+      expect(rows.first.album, 'A');
+      expect(await container.read(tagUndoProvider.notifier).undo(), isNull);
+    },
+  );
+
+  test('the user says no to the access prompt: every file is left as it was', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    phone.files.allowsAccess = false;
+    final editor = await open(ids);
+    editor.type(TagField.title, 'New');
+    final outcome = await editor.save() as TagSaveDone;
+    expect(outcome.saved, isEmpty);
+    expect(outcome.failed.single.problem, TagFileProblem.accessDenied);
+    expect(phone.files.files[1]!['TITLE'], ['One']);
+    expect(container.read(tagUndoProvider), isEmpty);
+  });
+
+  test('removing a tag and splitting artists reach the file and the row', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+        'ARTIST': ['Alpha & Beta'],
+        'GENRE': ['Rock'],
+      },
+    ]);
+    final editor = await open(ids);
+    editor.split(TagField.artist);
+    editor.type(TagField.genre, '');
+    expect(stateOf(ids).draft, isNot(const TagDraft()));
+    await editor.save();
+    expect(phone.files.files[1], {
+      'TITLE': ['One'],
+      'ARTIST': ['Alpha', 'Beta'],
+    });
+    final row = (await container.read(libraryRepositoryProvider).songsByIds(ids)).single;
+    expect((row.artist, row.genre), ('Alpha, Beta', null));
+  });
+}

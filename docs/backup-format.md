@@ -85,3 +85,34 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 - A file that is not a zip, has no `backup.json`, or has another `format` is "not a backup from
   this app"; a cut-short zip, bad JSON or a broken entry is "damaged". In both cases nothing is
   changed. A `backup.json` over `backup.maxBackupMegabytes` (64) is refused as damaged.
+
+## Tag backups
+Before the tag editor changes any song file, it saves the old tags of every song about to
+change in the same backup folder. Code: `lib/data/backup/tag_backup_file.dart`; the save steps
+are in `lib/features/tag_editor/tag_save_service.dart`.
+- Name: `tags-YYYY-MM-DD-HHMM.zip` in the phone's local time, with `-2`, `-3` … added when the
+  name is taken. These files are never deleted by the app (the backup clean-up deletes only
+  `backup-….zip` files).
+- A zip file holding one entry, `tags.json` (UTF-8 JSON). If this file can't be written (no
+  folder chosen, folder gone, storage full), no song file is changed.
+- Undo writes the old values back the same way, so it makes its own `tags-….zip` first.
+
+```json
+{
+  "format": "dev.musicplayer.music_player-tags",
+  "version": 1,
+  "createdAt": "2026-12-06T08:30:00.000Z",
+  "songs": [
+    {"mediaStoreId": 1234, "path": "/storage/emulated/0/Music/Pop/one.mp3",
+     "tags": {"TITLE": ["One"], "ARTIST": ["Someone", "Someone else"], "DATE": ["2016-05-01"]}}
+  ]
+}
+```
+- `format` marks the file; `version` grows only when an older reader would get it wrong. New
+  keys are optional and an older reader ignores them.
+- `songs[].tags`: the song's editable tags as read from its file before the edit: `TITLE`,
+  `ARTIST`, `ALBUM`, `ALBUMARTIST`, `GENRE`, `DATE` and `TRACKNUMBER` (TagLib names), each with
+  every value the file held. A missing name means the file had no such tag. When a file's tags
+  could not be read, the song is not in the backup, because it is not changed.
+- `mediaStoreId` and `path` say which file it was when the backup was made. There is no restore
+  screen for this file yet: it is there so the old tags are never lost.
