@@ -1,0 +1,366 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/features/library/library_seams.dart';
+import 'package:music_player/features/library/song_list_page.dart';
+import 'package:music_player/features/tag_editor/tag_editor_page.dart';
+import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
+import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/tag_editor_service.dart';
+
+import '../../core/ui_test_kit.dart';
+import 'tag_editor_test_kit.dart';
+
+void main() {
+  late TagEditorPhone phone;
+
+  setUpAll(loadAppFonts);
+  setUp(() => phone = TagEditorPhone());
+  tearDown(() => phone.db.close());
+
+  /// A list screen with an Open button that pushes the editor for [ids].
+  Future<void> openEditor(
+    WidgetTester tester,
+    List<int> ids, {
+    String? listName,
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+    List<Override> extra = const [],
+  }) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...phone.overrides,
+          libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+          ...extra,
+        ],
+        child: themedApp(
+          Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        TagEditorPage(request: TagEditorRequest(ids, listName: listName)),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+          brightness: brightness,
+          textScale: textScale,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder field(String label) =>
+      find.ancestor(of: find.text(label), matching: find.byType(TextField));
+
+  for (final variant in themeVariants) {
+    testWidgets('one song, ${variant.name}: file values, suggestions and the year check', (
+      tester,
+    ) async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['Tune (Official Video)'],
+          'ARTIST': ['Alpha & Beta'],
+          'DATE': ['2016-05-01'],
+        },
+      ]);
+      await openEditor(tester, ids, brightness: variant.brightness, textScale: variant.textScale);
+
+      expect(find.text('Edit tags'), findsOneWidget);
+      expect(find.text('song 1.mp3'), findsOneWidget);
+      expect(find.text('A backup is kept'), findsOneWidget);
+      expect(
+        find.text(
+          'Before any file changes, the old tags are copied to Backups. '
+          'You can also undo right after saving.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Remove “(Official Video)” from the title?'), findsOneWidget);
+      expect(
+        find.text('Looks like 2 artists. Split them so each one gets their own artist page?'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Tune'), findsOneWidget);
+      expect(find.text('Was: “Tune (Official Video)”'), findsOneWidget);
+      expect(find.text('Changed'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        field('Year'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field('Year'), '20');
+      await tester.pumpAndSettle();
+      expect(find.text('Type a year with 4 digits, like 2016'), findsOneWidget);
+      final save = tester.widget<FilledButton>(
+        find.ancestor(of: find.text('Save'), matching: find.byType(FilledButton)),
+      );
+      expect(save.onPressed, isNull);
+
+      await tester.scrollUntilVisible(
+        field('Track number'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field('Track number'), '3/');
+      await tester.pumpAndSettle();
+      expect(find.text('Type a track number, like 3 or 3/12'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  testWidgets('split an artist into chips, then join them back', (tester) async {
+    final ids = await phone.seed([
+      {
+        'ARTIST': ['Alpha & Beta'],
+      },
+    ]);
+    await openEditor(tester, ids);
+    await tester.tap(find.text('Split into 2 artists'));
+    await tester.pumpAndSettle();
+    expect(find.text('Artists · 2'), findsOneWidget);
+    expect(find.text('Saved as 2 separate artists in the file.'), findsOneWidget);
+    expect(find.text('Changed'), findsOneWidget);
+    await tester.tap(find.text('Join into one name'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Alpha & Beta'), findsOneWidget);
+    expect(find.text('Artists · 2'), findsNothing);
+  });
+
+  testWidgets('several songs: mixed values, Save, the snackbar and Undo', (tester) async {
+    final ids = await phone.seed([
+      for (var i = 1; i <= 5; i++)
+        {
+          'TITLE': ['Track $i'],
+          'ALBUM': ['First album'],
+          'ALBUMARTIST': [if (i.isEven) 'Alpha'],
+        },
+    ]);
+    await openEditor(tester, ids, listName: 'First album', textScale: largeTextScale);
+    expect(find.text('Edit 5 songs'), findsOneWidget);
+    expect(find.text('5 songs'), findsOneWidget);
+    expect(find.text('• Track 4'), findsOneWidget);
+    expect(find.text('• Track 5'), findsNothing);
+    await tester.tap(find.text('Show all 5 songs'));
+    await tester.pumpAndSettle();
+    expect(find.text('• Track 5'), findsOneWidget);
+    expect(
+      find.text('Each song keeps its own title. Type only to give all 5 the same one.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      field('Album artist'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('Different on each song: (empty), “Alpha”. Type to set one value for all 5.'),
+      findsOneWidget,
+    );
+    await tester.enterText(field('Album artist'), 'Alpha');
+    await tester.pumpAndSettle();
+    expect(find.text('For all 5 songs'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save changes to 3 files?'), findsOneWidget);
+    expect(find.text('First album · 2 already match'), findsOneWidget);
+    expect(find.text('Album artist · 3 songs'), findsOneWidget);
+    expect(find.text('“Alpha”'), findsOneWidget);
+    expect(
+      find.text('To Backups/tags-2026-12-06-0930.zip. Your AI tag fixes don’t change.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Save 3 files'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved 3 files. The old tags are backed up.'), findsOneWidget);
+    expect(find.byType(TagEditorPage), findsNothing);
+    expect(phone.files.files[1]!['ALBUMARTIST'], ['Alpha']);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undone. 3 files have their old tags again.'), findsOneWidget);
+    expect(phone.files.files[1]!.containsKey('ALBUMARTIST'), isFalse);
+  });
+
+  for (final variant in themeVariants) {
+    testWidgets('some files can’t be changed, ${variant.name}: the result sheet', (tester) async {
+      final ids = await phone.seed([
+        {
+          'ALBUM': ['Old'],
+        },
+        {
+          'ALBUM': ['Old'],
+        },
+      ]);
+      phone.files.readProblems[2] = TagFileProblem.unsupportedFileType;
+      await phone.db.customStatement("UPDATE songs SET file_name = 'two.wav' WHERE id = ${ids[1]}");
+      await openEditor(tester, ids, brightness: variant.brightness, textScale: variant.textScale);
+      await tester.scrollUntilVisible(
+        field('Album'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field('Album'), 'New');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save 2 files'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saved 1 of 2 songs'), findsOneWidget);
+      expect(find.text('1 couldn’t be changed, so it was left as it was.'), findsOneWidget);
+      expect(find.text('WAV file. The app can’t write tags into this file type.'), findsOneWidget);
+      expect(find.text('Music/Test/two.wav'), findsOneWidget);
+      expect(find.text('The saved song’s old tags are backed up'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
+    });
+  }
+
+  testWidgets('Back with unsaved changes asks first', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    await openEditor(tester, ids);
+    await tester.enterText(field('Title'), 'Two');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    expect(
+      find.text('The changes to this song are not saved. The files stay as they are.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TagEditorPage), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TagEditorPage), findsNothing);
+    expect(phone.files.files[1]!['TITLE'], ['One']);
+  });
+
+  testWidgets('no backup folder: nothing is written, choose one, then save', (tester) async {
+    phone = TagEditorPhone(hasBackupFolder: false);
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    var picks = 0;
+    await openEditor(
+      tester,
+      ids,
+      extra: [
+        tagEditorSeamsProvider.overrideWithValue(
+          TagEditorSeams(
+            chooseBackupFolder: () async {
+              picks++;
+              // As Settings › Backup's picker does: save the folder through the settings store.
+              final store = ProviderScope.containerOf(
+                tester.element(find.byType(TagEditorPage)),
+                listen: false,
+              ).read(backupSettingsStoreProvider);
+              final settings = await store.read();
+              await store.save(
+                settings.copyWith(
+                  folder: () => (treeUri: TagEditorPhone.backupFolderUri, label: 'Backups'),
+                ),
+              );
+              return true;
+            },
+          ),
+        ),
+      ],
+    );
+    expect(
+      find.textContaining('copied to your backup folder. You choose it when you save.'),
+      findsOneWidget,
+    );
+    await tester.enterText(field('Title'), 'Two');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a backup folder first'), findsOneWidget);
+    expect(phone.files.files[1]!['TITLE'], ['One']);
+
+    await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+    expect(picks, 1);
+    expect(find.text('Save changes to this file?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
+    expect(phone.files.files[1]!['TITLE'], ['Two']);
+  });
+
+  testWidgets('entry points at 200% text: the song menu and the album page pill', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+      {
+        'TITLE': ['Two'],
+      },
+    ]);
+    final calls = <(List<int>, String?)>[];
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...phone.overrides,
+          libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+          librarySongActionsProvider.overrideWithValue(
+            LibrarySongActions(
+              editTags: (context, songIds, {listName}) => calls.add((songIds, listName)),
+            ),
+          ),
+        ],
+        child: themedApp(
+          SongListPage(title: 'Album A', songIds: ids, kind: SongListKind.album),
+          textScale: largeTextScale,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit tags'));
+    await tester.pumpAndSettle();
+    expect(calls.single.$1, ids);
+    expect(calls.single.$2, 'Album A');
+
+    await tester.tap(find.byTooltip('More for One'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit tags').last);
+    await tester.pumpAndSettle();
+    expect(calls.last.$1, [ids.first]);
+    expect(calls.last.$2, isNull);
+  });
+}

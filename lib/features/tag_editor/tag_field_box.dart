@@ -1,0 +1,322 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import 'tag_field.dart';
+import 'tag_rules.dart';
+
+/// The design's outlined field radius (`.te-box`).
+const double _fieldRadius = 12;
+
+/// The small "Changed" mark in a field's label (`.te-ch`).
+class ChangedMark extends StatelessWidget {
+  const ChangedMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: BoxDecoration(
+      color: context.colors.secondaryContainer,
+      borderRadius: AppRadii.chipRadius,
+    ),
+    child: Text(
+      AppLocalizations.of(context).tagEditorChanged,
+      style: context.appText.tagChip.copyWith(color: context.colors.onSecondaryContainer),
+    ),
+  );
+}
+
+/// One outlined text field (`.te-f`): label with the Changed mark, the value, and the undo
+/// button while changed. Keeps its text in step with [text] when the editor changes it (undo,
+/// Remove, Split, Join) without moving the caret while the user types.
+class TagTextField extends StatefulWidget {
+  const TagTextField({
+    super.key,
+    required this.field,
+    required this.label,
+    required this.text,
+    required this.hint,
+    required this.isChanged,
+    required this.hasError,
+    required this.onChanged,
+    required this.onRevert,
+  });
+
+  final TagField field;
+  final String label;
+  final String text;
+  final String hint;
+  final bool isChanged;
+  final bool hasError;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onRevert;
+
+  @override
+  State<TagTextField> createState() => _TagTextFieldState();
+}
+
+class _TagTextFieldState extends State<TagTextField> {
+  late final TextEditingController _controller = TextEditingController(text: widget.text);
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void didUpdateWidget(TagTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: widget.text,
+        selection: TextSelection.collapsed(offset: widget.text.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _revert() {
+    widget.onRevert();
+    _focus.requestFocus();
+  }
+
+  List<TextInputFormatter> get _formatters => switch (widget.field) {
+    TagField.year => [
+      FilteringTextInputFormatter.digitsOnly,
+      LengthLimitingTextInputFormatter(yearDigitCount),
+    ],
+    TagField.trackNumber => [FilteringTextInputFormatter.allow(RegExp(r'[\d/]'))],
+    _ => const [],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(_fieldRadius),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    final idleColor = widget.hasError ? colors.error : colors.outline;
+    final focusColor = widget.hasError ? colors.error : colors.primary;
+    final isNumber = widget.field == TagField.year || widget.field == TagField.trackNumber;
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      onChanged: widget.onChanged,
+      inputFormatters: _formatters,
+      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+      textInputAction: TextInputAction.next,
+      autocorrect: false,
+      enableSuggestions: false,
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: colors.onSurface),
+      decoration: InputDecoration(
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
+            if (widget.isChanged) ...[const SizedBox(width: 6), const ChangedMark()],
+          ],
+        ),
+        hintText: widget.hint,
+        hintStyle: TextStyle(color: colors.onSurfaceVariant, fontStyle: FontStyle.italic),
+        enabledBorder: border(idleColor, widget.hasError ? 2 : 1),
+        focusedBorder: border(focusColor, 2),
+        contentPadding: const EdgeInsets.fromLTRB(16, 16, 4, 14),
+        suffixIcon: widget.isChanged
+            ? IconButton(
+                onPressed: _revert,
+                tooltip: l10n.tagEditorRevert(widget.label),
+                icon: const Icon(AppIcons.undo),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// An artist or genre field holding several names (`.te-box-chips`): "Artists · 2", a chip per
+/// name, then [below] (the note and "Join into one name").
+class TagNamesField extends StatelessWidget {
+  const TagNamesField({
+    super.key,
+    required this.label,
+    required this.names,
+    required this.icon,
+    required this.isChanged,
+  });
+
+  final String label;
+  final List<String> names;
+  final IconData icon;
+  final bool isChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outline),
+        borderRadius: BorderRadius.circular(_fieldRadius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(label, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
+              if (isChanged) const ChangedMark(),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TagChips(names: names, icon: icon),
+        ],
+      ),
+    );
+  }
+}
+
+/// Names as chips (`.te-chip`), with an optional icon each.
+class TagChips extends StatelessWidget {
+  const TagChips({super.key, required this.names, this.icon});
+
+  final List<String> names;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final name in names)
+          Container(
+            constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.secondaryContainer,
+              borderRadius: AppRadii.chipRadius,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: colors.onSecondaryContainer),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    name,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: colors.onSecondaryContainer),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A suggestion box under a field (`.te-sugg`): icon, text, optional [extra] (chips, a note),
+/// and a button. Stacks when [isColumn] (the split suggestions).
+class TagSuggestion extends StatelessWidget {
+  const TagSuggestion({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.action,
+    this.extra = const [],
+    this.isColumn = false,
+  });
+
+  final IconData icon;
+  final String text;
+  final Widget action;
+  final List<Widget> extra;
+  final bool isColumn;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final message = Text(text, style: Theme.of(context).textTheme.bodyMedium);
+    final iconWidget = Icon(icon, color: colors.primary, size: 22);
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: isColumn
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    iconWidget,
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: message),
+                  ],
+                ),
+                for (final widget in extra) ...[const SizedBox(height: 10), widget],
+                const SizedBox(height: 10),
+                action,
+              ],
+            )
+          : Row(
+              children: [
+                iconWidget,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: message),
+                const SizedBox(width: AppSpacing.sm),
+                action,
+              ],
+            ),
+    );
+  }
+}
+
+/// A muted help line under a field (`.te-help`), or the red error line with its icon.
+class TagHelpText extends StatelessWidget {
+  const TagHelpText(this.text, {super.key, this.isError = false});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = context.appText.note.copyWith(
+      color: isError ? colors.error : colors.onSurfaceVariant,
+      fontWeight: isError ? FontWeight.w600 : null,
+    );
+    final line = Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 6, AppSpacing.xs, 0),
+      child: isError
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(AppIcons.errorIcon, size: 16, color: colors.error),
+                const SizedBox(width: 6),
+                Expanded(child: Text(text, style: style)),
+              ],
+            )
+          : Text(text, style: style),
+    );
+    return isError ? Semantics(liveRegion: true, child: line) : line;
+  }
+}

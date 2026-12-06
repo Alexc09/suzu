@@ -104,16 +104,27 @@ class SongListPage extends ConsumerWidget {
             AppSpacing.listSide,
             AppSpacing.sm,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.librarySongsHere(songs.length),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+          child: _ListHeader(
+            songsHere: Text(
+              l10n.librarySongsHere(songs.length),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+            buttons: [
+              if (kind == SongListKind.album)
+                Semantics(
+                  label: l10n.tagEditorEditAlbumLabel(ids.length),
+                  excludeSemantics: true,
+                  button: true,
+                  child: PillButton(
+                    label: l10n.tagEditorEditAlbum,
+                    icon: AppIcons.edit,
+                    style: PillButtonStyle.outline,
+                    isSmall: true,
+                    onPressed: () => actions.editTags(context, ids, listName: title),
                   ),
                 ),
-              ),
               ShuffleSplitButton(
                 onShuffle: () =>
                     actions.shuffleSongs(context, ids, listName: title),
@@ -124,7 +135,6 @@ class SongListPage extends ConsumerWidget {
                   withOptions: true,
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
               PillButton(
                 label: l10n.play,
                 icon: AppIcons.playArrow,
@@ -154,8 +164,48 @@ class SongListPage extends ConsumerWidget {
   }
 }
 
+/// "12 songs here" and the header buttons. With three buttons (an album page's "Edit tags")
+/// the buttons move under the text when they don't fit (200% text); otherwise one row.
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.songsHere, required this.buttons});
+
+  final Widget songsHere;
+  final List<Widget> buttons;
+
+  static const int _buttonsInOneRow = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    if (buttons.length <= _buttonsInOneRow) {
+      return Row(
+        children: [
+          Expanded(child: songsHere),
+          for (final (index, button) in buttons.indexed) ...[
+            if (index > 0) const SizedBox(width: AppSpacing.xs),
+            button,
+          ],
+        ],
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      runSpacing: AppSpacing.xs,
+      children: [
+        songsHere,
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          alignment: WrapAlignment.end,
+          children: buttons,
+        ),
+      ],
+    );
+  }
+}
+
 /// The song ⋮ menu (spec §3): Play next · Add to end of queue · Add to
-/// playlist… · Go to album (if known) · Go to artist (if known). The album
+/// playlist… · Go to album (if known) · Go to artist (if known) · Edit tags. The album
 /// or artist page the menu was opened on is left out.
 Future<void> showLibrarySongMenu(
   BuildContext rowContext,
@@ -206,6 +256,11 @@ Future<void> showLibrarySongMenu(
           song.artist.trim(),
         ),
       ),
+    SongMenuItem(
+      icon: AppIcons.edit,
+      label: l10n.tagEditorMenuItem,
+      onSelected: () => actions.editTags(rowContext, [song.id]),
+    ),
   ]);
 }
 

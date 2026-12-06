@@ -17,6 +17,7 @@ abstract final class AppIcons {
   static const IconData arrowUpward = IconData(0xe5d8, fontFamily: fontFamily); // arrow_upward
   static const IconData artist = IconData(0xe01a, fontFamily: fontFamily); // artist
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
+  static const IconData autoFixHigh = IconData(0xe663, fontFamily: fontFamily); // auto_fix_high
   static const IconData backup = IconData(0xe864, fontFamily: fontFamily); // backup
   static const IconData barChart = IconData(0xe26b, fontFamily: fontFamily); // bar_chart
   static const IconData batteryAlert = IconData(0xe19c, fontFamily: fontFamily); // battery_alert
@@ -29,6 +30,7 @@ abstract final class AppIcons {
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
+  static const IconData callSplit = IconData(0xe0b6, fontFamily: fontFamily); // call_split
   static const IconData check = IconData(0xe668, fontFamily: fontFamily); // check
   static const IconData checkBox = IconData(0xe9de, fontFamily: fontFamily); // check_box
   static const IconData checkCircle = IconData(0xf0be, fontFamily: fontFamily); // check_circle
@@ -72,6 +74,7 @@ abstract final class AppIcons {
   static const IconData gppMaybe = IconData(0xf014, fontFamily: fontFamily); // gpp_maybe
   static const IconData graphicEq = IconData(0xe1b8, fontFamily: fontFamily); // graphic_eq
   static const IconData gridView = IconData(0xe9b0, fontFamily: fontFamily); // grid_view
+  static const IconData groups = IconData(0xf233, fontFamily: fontFamily); // groups
   static const IconData handshake = IconData(0xebcb, fontFamily: fontFamily); // handshake
   static const IconData headphones = IconData(0xf01f, fontFamily: fontFamily); // headphones
   static const IconData help = IconData(0xe8fd, fontFamily: fontFamily); // help
@@ -121,10 +124,13 @@ abstract final class AppIcons {
   static const IconData repeatOne = IconData(0xe041, fontFamily: fontFamily); // repeat_one
   static const IconData restartAlt = IconData(0xf053, fontFamily: fontFamily); // restart_alt
   static const IconData rule = IconData(0xf1c2, fontFamily: fontFamily); // rule
+  static const IconData save = IconData(0xe161, fontFamily: fontFamily); // save
   static const IconData schedule = IconData(0xefd6, fontFamily: fontFamily); // schedule
   static const IconData science = IconData(0xea4b, fontFamily: fontFamily); // science
+  static const IconData sdCard = IconData(0xe623, fontFamily: fontFamily); // sd_card
   static const IconData search = IconData(0xef7a, fontFamily: fontFamily); // search
   static const IconData searchOff = IconData(0xea76, fontFamily: fontFamily); // search_off
+  static const IconData sell = IconData(0xf05b, fontFamily: fontFamily); // sell
   static const IconData settings = IconData(0xe8b8, fontFamily: fontFamily); // settings
   static const IconData settingsBackupRestore = IconData(
     0xe8ba,
@@ -156,6 +162,7 @@ abstract final class AppIcons {
   static const IconData travelExplore = IconData(0xe2db, fontFamily: fontFamily); // travel_explore
   static const IconData trendingUp = IconData(0xe8e5, fontFamily: fontFamily); // trending_up
   static const IconData tune = IconData(0xe429, fontFamily: fontFamily); // tune
+  static const IconData undo = IconData(0xe166, fontFamily: fontFamily); // undo
   static const IconData usb = IconData(0xe1e0, fontFamily: fontFamily); // usb
   static const IconData verifiedUser = IconData(0xf013, fontFamily: fontFamily); // verified_user
   static const IconData visibility = IconData(0xe8f4, fontFamily: fontFamily); // visibility

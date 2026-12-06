@@ -1,0 +1,95 @@
+import 'package:flutter/widgets.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_icons.dart';
+import '../../platform/tag_editor_service.dart';
+import 'edited_song.dart';
+import 'tag_edit_plan.dart';
+import 'tag_field.dart';
+
+// The tag editor's on-screen words for its states (field names, change lines, reasons).
+
+/// How many different values a "Different on each song" note lists before "and N more".
+const int mixedValuesShown = 3;
+
+String tagFieldLabel(AppLocalizations l10n, TagField field) => switch (field) {
+  TagField.title => l10n.tagEditorFieldTitle,
+  TagField.artist => l10n.tagEditorFieldArtist,
+  TagField.album => l10n.tagEditorFieldAlbum,
+  TagField.albumArtist => l10n.tagEditorFieldAlbumArtist,
+  TagField.genre => l10n.tagEditorFieldGenre,
+  TagField.year => l10n.tagEditorFieldYear,
+  TagField.trackNumber => l10n.tagEditorFieldTrackNumber,
+};
+
+IconData tagFieldIcon(TagField field) => switch (field) {
+  TagField.title => AppIcons.titleIcon,
+  TagField.artist => AppIcons.person,
+  TagField.album => AppIcons.album,
+  TagField.albumArtist => AppIcons.groups,
+  TagField.genre => AppIcons.sell,
+  TagField.year => AppIcons.calendarMonth,
+  TagField.trackNumber => AppIcons.formatListNumbered,
+};
+
+/// "Different on each song: “A”, “B”, “C” and 2 more. Type to set one value for all 5."
+String mixedValuesNote(AppLocalizations l10n, List<String> distinctTexts, int songCount) {
+  final quoted = [
+    for (final text in distinctTexts.take(mixedValuesShown))
+      text.isEmpty ? l10n.tagEditorEmptyValue : l10n.tagEditorQuoted(text),
+  ].join(', ');
+  final rest = distinctTexts.length - mixedValuesShown;
+  final shown = rest > 0 ? l10n.tagEditorMixedMore(quoted, rest) : quoted;
+  return l10n.tagEditorMixed(shown, songCount);
+}
+
+/// The confirm sheet line's label: the field, and "· 12 songs" when several songs are edited.
+String changeLineLabel(AppLocalizations l10n, TagChangeLine line, {required bool isManySongs}) {
+  final field = tagFieldLabel(l10n, line.field);
+  return isManySongs
+      ? l10n.tagEditorLineLabel(field, l10n.tagEditorSongCount(line.songCount))
+      : field;
+}
+
+String changeLineValue(AppLocalizations l10n, TagChangeLine line) => switch (line.kind) {
+  TagChangeKind.setTo => l10n.tagEditorQuoted(line.values.single),
+  TagChangeKind.removed => l10n.tagEditorRemoved,
+  TagChangeKind.splitInto => l10n.tagEditorSplitInto(line.values.length, line.values.join(', ')),
+  TagChangeKind.joined => l10n.tagEditorJoinedBack(line.values.single),
+  TagChangeKind.splitEach =>
+    line.field == TagField.artist
+        ? l10n.tagEditorSplitSeparateArtists
+        : l10n.tagEditorSplitSeparateGenres,
+};
+
+IconData changeLineIcon(TagChangeLine line) => switch (line.kind) {
+  TagChangeKind.splitInto || TagChangeKind.joined || TagChangeKind.splitEach => AppIcons.callSplit,
+  _ => tagFieldIcon(line.field),
+};
+
+/// Why a song's file couldn't be changed, in plain words.
+String tagProblemReason(AppLocalizations l10n, TagFileProblem problem, EditedSong song) =>
+    switch (problem) {
+      TagFileProblem.unsupportedFileType => l10n.tagEditorProblemFileType(_fileType(song)),
+      TagFileProblem.storageNotWritable => l10n.tagEditorProblemStorage,
+      TagFileProblem.androidTooOld => l10n.tagEditorProblemAndroidTooOld,
+      TagFileProblem.notEnoughSpace => l10n.tagEditorProblemSpace,
+      TagFileProblem.accessDenied => l10n.tagEditorProblemAccess,
+      TagFileProblem.fileNotFound => l10n.tagEditorProblemNotFound,
+      TagFileProblem.readFailed => l10n.tagEditorProblemRead,
+      TagFileProblem.writeFailed => l10n.tagEditorProblemWrite,
+      TagFileProblem.verifyFailed => l10n.tagEditorProblemVerify,
+      TagFileProblem.restoreFailed => l10n.tagEditorProblemRestore,
+    };
+
+IconData tagProblemIcon(TagFileProblem problem) => switch (problem) {
+  TagFileProblem.unsupportedFileType => AppIcons.description,
+  TagFileProblem.storageNotWritable => AppIcons.sdCard,
+  TagFileProblem.accessDenied => AppIcons.lockIcon,
+  _ => AppIcons.errorIcon,
+};
+
+String _fileType(EditedSong song) {
+  final dot = song.fileName.lastIndexOf('.');
+  return dot < 0 ? song.fileName : song.fileName.substring(dot + 1).toUpperCase();
+}

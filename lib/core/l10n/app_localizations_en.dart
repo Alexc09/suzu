@@ -4460,4 +4460,499 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupMissingShowAll(int count) {
     return 'Show all $count';
   }
+
+  @override
+  String get tagEditorMenuItem => 'Edit tags';
+
+  @override
+  String get tagEditorEditAlbum => 'Edit tags';
+
+  @override
+  String tagEditorEditAlbumLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Edit tags for all $_temp0';
+  }
+
+  @override
+  String get tagEditorTitleOne => 'Edit tags';
+
+  @override
+  String tagEditorTitleMany(int count) {
+    return 'Edit $count songs';
+  }
+
+  @override
+  String get tagEditorSave => 'Save';
+
+  @override
+  String tagEditorSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorPickedSongs => 'Picked songs';
+
+  @override
+  String tagEditorShowAllSongs(int count) {
+    return 'Show all $count songs';
+  }
+
+  @override
+  String get tagEditorShowFewer => 'Show fewer';
+
+  @override
+  String get tagEditorBackupNoteTitle => 'A backup is kept';
+
+  @override
+  String tagEditorBackupNoteBody(String folder) {
+    return 'Before any file changes, the old tags are copied to $folder. You can also undo right after saving.';
+  }
+
+  @override
+  String get tagEditorBackupNoteNoFolder =>
+      'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.';
+
+  @override
+  String get tagEditorTagsHeader => 'Tags';
+
+  @override
+  String get tagEditorFieldTitle => 'Title';
+
+  @override
+  String get tagEditorFieldArtist => 'Artist';
+
+  @override
+  String get tagEditorFieldAlbum => 'Album';
+
+  @override
+  String get tagEditorFieldAlbumArtist => 'Album artist';
+
+  @override
+  String get tagEditorFieldGenre => 'Genre';
+
+  @override
+  String get tagEditorFieldYear => 'Year';
+
+  @override
+  String get tagEditorFieldTrackNumber => 'Track number';
+
+  @override
+  String get tagEditorChanged => 'Changed';
+
+  @override
+  String tagEditorRevert(String field) {
+    return 'Undo change to $field';
+  }
+
+  @override
+  String tagEditorWas(String value) {
+    return 'Was: “$value”';
+  }
+
+  @override
+  String tagEditorForAll(int count) {
+    return 'For all $count songs';
+  }
+
+  @override
+  String tagEditorMixed(String values, int count) {
+    return 'Different on each song: $values. Type to set one value for all $count.';
+  }
+
+  @override
+  String tagEditorMixedMore(String shown, int count) {
+    return '$shown and $count more';
+  }
+
+  @override
+  String tagEditorQuoted(String value) {
+    return '“$value”';
+  }
+
+  @override
+  String get tagEditorEmptyValue => '(empty)';
+
+  @override
+  String tagEditorMixedTitle(int count) {
+    return 'Each song keeps its own title. Type only to give all $count the same one.';
+  }
+
+  @override
+  String get tagEditorKeepDifferent => 'Keep different values';
+
+  @override
+  String get tagEditorNoYear => 'No year';
+
+  @override
+  String get tagEditorNoTrackNumber => 'No track number';
+
+  @override
+  String get tagEditorEmpty => 'Empty';
+
+  @override
+  String get tagEditorYearError => 'Type a year with 4 digits, like 2016';
+
+  @override
+  String get tagEditorTrackNumberError => 'Type a track number, like 3 or 3/12';
+
+  @override
+  String tagEditorRemoveJunk(String part) {
+    return 'Remove “$part” from the title?';
+  }
+
+  @override
+  String get tagEditorRemove => 'Remove';
+
+  @override
+  String tagEditorSplitArtistsAsk(int count) {
+    return 'Looks like $count artists. Split them so each one gets their own artist page?';
+  }
+
+  @override
+  String tagEditorSplitGenresAsk(int count) {
+    return 'Looks like $count genres. Split them?';
+  }
+
+  @override
+  String get tagEditorSplitArtistsNote =>
+      'Only a suggestion: some names have a comma, & or / in them.';
+
+  @override
+  String get tagEditorSplitGenresNote =>
+      'Only a suggestion: some genres have a / or & in them.';
+
+  @override
+  String tagEditorSplitIntoArtists(int count) {
+    return 'Split into $count artists';
+  }
+
+  @override
+  String get tagEditorSplit => 'Split';
+
+  @override
+  String tagEditorSplitEachArtistsAsk(int count, String example) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs have more than one artist in one name, like “$example”.',
+      one: '1 song has more than one artist in one name, like “$example”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorSplitEachGenresAsk(int count, String example) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count songs have more than one genre in one name, like “$example”.',
+      one: '1 song has more than one genre in one name, like “$example”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorSplitEach => 'Split each one';
+
+  @override
+  String tagEditorWillSplitArtists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs will get their artists split.',
+      one: '1 song will get their artists split.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorWillSplitGenres(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs will get their genres split.',
+      one: '1 song will get their genres split.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorDontSplit => 'Don’t split';
+
+  @override
+  String tagEditorArtistsLabel(int count) {
+    return 'Artists · $count';
+  }
+
+  @override
+  String tagEditorGenresLabel(int count) {
+    return 'Genres · $count';
+  }
+
+  @override
+  String tagEditorSavedAsArtists(int count) {
+    return 'Saved as $count separate artists in the file.';
+  }
+
+  @override
+  String tagEditorSavedAsGenres(int count) {
+    return 'Saved as $count separate genres in the file.';
+  }
+
+  @override
+  String get tagEditorJoin => 'Join into one name';
+
+  @override
+  String get tagEditorAiNote =>
+      'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Song info and use “Wrong?”.';
+
+  @override
+  String get tagEditorDiscardTitle => 'Discard your changes?';
+
+  @override
+  String tagEditorDiscardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The changes to $count songs are not saved. The files stay as they are.',
+      one:
+          'The changes to this song are not saved. The files stay as they are.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorKeepEditing => 'Keep editing';
+
+  @override
+  String get tagEditorDiscard => 'Discard';
+
+  @override
+  String tagEditorConfirmTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Save changes to $count files?',
+      one: 'Save changes to this file?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorAlreadyMatch(String what, int count) {
+    return '$what · $count already match';
+  }
+
+  @override
+  String tagEditorPickedSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count picked songs',
+      one: '1 picked song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorLineLabel(String field, String songs) {
+    return '$field · $songs';
+  }
+
+  @override
+  String tagEditorSplitInto(int count, String names) {
+    return 'Split into $count: $names';
+  }
+
+  @override
+  String tagEditorJoinedBack(String name) {
+    return 'Joined back into one name: $name';
+  }
+
+  @override
+  String get tagEditorSplitSeparateArtists => 'Split into separate artists';
+
+  @override
+  String get tagEditorSplitSeparateGenres => 'Split into separate genres';
+
+  @override
+  String get tagEditorRemoved => 'Removed';
+
+  @override
+  String get tagEditorBackedUpFirst => 'The old tags are backed up first';
+
+  @override
+  String tagEditorBackedUpTo(String path) {
+    return 'To $path. Your AI tag fixes don’t change.';
+  }
+
+  @override
+  String get tagEditorCancel => 'Cancel';
+
+  @override
+  String tagEditorSaveFiles(int count) {
+    return 'Save $count files';
+  }
+
+  @override
+  String get tagEditorSaving => 'Saving…';
+
+  @override
+  String tagEditorSavingProgress(int done, int total) {
+    return 'Saving $done of $total files…';
+  }
+
+  @override
+  String get tagEditorSavedOne => 'Saved. The old tags are backed up.';
+
+  @override
+  String tagEditorSavedMany(int count) {
+    return 'Saved $count files. The old tags are backed up.';
+  }
+
+  @override
+  String get tagEditorUndoneOne => 'Undone. The file has its old tags again.';
+
+  @override
+  String tagEditorUndoneMany(int count) {
+    return 'Undone. $count files have their old tags again.';
+  }
+
+  @override
+  String tagEditorUndonePartly(int done, int total) {
+    return 'Undone on $done of $total files. The others keep their new tags.';
+  }
+
+  @override
+  String get tagEditorUndoFailed =>
+      'Couldn’t undo. The files keep their new tags.';
+
+  @override
+  String tagEditorResultTitle(int saved, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return 'Saved $saved of $_temp0';
+  }
+
+  @override
+  String tagEditorResultSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count couldn’t be changed, so they were left as they were.',
+      one: '1 couldn’t be changed, so it was left as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorNothingChangedTitle => 'No songs were changed';
+
+  @override
+  String tagEditorNothingChangedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'None of the $count songs could be changed. They were left as they were.',
+      one: 'This song couldn’t be changed. It was left as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEditorCouldntChangeHeader => 'Couldn’t be changed';
+
+  @override
+  String tagEditorResultBackupTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count saved songs’ old tags are backed up',
+      one: 'The saved song’s old tags are backed up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagEditorResultBackupBody(String path) {
+    return 'To $path. Undo puts them back.';
+  }
+
+  @override
+  String get tagEditorOk => 'OK';
+
+  @override
+  String get tagEditorNoFolderTitle => 'Choose a backup folder first';
+
+  @override
+  String get tagEditorNoFolderBody =>
+      'The old tags are backed up before any file changes. Choose a folder for backups, then save again.';
+
+  @override
+  String get tagEditorFolderFailedTitle => 'Couldn’t back up the old tags';
+
+  @override
+  String get tagEditorFolderFailedBody =>
+      'Nothing was changed. The backup folder can’t be used. Choose another folder, then save again.';
+
+  @override
+  String get tagEditorChooseFolder => 'Choose folder';
+
+  @override
+  String tagEditorProblemFileType(String type) {
+    return '$type file. The app can’t write tags into this file type.';
+  }
+
+  @override
+  String get tagEditorProblemStorage =>
+      'On the SD card, which this app may not change.';
+
+  @override
+  String get tagEditorProblemAndroidTooOld =>
+      'This phone runs Android 10 or older. The app can change files from Android 11 on.';
+
+  @override
+  String get tagEditorProblemSpace =>
+      'Not enough free space on the phone to change this file safely.';
+
+  @override
+  String get tagEditorProblemAccess =>
+      'You didn’t allow the app to change this file.';
+
+  @override
+  String get tagEditorProblemNotFound =>
+      'The file is gone. It may have been moved or deleted.';
+
+  @override
+  String get tagEditorProblemRead => 'The file’s tags couldn’t be read.';
+
+  @override
+  String get tagEditorProblemWrite => 'Writing the new tags failed.';
+
+  @override
+  String get tagEditorProblemVerify =>
+      'The new tags didn’t read back as expected.';
+
+  @override
+  String get tagEditorProblemRestore =>
+      'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
 }

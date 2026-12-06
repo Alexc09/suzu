@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pill_button.dart';
+import 'tag_edit_plan.dart';
+import 'tag_editor_view_model.dart';
+import 'tag_editor_wording.dart';
+import 'tag_field.dart';
+import 'tag_field_box.dart';
+
+/// The Tags fields (design `fieldHTML` and `auxHTML`): each field, its help line and its
+/// suggestions.
+class TagEditorFields extends ConsumerWidget {
+  const TagEditorFields({super.key, required this.request});
+
+  final TagEditorRequest request;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(tagEditorViewModelProvider(request));
+    final viewModel = ref.read(tagEditorViewModelProvider(request).notifier);
+    final logic = state.logic;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final field in TagField.values)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 14),
+            child: _Field(field: field, logic: logic, viewModel: viewModel),
+          ),
+      ],
+    );
+  }
+}
+
+class _Field extends StatelessWidget {
+  const _Field({required this.field, required this.logic, required this.viewModel});
+
+  final TagField field;
+  final TagEditLogic logic;
+  final TagEditorViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final names = logic.shownNames(field);
+    if (names != null) return _namesField(context, l10n, names);
+    final isKeptDifferent = logic.isKeptDifferent(field);
+    final hasError = switch (field) {
+      TagField.year => logic.hasYearError,
+      TagField.trackNumber => logic.hasTrackNumberError,
+      _ => false,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TagTextField(
+          field: field,
+          label: tagFieldLabel(l10n, field),
+          text: logic.textOf(field),
+          hint: isKeptDifferent
+              ? l10n.tagEditorKeepDifferent
+              : switch (field) {
+                  TagField.year => l10n.tagEditorNoYear,
+                  TagField.trackNumber => l10n.tagEditorNoTrackNumber,
+                  _ => l10n.tagEditorEmpty,
+                },
+          isChanged: logic.isChanged(field),
+          hasError: hasError,
+          onChanged: (text) => viewModel.type(field, text),
+          onRevert: () => viewModel.revert(field),
+        ),
+        ..._below(context, l10n, isKeptDifferent: isKeptDifferent, hasError: hasError),
+      ],
+    );
+  }
+
+  List<Widget> _below(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required bool isKeptDifferent,
+    required bool hasError,
+  }) {
+    if (hasError) {
+      return [
+        TagHelpText(
+          field == TagField.year ? l10n.tagEditorYearError : l10n.tagEditorTrackNumberError,
+          isError: true,
+        ),
+      ];
+    }
+    final count = logic.songs.length;
+    final summary = logic.summaries[field]!;
+    final typed = logic.draft.texts[field];
+    final help = isKeptDifferent
+        ? (field == TagField.title
+              ? l10n.tagEditorMixedTitle(count)
+              : mixedValuesNote(l10n, summary.distinctTexts, count))
+        : typed == null
+        ? null
+        : logic.isManySongs
+        ? l10n.tagEditorForAll(count)
+        : (summary.sameText ?? '').isNotEmpty
+        ? l10n.tagEditorWas(summary.sameText!)
+        : null;
+    return [
+      if (help != null) TagHelpText(help),
+      if (field == TagField.title) ?_titleSuggestion(l10n),
+      if (field.canHoldSeveral) ...[?_splitSuggestion(l10n), ?_splitEachSuggestion(l10n)],
+    ];
+  }
+
+  Widget? _titleSuggestion(AppLocalizations l10n) {
+    final suggestion = logic.titleSuggestion;
+    if (suggestion == null) return null;
+    return TagSuggestion(
+      icon: AppIcons.autoFixHigh,
+      text: l10n.tagEditorRemoveJunk(suggestion.junk),
+      action: PillButton(
+        label: l10n.tagEditorRemove,
+        style: PillButtonStyle.tonal,
+        isSmall: true,
+        onPressed: viewModel.removeTitleJunk,
+      ),
+    );
+  }
+
+  bool get _isArtist => field == TagField.artist;
+
+  Widget get _note => Builder(
+    builder: (context) => Text(
+      _isArtist
+          ? AppLocalizations.of(context).tagEditorSplitArtistsNote
+          : AppLocalizations.of(context).tagEditorSplitGenresNote,
+      style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
+    ),
+  );
+
+  Widget? _splitSuggestion(AppLocalizations l10n) {
+    final parts = logic.splitSuggestion(field);
+    if (parts == null) return null;
+    return TagSuggestion(
+      icon: AppIcons.callSplit,
+      isColumn: true,
+      text: _isArtist
+          ? l10n.tagEditorSplitArtistsAsk(parts.length)
+          : l10n.tagEditorSplitGenresAsk(parts.length),
+      extra: [
+        TagChips(names: parts),
+        _note,
+      ],
+      action: PillButton(
+        label: _isArtist ? l10n.tagEditorSplitIntoArtists(parts.length) : l10n.tagEditorSplit,
+        icon: AppIcons.callSplit,
+        style: PillButtonStyle.tonal,
+        isSmall: true,
+        onPressed: () => viewModel.split(field),
+      ),
+    );
+  }
+
+  Widget? _splitEachSuggestion(AppLocalizations l10n) {
+    final candidates = logic.splitEachCandidates(field);
+    if (candidates.isEmpty) return null;
+    final count = candidates.length;
+    if (logic.draft.splitEach.contains(field)) {
+      return TagSuggestion(
+        icon: AppIcons.checkCircle,
+        text: _isArtist
+            ? l10n.tagEditorWillSplitArtists(count)
+            : l10n.tagEditorWillSplitGenres(count),
+        action: TextButton(
+          onPressed: () => viewModel.setSplitEach(field, isOn: false),
+          child: Text(l10n.tagEditorDontSplit),
+        ),
+      );
+    }
+    final example = candidates.first.textOf(field);
+    return TagSuggestion(
+      icon: AppIcons.callSplit,
+      isColumn: true,
+      text: _isArtist
+          ? l10n.tagEditorSplitEachArtistsAsk(count, example)
+          : l10n.tagEditorSplitEachGenresAsk(count, example),
+      extra: [_note],
+      action: PillButton(
+        label: l10n.tagEditorSplitEach,
+        icon: AppIcons.callSplit,
+        style: PillButtonStyle.tonal,
+        isSmall: true,
+        onPressed: () => viewModel.setSplitEach(field, isOn: true),
+      ),
+    );
+  }
+
+  Widget _namesField(BuildContext context, AppLocalizations l10n, List<String> names) {
+    final count = names.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TagNamesField(
+          label: _isArtist ? l10n.tagEditorArtistsLabel(count) : l10n.tagEditorGenresLabel(count),
+          names: names,
+          icon: _isArtist ? AppIcons.person : AppIcons.sell,
+          isChanged: logic.isChanged(field),
+        ),
+        TagHelpText(
+          _isArtist ? l10n.tagEditorSavedAsArtists(count) : l10n.tagEditorSavedAsGenres(count),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => viewModel.join(field),
+            child: Text(l10n.tagEditorJoin),
+          ),
+        ),
+      ],
+    );
+  }
+}
