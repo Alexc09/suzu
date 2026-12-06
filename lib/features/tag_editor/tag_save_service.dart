@@ -153,11 +153,23 @@ class TagSaveService {
             mediaStoreId: change.song.mediaStoreId,
             path: change.song.path,
             tags: change.song.fileTags,
+            pictures: await _picturesOf(change.song),
           ),
       ],
     );
     final bytes = await _runInBackground(() => encodeTagBackupZip(backup));
     return _backupFolder.writeFile(tagBackupFileName(now, takenNames: taken), bytes);
+  }
+
+  /// The song file's covers for the tag backup. A file whose pictures can't be read is backed up
+  /// with its tags only.
+  Future<List<FilePicture>> _picturesOf(EditedSong song) async {
+    if (!_files.canEditCovers || song.pictureCount == 0) return const [];
+    try {
+      return await _files.readPictures(song.mediaStoreId);
+    } on PlatformException {
+      return const [];
+    }
   }
 
   static Map<String, List<String>> _tagsAfter(SongTagChange change) =>

@@ -84,7 +84,6 @@ class TagEditorPhone {
   /// The tags.json inside a tag backup in the backup folder.
   TagBackup backupNamed(String fileName) {
     final bytes = backupFolder.filesByFolder[backupFolderUri]![fileName]!.bytes;
-    final entry = ZipDecoder().decodeBytes(bytes).findFile(tagBackupEntryName)!;
-    return tagBackupFromJson(jsonDecode(utf8.decode(entry.readBytes()!)));
+    return decodeTagBackupZip(bytes);
   }
 }

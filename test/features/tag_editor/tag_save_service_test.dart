@@ -275,6 +275,29 @@ void main() {
       expect(phone.files.pictures[2], isEmpty);
     });
 
+    test('the tag backup keeps each song’s covers, even when only a tag changes', () async {
+      final ids = await phone.seed([
+        {
+          'TITLE': ['One'],
+        },
+        {
+          'TITLE': ['Two'],
+        },
+      ]);
+      phone.files.pictures[1] = [oldFront, oldBack];
+      final viewModel = await open(ids);
+      viewModel.type(TagField.album, 'New album');
+
+      final outcome = await viewModel.save() as TagSaveDone;
+
+      final backup = phone.backupNamed(outcome.backupFileName!);
+      expect(backup.songs.map((s) => s.pictures), [
+        [oldFront, oldBack],
+        <FilePicture>[],
+      ]);
+      expect(phone.files.pictures[1], [oldFront, oldBack], reason: 'the file keeps its covers');
+    });
+
     test('Remove changes only the songs that have a cover', () async {
       final ids = await phone.seed([
         {

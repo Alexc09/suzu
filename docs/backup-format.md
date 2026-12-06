@@ -128,7 +128,8 @@ are in `lib/features/tag_editor/tag_save_service.dart`.
 - Name: `tags-YYYY-MM-DD-HHMM.zip` in the phone's local time, with `-2`, `-3` … added when the
   name is taken. These files are never deleted by the app (the backup clean-up deletes only
   `backup-….zip` files).
-- A zip file holding one entry, `tags.json` (UTF-8 JSON). If this file can't be written (no
+- A zip file holding `tags.json` (UTF-8 JSON) and, for songs that had covers, one
+  `covers/N.jpg|png|…` entry per different picture (songs of one album share one entry). If this file can't be written (no
   folder chosen, folder gone, storage full), no song file is changed.
 - Undo writes the old values back the same way, so it makes its own `tags-….zip` first.
 
@@ -149,5 +150,9 @@ are in `lib/features/tag_editor/tag_save_service.dart`.
   `ARTIST`, `ALBUM`, `ALBUMARTIST`, `GENRE`, `DATE` and `TRACKNUMBER` (TagLib names), each with
   every value the file held. A missing name means the file had no such tag. When a file's tags
   could not be read, the song is not in the backup, because it is not changed.
+- `songs[].pictures` (optional): each picture the file held, in file order:
+  `{"file": "covers/1.jpg", "mimeType": "image/jpeg", "pictureType": "Front Cover",
+  "description": ""}`, the bytes being the zip entry `file`. Read by `decodeTagBackupZip`; a
+  backup without this key, or whose entry is missing, still loads (tags only).
 - `mediaStoreId` and `path` say which file it was when the backup was made. There is no restore
   screen for this file yet: it is there so the old tags are never lost.
