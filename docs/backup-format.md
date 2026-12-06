@@ -129,8 +129,9 @@ are in `lib/features/tag_editor/tag_save_service.dart`.
   name is taken. These files are never deleted by the app (the backup clean-up deletes only
   `backup-….zip` files).
 - A zip file holding `tags.json` (UTF-8 JSON) and, for songs that had covers, one
-  `covers/N.jpg|png|…` entry per different picture (songs of one album share one entry). If this file can't be written (no
-  folder chosen, folder gone, storage full), no song file is changed.
+  `covers/N.jpg|png|…` entry per different picture (songs of one album share one entry). If
+  this file can't be written (no folder chosen, folder gone, storage full), no song file is
+  changed.
 - Undo writes the old values back the same way, so it makes its own `tags-….zip` first.
 
 ```json

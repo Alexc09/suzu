@@ -14,7 +14,7 @@ const String tagBackupFormatId = 'dev.musicplayer.music_player-tags';
 /// Bumped only when a reader of an older version would get it wrong; new optional keys don't.
 const int tagBackupFormatVersion = 1;
 
-/// The one file inside a tag backup zip.
+/// The JSON entry inside a tag backup zip (next to the `covers/` entries).
 const String tagBackupEntryName = 'tags.json';
 
 /// The folder inside the zip that holds the pictures.
