@@ -20,6 +20,37 @@ void main() {
       );
     });
 
+    test('the copy saved before a restore is named and recognised as such', () {
+      final time = DateTime(2026, 3, 4, 5, 6);
+      final name = backupFileName(time, isBeforeRestore: true);
+      expect(name, 'backup-2026-03-04-0506-before-restore.zip');
+      expect(
+        backupFileName(time, isBeforeRestore: true, takenNames: {name}),
+        'backup-2026-03-04-0506-before-restore-2.zip',
+      );
+      expect(isBackupFileName(name), isTrue);
+      expect(isBeforeRestoreBackup(name), isTrue);
+      expect(isBeforeRestoreBackup('backup-2026-03-04-0506-before-restore-2.zip'), isTrue);
+      expect(isBeforeRestoreBackup('backup-2026-03-04-0506-2.zip'), isFalse);
+      expect(backupTimeOf(name), time);
+      FolderFile file(String name) => FolderFile(name: name, sizeBytes: 1);
+      expect(
+        [
+          for (final f in backupFilesNewestFirst([
+            file('backup-2026-03-04-0506.zip'),
+            file('backup-2026-03-04-0506-before-restore-2.zip'),
+            file('backup-2026-03-04-0506-3.zip'),
+          ]))
+            f.name,
+        ],
+        [
+          'backup-2026-03-04-0506-3.zip',
+          'backup-2026-03-04-0506-before-restore-2.zip',
+          'backup-2026-03-04-0506.zip',
+        ],
+      );
+    });
+
     test('only the app’s own backups count as backups', () {
       expect(isBackupFileName('backup-2026-03-04-0506.zip'), isTrue);
       expect(isBackupFileName('backup-2026-03-04-0506-2.zip'), isTrue);

@@ -258,6 +258,18 @@ void main() {
       expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
     });
 
+    testWidgets('the copy saved before a restore is labelled, and "1 KB" stays together', (
+      tester,
+    ) async {
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300-before-restore.zip', backupBytes);
+      await show(tester, const RestorePage());
+      expect(find.text('Yesterday, 03:00 · Before restore'), findsOneWidget);
+      expect(find.text('Yesterday, 03:00'), findsOneWidget);
+      expect(find.textContaining('backup-2026-12-05-0300.zip ·\u00a0'), findsOneWidget);
+      expect(find.textContaining('\u00a0KB'), findsNWidgets(2));
+    });
+
     testWidgets('a file that is not a backup changes nothing; Choose another picks again', (
       tester,
     ) async {

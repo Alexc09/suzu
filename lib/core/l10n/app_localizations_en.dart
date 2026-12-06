@@ -822,14 +822,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String libraryScanNoChanges(int count) {
+  String libraryScanNoChanges(int count, String time) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count songs',
       one: '1 song',
     );
-    return 'No changes. $_temp0. Checked just now.';
+    return 'No changes. $_temp0. Checked at $time.';
   }
 
   @override
@@ -954,17 +954,51 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$songCount songs',
       one: '1 song',
     );
-    return 'Skipped: $_temp0 with $_temp1. Their songs stay out of the app, but are not deleted.';
+    String _temp2 = intl.Intl.pluralLogic(
+      folderCount,
+      locale: localeName,
+      other: 'Their songs stay',
+      one: 'Its songs stay',
+    );
+    return 'Skipped: $_temp0 with $_temp1. $_temp2 out of the app, but are not deleted.';
   }
 
   @override
   String get libraryScanTickAll => 'Tick all folders';
 
   @override
-  String get libraryScanUnsavedChanges => 'Rescan to use the folders you ticked.';
+  String get libraryScanNoFolderTicked => 'Tick at least one folder.';
 
   @override
-  String get libraryScanNoFolderTicked => 'Tick at least one folder.';
+  String libraryScanSongsAfterRescan(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 after a rescan with these folders.';
+  }
+
+  @override
+  String get libraryScanLeaveTitle => 'Rescan with these folders?';
+
+  @override
+  String libraryScanLeaveMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 after the rescan. Discard keeps your library as it is.';
+  }
+
+  @override
+  String get libraryScanLeaveRescan => 'Rescan';
+
+  @override
+  String get libraryScanLeaveDiscard => 'Discard';
 
   @override
   String onboardingStepOf(int step, int count) {
@@ -1051,7 +1085,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteWithoutAskingOffSubtitle =>
-      'Songs go to the phone\'s trash without a pop-up each time. Turn on Media management for this app.';
+      'Songs go to the phone\'s trash without a pop-up each time. Allow this app in Media management (Samsung: Manage media).';
 
   @override
   String get settingsDeleteWithoutAskingOnSubtitle =>
@@ -1059,7 +1093,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteWithoutAskingOpenFailed =>
-      'Couldn\'t open the settings. Open the Settings app and search for Media management.';
+      'Couldn\'t open the settings. Open the Settings app and search for Media management or Manage media.';
 
   @override
   String get settingsGroupAi => 'AI features';
@@ -1906,6 +1940,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String searchBrowseNote(int count) {
     return 'Guessed on your phone from the sound of each song. Counts cover all $count songs.';
+  }
+
+  @override
+  String searchBrowseNoteTagged(int count, int total) {
+    return 'Guessed on your phone from the sound of each song. Counts cover the $count of $total songs with AI tags.';
   }
 
   @override
@@ -4210,6 +4249,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundFindHeadphonesSubtitle => 'AutoEq corrects your model’s sound. Works offline.';
 
   @override
+  String get soundAutoEqSpeakerNote => 'Only for headphones, not the phone speaker.';
+
+  @override
   String get soundHeadphoneCorrection => 'Headphone correction';
 
   @override
@@ -4611,6 +4653,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupMusicNotCopied => 'Your music files are not copied. They stay where they are.';
 
   @override
+  String backupBeforeRestoreTitle(String when) {
+    return '$when · Before restore';
+  }
+
+  @override
   String get backupRecentHeader => 'Recent backups';
 
   @override
@@ -4620,12 +4667,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupFileDetails(String fileName, String size) {
-    return '$fileName · $size';
+    return '$fileName · $size';
   }
 
   @override
   String backupSizeKb(int kilobytes) {
-    return '$kilobytes KB';
+    return '$kilobytes KB';
   }
 
   @override

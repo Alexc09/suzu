@@ -3,7 +3,8 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 
 /// A settings group (spec §2 "Settings row"): a `primary` label above a `surfaceContainer`
-/// block (radius 16, side margin 16) whose rows are split by 55% dividers.
+/// block (radius 16, side margin 16) whose rows are split by 55% dividers. An empty [label]
+/// leaves the label line out, so a group without a name sits one gap below the one above.
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, required this.label, required this.children});
 
@@ -23,18 +24,19 @@ class SettingsGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            AppSpacing.md,
-            AppSpacing.textSide,
-            AppSpacing.sm,
+        if (label.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.textSide,
+              AppSpacing.md,
+              AppSpacing.textSide,
+              AppSpacing.sm,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(label, style: context.appText.groupLabel.copyWith(color: colors.primary)),
+            ),
           ),
-          child: Semantics(
-            header: true,
-            child: Text(label, style: context.appText.groupLabel.copyWith(color: colors.primary)),
-          ),
-        ),
         Container(
           margin: const EdgeInsets.fromLTRB(
             AppSpacing.listSide,

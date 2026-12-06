@@ -16,21 +16,25 @@ enum SettingsScanActivity {
 
 @immutable
 class SettingsScanStatus {
-  const SettingsScanStatus({required this.activity, this.songCount});
+  const SettingsScanStatus({required this.activity, this.songCount, this.checkedAt});
 
   final SettingsScanActivity activity;
 
   /// Songs in the library, when known.
   final int? songCount;
 
+  /// When the last scan finished, if one finished in this session.
+  final DateTime? checkedAt;
+
   @override
   bool operator ==(Object other) =>
       other is SettingsScanStatus &&
       other.activity == activity &&
-      other.songCount == songCount;
+      other.songCount == songCount &&
+      other.checkedAt == checkedAt;
 
   @override
-  int get hashCode => Object.hash(activity, songCount);
+  int get hashCode => Object.hash(activity, songCount, checkedAt);
 }
 
 final settingsScanStatusProvider = Provider<SettingsScanStatus>(
@@ -38,14 +42,10 @@ final settingsScanStatusProvider = Provider<SettingsScanStatus>(
 );
 
 /// Starts a rescan. Null hides the "Rescan library" row.
-final settingsRescanProvider = Provider<Future<void> Function()?>(
-  (ref) => null,
-);
+final settingsRescanProvider = Provider<Future<void> Function()?>((ref) => null);
 
 /// Builds the Music folders page (library_scan's `MusicFoldersPage`). Null hides the row.
-final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>(
-  (ref) => null,
-);
+final settingsMusicFoldersPageProvider = Provider<WidgetBuilder?>((ref) => null);
 
 /// Builds the Sound page (sound's `SoundPage`); [showLevelling] scrolls to loudness levelling.
 typedef SettingsSoundPageBuilder = Widget Function({required bool showLevelling});

@@ -31,6 +31,7 @@ void main() {
     Brightness brightness = Brightness.light,
     double textScale = 1,
     List<SoundOutput>? outputs,
+    bool showLevelling = false,
   }) {
     engine = FakeSoundService(outputs: outputs);
     return ProviderScope(
@@ -42,7 +43,7 @@ void main() {
         ),
       ],
       child: themedApp(
-        const SoundPage(),
+        SoundPage(showLevelling: showLevelling),
         brightness: brightness,
         textScale: textScale,
         disableAnimations: true,
@@ -147,6 +148,8 @@ void main() {
     await tester.pumpWidget(app());
     await settle(tester);
 
+    await tester.tap(find.text('Wired').first);
+    await settle(tester);
     await tapText(tester, 'Find your headphones');
     expect(find.text('Café Buds'), findsOneWidget);
     expect(find.textContaining('Jaakko Pasanen'), findsOneWidget);
@@ -154,10 +157,93 @@ void main() {
     await tester.tap(find.text('Sennheiser HD 600').last);
     await settle(tester);
 
-    expect(find.text('AutoEq on for Phone speaker: Sennheiser HD 600'), findsOneWidget);
+    expect(find.text('AutoEq on for Wired: Sennheiser HD 600'), findsOneWidget);
     expect(engine.saved.last.sound.autoEqId, 'o-hd-600');
     expect(engine.saved.last.sound.autoEqFilters, hasLength(3));
     expect(tester.takeException(), isNull);
     await finish(tester);
   });
+
+  testWidgets('turning levelling off from the shortcut keeps the page where it is', (tester) async {
+    // The S23 screen (1080 x 2340 px at 2.625), where the review saw the jump to the top.
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(showLevelling: true));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2)); // The scroll to levelling and its outline.
+    await settle(tester);
+    final position = tester.state<ScrollableState>(_page.first).position;
+    expect(position.pixels, greaterThan(0));
+
+    await tester.tap(find.byType(Switch).last);
+    await settle(tester);
+
+    expect(engine.saved.last.sound.isLevellingOn, isFalse);
+    // The page only gives back the space the target choice took; it never jumps to the top.
+    expect(position.pixels, greaterThan(0));
+    expect(position.pixels, moreOrLessEquals(position.maxScrollExtent));
+    expect(tester.getRect(find.byType(Switch).last).bottom, lessThan(2340 / 2.625));
+    await finish(tester);
+  });
+
+  testWidgets('headphone correction is greyed out on the phone speaker, with the reason', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+
+    await tester.scrollUntilVisible(
+      find.text('Only for headphones, not the phone speaker.'),
+      300,
+      scrollable: _page.first,
+    );
+    await tester.tap(find.text('Find your headphones'));
+    await settle(tester);
+
+    expect(find.text('Café Buds'), findsNothing); // The sheet did not open.
+    await finish(tester);
+  });
+
+  testWidgets('the headphone search stays above the keyboard when nothing matches', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Wired').first);
+    await settle(tester);
+    await tapText(tester, 'Find your headphones');
+
+    // A keyboard 300 dp tall, as on the S23.
+    const keyboardHeight = 300.0;
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight * 2);
+    await tester.enterText(find.byType(TextField), 'qqqx');
+    await settle(tester);
+
+    final keyboardTop = phoneSize.height - keyboardHeight;
+    expect(find.text('No headphones match “qqqx”'), findsOneWidget);
+    expect(tester.getRect(find.byType(TextField)).bottom, lessThan(keyboardTop));
+    expect(tester.getRect(find.text('No headphones match “qqqx”')).bottom, lessThan(keyboardTop));
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  for (final scale in [1.0, 1.3, largeTextScale]) {
+    testWidgets('loudness targets show name and number whole at text x$scale', (tester) async {
+      useS23Window(tester);
+      await tester.pumpWidget(app(textScale: scale));
+      await settle(tester); // Levelling is on, so the targets show.
+      for (final target in ['Quiet\n−18', 'Normal\n−14', 'Loud\n−11']) {
+        final label = find.text(target);
+        await tester.scrollUntilVisible(label, 200, scrollable: _page.first);
+        expectTextWhole(
+          tester,
+          label,
+          within: find.ancestor(of: label, matching: find.byType(TextButton)),
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
 }

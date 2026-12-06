@@ -34,9 +34,7 @@ class AboutPage extends ConsumerWidget {
         title: Text(l10n.settingsAbout, style: context.appText.pageBarTitle),
       ),
       body: ListView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-        ),
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -54,11 +52,7 @@ class AboutPage extends ConsumerWidget {
                     color: colors.primary,
                     borderRadius: BorderRadius.circular(_appIconRadius),
                   ),
-                  child: Icon(
-                    AppIcons.graphicEq,
-                    size: _appGlyphSize,
-                    color: colors.onPrimary,
-                  ),
+                  child: Icon(AppIcons.graphicEq, size: _appGlyphSize, color: colors.onPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 const WordmarkSlot(),
@@ -66,9 +60,7 @@ class AboutPage extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     l10n.settingsVersion(version),
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
               ],
@@ -76,12 +68,7 @@ class AboutPage extends ConsumerWidget {
           ),
           SettingsGroup(
             label: l10n.settingsOpenSourceTitle,
-            children: [
-              SettingsRow(
-                icon: AppIcons.codeIcon,
-                title: l10n.settingsOpenSourceText,
-              ),
-            ],
+            children: [SettingsRow(icon: AppIcons.codeIcon, title: l10n.settingsOpenSourceText)],
           ),
           SettingsGroup(
             label: l10n.settingsCreditsHeader,
@@ -146,11 +133,8 @@ class AboutPage extends ConsumerWidget {
               SettingsRow(
                 icon: AppIcons.description,
                 title: l10n.settingsAllLicences,
-                trailing: Icon(
-                  AppIcons.chevronRight,
-                  color: colors.onSurfaceVariant,
-                ),
-                onTap: () => showLicensePage(context: context),
+                trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+                onTap: () => _openLicences(context),
               ),
             ],
           ),
@@ -162,14 +146,27 @@ class AboutPage extends ConsumerWidget {
 }
 
 /// A licence's shown name.
-String licenceName(AppLocalizations l10n, CreditLicence licence) =>
-    switch (licence) {
-      CreditLicence.mit => l10n.settingsLicenceMit,
-      CreditLicence.apache2 => l10n.settingsLicenceApache,
-      CreditLicence.bsd3 => l10n.settingsLicenceBsd3,
-      CreditLicence.publicDomain => l10n.settingsLicencePublicDomain,
-      CreditLicence.agpl3 => l10n.settingsLicenceAgpl3,
-      CreditLicence.bsd2 => l10n.settingsLicenceBsd2,
-      CreditLicence.mpl2 => l10n.settingsLicenceMpl2,
-      CreditLicence.lgpl21 => l10n.settingsLicenceLgpl21,
-    };
+String licenceName(AppLocalizations l10n, CreditLicence licence) => switch (licence) {
+  CreditLicence.mit => l10n.settingsLicenceMit,
+  CreditLicence.apache2 => l10n.settingsLicenceApache,
+  CreditLicence.bsd3 => l10n.settingsLicenceBsd3,
+  CreditLicence.publicDomain => l10n.settingsLicencePublicDomain,
+  CreditLicence.agpl3 => l10n.settingsLicenceAgpl3,
+  CreditLicence.bsd2 => l10n.settingsLicenceBsd2,
+  CreditLicence.mpl2 => l10n.settingsLicenceMpl2,
+  CreditLicence.lgpl21 => l10n.settingsLicenceLgpl21,
+};
+
+/// Flutter's licence list. In English it uses British spelling ("Licences", "1 licence"),
+/// like the rest of the app; other languages keep their own words.
+void _openLicences(BuildContext context) {
+  final locale = Localizations.localeOf(context);
+  final page = locale.languageCode == 'en'
+      ? Localizations.override(
+          context: context,
+          locale: const Locale('en', 'GB'),
+          child: const LicensePage(),
+        )
+      : const LicensePage();
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+}

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
@@ -74,4 +75,28 @@ Future<void> expectAccessibleTapTargets(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   handle.dispose();
+}
+
+/// The S23 screen the UI review used: 1080 x 2340 px at 2.625, about 411 x 891 dp.
+void useS23Window(WidgetTester tester) =>
+    usePhoneWindow(tester, size: const Size(1080 / 2.625, 2340 / 2.625), pixelRatio: 2.625);
+
+/// Checks that [text] is drawn whole: not wrapped onto more lines than it has, not cut off or
+/// faded, and inside the button or box [within] (when given).
+void expectTextWhole(WidgetTester tester, Finder text, {Finder? within}) {
+  final paragraph = tester.renderObject<RenderParagraph>(text);
+  final widestLine = paragraph.getMaxIntrinsicWidth(double.infinity);
+  expect(paragraph.size.width, greaterThanOrEqualTo(widestLine - 0.5), reason: 'text was cut');
+  final lineCount = paragraph.text.toPlainText().split('\n').length;
+  final lineHeight = paragraph.getMaxIntrinsicHeight(double.infinity) / lineCount;
+  expect(paragraph.size.height, lessThan(lineHeight * (lineCount + 0.5)), reason: 'text wrapped');
+  if (within != null) {
+    final box = tester.getRect(within);
+    final drawn = tester.getRect(text);
+    expect(
+      box.left <= drawn.left + 0.5 && drawn.right <= box.right + 0.5,
+      isTrue,
+      reason: 'text pokes out of its box',
+    );
+  }
 }

@@ -53,8 +53,7 @@ void main() {
         ),
       appVersionProvider.overrideWithValue('1.0.0 (1)'),
       libraryCreditsProvider.overrideWith(
-        (ref) =>
-            Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
+        (ref) => Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
       ),
     ],
     child: themedApp(page, brightness: brightness, textScale: textScale),
@@ -64,11 +63,7 @@ void main() {
     testWidgets('Settings in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
       await tester.pumpWidget(
-        app(
-          const SettingsPage(),
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(const SettingsPage(), brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
       expect(find.text('Music folders'), findsOneWidget);
@@ -84,11 +79,7 @@ void main() {
     testWidgets('About in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
       await tester.pumpWidget(
-        app(
-          const AboutPage(),
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(const AboutPage(), brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
       expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
@@ -99,33 +90,38 @@ void main() {
     });
   }
 
-  testWidgets(
-    'turning AI off hides Import saved tags, saves, and offers Undo',
-    (tester) async {
-      usePhoneWindow(tester);
-      await tester.pumpWidget(app(const SettingsPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Import saved tags'), findsOneWidget);
+  testWidgets('the licence list uses the app\'s British spelling', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const AboutPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('All open-source licences'), 300);
+    await tester.ensureVisible(find.text('All open-source licences'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All open-source licences'));
+    await tester.pumpAndSettle();
+    expect(find.text('Licences'), findsWidgets);
+    expect(find.text('Licenses'), findsNothing);
+  });
 
-      await tester.tap(find.text('Song analysis and suggestions'));
-      await tester.pumpAndSettle();
+  testWidgets('turning AI off hides Import saved tags, saves, and offers Undo', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const SettingsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Import saved tags'), findsOneWidget);
 
-      expect(find.text('Import saved tags'), findsNothing);
-      expect(
-        find.text('AI features off. Tags and suggestions are hidden.'),
-        findsOneWidget,
-      );
-      expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
+    await tester.tap(find.text('Song analysis and suggestions'));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      expect(AppSettings.fromJson(store.saved).isAiEnabled, isTrue);
-    },
-  );
+    expect(find.text('Import saved tags'), findsNothing);
+    expect(find.text('AI features off. Tags and suggestions are hidden.'), findsOneWidget);
+    expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
 
-  testWidgets('Rescan runs the rescan; a running scan shows its progress', (
-    tester,
-  ) async {
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(AppSettings.fromJson(store.saved).isAiEnabled, isTrue);
+  });
+
+  testWidgets('Rescan runs the rescan; a running scan shows its progress', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
@@ -135,15 +131,28 @@ void main() {
     await tester.pumpWidget(
       app(
         const SettingsPage(),
-        status: const SettingsScanStatus(
-          activity: SettingsScanActivity.running,
-          songCount: 646,
-        ),
+        status: const SettingsScanStatus(activity: SettingsScanActivity.running, songCount: 646),
       ),
     );
     await tester.pump();
     expect(find.text('Checking your music…'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('a rescan with no changes says the time it checked, not "just now"', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      app(
+        const SettingsPage(),
+        status: SettingsScanStatus(
+          activity: SettingsScanActivity.finishedNoChanges,
+          songCount: 121,
+          checkedAt: DateTime(2026, 12, 6, 14, 29),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No changes. 121 songs. Checked at 2:29 PM.'), findsOneWidget);
   });
 
   testWidgets('picking a colour theme and a theme saves them', (tester) async {
@@ -165,9 +174,7 @@ void main() {
     await tester.tap(find.text('AMOLED black'));
     await tester.pumpAndSettle();
     expect(
-      find.text(
-        'Pure black background. Saves battery on phones with AMOLED screens.',
-      ),
+      find.text('Pure black background. Saves battery on phones with AMOLED screens.'),
       findsNothing,
     ); // sheet closed
     final saved = AppSettings.fromJson(store.saved);
@@ -192,16 +199,11 @@ void main() {
     for (final choice in ['Light', 'Dark', 'AMOLED black', 'Follow system']) {
       expect(find.text(choice), findsOneWidget);
     }
-    expect(
-      find.text('Light or dark, the same as your phone. Now: dark.'),
-      findsOneWidget,
-    );
+    expect(find.text('Light or dark, the same as your phone. Now: dark.'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('App language lists the app languages; picking one saves it', (
-    tester,
-  ) async {
+  testWidgets('App language lists the app languages; picking one saves it', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
@@ -222,9 +224,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppSettings.fromJson(store.saved).appLanguage, 'en');
 
-    await tester.enterText(find.byType(TextField), 'Klingon');
-    await tester.pumpAndSettle();
-    expect(find.text('No language matches “Klingon”'), findsOneWidget);
+    // With one language there is nothing to search (review R1-C14).
+    expect(find.byType(TextField), findsNothing);
 
     await tester.tap(find.text('Phone’s language'));
     await tester.pumpAndSettle();

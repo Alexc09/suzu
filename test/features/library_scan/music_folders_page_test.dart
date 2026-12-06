@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
 import 'package:music_player/features/library_scan/music_access_lost_banner.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
@@ -26,39 +27,62 @@ void main() {
       songs: [
         songRecord(1),
         songRecord(2, folder: 'Music/Anime/Openings/'),
-        for (var i = 0; i < 9; i++)
-          songRecord(10 + i, folder: 'Music/Folder $i/'),
+        for (var i = 0; i < 9; i++) songRecord(10 + i, folder: 'Music/Folder $i/'),
       ],
       isPermissionGranted: true,
     );
   });
   tearDown(() => db.close());
 
-  Widget app(
-    Widget page, {
-    Brightness brightness = Brightness.light,
-    double textScale = 1,
-  }) => ProviderScope(
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      libraryServiceProvider.overrideWithValue(library),
-      // The real file is read from the asset bundle, which never finishes under the test clock.
-      notMusicFolderHintsProvider.overrideWithValue(
-        const AsyncData(NotMusicFolderHints.none),
+  Widget app(Widget page, {Brightness brightness = Brightness.light, double textScale = 1}) =>
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          libraryServiceProvider.overrideWithValue(library),
+          // The real file is read from the asset bundle, which never finishes under the test clock.
+          notMusicFolderHintsProvider.overrideWithValue(const AsyncData(NotMusicFolderHints.none)),
+        ],
+        child: themedApp(page, brightness: brightness, textScale: textScale),
+      );
+
+  /// Saves every folder as picked, as after onboarding. Run before the page opens.
+  Future<void> saveAllFolders(WidgetTester tester) => tester.runAsync(() async {
+    final folders = await library.listMusicFolders();
+    await LibraryRepository(db, DateTime.now).setPickedFolders([
+      for (final folder in folders)
+        PickedFolder(path: folder.path, relativePath: folder.relativePath),
+    ]);
+  });
+
+  /// Settings with a button that opens Music folders, so Back has somewhere to go.
+  Widget settingsWithFolders() => app(
+    Builder(
+      builder: (context) => TextButton(
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const MusicFoldersPage())),
+        child: const Text('Open Music folders'),
       ),
-    ],
-    child: themedApp(page, brightness: brightness, textScale: textScale),
+    ),
   );
+
+  Future<void> openFoldersAndUntick(WidgetTester tester, String folder) async {
+    usePhoneWindow(tester);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(settingsWithFolders());
+    await tester.tap(find.text('Open Music folders'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text(folder), 200);
+    await tester.tap(find.text(folder));
+    await tester.pumpAndSettle();
+  }
 
   for (final variant in themeVariants) {
     testWidgets('Music folders page in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
+      await saveAllFolders(tester);
       await tester.pumpWidget(
-        app(
-          const MusicFoldersPage(),
-          brightness: variant.brightness,
-          textScale: variant.textScale,
-        ),
+        app(const MusicFoldersPage(), brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
       expect(find.text('11'), findsOneWidget);
@@ -85,33 +109,113 @@ void main() {
     });
   }
 
-  testWidgets(
-    '8 folders show until "Show all"; unticking one asks for a rescan',
-    (tester) async {
-      usePhoneWindow(tester);
-      await tester.pumpWidget(app(const MusicFoldersPage()));
-      await tester.pumpAndSettle();
-
-      await tester.scrollUntilVisible(find.text('Show all 11 folders'), 200);
-      expect(find.text('Folder 8'), findsNothing);
-      await tester.tap(find.text('Show all 11 folders'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Folder 8'), 200);
-
-      await tester.tap(find.text('Folder 8'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.textContaining('Skipped:'), -200);
-      expect(
-        find.textContaining('Skipped: 1 folder with 1 song.'),
-        findsOneWidget,
-      );
-      expect(find.text('Tick all folders'), findsOneWidget);
-    },
-  );
-
-  testWidgets('the access-lost banner shows after a scan without access', (
+  testWidgets('8 folders show until "Show all"; unticking one offers a rescan at the bottom', (
     tester,
   ) async {
+    usePhoneWindow(tester);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(app(const MusicFoldersPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Rescan with these folders'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('Show all 11 folders'), 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Folder 8'), findsNothing);
+    await tester.tap(find.text('Show all 11 folders'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Folder 8'), 200);
+
+    await tester.tap(find.text('Folder 8'));
+    await tester.pumpAndSettle();
+    expect(find.text('10 songs after a rescan with these folders.'), findsOneWidget);
+    expect(find.text('Rescan with these folders'), findsOneWidget);
+
+    await tester.tap(find.text('Rescan with these folders'));
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.scrollUntilVisible(find.textContaining('Skipped:'), -200);
+    expect(
+      find.text(
+        'Skipped: 1 folder with 1 song. Its songs stay out of the app, but are not deleted.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tick all folders'), findsOneWidget);
+    expect(find.text('Rescan with these folders'), findsNothing);
+  });
+
+  testWidgets('ticking a box leaves every row where it was', (tester) async {
+    usePhoneWindow(tester);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(app(const MusicFoldersPage()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Folder 3'), 200);
+    await tester.pumpAndSettle();
+    final listBefore = tester.getRect(find.byType(CustomScrollView));
+    expect(find.text('Rescan library'), findsOneWidget);
+    final rowsBefore = {
+      for (final name in ['Folder 3', 'Folder 4']) name: tester.getTopLeft(find.text(name)),
+    };
+
+    await tester.tap(find.text('Folder 3'));
+    await tester.pumpAndSettle();
+
+    for (final MapEntry(key: name, value: before) in rowsBefore.entries) {
+      expect(tester.getTopLeft(find.text(name)), before, reason: name);
+    }
+    // The bar at the bottom was already there: it changes its words, it does not grow over rows.
+    expect(tester.getRect(find.byType(CustomScrollView)), listBefore);
+    expect(find.text('Rescan with these folders'), findsOneWidget);
+  });
+
+  testWidgets('Back with ticks not rescanned asks; Discard leaves them unsaved', (tester) async {
+    await openFoldersAndUntick(tester, 'Folder 2');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rescan with these folders?'), findsOneWidget);
+    expect(
+      find.text('10 songs after the rescan. Discard keeps your library as it is.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open Music folders'), findsOneWidget);
+    final saved = await tester.runAsync(() => db.songQueries.pickedMusicFolders());
+    expect(saved, hasLength(11));
+  });
+
+  testWidgets('Back with ticks not rescanned: Rescan saves them and leaves', (tester) async {
+    await openFoldersAndUntick(tester, 'Folder 2');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rescan'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open Music folders'), findsOneWidget);
+    final saved = await tester.runAsync(() => db.songQueries.pickedMusicFolders());
+    expect(saved, hasLength(10));
+  });
+
+  testWidgets('Back with no changes leaves at once', (tester) async {
+    usePhoneWindow(tester);
+    await saveAllFolders(tester);
+    await tester.pumpWidget(settingsWithFolders());
+    await tester.tap(find.text('Open Music folders'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Rescan with these folders?'), findsNothing);
+    expect(find.text('Open Music folders'), findsOneWidget);
+  });
+
+  testWidgets('the access-lost banner shows after a scan without access', (tester) async {
     library.isPermissionGranted = false;
     library.grantsPermissionOnRequest = false;
     late ProviderContainer container;

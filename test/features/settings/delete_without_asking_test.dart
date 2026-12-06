@@ -18,7 +18,7 @@ void main() {
   const title = 'Delete without asking';
   const offSubtitle =
       "Songs go to the phone's trash without a pop-up each time. "
-      'Turn on Media management for this app.';
+      'Allow this app in Media management (Samsung: Manage media).';
   const onSubtitle = "Songs go to the phone's trash without a pop-up. Undo still brings them back.";
 
   Future<void> showRow(
@@ -102,7 +102,8 @@ void main() {
 
     expect(
       find.text(
-        "Couldn't open the settings. Open the Settings app and search for Media management.",
+        "Couldn't open the settings. Open the Settings app and search for Media management "
+        'or Manage media.',
       ),
       findsOneWidget,
     );

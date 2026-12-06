@@ -53,10 +53,7 @@ class RecentSearchesSection extends StatelessWidget {
                 ),
               ),
               if (recent.isNotEmpty)
-                TextButton(
-                  onPressed: onClearAll,
-                  child: Text(l10n.searchClear),
-                ),
+                TextButton(onPressed: onClearAll, child: Text(l10n.searchClear)),
             ],
           ),
         ),
@@ -70,9 +67,7 @@ class RecentSearchesSection extends StatelessWidget {
             ),
             child: Text(
               l10n.searchRecentEmpty,
-              style: context.appText.note.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           )
         else
@@ -99,10 +94,7 @@ class RecentSearchesSection extends StatelessWidget {
                     IconButton(
                       tooltip: l10n.searchRemoveRecent(query),
                       onPressed: () => onRemove(query),
-                      icon: Icon(
-                        AppIcons.close,
-                        color: colors.onSurfaceVariant,
-                      ),
+                      icon: Icon(AppIcons.close, color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -114,11 +106,7 @@ class RecentSearchesSection extends StatelessWidget {
 }
 
 class BrowseBySection extends StatelessWidget {
-  const BrowseBySection({
-    super.key,
-    required this.browseBy,
-    required this.onOpenLabel,
-  });
+  const BrowseBySection({super.key, required this.browseBy, required this.onOpenLabel});
 
   final BrowseBy browseBy;
 
@@ -146,9 +134,7 @@ class BrowseBySection extends StatelessWidget {
                 header: true,
                 child: Text(
                   l10n.searchBrowseBy,
-                  style: textTheme.titleMedium?.copyWith(
-                    color: colors.onSurface,
-                  ),
+                  style: textTheme.titleMedium?.copyWith(color: colors.onSurface),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -172,12 +158,14 @@ class BrowseBySection extends StatelessWidget {
             0,
           ),
           child: Text(
-            browseBy.isAnalysing
+            // Settings counts songs that couldn't be analysed as done, so once analysis stops
+            // this says which songs the counts cover instead of "so far" (review R1-C08).
+            !browseBy.isAnalysing
+                ? l10n.searchBrowseNote(browseBy.songCount)
+                : browseBy.isAnalysisActive
                 ? l10n.searchBrowseNoteSoFar(browseBy.analysedSongCount)
-                : l10n.searchBrowseNote(browseBy.songCount),
-            style: context.appText.note.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+                : l10n.searchBrowseNoteTagged(browseBy.analysedSongCount, browseBy.songCount),
+            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
       ],
@@ -192,15 +180,9 @@ class _AiGuessesTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return CustomPaint(
-      painter: DashedBorderPainter(
-        color: colors.outlineVariant,
-        radius: AppRadii.chip,
-      ),
+      painter: DashedBorderPainter(color: colors.outlineVariant, radius: AppRadii.chip),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: 2,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
         child: Text(
           AppLocalizations.of(context).searchAiGuesses,
           style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
@@ -222,10 +204,7 @@ class _ChipGroupLabel extends StatelessWidget {
       AppSpacing.textSide,
       AppSpacing.sm,
     ),
-    child: Text(
-      text,
-      style: context.appText.groupLabel.copyWith(color: context.colors.primary),
-    ),
+    child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
   );
 }
 
@@ -259,17 +238,11 @@ class _CountChips extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadii.cover),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadii.cover),
-                  onTap: onOpenLabel == null
-                      ? null
-                      : () => onOpenLabel!(label.kind, label.label),
+                  onTap: onOpenLabel == null ? null : () => onOpenLabel!(label.kind, label.label),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: AppSizes.minTouchTarget,
-                    ),
+                    constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -279,19 +252,14 @@ class _CountChips extends StatelessWidget {
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
                               color: colors.surface,
                               borderRadius: AppRadii.pillRadius,
                             ),
                             child: Text(
                               '${label.songCount}',
-                              style: context.appText.note.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                              style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                             ),
                           ),
                         ],
@@ -322,10 +290,7 @@ class SearchTipCard extends StatelessWidget {
         0,
       ),
       child: CustomPaint(
-        painter: DashedBorderPainter(
-          color: colors.outlineVariant,
-          radius: AppRadii.card,
-        ),
+        painter: DashedBorderPainter(color: colors.outlineVariant, radius: AppRadii.card),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
@@ -336,9 +301,7 @@ class SearchTipCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   AppLocalizations.of(context).searchTip,
-                  style: context.appText.note.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
                 ),
               ),
             ],

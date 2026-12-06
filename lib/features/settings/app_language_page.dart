@@ -11,7 +11,7 @@ import 'app_settings_view_model.dart';
 
 /// Settings › Look › App language (design change 27, prototype `tonal-settings.js`
 /// `renderLanguage`): "Phone's language" first, then every language the app has, by its own
-/// name, with a search field.
+/// name. The search field shows only once the app has several languages (review R1-C14).
 class AppLanguagePage extends ConsumerStatefulWidget {
   const AppLanguagePage({super.key});
 
@@ -25,31 +25,22 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final picked = pickedAppLanguage(
-      ref.watch(appSettingsProvider.select((s) => s.appLanguage)),
-    );
+    final picked = pickedAppLanguage(ref.watch(appSettingsProvider.select((s) => s.appLanguage)));
     final settings = ref.read(appSettingsProvider.notifier);
-    final phoneLanguage = phoneAppLanguage(
-      View.of(context).platformDispatcher.locales,
-    );
-    final matches = matchingAppLanguages(_query, l10n);
+    final phoneLanguage = phoneAppLanguage(View.of(context).platformDispatcher.locales);
+    final hasSearch = appLanguages.length >= _searchFromLanguageCount;
+    final matches = hasSearch ? matchingAppLanguages(_query, l10n) : appLanguages;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
-        title: Text(
-          l10n.settingsAppLanguage,
-          style: context.appText.pageBarTitle,
-        ),
+        title: Text(l10n.settingsAppLanguage, style: context.appText.pageBarTitle),
       ),
       body: RadioGroup<String>(
         groupValue: picked?.toLanguageTag() ?? _phoneValue,
-        onChanged: (value) => settings.setAppLanguage(
-          value == null || value == _phoneValue ? null : value,
-        ),
+        onChanged: (value) =>
+            settings.setAppLanguage(value == null || value == _phoneValue ? null : value),
         child: ListView(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-          ),
+          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
           children: [
             const SizedBox(height: AppSpacing.md),
             _Group(
@@ -58,34 +49,35 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
                   value: _phoneValue,
                   icon: AppIcons.smartphone,
                   title: l10n.appLanguagePhoneTitle,
-                  subtitle: l10n.appLanguagePhoneNote(
-                    ownLanguageName(phoneLanguage),
-                  ),
+                  subtitle: l10n.appLanguagePhoneNote(ownLanguageName(phoneLanguage)),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.listSide,
-                AppSpacing.md,
-                AppSpacing.listSide,
-                AppSpacing.md,
-              ),
-              child: TextField(
-                onChanged: (query) => setState(() => _query = query),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: l10n.appLanguageSearchHint,
-                  filled: true,
-                  fillColor: context.colors.surfaceContainerHigh,
-                  prefixIcon: const Icon(AppIcons.search),
-                  border: const OutlineInputBorder(
-                    borderRadius: AppRadii.pillRadius,
-                    borderSide: BorderSide.none,
+            if (!hasSearch)
+              const SizedBox(height: AppSpacing.lg)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.listSide,
+                  AppSpacing.md,
+                  AppSpacing.listSide,
+                  AppSpacing.md,
+                ),
+                child: TextField(
+                  onChanged: (query) => setState(() => _query = query),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l10n.appLanguageSearchHint,
+                    filled: true,
+                    fillColor: context.colors.surfaceContainerHigh,
+                    prefixIcon: const Icon(AppIcons.search),
+                    border: const OutlineInputBorder(
+                      borderRadius: AppRadii.pillRadius,
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
-            ),
             if (matches.isEmpty)
               EmptyState(
                 icon: AppIcons.translate,
@@ -109,6 +101,9 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
       ),
     );
   }
+
+  /// With fewer languages than this the list fits on screen, so there is no search field.
+  static const int _searchFromLanguageCount = 6;
 
   /// The radio value of "Phone's language" (no language tag is empty).
   static const String _phoneValue = '';
@@ -182,16 +177,12 @@ class _LanguageRow extends StatelessWidget {
                       Text(
                         title,
                         locale: locale,
-                        style: context.appText.rowTitle.copyWith(
-                          color: colors.onSurface,
-                        ),
+                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: context.appText.rowSubtitle.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),
