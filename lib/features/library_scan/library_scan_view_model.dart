@@ -7,21 +7,22 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import 'library_scan_service.dart';
+import 'music_folder_choices.dart';
 import 'library_scan_state.dart';
 
 final libraryScanServiceProvider = Provider<LibraryScanService>(
   (ref) => LibraryScanService(
     ref.watch(libraryServiceProvider),
     ref.watch(libraryRepositoryProvider),
+    ref.watch(musicFolderChoicesProvider),
   ),
 );
 
 /// The app-wide library scan: Settings › Rescan, the Music folders page, onboarding and the app
 /// start all go through [LibraryScanViewModel.scan], so two scans never run at once.
-final libraryScanProvider =
-    NotifierProvider<LibraryScanViewModel, LibraryScanState>(
-      LibraryScanViewModel.new,
-    );
+final libraryScanProvider = NotifierProvider<LibraryScanViewModel, LibraryScanState>(
+  LibraryScanViewModel.new,
+);
 
 class LibraryScanViewModel extends Notifier<LibraryScanState> {
   Future<void>? _runningScan;
@@ -40,15 +41,11 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
   }
 
   /// Scans the picked folders. A call while a scan runs joins that scan.
-  Future<void> scan() =>
-      _runningScan ??= _scan().whenComplete(() => _runningScan = null);
+  Future<void> scan() => _runningScan ??= _scan().whenComplete(() => _runningScan = null);
 
   Future<void> _scan() async {
     final songCount = state.songCount;
-    state = LibraryScanRunning(
-      phase: LibraryScanPhase.findingSongs,
-      songCount: songCount,
-    );
+    state = LibraryScanRunning(phase: LibraryScanPhase.findingSongs, songCount: songCount);
     try {
       final outcome = await ref
           .read(libraryScanServiceProvider)
@@ -61,10 +58,7 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
           );
       if (outcome.hasChanges) ref.read(soundRepositoryProvider).invalidate();
       if (!ref.mounted) return;
-      state = LibraryScanFinished(
-        outcome: outcome,
-        finishedAt: ref.read(clockProvider).now(),
-      );
+      state = LibraryScanFinished(outcome: outcome, finishedAt: ref.read(clockProvider).now());
     } on AudioPermissionDeniedException {
       if (ref.mounted) state = LibraryScanAccessLost(songCount: songCount);
     } catch (error) {
@@ -78,9 +72,7 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
   /// "Turn it back on": asks Android for music access again and rescans when it is granted.
   /// Returns whether access is on now.
   Future<bool> turnAccessBackOn() async {
-    final isGranted = await ref
-        .read(libraryServiceProvider)
-        .requestAudioPermission();
+    final isGranted = await ref.read(libraryServiceProvider).requestAudioPermission();
     if (isGranted) await scan();
     return isGranted;
   }

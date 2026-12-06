@@ -2,6 +2,7 @@ import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/platform/library_service.dart';
 import 'package:music_player/platform/music_folder_rules.dart';
 
+import 'music_folder_choices.dart';
 import 'song_record_mapping.dart';
 
 /// The two steps a scan goes through, for the progress line. The bridge returns every song at
@@ -20,14 +21,16 @@ class LibraryScanOutcome {
   bool get hasChanges => report.addedCount + report.updatedCount + report.missingCount > 0;
 }
 
-/// Scans the picked folders and applies the result to the songs table.
+/// Scans the ticked folders (every folder except those the user unticked) and applies the result
+/// to the songs table.
 ///
 /// Throws [AudioPermissionDeniedException] (from the platform) when music access is off.
 class LibraryScanService {
-  LibraryScanService(this._library, this._repository);
+  LibraryScanService(this._library, this._repository, this._choices);
 
   final LibraryService _library;
   final LibraryRepository _repository;
+  final MusicFolderChoices _choices;
 
   Future<LibraryScanOutcome> scanPickedFolders({
     void Function(LibraryScanPhase phase)? onPhase,
@@ -36,13 +39,15 @@ class LibraryScanService {
     // From listing to saving in one go, so a Delete from phone or its Undo waits for the scan
     // instead of being undone by a file list taken before it.
     final report = await _repository.oneAtATime(() async {
-      final pickedPaths = [for (final folder in await _repository.pickedFolders()) folder.path];
-      final records = await _library.scanSongs(pickedPaths);
+      // A folder the user never saw (new in Music) counts as ticked. Nothing is ticked until
+      // the user chose once (first start).
+      final listed = await _library.listMusicFolders();
+      final picked = await _choices.tickedPaths(listed) ?? const <String>{};
+      final records = await _library.scanSongs(picked.toList()..sort());
       onPhase?.call(LibraryScanPhase.savingChanges);
       // The bridge includes subfolders, but the picker lists every folder that directly holds
       // songs and the user may untick a subfolder of a ticked one. Keep only the ticked folders'
       // own songs.
-      final picked = pickedPaths.toSet();
       final songs = [
         for (final record in records)
           if (picked.contains(parentFolder(record.path))) scannedSongFromRecord(record),

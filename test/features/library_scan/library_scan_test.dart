@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart' as core;
-import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/database/app_database.dart' hide MusicFolder;
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/library_repository.dart';
 import 'package:music_player/features/library_scan/library_scan_service.dart';
@@ -219,6 +219,11 @@ class _HeldLibraryService extends FakeLibraryService {
   }
 
   void release() => _gate?.complete();
+
+  /// The folders as the phone shows them now (the scan lists them first).
+  @override
+  Future<List<MusicFolder>> listMusicFolders() =>
+      FakeLibraryService(songs: songsNow, isPermissionGranted: true).listMusicFolders();
 
   @override
   Future<List<SongRecord>> scanSongs(List<String> folderPaths) async {

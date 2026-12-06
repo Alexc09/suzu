@@ -3,6 +3,7 @@ import '../../../data/settings/battery_helper_store.dart';
 import '../../../data/settings/export_folder_store.dart';
 import '../../../data/settings/playback_session_store.dart';
 import '../../../data/settings/shown_mixes_store.dart';
+import '../../../data/settings/unticked_folders_store.dart';
 import '../app_settings.dart';
 
 /// Settings keys that belong to this phone: a backup never holds them and a restore never
@@ -22,4 +23,7 @@ const Set<String> _perPhoneKeys = {
   PlaybackSessionStore.sessionKey,
   // The playlist export folder: its access grant works only on the phone that picked it.
   ExportFolderStore.folderKey,
+  // The music folders the user unticked; folder paths and the folder list differ per phone, and
+  // the ticked ones (the music_folders table) are not in a backup either.
+  UntickedFoldersStore.untickedKey,
 };
