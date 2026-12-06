@@ -10,10 +10,16 @@ import 'tag_editor_view_model.dart';
 import 'tag_save_service.dart';
 
 /// Save on the editor page: the confirm sheet with progress, then the backup folder sheet, or
-/// the page closes and the "Saved" snackbar (or the partial result sheet) shows.
+/// the page closes and the "Saved" snackbar (or the partial result sheet) shows. With no backup
+/// folder chosen yet, the folder sheet comes first, so the confirm sheet always names a real
+/// folder.
 Future<void> confirmAndSaveTags(BuildContext context, TagEditorRequest request) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final viewModel = container.read(tagEditorViewModelProvider(request).notifier);
+  if (container.read(tagEditorViewModelProvider(request)).backupFolderLabel == null) {
+    await _chooseFolderThenSave(context, request, viewModel, isFolderUnavailable: false);
+    return;
+  }
   Future<TagSaveOutcome>? saving;
   await showAppBottomSheet<void>(
     context: context,
@@ -23,13 +29,12 @@ Future<void> confirmAndSaveTags(BuildContext context, TagEditorRequest request) 
   if (outcome == null || !context.mounted) return;
   switch (outcome) {
     case TagSaveNeedsBackupFolder(:final isFolderUnavailable):
-      final isChoosing = await showAppBottomSheet<bool>(
-        context: context,
-        builder: (_) => TagBackupFolderSheet(isFolderUnavailable: isFolderUnavailable),
+      await _chooseFolderThenSave(
+        context,
+        request,
+        viewModel,
+        isFolderUnavailable: isFolderUnavailable,
       );
-      if (isChoosing != true) return;
-      final isPicked = await viewModel.chooseBackupFolder();
-      if (isPicked && context.mounted) await confirmAndSaveTags(context, request);
     case TagSaveDone():
       final folderLabel = container.read(tagEditorViewModelProvider(request)).backupFolderLabel;
       // The page closes; the snackbar or result sheet shows on the list below it.
@@ -37,6 +42,22 @@ Future<void> confirmAndSaveTags(BuildContext context, TagEditorRequest request) 
       if (!navigator.mounted) return;
       await _showSaveResult(navigator.context, container, outcome, folderLabel);
   }
+}
+
+/// "Choose a backup folder first"; after a folder is picked, back to the confirm sheet.
+Future<void> _chooseFolderThenSave(
+  BuildContext context,
+  TagEditorRequest request,
+  TagEditorViewModel viewModel, {
+  required bool isFolderUnavailable,
+}) async {
+  final isChoosing = await showAppBottomSheet<bool>(
+    context: context,
+    builder: (_) => TagBackupFolderSheet(isFolderUnavailable: isFolderUnavailable),
+  );
+  if (isChoosing != true) return;
+  final isPicked = await viewModel.chooseBackupFolder();
+  if (isPicked && context.mounted) await confirmAndSaveTags(context, request);
 }
 
 Future<void> _showSaveResult(

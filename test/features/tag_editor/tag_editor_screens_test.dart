@@ -305,17 +305,19 @@ void main() {
     );
     await tester.enterText(field('Title'), 'Two');
     await tester.pumpAndSettle();
+    // Save goes straight to the folder sheet: the confirm sheet would name a backup file with
+    // no folder (review R1-B02: "To /tags-….zip").
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
-    await tester.pumpAndSettle();
     expect(find.text('Choose a backup folder first'), findsOneWidget);
+    expect(find.text('Save changes to this file?'), findsNothing);
     expect(phone.files.files[1]!['TITLE'], ['One']);
 
     await tester.tap(find.text('Choose folder'));
     await tester.pumpAndSettle();
     expect(picks, 1);
     expect(find.text('Save changes to this file?'), findsOneWidget);
+    expect(find.textContaining('To Backups/tags-'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
     await tester.pumpAndSettle();
     expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
