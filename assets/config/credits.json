@@ -17,7 +17,7 @@
     { "name": "dr_mp3 (with minimp3)", "licence": "public-domain", "nativeLibraries": ["mp3decoder"], "licenceFile": "assets/licences/dr-mp3.txt" },
     { "name": "Eigen", "licence": "mpl-2.0", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/eigen/COPYING.MPL2" },
     { "name": "ONNX Runtime", "licence": "mit", "androidLibraries": ["com.microsoft.onnxruntime:onnxruntime-android"] },
-    { "name": "Media3 (ExoPlayer, media session, metadata reader)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session", "androidx.media3:media3-inspector"] },
+    { "name": "Media3 (ExoPlayer, media session, metadata reader, Transformer)", "licence": "apache-2.0", "androidLibraries": ["androidx.media3:media3-exoplayer", "androidx.media3:media3-session", "androidx.media3:media3-inspector", "androidx.media3:media3-transformer"] },
     { "name": "WorkManager", "licence": "apache-2.0", "androidLibraries": ["androidx.work:work-runtime-ktx"] },
     { "name": "TagLib for Android", "licence": "apache-2.0", "androidLibraries": ["io.github.kyant0:taglib"] },
     { "name": "TagLib", "licence": "lgpl-2.1", "androidLibraries": ["io.github.kyant0:taglib"], "licenceFile": "assets/licences/taglib-lgpl-2.1.txt" },

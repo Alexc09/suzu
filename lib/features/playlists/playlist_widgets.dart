@@ -206,6 +206,7 @@ List<MenuEntry> songMenuEntries(
   final goToAlbum = actions.onGoToAlbum;
   final goToArtist = actions.onGoToArtist;
   final editTags = actions.onEditTags;
+  final trimSong = actions.onTrimSong;
   final deleteSongs = ref.read(deleteSongsProvider);
   final place = SelectableSongList.readPlaceOf(context);
   return [
@@ -243,6 +244,12 @@ List<MenuEntry> songMenuEntries(
         icon: AppIcons.edit,
         label: l10n.tagEditorMenuItem,
         onSelected: () => editTags(context, [song.songId]),
+      ),
+    if (trimSong != null)
+      (
+        icon: AppIcons.contentCut,
+        label: l10n.trimSongMenu,
+        onSelected: () => trimSong(context, song.songId),
       ),
     if (onRemoveFromPlaylist != null)
       (

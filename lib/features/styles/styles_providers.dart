@@ -25,6 +25,7 @@ class StylesSongActions {
     this.openAlbum,
     this.openArtist,
     this.editTags,
+    this.trimSong,
     this.isUnknownAlbum = _isBlank,
     this.isUnknownArtist = _isBlank,
   });
@@ -48,6 +49,9 @@ class StylesSongActions {
 
   /// Opens the tag editor for these songs, as the Library's "Edit tags". Null hides the item.
   final void Function(BuildContext context, List<int> songIds)? editTags;
+
+  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
+  final void Function(BuildContext context, int songId)? trimSong;
 
   /// Whether a tag means "no album" / "no artist" (the Library's rule, passed in because
   /// features do not import each other); the menu then has no Go to item for it.

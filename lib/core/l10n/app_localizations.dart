@@ -9794,6 +9794,186 @@ abstract class AppLocalizations {
   /// **'Removed. The default cover shows.'**
   String get tagEditorCoverRemoved;
 
+  /// NEW wording, not in the design (Trim song has no design yet). Song ⋮ menu item, next to Edit tags: opens the Trim song page.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim song'**
+  String get trimSongMenu;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Page title.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim song'**
+  String get trimSongTitle;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Top bar button; enabled only when a handle moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get trimSongSave;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Under the song's name, above the waveform.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the two handles to choose the part to keep.'**
+  String get trimSongHint;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Label of the start time (where the kept part begins).
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get trimSongStart;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Label of the end time (where the kept part ends).
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get trimSongEnd;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Label of the kept part's length.
+  ///
+  /// In en, this message translates to:
+  /// **'New length'**
+  String get trimSongNewLength;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time 1 second earlier.
+  ///
+  /// In en, this message translates to:
+  /// **'−1 s'**
+  String get trimSongBack1s;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time a tenth of a second earlier.
+  ///
+  /// In en, this message translates to:
+  /// **'−0.1 s'**
+  String get trimSongBackTenth;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time a tenth of a second later.
+  ///
+  /// In en, this message translates to:
+  /// **'+0.1 s'**
+  String get trimSongForwardTenth;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time 1 second later.
+  ///
+  /// In en, this message translates to:
+  /// **'+1 s'**
+  String get trimSongForward1s;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of a nudge button, e.g. “Start: −1 s”.
+  ///
+  /// In en, this message translates to:
+  /// **'{edge}: {step}'**
+  String trimSongNudgeLabel(String edge, String step);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of the waveform's start handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start handle, {time}'**
+  String trimSongStartHandle(String time);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of the waveform's end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'End handle, {time}'**
+  String trimSongEndHandle(String time);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: plays the kept part from the start handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from start'**
+  String get trimSongPlayFromStart;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Button: plays the seconds just before the end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the last {seconds} s'**
+  String trimSongPlayLast(int seconds);
+
+  /// NEW wording, not in the design (Trim song has no design yet). The preview button while it plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get trimSongStop;
+
+  /// NEW wording, not in the design (Trim song has no design yet). While the waveform is worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the song…'**
+  String get trimSongReading;
+
+  /// NEW wording, not in the design (Trim song has no design yet). When the waveform could not be worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read this song’s sound.'**
+  String get trimSongWaveformFailed;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Instead of the waveform; type is the file's extension in capitals, like FLAC.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimming isn’t available for {type} files yet.'**
+  String trimSongUnsupported(String type);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut “{title}” to {length}?'**
+  String trimSongConfirmTitle(String title, String length);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). No copy is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'The cut parts are removed from the file for good.'**
+  String get trimSongConfirmBody;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Confirm sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get trimSongCancel;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Confirm sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut and save'**
+  String get trimSongConfirmCut;
+
+  /// NEW wording, not in the design (Trim song has no design yet). While the file is cut and saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get trimSongSaving;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Snackbar after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed “{title}” · {oldLength} → {newLength}'**
+  String trimSongDone(String title, String oldLength, String newLength);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Snackbar when cutting or checking failed; the old file stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t trim “{title}”. The file wasn’t changed.'**
+  String trimSongFailed(String title);
+
+  /// NEW wording, not in the design (Trim song has no design yet). Snackbar on Android 10 and older.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimming songs needs Android 11 or newer.'**
+  String get trimSongAndroidTooOld;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free space on the phone to trim this song safely.'**
+  String get trimSongNoSpace;
+
+  /// NEW wording, not in the design (Trim song has no design yet). Snackbar in the rare case the old file had to be rescued (as the tag editor says).
+  ///
+  /// In en, this message translates to:
+  /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
+  String get trimSongRestoreFailed;
+
   /// Settings › What's new: the row and the page title (design set-whatsnew).
   ///
   /// In en, this message translates to:

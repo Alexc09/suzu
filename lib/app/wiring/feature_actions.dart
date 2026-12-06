@@ -35,6 +35,8 @@ import '../../features/styles/styles_state.dart';
 import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
+import '../../features/trim_song/trim_song_page.dart';
+import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
 import '../shell/main_tab.dart';
 import 'app_navigation.dart';
@@ -109,8 +111,16 @@ void _openTagEditor(BuildContext context, List<int> songIds, {String? listName})
   );
 }
 
-/// Fills the Library, Styles, Playlists, Search, tag editor and Delete from phone seams.
+void _openTrimSong(BuildContext context, int songId) {
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
+}
+
+/// Fills the Library, Styles, Playlists, Search, tag editor, Trim song and Delete from phone
+/// seams.
 List<Override> featureActionOverrides() => [
+  trimSongSeamsOverride(),
   deleteSongsProvider.overrideWith(
     (ref) =>
         (context, songIds, {place}) =>
@@ -130,6 +140,7 @@ List<Override> featureActionOverrides() => [
       addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
       editTags: _openTagEditor,
+      trimSong: _openTrimSong,
     ),
   ),
   tagEditorSeamsProvider.overrideWith(
@@ -147,6 +158,7 @@ List<Override> featureActionOverrides() => [
       openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
       openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
       editTags: _openTagEditor,
+      trimSong: _openTrimSong,
       isUnknownAlbum: isUnknownAlbum,
       isUnknownArtist: isUnknownArtist,
     ),
@@ -168,6 +180,7 @@ List<Override> featureActionOverrides() => [
       onGoToAlbum: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.album),
       onGoToArtist: (context, songId) => _goToSongGroup(ref, context, songId, SongListKind.artist),
       onEditTags: _openTagEditor,
+      onTrimSong: _openTrimSong,
     ),
   ),
   searchActionsProvider.overrideWith(
@@ -182,6 +195,7 @@ List<Override> featureActionOverrides() => [
       onAddToEnd: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
       onAddToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
       onEditTags: _openTagEditor,
+      onTrimSong: _openTrimSong,
       onPlayFromLyricLine: (songId, startMs) => playFromLyricLine(
         ref,
         songId,

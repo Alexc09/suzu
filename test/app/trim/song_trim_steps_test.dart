@@ -1,0 +1,99 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/trim/song_trim_steps.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/player_bar/song_queue_items.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/trim_service.dart';
+
+import '../../data/test_kit.dart';
+
+void main() {
+  late AppDatabase db;
+  late FakePlayerService player;
+  late ProviderContainer container;
+  late List<int> ids;
+
+  setUp(() async {
+    db = inMemoryDatabase();
+    player = FakePlayerService();
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        playerServiceProvider.overrideWithValue(player),
+      ],
+    );
+    ids = await seedSongs(db, [scannedSong(1, durationMs: 200000), scannedSong(2)]);
+  });
+  tearDown(() async {
+    container.dispose();
+    player.dispose();
+    await db.close();
+  });
+
+  SongTrimSteps steps() => container.read(songTrimStepsProvider);
+
+  Future<void> playQueue(List<int> songIds, int startIndex) async {
+    final songs = await container.read(libraryRepositoryProvider).songsByIds(songIds);
+    await player.setQueue([
+      for (final song in songsInOrder(songIds, songs)) queueItemForSong(song),
+    ], startIndex: startIndex);
+  }
+
+  test('the playing song is skipped before its file changes', () async {
+    await playQueue(ids, 0);
+    await steps().releaseSong(ids[0]);
+    final state = await player.getState();
+    expect((state.currentSongId, state.isPlaying), (ids[1], true));
+  });
+
+  test('the playing song is paused when it is the last one, then set again at its start', () async {
+    await playQueue(ids, 1);
+    await steps().releaseSong(ids[1]);
+    expect((await player.getState()).isPlaying, isFalse);
+    await steps().afterTrim(
+      ids[1],
+      const TrimOutcome(durationMs: 150000, sizeBytes: 3000000, dateModifiedSec: 1700000500),
+    );
+    final state = await player.getState();
+    expect((state.currentSongId, state.positionMs, state.isPlaying), (ids[1], 0, false));
+    expect(state.queueSongIds, ids);
+    // The queue was set again with the new length, so the player reads the cut file.
+    expect(player.queue[1].durationMs, 150000);
+  });
+
+  test('another song playing is left alone', () async {
+    await playQueue(ids, 1);
+    await steps().releaseSong(ids[0]);
+    expect((await player.getState()).currentSongId, ids[1]);
+  });
+
+  test(
+    'after a trim the row has the new length and BPM/key and loudness are measured again',
+    () async {
+      await seedAnalysis(db, ids[0], embedding: Float32List(4), source: AnalysisSource.phone);
+      await db.analysisQueries.updateAll({
+        ids[0]: const SongAnalysisCompanion(tempoKeyVersion: Value(1), loudnessVersion: Value(1)),
+      });
+      await steps().afterTrim(
+        ids[0],
+        const TrimOutcome(durationMs: 150000, sizeBytes: 3000000, dateModifiedSec: 1700000500),
+      );
+      final song = (await container.read(libraryRepositoryProvider).songsByIds([ids[0]])).single;
+      expect(
+        (song.durationMs, song.sizeBytes, song.dateModifiedSec),
+        (150000, 3000000, 1700000500),
+      );
+      final analysis = (await db.analysisQueries.analysisFor(ids[0]))!;
+      expect((analysis.tempoKeyVersion, analysis.loudnessVersion), (0, 0));
+      expect(await db.analysisQueries.presentMediaStoreIdsNeedingLoudness(1), [1]);
+      expect(await db.analysisQueries.presentPhoneMediaStoreIdsNeedingTempoKey(1), [1]);
+    },
+  );
+}

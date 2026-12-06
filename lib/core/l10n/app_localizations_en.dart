@@ -7106,6 +7106,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorCoverRemoved => 'Removed. The default cover shows.';
 
   @override
+  String get trimSongMenu => 'Trim song';
+
+  @override
+  String get trimSongTitle => 'Trim song';
+
+  @override
+  String get trimSongSave => 'Save';
+
+  @override
+  String get trimSongHint => 'Drag the two handles to choose the part to keep.';
+
+  @override
+  String get trimSongStart => 'Start';
+
+  @override
+  String get trimSongEnd => 'End';
+
+  @override
+  String get trimSongNewLength => 'New length';
+
+  @override
+  String get trimSongBack1s => '−1 s';
+
+  @override
+  String get trimSongBackTenth => '−0.1 s';
+
+  @override
+  String get trimSongForwardTenth => '+0.1 s';
+
+  @override
+  String get trimSongForward1s => '+1 s';
+
+  @override
+  String trimSongNudgeLabel(String edge, String step) {
+    return '$edge: $step';
+  }
+
+  @override
+  String trimSongStartHandle(String time) {
+    return 'Start handle, $time';
+  }
+
+  @override
+  String trimSongEndHandle(String time) {
+    return 'End handle, $time';
+  }
+
+  @override
+  String get trimSongPlayFromStart => 'Play from start';
+
+  @override
+  String trimSongPlayLast(int seconds) {
+    return 'Play the last $seconds s';
+  }
+
+  @override
+  String get trimSongStop => 'Stop';
+
+  @override
+  String get trimSongReading => 'Reading the song…';
+
+  @override
+  String get trimSongWaveformFailed => 'Couldn’t read this song’s sound.';
+
+  @override
+  String trimSongUnsupported(String type) {
+    return 'Trimming isn’t available for $type files yet.';
+  }
+
+  @override
+  String trimSongConfirmTitle(String title, String length) {
+    return 'Cut “$title” to $length?';
+  }
+
+  @override
+  String get trimSongConfirmBody => 'The cut parts are removed from the file for good.';
+
+  @override
+  String get trimSongCancel => 'Cancel';
+
+  @override
+  String get trimSongConfirmCut => 'Cut and save';
+
+  @override
+  String get trimSongSaving => 'Saving…';
+
+  @override
+  String trimSongDone(String title, String oldLength, String newLength) {
+    return 'Trimmed “$title” · $oldLength → $newLength';
+  }
+
+  @override
+  String trimSongFailed(String title) {
+    return 'Couldn’t trim “$title”. The file wasn’t changed.';
+  }
+
+  @override
+  String get trimSongAndroidTooOld => 'Trimming songs needs Android 11 or newer.';
+
+  @override
+  String get trimSongNoSpace => 'Not enough free space on the phone to trim this song safely.';
+
+  @override
+  String get trimSongRestoreFailed =>
+      'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+
+  @override
   String get whatsNewTitle => 'What’s new';
 
   @override

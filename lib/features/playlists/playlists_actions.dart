@@ -48,6 +48,7 @@ class PlaylistsActions {
     this.onGoToAlbum,
     this.onGoToArtist,
     this.onEditTags,
+    this.onTrimSong,
   });
 
   /// The player (`PlayerController` in features/player_bar).
@@ -75,6 +76,9 @@ class PlaylistsActions {
   /// Song ⋮ › Edit tags (features/tag_editor), as in the Library and on album and style pages
   /// (review R3-B05).
   final void Function(BuildContext context, List<int> songIds)? onEditTags;
+
+  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
+  final void Function(BuildContext context, int songId)? onTrimSong;
 }
 
 final playlistsActionsProvider = Provider<PlaylistsActions>(

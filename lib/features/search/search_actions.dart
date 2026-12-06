@@ -61,6 +61,7 @@ class SearchActions {
     this.onAddToEnd,
     this.onAddToPlaylist,
     this.onEditTags,
+    this.onTrimSong,
     this.isUnknownAlbum = _isBlank,
     this.isUnknownArtist = _isBlank,
   });
@@ -102,6 +103,9 @@ class SearchActions {
   final void Function(List<int> songIds)? onAddToEnd;
   final void Function(BuildContext context, List<int> songIds)? onAddToPlaylist;
   final void Function(BuildContext context, List<int> songIds)? onEditTags;
+
+  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
+  final void Function(BuildContext context, int songId)? onTrimSong;
 
   /// Library's rules for an album or artist tag that stands for "unknown" (empty, or a junk tag
   /// like `<unknown>`): a song result's menu has no Go to album / Go to artist for those.

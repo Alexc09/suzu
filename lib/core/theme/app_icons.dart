@@ -48,6 +48,7 @@ abstract final class AppIcons {
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
   static const IconData computer = IconData(0xe30a, fontFamily: fontFamily); // computer
   static const IconData contrast = IconData(0xeb37, fontFamily: fontFamily); // contrast
+  static const IconData contentCut = IconData(0xe14e, fontFamily: fontFamily); // content_cut
   static const IconData createNewFolder = IconData(
     0xe2cc,
     fontFamily: fontFamily,
@@ -165,6 +166,7 @@ abstract final class AppIcons {
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
+  static const IconData stop = IconData(0xe047, fontFamily: fontFamily); // stop
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
   static const IconData surroundSound = IconData(0xe049, fontFamily: fontFamily); // surround_sound

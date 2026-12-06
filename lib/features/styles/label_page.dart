@@ -217,6 +217,7 @@ class LabelPage extends ConsumerWidget {
     final openAlbum = songActions.openAlbum;
     final openArtist = songActions.openArtist;
     final editTags = songActions.editTags;
+    final trimSong = songActions.trimSong;
     void whileMounted(void Function() action) {
       if (rowContext.mounted) action();
     }
@@ -265,6 +266,12 @@ class LabelPage extends ConsumerWidget {
           icon: AppIcons.edit,
           label: l10n.tagEditorMenuItem,
           onSelected: () => whileMounted(() => editTags(rowContext, [song.id])),
+        ),
+      if (trimSong != null)
+        SongMenuItem(
+          icon: AppIcons.contentCut,
+          label: l10n.trimSongMenu,
+          onSelected: () => whileMounted(() => trimSong(rowContext, song.id)),
         ),
       SongMenuItem(
         icon: AppIcons.delete,

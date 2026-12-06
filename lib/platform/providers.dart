@@ -17,12 +17,14 @@ import 'pigeon_song_lyrics_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
 import 'pigeon_tag_editor_service.dart';
+import 'pigeon_trim_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'song_trash_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
+import 'trim_service.dart';
 
 /// The music library. Tests override it with a `FakeLibraryService`.
 final libraryServiceProvider = Provider<LibraryService>((ref) => PigeonLibraryService());
@@ -71,6 +73,14 @@ final soundServiceProvider = Provider<SoundService>((ref) {
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.
 final tagEditorServiceProvider = Provider<TagEditorService>((ref) => PigeonTagEditorService());
+
+/// Trim song: cuts a song's file in place, its waveform and preview. Tests override it with a
+/// `FakeTrimService`.
+final trimServiceProvider = Provider<TrimService>((ref) {
+  final service = PigeonTrimService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 // Delete songs: files go to Android's trash and back. Tests override it with a
 // `FakeSongTrashService`.

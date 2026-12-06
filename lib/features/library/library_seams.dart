@@ -16,6 +16,7 @@ class LibrarySongActions {
     this.addToEndOfQueue = _ignoreSongs,
     this.addToPlaylist = _ignoreAddToPlaylist,
     this.editTags = _ignoreEditTags,
+    this.trimSong,
   });
 
   /// Replaces the queue with [songIds] and plays from [startIndex]. [listName] is what
@@ -34,6 +35,9 @@ class LibrarySongActions {
   /// Opens the tag editor for [songIds]. [listName] is the album's name when the whole album is
   /// edited.
   final void Function(BuildContext context, List<int> songIds, {String? listName}) editTags;
+
+  /// Song ⋮ › Trim song: opens the Trim song page for one song. Null hides the item.
+  final void Function(BuildContext context, int songId)? trimSong;
 }
 
 void _ignorePlay(List<int> songIds, {int startIndex = 0, String? listName, ListSource? source}) {

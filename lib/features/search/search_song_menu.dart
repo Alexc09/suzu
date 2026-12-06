@@ -27,6 +27,7 @@ List<SongMenuItem> searchSongMenuItems({
   final openAlbum = actions.onOpenAlbum;
   final openArtist = actions.onOpenArtist;
   final editTags = actions.onEditTags;
+  final trimSong = actions.onTrimSong;
   return [
     if (playNext != null)
       SongMenuItem(
@@ -63,6 +64,12 @@ List<SongMenuItem> searchSongMenuItems({
         icon: AppIcons.edit,
         label: l10n.tagEditorMenuItem,
         onSelected: () => editTags(pageContext, songIds),
+      ),
+    if (trimSong != null)
+      SongMenuItem(
+        icon: AppIcons.contentCut,
+        label: l10n.trimSongMenu,
+        onSelected: () => trimSong(pageContext, song.id),
       ),
     SongMenuItem(
       icon: AppIcons.delete,

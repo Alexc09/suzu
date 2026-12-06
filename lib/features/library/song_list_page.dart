@@ -261,6 +261,12 @@ Future<void> showLibrarySongMenu(
       label: l10n.tagEditorMenuItem,
       onSelected: () => actions.editTags(rowContext, [song.id]),
     ),
+    if (actions.trimSong case final trimSong?)
+      SongMenuItem(
+        icon: AppIcons.contentCut,
+        label: l10n.trimSongMenu,
+        onSelected: () => trimSong(rowContext, song.id),
+      ),
     SongMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
