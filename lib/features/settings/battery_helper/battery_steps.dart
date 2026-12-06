@@ -66,6 +66,12 @@ class BatterySteps extends StatelessWidget {
                   ),
               ],
               selected: {shownMaker},
+              // Design `.stg-brand .seg button` (tonal-settings.css:91): at least 44 high,
+              // padding 4 6.
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+                padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6, vertical: 4)),
+              ),
               showSelectedIcon: true,
               selectedIcon: const Icon(AppIcons.check),
               onSelectionChanged: (picked) => onPickMaker(picked.single),

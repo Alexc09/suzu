@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../platform/models.dart';
 
@@ -77,7 +78,6 @@ class BatteryStatusCard extends StatelessWidget {
       ),
     };
     final isIconFilled = batteryUse != BatteryUse.unknown;
-    final textTheme = Theme.of(context).textTheme;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
       padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 18, AppSpacing.textSide, 18),
@@ -96,7 +96,17 @@ class BatteryStatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: textTheme.titleMedium?.copyWith(color: foreground)),
+                // Design: 650 15/20 body font (tonal-settings.css:20); the red Restricted card
+                // 650 16/22 Figtree (tonal-dev.css:16).
+                Text(
+                  title,
+                  style: isRestricted
+                      ? context.appText.statsCardTitle.copyWith(color: foreground)
+                      : context.appText.rowTitle.copyWith(
+                          color: foreground,
+                          fontWeight: AppFontWeights.semiBoldPlus,
+                        ),
+                ),
                 const SizedBox(height: 6),
                 Text(body, style: context.appText.note.copyWith(color: bodyColor)),
                 if (isRestricted) ...[

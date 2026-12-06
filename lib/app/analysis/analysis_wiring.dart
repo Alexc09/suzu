@@ -79,6 +79,14 @@ class _AppAnalysisControls implements AnalysisControls {
 
   @override
   Future<void> resume() => _ref.read(analysisJobControllerProvider).resume();
+
+  @override
+  Future<void> reanalyseAll() =>
+      _ref.read(analysisJobControllerProvider).reanalyseAll();
+
+  @override
+  Future<void> stopReanalysis() =>
+      _ref.read(analysisJobControllerProvider).stopReanalysis();
 }
 
 List<Override> analysisOverrides() => [

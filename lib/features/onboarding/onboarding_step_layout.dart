@@ -23,6 +23,9 @@ class OnboardingStepHeader extends StatelessWidget {
   static const double _iconSize = 30;
   static const double _iconGap = 20;
   static const double _messageGap = 10;
+  static const double _titleLetterSpacing = -0.28;
+  static const double _messageSize = 16;
+  static const double _messageLineHeight = 24;
   static const double _bottomPadding = 20;
 
   @override
@@ -59,15 +62,20 @@ class OnboardingStepHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
+              // Design `letter-spacing: -.01em` (tonal-onboarding.css:31).
               style: textTheme.headlineMedium?.copyWith(
                 color: colors.onSurface,
+                letterSpacing: _titleLetterSpacing,
               ),
             ),
           ),
           const SizedBox(height: _messageGap),
           Text(
             message,
+            // Design 16/24 regular (tonal-onboarding.css:32).
             style: textTheme.bodyLarge?.copyWith(
+              fontSize: _messageSize,
+              height: _messageLineHeight / _messageSize,
               fontWeight: FontWeight.w400,
               color: colors.onSurfaceVariant,
             ),

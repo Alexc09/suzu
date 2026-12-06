@@ -60,3 +60,8 @@ final appVersionProvider = Provider<String?>((ref) => null);
 /// Called after a restore (or its undo) wrote the settings file, so other features' screens
 /// read their saved settings again. lib/app fills it in; the default does nothing.
 final settingsRestoredProvider = Provider<void Function()>((ref) => () {});
+
+/// Opens the app's public code in the browser (the "Open the code" button of the open-source
+/// sheet). Null hides the button: there is no public repository link yet, and the design says
+/// the link comes when the code is published. lib/app fills it in then.
+final openSourceCodeProvider = Provider<VoidCallback?>((ref) => null);

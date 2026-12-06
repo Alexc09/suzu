@@ -7,19 +7,27 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/wordmark_slot.dart';
 
 import 'credits.dart';
+import 'open_source_sheet.dart';
 import 'settings_page.dart';
 import 'settings_ports.dart';
+import 'whats_new/promise_card.dart';
+import 'whats_new/whats_new.dart';
+import 'whats_new/whats_new_page.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// About and credits (spec §4.26), milestone 1: the app, its version, GPL-3.0, the credits the
-/// model licences require, the libraries (assets/config/credits.json) and the bundled fonts'
-/// licences. "What's new" and the promise card come later.
+/// About and credits (spec §4.26, design `renderAbout`): the app and its version, "What's new in
+/// 1.0" (the newest release's first changes from whats_new.json), the promise card, the credits
+/// the model licences require, the libraries (assets/config/credits.json), the bundled fonts'
+/// licences and the GPL-3.0 row.
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   static const double _appIconSize = 72;
   static const double _appIconRadius = 22;
   static const double _appGlyphSize = 40;
+
+  /// Changes shown under "What's new in 1.0" (design: 4 lines).
+  static const int _newsShown = 4;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,6 +36,7 @@ class AboutPage extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final version = ref.watch(appVersionProvider);
     final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
+    final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: AppSizes.topBarHeight,
@@ -57,7 +66,7 @@ class AboutPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 const WordmarkSlot(),
                 if (version != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     l10n.settingsVersion(version),
                     style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
@@ -66,15 +75,26 @@ class AboutPage extends ConsumerWidget {
               ],
             ),
           ),
-          SettingsGroup(
-            label: l10n.settingsOpenSourceTitle,
-            children: [SettingsRow(icon: AppIcons.codeIcon, title: l10n.settingsOpenSourceText)],
-          ),
+          if (newest != null) ...[
+            SettingsGroup(
+              label: l10n.aboutWhatsNewHeader(newest.version),
+              children: [
+                _NewsList(
+                  newest
+                      .changesIn(Localizations.localeOf(context).languageCode)
+                      .take(_newsShown)
+                      .toList(),
+                ),
+                const _SeeAllNewsRow(),
+              ],
+            ),
+            const PromiseCard(),
+          ],
           SettingsGroup(
             label: l10n.settingsCreditsHeader,
             children: [
               SettingsRow(
-                icon: AppIcons.science,
+                icon: AppIcons.graphicEq,
                 title: l10n.settingsCreditEssentiaModels,
                 subtitle: l10n.settingsCreditEssentiaModelsText,
               ),
@@ -97,6 +117,11 @@ class AboutPage extends ConsumerWidget {
                 icon: AppIcons.lyrics,
                 title: l10n.settingsCreditLrclib,
                 subtitle: l10n.settingsCreditLrclibText,
+              ),
+              SettingsRow(
+                icon: AppIcons.headphones,
+                title: l10n.aboutCreditAutoEq,
+                subtitle: l10n.aboutCreditAutoEqText,
               ),
             ],
           ),
@@ -138,8 +163,96 @@ class AboutPage extends ConsumerWidget {
               ),
             ],
           ),
+          SettingsGroup(
+            label: '',
+            children: [
+              SettingsRow(
+                icon: AppIcons.codeIcon,
+                title: l10n.settingsOpenSourceTitle,
+                subtitle: l10n.settingsOpenSourceRowSubtitle,
+                trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+                onTap: () => showOpenSourceSheet(context),
+              ),
+            ],
+          ),
           const EssentiaCredit(),
         ],
+      ),
+    );
+  }
+}
+
+/// The newest release's first changes as a bullet list (design `.stg-news ul`,
+/// tonal-settings.css:67-68): padding 14 20 14 36, 14/20, 8 between lines.
+class _NewsList extends StatelessWidget {
+  const _NewsList(this.changes);
+
+  final List<String> changes;
+
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(20, 14, 20, 14);
+  static const double _bulletWidth = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
+    return Padding(
+      padding: _padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (index, change) in changes.indexed)
+            Padding(
+              padding: EdgeInsets.only(top: index == 0 ? 0 : AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: _bulletWidth,
+                    child: ExcludeSemantics(child: Text('•', style: style)),
+                  ),
+                  Expanded(child: Text(change, style: style)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "See everything that’s new" (design `stg-more`): `primary` 600 text and a chevron.
+class _SeeAllNewsRow extends StatelessWidget {
+  const _SeeAllNewsRow();
+
+  static const double _minHeight = 64;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsNewPage())),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _minHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  AppLocalizations.of(context).aboutWhatsNewSeeAll,
+                  style: context.appText.rowTitle.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+            ],
+          ),
+        ),
       ),
     );
   }

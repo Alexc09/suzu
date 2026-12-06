@@ -148,12 +148,14 @@ class _LanguageRow extends StatelessWidget {
   final IconData? icon;
   final Locale? locale;
 
-  static const double _minHeight = 64;
+  /// Design `.stg-lang { min-height: 60px }` (tonal-settings.css:78).
+  static const double _minHeight = 60;
   static const double _verticalPadding = 10;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isPicked = RadioGroup.maybeOf<String>(context)?.groupValue == value;
     return MergeSemantics(
       child: InkWell(
         onTap: () => RadioGroup.maybeOf<String>(context)?.onChanged(value),
@@ -188,7 +190,16 @@ class _LanguageRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Radio<String>(value: value),
+                // The design's 20 dp radio (`.xp-radio`, tonal-settings.css:80-82); the Radio
+                // stays for its screen-reader and keyboard behaviour, drawn at that size.
+                Radio<String>(
+                  value: value,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  fillColor: WidgetStatePropertyAll(
+                    isPicked ? colors.primary : colors.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
