@@ -4868,6 +4868,12 @@ abstract class AppLocalizations {
   /// **'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.'**
   String get shuffleSimilarityNoSongsAnalysed;
 
+  /// Why Shuffle by similarity can't be picked yet: no song has AI tags, but on-phone analysis is running (or waiting for charging).
+  ///
+  /// In en, this message translates to:
+  /// **'Needs song analysis. Analysis has started; this works once the first batch of songs is ready.'**
+  String get shuffleSimilarityAnalysing;
+
   /// Why Shuffle by similarity can't be picked: no song of this list has AI tags.
   ///
   /// In en, this message translates to:

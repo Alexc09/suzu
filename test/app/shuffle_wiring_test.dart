@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/shuffle_wiring.dart';
@@ -10,8 +11,10 @@ import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 
 import '../core/ui_test_kit.dart';
+import '../features/analysis_fakes.dart';
 import '../features/player_bar/player_test_kit.dart';
 
 void main() {
@@ -27,12 +30,13 @@ void main() {
     WidgetTester tester, {
     int songCount = 8,
     bool isAiOn = true,
+    List<Override> overrides = const [],
   }) async {
     usePhoneWindow(tester);
     h = (await tester.runAsync(
       () => PlayerHarness.start(
         songCount: songCount,
-        overrides: [aiEnabledProvider.overrideWithValue(isAiOn)],
+        overrides: [aiEnabledProvider.overrideWithValue(isAiOn), ...overrides],
       ),
     ))!;
     addTearDown(() => tester.runAsync(h.dispose));
@@ -152,6 +156,41 @@ void main() {
     expect(h.queue, unorderedEquals(list));
     expect(h.session.shuffleKind, ShuffleKind.random);
   });
+
+  // Review R2-E10: while the phone analysed its first songs, the sheet said to import saved tags.
+  testWidgets(
+    'while analysis runs and no song is saved yet, the sheet says analysis has started',
+    (tester) async {
+      final analysis = FakeAnalysis(
+        const AnalysisProgress(
+          activity: AnalysisActivity.running,
+          analysedCount: 3,
+          songCount: 8,
+        ),
+      );
+      final context = await start(tester, overrides: analysis.overrides);
+      unawaited(
+        flow().shuffleList(
+          context,
+          h.songIds.sublist(0, 3),
+          listName: 'Late night',
+          withOptions: true,
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Needs song analysis. Analysis has started; this works once the first batch of songs '
+          'is ready.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Import saved tags'), findsNothing);
+    },
+  );
 
   group('Now playing\'s tap', () {
     testWidgets('turns plain Shuffle on, then off back to the list order', (
