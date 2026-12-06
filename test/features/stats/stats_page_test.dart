@@ -10,6 +10,7 @@ import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
 import 'package:music_player/features/stats/stats_library.dart';
+import 'package:music_player/features/stats/stats_library_cards.dart';
 import 'package:music_player/features/stats/stats_listening_cards.dart';
 import 'package:music_player/features/stats/stats_page.dart';
 import 'package:music_player/features/stats/stats_seams.dart';
@@ -217,6 +218,15 @@ void main() {
         expect(find.text('songs on this phone'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Korean'), 200, scrollable: pageScroll.first);
         expect(find.text('Vocals and instrumental'), findsOneWidget);
+        // Both parts of the split bar are drawn 14 dp high (design review A01: they were 0).
+        final parts = find.descendant(
+          of: find.byType(VocalsSplitCard),
+          matching: find.byType(ColoredBox),
+        );
+        expect(parts, findsNWidgets(2));
+        for (final part in parts.evaluate()) {
+          expect(tester.getSize(find.byWidget(part.widget)).height, 14);
+        }
         expect(find.text('K-pop'), findsOneWidget);
         expect(find.text('Top languages sung'), findsOneWidget);
         // 600 of 646 songs analysed: the AI cards say "So far".

@@ -201,13 +201,12 @@ class _Heading extends StatelessWidget {
             ),
           ),
           const SizedBox(width: _MoreSizes.titleCountGap),
-          Flexible(
-            child: Text(
-              isBar ? '$count' : l10n.stylesStyleCount(count),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
-            ),
+          // The short count takes only its own width; as a second Flexible it held half the
+          // free space, so the bar's title was cut to "More s…" (design review A05).
+          Text(
+            isBar ? '$count' : l10n.stylesStyleCount(count),
+            maxLines: 1,
+            style: context.appText.tagChip.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),

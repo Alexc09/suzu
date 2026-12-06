@@ -133,7 +133,10 @@ class _ChipTouch extends StatelessWidget {
       onTap: onTap,
       child: SizedBox(
         height: touchHeight,
+        // widthFactor 1: inside the blocks' Wrap a plain Center would take the whole row width,
+        // so every block stood on its own line (design review A04).
         child: Center(
+          widthFactor: 1,
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(

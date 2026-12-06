@@ -58,7 +58,10 @@ class SongsToolbarButton extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         customBorder: shape,
+        // widthFactor 1: in the toolbar's Wrap a plain Center would take the whole row width,
+        // so Sort and Filter stacked one per line (design review A02).
         child: Center(
+          widthFactor: 1,
           child: Material(
             color: isOn ? colors.secondaryContainer : Colors.transparent,
             shape: shape,
@@ -104,10 +107,9 @@ class _CountBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Container(
-      constraints: const BoxConstraints(
-        minWidth: SongsToolbarSizes.badgeSize,
-        minHeight: SongsToolbarSizes.badgeSize,
-      ),
+      // A fixed height: with its centred text the badge would otherwise fill the button's height.
+      height: SongsToolbarSizes.badgeSize,
+      constraints: const BoxConstraints(minWidth: SongsToolbarSizes.badgeSize),
       padding: const EdgeInsets.symmetric(horizontal: SongsToolbarSizes.badgeSidePadding),
       alignment: Alignment.center,
       decoration: ShapeDecoration(color: colors.primary, shape: const StadiumBorder()),
@@ -149,6 +151,7 @@ class ActiveFilterChip extends StatelessWidget {
           onTap: onRemove,
           borderRadius: AppRadii.chipRadius,
           child: Center(
+            widthFactor: 1,
             child: Material(
               color: colors.secondaryContainer,
               borderRadius: AppRadii.chipRadius,

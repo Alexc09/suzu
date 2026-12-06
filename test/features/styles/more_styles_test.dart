@@ -223,6 +223,8 @@ void main() {
       // The bar's Show fewer and the one under the list.
       expect(find.text('Show fewer'), findsNWidgets(2));
       expect(find.text('Trap'), findsOneWidget);
+      // At 412 dp with Sort's label the bar's title shows whole (design review A05: "More s…").
+      expectTextWhole(tester, find.text('More styles'));
       final tabsBottom = tester.getBottomLeft(find.byType(TabBar)).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await settle(tester);

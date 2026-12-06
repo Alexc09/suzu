@@ -40,9 +40,7 @@ class LibraryTotalCard extends StatelessWidget {
             const SizedBox(height: _labelGap),
             Text(
               l10n.statsSongsOnPhone(songCount),
-              style: textTheme.bodyMedium?.copyWith(
-                color: onCard.withValues(alpha: _labelOpacity),
-              ),
+              style: textTheme.bodyMedium?.copyWith(color: onCard.withValues(alpha: _labelOpacity)),
             ),
           ],
         ),
@@ -67,10 +65,9 @@ class _SoFarTag extends StatelessWidget {
         padding: _padding,
         child: Text(
           AppLocalizations.of(context).statsSoFar,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            height: 1,
-            color: colors.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.labelMedium?.copyWith(height: 1, color: colors.onSurfaceVariant),
         ),
       ),
     );
@@ -97,10 +94,7 @@ class VocalsSplitCard extends StatelessWidget {
     final instrumental = library.instrumentalCount;
     final total = vocals + instrumental;
     final muted = context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
-    final bold = muted.copyWith(
-      fontWeight: AppFontWeights.semiBoldPlus,
-      color: colors.onSurface,
-    );
+    final bold = muted.copyWith(fontWeight: AppFontWeights.semiBoldPlus, color: colors.onSurface);
     Widget count(int value, String label) => Text.rich(
       TextSpan(
         children: [
@@ -114,10 +108,7 @@ class VocalsSplitCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          StatsCardTitle(
-            l10n.statsVocalsTitle,
-            tag: library.isSoFar ? const _SoFarTag() : null,
-          ),
+          StatsCardTitle(l10n.statsVocalsTitle, tag: library.isSoFar ? const _SoFarTag() : null),
           Semantics(
             label: l10n.statsVocalsSplit(vocals, instrumental),
             child: ExcludeSemantics(
@@ -125,10 +116,16 @@ class VocalsSplitCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(_barRadius),
                 child: SizedBox(
                   height: _barHeight,
+                  // stretch: a ColoredBox with no child takes the smallest height it may, so
+                  // in a centred Row the parts were 0 high and the bar was not drawn (A01).
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (vocals > 0)
-                        Expanded(flex: vocals, child: ColoredBox(color: colors.primary)),
+                        Expanded(
+                          flex: vocals,
+                          child: ColoredBox(color: colors.primary),
+                        ),
                       if (vocals > 0 && instrumental > 0) const SizedBox(width: _partGap),
                       if (instrumental > 0 || total == 0)
                         Expanded(

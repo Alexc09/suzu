@@ -183,6 +183,42 @@ void main() {
     }
   });
 
+  for (final (name, physical) in [
+    ('portrait', const Size(1080, 2340)),
+    ('landscape', const Size(2340, 1080)),
+  ]) {
+    testWidgets('Sort, Filter, a filter chip and Clear all sit side by side ($name, A02/A03)', (
+      tester,
+    ) async {
+      usePhoneWindow(tester, size: physical / 2.625, pixelRatio: 2.625);
+      await tester.runAsync(seedLibrary);
+      await tester.pumpWidget(app(brightness: Brightness.light));
+      await settle(tester);
+
+      final buttons = find.byType(SongsToolbarButton);
+      expect(buttons, findsNWidgets(2));
+      final sort = tester.getRect(buttons.first);
+      final filter = tester.getRect(buttons.last);
+      expect(sort.left, AppSpacing.listSide, reason: 'Sort starts at the side margin');
+      expect(sort.width, lessThan(200), reason: 'Sort is as wide as its label');
+      expect(filter.top, sort.top, reason: 'Filter is on the same row as Sort');
+      expect(filter.left, sort.right + AppSpacing.sm);
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+      container.read(songFilterProvider.notifier).toggleStyle('Electronic---Ambient');
+      await settle(tester);
+      final chip = tester.getRect(find.byType(ActiveFilterChip));
+      final clearAll = tester.getRect(find.byType(ClearFiltersButton));
+      expect(chip.left, AppSpacing.listSide);
+      expect(chip.width, lessThan(200), reason: 'the chip is as wide as its label');
+      expect(clearAll.top, chip.top, reason: 'Clear all follows the chip on its row');
+      // The count badge is the design's 20 dp circle, not the button's full height.
+      final badge = find.descendant(of: buttons.last, matching: find.text('1'));
+      final badgeBox = find.ancestor(of: badge, matching: find.byType(Container)).first;
+      expect(tester.getSize(badgeBox), const Size(20, 20));
+    });
+  }
+
   testWidgets('the Styles tab is hidden when AI is off', (tester) async {
     usePhoneWindow(tester);
     await tester.runAsync(seedLibrary);
