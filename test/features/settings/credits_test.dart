@@ -33,12 +33,9 @@ List<String> _gradleLibraries() => [
 /// The `FetchContent_Declare` names (whisper.cpp) and `add_subdirectory` folders (the Essentia
 /// build) in the native build.
 List<String> _nativeLibraries() => [
-  for (final match
-      in RegExp(
-        r'(?:FetchContent_Declare|add_subdirectory)\(\s*(\w+)',
-      ).allMatches(
-        File('android/app/src/main/cpp/CMakeLists.txt').readAsStringSync(),
-      ))
+  for (final match in RegExp(
+    r'(?:FetchContent_Declare|add_subdirectory)\(\s*(\w+)',
+  ).allMatches(File('android/app/src/main/cpp/CMakeLists.txt').readAsStringSync()))
     match.group(1)!,
 ];
 
@@ -51,8 +48,21 @@ List<String> _pubspecAssets() => [
     match.group(1)!,
 ];
 
+/// The `family:` names under `flutter: fonts:` in pubspec.yaml.
+List<String> _pubspecFontFamilies() => [
+  for (final match in RegExp(
+    r'^    - family: (\S+)$',
+    multiLine: true,
+  ).allMatches(File('pubspec.yaml').readAsStringSync()))
+    match.group(1)!,
+];
+
+bool _isBundled(String path, List<String> assets) =>
+    assets.any((asset) => asset == path || (asset.endsWith('/') && path.startsWith(asset)));
+
 /// Licences whose notice must ship with the app (third_party LICENCES.md of the Essentia build).
 const _noticeLicences = {
+  CreditLicence.mit,
   CreditLicence.bsd2,
   CreditLicence.bsd3,
   CreditLicence.mpl2,
@@ -78,10 +88,7 @@ void main() {
     test('names every Android library the app depends on', () {
       final covered = {for (final l in result.libraries) ...l.androidLibraries};
       final libraries = _gradleLibraries();
-      expect(
-        libraries,
-        contains('com.microsoft.onnxruntime:onnxruntime-android'),
-      );
+      expect(libraries, contains('com.microsoft.onnxruntime:onnxruntime-android'));
       expect(libraries.where((name) => !covered.contains(name)), isEmpty);
     });
 
@@ -92,7 +99,7 @@ void main() {
       expect(libraries.where((name) => !covered.contains(name)), isEmpty);
     });
 
-    test('ships the licence text of native code under BSD, MPL or AGPL', () {
+    test('ships the licence text of native code under MIT, BSD, MPL or AGPL', () {
       final missing = [
         for (final l in result.libraries)
           if (l.nativeLibraries.isNotEmpty &&
@@ -103,7 +110,7 @@ void main() {
       expect(missing, isEmpty);
       expect([
         for (final l in result.libraries) l.name,
-      ], containsAll(['Essentia', 'KissFFT', 'libsamplerate', 'Eigen']));
+      ], containsAll(['whisper.cpp (ggml)', 'Essentia', 'KissFFT', 'libsamplerate', 'Eigen']));
     });
 
     test('every licence file exists and is bundled', () {
@@ -113,36 +120,53 @@ void main() {
         final path = library.licenceFile;
         if (path == null) continue;
         expect(File(path).readAsStringSync().trim(), isNotEmpty, reason: path);
-        final isBundled = assets.any(
-          (asset) =>
-              asset == path || (asset.endsWith('/') && path.startsWith(asset)),
-        );
-        expect(isBundled, isTrue, reason: '$path is not in pubspec.yaml');
+        expect(_isBundled(path, assets), isTrue, reason: '$path is not in pubspec.yaml');
       }
     });
   });
 
-  test(
-    'licence entries come from each licenceFile; a missing one is left out',
-    () async {
-      final bundle = _MapBundle({
-        Credits.assetPath: '''
+  test('every bundled font has a licence text that exists and is bundled', () {
+    final families = _pubspecFontFamilies();
+    expect(families, contains('Figtree')); // the reader found the list
+    expect([for (final font in fontLicences) font.family], unorderedEquals(families));
+    final assets = _pubspecAssets();
+    for (final font in fontLicences) {
+      final path = font.licenceFile;
+      expect(File(path).readAsStringSync().trim(), isNotEmpty, reason: path);
+      expect(_isBundled(path, assets), isTrue, reason: '$path is not in pubspec.yaml');
+    }
+  });
+
+  test('the licence page also gets each font licence', () async {
+    final bundle = _MapBundle({
+      Credits.assetPath: '{"version": 1, "libraries": []}',
+      for (final font in fontLicences) font.licenceFile: 'Licence of ${font.name}',
+    });
+    final entries = await libraryLicenceEntries(bundle).toList();
+    expect(
+      [for (final e in entries) e.packages.single],
+      [for (final font in fontLicences) font.name],
+    );
+  });
+
+  test('licence entries come from each licenceFile; a missing one is left out', () async {
+    final bundle = _MapBundle({
+      Credits.assetPath: '''
         {"version": 1, "libraries": [
           {"name": "Shown", "licence": "bsd-2-clause", "licenceFile": "a.txt"},
           {"name": "No text", "licence": "mit"},
           {"name": "Missing", "licence": "mpl-2.0", "licenceFile": "gone.txt"}
         ]}''',
-        'a.txt': 'Copyright (c) Someone\n\nRedistribution is permitted.',
-      });
-      final entries = await libraryLicenceEntries(bundle).toList();
-      expect(entries, hasLength(1));
-      expect(entries.single.packages, ['Shown']);
-      expect(
-        [for (final p in entries.single.paragraphs) p.text],
-        ['Copyright (c) Someone', 'Redistribution is permitted.'],
-      );
-    },
-  );
+      'a.txt': 'Copyright (c) Someone\n\nRedistribution is permitted.',
+    });
+    final entries = await libraryLicenceEntries(bundle).toList();
+    expect(entries, hasLength(1));
+    expect(entries.single.packages, ['Shown']);
+    expect(
+      [for (final p in entries.single.paragraphs) p.text],
+      ['Copyright (c) Someone', 'Redistribution is permitted.'],
+    );
+  });
 
   test('a licenceFile that is not a non-empty string is a bad entry', () {
     final result = Credits.parse('''
@@ -169,10 +193,7 @@ void main() {
 
   test('a broken file or another version gives no rows', () {
     expect(Credits.parse('{').libraries, isEmpty);
-    expect(
-      Credits.parse('{"version": 2, "libraries": []}').problems,
-      isNotEmpty,
-    );
+    expect(Credits.parse('{"version": 2, "libraries": []}').problems, isNotEmpty);
   });
 }
 

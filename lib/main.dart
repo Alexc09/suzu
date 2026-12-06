@@ -14,7 +14,8 @@ import 'features/settings/app_settings_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Native libraries' licence texts (credits.json `licenceFile`); read only when the page opens.
+  // Native libraries' (credits.json `licenceFile`) and fonts' licence texts; read only when the
+  // page opens.
   LicenseRegistry.addLicense(() => libraryLicenceEntries(rootBundle));
   // Settings, tuning and the folder hints are read once, before the first frame (wiring note 1).
   final store = JsonFileSettingsStore();

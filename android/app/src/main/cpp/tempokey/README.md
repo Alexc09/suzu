@@ -22,7 +22,7 @@ Licences: `LICENCES.md` (Essentia is AGPL-3.0; the upstream licence files are ke
 | `android/proguard-rules.pro` | keep rule for the JNI class (copied into `android/app/proguard-rules.pro`) |
 | `gen/` | Essentia's algorithm registration file, `version.h` and the list of algorithm sources |
 | `third_party/essentia` | Essentia core and the needed algorithms, commit `36ec3d929402d491cbbb1120c54631e8c205b0ff` (KissFFT 1.3.0 is inside `src/3rdparty/`) |
-| `third_party/libsamplerate` | libsamplerate 0.2.2 (only the medium-quality sinc converter is compiled) |
+| `third_party/libsamplerate` | libsamplerate 0.2.2 (only the medium-quality sinc converter is compiled; the best- and fastest-quality coefficient tables, `high_qual_coeffs.h` (9 MB) and `fastest_coeffs.h`, are left out, so `ENABLE_SINC_BEST_CONVERTER` and `ENABLE_SINC_FAST_CONVERTER` must stay off) |
 | `third_party/eigen` | Eigen 3.4.0 headers, used with `EIGEN_MPL2_ONLY` |
 
 ## How the app builds it

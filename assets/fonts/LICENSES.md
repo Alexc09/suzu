@@ -12,5 +12,6 @@ the OFL; none of these fonts has a Reserved Font Name, so the family names stay.
 | `MaterialSymbolsRounded-Variable.ttf` | Material Symbols Rounded, © Google | Apache License 2.0 (`LICENSE-MaterialSymbols.txt`) | github.com/google/material-design-icons `variablefont/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf` | fill 0–1, weight 400–500; grade 0 and optical size 24 fixed |
 
 The icon codepoints used in `lib/core/theme/app_icons.dart` come from the `.codepoints` file next
-to the Material Symbols font in the same repository. The licence files here must ship with the
-app (show them on About › Open-source licences).
+to the Material Symbols font in the same repository. The licence files here ship with the app: they
+are listed in `pubspec.yaml` and shown on About › "All open-source licences" (`fontLicences` in
+`lib/features/settings/credits.dart`).

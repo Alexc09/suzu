@@ -68,7 +68,8 @@ target_include_directories(tempokey_obj PUBLIC
 target_compile_definitions(tempokey_obj PRIVATE
   EIGEN_MPL2_ONLY EIGEN_PERMANENTLY_DISABLE_STUPID_WARNINGS __STDC_CONSTANT_MACROS
   ESSENTIA_EXPORTS)
-# libsamplerate: only the converter MonoLoader uses (quality 1 = SRC_SINC_MEDIUM_QUALITY)
+# libsamplerate: only the converter MonoLoader uses (quality 1 = SRC_SINC_MEDIUM_QUALITY). The best and
+# fastest converters' coefficient tables are not vendored, so don't enable those converters.
 set_source_files_properties(${SAMPLERATE_SOURCES} PROPERTIES COMPILE_DEFINITIONS
   "ENABLE_SINC_MEDIUM_CONVERTER;HAVE_STDBOOL_H;PACKAGE=\"libsamplerate\";VERSION=\"0.2.2\"")
 target_compile_options(tempokey_obj PRIVATE -w -ffunction-sections -fdata-sections

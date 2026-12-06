@@ -59,9 +59,7 @@ abstract final class Credits {
 
   /// Parses [jsonText]. Never throws: a broken file gives no rows, a bad entry is skipped, and
   /// each problem is listed.
-  static ({List<LibraryCredit> libraries, List<String> problems}) parse(
-    String jsonText,
-  ) {
+  static ({List<LibraryCredit> libraries, List<String> problems}) parse(String jsonText) {
     Object? decoded;
     try {
       decoded = jsonDecode(jsonText);
@@ -113,18 +111,13 @@ abstract final class Credits {
     if (_licenceOf(raw['licence']) == null) {
       return 'unknown licence "${raw['licence']}"';
     }
-    for (final key in [
-      'flutterPackages',
-      'androidLibraries',
-      'nativeLibraries',
-    ]) {
+    for (final key in ['flutterPackages', 'androidLibraries', 'nativeLibraries']) {
       if (raw.containsKey(key) && _strings(raw[key]) == null) {
         return '$key is not a list of strings';
       }
     }
     final licenceFile = raw['licenceFile'];
-    if (raw.containsKey('licenceFile') &&
-        (licenceFile is! String || licenceFile.trim().isEmpty)) {
+    if (raw.containsKey('licenceFile') && (licenceFile is! String || licenceFile.trim().isEmpty)) {
       return 'licenceFile is not a non-empty string';
     }
     return null;
@@ -134,9 +127,7 @@ abstract final class Credits {
       CreditLicence.values.where((licence) => licence.id == id).firstOrNull;
 
   static List<String>? _strings(Object? raw) =>
-      raw is List<Object?> && raw.every((item) => item is String)
-      ? raw.cast<String>()
-      : null;
+      raw is List<Object?> && raw.every((item) => item is String) ? raw.cast<String>() : null;
 }
 
 /// Reads the credits from [bundle]. A missing file gives no library rows.
@@ -154,15 +145,50 @@ Future<List<LibraryCredit>> loadLibraryCredits(AssetBundle bundle) async {
   }
 }
 
-/// The licence texts of the libraries with a `licenceFile`, for Flutter's licence page
-/// (registered with `LicenseRegistry` at app start). A text that can't be read is left out.
+/// A bundled font and its licence text (assets/fonts/LICENSES.md).
+@immutable
+class FontLicence {
+  const FontLicence({required this.family, required this.name, required this.licenceFile});
+
+  /// The family name under `flutter: fonts:` in pubspec.yaml.
+  final String family;
+
+  /// The name shown on the licence page.
+  final String name;
+
+  /// The asset holding the licence text, listed under `flutter: assets:` in pubspec.yaml.
+  final String licenceFile;
+}
+
+/// Every font the app bundles, for About › "All open-source licences". The OFL and Apache
+/// licences both ask for their text to ship with the font.
+const fontLicences = [
+  FontLicence(family: 'Figtree', name: 'Figtree font', licenceFile: 'assets/fonts/OFL-Figtree.txt'),
+  FontLicence(
+    family: 'RobotoFlex',
+    name: 'Roboto Flex font',
+    licenceFile: 'assets/fonts/OFL-RobotoFlex.txt',
+  ),
+  FontLicence(
+    family: 'MaterialSymbolsRounded',
+    name: 'Material Symbols Rounded icons',
+    licenceFile: 'assets/fonts/LICENSE-MaterialSymbols.txt',
+  ),
+];
+
+/// The licence texts of the libraries with a `licenceFile` and of the bundled fonts, for
+/// Flutter's licence page (registered with `LicenseRegistry` at app start). A text that can't be
+/// read is left out.
 Stream<LicenseEntry> libraryLicenceEntries(AssetBundle bundle) async* {
-  for (final library in await loadLibraryCredits(bundle)) {
-    final licenceFile = library.licenceFile;
-    if (licenceFile == null) continue;
+  final texts = [
+    for (final library in await loadLibraryCredits(bundle))
+      if (library.licenceFile case final file?) (library.name, file),
+    for (final font in fontLicences) (font.name, font.licenceFile),
+  ];
+  for (final (name, licenceFile) in texts) {
     try {
       final text = await bundle.loadString(licenceFile, cache: false);
-      yield LicenseEntryWithLineBreaks([library.name], text);
+      yield LicenseEntryWithLineBreaks([name], text);
     } on FlutterError catch (error) {
       // The asset is missing from the build: the other licences still show.
       debugPrint('$licenceFile: ${error.message}');
