@@ -16,9 +16,12 @@ final currentTabProvider = NotifierProvider<CurrentTab, MainTab>(
   CurrentTab.new,
 );
 
+/// The tab shown at start (Settings › Playback › "Open the app on"); main.dart reads it.
+final initialTabProvider = Provider<MainTab>((ref) => MainTab.home);
+
 class CurrentTab extends Notifier<MainTab> {
   @override
-  MainTab build() => MainTab.home;
+  MainTab build() => ref.read(initialTabProvider);
 
   void select(MainTab tab) => state = tab;
 }

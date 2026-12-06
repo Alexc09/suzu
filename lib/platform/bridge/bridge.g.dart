@@ -2095,6 +2095,88 @@ class SongTrashResult {
   }
 }
 
+/// What the Kotlin player does between songs and around pauses (Settings › Playback). Flutter
+/// saves the choices (they are backed up) and sends all of them after each change and at start;
+/// Kotlin keeps a copy, because the playback service also runs while Flutter is not running.
+class PlaybackSettings {
+  PlaybackSettings({
+    required this.isGapless,
+    required this.songFadeMs,
+    required this.pauseFadeMs,
+    required this.isResumeAfterCallOn,
+    required this.isPlayOnHeadphonesOn,
+    required this.isSkipSilenceOn,
+  });
+
+  /// On: the encoder's silence at the start and end of each file is cut (Media3's gapless
+  /// playback). Off: it is kept, so a short gap can be heard between songs.
+  bool isGapless;
+
+  /// Fade between songs: the whole change from one song to the next, in ms (0 = off). The end
+  /// of a song fades out over the first half, the next song fades in over the second half.
+  int songFadeMs;
+
+  /// Fade on pause and play: how long the volume eases out before a pause and in after play,
+  /// in ms (0 = a hard stop).
+  int pauseFadeMs;
+
+  /// Music paused by a phone call plays again when the call ends.
+  bool isResumeAfterCallOn;
+
+  /// Plugging in wired or USB headphones starts the loaded music.
+  bool isPlayOnHeadphonesOn;
+
+  /// Long quiet parts at the start and end of songs are skipped.
+  bool isSkipSilenceOn;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      isGapless,
+      songFadeMs,
+      pauseFadeMs,
+      isResumeAfterCallOn,
+      isPlayOnHeadphonesOn,
+      isSkipSilenceOn,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static PlaybackSettings decode(Object result) {
+    result as List<Object?>;
+    return PlaybackSettings(
+      isGapless: result[0]! as bool,
+      songFadeMs: result[1]! as int,
+      pauseFadeMs: result[2]! as int,
+      isResumeAfterCallOn: result[3]! as bool,
+      isPlayOnHeadphonesOn: result[4]! as bool,
+      isSkipSilenceOn: result[5]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PlaybackSettings || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(isGapless, other.isGapless) && _deepEquals(songFadeMs, other.songFadeMs) && _deepEquals(pauseFadeMs, other.pauseFadeMs) && _deepEquals(isResumeAfterCallOn, other.isResumeAfterCallOn) && _deepEquals(isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && _deepEquals(isSkipSilenceOn, other.isSkipSilenceOn);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PlaybackSettings(isGapless: $isGapless, songFadeMs: $songFadeMs, pauseFadeMs: $pauseFadeMs, isResumeAfterCallOn: $isResumeAfterCallOn, isPlayOnHeadphonesOn: $isPlayOnHeadphonesOn, isSkipSilenceOn: $isSkipSilenceOn)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2208,6 +2290,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SongTrashResult) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
+    }    else if (value is PlaybackSettings) {
+      buffer.putUint8(164);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -2293,6 +2378,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SongTagWriteResult.decode(readValue(buffer)!);
       case 163:
         return SongTrashResult.decode(readValue(buffer)!);
+      case 164:
+        return PlaybackSettings.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -3882,6 +3969,42 @@ class CarHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[isOn]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+}
+
+class PlaybackSettingsHostApi {
+  /// Constructor for [PlaybackSettingsHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  PlaybackSettingsHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Applies [settings] to the player at once and keeps them for the playback service.
+  Future<void> setPlaybackSettings(PlaybackSettings settings) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlaybackSettingsHostApi.setPlaybackSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[settings]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

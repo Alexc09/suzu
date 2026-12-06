@@ -3777,6 +3777,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBatteryHelperSubtitle => 'Battery helper: steps for Samsung, Xiaomi, Pixel';
 
   @override
+  String get playbackRowTitle => 'Playback';
+
+  @override
+  String get playbackRowSubtitle => 'Gapless, fades, start page';
+
+  @override
+  String get playbackPageTitle => 'Playback';
+
+  @override
+  String get playbackGroupBetweenSongs => 'Between songs';
+
+  @override
+  String get playbackGapless => 'Gapless playback';
+
+  @override
+  String get playbackGaplessSubtitle =>
+      'No silence between tracks of an album that flows on, like a live record';
+
+  @override
+  String get playbackSongFade => 'Fade between songs';
+
+  @override
+  String get playbackSongFadeOff => 'Off';
+
+  @override
+  String get playbackSongFadeShort => 'Short';
+
+  @override
+  String get playbackSongFadeLong => 'Long';
+
+  @override
+  String get playbackSongFadeOffSubtitle => 'Songs play one after another.';
+
+  @override
+  String get playbackSongFadeShortSubtitle =>
+      'The end of each song fades out and the next fades in, over 2 seconds.';
+
+  @override
+  String get playbackSongFadeLongSubtitle =>
+      'The end of each song fades out and the next fades in, over 6 seconds.';
+
+  @override
+  String get playbackFadeOnPause => 'Fade on pause and play';
+
+  @override
+  String get playbackFadeOnPauseSubtitle => 'The volume eases out and in, instead of a hard stop';
+
+  @override
+  String get playbackGroupStartStop => 'Starting and stopping';
+
+  @override
+  String get playbackStartPage => 'Open the app on';
+
+  @override
+  String get playbackStartHome => 'Home';
+
+  @override
+  String get playbackStartLibrary => 'Library';
+
+  @override
+  String get playbackStartLast => 'Last page';
+
+  @override
+  String playbackStartSnack(String page) {
+    return 'Next time, the app opens on $page';
+  }
+
+  @override
+  String get playbackStartLastSnack => 'Next time, the app opens on the page you left';
+
+  @override
+  String get playbackResumeAfterCall => 'Resume after a call';
+
+  @override
+  String get playbackResumeAfterCallSubtitle =>
+      'Music pauses for a call and plays again when it ends';
+
+  @override
+  String get playbackHeadphones => 'Play when headphones are plugged in';
+
+  @override
+  String get playbackHeadphonesSubtitle =>
+      'Wired and USB headphones. Bluetooth is under Car and Bluetooth.';
+
+  @override
+  String get playbackGroupAdvanced => 'Advanced';
+
+  @override
+  String get playbackSkipSilence => 'Skip silence';
+
+  @override
+  String get playbackSkipSilenceSubtitle => 'Skips long quiet parts at the start and end of songs';
+
+  @override
   String get batteryHelperTitle => 'Battery helper';
 
   @override

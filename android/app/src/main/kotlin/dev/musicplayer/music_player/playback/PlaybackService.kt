@@ -58,6 +58,7 @@ class PlaybackService : MediaLibraryService() {
     private var playStats: PlayStatsTracker? = null
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
+    private var playbackExtras: PlaybackExtras? = null
     private var failuresInARow = 0
     private val failureListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -93,7 +94,11 @@ class PlaybackService : MediaLibraryService() {
         val loudnessTracker = SongLoudnessTracker(loudnessLookup::loudnessOf)
         val processor = soundEngine.newProcessor(loudnessTracker)
         soundProcessor = processor
-        val player = ExoPlayer.Builder(this, SoundRenderersFactory(this, processor, loudnessTracker))
+        val playbackChoices = PlaybackChoicesStore.inThisProcess(this)
+        val renderers = SoundRenderersFactory(this, processor, loudnessTracker) { sink ->
+            GaplessChoiceAudioSink(sink) { playbackChoices.choices().isGapless }
+        }
+        val player = ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(musicAttributes(), /* handleAudioFocus= */ true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -119,10 +124,26 @@ class PlaybackService : MediaLibraryService() {
             carLibrarySession(),
             onCarConnected = { packageName -> CarArtwork.grantTo(this, packageName) },
         )
-        session = MediaLibrarySession.Builder(this, player, callback)
+        session = MediaLibrarySession.Builder(this, startPlaybackExtras(player, playbackChoices), callback)
             .setSessionActivity(openAppIntent())
             .setBitmapLoader(CacheBitmapLoader(SongArtworkBitmapLoader(ArtworkLoader(this), executor)))
             .build()
+    }
+
+    /**
+     * Settings › Playback (fades, skip silence, calls, headphones): returns the player the session
+     * uses, whose play and pause go through the fade.
+     */
+    private fun startPlaybackExtras(player: ExoPlayer, choices: PlaybackChoicesStore): Player {
+        val extras = PlaybackExtras(player, choices, getSystemService(AudioManager::class.java))
+        extras.start()
+        playbackExtras = extras
+        return extras.sessionPlayer
+    }
+
+    private fun stopPlaybackExtras() {
+        playbackExtras?.release()
+        playbackExtras = null
     }
 
     /** The car's browse tree, read from the app's last snapshot, off the main thread. */
@@ -161,6 +182,7 @@ class PlaybackService : MediaLibraryService() {
         session
 
     override fun onDestroy() {
+        stopPlaybackExtras()
         bluetoothGuard?.stop()
         bluetoothGuard = null
         playStats?.finish()

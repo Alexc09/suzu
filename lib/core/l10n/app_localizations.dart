@@ -5414,6 +5414,180 @@ abstract class AppLocalizations {
   /// **'Battery helper: steps for Samsung, Xiaomi, Pixel'**
   String get settingsBatteryHelperSubtitle;
 
+  /// Settings › Playback group: the row that opens the Playback page.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playbackRowTitle;
+
+  /// Subtitle of the Settings › Playback row.
+  ///
+  /// In en, this message translates to:
+  /// **'Gapless, fades, start page'**
+  String get playbackRowSubtitle;
+
+  /// Title of the Settings › Playback page.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get playbackPageTitle;
+
+  /// Settings › Playback group label.
+  ///
+  /// In en, this message translates to:
+  /// **'Between songs'**
+  String get playbackGroupBetweenSongs;
+
+  /// Settings › Playback switch, on by default: no gap between songs (the files' encoder silence is cut).
+  ///
+  /// In en, this message translates to:
+  /// **'Gapless playback'**
+  String get playbackGapless;
+
+  /// No description provided for @playbackGaplessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No silence between tracks of an album that flows on, like a live record'**
+  String get playbackGaplessSubtitle;
+
+  /// Settings › Playback choice: Off, Short or Long.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade between songs'**
+  String get playbackSongFade;
+
+  /// No description provided for @playbackSongFadeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get playbackSongFadeOff;
+
+  /// No description provided for @playbackSongFadeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get playbackSongFadeShort;
+
+  /// No description provided for @playbackSongFadeLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get playbackSongFadeLong;
+
+  /// No description provided for @playbackSongFadeOffSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs play one after another.'**
+  String get playbackSongFadeOffSubtitle;
+
+  /// The songs do not overlap: the end of a song fades out for 1 second, then the next song fades in for 1 second.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of each song fades out and the next fades in, over 2 seconds.'**
+  String get playbackSongFadeShortSubtitle;
+
+  /// The songs do not overlap: the end of a song fades out for 3 seconds, then the next song fades in for 3 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'The end of each song fades out and the next fades in, over 6 seconds.'**
+  String get playbackSongFadeLongSubtitle;
+
+  /// Settings › Playback switch, on by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade on pause and play'**
+  String get playbackFadeOnPause;
+
+  /// No description provided for @playbackFadeOnPauseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The volume eases out and in, instead of a hard stop'**
+  String get playbackFadeOnPauseSubtitle;
+
+  /// Settings › Playback group label.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting and stopping'**
+  String get playbackGroupStartStop;
+
+  /// Settings › Playback choice: which page shows when the app opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app on'**
+  String get playbackStartPage;
+
+  /// No description provided for @playbackStartHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get playbackStartHome;
+
+  /// No description provided for @playbackStartLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get playbackStartLibrary;
+
+  /// The page the user was on when they last left the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page'**
+  String get playbackStartLast;
+
+  /// Snackbar after picking Home or Library under Open the app on.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, the app opens on {page}'**
+  String playbackStartSnack(String page);
+
+  /// Snackbar after picking Last page under Open the app on.
+  ///
+  /// In en, this message translates to:
+  /// **'Next time, the app opens on the page you left'**
+  String get playbackStartLastSnack;
+
+  /// Settings › Playback switch, on by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume after a call'**
+  String get playbackResumeAfterCall;
+
+  /// No description provided for @playbackResumeAfterCallSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Music pauses for a call and plays again when it ends'**
+  String get playbackResumeAfterCallSubtitle;
+
+  /// Settings › Playback switch, off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Play when headphones are plugged in'**
+  String get playbackHeadphones;
+
+  /// No description provided for @playbackHeadphonesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wired and USB headphones. Bluetooth is under Car and Bluetooth.'**
+  String get playbackHeadphonesSubtitle;
+
+  /// Settings › Playback group label.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get playbackGroupAdvanced;
+
+  /// Settings › Playback switch, off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip silence'**
+  String get playbackSkipSilence;
+
+  /// No description provided for @playbackSkipSilenceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skips long quiet parts at the start and end of songs'**
+  String get playbackSkipSilenceSubtitle;
+
   /// No description provided for @batteryHelperTitle.
   ///
   /// In en, this message translates to:

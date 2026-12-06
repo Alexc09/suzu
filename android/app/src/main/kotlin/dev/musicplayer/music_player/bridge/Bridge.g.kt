@@ -1993,6 +1993,84 @@ data class SongTrashResult (
     return "SongTrashResult(changedIds=$changedIds, isSupported=$isSupported)"
   }
 }
+
+/**
+ * What the Kotlin player does between songs and around pauses (Settings › Playback). Flutter
+ * saves the choices (they are backed up) and sends all of them after each change and at start;
+ * Kotlin keeps a copy, because the playback service also runs while Flutter is not running.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class PlaybackSettings (
+  /**
+   * On: the encoder's silence at the start and end of each file is cut (Media3's gapless
+   * playback). Off: it is kept, so a short gap can be heard between songs.
+   */
+  val isGapless: Boolean,
+  /**
+   * Fade between songs: the whole change from one song to the next, in ms (0 = off). The end
+   * of a song fades out over the first half, the next song fades in over the second half.
+   */
+  val songFadeMs: Long,
+  /**
+   * Fade on pause and play: how long the volume eases out before a pause and in after play,
+   * in ms (0 = a hard stop).
+   */
+  val pauseFadeMs: Long,
+  /** Music paused by a phone call plays again when the call ends. */
+  val isResumeAfterCallOn: Boolean,
+  /** Plugging in wired or USB headphones starts the loaded music. */
+  val isPlayOnHeadphonesOn: Boolean,
+  /** Long quiet parts at the start and end of songs are skipped. */
+  val isSkipSilenceOn: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): PlaybackSettings {
+      val isGapless = pigeonVar_list[0] as Boolean
+      val songFadeMs = pigeonVar_list[1] as Long
+      val pauseFadeMs = pigeonVar_list[2] as Long
+      val isResumeAfterCallOn = pigeonVar_list[3] as Boolean
+      val isPlayOnHeadphonesOn = pigeonVar_list[4] as Boolean
+      val isSkipSilenceOn = pigeonVar_list[5] as Boolean
+      return PlaybackSettings(isGapless, songFadeMs, pauseFadeMs, isResumeAfterCallOn, isPlayOnHeadphonesOn, isSkipSilenceOn)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      isGapless,
+      songFadeMs,
+      pauseFadeMs,
+      isResumeAfterCallOn,
+      isPlayOnHeadphonesOn,
+      isSkipSilenceOn,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as PlaybackSettings
+    return BridgePigeonUtils.deepEquals(this.isGapless, other.isGapless) && BridgePigeonUtils.deepEquals(this.songFadeMs, other.songFadeMs) && BridgePigeonUtils.deepEquals(this.pauseFadeMs, other.pauseFadeMs) && BridgePigeonUtils.deepEquals(this.isResumeAfterCallOn, other.isResumeAfterCallOn) && BridgePigeonUtils.deepEquals(this.isPlayOnHeadphonesOn, other.isPlayOnHeadphonesOn) && BridgePigeonUtils.deepEquals(this.isSkipSilenceOn, other.isSkipSilenceOn)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isGapless)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songFadeMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.pauseFadeMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isResumeAfterCallOn)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isPlayOnHeadphonesOn)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.isSkipSilenceOn)
+    return result
+  }
+  override fun toString(): String {
+    return "PlaybackSettings(isGapless=$isGapless, songFadeMs=$songFadeMs, pauseFadeMs=$pauseFadeMs, isResumeAfterCallOn=$isResumeAfterCallOn, isPlayOnHeadphonesOn=$isPlayOnHeadphonesOn, isSkipSilenceOn=$isSkipSilenceOn)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -2171,6 +2249,11 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           SongTrashResult.fromList(it)
         }
       }
+      164.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          PlaybackSettings.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -2314,6 +2397,10 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is SongTrashResult -> {
         stream.write(163)
+        writeValue(stream, value.toList())
+      }
+      is PlaybackSettings -> {
+        stream.write(164)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -4049,6 +4136,43 @@ interface CarHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setBluetoothAutoPlay(isOnArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface PlaybackSettingsHostApi {
+  /** Applies [settings] to the player at once and keeps them for the playback service. */
+  suspend fun setPlaybackSettings(settings: PlaybackSettings)
+
+  companion object {
+    /** The codec used by PlaybackSettingsHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `PlaybackSettingsHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: PlaybackSettingsHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.PlaybackSettingsHostApi.setPlaybackSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val settingsArg = args[0] as PlaybackSettings
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setPlaybackSettings(settingsArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

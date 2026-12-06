@@ -19,6 +19,8 @@ class SoundRenderersFactory(
     context: Context,
     private val soundProcessor: SoundAudioProcessor,
     private val tracker: SongLoudnessTracker,
+    /** Wraps the audio sink (Settings › Playback › Gapless playback); none by default. */
+    private val wrapSink: (AudioSink) -> AudioSink = { it },
 ) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(
         context: Context,
@@ -30,7 +32,7 @@ class SoundRenderersFactory(
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessorChain(SoundAudioProcessorChain(soundProcessor))
             .build()
-        return TagReadingAudioSink(sink, tracker)
+        return TagReadingAudioSink(wrapSink(sink), tracker)
     }
 }
 

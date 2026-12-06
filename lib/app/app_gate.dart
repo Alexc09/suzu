@@ -15,6 +15,7 @@ import '../features/onboarding/onboarding_view_model.dart';
 import '../features/player_bar/player_bar.dart';
 import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
+import '../features/settings/playback/playback_settings_view_model.dart';
 import 'analysis/analysis_wiring.dart';
 import 'car/car_library_sync.dart';
 import 'shell/app_shell.dart';
@@ -22,6 +23,7 @@ import 'wiring/auto_backup.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/rescan_on_resume.dart';
+import 'wiring/start_page.dart';
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
   OnboardingAnalysisChoice.startNow => AnalysisStart.now,
@@ -90,6 +92,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(carLibrarySyncProvider);
     // New songs: looks again each time the app comes back to the front (not after quick switches).
     ref.read(rescanOnResumeProvider);
+    // Settings › Playback: sends the saved choices to the player, and keeps the last tab for
+    // "Open the app on › Last page".
+    ref.read(playbackSettingsProvider);
+    ref.read(lastTabRecorderProvider);
   }
 
   @override

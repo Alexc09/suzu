@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
+import 'package:music_player/platform/fake_playback_settings_service.dart';
+import 'package:music_player/platform/playback_settings_service.dart';
 import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
@@ -76,6 +78,7 @@ class _App {
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
           carServiceProvider.overrideWithValue(car),
+          playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
           analysisServiceProvider.overrideWithValue(FakeAnalysisService()),
           analysisJobServiceProvider.overrideWithValue(FakeAnalysisJobService()),
           searchOnTestThread,

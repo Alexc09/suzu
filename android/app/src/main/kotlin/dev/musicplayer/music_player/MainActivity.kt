@@ -43,6 +43,9 @@ import dev.musicplayer.music_player.lyrics.Media3EmbeddedLyricsReader
 import dev.musicplayer.music_player.lyrics.PickedFolderLrcFileSource
 import dev.musicplayer.music_player.lyrics.SongLyricsReader
 import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
+import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
+import dev.musicplayer.music_player.playback.PlaybackChoicesStore
+import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
@@ -132,6 +135,8 @@ class MainActivity : FlutterActivity() {
             messenger,
             CarBridge(CarLibraryStore.inThisProcess(applicationContext), BluetoothAutoPlaySetting(applicationContext)),
         )
+        // Settings › Playback: fades, gapless, skip silence, call and headphone choices.
+        PlaybackSettingsHostApi.setUp(messenger, PlaybackSettingsBridge(PlaybackChoicesStore.inThisProcess(applicationContext)))
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
         // Delete songs: files go to Android's trash and back (Undo).
