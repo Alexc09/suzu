@@ -8,10 +8,6 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 
 import 'styles_sort.dart';
 
-/// Glyphs AppIcons does not have yet (Material Symbols Rounded codepoints).
-const IconData _trendingDown = IconData(0xe8e3, fontFamily: AppIcons.fontFamily); // trending_down
-const IconData _category = IconData(0xe574, fontFamily: AppIcons.fontFamily); // category
-
 /// The order's name, hint and icon as the Sort styles sheet and the Sort button show them.
 extension StylesSortWords on StylesSort {
   String label(AppLocalizations l10n) => switch (this) {
@@ -29,10 +25,10 @@ extension StylesSortWords on StylesSort {
   };
 
   IconData get icon => switch (this) {
-    StylesSort.mostSongs => _trendingDown,
+    StylesSort.mostSongs => AppIcons.trendingDown,
     StylesSort.fewestSongs => AppIcons.trendingUp,
     StylesSort.aToZ => AppIcons.sortByAlpha,
-    StylesSort.byFamily => _category,
+    StylesSort.byFamily => AppIcons.category,
   };
 }
 

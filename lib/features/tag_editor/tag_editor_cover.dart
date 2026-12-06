@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/song_cover.dart';
 import 'tag_draft.dart';
 import 'tag_editor_head.dart';
-import 'tag_editor_icons.dart';
 import 'tag_editor_style.dart';
 import 'tag_editor_view_model.dart';
 
@@ -46,7 +46,7 @@ class TagCoverSection extends ConsumerWidget {
         color: context.colors.surfaceContainer,
         children: [
           _CoverOption(
-            icon: TagEditorIcons.image,
+            icon: AppIcons.image,
             title: isMany
                 ? l10n.tagEditorKeepEachCover
                 : withCover > 0
@@ -61,7 +61,7 @@ class TagCoverSection extends ConsumerWidget {
             onTap: viewModel.keepCover,
           ),
           _CoverOption(
-            icon: TagEditorIcons.addPhotoAlternate,
+            icon: AppIcons.addPhotoAlternate,
             title: l10n.tagEditorChooseImage,
             body: cover is NewCover ? l10n.tagEditorImagePicked : l10n.tagEditorChooseImageBody,
             isOn: cover is NewCover,
@@ -69,7 +69,7 @@ class TagCoverSection extends ConsumerWidget {
           ),
           if (withCover > 0)
             _CoverOption(
-              icon: TagEditorIcons.hideImage,
+              icon: AppIcons.hideImage,
               title: l10n.tagEditorRemoveCover,
               body: l10n.tagEditorRemoveCoverBody,
               isOn: cover is RemovedCover,

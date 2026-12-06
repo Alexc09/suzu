@@ -10,6 +10,7 @@ abstract final class AppIcons {
 
   static const IconData add = IconData(0xe145, fontFamily: fontFamily); // add
   static const IconData addCircle = IconData(0xe147, fontFamily: fontFamily); // add_circle
+  static const IconData addPhotoAlternate = IconData(0xe43e, fontFamily: fontFamily); // add_photo_alternate
   static const IconData album = IconData(0xe019, fontFamily: fontFamily); // album
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
@@ -31,9 +32,12 @@ abstract final class AppIcons {
   static const IconData block = IconData(0xf08c, fontFamily: fontFamily); // block
   static const IconData bluetooth = IconData(0xe1a7, fontFamily: fontFamily); // bluetooth
   static const IconData bluetoothDisabled = IconData(0xe1a9, fontFamily: fontFamily); // bluetooth_disabled
+  static const IconData blurLinear = IconData(0xe3a3, fontFamily: fontFamily); // blur_linear
   static const IconData bolt = IconData(0xea0b, fontFamily: fontFamily); // bolt
   static const IconData calendarMonth = IconData(0xebcc, fontFamily: fontFamily); // calendar_month
+  static const IconData call = IconData(0xe0b0, fontFamily: fontFamily); // call
   static const IconData callSplit = IconData(0xe0b6, fontFamily: fontFamily); // call_split
+  static const IconData category = IconData(0xe574, fontFamily: fontFamily); // category
   static const IconData check = IconData(0xe668, fontFamily: fontFamily); // check
   static const IconData checkBox = IconData(0xe9de, fontFamily: fontFamily); // check_box
   static const IconData checkCircle = IconData(0xf0be, fontFamily: fontFamily); // check_circle
@@ -42,6 +46,7 @@ abstract final class AppIcons {
   static const IconData cloudDone = IconData(0xe2bf, fontFamily: fontFamily); // cloud_done
   static const IconData cloudOff = IconData(0xe2c1, fontFamily: fontFamily); // cloud_off
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
+  static const IconData computer = IconData(0xe30a, fontFamily: fontFamily); // computer
   static const IconData contrast = IconData(0xeb37, fontFamily: fontFamily); // contrast
   static const IconData createNewFolder = IconData(
     0xe2cc,
@@ -56,15 +61,18 @@ abstract final class AppIcons {
   static const IconData dragIndicator = IconData(0xe945, fontFamily: fontFamily); // drag_indicator
   static const IconData earbuds = IconData(0xf003, fontFamily: fontFamily); // earbuds
   static const IconData edit = IconData(0xf097, fontFamily: fontFamily); // edit
+  static const IconData editNote = IconData(0xe745, fontFamily: fontFamily); // edit_note
   static const IconData elevation = IconData(0xf6e7, fontFamily: fontFamily); // elevation
   static const IconData energy = IconData(0xe9a6, fontFamily: fontFamily); // energy
   static const IconData equalizer = IconData(0xe01d, fontFamily: fontFamily); // equalizer
   static const IconData errorIcon = IconData(0xf8b6, fontFamily: fontFamily); // error
   static const IconData expandLess = IconData(0xe5ce, fontFamily: fontFamily); // expand_less
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
+  static const IconData fastForward = IconData(0xe01f, fontFamily: fontFamily); // fast_forward
   static const IconData favorite = IconData(0xe87e, fontFamily: fontFamily); // favorite
   static const IconData fileExport = IconData(0xf3b2, fontFamily: fontFamily); // file_export
   static const IconData fileOpen = IconData(0xeaf3, fontFamily: fontFamily); // file_open
+  static const IconData filterAlt = IconData(0xef4f, fontFamily: fontFamily); // filter_alt
   static const IconData filterAltOff = IconData(0xeb32, fontFamily: fontFamily); // filter_alt_off
   static const IconData filterList = IconData(0xe152, fontFamily: fontFamily); // filter_list
   static const IconData filterListOff = IconData(0xeb57, fontFamily: fontFamily); // filter_list_off
@@ -82,10 +90,13 @@ abstract final class AppIcons {
   static const IconData handshake = IconData(0xebcb, fontFamily: fontFamily); // handshake
   static const IconData headphones = IconData(0xf01f, fontFamily: fontFamily); // headphones
   static const IconData help = IconData(0xe8fd, fontFamily: fontFamily); // help
+  static const IconData hideImage = IconData(0xf022, fontFamily: fontFamily); // hide_image
   static const IconData history = IconData(0xe8b3, fontFamily: fontFamily); // history
   static const IconData home = IconData(0xe9b2, fontFamily: fontFamily); // home
   static const IconData hourglassTop = IconData(0xea5b, fontFamily: fontFamily); // hourglass_top
+  static const IconData image = IconData(0xe3f4, fontFamily: fontFamily); // image
   static const IconData info = IconData(0xe88e, fontFamily: fontFamily); // info
+  static const IconData joinInner = IconData(0xeaf4, fontFamily: fontFamily); // join_inner
   static const IconData keyIcon = IconData(0xe73c, fontFamily: fontFamily); // key
   static const IconData keyboardArrowDown = IconData(
     0xe313,
@@ -157,6 +168,7 @@ abstract final class AppIcons {
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
   static const IconData surroundSound = IconData(0xe049, fontFamily: fontFamily); // surround_sound
+  static const IconData swapHoriz = IconData(0xe8d4, fontFamily: fontFamily); // swap_horiz
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
@@ -168,6 +180,7 @@ abstract final class AppIcons {
   static const IconData touchApp = IconData(0xe913, fontFamily: fontFamily); // touch_app
   static const IconData translate = IconData(0xe8e2, fontFamily: fontFamily); // translate
   static const IconData travelExplore = IconData(0xe2db, fontFamily: fontFamily); // travel_explore
+  static const IconData trendingDown = IconData(0xe8e3, fontFamily: fontFamily); // trending_down
   static const IconData trendingUp = IconData(0xe8e5, fontFamily: fontFamily); // trending_up
   static const IconData tune = IconData(0xe429, fontFamily: fontFamily); // tune
   static const IconData undo = IconData(0xe166, fontFamily: fontFamily); // undo
@@ -175,6 +188,7 @@ abstract final class AppIcons {
   static const IconData verifiedUser = IconData(0xf013, fontFamily: fontFamily); // verified_user
   static const IconData visibility = IconData(0xe8f4, fontFamily: fontFamily); // visibility
   static const IconData visibilityOff = IconData(0xe8f5, fontFamily: fontFamily); // visibility_off
+  static const IconData volumeDown = IconData(0xe04d, fontFamily: fontFamily); // volume_down
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
   static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off

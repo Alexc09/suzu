@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../data/smart_playlist_providers.dart';
@@ -127,7 +128,7 @@ class SmartPlaylistCard extends ConsumerWidget {
                       color: colors.secondaryContainer,
                       borderRadius: BorderRadius.circular(AppRadii.cover),
                     ),
-                    child: Icon(smartFilterAltIcon, color: colors.onSecondaryContainer),
+                    child: Icon(AppIcons.filterAlt, color: colors.onSecondaryContainer),
                   )
                 else
                   CoverStack(

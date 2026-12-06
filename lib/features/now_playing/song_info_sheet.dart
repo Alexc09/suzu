@@ -107,7 +107,7 @@ class SongInfoSheet extends ConsumerWidget {
                     alignment: AlignmentDirectional.centerEnd,
                     child: PillButton(
                       label: l10n.songInfoEditTags,
-                      icon: songInfoEditNoteIcon,
+                      icon: AppIcons.editNote,
                       style: PillButtonStyle.tonal,
                       isSmall: true,
                       onPressed: () => editTags(context, songId),

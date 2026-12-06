@@ -76,7 +76,7 @@ class ExportSheet extends ConsumerWidget {
                 onTap: () => viewModel.setTarget(ExportTarget.thisPhone),
               ),
               _TargetRow(
-                icon: _computerIcon,
+                icon: AppIcons.computer,
                 title: l10n.exportForComputer,
                 subtitle: l10n.exportForComputerHint,
                 isPicked: state.target == ExportTarget.computer,
@@ -195,9 +195,6 @@ class ExportSheet extends ConsumerWidget {
     if (message != null) showAppSnackBar(pageContext, message: message);
   }
 }
-
-/// Material Symbols `computer` (codepoint checked in the bundled font).
-const IconData _computerIcon = IconData(0xe30a, fontFamily: AppIcons.fontFamily);
 
 /// Design `.xp-fine` and `.xp-files`: 12/17 muted.
 TextStyle _fineStyle(BuildContext context) => Theme.of(context).textTheme.bodySmall!.copyWith(

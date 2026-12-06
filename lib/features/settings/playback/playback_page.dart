@@ -7,7 +7,6 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
-import 'playback_icons.dart';
 import 'playback_settings.dart';
 import 'playback_settings_view_model.dart';
 
@@ -39,14 +38,14 @@ class PlaybackPage extends ConsumerWidget {
                   label: l10n.playbackGroupBetweenSongs,
                   children: [
                     SettingsSwitchRow(
-                      icon: PlaybackIcons.joinInner,
+                      icon: AppIcons.joinInner,
                       title: l10n.playbackGapless,
                       subtitle: l10n.playbackGaplessSubtitle,
                       value: settings.isGapless,
                       onChanged: viewModel.setGapless,
                     ),
                     SettingsRow(
-                      icon: PlaybackIcons.blurLinear,
+                      icon: AppIcons.blurLinear,
                       title: l10n.playbackSongFade,
                       subtitle: _fadeSubtitle(l10n, settings.songFade),
                       isTopAligned: true,
@@ -62,7 +61,7 @@ class PlaybackPage extends ConsumerWidget {
                       ),
                     ),
                     SettingsSwitchRow(
-                      icon: PlaybackIcons.volumeDown,
+                      icon: AppIcons.volumeDown,
                       title: l10n.playbackFadeOnPause,
                       subtitle: l10n.playbackFadeOnPauseSubtitle,
                       value: settings.isFadeOnPauseOn,
@@ -89,7 +88,7 @@ class PlaybackPage extends ConsumerWidget {
                       ),
                     ),
                     SettingsSwitchRow(
-                      icon: PlaybackIcons.call,
+                      icon: AppIcons.call,
                       title: l10n.playbackResumeAfterCall,
                       subtitle: l10n.playbackResumeAfterCallSubtitle,
                       value: settings.isResumeAfterCallOn,
@@ -108,7 +107,7 @@ class PlaybackPage extends ConsumerWidget {
                   label: l10n.playbackGroupAdvanced,
                   children: [
                     SettingsSwitchRow(
-                      icon: PlaybackIcons.fastForward,
+                      icon: AppIcons.fastForward,
                       title: l10n.playbackSkipSilence,
                       subtitle: l10n.playbackSkipSilenceSubtitle,
                       value: settings.isSkipSilenceOn,

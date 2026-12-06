@@ -12,8 +12,6 @@ import 'search_blocks.dart';
 /// tonal-search-query.js): the blocks' sentence, "Add to search:" while typing, the count chips
 /// they share with Browse by, and the no-results box.
 
-/// swap_horiz from Material Symbols Rounded; not in AppIcons yet (see the audit report).
-const IconData _swapHoriz = IconData(0xe8d4, fontFamily: AppIcons.fontFamily);
 const double _smallIconSize = 18;
 
 /// "Songs that are J-pop or K-pop, and sung in Japanese · 12 songs" (design `.sq-say`), and with
@@ -292,7 +290,7 @@ class SearchBlocksNoResults extends StatelessWidget {
         if (canSwitch)
           PillButton(
             label: l10n.searchSwitchToOr,
-            icon: _swapHoriz,
+            icon: AppIcons.swapHoriz,
             style: PillButtonStyle.tonal,
             onPressed: () => onSwitchToOr(blocks.length - 1),
           ),

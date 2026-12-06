@@ -6,10 +6,6 @@ import '../../../core/theme/app_icons.dart';
 import '../../../data/logic/labels.dart' show shortStyleName, styleGroupSeparator;
 import '../../../data/smart_playlist_providers.dart';
 
-/// `filter_alt` (Material Symbols Rounded), for a smart playlist without songs. Not in
-/// [AppIcons] yet.
-const IconData smartFilterAltIcon = IconData(0xef4f, fontFamily: AppIcons.fontFamily);
-
 /// Each field's icon (design `tonal-rules.js` FIELDS).
 IconData smartFieldIcon(SmartField field) => switch (field) {
   SmartField.style => AppIcons.graphicEq,

@@ -5,7 +5,6 @@ import '../../core/theme/app_icons.dart';
 import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
 import 'tag_edit_plan.dart';
-import 'tag_editor_icons.dart';
 import 'tag_field.dart';
 
 // The tag editor's on-screen words for its states (field names, change lines, reasons).
@@ -74,7 +73,7 @@ String changeLineValue(AppLocalizations l10n, TagChangeLine line) => switch (lin
 
 IconData changeLineIcon(TagChangeLine line) => switch (line.kind) {
   TagChangeKind.splitInto || TagChangeKind.joined || TagChangeKind.splitEach => AppIcons.callSplit,
-  TagChangeKind.newCover || TagChangeKind.coverRemoved => TagEditorIcons.image,
+  TagChangeKind.newCover || TagChangeKind.coverRemoved => AppIcons.image,
   _ => tagFieldIcon(line.field!),
 };
 

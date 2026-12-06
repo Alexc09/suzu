@@ -31,10 +31,6 @@ const EdgeInsetsDirectional songInfoTagRowPadding = EdgeInsetsDirectional.fromST
 /// The row value is 15/21 (design `.irow-main b`).
 const double _valueLineHeight = 21;
 
-/// Material Symbols glyph `edit_note` (0xe745, checked against the bundled
-/// font's cmap). It belongs in `lib/core/theme/app_icons.dart`.
-const IconData songInfoEditNoteIcon = IconData(0xe745, fontFamily: AppIcons.fontFamily);
-
 /// The row label ("Style"): 12/16, weight 400 (design `.irow-main small`).
 TextStyle songInfoLabelStyle(BuildContext context) =>
     Theme.of(context).textTheme.bodySmall!.copyWith(color: context.colors.onSurfaceVariant);
