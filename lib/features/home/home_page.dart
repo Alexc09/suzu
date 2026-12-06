@@ -130,45 +130,84 @@ class _ListeningSections extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.sm),
-        SmallSectionHeader(
-          icon: AppIcons.favorite,
-          isIconFilled: true,
-          title: l10n.homeFavourites,
-          trailing: state.favouriteCount == 0
-              ? null
-              : l10n.songCount(state.favouriteCount),
-        ),
-        if (state.favourites.isEmpty)
-          _Note(l10n.homeFavouritesEmpty)
-        else
-          HomeSongStrip(
-            songs: state.favourites,
-            onPlay: (index) =>
-                viewModel.play(state.favourites, index, l10n.homeFavourites),
+        _SmallSection(
+          header: SmallSectionHeader(
+            icon: AppIcons.favorite,
+            isIconFilled: true,
+            title: l10n.homeFavourites,
+            trailing: state.favouriteCount == 0
+                ? null
+                : l10n.songCount(state.favouriteCount),
           ),
-        SmallSectionHeader(
-          icon: AppIcons.trendingUp,
-          title: l10n.homeMostPlayed,
+          body: state.favourites.isEmpty
+              ? _Note(l10n.homeFavouritesEmpty)
+              : _StripWithGap(
+                  HomeSongStrip(
+                    songs: state.favourites,
+                    onPlay: (index) => viewModel.play(
+                      state.favourites,
+                      index,
+                      l10n.homeFavourites,
+                    ),
+                  ),
+                ),
         ),
-        if (mostPlayed.isEmpty)
-          _Note(
-            state.hasHistory
-                ? l10n.homeMostPlayedEmpty
-                : l10n.homeMostPlayedNoHistory,
-          )
-        else
-          HomeSongStrip(
-            songs: mostPlayed,
-            secondLines: [
-              for (final played in state.mostPlayed)
-                l10n.homePlayCount(played.playCount),
-            ],
-            onPlay: (index) =>
-                viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
+        _SmallSection(
+          header: SmallSectionHeader(
+            icon: AppIcons.trendingUp,
+            title: l10n.homeMostPlayed,
           ),
+          body: mostPlayed.isEmpty
+              ? _Note(
+                  state.hasHistory
+                      ? l10n.homeMostPlayedEmpty
+                      : l10n.homeMostPlayedNoHistory,
+                )
+              : _StripWithGap(
+                  HomeSongStrip(
+                    songs: mostPlayed,
+                    secondLines: [
+                      for (final played in state.mostPlayed)
+                        l10n.homePlayCount(played.playCount),
+                    ],
+                    onPlay: (index) =>
+                        viewModel.play(mostPlayed, index, l10n.homeMostPlayed),
+                  ),
+                ),
+        ),
       ],
     );
   }
+}
+
+/// Favourites or Most played: 4 dp above and below, like the design's `.mini-sec`.
+class _SmallSection extends StatelessWidget {
+  const _SmallSection({required this.header, required this.body});
+
+  final Widget header;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [header, body],
+    ),
+  );
+}
+
+/// A strip of song cards with the design's 12 dp below it (`.strip` bottom padding).
+class _StripWithGap extends StatelessWidget {
+  const _StripWithGap(this.strip);
+
+  final Widget strip;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: strip,
+  );
 }
 
 class _Note extends StatelessWidget {

@@ -148,7 +148,7 @@ class HomeAiRow extends StatelessWidget {
           child: isCollapsed
               ? const SizedBox(width: double.infinity)
               : Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: HomeSongStrip(songs: songs, onPlay: onPlay),
                 ),
         ),
