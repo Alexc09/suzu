@@ -17,8 +17,7 @@ class LibraryScanOutcome {
   /// Songs in the library after the scan (missing files not counted).
   final int songCount;
 
-  bool get hasChanges =>
-      report.addedCount + report.updatedCount + report.missingCount > 0;
+  bool get hasChanges => report.addedCount + report.updatedCount + report.missingCount > 0;
 }
 
 /// Scans the picked folders and applies the result to the songs table.
@@ -34,23 +33,22 @@ class LibraryScanService {
     void Function(LibraryScanPhase phase)? onPhase,
   }) async {
     onPhase?.call(LibraryScanPhase.findingSongs);
-    final pickedPaths = [
-      for (final folder in await _repository.pickedFolders()) folder.path,
-    ];
-    final records = await _library.scanSongs(pickedPaths);
-    onPhase?.call(LibraryScanPhase.savingChanges);
-    // The bridge includes subfolders, but the picker lists every folder that directly holds songs
-    // and the user may untick a subfolder of a ticked one. Keep only the ticked folders' own songs.
-    final picked = pickedPaths.toSet();
-    final songs = [
-      for (final record in records)
-        if (picked.contains(parentFolder(record.path)))
-          scannedSongFromRecord(record),
-    ];
-    final report = await _repository.applyScan(songs);
-    return LibraryScanOutcome(
-      report: report,
-      songCount: await _repository.presentSongCount(),
-    );
+    // From listing to saving in one go, so a Delete from phone or its Undo waits for the scan
+    // instead of being undone by a file list taken before it.
+    final report = await _repository.oneAtATime(() async {
+      final pickedPaths = [for (final folder in await _repository.pickedFolders()) folder.path];
+      final records = await _library.scanSongs(pickedPaths);
+      onPhase?.call(LibraryScanPhase.savingChanges);
+      // The bridge includes subfolders, but the picker lists every folder that directly holds
+      // songs and the user may untick a subfolder of a ticked one. Keep only the ticked folders'
+      // own songs.
+      final picked = pickedPaths.toSet();
+      final songs = [
+        for (final record in records)
+          if (picked.contains(parentFolder(record.path))) scannedSongFromRecord(record),
+      ];
+      return _repository.applyScan(songs);
+    });
+    return LibraryScanOutcome(report: report, songCount: await _repository.presentSongCount());
   }
 }

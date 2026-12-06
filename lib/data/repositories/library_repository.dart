@@ -47,6 +47,19 @@ class LibraryRepository {
   final AppDatabase _db;
   final Clock _clock;
 
+  /// The end of the last job started with [oneAtATime].
+  Future<void> _lastJob = Future.value();
+
+  /// Runs [job] after every job started here before it has finished, so a scan (from listing
+  /// the files to [applyScan]) and Delete from phone or its Undo ([setSongsMissing]) never
+  /// overlap: a scan that listed a file before it went to the trash would show the song again,
+  /// and one that listed before an Undo would hide it again. Never call it from inside [job].
+  Future<T> oneAtATime<T>(Future<T> Function() job) {
+    final result = _lastJob.then((_) => job());
+    _lastJob = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
   /// Applies a full scan: new songs are added, changed ones updated, and
   /// songs not in the scan marked missing (never deleted).
   Future<LibrarySyncReport> applyScan(List<ScannedSong> scan) async {
@@ -91,10 +104,10 @@ class LibraryRepository {
   Stream<void> watchSongsChanged() =>
       _db.tableUpdates(TableUpdateQuery.onTable(_db.songs)).map((_) {});
 
-  /// Hides (Delete from phone) or shows again (Undo) these songs in every list. See
-  /// `SongQueries.setSongsMissing`.
+  /// Hides (Delete from phone) or shows again (Undo) these songs in every list, after any scan
+  /// that is running ([oneAtATime]). See `SongQueries.setSongsMissing`.
   Future<void> setSongsMissing(Iterable<int> songIds, {required bool isMissing}) =>
-      _db.songQueries.setSongsMissing(songIds, isMissing: isMissing);
+      oneAtATime(() => _db.songQueries.setSongsMissing(songIds, isMissing: isMissing));
 
   Future<int> presentSongCount() => _db.songQueries.presentSongCount();
 
