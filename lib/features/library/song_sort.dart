@@ -18,10 +18,7 @@ extension SongSortKeyDefaults on SongSortKey {
 
   /// Sorts that show group headers ("Unknown artist", "July 2019").
   bool get hasGroupHeaders => switch (this) {
-    SongSortKey.artist ||
-    SongSortKey.album ||
-    SongSortKey.dateAdded ||
-    SongSortKey.year => true,
+    SongSortKey.artist || SongSortKey.album || SongSortKey.dateAdded || SongSortKey.year => true,
     SongSortKey.title || SongSortKey.length => false,
   };
 }
@@ -30,18 +27,14 @@ extension SongSortKeyDefaults on SongSortKey {
 class SongSortChoice {
   const SongSortChoice(this.key, this.direction);
 
-  const SongSortChoice.initial()
-    : key = SongSortKey.title,
-      direction = SortDirection.ascending;
+  const SongSortChoice.initial() : key = SongSortKey.title, direction = SortDirection.ascending;
 
   final SongSortKey key;
   final SortDirection direction;
 
   @override
   bool operator ==(Object other) =>
-      other is SongSortChoice &&
-      other.key == key &&
-      other.direction == direction;
+      other is SongSortChoice && other.key == key && other.direction == direction;
 
   @override
   int get hashCode => Object.hash(key, direction);
@@ -59,8 +52,7 @@ final class NamedGroupHeader extends SongGroupHeader {
   const NamedGroupHeader(this.name);
   final String name;
   @override
-  bool operator ==(Object other) =>
-      other is NamedGroupHeader && other.name == name;
+  bool operator ==(Object other) => other is NamedGroupHeader && other.name == name;
   @override
   int get hashCode => name.hashCode;
 }
@@ -138,9 +130,7 @@ int compareSortText(String a, String b) {
     final pb = partsB[i];
     final na = int.tryParse(pa);
     final nb = int.tryParse(pb);
-    final byPart = (na != null && nb != null)
-        ? na.compareTo(nb)
-        : pa.compareTo(pb);
+    final byPart = (na != null && nb != null) ? na.compareTo(nb) : pa.compareTo(pb);
     if (byPart != 0) return byPart;
   }
   return partsA.length.compareTo(partsB.length);
@@ -180,10 +170,8 @@ List<SongListEntry> sortSongs(List<LibrarySong> songs, SongSortChoice choice) {
 
 /// Runs [sortSongs] in a background isolate (10,000 songs can take longer
 /// than a frame).
-Future<List<SongListEntry>> sortSongsInBackground(
-  List<LibrarySong> songs,
-  SongSortChoice choice,
-) => compute(_sortMessage, (songs, choice));
+Future<List<SongListEntry>> sortSongsInBackground(List<LibrarySong> songs, SongSortChoice choice) =>
+    compute(_sortMessage, (songs, choice));
 
 List<SongListEntry> _sortMessage((List<LibrarySong>, SongSortChoice) message) =>
     sortSongs(message.$1, message.$2);
@@ -191,7 +179,7 @@ List<SongListEntry> _sortMessage((List<LibrarySong>, SongSortChoice) message) =>
 SongGroupHeader groupHeaderFor(LibrarySong song, SongSortKey key) {
   switch (key) {
     case SongSortKey.artist:
-      return song.artist.trim().isEmpty
+      return isUnknownArtist(song.artist)
           ? const UnknownArtistHeader()
           : NamedGroupHeader(song.artist.trim());
     case SongSortKey.album:
@@ -205,9 +193,7 @@ SongGroupHeader groupHeaderFor(LibrarySong song, SongSortKey key) {
       return MonthHeader(date.year, date.month);
     case SongSortKey.year:
       final year = song.year;
-      return (year == null || year <= 0)
-          ? const NoYearHeader()
-          : YearHeader(year);
+      return (year == null || year <= 0) ? const NoYearHeader() : YearHeader(year);
     case SongSortKey.title || SongSortKey.length:
       throw ArgumentError.value(key, 'key', 'This sort has no group headers');
   }
@@ -218,9 +204,8 @@ class _Keyed {
     : titleText = sortText(song.title),
       _text = switch (key) {
         SongSortKey.title => sortText(song.title),
-        SongSortKey.artist => sortText(song.artist),
-        SongSortKey.album =>
-          isUnknownAlbum(song.album) ? '' : sortText(song.album),
+        SongSortKey.artist => isUnknownArtist(song.artist) ? '' : sortText(song.artist),
+        SongSortKey.album => isUnknownAlbum(song.album) ? '' : sortText(song.album),
         _ => null,
       },
       _number = switch (key) {

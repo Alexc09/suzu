@@ -48,7 +48,8 @@ class TagEditorPage extends ConsumerWidget {
           title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
           actions: [
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+              // The list's side margin, so the pill does not sit against the screen edge.
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.listSide),
               child: PillButton(
                 label: l10n.tagEditorSave,
                 isSmall: true,

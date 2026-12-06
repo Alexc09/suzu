@@ -15,6 +15,7 @@ import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
+import 'package:music_player/features/library/song_list_page.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/pigeon_system_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -134,6 +135,64 @@ void main() {
     expect(find.byType(SnackBar), findsNothing, reason: 'the row simply comes back');
   });
 
+  group('on a folder page', () {
+    const folder = 'Test Folder';
+    const folderKey = ('folder', folder);
+    // Review R1-B04 saw the second strip go after about 3 s on a phone; not reproduced here.
+    testWidgets('a second delete replaces the first strip, and its own strip stays 10 s', (
+      tester,
+    ) async {
+      await start(tester);
+      final ids = h.songIds;
+      // The harness's own list, swapped for a real folder page.
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: h.container,
+          child: MaterialApp(
+            navigatorKey: h.container.read(rootNavigatorKeyProvider),
+            theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: SongListPage(title: folder, songIds: ids, kind: SongListKind.folder),
+          ),
+        ),
+      );
+      await settle(tester);
+
+      await delete(tester, [ids[1]], place: SongListPlace(folderKey, ids));
+      await settle(tester);
+      expect(find.byType(InListUndoStrip), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+
+      final left = [
+        for (final id in ids)
+          if (id != ids[1]) id,
+      ];
+      await delete(tester, [ids[3]], place: SongListPlace(folderKey, left));
+      await settle(tester);
+      expect(find.byType(InListUndoStrip), findsOneWidget);
+      expect(h.container.read(inListUndoProvider)!.songId, ids[3]);
+
+      // The strip came in at most 3 s ago (the two settles); 6 s more stays under its 10 s.
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byType(InListUndoStrip), findsOneWidget, reason: 'its own 10 s are not up');
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(find.byType(InListUndoStrip), findsNothing);
+    });
+  });
+
+  testWidgets('the last song of a list: the Slim card, since the empty list has no place for '
+      'the strip (review R1-B03)', (tester) async {
+    await start(tester);
+    final song = h.songIds[2];
+
+    await delete(tester, [song], place: SongListPlace(listKey, [song]));
+
+    expect(h.container.read(inListUndoProvider), isNull);
+    expect(find.byType(DeleteUndoSlimCard), findsOneWidget);
+  });
+
   testWidgets('one song from outside a list (the queue): the Slim card; its Undo restores '
       'with a "Restored" snackbar', (tester) async {
     await start(tester);
@@ -170,6 +229,11 @@ void main() {
 
     expect(find.byType(DeleteUndoTimerCard), findsOneWidget);
     expect(find.text('3 songs'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(DeleteUndoTimerCard), matching: find.byType(SongCover)),
+      findsNWidgets(3),
+      reason: 'the deleted songs\' covers fan out on the left',
+    );
     expect(said, ['3 songs moved to the phone’s trash. Undo button available.']);
 
     await tester.pump(const Duration(seconds: 8));

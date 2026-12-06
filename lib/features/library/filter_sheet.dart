@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,16 +20,15 @@ import 'filter_words.dart';
 import 'library_providers.dart';
 import 'song_filter.dart';
 import 'songs_tab_view_model.dart';
+import 'style_chip_order.dart';
 
 /// Style chips shown with an empty search, and at most while typing
 /// (spec §4.28).
 const int _biggestStylesShown = 12;
 const int _maxStyleMatchesShown = 30;
 
-Future<void> showFilterSheet(BuildContext context) => showAppBottomSheet<void>(
-  context: context,
-  builder: (_) => const FilterSheet(),
-);
+Future<void> showFilterSheet(BuildContext context) =>
+    showAppBottomSheet<void>(context: context, builder: (_) => const FilterSheet());
 
 /// "Filter songs" (spec §4.28, rules §6.22): style, language, voice, mood,
 /// sound, instrument and tempo chips with live counts, and a footer that says how many songs match.
@@ -40,6 +41,9 @@ class FilterSheet extends ConsumerStatefulWidget {
 
 class _FilterSheetState extends ConsumerState<FilterSheet> {
   final _styleQuery = TextEditingController();
+
+  /// The Style chips with an empty search, set once the tags load (see [styleChipsAtOpen]).
+  List<String>? _styleChipsAtOpen;
 
   @override
   void dispose() {
@@ -54,13 +58,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final songCount = ref.watch(librarySongsProvider).value?.length ?? 0;
     final selection = ref.watch(songFilterProvider);
     return switch (tags) {
-      AsyncData(:final value) => _content(
-        context,
-        l10n,
-        value,
-        selection,
-        songCount,
-      ),
+      AsyncData(:final value) => _content(context, l10n, value, selection, songCount),
       _ => BottomSheetFrame(
         title: l10n.libraryFilterSheetTitle,
         child: const ListSkeleton(rowCount: 3),
@@ -77,6 +75,12 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   ) {
     final notifier = ref.read(songFilterProvider.notifier);
     final counts = countFilterChips(tags.filterTags, selection);
+    final chipsAtOpen = _styleChipsAtOpen ??= styleChipsAtOpen(
+      allStyles: [for (final c in tags.labels.styleCounts) c.label],
+      counts: counts.styleCounts,
+      picked: selection.styles,
+      biggestCount: _biggestStylesShown,
+    );
     // "The rest join when analysis finishes" is only true while analysis runs or waits for
     // charging.
     final isAnalysing =
@@ -87,107 +91,103 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
-          child: BottomSheetFrame(
-            title: l10n.libraryFilterSheetTitle,
-            subtitle: l10n.libraryFilterSheetSubtitle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isAnalysing)
-                  _Note(
-                    icon: AppIcons.info,
-                    text: l10n.libraryFilterAnalysingNote,
+          // The footer keeps clear of the bottom bars; the frame's own bottom space would sit
+          // between the chips and the footer as an empty band (review R1-B05).
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: BottomSheetFrame(
+              title: l10n.libraryFilterSheetTitle,
+              subtitle: l10n.libraryFilterSheetSubtitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isAnalysing)
+                    _Note(icon: AppIcons.info, text: l10n.libraryFilterAnalysingNote),
+                  _GroupLabel(l10n.libraryFilterStyle),
+                  _StyleChips(
+                    query: _styleQuery,
+                    labels: tags.labels,
+                    chipsAtOpen: chipsAtOpen,
+                    counts: counts.styleCounts,
+                    selection: selection,
+                    onToggle: notifier.toggleStyle,
+                    onQueryChanged: () => setState(() {}),
                   ),
-                _GroupLabel(l10n.libraryFilterStyle),
-                _StyleChips(
-                  query: _styleQuery,
-                  labels: tags.labels,
-                  counts: counts.styleCounts,
-                  selection: selection,
-                  onToggle: notifier.toggleStyle,
-                  onQueryChanged: () => setState(() {}),
-                ),
-                _GroupLabel(l10n.libraryFilterLanguage),
-                _ChipWrap(
-                  children: [
-                    for (final language in _languagesByCount(
-                      counts.languageCounts,
-                      tags.labels,
-                      l10n,
-                    ))
-                      _CountChip(
-                        label: languageName(language, l10n),
-                        count: counts.languageCounts[language] ?? 0,
-                        isSelected: selection.languages.contains(language),
-                        onTap: () => notifier.toggleLanguage(language),
-                      ),
-                  ],
-                ),
-                _GroupLabel(l10n.libraryFilterVoice),
-                _ChipWrap(
-                  children: [
-                    for (final voice in SongVoice.values)
-                      _CountChip(
-                        label: voice.label(l10n),
-                        count: counts.voiceCounts[voice]!,
-                        isSelected: selection.voices.contains(voice),
-                        onTap: () => notifier.toggleVoice(voice),
-                      ),
-                  ],
-                ),
-                _GroupLabel(l10n.libraryFilterMood),
-                _ChipWrap(
-                  children: [
-                    for (final mood in SongMood.values)
-                      _CountChip(
-                        label: mood.label(l10n),
-                        count: counts.moodCounts[mood]!,
-                        isSelected: selection.moods.contains(mood),
-                        onTap: () => notifier.toggleMood(mood),
-                      ),
-                  ],
-                ),
-                _GroupLabel(l10n.libraryFilterSound),
-                _ChipWrap(
-                  children: [
-                    for (final tag in SoundTag.values)
-                      _CountChip(
-                        label: tag.label(l10n),
-                        count: counts.soundCounts[tag]!,
-                        isSelected: selection.sounds.contains(tag),
-                        onTap: () => notifier.toggleSound(tag),
-                      ),
-                  ],
-                ),
-                _GroupLabel(l10n.libraryFilterInstruments),
-                _ChipWrap(
-                  children: [
-                    for (final tag in InstrumentTag.values)
-                      _CountChip(
-                        label: tag.label(l10n),
-                        count: counts.instrumentCounts[tag]!,
-                        isSelected: selection.instruments.contains(tag),
-                        onTap: () => notifier.toggleInstrument(tag),
-                      ),
-                  ],
-                ),
-                if (tags.bpmBounds case final bounds?) ...[
-                  _GroupLabel(l10n.libraryFilterTempo),
-                  _TempoPicker(
-                    bounds: bounds,
-                    selected: selection.bpm,
-                    notifier: notifier,
+                  _GroupLabel(l10n.libraryFilterLanguage),
+                  _ChipWrap(
+                    children: [
+                      for (final language in _languagesByCount(
+                        counts.languageCounts,
+                        tags.labels,
+                        l10n,
+                      ))
+                        _CountChip(
+                          label: languageName(language, l10n),
+                          count: counts.languageCounts[language] ?? 0,
+                          isSelected: selection.languages.contains(language),
+                          onTap: () => notifier.toggleLanguage(language),
+                        ),
+                    ],
                   ),
+                  _GroupLabel(l10n.libraryFilterVoice),
+                  _ChipWrap(
+                    children: [
+                      for (final voice in SongVoice.values)
+                        _CountChip(
+                          label: voice.label(l10n),
+                          count: counts.voiceCounts[voice]!,
+                          isSelected: selection.voices.contains(voice),
+                          onTap: () => notifier.toggleVoice(voice),
+                        ),
+                    ],
+                  ),
+                  _GroupLabel(l10n.libraryFilterMood),
+                  _ChipWrap(
+                    children: [
+                      for (final mood in SongMood.values)
+                        _CountChip(
+                          label: mood.label(l10n),
+                          count: counts.moodCounts[mood]!,
+                          isSelected: selection.moods.contains(mood),
+                          onTap: () => notifier.toggleMood(mood),
+                        ),
+                    ],
+                  ),
+                  _GroupLabel(l10n.libraryFilterSound),
+                  _ChipWrap(
+                    children: [
+                      for (final tag in SoundTag.values)
+                        _CountChip(
+                          label: tag.label(l10n),
+                          count: counts.soundCounts[tag]!,
+                          isSelected: selection.sounds.contains(tag),
+                          onTap: () => notifier.toggleSound(tag),
+                        ),
+                    ],
+                  ),
+                  _GroupLabel(l10n.libraryFilterInstruments),
+                  _ChipWrap(
+                    children: [
+                      for (final tag in InstrumentTag.values)
+                        _CountChip(
+                          label: tag.label(l10n),
+                          count: counts.instrumentCounts[tag]!,
+                          isSelected: selection.instruments.contains(tag),
+                          onTap: () => notifier.toggleInstrument(tag),
+                        ),
+                    ],
+                  ),
+                  if (tags.bpmBounds case final bounds?) ...[
+                    _GroupLabel(l10n.libraryFilterTempo),
+                    _TempoPicker(bounds: bounds, selected: selection.bpm, notifier: notifier),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
-        _Footer(
-          selection: selection,
-          matchCount: counts.matchCount,
-          songCount: songCount,
-        ),
+        _Footer(selection: selection, matchCount: counts.matchCount, songCount: songCount),
       ],
     );
   }
@@ -201,9 +201,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     final languages = [for (final c in labels.languageCounts) c.label];
     return languages..sort((a, b) {
       final byCount = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-      return byCount != 0
-          ? byCount
-          : languageName(a, l10n).compareTo(languageName(b, l10n));
+      return byCount != 0 ? byCount : languageName(a, l10n).compareTo(languageName(b, l10n));
     });
   }
 }
@@ -212,6 +210,7 @@ class _StyleChips extends StatelessWidget {
   const _StyleChips({
     required this.query,
     required this.labels,
+    required this.chipsAtOpen,
     required this.counts,
     required this.selection,
     required this.onToggle,
@@ -220,6 +219,7 @@ class _StyleChips extends StatelessWidget {
 
   final TextEditingController query;
   final LibraryLabels labels;
+  final List<String> chipsAtOpen;
   final Map<String, int> counts;
   final FilterSelection selection;
   final void Function(String label) onToggle;
@@ -230,23 +230,18 @@ class _StyleChips extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final allStyles = [for (final c in labels.styleCounts) c.label];
     final typed = query.text.trim();
-    final unpicked = allStyles
-        .where((s) => !selection.styles.contains(s))
-        .toList();
     List<String> shown;
     String? note;
     if (typed.isEmpty) {
-      unpicked.sort((a, b) {
-        final byCount = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-        return byCount != 0
-            ? byCount
-            : shortStyleName(a).compareTo(shortStyleName(b));
-      });
-      shown = unpicked.take(_biggestStylesShown).toList();
-      note = l10n.libraryFilterStyleNote(shown.length, allStyles.length);
+      shown = chipsAtOpen;
+      note = l10n.libraryFilterStyleNote(
+        min(_biggestStylesShown, allStyles.length),
+        allStyles.length,
+      );
     } else {
+      // Picked styles stay among the matches, so picking one does not move it.
       final index = SearchIndex([
-        for (final style in unpicked)
+        for (final style in allStyles)
           SearchItem(
             kind: SearchKind.label,
             key: style,
@@ -266,26 +261,19 @@ class _StyleChips extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            0,
-            AppSpacing.xl,
-            AppSpacing.sm,
-          ),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.sm),
           child: SearchBar(
             controller: query,
             hintText: l10n.libraryFilterFindStyle,
             leading: const Icon(AppIcons.search),
             elevation: const WidgetStatePropertyAll(0),
-            constraints: const BoxConstraints(
-              minHeight: AppSizes.minTouchTarget,
-            ),
+            constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
             onChanged: (_) => onQueryChanged(),
           ),
         ),
         _ChipWrap(
           children: [
-            for (final style in [...selection.styles, ...shown])
+            for (final style in styleChipsShown(shown, selection.styles))
               _CountChip(
                 label: shortStyleName(style),
                 count: counts[style] ?? 0,
@@ -301,11 +289,7 @@ class _StyleChips extends StatelessWidget {
 }
 
 class _TempoPicker extends ConsumerWidget {
-  const _TempoPicker({
-    required this.bounds,
-    required this.selected,
-    required this.notifier,
-  });
+  const _TempoPicker({required this.bounds, required this.selected, required this.notifier});
 
   final BpmRange bounds;
   final BpmRange? selected;
@@ -343,13 +327,9 @@ class _TempoPicker extends ConsumerWidget {
               max: bounds.high.toDouble(),
               divisions: bounds.high - bounds.low,
               values: RangeValues(range.low.toDouble(), range.high.toDouble()),
-              semanticFormatterCallback: (value) =>
-                  l10n.libraryTempoBpm(value.round()),
+              semanticFormatterCallback: (value) => l10n.libraryTempoBpm(value.round()),
               onChanged: (values) {
-                final picked = BpmRange(
-                  values.start.round(),
-                  values.end.round(),
-                );
+                final picked = BpmRange(values.start.round(), values.end.round());
                 notifier.setBpm(picked == bounds ? null : picked);
               },
             ),
@@ -358,12 +338,7 @@ class _TempoPicker extends ConsumerWidget {
             children: [
               for (final preset in presets)
                 FilterChip(
-                  label: Text(
-                    l10n.libraryJoined(
-                      preset.name(l10n),
-                      preset.rangeText(l10n),
-                    ),
-                  ),
+                  label: Text(l10n.libraryJoined(preset.name(l10n), preset.rangeText(l10n))),
                   selected: selected == preset.range,
                   onSelected: (_) => notifier.togglePreset(preset.range),
                 ),
@@ -376,11 +351,7 @@ class _TempoPicker extends ConsumerWidget {
 }
 
 class _Footer extends ConsumerWidget {
-  const _Footer({
-    required this.selection,
-    required this.matchCount,
-    required this.songCount,
-  });
+  const _Footer({required this.selection, required this.matchCount, required this.songCount});
 
   final FilterSelection selection;
   final int matchCount;
@@ -418,9 +389,7 @@ class _Footer extends ConsumerWidget {
               Expanded(
                 child: PillButton(
                   label: showLabel,
-                  onPressed: hasPicks && matchCount == 0
-                      ? null
-                      : () => Navigator.of(context).pop(),
+                  onPressed: hasPicks && matchCount == 0 ? null : () => Navigator.of(context).pop(),
                 ),
               ),
             ],
@@ -437,20 +406,10 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xl,
-      AppSpacing.lg,
-      AppSpacing.xl,
-      AppSpacing.sm,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.sm),
     child: Semantics(
       header: true,
-      child: Text(
-        text,
-        style: context.appText.groupLabel.copyWith(
-          color: context.colors.primary,
-        ),
-      ),
+      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
     ),
   );
 }
@@ -464,12 +423,7 @@ class _Note extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        0,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -478,10 +432,7 @@ class _Note extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
           ],
           Expanded(
-            child: Text(
-              text,
-              style: context.appText.note.copyWith(color: color),
-            ),
+            child: Text(text, style: context.appText.note.copyWith(color: color)),
           ),
         ],
       ),

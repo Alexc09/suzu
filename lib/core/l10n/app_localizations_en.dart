@@ -1449,7 +1449,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeRowHidden(String title) {
-    return '\'$title\' hidden';
+    return '“$title” hidden';
   }
 
   @override
@@ -1593,7 +1593,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String playlistsCreated(String name) {
-    return 'Created \'$name\'';
+    return 'Created “$name”';
   }
 
   @override
@@ -1601,12 +1601,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String playlistsDeleted(String name) {
-    return 'Deleted \'$name\'';
+    return 'Deleted “$name”';
   }
 
   @override
   String playlistsRemoved(String title) {
-    return 'Removed \'$title\'';
+    return 'Removed “$title”';
   }
 
   @override
@@ -1678,7 +1678,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String playlistsNameWithSongSubtitle(String title) {
-    return '\'$title\' goes in first.';
+    return '“$title” goes in first.';
   }
 
   @override
@@ -1700,16 +1700,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistsAddNewHint => 'Name it, then this song goes in first';
 
   @override
-  String get playlistsTapAgain => 'Tap a playlist again to take the song out.';
+  String get playlistsTapAgain => 'Tap a ticked playlist to take the song out.';
 
   @override
   String playlistsAddedTo(String name) {
-    return 'Added to \'$name\'';
+    return 'Added to “$name”';
   }
 
   @override
   String playlistsRemovedFrom(String name) {
-    return 'Removed from \'$name\'';
+    return 'Removed from “$name”';
   }
 
   @override
@@ -1726,7 +1726,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return '\'$name\' · $_temp0';
+    return '“$name” · $_temp0';
   }
 
   @override
@@ -1818,7 +1818,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return 'Exported \'$name\' ($_temp0) to $folder';
+    return 'Exported “$name” ($_temp0) to $folder';
   }
 
   @override
@@ -1974,7 +1974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String searchNoResults(String query) {
-    return 'No results for \'$query\'';
+    return 'No results for “$query”';
   }
 
   @override
@@ -2291,7 +2291,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String queueRemoved(String title) {
-    return 'Removed \'$title\'';
+    return 'Removed “$title”';
   }
 
   @override
@@ -5057,7 +5057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorAiNote =>
-      'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Song info and use “Wrong?”.';
+      'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.';
 
   @override
   String get tagEditorDiscardTitle => 'Discard your changes?';

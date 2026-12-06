@@ -52,11 +52,13 @@ class DeleteFlow {
   Future<void> delete(BuildContext context, List<int> songIds, {SongListPlace? place}) async {
     if (songIds.isEmpty) return;
     _ref.read(songSelectionProvider.notifier).exit();
-    // Checked before the delete, while the row is still in its list.
+    // Checked before the delete, while the row is still in its list. A list the delete empties
+    // shows its empty state and has no row to put the strip after, so it gets the card.
     final onlySongId = songIds.toSet().length == 1 ? songIds.first : null;
     final inListPlace =
         onlySongId != null &&
             place != null &&
+            place.songIds.any((id) => id != onlySongId) &&
             _ref.read(songRowLocatorProvider).isOnScreen(place.listKey, onlySongId)
         ? place
         : null;

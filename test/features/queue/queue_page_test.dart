@@ -173,7 +173,7 @@ void main() {
     expect(h.host.calls, ['removeAt(1)']);
     expect(h.queue, [ids[0], ids[2], ids[3]]);
     expect(find.text('Blue Static'), findsNothing);
-    expect(find.text("Removed 'Blue Static'"), findsOneWidget);
+    expect(find.text('Removed “Blue Static”'), findsOneWidget);
 
     await tester.tap(find.text('Undo'));
     await settle(tester);

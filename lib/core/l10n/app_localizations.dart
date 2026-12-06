@@ -2225,7 +2225,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeRowHidden.
   ///
   /// In en, this message translates to:
-  /// **'\'{title}\' hidden'**
+  /// **'“{title}” hidden'**
   String homeRowHidden(String title);
 
   /// No description provided for @homeCollapseRow.
@@ -2405,7 +2405,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsCreated.
   ///
   /// In en, this message translates to:
-  /// **'Created \'{name}\''**
+  /// **'Created “{name}”'**
   String playlistsCreated(String name);
 
   /// No description provided for @playlistsOpen.
@@ -2417,13 +2417,13 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Deleted \'{name}\''**
+  /// **'Deleted “{name}”'**
   String playlistsDeleted(String name);
 
   /// No description provided for @playlistsRemoved.
   ///
   /// In en, this message translates to:
-  /// **'Removed \'{title}\''**
+  /// **'Removed “{title}”'**
   String playlistsRemoved(String title);
 
   /// No description provided for @playlistsMoveOrRemove.
@@ -2549,7 +2549,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsNameWithSongSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'\'{title}\' goes in first.'**
+  /// **'“{title}” goes in first.'**
   String playlistsNameWithSongSubtitle(String title);
 
   /// No description provided for @playlistsNameField.
@@ -2591,19 +2591,19 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsTapAgain.
   ///
   /// In en, this message translates to:
-  /// **'Tap a playlist again to take the song out.'**
+  /// **'Tap a ticked playlist to take the song out.'**
   String get playlistsTapAgain;
 
   /// No description provided for @playlistsAddedTo.
   ///
   /// In en, this message translates to:
-  /// **'Added to \'{name}\''**
+  /// **'Added to “{name}”'**
   String playlistsAddedTo(String name);
 
   /// No description provided for @playlistsRemovedFrom.
   ///
   /// In en, this message translates to:
-  /// **'Removed from \'{name}\''**
+  /// **'Removed from “{name}”'**
   String playlistsRemovedFrom(String name);
 
   /// No description provided for @exportPlaylistTitle.
@@ -2621,7 +2621,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportPlaylistSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'\'{name}\' · {count, plural, =1{1 song} other{{count} songs}}'**
+  /// **'“{name}” · {count, plural, =1{1 song} other{{count} songs}}'**
   String exportPlaylistSubtitle(String name, int count);
 
   /// No description provided for @exportAllSubtitle.
@@ -2723,7 +2723,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportSaved.
   ///
   /// In en, this message translates to:
-  /// **'Exported \'{name}\' ({count, plural, =1{1 song} other{{count} songs}}) to {folder}'**
+  /// **'Exported “{name}” ({count, plural, =1{1 song} other{{count} songs}}) to {folder}'**
   String exportSaved(String name, int count, String folder);
 
   /// No description provided for @exportSavedAll.
@@ -2921,7 +2921,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchNoResults.
   ///
   /// In en, this message translates to:
-  /// **'No results for \'{query}\''**
+  /// **'No results for “{query}”'**
   String searchNoResults(String query);
 
   /// No description provided for @searchNoResultsFiltered.
@@ -3395,7 +3395,7 @@ abstract class AppLocalizations {
   /// No description provided for @queueRemoved.
   ///
   /// In en, this message translates to:
-  /// **'Removed \'{title}\''**
+  /// **'Removed “{title}”'**
   String queueRemoved(String title);
 
   /// No description provided for @queuePlaysNext.
@@ -7445,7 +7445,7 @@ abstract class AppLocalizations {
   /// Design wording (tonal-tageditor.js), except “Wrong?”, the app's real button label (the design says “Wrong tag?”). Note at the end of the page.
   ///
   /// In en, this message translates to:
-  /// **'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Song info and use “Wrong?”.'**
+  /// **'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.'**
   String get tagEditorAiNote;
 
   /// Design wording (tonal-tageditor.js). Sheet on Back with unsaved changes.

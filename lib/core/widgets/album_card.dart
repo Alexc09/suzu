@@ -22,6 +22,25 @@ class AlbumCard extends StatelessWidget {
   final CoverArt cover;
   final VoidCallback? onTap;
 
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(8, 8, 8, 12);
+  static const EdgeInsets _titlePadding = EdgeInsets.fromLTRB(4, 10, 4, 2);
+  static const int _titleMaxLines = 2;
+
+  /// The height of a card [width] wide with room for two title lines, so a grid can give every
+  /// card the same height with no empty band under the count (review R1-B17).
+  static double heightFor(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double lineHeight(TextStyle? style) {
+      final fontSize = style?.fontSize ?? 14;
+      return scaler.scale(fontSize) * (style?.height ?? 1);
+    }
+
+    final coverSize = width - _padding.horizontal;
+    final titleHeight = lineHeight(context.appText.cardTitle) * _titleMaxLines;
+    final countHeight = lineHeight(Theme.of(context).textTheme.bodySmall);
+    return _padding.vertical + coverSize + _titlePadding.vertical + titleHeight + countHeight;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -34,7 +53,7 @@ class AlbumCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadii.cardRadius,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+          padding: _padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -43,10 +62,10 @@ class AlbumCard extends StatelessWidget {
                     SongCover(art: cover, size: constraints.maxWidth, radius: AppRadii.cover),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 10, 4, 2),
+                padding: _titlePadding,
                 child: Text(
                   albumTitle,
-                  maxLines: 2,
+                  maxLines: _titleMaxLines,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.cardTitle.copyWith(color: colors.onSurface),
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
@@ -209,5 +210,48 @@ void main() {
     expect(find.text('Row hidden'), findsOneWidget);
     await tester.tap(find.text('Undo'));
     expect(undone, isTrue);
+  });
+
+  // Flutter 3.44 keeps a SnackBar with an action on screen forever unless `persist` is false
+  // (review R1-B01: "Added to the end of the queue · Undo" stayed over 60 s).
+  testWidgets('a snackbar with Undo hides after its 4 s', (tester) async {
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppSnackBar(context, message: 'Row hidden', onUndo: () {}),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Row hidden'), findsOneWidget);
+    await tester.pump(AppMotion.snackbarVisible);
+    await tester.pumpAndSettle();
+    expect(find.text('Row hidden'), findsNothing);
+  });
+
+  testWidgets('a snackbar with Undo stays while a screen reader is on', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      accessibleNavigation: true,
+    );
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppSnackBar(context, message: 'Row hidden', onUndo: () {}),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.pump(AppMotion.snackbarVisible * 3);
+    await tester.pumpAndSettle();
+    expect(find.text('Row hidden'), findsOneWidget);
   });
 }

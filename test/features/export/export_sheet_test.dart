@@ -16,8 +16,7 @@ void main() {
   setUpAll(loadAppFonts);
 
   Future<(AppDatabase, int)> seedPlaylist(WidgetTester tester) async {
-    final (db, songIds) =
-        await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
     final id = await tester.runAsync(() async {
       final repo = PlaylistRepository(db, systemClock);
       final id = await repo.create('Road trip');
@@ -36,89 +35,70 @@ void main() {
 
   Future<void> open(WidgetTester tester) async {
     await tester.tap(find.text('open'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
   }
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Export sheet shows targets, preview and folder (${variant.name})',
-      (tester) async {
-        usePhoneWindow(tester);
-        final (db, id) = await seedPlaylist(tester);
-        await tester.pumpWidget(
-          pageApp(
-            db,
-            opener(id),
-            overrides: [
-              playlistFileExporterProvider.overrideWithValue(
-                FakePlaylistFileExporter(),
-              ),
-            ],
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        await open(tester);
-        expect(find.text('Export playlist'), findsOneWidget);
-        expect(find.text("'Road trip' · 3 songs"), findsOneWidget);
-        expect(find.text('Road trip.m3u8'), findsOneWidget);
-        expect(find.text('…and 1 more song'), findsOneWidget);
-        expect(find.text('Music/Playlists'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-        expect(tester.takeException(), isNull);
-        await closeDatabase(tester, db);
-      },
-    );
-  }
-
-  testWidgets(
-    'Save asks for the folder, writes the file and says where; a failure says so',
-    (tester) async {
+    testWidgets('Export sheet shows targets, preview and folder (${variant.name})', (tester) async {
       usePhoneWindow(tester);
       final (db, id) = await seedPlaylist(tester);
-      final exporter = FakePlaylistFileExporter(
-        pickedFolder: const ExportFolder(
-          label: 'Music/Playlists',
-          storageRoot: primaryStorageRoot,
-          relativePath: 'Music/Playlists',
-          platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
-        ),
-      );
       await tester.pumpWidget(
         pageApp(
           db,
           opener(id),
-          overrides: [playlistFileExporterProvider.overrideWithValue(exporter)],
+          overrides: [playlistFileExporterProvider.overrideWithValue(FakePlaylistFileExporter())],
+          brightness: variant.brightness,
+          textScale: variant.textScale,
         ),
       );
       await open(tester);
-      await tester.tap(find.text('For a computer'));
-      await settle(tester);
-      await tester.ensureVisible(find.text('Save'));
-      await tester.tap(find.text('Save'));
-      await settle(tester);
-      expect(
-        exporter.saved.single.files.single.text,
-        contains('../Test/song 1.mp3'),
-      );
-      expect(
-        find.text("Exported 'Road trip' (3 songs) to Music/Playlists"),
-        findsOneWidget,
-      );
-
-      exporter.failure = const FileExportException(
-        FileExportFailure.writeFailed,
-        'disk full',
-      );
-      await open(tester);
-      await tester.ensureVisible(find.text('Save'));
-      await tester.tap(find.text('Save'));
-      await settle(tester);
-      expect(find.text("Couldn't save the file. Try again."), findsOneWidget);
+      expect(find.text('Export playlist'), findsOneWidget);
+      expect(find.text('“Road trip” · 3 songs'), findsOneWidget);
+      expect(find.text('Road trip.m3u8'), findsOneWidget);
+      expect(find.text('…and 1 more song'), findsOneWidget);
+      expect(find.text('Music/Playlists'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
       await closeDatabase(tester, db);
-    },
-  );
+    });
+  }
+
+  testWidgets('Save asks for the folder, writes the file and says where; a failure says so', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final (db, id) = await seedPlaylist(tester);
+    final exporter = FakePlaylistFileExporter(
+      pickedFolder: const ExportFolder(
+        label: 'Music/Playlists',
+        storageRoot: primaryStorageRoot,
+        relativePath: 'Music/Playlists',
+        platformUri: 'content://test/tree/primary%3AMusic%2FPlaylists',
+      ),
+    );
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        opener(id),
+        overrides: [playlistFileExporterProvider.overrideWithValue(exporter)],
+      ),
+    );
+    await open(tester);
+    await tester.tap(find.text('For a computer'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(exporter.saved.single.files.single.text, contains('../Test/song 1.mp3'));
+    expect(find.text('Exported “Road trip” (3 songs) to Music/Playlists'), findsOneWidget);
+
+    exporter.failure = const FileExportException(FileExportFailure.writeFailed, 'disk full');
+    await open(tester);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    expect(find.text("Couldn't save the file. Try again."), findsOneWidget);
+    await closeDatabase(tester, db);
+  });
 }
