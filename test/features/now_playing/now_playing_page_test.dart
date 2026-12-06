@@ -156,6 +156,59 @@ void main() {
     await finish(tester);
   });
 
+  /// A Galaxy S23 (1080 × 2316 px at 2.625) with its status bar and 3-button navigation bar.
+  void useGalaxyS23Window(WidgetTester tester) {
+    usePhoneWindow(tester, size: const Size(1080, 2316) / 2.625, pixelRatio: 2.625);
+    tester.view.padding = const FakeViewPadding(top: 110, bottom: 126);
+    tester.view.viewPadding = const FakeViewPadding(top: 110, bottom: 126);
+  }
+
+  /// How far the cover mode's page can scroll.
+  double scrollRange(WidgetTester tester) =>
+      tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
+
+  // The quick actions were below the edge on the phone until the page was scrolled (2026-12-06).
+  testWidgets('the whole page fits a Galaxy S23 without scrolling, with every line shown', (
+    tester,
+  ) async {
+    useGalaxyS23Window(tester);
+    await start(tester);
+    await tester.pumpWidget(
+      app(
+        session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Shuffle on'), findsOneWidget);
+    expect(find.text('More like this'), findsOneWidget);
+    final screenBottom = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final navigationBarTop = screenBottom - 126 / tester.view.devicePixelRatio;
+    expect(tester.getBottomLeft(find.text('Lyrics')).dy, lessThanOrEqualTo(navigationBarTop));
+    expect(scrollRange(tester), 0);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  testWidgets('at 200% text on a Galaxy S23 the page scrolls instead of overflowing', (
+    tester,
+  ) async {
+    useGalaxyS23Window(tester);
+    await start(tester);
+    await tester.pumpWidget(
+      app(
+        textScale: largeTextScale,
+        session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
+      ),
+    );
+    await settle(tester);
+    expect(scrollRange(tester), greaterThan(0));
+    await tester.ensureVisible(find.text('Lyrics'));
+    await tester.pump();
+    expect(find.text('Lyrics').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
   testWidgets('an empty queue says nothing is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester, isEmpty: true);

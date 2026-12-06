@@ -1,0 +1,68 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/player_bar/player_controller.dart';
+import 'package:music_player/features/player_bar/song_queue_items.dart';
+
+import 'player_test_kit.dart';
+
+/// The queue lives in the Kotlin playback service, which outlives the Flutter side. When the app
+/// comes back, "Playing from" must come back with it (it was empty, 2026-12-06).
+void main() {
+  late PlayerHarness h;
+  late InMemorySettingsStore settings;
+
+  setUp(() async {
+    settings = InMemorySettingsStore();
+    h = await PlayerHarness.start(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(settings)],
+    );
+  });
+  tearDown(() => h.dispose());
+
+  /// A fresh app on the same player and settings file, as after the app process restarted.
+  Future<PlaybackSession> sessionAfterRestart() async {
+    final restarted = ProviderContainer(
+      overrides: [
+        ...playerOverrides(h.db, h.player),
+        sharedSettingsStoreProvider.overrideWithValue(settings),
+      ],
+    );
+    addTearDown(restarted.dispose);
+    restarted.read(playerControllerProvider);
+    await pumpEventQueue();
+    return restarted.read(playerControllerProvider);
+  }
+
+  test('"Playing from" and shuffle come back with the queue after a restart', () async {
+    await h.controller.playShuffled(h.songIds, listName: 'Made-up Album', kind: ShuffleKind.random);
+    await h.controller.playNext(h.queue.last);
+    final before = h.session;
+    await pumpEventQueue();
+
+    final after = await sessionAfterRestart();
+
+    expect(after.listName, 'Made-up Album');
+    expect(after, before);
+  });
+
+  test('a queue of other songs does not get the saved name', () async {
+    await h.controller.playSongs(h.songIds.sublist(0, 2), listName: 'Made-up Album');
+    await pumpEventQueue();
+    // Something outside the app's lists (the car) replaced the queue with other songs.
+    final others = await h.db.songQueries.songsByIds(h.songIds.sublist(4));
+    await h.player.setQueue([for (final song in others) queueItemForSong(song)]);
+
+    expect((await sessionAfterRestart()).listName, isNull);
+  });
+
+  test('an empty player does not get the saved name', () async {
+    await h.controller.playSongs(h.songIds, listName: 'Made-up Album');
+    await pumpEventQueue();
+    await h.player.setQueue(const []);
+
+    expect((await sessionAfterRestart()).listName, isNull);
+  });
+}

@@ -27,9 +27,7 @@ class LookSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = ref.watch(appSettingsProvider.select((s) => s.theme));
-    final colorTheme = ref.watch(
-      appSettingsProvider.select((s) => s.colorTheme),
-    );
+    final colorTheme = ref.watch(appSettingsProvider.select((s) => s.colorTheme));
     final appLanguage = pickedAppLanguage(
       ref.watch(appSettingsProvider.select((s) => s.appLanguage)),
     );
@@ -40,18 +38,10 @@ class LookSection extends ConsumerWidget {
         SettingsRow(
           icon: AppIcons.contrast,
           title: l10n.settingsTheme,
-          subtitle: themeChoiceSummary(
-            l10n,
-            theme,
-            MediaQuery.platformBrightnessOf(context),
-          ),
+          subtitle: themeChoiceSummary(l10n, theme, MediaQuery.platformBrightnessOf(context)),
           trailing: _chevron(context),
           onTap: () async {
-            final picked = await showThemeSheet(
-              context,
-              current: theme,
-              colorTheme: colorTheme,
-            );
+            final picked = await showThemeSheet(context, current: theme, colorTheme: colorTheme);
             if (picked != null) settings.setTheme(picked);
           },
         ),
@@ -62,12 +52,9 @@ class LookSection extends ConsumerWidget {
           below: LayoutBuilder(
             builder: (context, constraints) {
               final isLargeText =
-                  MediaQuery.textScalerOf(context).scale(_labelSize) >
-                  _maxSideBySideLabelSize;
+                  MediaQuery.textScalerOf(context).scale(_labelSize) > _maxSideBySideLabelSize;
               final columns = isLargeText ? 2 : AppColorTheme.values.length;
-              final tileWidth =
-                  (constraints.maxWidth - AppSpacing.sm * (columns - 1)) /
-                  columns;
+              final tileWidth = (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
               return Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -78,12 +65,7 @@ class LookSection extends ConsumerWidget {
                       child: _ColourThemeTile(
                         colorTheme: theme,
                         isSelected: theme == colorTheme,
-                        onTap: () => _pickColourTheme(
-                          context,
-                          ref,
-                          from: colorTheme,
-                          to: theme,
-                        ),
+                        onTap: () => _pickColourTheme(context, ref, from: colorTheme, to: theme),
                       ),
                     ),
                 ],
@@ -96,17 +78,13 @@ class LookSection extends ConsumerWidget {
           title: l10n.settingsAppLanguage,
           subtitle: appLanguage == null
               ? l10n.settingsAppLanguagePhone(
-                  ownLanguageName(
-                    phoneAppLanguage(
-                      View.of(context).platformDispatcher.locales,
-                    ),
-                  ),
+                  ownLanguageName(phoneAppLanguage(View.of(context).platformDispatcher.locales)),
                 )
               : ownLanguageName(appLanguage),
           trailing: _chevron(context),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const AppLanguagePage()),
-          ),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const AppLanguagePage())),
         ),
       ],
     );
@@ -133,30 +111,24 @@ class LookSection extends ConsumerWidget {
   }
 }
 
-String colorThemeName(AppLocalizations l10n, AppColorTheme theme) =>
-    switch (theme) {
-      AppColorTheme.tonal => l10n.settingsColourThemeTonal,
-      AppColorTheme.candy => l10n.settingsColourThemeCandy,
-      AppColorTheme.sky => l10n.settingsColourThemeSky,
-      AppColorTheme.cloud => l10n.settingsColourThemeCloud,
-    };
+String colorThemeName(AppLocalizations l10n, AppColorTheme theme) => switch (theme) {
+  AppColorTheme.tonal => l10n.settingsColourThemeTonal,
+  AppColorTheme.candy => l10n.settingsColourThemeCandy,
+  AppColorTheme.sky => l10n.settingsColourThemeSky,
+  AppColorTheme.cloud => l10n.settingsColourThemeCloud,
+};
 
-String colorThemeNote(AppLocalizations l10n, AppColorTheme theme) =>
-    switch (theme) {
-      AppColorTheme.tonal => l10n.settingsColourThemeTonalNote,
-      AppColorTheme.candy => l10n.settingsColourThemeCandyNote,
-      AppColorTheme.sky => l10n.settingsColourThemeSkyNote,
-      AppColorTheme.cloud => l10n.settingsColourThemeCloudNote,
-    };
+String colorThemeNote(AppLocalizations l10n, AppColorTheme theme) => switch (theme) {
+  AppColorTheme.tonal => l10n.settingsColourThemeTonalNote,
+  AppColorTheme.candy => l10n.settingsColourThemeCandyNote,
+  AppColorTheme.sky => l10n.settingsColourThemeSkyNote,
+  AppColorTheme.cloud => l10n.settingsColourThemeCloudNote,
+};
 
 /// A colour theme tile (spec §2): a 64 × 40 swatch strip of the theme's own colours and its
-/// name; the chosen one has a 2 dp `primary` border and a check.
+/// name; the chosen one has a 2 dp `primary` border and a check on the swatch.
 class _ColourThemeTile extends StatelessWidget {
-  const _ColourThemeTile({
-    required this.colorTheme,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const _ColourThemeTile({required this.colorTheme, required this.isSelected, required this.onTap});
 
   final AppColorTheme colorTheme;
   final bool isSelected;
@@ -166,6 +138,7 @@ class _ColourThemeTile extends StatelessWidget {
   static const double _swatchHeight = 40;
   static const double _swatchRadius = 8;
   static const double _padding = 6;
+  static const double _checkPadding = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -201,40 +174,52 @@ class _ColourThemeTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(_swatchRadius),
-                  ),
+                  borderRadius: const BorderRadius.all(Radius.circular(_swatchRadius)),
                   child: SizedBox(
                     height: _swatchHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        for (final color in swatches)
-                          Expanded(child: ColoredBox(color: color)),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final color in swatches) Expanded(child: ColoredBox(color: color)),
+                          ],
+                        ),
+                        // On the swatch, not beside the name: there it pushed "Candy" onto
+                        // two lines on a 411 dp wide phone (2026-12-06).
+                        if (isSelected)
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(_checkPadding),
+                              child: Icon(
+                                AppIcons.check,
+                                size: AppSpacing.lg,
+                                color: colors.primary,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isSelected)
-                      Icon(
-                        AppIcons.check,
-                        size: AppSpacing.lg,
-                        color: colors.primary,
-                      ),
-                    Flexible(
-                      child: Text(
-                        colorThemeName(l10n, colorTheme),
-                        style: context.appText.rowSubtitle.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: isSelected ? FontWeight.w600 : null,
-                        ),
-                      ),
+                // One line always: a name too long for the tile (a translation, big text)
+                // shrinks to fit instead of wrapping.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    colorThemeName(l10n, colorTheme),
+                    maxLines: 1,
+                    style: context.appText.rowSubtitle.copyWith(
+                      color: colors.onSurface,
+                      fontWeight: isSelected ? FontWeight.w600 : null,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),

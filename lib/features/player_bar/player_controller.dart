@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart' show Song;
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/logic/shuffle_orders.dart';
 import '../../data/providers.dart';
+import '../../data/settings/playback_session_store.dart';
+import '../../data/settings/settings_providers.dart';
 import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
@@ -28,7 +30,53 @@ class PlayerController extends Notifier<PlaybackSession> {
   PlaybackSession build() {
     final subscription = ref.read(playerServiceProvider).states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
+    listenSelf(_save);
+    unawaited(
+      _restoreSaved().catchError(
+        // Without it "Playing from" stays empty until the next list plays; nothing else breaks.
+        (Object error) => debugPrint('Could not restore the playback session: $error'),
+      ),
+    );
     return const PlaybackSession();
+  }
+
+  PlaybackSessionStore get _store => ref.read(playbackSessionStoreProvider);
+
+  /// Saves each new session, so "Playing from", shuffle and "Added by you" come back with the
+  /// queue after the app restarts (the queue lives on in the Kotlin playback service).
+  void _save(PlaybackSession? previous, PlaybackSession next) {
+    final listName = next.listName;
+    if (listName == null || previous == next) return;
+    _store
+        .save(
+          SavedPlaybackSession(
+            listName: listName,
+            shuffleKind: next.shuffleKind,
+            isWholeLibrary: next.isWholeLibrary,
+            listSongIds: next.listSongIds,
+            addedByYouSongIds: next.addedByYouSongIds.toList(),
+          ),
+        )
+        .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
+  }
+
+  /// Puts back the saved session when the player still holds a queue from it, unless something
+  /// was played meanwhile.
+  Future<void> _restoreSaved() async {
+    final saved = await _store.read();
+    if (saved == null || !ref.mounted) return;
+    final playerState = await _player.getState();
+    if (!ref.mounted || state.listName != null || !playerState.hasQueue) return;
+    final savedSongIds = {...saved.listSongIds, ...saved.addedByYouSongIds};
+    // A queue with none of the saved songs came from elsewhere (for example the car).
+    if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
+    state = PlaybackSession(
+      listName: saved.listName,
+      shuffleKind: saved.shuffleKind,
+      isWholeLibrary: saved.isWholeLibrary,
+      listSongIds: saved.listSongIds,
+      addedByYouSongIds: saved.addedByYouSongIds.toSet(),
+    );
   }
 
   /// A song that starts playing is no longer "added by you": it left the group.

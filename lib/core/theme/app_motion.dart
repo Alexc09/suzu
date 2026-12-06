@@ -112,9 +112,10 @@ abstract final class AppMotion {
   /// Playing indicator bars bounce with this period (alternate).
   static const Duration playingIndicator = Duration(milliseconds: 900);
 
-  /// …and move one step this often (about 30 steps a second), so a playing song does not
-  /// make the app draw a new frame on every screen refresh.
-  static const Duration playingIndicatorFrame = Duration(milliseconds: 33);
+  /// …and move one step this often (12 steps a second). Each step makes the app draw a whole
+  /// new frame: at 30 a second the Queue page alone used about 18% of a core on a Galaxy S23
+  /// while music played (2026-12-06). The bars are 18 dp, so 12 steps still read as bouncing.
+  static const Duration playingIndicatorFrame = Duration(milliseconds: 83);
 
   /// Loading shimmer loop.
   static const Duration shimmer = Duration(milliseconds: 1100);
