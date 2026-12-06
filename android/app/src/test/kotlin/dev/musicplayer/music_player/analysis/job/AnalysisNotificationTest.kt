@@ -13,11 +13,37 @@ class AnalysisNotificationTest {
         AnalysisJobPlan.addFillIn(state, emptyList(), ids.toList(), emptyList(), emptySet(), onlyWhileCharging = true)
 
     @Test
-    fun `a full analysis shows the songs done, with Home's run counts`() {
+    fun `before the library count is known, a full analysis shows this run's counts`() {
         val twoDone = listOf(1L, 2L).fold(add(AnalysisJobState(), 1, 2, 3, 4, 5)) { state, id ->
             AnalysisJobPlan.finished(state, id, hasFailed = id == 2L)
         }
         assertEquals(AnalysisNotification.Progress(done = 2, total = 5, isFillIn = false), AnalysisNotification.progressOf(twoDone))
+    }
+
+    @Test
+    fun `with the library count, a full analysis shows Home's library-wide counts`() {
+        // 72 songs analysed earlier; 3 new songs found, the first is done.
+        val library = AnalysisJobState(librarySongCount = 75)
+        val oneDone = AnalysisJobPlan.finished(add(library, 101, 102, 103), 101L, hasFailed = false)
+        val progress = AnalysisNotification.progressOf(oneDone)
+        assertEquals(AnalysisNotification.Progress(done = 73, total = 75, isFillIn = false), progress)
+    }
+
+    @Test
+    fun `the library count never makes done negative or above the total`() {
+        val stale = add(AnalysisJobState(librarySongCount = 2), 1, 2, 3)
+        assertEquals(AnalysisNotification.Progress(0, 2, isFillIn = false), AnalysisNotification.progressOf(stale))
+    }
+
+    @Test
+    fun `fill-ins keep their own run's counts even with the library count`() {
+        val state = addTempoKey(AnalysisJobState(librarySongCount = 75), 7, 8, 9)
+        assertEquals(AnalysisNotification.Progress(0, 3, isFillIn = true), AnalysisNotification.progressOf(state))
+    }
+
+    @Test
+    fun `cancel keeps the library count`() {
+        assertEquals(75, AnalysisJobPlan.cancel(add(AnalysisJobState(librarySongCount = 75), 1)).librarySongCount)
     }
 
     @Test

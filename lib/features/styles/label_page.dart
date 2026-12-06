@@ -11,6 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/song_menu.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -239,121 +240,76 @@ class LabelPage extends ConsumerWidget {
     }
   }
 
-  /// The song menu on a style page (spec §3): Not K-pop · Play next · Add to end of queue · Add
-  /// to playlist… · Go to album · Go to artist · Delete from phone, in the Library menu's order.
-  /// Items whose action the app has not wired in, and Go to items for unknown tags, are left out.
-  Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) async {
+  /// The song menu on a style page (spec §3): Not K-pop, then the Library's song menu (Play next ·
+  /// Add to end of queue · Add to playlist… · Go to album · Go to artist · Edit tags · Delete
+  /// from phone), in the shared menu that opens on the top navigator. Items whose action the app
+  /// has not wired in, and Go to items for unknown tags, are left out.
+  Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) {
     final l10n = AppLocalizations.of(rowContext);
     final songActions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
     final deleteSongs = ref.read(deleteSongsProvider);
     final place = SelectableSongList.readPlaceOf(rowContext);
+    final addToPlaylist = songActions.addToPlaylist;
     final openAlbum = songActions.openAlbum;
     final openArtist = songActions.openArtist;
-    final hasAlbum = openAlbum != null && !songActions.isUnknownAlbum(song.album);
-    final hasArtist = openArtist != null && !songActions.isUnknownArtist(song.artist);
-    final box = rowContext.findRenderObject()! as RenderBox;
-    final overlay = Overlay.of(rowContext).context.findRenderObject()! as RenderBox;
-    final anchor = box.localToGlobal(
-      Offset(box.size.width, box.size.height / 2),
-      ancestor: overlay,
-    );
-    final picked = await showMenu<_SongMenuChoice>(
-      context: rowContext,
-      position: RelativeRect.fromLTRB(anchor.dx, anchor.dy, overlay.size.width - anchor.dx, 0),
-      color: rowContext.colors.surfaceContainerHigh,
-      items: [
-        _menuItem(
-          rowContext,
-          _SongMenuChoice.notThisLabel,
-          AppIcons.block,
-          l10n.stylesNotLabel(name),
-        ),
-        _menuItem(
-          rowContext,
-          _SongMenuChoice.playNext,
-          AppIcons.playlistPlay,
-          l10n.libraryPlayNext,
-        ),
-        _menuItem(
-          rowContext,
-          _SongMenuChoice.addToEnd,
-          AppIcons.queueMusic,
-          l10n.libraryAddToEndOfQueue,
-        ),
-        if (songActions.addToPlaylist != null)
-          _menuItem(
-            rowContext,
-            _SongMenuChoice.addToPlaylist,
-            AppIcons.playlistAdd,
-            l10n.libraryAddToPlaylist,
-          ),
-        if (hasAlbum)
-          _menuItem(rowContext, _SongMenuChoice.goToAlbum, AppIcons.album, l10n.libraryGoToAlbum),
-        if (hasArtist)
-          _menuItem(
-            rowContext,
-            _SongMenuChoice.goToArtist,
-            AppIcons.person,
-            l10n.libraryGoToArtist,
-          ),
-        _menuItem(
-          rowContext,
-          _SongMenuChoice.deleteFromPhone,
-          AppIcons.delete,
-          l10n.deleteFromPhone,
-        ),
-      ],
-    );
-    switch (picked) {
-      case _SongMenuChoice.notThisLabel:
-        final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
-        if (rowContext.mounted) {
-          showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
-        }
-      case _SongMenuChoice.playNext:
-        songActions.playNext([song.id]);
-      case _SongMenuChoice.addToEnd:
-        songActions.addToEndOfQueue([song.id]);
-      case _SongMenuChoice.addToPlaylist:
-        if (rowContext.mounted) songActions.addToPlaylist?.call(rowContext, [song.id]);
-      case _SongMenuChoice.goToAlbum:
-        if (rowContext.mounted) openAlbum?.call(rowContext, song.album.trim());
-      case _SongMenuChoice.goToArtist:
-        if (rowContext.mounted) openArtist?.call(rowContext, song.artist.trim());
-      case _SongMenuChoice.deleteFromPhone:
-        if (rowContext.mounted) await deleteSongs(rowContext, [song.id], place: place);
-      case null:
-        break; // Menu closed without a choice.
+    final editTags = songActions.editTags;
+    void whileMounted(void Function() action) {
+      if (rowContext.mounted) action();
     }
+
+    return showSongMenu(rowContext, [
+      SongMenuItem(
+        icon: AppIcons.block,
+        label: l10n.stylesNotLabel(name),
+        onSelected: () async {
+          final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
+          if (rowContext.mounted) {
+            showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
+          }
+        },
+      ),
+      SongMenuItem(
+        icon: AppIcons.playlistPlay,
+        label: l10n.libraryPlayNext,
+        onSelected: () => songActions.playNext([song.id]),
+      ),
+      SongMenuItem(
+        icon: AppIcons.queueMusic,
+        label: l10n.libraryAddToEndOfQueue,
+        onSelected: () => songActions.addToEndOfQueue([song.id]),
+      ),
+      if (addToPlaylist != null)
+        SongMenuItem(
+          icon: AppIcons.playlistAdd,
+          label: l10n.libraryAddToPlaylist,
+          onSelected: () => whileMounted(() => addToPlaylist(rowContext, [song.id])),
+        ),
+      if (openAlbum != null && !songActions.isUnknownAlbum(song.album))
+        SongMenuItem(
+          icon: AppIcons.album,
+          label: l10n.libraryGoToAlbum,
+          onSelected: () => whileMounted(() => openAlbum(rowContext, song.album.trim())),
+        ),
+      if (openArtist != null && !songActions.isUnknownArtist(song.artist))
+        SongMenuItem(
+          icon: AppIcons.person,
+          label: l10n.libraryGoToArtist,
+          onSelected: () => whileMounted(() => openArtist(rowContext, song.artist.trim())),
+        ),
+      if (editTags != null)
+        SongMenuItem(
+          icon: AppIcons.edit,
+          label: l10n.tagEditorMenuItem,
+          onSelected: () => whileMounted(() => editTags(rowContext, [song.id])),
+        ),
+      SongMenuItem(
+        icon: AppIcons.delete,
+        label: l10n.deleteFromPhone,
+        onSelected: () => whileMounted(() => deleteSongs(rowContext, [song.id], place: place)),
+      ),
+    ]);
   }
-
-  PopupMenuItem<_SongMenuChoice> _menuItem(
-    BuildContext context,
-    _SongMenuChoice value,
-    IconData icon,
-    String label,
-  ) => PopupMenuItem(
-    value: value,
-    height: AppSizes.minTouchTarget,
-    child: Row(
-      children: [
-        Icon(icon, size: 20, color: context.colors.onSurfaceVariant),
-        const SizedBox(width: AppSpacing.md),
-        Flexible(child: Text(label)),
-      ],
-    ),
-  );
-}
-
-enum _SongMenuChoice {
-  notThisLabel,
-  playNext,
-  addToEnd,
-  addToPlaylist,
-  goToAlbum,
-  goToArtist,
-  deleteFromPhone,
 }
 
 class _ActionsRow extends ConsumerWidget {

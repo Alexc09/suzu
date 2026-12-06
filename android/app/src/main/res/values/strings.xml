@@ -5,10 +5,12 @@
 <resources>
     <string name="analysis_notification_channel">Song analysis</string>
     <string name="analysis_notification_title">Analysing songs</string>
-    <!-- Shown with a progress bar while songs are analysed: "3 of 120 songs analysed" (songs done,
-         the same words and number as Home's indicator). -->
+    <!-- Shown with a progress bar while songs are analysed: "72 of 75 songs analysed" (songs in the
+         library analysed so far, of all songs in the library: the same words and numbers as Home's
+         indicator). -->
     <string name="analysis_notification_song_of">%1$d of %2$d songs analysed</string>
-    <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags. -->
+    <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags.
+         Counts only the songs in this update ("1 of 3 songs updated"). -->
     <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->

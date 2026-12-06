@@ -11,6 +11,7 @@ import 'package:music_player/core/widgets/app_nav_rail.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/song_menu.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/features/playlists/playlist_widgets.dart';
 
 import '../core/ui_test_kit.dart';
 
@@ -31,6 +32,18 @@ const _menuLabels = [
   'Edit tags',
   'Delete from phone',
 ];
+
+/// How a row opens its menu: the song menu, or the playlists' menu (showAnchoredMenu).
+var _openMenu = _openSongMenu;
+
+Future<void> _openSongMenu(BuildContext rowContext) => showSongMenu(rowContext, [
+  for (final label in _menuLabels)
+    SongMenuItem(icon: Icons.circle, label: label, onSelected: () {}),
+]);
+
+Future<void> _openPlaylistMenu(BuildContext rowContext) => showAnchoredMenu(rowContext, [
+  for (final label in _menuLabels) (icon: Icons.circle, label: label, onSelected: () {}),
+]);
 
 Route<void> _tabRoute(
   RouteSettings settings, {
@@ -54,13 +67,8 @@ Route<void> _tabRoute(
         ),
         for (var i = 0; i < 12; i++)
           Builder(
-            builder: (rowContext) => ListTile(
-              title: Text('Row $i'),
-              onTap: () => showSongMenu(rowContext, [
-                for (final label in _menuLabels)
-                  SongMenuItem(icon: Icons.circle, label: label, onSelected: () {}),
-              ]),
-            ),
+            builder: (rowContext) =>
+                ListTile(title: Text('Row $i'), onTap: () => _openMenu(rowContext)),
           ),
       ],
     ),
@@ -105,34 +113,43 @@ void main() {
     expect(hits.toSet().intersection(tester.renderObjectList(search).toSet()), isNotEmpty);
   });
 
-  testWidgets('a song menu opened low on the screen shows every item whole', (tester) async {
-    await _pumpLandscapeShell(tester);
-    final miniPlayerTop = tester.getTopLeft(find.byKey(_miniPlayerKey)).dy;
-    // The lowest row still above the mini player.
-    var lowest = find.text('Row 0');
-    for (var i = 0; i < 12; i++) {
-      final row = find.text('Row $i');
-      if (row.evaluate().isNotEmpty && tester.getRect(row).bottom < miniPlayerTop) lowest = row;
-    }
-    await tester.tap(lowest);
-    await tester.pumpAndSettle();
+  for (final (name, opener) in [
+    ('song menu', _openSongMenu),
+    ('playlist menu', _openPlaylistMenu),
+  ]) {
+    testWidgets('a $name opened low on the screen shows every item whole', (tester) async {
+      _openMenu = opener;
+      addTearDown(() => _openMenu = _openSongMenu);
+      await _pumpLandscapeShell(tester);
+      final miniPlayerTop = tester.getTopLeft(find.byKey(_miniPlayerKey)).dy;
+      // The lowest row still above the mini player.
+      var lowest = find.text('Row 0');
+      for (var i = 0; i < 12; i++) {
+        final row = find.text('Row $i');
+        if (row.evaluate().isNotEmpty && tester.getRect(row).bottom < miniPlayerTop) lowest = row;
+      }
+      await tester.tap(lowest);
+      await tester.pumpAndSettle();
 
-    final menu = tester.getRect(
-      find.ancestor(of: find.text('Play next'), matching: find.byType(SingleChildScrollView)).first,
-    );
-    final screen = tester.view.physicalSize / _pixelRatio;
-    expect(menu.bottom, lessThanOrEqualTo(screen.height));
-    for (final label in _menuLabels) {
-      final item = tester.getRect(find.text(label));
-      expect(item.top >= menu.top && item.bottom <= menu.bottom, isTrue, reason: '$label is cut');
-      final hits = tester.hitTestOnBinding(item.center).path.map((e) => e.target).toSet();
-      expect(
-        hits.intersection(tester.renderObjectList(find.byKey(_miniPlayerKey)).toSet()),
-        isEmpty,
-        reason: 'the mini player is over $label',
+      final menu = tester.getRect(
+        find
+            .ancestor(of: find.text('Play next'), matching: find.byType(SingleChildScrollView))
+            .first,
       );
-    }
-  });
+      final screen = tester.view.physicalSize / _pixelRatio;
+      expect(menu.bottom, lessThanOrEqualTo(screen.height));
+      for (final label in _menuLabels) {
+        final item = tester.getRect(find.text(label));
+        expect(item.top >= menu.top && item.bottom <= menu.bottom, isTrue, reason: '$label is cut');
+        final hits = tester.hitTestOnBinding(item.center).path.map((e) => e.target).toSet();
+        expect(
+          hits.intersection(tester.renderObjectList(find.byKey(_miniPlayerKey)).toSet()),
+          isEmpty,
+          reason: 'the mini player is over $label',
+        );
+      }
+    });
+  }
 
   testWidgets('the dim layer of a sheet covers the whole screen', (tester) async {
     await _pumpLandscapeShell(tester);

@@ -28,6 +28,10 @@ abstract interface class AnalysisJobService {
 
   Future<void> setOnlyWhileCharging(bool onlyWhileCharging);
 
+  /// Songs in the library, as Home counts them, so the job's notification shows the same
+  /// "72 of 75 songs analysed" as Home.
+  Future<void> setLibrarySongCount(int songCount);
+
   /// Stops after the current song; nothing runs until [resume].
   Future<void> pause();
 

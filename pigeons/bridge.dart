@@ -413,6 +413,11 @@ abstract class AnalysisHostApi {
   @async
   void setOnlyWhileCharging(bool onlyWhileCharging);
 
+  /// Songs in the library, as Home counts them, so the analysis notification shows the same
+  /// "72 of 75 songs analysed" as Home.
+  @async
+  void setLibrarySongCount(int songCount);
+
   /// Stops after the current song; nothing runs until [resumeJob].
   @async
   void pauseJob();

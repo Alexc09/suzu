@@ -16,6 +16,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         totalCount = prefs.getInt(TOTAL, 0),
         fillInDoneCount = prefs.getInt(FILL_IN_DONE, 0),
         fillInTotalCount = prefs.getInt(FILL_IN_TOTAL, 0),
+        librarySongCount = prefs.getInt(LIBRARY_SONGS, 0),
         onlyWhileCharging = prefs.getBoolean(ONLY_WHILE_CHARGING, true),
         isPaused = prefs.getBoolean(PAUSED, false),
     )
@@ -33,6 +34,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             .putInt(TOTAL, state.totalCount)
             .putInt(FILL_IN_DONE, state.fillInDoneCount)
             .putInt(FILL_IN_TOTAL, state.fillInTotalCount)
+            .putInt(LIBRARY_SONGS, state.librarySongCount)
             .putBoolean(ONLY_WHILE_CHARGING, state.onlyWhileCharging)
             .putBoolean(PAUSED, state.isPaused)
             .commit()
@@ -73,6 +75,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val TOTAL = "totalCount"
         const val FILL_IN_DONE = "fillInDoneCount"
         const val FILL_IN_TOTAL = "fillInTotalCount"
+        const val LIBRARY_SONGS = "librarySongCount"
         const val ONLY_WHILE_CHARGING = "onlyWhileCharging"
         const val PAUSED = "paused"
         const val SCHEDULED_CHARGING = "scheduledWithCharging"

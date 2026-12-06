@@ -12,6 +12,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/song_menu.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
@@ -145,9 +146,10 @@ class _PlayRow extends StatelessWidget {
               ),
             ),
           ),
-          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
-          const SizedBox(width: AppSpacing.xs),
+          // Play comes before Shuffle, as on playlist, album, style and language pages (R2-F08).
           PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, onPressed: onPlay),
+          const SizedBox(width: AppSpacing.sm),
+          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
         ],
       ),
     );
@@ -188,53 +190,35 @@ class _MixSongRow extends ConsumerWidget {
     );
   }
 
-  /// Play next · Add to end of queue · Delete from phone. [context] is the row's, inside its
-  /// list, so a delete knows where the row was.
-
-  Future<void> _showSongMenu(BuildContext context, WidgetRef ref, AppLocalizations l10n) async {
-    final box = context.findRenderObject()! as RenderBox;
-    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-    final topRight = box.localToGlobal(Offset(box.size.width, 0), ancestor: overlay);
+  /// Play next · Add to end of queue · Delete from phone, in the shared song menu (it opens on the
+  /// top navigator, so the mini player and the nav bar never hide it). [context] is the row's,
+  /// inside its list, so a delete knows where the row was.
+  Future<void> _showSongMenu(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
     final deleteSongs = ref.read(deleteSongsProvider);
     final place = SelectableSongList.readPlaceOf(context);
-    final picked = await showMenu<_MixSongChoice>(
-      context: context,
-      position: RelativeRect.fromLTRB(topRight.dx, topRight.dy, 0, 0),
-      items: [
-        PopupMenuItem(
-          value: _MixSongChoice.playNext,
-          child: ListTile(
-            leading: const Icon(AppIcons.playlistPlay),
-            title: Text(l10n.mixesPlayNext),
-          ),
-        ),
-        PopupMenuItem(
-          value: _MixSongChoice.addToEnd,
-          child: ListTile(
-            leading: const Icon(AppIcons.queueMusic),
-            title: Text(l10n.mixesAddToEnd),
-          ),
-        ),
-        PopupMenuItem(
-          value: _MixSongChoice.deleteFromPhone,
-          child: ListTile(leading: const Icon(AppIcons.delete), title: Text(l10n.deleteFromPhone)),
-        ),
-      ],
-    );
-    if (picked == null || !context.mounted) return;
-    switch (picked) {
-      case _MixSongChoice.playNext:
-      case _MixSongChoice.addToEnd:
-        await queueSongFromMix(
-          context,
-          ref,
-          songId: song.id,
-          playsNext: picked == _MixSongChoice.playNext,
-        );
-      case _MixSongChoice.deleteFromPhone:
-        await deleteSongs(context, [song.id], place: place);
+    Future<void> queue({required bool playsNext}) async {
+      if (!context.mounted) return;
+      await queueSongFromMix(context, ref, songId: song.id, playsNext: playsNext);
     }
+
+    return showSongMenu(context, [
+      SongMenuItem(
+        icon: AppIcons.playlistPlay,
+        label: l10n.mixesPlayNext,
+        onSelected: () => queue(playsNext: true),
+      ),
+      SongMenuItem(
+        icon: AppIcons.queueMusic,
+        label: l10n.mixesAddToEnd,
+        onSelected: () => queue(playsNext: false),
+      ),
+      SongMenuItem(
+        icon: AppIcons.delete,
+        label: l10n.deleteFromPhone,
+        onSelected: () {
+          if (context.mounted) deleteSongs(context, [song.id], place: place);
+        },
+      ),
+    ]);
   }
 }
-
-enum _MixSongChoice { playNext, addToEnd, deleteFromPhone }

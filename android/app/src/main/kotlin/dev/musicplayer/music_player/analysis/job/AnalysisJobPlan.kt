@@ -30,6 +30,11 @@ data class AnalysisJobState(
     val fillInDoneCount: Int = 0,
     /** Fill-ins in this fill-in run. It starts when fill-ins are added while none waits. */
     val fillInTotalCount: Int = 0,
+    /**
+     * Songs in the library, as Flutter counts them for Home's "72 of 75 songs analysed"; the
+     * notification uses the same count. 0 until Flutter first sends it.
+     */
+    val librarySongCount: Int = 0,
     val onlyWhileCharging: Boolean = true,
     val isPaused: Boolean = false,
 )

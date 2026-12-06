@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/delete/delete_songs_seam.dart';
+import '../../core/format/artist_name.dart';
 import '../../core/format/duration_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -342,8 +343,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget _songRow(BuildContext context, SearchState state, FuzzyHit hit) {
     final l10n = AppLocalizations.of(context);
     final song = state.songsById[int.parse(hit.doc.key)]!;
-    final hasArtist = song.artist.trim().isNotEmpty;
-    final artist = hasArtist ? song.artist : l10n.unknownArtist;
+    final hasArtist = !isUnknownArtist(song.artist);
+    final artist = shownArtist(song.artist, l10n.unknownArtist);
     final artistRanges = hasArtist && hit.doc.fields.length > songArtistField
         ? matchRanges(hit, songArtistField)
         : const <(int, int)>[];

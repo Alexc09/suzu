@@ -1,8 +1,10 @@
+import '../../core/format/artist_name.dart';
 import '../../data/database/app_database.dart';
 import '../../platform/models.dart';
 
 /// The queue item for a song row from the database. Goes through [QueueItem.fromSong] so the
-/// content URI is built in one place.
+/// content URI is built in one place. A "no artist" tag ("Unknown Artist", `<unknown>`) goes as
+/// no artist, so the media notification shows the app's "Unknown artist" (R2-F09).
 QueueItem queueItemForSong(Song song) => QueueItem.fromSong(
   songId: song.id,
   song: SongRecord(
@@ -11,7 +13,7 @@ QueueItem queueItemForSong(Song song) => QueueItem.fromSong(
     relativePath: song.relativePath,
     fileName: song.fileName,
     title: song.title,
-    artist: song.artist,
+    artist: isUnknownArtist(song.artist) ? '' : song.artist,
     album: song.album,
     albumArtist: song.albumArtist,
     albumId: song.albumId,

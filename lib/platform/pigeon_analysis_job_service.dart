@@ -49,6 +49,10 @@ class PigeonAnalysisJobService implements AnalysisJobService {
       _hostApi.setOnlyWhileCharging(onlyWhileCharging);
 
   @override
+  Future<void> setLibrarySongCount(int songCount) =>
+      _hostApi.setLibrarySongCount(songCount);
+
+  @override
   Future<void> pause() => _hostApi.pauseJob();
 
   @override

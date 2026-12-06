@@ -89,7 +89,8 @@ String buildCarSnapshotJson(CarSnapshotInputs inputs) {
           'id': song.id,
           'mediaStoreId': song.mediaStoreId,
           'title': song.title,
-          'artist': song.artist.trim(),
+          // A "no artist" tag goes as none, so the car shows "Unknown artist" (R2-F09).
+          'artist': isUnknownArtist(song.artist) ? '' : song.artist.trim(),
           'album': song.album.trim(),
           'durationMs': song.durationMs,
         },

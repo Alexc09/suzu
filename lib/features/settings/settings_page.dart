@@ -13,6 +13,7 @@ import 'package:music_player/data/analysis/analysis_running.dart';
 
 import 'about_page.dart';
 import 'analysis_settings_rows.dart';
+import 'analysis_settings_view_model.dart';
 import 'backup/backup_settings_group.dart';
 import 'battery_helper/battery_helper_page.dart';
 import 'delete_without_asking/delete_without_asking_row.dart';
@@ -201,10 +202,11 @@ class _AiGroup extends ConsumerWidget {
     );
   }
 
-  void _setAi(BuildContext context, WidgetRef ref, bool isOn) {
-    final settings = ref.read(appSettingsProvider.notifier);
-    settings.setAiEnabled(isOn);
+  Future<void> _setAi(BuildContext context, WidgetRef ref, bool isOn) async {
+    final settings = ref.read(analysisSettingsProvider.notifier);
     final l10n = AppLocalizations.of(context);
+    await settings.setAiEnabled(isOn);
+    if (!context.mounted) return;
     showAppSnackBar(
       context,
       message: isOn ? l10n.settingsAiOnSnack : l10n.settingsAiOffSnack,

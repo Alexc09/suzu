@@ -13,6 +13,7 @@ import 'package:music_player/features/settings/settings_ports.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/fake_car_service.dart';
+import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
 import 'package:music_player/platform/providers.dart';
 
@@ -21,11 +22,13 @@ import '../../core/ui_test_kit.dart';
 void main() {
   late InMemorySettingsStore store;
   late int rescanCount;
+  late FakeLibraryService library;
 
   setUpAll(loadAppFonts);
   setUp(() {
     store = InMemorySettingsStore();
     rescanCount = 0;
+    library = FakeLibraryService();
   });
 
   Widget app(
@@ -41,6 +44,7 @@ void main() {
     overrides: [
       sharedSettingsStoreProvider.overrideWithValue(store),
       carServiceProvider.overrideWithValue(FakeCarService()),
+      libraryServiceProvider.overrideWithValue(library),
       songTrashServiceProvider.overrideWithValue(FakeSongTrashService()),
       settingsScanStatusProvider.overrideWithValue(status),
       settingsRescanProvider.overrideWithValue(() async => rescanCount++),
@@ -115,10 +119,13 @@ void main() {
     expect(find.text('Import saved tags'), findsNothing);
     expect(find.text('AI features off. Tags and suggestions are hidden.'), findsOneWidget);
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isFalse);
+    expect(library.notificationRequestCount, 0);
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(AppSettings.fromJson(store.saved).isAiEnabled, isTrue);
+    // AI back on restarts song analysis: notifications are asked for, as in setup.
+    expect(library.notificationRequestCount, 1);
   });
 
   testWidgets('Rescan runs the rescan; a running scan shows its progress', (tester) async {

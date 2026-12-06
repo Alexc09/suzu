@@ -23,6 +23,7 @@ class StylesSongActions {
     this.addToPlaylist,
     this.openAlbum,
     this.openArtist,
+    this.editTags,
     this.isUnknownAlbum = _isBlank,
     this.isUnknownArtist = _isBlank,
   });
@@ -42,6 +43,9 @@ class StylesSongActions {
   /// artist".
   final void Function(BuildContext context, String album)? openAlbum;
   final void Function(BuildContext context, String artist)? openArtist;
+
+  /// Opens the tag editor for these songs, as the Library's "Edit tags". Null hides the item.
+  final void Function(BuildContext context, List<int> songIds)? editTags;
 
   /// Whether a tag means "no album" / "no artist" (the Library's rule, passed in because
   /// features do not import each other); the menu then has no Go to item for it.

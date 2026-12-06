@@ -77,27 +77,34 @@ class AnalysisNotification(private val context: Context) {
     }
 
     /**
-     * The run the next song belongs to: [done] finished, shown as "3 of 120 songs analysed", the
-     * same words and number as Home's indicator (R1-A05).
+     * What the notification shows: [done] of [total], with the same words as Home.
      * [isFillIn]: a fill-in run (adding tempo/key, language or loudness to songs that have tags).
      */
     data class Progress(val done: Int, val total: Int, val isFillIn: Boolean)
 
     companion object {
         /**
-         * Full analyses use the same run counts as Home's "3 of 120 songs analysed"; fill-ins have
-         * their own run. The total is never below what is done plus what still waits (a state saved
-         * before the fill-in counts existed has none). Null when nothing waits.
+         * Full analyses use Home's counts (R2-F10): songs in the library not still waiting, of all
+         * songs in the library, "72 of 75 songs analysed" (AnalysisJobController.progressOf in
+         * Flutter). Before Flutter has sent the library count, this run's counts. Fill-ins have
+         * their own run ("1 of 3 songs updated"): Home shows nothing for them, and a library count
+         * would call songs that never needed an update "updated". The fill-in total is never below
+         * what is done plus what still waits (a state saved before the fill-in counts existed has
+         * none). Null when nothing waits.
          */
         fun progressOf(state: AnalysisJobState): Progress? {
             val next = AnalysisJobPlan.next(state) ?: return null
-            return if (next in state.fillIn) {
+            if (next in state.fillIn) {
                 val done = state.fillInDoneCount
-                Progress(done, maxOf(state.fillInTotalCount, done + state.fillIn.size), isFillIn = true)
-            } else {
-                val done = state.doneCount
-                Progress(done, maxOf(state.totalCount, done + AnalysisJobPlan.fullCount(state)), isFillIn = false)
+                return Progress(done, maxOf(state.fillInTotalCount, done + state.fillIn.size), isFillIn = true)
             }
+            val library = state.librarySongCount
+            if (library > 0) {
+                val remaining = state.totalCount - state.doneCount
+                return Progress((library - remaining).coerceIn(0, library), library, isFillIn = false)
+            }
+            val done = state.doneCount
+            return Progress(done, maxOf(state.totalCount, done + AnalysisJobPlan.fullCount(state)), isFillIn = false)
         }
 
         private const val CHANNEL_ID = "song-analysis"

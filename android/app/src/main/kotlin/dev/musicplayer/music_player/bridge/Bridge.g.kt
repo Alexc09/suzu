@@ -3048,6 +3048,11 @@ interface AnalysisHostApi {
   /** Which detectors this build has, without loading any model. */
   suspend fun partVersions(): AnalysisPartVersions
   suspend fun setOnlyWhileCharging(onlyWhileCharging: Boolean)
+  /**
+   * Songs in the library, as Home counts them, so the analysis notification shows the same
+   * "72 of 75 songs analysed" as Home.
+   */
+  suspend fun setLibrarySongCount(songCount: Long)
   /** Stops after the current song; nothing runs until [resumeJob]. */
   suspend fun pauseJob()
   suspend fun resumeJob()
@@ -3157,6 +3162,26 @@ interface AnalysisHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setOnlyWhileCharging(onlyWhileChargingArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.setLibrarySongCount$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val songCountArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setLibrarySongCount(songCountArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
