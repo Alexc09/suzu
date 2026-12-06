@@ -153,6 +153,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Folder 3'), 200);
     await tester.pumpAndSettle();
+    final listBefore = tester.getRect(find.byType(CustomScrollView));
+    expect(find.text('Rescan library'), findsOneWidget);
     final rowsBefore = {
       for (final name in ['Folder 3', 'Folder 4']) name: tester.getTopLeft(find.text(name)),
     };
@@ -163,6 +165,9 @@ void main() {
     for (final MapEntry(key: name, value: before) in rowsBefore.entries) {
       expect(tester.getTopLeft(find.text(name)), before, reason: name);
     }
+    // The bar at the bottom was already there: it changes its words, it does not grow over rows.
+    expect(tester.getRect(find.byType(CustomScrollView)), listBefore);
+    expect(find.text('Rescan with these folders'), findsOneWidget);
   });
 
   testWidgets('Back with ticks not rescanned asks; Discard leaves them unsaved', (tester) async {

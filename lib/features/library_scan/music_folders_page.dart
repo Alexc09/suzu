@@ -20,9 +20,9 @@ import 'music_folder_picker_view_model.dart';
 /// "Places to look for music" and "Add a folder" need Android's folder picker, which the bridge
 /// does not offer yet, so they are left out.
 ///
-/// Ticking a box never moves the list: the summary card shows the library as it is, and the
-/// "Rescan with these folders" bar appears at the bottom (review R1-C05). Back with ticks not
-/// rescanned yet asks first (R1-C06).
+/// Ticking a box never moves the list or covers a row: the summary card shows the library as
+/// it is, and the rescan bar always sits at the bottom; a tick only changes its words and
+/// button (review R1-C05). Back with ticks not rescanned yet asks first (R1-C06).
 class MusicFoldersPage extends ConsumerWidget {
   const MusicFoldersPage({super.key});
 
@@ -59,25 +59,24 @@ class MusicFoldersPage extends ConsumerWidget {
           toolbarHeight: AppSizes.topBarHeight,
           title: Text(l10n.libraryScanFoldersPageTitle, style: context.appText.pageBarTitle),
         ),
-        bottomNavigationBar: pending == null ? null : _PendingBar(loaded: pending),
+        bottomNavigationBar: switch (picker) {
+          final MusicFolderPickerLoaded loaded when loaded.folders.isNotEmpty => _RescanBar(
+            loaded: loaded,
+          ),
+          _ => null,
+        },
         body: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: MusicAccessLostBanner()),
             if (picker case final MusicFolderPickerLoaded loaded
                 when loaded.folders.isNotEmpty) ...[
               SliverToBoxAdapter(child: _SummaryCard(loaded: loaded)),
-              SliverToBoxAdapter(child: _RescanArea(loaded: loaded)),
               SliverToBoxAdapter(
                 child: SectionHeader(title: l10n.libraryScanFoldersHeader(loaded.folders.length)),
               ),
             ],
             const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height:
-                    (pending == null ? MediaQuery.paddingOf(context).bottom : 0) + AppSpacing.xl,
-              ),
-            ),
+            SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
           ],
         ),
       ),
@@ -153,44 +152,11 @@ class _SummaryCard extends ConsumerWidget {
   }
 }
 
-/// "Rescan library" and the scan's status line. While ticks wait for a rescan the button is
-/// off (the bar at the bottom rescans with them), but keeps its place.
-class _RescanArea extends ConsumerWidget {
-  const _RescanArea({required this.loaded});
-
-  final MusicFolderPickerLoaded loaded;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final isScanning = ref.watch(libraryScanProvider.select((s) => s is LibraryScanRunning));
-    final canRescan = !isScanning && !loaded.hasUnsavedChanges;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-            child: PillButton(
-              label: l10n.libraryScanRescan,
-              icon: AppIcons.refresh,
-              style: PillButtonStyle.tonal,
-              onPressed: canRescan ? ref.read(libraryScanProvider.notifier).scan : null,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const LibraryScanStatusLine(showsIdle: false),
-        ],
-      ),
-    );
-  }
-}
-
-/// The bar at the bottom while ticks wait for a rescan: "109 songs after a rescan" (or "Tick
-/// at least one folder.") and "Rescan with these folders".
-class _PendingBar extends ConsumerWidget {
-  const _PendingBar({required this.loaded});
+/// The bar at the bottom, always there so a tick never moves or covers a row: the scan's
+/// status and "Rescan library"; while ticks wait for a rescan, "109 songs after a rescan with
+/// these folders." (or "Tick at least one folder.") and "Rescan with these folders".
+class _RescanBar extends ConsumerWidget {
+  const _RescanBar({required this.loaded});
 
   final MusicFolderPickerLoaded loaded;
 
@@ -199,41 +165,46 @@ class _PendingBar extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final isScanning = ref.watch(libraryScanProvider.select((s) => s is LibraryScanRunning));
+    final hasChanges = loaded.hasUnsavedChanges;
     final hasTicks = loaded.tickedPaths.isNotEmpty;
     return Material(
       color: colors.surfaceContainer,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.listSide,
-            AppSpacing.md,
-            AppSpacing.listSide,
-            AppSpacing.md,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    hasTicks
-                        ? l10n.libraryScanSongsAfterRescan(loaded.tickedSongCount)
-                        : l10n.libraryScanNoFolderTicked,
-                    style: context.appText.note.copyWith(color: colors.primary),
+              if (hasChanges)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      hasTicks
+                          ? l10n.libraryScanSongsAfterRescan(loaded.tickedSongCount)
+                          : l10n.libraryScanNoFolderTicked,
+                      style: context.appText.note.copyWith(color: colors.primary),
+                    ),
                   ),
-                ),
-              ),
+                )
+              else
+                const LibraryScanStatusLine(),
               const SizedBox(height: AppSpacing.sm),
-              PillButton(
-                label: l10n.libraryScanRescanToApply,
-                icon: AppIcons.refresh,
-                onPressed: hasTicks && !isScanning
-                    ? ref.read(musicFolderPickerProvider.notifier).saveAndScan
-                    : null,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+                child: PillButton(
+                  label: hasChanges ? l10n.libraryScanRescanToApply : l10n.libraryScanRescan,
+                  icon: AppIcons.refresh,
+                  style: hasChanges ? PillButtonStyle.filled : PillButtonStyle.tonal,
+                  onPressed: isScanning || !hasTicks
+                      ? null
+                      : hasChanges
+                      ? ref.read(musicFolderPickerProvider.notifier).saveAndScan
+                      : ref.read(libraryScanProvider.notifier).scan,
+                ),
               ),
             ],
           ),
