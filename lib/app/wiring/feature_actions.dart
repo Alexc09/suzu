@@ -8,6 +8,7 @@ import '../../core/shuffle/shuffle_choice.dart';
 import '../../data/providers.dart';
 import '../../features/export/export_sheet.dart';
 import '../../features/export/export_sources.dart';
+import '../../features/library/library_groups.dart';
 import '../../features/library/library_seams.dart';
 import '../../features/library/song_list_page.dart';
 import '../../features/player_bar/player_bar.dart';
@@ -118,6 +119,11 @@ List<Override> featureActionOverrides() => [
       shuffleSongs: _shuffleAs(ref, (l10n) => l10n.navLibrary),
       playNext: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: true),
       addToEndOfQueue: (ids) => queueSongsWithSnackBar(ref, ids, isPlayNext: false),
+      addToPlaylist: (context, ids) => _addToPlaylist(ref, context, ids),
+      openAlbum: (context, album) => openSongGroup(context, SongListKind.album, album),
+      openArtist: (context, artist) => openSongGroup(context, SongListKind.artist, artist),
+      isUnknownAlbum: isUnknownAlbum,
+      isUnknownArtist: isUnknownArtist,
     ),
   ),
   playlistsActionsProvider.overrideWith(
