@@ -5,6 +5,7 @@ import 'package:music_player/features/library/filter_words.dart';
 import 'package:music_player/features/library/library_groups.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/features/library/song_filter.dart';
+import 'package:music_player/data/logic/sort_text.dart' as data;
 import 'package:music_player/features/library/song_sort.dart';
 
 LibrarySong song(
@@ -197,5 +198,10 @@ void main() {
         BpmRange(160, 185),
       ]);
     });
+  });
+
+  test('the library sort and smart playlists share one text sort', () {
+    expect(identical(sortText, data.sortText), isTrue);
+    expect(identical(compareSortText, data.compareSortText), isTrue);
   });
 }

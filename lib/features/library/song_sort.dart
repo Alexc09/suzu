@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:music_player/data/logic/text_fold.dart';
+import 'package:music_player/data/logic/sort_text.dart';
 
 import 'library_groups.dart';
 import 'package:music_player/data/queries/library_song.dart';
+
+// The text sort lives in the data layer (smart playlists sort the same way).
+export 'package:music_player/data/logic/sort_text.dart';
 
 /// What the Songs tab sorts by (spec §4.28 "Sort songs").
 enum SongSortKey { title, artist, album, dateAdded, year, length }
@@ -107,33 +110,6 @@ final class SongEntry extends SongListEntry {
 final class HeaderEntry extends SongListEntry {
   const HeaderEntry(this.header);
   final SongGroupHeader header;
-}
-
-final RegExp _leadingNonWord = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
-final RegExp _digitRun = RegExp(r'\d+|\D+');
-
-/// The text a song sorts by: accents and case folded, leading quotes and
-/// brackets ignored ("'Ave Maria'" sorts under A).
-String sortText(String text) {
-  final folded = foldForSearch(text.trim());
-  final bare = folded.replaceFirst(_leadingNonWord, '');
-  return bare.isEmpty ? folded : bare;
-}
-
-/// Compares sort texts with numbers in number order ("Track 2" before
-/// "Track 10").
-int compareSortText(String a, String b) {
-  final partsA = _digitRun.allMatches(a).map((m) => m[0]!).toList();
-  final partsB = _digitRun.allMatches(b).map((m) => m[0]!).toList();
-  for (var i = 0; i < partsA.length && i < partsB.length; i++) {
-    final pa = partsA[i];
-    final pb = partsB[i];
-    final na = int.tryParse(pa);
-    final nb = int.tryParse(pb);
-    final byPart = (na != null && nb != null) ? na.compareTo(nb) : pa.compareTo(pb);
-    if (byPart != 0) return byPart;
-  }
-  return partsA.length.compareTo(partsB.length);
 }
 
 /// Sorts [songs] by [choice] (spec §6.14): songs with no value go last in

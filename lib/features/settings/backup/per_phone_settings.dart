@@ -1,6 +1,7 @@
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../data/settings/battery_helper_store.dart';
 import '../../../data/settings/export_folder_store.dart';
+import '../../../data/settings/per_phone_settings.dart' as data;
 import '../../../data/settings/playback_session_store.dart';
 import '../../../data/settings/shown_mixes_store.dart';
 import '../../../data/settings/unticked_folders_store.dart';
@@ -26,4 +27,6 @@ const Set<String> _perPhoneKeys = {
   // The music folders the user unticked; folder paths and the folder list differ per phone, and
   // the ticked ones (the music_folders table) are not in a backup either.
   UntickedFoldersStore.untickedKey,
+  // The main tab the user was on last ("Open the app on › Last page").
+  data.lastTabKey,
 };

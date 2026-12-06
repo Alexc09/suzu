@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/settings/per_phone_settings.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/settings/settings_store.dart';
 import '../../features/settings/playback/playback_settings.dart';
@@ -9,9 +10,8 @@ import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 
 /// Settings › Playback › "Open the app on": the main tab shown at start. "Last page" is the tab
-/// the user was on last, which [lastTabRecorderProvider] saves under this key.
-const String lastTabKey = 'playback.lastTab';
-
+/// the user was on last, which [lastTabRecorderProvider] saves under [lastTabKey].
+///
 /// Reads the start tab before the first frame (with the other start-up values).
 Future<MainTab> loadStartTab(SettingsStore store) async {
   final saved = await store.read();
