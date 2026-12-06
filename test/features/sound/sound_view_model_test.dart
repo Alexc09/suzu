@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/settings/settings_providers.dart';
+import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/eq_math.dart';
 import 'package:music_player/features/sound/sound_view_model.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
@@ -173,5 +175,32 @@ void main() {
     expect(page().selectedOutput!.sound.preampDb, -4.0);
     expect(EqMath.clipInfoOf(page().selectedOutput!.sound), isNull);
     expect(undo.before.sound.preampDb, 0);
+  });
+
+  // Review R2-E09: the Sound page opened on Simple every time, after the user chose Advanced.
+  test('the Simple or Advanced choice is kept for the next visit', () async {
+    final store = InMemorySettingsStore();
+    final engine = FakeSoundService();
+    addTearDown(engine.dispose);
+    Future<SoundView> visit({SoundView? choose}) async {
+      final container = ProviderContainer(
+        overrides: [
+          soundServiceProvider.overrideWithValue(engine),
+          sharedSettingsStoreProvider.overrideWithValue(store),
+        ],
+      );
+      container.listen(soundViewModelProvider, (_, _) {});
+      await pumpEventQueue();
+      final shown = container.read(soundViewModelProvider).view;
+      if (choose != null) container.read(soundViewModelProvider.notifier).setView(choose);
+      await pumpEventQueue();
+      container.dispose();
+      return shown;
+    }
+
+    expect(await visit(choose: SoundView.advanced), SoundView.simple);
+    expect(await visit(), SoundView.advanced);
+    expect(await visit(choose: SoundView.simple), SoundView.advanced);
+    expect(await visit(), SoundView.simple);
   });
 }

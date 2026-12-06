@@ -154,6 +154,8 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
 /// far), or why it can't be picked.
 String similarityDetail(AppLocalizations l10n, SimilarityCheck check) => switch (check.block) {
   SimilarityBlock.aiOff => l10n.shuffleSimilarityAiOff,
+  // Review R2-E10: while analysis runs, "Import saved tags" was the wrong advice.
+  SimilarityBlock.noSongsAnalysed when check.isAnalysing => l10n.shuffleSimilarityAnalysing,
   SimilarityBlock.noSongsAnalysed => l10n.shuffleSimilarityNoSongsAnalysed,
   SimilarityBlock.noneOfTheseAnalysed => l10n.shuffleSimilarityNoneInList,
   null when check.isPartial => l10n.sentencesJoined(

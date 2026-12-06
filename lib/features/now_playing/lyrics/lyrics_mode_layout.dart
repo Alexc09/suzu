@@ -7,6 +7,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
 import '../now_playing_view_model.dart';
+import '../snack_bar_place.dart';
 import 'lyrics_pane.dart';
 import 'lyrics_view_model.dart';
 
@@ -25,6 +26,7 @@ class LyricsModeLayout extends StatelessWidget {
     required this.seekBar,
     required this.controls,
     required this.quickActions,
+    this.onLyricsRect,
   });
 
   final int songId;
@@ -34,6 +36,11 @@ class LyricsModeLayout extends StatelessWidget {
   final Widget controls;
   final Widget quickActions;
 
+  /// Where the lyrics are on screen (Now playing floats its snackbars over them).
+  final ValueChanged<Rect>? onLyricsRect;
+
+  static void _ignore(Rect _) {}
+
   /// The lyrics never get less than this, even at 200% text (the page scrolls instead).
   static const double _minLyricsHeight = 240;
 
@@ -41,9 +48,7 @@ class LyricsModeLayout extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
       // Always scrollable so a drag down outside the lyrics reaches the page's close gesture.
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: ClampingScrollPhysics(),
-      ),
+      physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: constraints.maxHeight),
         child: IntrinsicHeight(
@@ -64,7 +69,10 @@ class LyricsModeLayout extends StatelessWidget {
                 Expanded(
                   child: _IntrinsicFloor(
                     minHeight: _minLyricsHeight,
-                    child: LyricsPane(songId: songId),
+                    child: RectReporter(
+                      onRect: onLyricsRect ?? _ignore,
+                      child: LyricsPane(songId: songId),
+                    ),
                   ),
                 ),
                 seekBar,
@@ -157,14 +165,11 @@ class _IntrinsicFloor extends SingleChildRenderObjectWidget {
   final double minHeight;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderIntrinsicFloor(minHeight);
+  RenderObject createRenderObject(BuildContext context) => _RenderIntrinsicFloor(minHeight);
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderIntrinsicFloor renderObject,
-  ) => renderObject.minHeight = minHeight;
+  void updateRenderObject(BuildContext context, _RenderIntrinsicFloor renderObject) =>
+      renderObject.minHeight = minHeight;
 }
 
 class _RenderIntrinsicFloor extends RenderProxyBox {

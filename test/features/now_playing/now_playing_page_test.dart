@@ -10,8 +10,10 @@ import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
+import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
+import 'package:music_player/features/now_playing/snack_bar_place.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -54,6 +56,7 @@ void main() {
     bool isAiOn = true,
     Tuning tuning = _steadyTuning,
     List<Override> overrides = const [],
+    Widget? home,
   }) => ProviderScope(
     overrides: [
       ...overrides,
@@ -67,7 +70,7 @@ void main() {
       aiEnabledProvider.overrideWithValue(isAiOn),
     ],
     child: themedApp(
-      const NowPlayingPage(),
+      home ?? const NowPlayingPage(),
       brightness: brightness,
       textScale: textScale,
       disableAnimations: true,
@@ -490,6 +493,71 @@ void main() {
     expect(find.byTooltip('Add to Favourites'), findsOneWidget);
     await finish(tester);
   });
+
+  // Review R2-E03: the snackbar after the heart or shuffle hid the Queue, Sound, Speed and Lyrics
+  // buttons for 4 s. Now playing is opened as a page over another one, as in the app.
+  const portrait = Size(1080, 2340);
+  const portraitBars = FakeViewPadding(top: 110, bottom: 63);
+  for (final (name, size, bars) in [
+    ('portrait', portrait, portraitBars),
+    // The S23's camera cutout is on the left in landscape.
+    ('landscape', const Size(2340, 1080), const FakeViewPadding(left: 137, top: 63, bottom: 63)),
+  ]) {
+    testWidgets('on a Galaxy S23 in $name the heart\'s snackbar covers no button', (tester) async {
+      // Opened in portrait, then turned, as on the phone where a stale place showed up.
+      usePhoneWindow(tester, size: portrait / 2.625, pixelRatio: 2.625);
+      tester.view.padding = portraitBars;
+      tester.view.viewPadding = portraitBars;
+      await start(tester);
+      await tester.pumpWidget(
+        app(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(NowPlayingPage.route()),
+              child: const Text('Open Now playing'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Now playing'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      tester.view.physicalSize = size;
+      tester.view.padding = bars;
+      tester.view.viewPadding = bars;
+      await settle(tester);
+      await tester.tap(find.byTooltip('Add to Favourites'));
+      await settle(tester);
+
+      final snackBar = find.descendant(
+        of: find.byType(NowPlayingPage),
+        matching: find.byType(SnackBar),
+      );
+      expect(snackBar, findsOneWidget);
+      final shown = tester.getRect(
+        find.descendant(of: snackBar, matching: find.byType(Material)).first,
+      );
+      for (final control in [
+        find.text('Queue'),
+        find.text('Lyrics'),
+        find.text('Song info'),
+        find.byTooltip('Remove from Favourites'),
+        find.byType(NowPlayingSeekBar),
+        find.byType(NowPlayingControls),
+      ]) {
+        final at = tester.getRect(control);
+        expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
+      }
+      final cover = tester.getRect(find.byType(RectReporter).first);
+      expect(shown.bottom, lessThanOrEqualTo(cover.bottom), reason: 'floats over the cover');
+      if (name == 'landscape') {
+        expect((shown.left, shown.right), (cover.left, cover.right), reason: 'cover column');
+      }
+      expect(shown.top, greaterThan(bars.top / 2.625), reason: 'under the status bar');
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
 
   testWidgets('Song info › Delete from phone closes the sheet and deletes the song', (
     tester,

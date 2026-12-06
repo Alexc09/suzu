@@ -1089,6 +1089,8 @@
   "@shuffleSimilarityAiOff": { "description": "Why Shuffle by similarity can't be picked: the AI features switch is off." },
   "shuffleSimilarityNoSongsAnalysed": "Needs song analysis. No songs are analysed yet. Import saved tags in Settings.",
   "@shuffleSimilarityNoSongsAnalysed": { "description": "Why Shuffle by similarity can't be picked: no song in the library has AI tags (milestone 1 gets them by importing saved tags)." },
+  "shuffleSimilarityAnalysing": "Needs song analysis. Analysis has started; this works once the first batch of songs is ready.",
+  "@shuffleSimilarityAnalysing": { "description": "Why Shuffle by similarity can't be picked yet: no song has AI tags, but on-phone analysis is running (or waiting for charging)." },
   "shuffleSimilarityNoneInList": "None of these songs are analysed yet.",
   "@shuffleSimilarityNoneInList": { "description": "Why Shuffle by similarity can't be picked: no song of this list has AI tags." },
   "shuffleCoversList": "{count, plural, =1{Shuffles the 1 song in {list}} other{Shuffles the {count} songs in {list}}}",

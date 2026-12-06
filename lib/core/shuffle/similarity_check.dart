@@ -21,6 +21,7 @@ class SimilarityCheck {
     required this.libraryAnalysedCount,
     required this.analysedCount,
     required this.songCount,
+    this.isAnalysing = false,
   });
 
   final bool isAiOn;
@@ -31,6 +32,9 @@ class SimilarityCheck {
   /// Songs of the list with AI tags.
   final int analysedCount;
   final int songCount;
+
+  /// The phone is analysing songs now (or waits for charging to go on), so tags are on the way.
+  final bool isAnalysing;
 
   /// Null when "Shuffle by similarity" can run.
   SimilarityBlock? get block {
@@ -51,9 +55,10 @@ class SimilarityCheck {
       other.isAiOn == isAiOn &&
       other.libraryAnalysedCount == libraryAnalysedCount &&
       other.analysedCount == analysedCount &&
-      other.songCount == songCount;
+      other.songCount == songCount &&
+      other.isAnalysing == isAnalysing;
 
   @override
   int get hashCode =>
-      Object.hash(isAiOn, libraryAnalysedCount, analysedCount, songCount);
+      Object.hash(isAiOn, libraryAnalysedCount, analysedCount, songCount, isAnalysing);
 }

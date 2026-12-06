@@ -52,6 +52,7 @@ void main() {
     double textScale = 1,
     bool startsInLyrics = true,
     bool disableAnimations = true,
+    Widget? home,
   }) => ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
@@ -64,7 +65,7 @@ void main() {
       ...fakes.overrides,
     ],
     child: themedApp(
-      NowPlayingPage(startsInLyrics: startsInLyrics),
+      home ?? NowPlayingPage(startsInLyrics: startsInLyrics),
       brightness: brightness,
       textScale: textScale,
       disableAnimations: disableAnimations,
@@ -232,6 +233,43 @@ void main() {
     expect(find.byType(LyricLineView), findsNothing);
     await finish(tester);
   });
+
+  // Review R2-E02: Back in lyrics mode closed Now playing instead of going back to the cover.
+  testWidgets(
+    'Back in lyrics mode goes back to the cover; Back again closes Now playing',
+    (tester) async {
+      usePhoneWindow(tester);
+      await start(tester, lrc: madeUpLrc, positionMs: 6500);
+      await tester.pumpWidget(
+        app(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  Navigator.of(context).push(NowPlayingPage.route()),
+              child: const Text('Open Now playing'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Now playing'));
+      await settle(tester);
+      await tester.tap(find.text('Lyrics'));
+      await settle(tester);
+      expect(find.byType(LyricLineView), findsWidgets);
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byType(NowPlayingPage), findsOneWidget);
+      expect(find.byType(LyricLineView), findsNothing);
+      expect(find.text('Song info'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1)); // The page slides away.
+      expect(find.byType(NowPlayingPage), findsNothing);
+      await finish(tester);
+    },
+  );
 
   group('no lyrics', () {
     for (final variant in themeVariants) {

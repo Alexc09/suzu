@@ -3385,6 +3385,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Needs song analysis. No songs are analysed yet. Import saved tags in Settings.';
 
   @override
+  String get shuffleSimilarityAnalysing =>
+      'Needs song analysis. Analysis has started; this works once the first batch of songs is ready.';
+
+  @override
   String get shuffleSimilarityNoneInList => 'None of these songs are analysed yet.';
 
   @override

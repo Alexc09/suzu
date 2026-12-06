@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -312,12 +313,24 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
           return Stack(
             clipBehavior: Clip.none,
             children: [
-              GestureDetector(
+              RawGestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapUp: (details) => _onTapUp(geometry, details),
-                onScaleStart: (details) => _onScaleStart(geometry, details),
-                onScaleUpdate: (details) => _onScaleUpdate(geometry, details, format),
-                onScaleEnd: (_) => _onScaleEnd(),
+                gestures: {
+                  TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    () => TapGestureRecognizer(debugOwner: this),
+                    (tap) => tap.onTapUp = (details) => _onTapUp(geometry, details),
+                  ),
+                  _PointScaleRecognizer:
+                      GestureRecognizerFactoryWithHandlers<_PointScaleRecognizer>(
+                        () => _PointScaleRecognizer(debugOwner: this),
+                        (scale) {
+                          scale.isOnPoint = (at) => _hit(geometry, at) != null;
+                          scale.onStart = (details) => _onScaleStart(geometry, details);
+                          scale.onUpdate = (details) => _onScaleUpdate(geometry, details, format);
+                          scale.onEnd = (_) => _onScaleEnd();
+                        },
+                      ),
+                },
                 child: ExcludeSemantics(child: painter),
               ),
               for (final (index, point) in sound.points.indexed)
@@ -355,6 +368,23 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
     (8000, l10n.soundAxisKilohertz('8')),
     (16000, l10n.soundAxisKilohertz('16')),
   ];
+}
+
+/// The graph's drag and pinch. A touch that lands on a point wins at once (review R2-E01): the
+/// Sound page scrolls up and down, and its drag would otherwise take a slow vertical drag of a
+/// point before this recognizer saw enough movement. Touches elsewhere still let the page scroll.
+class _PointScaleRecognizer extends ScaleGestureRecognizer {
+  _PointScaleRecognizer({super.debugOwner});
+
+  bool Function(Offset localPosition) isOnPoint = _never;
+
+  static bool _never(Offset _) => false;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    if (isOnPoint(event.localPosition)) resolve(GestureDisposition.accepted);
+  }
 }
 
 /// An invisible 44 dp target over each point, for the screen reader.

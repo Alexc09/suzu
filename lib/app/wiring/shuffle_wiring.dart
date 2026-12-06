@@ -7,6 +7,7 @@ import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_sheet.dart';
 import '../../core/shuffle/similarity_check.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../platform/providers.dart';
@@ -155,6 +156,13 @@ class ShuffleFlow {
       songCount:
           songIds?.length ??
           await _ref.read(libraryRepositoryProvider).presentSongCount(),
+      // The source sends its current value first.
+      isAnalysing:
+          (await _ref
+                  .read(analysisProgressSourceProvider)
+                  .watchProgress()
+                  .first)
+              .isActive,
     );
   }
 
