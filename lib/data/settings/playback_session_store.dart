@@ -14,6 +14,7 @@ class SavedPlaybackSession {
     this.isWholeLibrary = false,
     this.listSongIds = const [],
     this.addedByYouSongIds = const [],
+    this.addedToEndSongIds = const [],
   });
 
   final String listName;
@@ -21,6 +22,9 @@ class SavedPlaybackSession {
   final bool isWholeLibrary;
   final List<int> listSongIds;
   final List<int> addedByYouSongIds;
+
+  /// Songs added with Add to end of queue (optional: older saves have none).
+  final List<int> addedToEndSongIds;
 }
 
 /// Keeps the playback session across app restarts. The queue itself lives in the Kotlin playback
@@ -39,6 +43,7 @@ class PlaybackSessionStore {
   static const String _isWholeLibraryField = 'isWholeLibrary';
   static const String _listSongIdsField = 'listSongIds';
   static const String _addedByYouSongIdsField = 'addedByYouSongIds';
+  static const String _addedToEndSongIdsField = 'addedToEndSongIds';
 
   /// The saved session, or null when none is saved or it is damaged. An unknown shuffle kind
   /// reads as off and wrong-type ids are skipped.
@@ -57,6 +62,7 @@ class PlaybackSessionStore {
       isWholeLibrary: isWholeLibrary is bool && isWholeLibrary,
       listSongIds: _intsOf(saved[_listSongIdsField]),
       addedByYouSongIds: _intsOf(saved[_addedByYouSongIdsField]),
+      addedToEndSongIds: _intsOf(saved[_addedToEndSongIdsField]),
     );
   }
 
@@ -71,6 +77,7 @@ class PlaybackSessionStore {
             _isWholeLibraryField: session.isWholeLibrary,
             _listSongIdsField: session.listSongIds,
             _addedByYouSongIdsField: session.addedByYouSongIds,
+            _addedToEndSongIdsField: session.addedToEndSongIds,
           },
   );
 

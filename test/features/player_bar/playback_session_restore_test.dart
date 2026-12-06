@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/data/settings/key_value_settings.dart';
+import 'package:music_player/data/settings/playback_session_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
@@ -46,6 +48,27 @@ void main() {
 
     expect(after.listName, 'Made-up Album');
     expect(after, before);
+  });
+
+  test('the songs added to the end come back with the queue after a restart', () async {
+    await h.controller.playSongs(h.songIds.sublist(0, 3), listName: 'Made-up Album');
+    await h.controller.addAllToEnd([h.songIds[5], h.songIds[6]]);
+    await pumpEventQueue();
+
+    final after = await sessionAfterRestart();
+
+    expect(after.addedToEndSongIds, {h.songIds[5], h.songIds[6]});
+  });
+
+  test('a saved session from before this field still loads, with no marks', () async {
+    final store = PlaybackSessionStore(KeyValueSettings(settings));
+    await KeyValueSettings(
+      settings,
+    ).write(PlaybackSessionStore.sessionKey, {'listName': 'Old save'});
+
+    final saved = await store.read();
+
+    expect(saved?.addedToEndSongIds, isEmpty);
   });
 
   test('a queue of other songs does not get the saved name', () async {

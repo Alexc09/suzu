@@ -132,6 +132,7 @@ List<Override> playerOverrides() => [
       listName: session.listName,
       shuffleKind: session.shuffleKind,
       addedByYouSongIds: session.addedByYouSongIds,
+      addedToEndSongIds: session.addedToEndSongIds,
     );
   }),
   // Speed and pitch (milestone 2): one bridge call per change.

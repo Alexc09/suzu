@@ -55,6 +55,7 @@ class PlayerController extends Notifier<PlaybackSession> {
             isWholeLibrary: next.isWholeLibrary,
             listSongIds: next.listSongIds,
             addedByYouSongIds: next.addedByYouSongIds.toList(),
+            addedToEndSongIds: next.addedToEndSongIds.toList(),
           ),
         )
         .catchError((Object error) => debugPrint('Could not save the playback session: $error'));
@@ -67,7 +68,11 @@ class PlayerController extends Notifier<PlaybackSession> {
     if (saved == null || !ref.mounted) return;
     final playerState = await _player.getState();
     if (!ref.mounted || state.listName != null || !playerState.hasQueue) return;
-    final savedSongIds = {...saved.listSongIds, ...saved.addedByYouSongIds};
+    final savedSongIds = {
+      ...saved.listSongIds,
+      ...saved.addedByYouSongIds,
+      ...saved.addedToEndSongIds,
+    };
     // A queue with none of the saved songs came from elsewhere (for example the car).
     if (!playerState.queueSongIds.any(savedSongIds.contains)) return;
     state = PlaybackSession(
@@ -76,15 +81,23 @@ class PlayerController extends Notifier<PlaybackSession> {
       isWholeLibrary: saved.isWholeLibrary,
       listSongIds: saved.listSongIds,
       addedByYouSongIds: saved.addedByYouSongIds.toSet(),
+      addedToEndSongIds: saved.addedToEndSongIds.toSet(),
     );
   }
 
   /// A song that starts playing is no longer "added by you": it left the group.
   void _onPlayerState(PlayerState playerState) {
     final current = playerState.currentSongId;
-    if (current != null && state.addedByYouSongIds.contains(current)) {
-      state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(current));
-    }
+    if (current == null) return;
+    final leavesAddedGroup = state.addedByYouSongIds.contains(current);
+    final leavesEndMarks = state.addedToEndSongIds.contains(current);
+    if (!leavesAddedGroup && !leavesEndMarks) return;
+    state = state.copyWith(
+      addedByYouSongIds: leavesAddedGroup
+          ? ({...state.addedByYouSongIds}..remove(current))
+          : null,
+      addedToEndSongIds: leavesEndMarks ? ({...state.addedToEndSongIds}..remove(current)) : null,
+    );
   }
 
   /// Replaces the queue with [songIds] and plays from [startIndex] (at [startPositionMs]), in list
@@ -355,12 +368,15 @@ class PlayerController extends Notifier<PlaybackSession> {
       throw StateError('Songs $missing are not in the library.');
     }
     await _player.append(_queueItems(added, songs));
+    final endBefore = state.addedToEndSongIds;
+    state = state.copyWith(addedToEndSongIds: {...endBefore, ...added});
     return _undoUpcoming(
       wasEmpty: !playerState.hasQueue,
       fromIndex: playerState.queueSongIds.length,
       before: const [],
       after: added,
       newlyAdded: const {},
+      newlyAddedToEnd: added.toSet().difference(endBefore),
     );
   }
 
@@ -374,6 +390,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     required List<int> before,
     required List<int> after,
     required Set<int> newlyAdded,
+    Set<int> newlyAddedToEnd = const {},
   }) => () async {
     final now = await _player.getState();
     final queue = now.queueSongIds;
@@ -395,6 +412,11 @@ class PlayerController extends Notifier<PlaybackSession> {
         addedByYouSongIds: {...state.addedByYouSongIds}..removeAll(newlyAdded),
       );
     }
+    if (newlyAddedToEnd.isNotEmpty) {
+      state = state.copyWith(
+        addedToEndSongIds: {...state.addedToEndSongIds}..removeAll(newlyAddedToEnd),
+      );
+    }
   };
 
   /// Puts [songId] last in the queue (spec §6.10). Returns its 1-based place and the undo.
@@ -407,12 +429,19 @@ class PlayerController extends Notifier<PlaybackSession> {
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     await _player.append([queueItemForSong(songs.single)]);
     final index = playerState.queueSongIds.length;
+    final wasMarked = state.addedToEndSongIds.contains(songId);
+    state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds, songId});
     return (
       index + 1,
       () async {
         final now = await _player.getState();
         if (index < now.queueSongIds.length && now.queueSongIds[index] == songId) {
           await _player.removeItem(index);
+          if (!wasMarked) {
+            state = state.copyWith(
+              addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId),
+            );
+          }
         }
       },
     );
@@ -429,9 +458,13 @@ class PlayerController extends Notifier<PlaybackSession> {
     if (songs.isEmpty) throw StateError('Song $songId is not in the library.');
     final item = queueItemForSong(songs.single);
     final wasAdded = state.addedByYouSongIds.contains(songId);
+    final wasAddedToEnd = state.addedToEndSongIds.contains(songId);
     await _player.removeItem(index);
-    if (wasAdded) {
-      state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds}..remove(songId));
+    if (wasAdded || wasAddedToEnd) {
+      state = state.copyWith(
+        addedByYouSongIds: wasAdded ? ({...state.addedByYouSongIds}..remove(songId)) : null,
+        addedToEndSongIds: wasAddedToEnd ? ({...state.addedToEndSongIds}..remove(songId)) : null,
+      );
     }
     return () async {
       await _player.append([item]);
@@ -439,8 +472,11 @@ class PlayerController extends Notifier<PlaybackSession> {
       final last = now.queueSongIds.length - 1;
       final target = min(index, last);
       if (target != last) await _player.moveItem(last, target);
-      if (wasAdded) {
-        state = state.copyWith(addedByYouSongIds: {...state.addedByYouSongIds, songId});
+      if (wasAdded || wasAddedToEnd) {
+        state = state.copyWith(
+          addedByYouSongIds: wasAdded ? {...state.addedByYouSongIds, songId} : null,
+          addedToEndSongIds: wasAddedToEnd ? {...state.addedToEndSongIds, songId} : null,
+        );
       }
     };
   }

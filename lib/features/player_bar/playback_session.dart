@@ -14,6 +14,7 @@ class PlaybackSession {
     this.isWholeLibrary = false,
     this.listSongIds = const [],
     this.addedByYouSongIds = const {},
+    this.addedToEndSongIds = const {},
   });
 
   /// "Playing from" this list name. Null before anything was played.
@@ -32,15 +33,21 @@ class PlaybackSession {
   /// Songs added with Play next that have not started yet.
   final Set<int> addedByYouSongIds;
 
+  /// Songs added with Add to end of queue that have not started yet: their Up next rows carry the
+  /// "Added by you" tag.
+  final Set<int> addedToEndSongIds;
+
   PlaybackSession copyWith({
     ShuffleKind? shuffleKind,
     Set<int>? addedByYouSongIds,
+    Set<int>? addedToEndSongIds,
   }) => PlaybackSession(
     listName: listName,
     shuffleKind: shuffleKind ?? this.shuffleKind,
     isWholeLibrary: isWholeLibrary,
     listSongIds: listSongIds,
     addedByYouSongIds: addedByYouSongIds ?? this.addedByYouSongIds,
+    addedToEndSongIds: addedToEndSongIds ?? this.addedToEndSongIds,
   );
 
   @override
@@ -53,7 +60,8 @@ class PlaybackSession {
       const SetEquality<int>().equals(
         other.addedByYouSongIds,
         addedByYouSongIds,
-      );
+      ) &&
+      const SetEquality<int>().equals(other.addedToEndSongIds, addedToEndSongIds);
 
   @override
   int get hashCode => Object.hash(
@@ -62,6 +70,7 @@ class PlaybackSession {
     isWholeLibrary,
     const ListEquality<int>().hash(listSongIds),
     const SetEquality<int>().hash(addedByYouSongIds),
+    const SetEquality<int>().hash(addedToEndSongIds),
   );
 }
 

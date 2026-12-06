@@ -372,6 +372,79 @@ void main() {
     });
   });
 
+  group('added to the end of the queue (the "Added by you" tag)', () {
+    test('addToEnd marks the song; its undo takes the mark away', () async {
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
+      final (_, undo) = await h.controller.addToEnd(ids[6]);
+      expect(h.session.addedToEndSongIds, {ids[6]});
+
+      await undo();
+      expect(h.session.addedToEndSongIds, isEmpty);
+    });
+
+    test(
+      'addAllToEnd marks every added song; its undo takes the marks away',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        final undo = await h.controller.addAllToEnd([ids[5], ids[6]]);
+        expect(h.session.addedToEndSongIds, {ids[5], ids[6]});
+        expect(h.session.addedByYouSongIds, isEmpty);
+
+        await undo!();
+        expect(h.session.addedToEndSongIds, isEmpty);
+      },
+    );
+
+    test(
+      'removing a marked song drops its mark; undo brings it back',
+      () async {
+        await h.controller.playSongs(
+          ids.sublist(0, 4),
+          listName: 'Rainy Day Mix',
+        );
+        await h.controller.addToEnd(ids[6]);
+
+        final undo = await h.controller.removeAt(4);
+        expect(h.session.addedToEndSongIds, isEmpty);
+
+        await undo();
+        expect(h.session.addedToEndSongIds, {ids[6]});
+      },
+    );
+
+    test('playing a new list clears the marks', () async {
+      await h.controller.playSongs(
+        ids.sublist(0, 4),
+        listName: 'Rainy Day Mix',
+      );
+      await h.controller.addToEnd(ids[6]);
+
+      await h.controller.playSongs(ids.sublist(0, 2), listName: 'Night Drive');
+      expect(h.session.addedToEndSongIds, isEmpty);
+    });
+
+    test('a song that starts playing loses its mark', () async {
+      await h.controller.playSongs(
+        ids.sublist(0, 2),
+        listName: 'Rainy Day Mix',
+      );
+      await h.controller.addToEnd(ids[6]);
+      await h.controller.addToEnd(ids[7]);
+
+      await h.player.skipToNext();
+      await h.player.skipToNext();
+      await pumpEventQueue();
+      expect(h.player.state.currentSongId, ids[6]);
+      expect(h.session.addedToEndSongIds, {ids[7]});
+    });
+  });
+
   group('removeAt', () {
     test('removes a later song; undo puts it back at the same place', () async {
       await h.controller.playSongs(
