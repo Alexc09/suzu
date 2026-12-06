@@ -1049,7 +1049,7 @@ abstract class AppLocalizations {
   /// No description provided for @stylesTip.
   ///
   /// In en, this message translates to:
-  /// **'Wrong song here? Long-press it, or tap ⋮, then “Not {label}”.'**
+  /// **'Wrong song here? Tap ⋮, then “Not {label}”.'**
   String stylesTip(String label);
 
   /// No description provided for @stylesNotLabel.
@@ -7771,6 +7771,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some phones also put apps to sleep'**
   String get batteryStillStopsSubtitle;
+
+  /// Song ⋮ menu item: moves the song's file to Android's trash at once, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete from phone'**
+  String get deleteFromPhone;
+
+  /// Undo card (one-line and timer styles): the bold first word.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get deleteUndoDeleted;
+
+  /// A deleted song's title in quotes, after 'Deleted' on the Undo card.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}”'**
+  String deleteUndoQuotedTitle(String title);
+
+  /// Undo card when several songs were deleted together.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String deleteUndoSongCount(int count);
+
+  /// Undo card with a timer ring round the Undo button: the small third line.
+  ///
+  /// In en, this message translates to:
+  /// **'Until the ring runs out'**
+  String get deleteUndoRingHint;
+
+  /// The strip left in the list where the deleted song's row was.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{title}”'**
+  String deleteUndoStrip(String title);
+
+  /// Screen reader label of the Undo button. {what} is the song title or '3 songs'.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo: put back {what}'**
+  String deleteUndoButtonLabel(String what);
+
+  /// Screen reader announcement after deleting one song.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” moved to the phone’s trash. Undo button available.'**
+  String deleteAnnounceOne(String title);
+
+  /// Screen reader announcement after deleting several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} songs moved to the phone’s trash. Undo button available.'**
+  String deleteAnnounceMany(int count);
+
+  /// Screen reader announcement after the Undo card is swiped away.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Undo closed. The song stays in the phone’s trash.} other{Undo closed. The songs stay in the phone’s trash.}}'**
+  String deleteUndoClosedAnnounce(int count);
+
+  /// Message after Undo brought one song back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored “{title}”'**
+  String deleteRestoredOne(String title);
+
+  /// Message after Undo brought several songs back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored {count} songs'**
+  String deleteRestoredMany(int count);
+
+  /// Message when the phone runs Android 10 or older (no trash there), so nothing was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting songs needs Android 11 or newer.'**
+  String get deleteNeedsAndroid11;
+
+  /// Selection mode top bar: how many songs are ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectionCount(int count);
+
+  /// Selection mode top bar: tooltip of the ✕ button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close selection'**
+  String get selectionClose;
+
+  /// Selection mode top bar: ticks every song in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectionSelectAll;
+
+  /// Screen reader label of Select all.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Select all 1 song in this list} other{Select all {count} songs in this list}}'**
+  String selectionSelectAllLabel(int count);
+
+  /// Selection mode top bar, when every song is ticked: unticks all and leaves selection mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get selectionDeselectAll;
+
+  /// Screen reader label of Deselect all.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all songs'**
+  String get selectionDeselectAllLabel;
+
+  /// Screen reader name of the selection mode top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected songs'**
+  String get selectionTopBarLabel;
+
+  /// Screen reader name of the selection mode action bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for the selected songs'**
+  String get selectionActionsLabel;
+
+  /// Selection mode action bar button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to playlist'**
+  String get selectionAddToPlaylist;
+
+  /// Selection mode action bar button: deletes the ticked songs from the phone at once, with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get selectionDelete;
+
+  /// Selection mode action bar button: opens Play next, Add to end of queue, Edit tags.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get selectionMore;
+
+  /// Add to playlist sheet for several songs: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {count} songs to…'**
+  String addManyTitle(int count);
+
+  /// Add to playlist sheet for two songs: the subtitle names both.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second}'**
+  String addManyNamesTwo(String first, String second);
+
+  /// Add to playlist sheet for three or more songs: the subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {more} more'**
+  String addManyNamesMore(String first, String second, int more);
+
+  /// Add to playlist sheet for several songs: the New playlist row's second line.
+  ///
+  /// In en, this message translates to:
+  /// **'Name it, then these {count} songs go in first'**
+  String addManyNewHint(int count);
+
+  /// Add to playlist sheet for several songs: after a playlist's song count when every picked song is in it.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} already in'**
+  String addManyAllIn(int count);
+
+  /// Add to playlist sheet for several songs: after a playlist's song count when some picked songs are in it.
+  ///
+  /// In en, this message translates to:
+  /// **'{inCount} of {count} already in'**
+  String addManySomeIn(int inCount, int count);
+
+  /// Add to playlist sheet for several songs: the tip at the bottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs already in a playlist are not added twice.'**
+  String get addManyTip;
+
+  /// Message when every picked song is already in the chosen playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} songs are already in {name}'**
+  String addManyAllAlreadyIn(int count, String name);
+
+  /// Message after adding several songs to a playlist (Undo button next to it).
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 song} other{{count} songs}} to {name}'**
+  String addManyAdded(int count, String name);
+
+  /// Message after adding several songs when some were already in the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 song} other{{count} songs}} to {name} · {already} already in'**
+  String addManyAddedSomeIn(int count, String name, int already);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

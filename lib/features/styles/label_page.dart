@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/delete/delete_songs_seam.dart';
+import 'package:music_player/core/delete/in_list_undo.dart';
+import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/data/queries/library_song.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -24,9 +27,7 @@ import 'styles_providers.dart';
 import 'styles_state.dart';
 
 void openLabelPage(BuildContext context, LabelKey key) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => LabelPage(labelKey: key)));
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabelPage(labelKey: key)));
 }
 
 /// A style or language page (spec §4.5): title, "Pop · 84 songs", Play, the
@@ -35,6 +36,9 @@ class LabelPage extends ConsumerWidget {
   const LabelPage({super.key, required this.labelKey});
 
   final LabelKey labelKey;
+
+  /// Tells this page's list apart for selection mode and the In-list Undo strip.
+  Object get listKey => ('label', labelKey.kind, labelKey.label);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,10 +53,7 @@ class LabelPage extends ConsumerWidget {
           AsyncValue(:final value?) => _content(context, ref, l10n, value),
           AsyncError() => [
             SliverToBoxAdapter(
-              child: EmptyState(
-                icon: AppIcons.errorIcon,
-                title: l10n.libraryLoadError,
-              ),
+              child: EmptyState(icon: AppIcons.errorIcon, title: l10n.libraryLoadError),
             ),
           ],
           _ => [const SliverToBoxAdapter(child: ListSkeleton())],
@@ -87,6 +88,8 @@ class LabelPage extends ConsumerWidget {
     );
     final shownSongs = songs.value ?? const <LibrarySong>[];
     final shownIds = [for (final s in shownSongs) s.id];
+    final withStrip = SongListWithStrip.of(ref, listKey, shownIds);
+    final undo = ref.watch(inListUndoProvider);
     final actions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
 
@@ -106,9 +109,9 @@ class LabelPage extends ConsumerWidget {
               songIds.length,
               isAnalysing: ref.watch(isAnalysisRunningProvider),
             ),
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
           ),
         ),
       ),
@@ -137,26 +140,28 @@ class LabelPage extends ConsumerWidget {
           ),
         )
       else
-        SliverList.builder(
-          itemCount: shownSongs.length,
-          itemBuilder: (context, index) {
-            final song = shownSongs[index];
-            return Builder(
-              builder: (rowContext) {
-                void openMenu() => _showSongMenu(rowContext, ref, song);
-                return StyleSongRow(
+        SelectableSongList(
+          listKey: listKey,
+          songIds: shownIds,
+          child: SliverList.builder(
+            itemCount: withStrip.itemCount,
+            itemBuilder: (context, itemIndex) {
+              if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
+              final index = withStrip.songIndex(itemIndex);
+              final song = shownSongs[index];
+              return Builder(
+                builder: (rowContext) => StyleSongRow(
                   song: song,
                   onTap: () => actions.playSongs(
                     shownIds,
                     startIndex: index,
                     listName: labelName(l10n, labelKey),
                   ),
-                  onMore: openMenu,
-                  onLongPress: openMenu,
-                );
-              },
-            );
-          },
+                  onMore: () => _showSongMenu(rowContext, ref, song),
+                ),
+              );
+            },
+          ),
         ),
       if (removed.isNotEmpty) ...[
         SliverToBoxAdapter(
@@ -170,10 +175,7 @@ class LabelPage extends ConsumerWidget {
             child: Semantics(
               header: true,
               child: Text(
-                l10n.libraryJoined(
-                  l10n.stylesRemovedByYou,
-                  l10n.songCount(removed.length),
-                ),
+                l10n.libraryJoined(l10n.stylesRemovedByYou, l10n.songCount(removed.length)),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
@@ -188,23 +190,14 @@ class LabelPage extends ConsumerWidget {
             return Material(
               type: MaterialType.transparency,
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.textSide,
-                ),
-                title: Text(
-                  song.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+                title: Text(song.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: Text(l10n.stylesYouSaidNot(name)),
                 trailing: OutlinedButton(
                   onPressed: () async {
                     await ref.read(stylesActionsProvider).putBack(fix);
                     if (context.mounted) {
-                      showAppSnackBar(
-                        context,
-                        message: l10n.stylesPutBackIn(name),
-                      );
+                      showAppSnackBar(context, message: l10n.stylesPutBackIn(name));
                     }
                   },
                   child: Text(l10n.stylesPutBack),
@@ -214,10 +207,7 @@ class LabelPage extends ConsumerWidget {
           },
         ),
         SliverToBoxAdapter(
-          child: _Note(
-            icon: AppIcons.verifiedUser,
-            text: l10n.stylesChangesStay,
-          ),
+          child: _Note(icon: AppIcons.verifiedUser, text: l10n.stylesChangesStay),
         ),
       ],
     ];
@@ -230,10 +220,7 @@ class LabelPage extends ConsumerWidget {
       case LabelKind.style:
         return l10n.stylesStyleInfo(name);
       case LabelKind.language:
-        return l10n.stylesLanguageInfo(
-          percent(tuning.languageMinConfidence),
-          name,
-        );
+        return l10n.stylesLanguageInfo(percent(tuning.languageMinConfidence), name);
       case LabelKind.sound:
         final info = l10n.stylesSoundInfo(
           percent(tuning.soundMinScore),
@@ -253,30 +240,22 @@ class LabelPage extends ConsumerWidget {
   }
 
   /// The song menu on a style page (spec §3): Not K-pop · Play next · Add to
-  /// end of queue.
-  Future<void> _showSongMenu(
-    BuildContext rowContext,
-    WidgetRef ref,
-    LibrarySong song,
-  ) async {
+  /// end of queue · Delete from phone.
+  Future<void> _showSongMenu(BuildContext rowContext, WidgetRef ref, LibrarySong song) async {
     final l10n = AppLocalizations.of(rowContext);
     final songActions = ref.read(stylesSongActionsProvider);
     final name = labelName(l10n, labelKey);
+    final deleteSongs = ref.read(deleteSongsProvider);
+    final place = SelectableSongList.readPlaceOf(rowContext);
     final box = rowContext.findRenderObject()! as RenderBox;
-    final overlay =
-        Overlay.of(rowContext).context.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(rowContext).context.findRenderObject()! as RenderBox;
     final anchor = box.localToGlobal(
       Offset(box.size.width, box.size.height / 2),
       ancestor: overlay,
     );
     final picked = await showMenu<_SongMenuChoice>(
       context: rowContext,
-      position: RelativeRect.fromLTRB(
-        anchor.dx,
-        anchor.dy,
-        overlay.size.width - anchor.dx,
-        0,
-      ),
+      position: RelativeRect.fromLTRB(anchor.dx, anchor.dy, overlay.size.width - anchor.dx, 0),
       color: rowContext.colors.surfaceContainerHigh,
       items: [
         _menuItem(
@@ -297,24 +276,26 @@ class LabelPage extends ConsumerWidget {
           AppIcons.queueMusic,
           l10n.libraryAddToEndOfQueue,
         ),
+        _menuItem(
+          rowContext,
+          _SongMenuChoice.deleteFromPhone,
+          AppIcons.delete,
+          l10n.deleteFromPhone,
+        ),
       ],
     );
     switch (picked) {
       case _SongMenuChoice.notThisLabel:
-        final undo = await ref
-            .read(stylesActionsProvider)
-            .removeSong(song.id, labelKey);
+        final undo = await ref.read(stylesActionsProvider).removeSong(song.id, labelKey);
         if (rowContext.mounted) {
-          showAppSnackBar(
-            rowContext,
-            message: l10n.stylesRemovedFrom(name),
-            onUndo: undo,
-          );
+          showAppSnackBar(rowContext, message: l10n.stylesRemovedFrom(name), onUndo: undo);
         }
       case _SongMenuChoice.playNext:
         songActions.playNext([song.id]);
       case _SongMenuChoice.addToEnd:
         songActions.addToEndOfQueue([song.id]);
+      case _SongMenuChoice.deleteFromPhone:
+        if (rowContext.mounted) await deleteSongs(rowContext, [song.id], place: place);
       case null:
         break; // Menu closed without a choice.
     }
@@ -338,14 +319,10 @@ class LabelPage extends ConsumerWidget {
   );
 }
 
-enum _SongMenuChoice { notThisLabel, playNext, addToEnd }
+enum _SongMenuChoice { notThisLabel, playNext, addToEnd, deleteFromPhone }
 
 class _ActionsRow extends ConsumerWidget {
-  const _ActionsRow({
-    required this.labelKey,
-    required this.state,
-    required this.songIds,
-  });
+  const _ActionsRow({required this.labelKey, required this.state, required this.songIds});
 
   final LabelKey labelKey;
   final StylesState state;
@@ -380,9 +357,7 @@ class _ActionsRow extends ConsumerWidget {
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(
             onShuffle: songIds.isEmpty ? null : () => shuffle(),
-            onOptions: songIds.isEmpty
-                ? null
-                : () => shuffle(withOptions: true),
+            onOptions: songIds.isEmpty ? null : () => shuffle(withOptions: true),
           ),
           FilterChip(
             avatar: isPinned ? null : const Icon(AppIcons.pushPin, size: 18),
@@ -397,11 +372,7 @@ class _ActionsRow extends ConsumerWidget {
             itemBuilder: (context) => [
               PopupMenuItem(
                 value: true,
-                child: Text(
-                  isPinned
-                      ? l10n.stylesUnpinFromStyles
-                      : l10n.stylesPinToStyles,
-                ),
+                child: Text(isPinned ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles),
               ),
               PopupMenuItem(value: false, child: Text(l10n.stylesHideLabel)),
             ],
@@ -448,10 +419,7 @@ class _Note extends StatelessWidget {
           Icon(icon, size: 18, color: color),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text(
-              text,
-              style: context.appText.note.copyWith(color: color),
-            ),
+            child: Text(text, style: context.appText.note.copyWith(color: color)),
           ),
         ],
       ),

@@ -3,7 +3,7 @@ import '../database/app_database.dart';
 import '../queries/playlist_queries.dart';
 
 export '../queries/playlist_queries.dart'
-    show PlaylistEntryWithName, PlaylistSummary, playlistCoverSongCount;
+    show PlaylistEntrySong, PlaylistEntryWithName, PlaylistSummary, playlistCoverSongCount;
 
 /// Playlists and their ordered songs.
 class PlaylistRepository {
@@ -16,47 +16,47 @@ class PlaylistRepository {
 
   /// Creates an empty playlist and returns its id. [name] is trimmed and
   /// must not be empty.
-  Future<int> create(String name) =>
-      _queries.insertPlaylist(_checkedName(name), _clock());
+  Future<int> create(String name) => _queries.insertPlaylist(_checkedName(name), _clock());
 
   Future<void> rename(int playlistId, String name) async {
-    final updated =
-        await _queries.renamePlaylist(playlistId, _checkedName(name), _clock());
+    final updated = await _queries.renamePlaylist(playlistId, _checkedName(name), _clock());
     if (updated == 0) throw StateError('No playlist with id $playlistId.');
   }
 
   Future<void> delete(int playlistId) => _queries.deletePlaylist(playlistId);
 
   /// Every playlist's name (Import playlist picks a name not taken yet).
-  Future<List<String>> allNames() async =>
-      [for (final playlist in await _queries.allPlaylists()) playlist.name];
+  Future<List<String>> allNames() async => [
+    for (final playlist in await _queries.allPlaylists()) playlist.name,
+  ];
 
   /// Creates a playlist holding [songIds] in order, in one transaction, and returns its id.
   Future<int> createWithSongs(String name, List<int> songIds) => _db.transaction(() async {
-        final playlistId = await create(name);
-        await addSongs(playlistId, songIds);
-        return playlistId;
-      });
+    final playlistId = await create(name);
+    await addSongs(playlistId, songIds);
+    return playlistId;
+  });
 
-  Stream<List<PlaylistSummary>> watchPlaylists() =>
-      _queries.watchPlaylistSummaries();
+  Stream<List<PlaylistSummary>> watchPlaylists() => _queries.watchPlaylistSummaries();
 
   /// Ids of the playlists that hold [songId], live (Add to playlist ticks).
-  Stream<Set<int>> watchPlaylistIdsHolding(int songId) =>
-      _queries.watchPlaylistIdsHolding(songId);
+  Stream<Set<int>> watchPlaylistIdsHolding(int songId) => _queries.watchPlaylistIdsHolding(songId);
+
+  /// For each playlist holding any of [songIds]: which of them it holds, live.
+  Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) =>
+      _queries.watchPlaylistsHoldingAny(songIds);
 
   /// Every playlist entry with its playlist's name, in one query (export).
   Future<List<PlaylistEntryWithName>> allEntriesWithPlaylistNames() =>
       _queries.allEntriesWithPlaylistNames();
 
-  Future<Playlist?> playlistById(int playlistId) =>
-      _queries.playlistById(playlistId);
+  Future<Playlist?> playlistById(int playlistId) => _queries.playlistById(playlistId);
 
-  Stream<List<PlaylistSong>> watchEntries(int playlistId) =>
-      _queries.watchEntries(playlistId);
+  /// Every entry in order with its song's list columns, live (entries and songs).
+  Stream<List<PlaylistEntrySong>> watchEntrySongs(int playlistId) =>
+      _queries.watchEntrySongs(playlistId);
 
-  Future<List<PlaylistSong>> entries(int playlistId) =>
-      _queries.entries(playlistId);
+  Future<List<PlaylistSong>> entries(int playlistId) => _queries.entries(playlistId);
 
   /// Adds [songIds] at the end, in the given order.
   Future<void> addSongs(int playlistId, List<int> songIds) {
@@ -65,10 +65,31 @@ class PlaylistRepository {
       await _queries.insertEntries([
         for (var i = 0; i < songIds.length; i++)
           PlaylistSongsCompanion.insert(
-              playlistId: playlistId,
-              songId: songIds[i],
-              position: firstPosition + i),
+            playlistId: playlistId,
+            songId: songIds[i],
+            position: firstPosition + i,
+          ),
       ]);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  /// Adds [songIds] at the end, in the given order, and returns the new entries' ids (so Undo
+  /// can take out exactly these).
+  Future<List<int>> addSongsReturningEntryIds(int playlistId, List<int> songIds) =>
+      _db.transaction(() async {
+        final firstPosition = (await _queries.entries(playlistId)).length;
+        await addSongs(playlistId, songIds);
+        final entries = await _queries.entries(playlistId);
+        return [for (final e in entries.skip(firstPosition)) e.id];
+      });
+
+  /// Removes the entries [entryIds] and closes the gaps, in one transaction.
+  Future<void> removeEntries(int playlistId, List<int> entryIds) {
+    return _db.transaction(() async {
+      await _queries.deleteEntries(entryIds);
+      final remaining = await _queries.entries(playlistId);
+      await _queries.writePositions([for (final e in remaining) e.id]);
       await _queries.touch(playlistId, _clock());
     });
   }
@@ -92,6 +113,21 @@ class PlaylistRepository {
       RangeError.checkValidIndex(fromIndex, ids, 'fromIndex');
       RangeError.checkValidIndex(toIndex, ids, 'toIndex');
       ids.insert(toIndex, ids.removeAt(fromIndex));
+      await _queries.writePositions(ids);
+      await _queries.touch(playlistId, _clock());
+    });
+  }
+
+  /// Swaps the entries at [firstIndex] and [secondIndex] (indexes in the
+  /// current order); every other entry keeps its place.
+  Future<void> swapEntries(int playlistId, int firstIndex, int secondIndex) {
+    return _db.transaction(() async {
+      final ids = [for (final e in await _queries.entries(playlistId)) e.id];
+      RangeError.checkValidIndex(firstIndex, ids, 'firstIndex');
+      RangeError.checkValidIndex(secondIndex, ids, 'secondIndex');
+      final first = ids[firstIndex];
+      ids[firstIndex] = ids[secondIndex];
+      ids[secondIndex] = first;
       await _queries.writePositions(ids);
       await _queries.touch(playlistId, _clock());
     });

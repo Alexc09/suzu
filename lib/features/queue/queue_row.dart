@@ -12,7 +12,8 @@ import 'queue_view_model.dart';
 /// Swipe this share of the row's width to remove it (spec §6.12).
 const double queueSwipeRemoveFraction = 0.35;
 
-/// A queue row (spec §2 "Queue row"): cover 48, title, artist, ⋮ (Play next, Remove) and a drag
+/// A queue row (spec §2 "Queue row"): cover 48, title, artist, ⋮ (Play next, Remove, Delete
+/// from phone) and a drag
 /// handle. Long-press or the handle reorders; swiping left removes. The menu and the screen
 /// reader's actions give the same choices without dragging.
 class QueueRow extends ConsumerWidget {
@@ -23,6 +24,7 @@ class QueueRow extends ConsumerWidget {
     required this.onTap,
     required this.onRemove,
     required this.onPlayNext,
+    required this.onDelete,
   });
 
   final int index;
@@ -31,27 +33,24 @@ class QueueRow extends ConsumerWidget {
   final VoidCallback onRemove;
   final VoidCallback onPlayNext;
 
+  /// Delete from phone: the song's file, not just this queue entry.
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final song = entry.song;
-    final artist = song.artist.trim().isEmpty
-        ? l10n.unknownArtist
-        : song.artist;
+    final artist = song.artist.trim().isEmpty ? l10n.unknownArtist : song.artist;
     final row = Material(
       color: colors.surface,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppSizes.songRowMinHeight,
-          ),
+          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: AppSpacing.listSide,
-            ),
+            padding: const EdgeInsetsDirectional.only(start: AppSpacing.listSide),
             child: Row(
               children: [
                 SongCover(
@@ -80,9 +79,7 @@ class QueueRow extends ConsumerWidget {
                         song.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: context.appText.rowTitle.copyWith(
-                          color: colors.onSurface,
-                        ),
+                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
                       ),
                       Row(
                         children: [
@@ -124,6 +121,13 @@ class QueueRow extends ConsumerWidget {
                         title: Text(l10n.queueRemove),
                       ),
                     ),
+                    PopupMenuItem(
+                      value: onDelete,
+                      child: ListTile(
+                        leading: const Icon(AppIcons.delete),
+                        title: Text(l10n.deleteFromPhone),
+                      ),
+                    ),
                   ],
                 ),
                 ReorderableDragStartListener(
@@ -132,10 +136,7 @@ class QueueRow extends ConsumerWidget {
                     label: l10n.queueDragHandle(song.title),
                     child: SizedBox.square(
                       dimension: AppSizes.iconButton,
-                      child: Icon(
-                        AppIcons.dragIndicator,
-                        color: colors.onSurfaceVariant,
-                      ),
+                      child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
                     ),
                   ),
                 ),
@@ -150,9 +151,7 @@ class QueueRow extends ConsumerWidget {
       child: Dismissible(
         key: ValueKey('dismiss-${entry.queueIndex}-${song.id}'),
         direction: DismissDirection.endToStart,
-        dismissThresholds: const {
-          DismissDirection.endToStart: queueSwipeRemoveFraction,
-        },
+        dismissThresholds: const {DismissDirection.endToStart: queueSwipeRemoveFraction},
         onDismissed: (_) => onRemove(),
         background: ColoredBox(
           color: colors.errorContainer,
@@ -162,9 +161,7 @@ class QueueRow extends ConsumerWidget {
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.xl),
               child: Text(
                 l10n.queueRemove,
-                style: textTheme.labelLarge?.copyWith(
-                  color: colors.onErrorContainer,
-                ),
+                style: textTheme.labelLarge?.copyWith(color: colors.onErrorContainer),
               ),
             ),
           ),
@@ -186,10 +183,7 @@ class _AddedByYouBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: _radius,
-      ),
+      decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: _radius),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         child: Text(

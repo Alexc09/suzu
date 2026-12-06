@@ -2029,6 +2029,61 @@ class SongTagWriteResult {
   }
 }
 
+/// What happened to a move to the trash or back.
+class SongTrashResult {
+  SongTrashResult({
+    required this.changedIds,
+    required this.isSupported,
+  });
+
+  /// The songs that are now in the asked state (in the trash, or back out of it), in the
+  /// order given. Songs the user did not allow, or that the media store no longer has, are
+  /// left out.
+  List<int> changedIds;
+
+  /// False before Android 11, which has no trash: nothing was changed.
+  bool isSupported;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      changedIds,
+      isSupported,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongTrashResult decode(Object result) {
+    result as List<Object?>;
+    return SongTrashResult(
+      changedIds: (result[0]! as List<Object?>).cast<int>(),
+      isSupported: result[1]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongTrashResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(changedIds, other.changedIds) && _deepEquals(isSupported, other.isSupported);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongTrashResult(changedIds: $changedIds, isSupported: $isSupported)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2136,6 +2191,9 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SongTagWriteResult) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
+    }    else if (value is SongTrashResult) {
+      buffer.putUint8(162);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -2216,6 +2274,8 @@ class _PigeonCodec extends StandardMessageCodec {
         return SongTagEdit.decode(readValue(buffer)!);
       case 161:
         return SongTagWriteResult.decode(readValue(buffer)!);
+      case 162:
+        return SongTrashResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -3537,6 +3597,103 @@ class TagEditorHostApi {
     )
     ;
     return pigeonVar_replyValue! as SongTagWriteResult;
+  }
+}
+
+class SongTrashHostApi {
+  /// Constructor for [SongTrashHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  SongTrashHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Moves these songs' files to Android's trash (kept 30 days, then deleted). Files the app
+  /// may already change move at once; the rest go in one system prompt
+  /// (`MediaStore.createTrashRequest`). Error `picker-busy` while another prompt is open.
+  Future<SongTrashResult> moveToTrash(List<int> mediaStoreIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongTrashHostApi.moveToTrash$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SongTrashResult;
+  }
+
+  /// Takes these songs' files back out of the trash, the same way (at once where the app may
+  /// change the file, one system prompt for the rest).
+  Future<SongTrashResult> restoreFromTrash(List<int> mediaStoreIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongTrashHostApi.restoreFromTrash$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SongTrashResult;
+  }
+}
+
+class QueueEditHostApi {
+  /// Constructor for [QueueEditHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  QueueEditHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Replaces the songs from [fromIndex] up to (not including) [toIndex] with [items] in one
+  /// change (Media3 `replaceMediaItems`). The range must not hold the current song, so it
+  /// keeps playing; use it to drop or put back songs before the current one.
+  Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.QueueEditHostApi.replaceRange$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[fromIndex, toIndex, items]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 

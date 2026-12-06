@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/selection/song_selection.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
+
+/// Selection mode's contextual top bar (design tonal-select.css `.sel-bar`): ✕, "3 selected"
+/// and Select all / Deselect all, laid over the page's own top bar.
+class SelectionTopBar extends ConsumerStatefulWidget {
+  const SelectionTopBar({super.key});
+
+  @override
+  ConsumerState<SelectionTopBar> createState() => _SelectionTopBarState();
+}
+
+class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
+  // Design `.sel-count`: Figtree 650, 20 / 28.
+  static const double _countLineHeight = 28;
+  static const double _endPadding = 8;
+  static const double _selectAllPadding = 14;
+
+  /// What the bar showed last while selecting, so it keeps its text while sliding out.
+  ({int count, int listCount, bool isAllSelected})? _shown;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = ref.watch(
+      songSelectionProvider.select(
+        (state) => state.isActive
+            ? (
+                count: state.selectedIds.length,
+                listCount: state.listSongIds.length,
+                isAllSelected: state.isAllSelected,
+              )
+            : null,
+      ),
+    );
+    final shown = _shown = current ?? _shown;
+    if (shown == null) return const SizedBox.shrink();
+
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final selection = ref.read(songSelectionProvider.notifier);
+    final countStyle = context.appText.topBarTitle.copyWith(
+      height: _countLineHeight / context.appText.topBarTitle.fontSize!,
+      fontFeatures: AppFonts.tabularFigures,
+      color: colors.onSurface,
+    );
+    return Semantics(
+      container: true,
+      label: l10n.selectionTopBarLabel,
+      explicitChildNodes: true,
+      child: Material(
+        color: colors.surfaceContainerHigh,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            top: MediaQuery.paddingOf(context).top,
+            start: AppSizes.topBarSidePadding,
+            end: _endPadding,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.topBarHeight),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: selection.exit,
+                  tooltip: l10n.selectionClose,
+                  icon: Icon(AppIcons.close, color: colors.onSurface),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      l10n.selectionCount(shown.count),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: countStyle,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                TextButton(
+                  onPressed: shown.isAllSelected ? selection.exit : selection.selectAll,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, AppSizes.pillButtonHeight),
+                    padding: const EdgeInsets.symmetric(horizontal: _selectAllPadding),
+                    shape: const StadiumBorder(),
+                    foregroundColor: colors.primary,
+                  ),
+                  child: Semantics(
+                    label: shown.isAllSelected
+                        ? l10n.selectionDeselectAllLabel
+                        : l10n.selectionSelectAllLabel(shown.listCount),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        shown.isAllSelected ? l10n.selectionDeselectAll : l10n.selectionSelectAll,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

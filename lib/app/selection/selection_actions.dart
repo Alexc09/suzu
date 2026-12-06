@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/delete/delete_songs_seam.dart';
+import '../../core/selection/selectable_song_list.dart';
+import '../../core/selection/song_selection.dart';
+import '../../data/providers.dart';
+import '../../features/playlists/add_many_sheet.dart';
+import '../../features/tag_editor/tag_editor_page.dart';
+import '../../features/tag_editor/tag_editor_view_model.dart';
+import '../wiring/player_wiring.dart';
+
+/// What selection mode's action bar does (design tonal-select.js `onBar`). Every action works
+/// on the ticked songs in list order and leaves selection mode.
+class SelectionActions {
+  SelectionActions(this._ref);
+
+  final Ref _ref;
+
+  SongSelection get _selection => _ref.read(songSelectionProvider.notifier);
+
+  List<int> get _pickedSongIds => _ref.read(songSelectionProvider).selectedInListOrder;
+
+  /// Opens the Add to playlist sheet over [context]'s navigator; leaves when the sheet closes.
+  Future<void> addToPlaylist(BuildContext context) async {
+    final songIds = _pickedSongIds;
+    if (songIds.isEmpty) return;
+    final songs = await _ref.read(libraryRepositoryProvider).songsByIds(songIds);
+    final titleById = {for (final song in songs) song.id: song.title};
+    final foundIds = [
+      for (final id in songIds)
+        if (titleById.containsKey(id)) id,
+    ];
+    if (foundIds.isNotEmpty && context.mounted) {
+      await showAddSongsToPlaylistSheet(
+        context,
+        songIds: foundIds,
+        songTitles: [for (final id in foundIds) titleById[id]!],
+      );
+    }
+    _selection.exit();
+  }
+
+  /// Deletes the ticked songs from the phone. The delete flow leaves selection mode itself. A
+  /// single song's Undo can sit where its row was, so it gets the list it came from.
+  Future<void> delete(BuildContext context) async {
+    final state = _ref.read(songSelectionProvider);
+    final songIds = state.selectedInListOrder;
+    if (songIds.isEmpty) return;
+    final listKey = state.listKey;
+    final place = songIds.length == 1 && listKey != null
+        ? SongListPlace(listKey, state.listSongIds)
+        : null;
+    await _ref.read(deleteSongsProvider)(context, songIds, place: place);
+  }
+
+  /// Play next (`isPlayNext`) or Add to end of queue, with the usual snackbar and Undo.
+  Future<void> queue({required bool isPlayNext}) async {
+    final songIds = _pickedSongIds;
+    if (songIds.isEmpty) return;
+    // Leaves first, so the snackbar rises above the nav bar that comes back.
+    _selection.exit();
+    await queueSongsWithSnackBar(_ref, songIds, isPlayNext: isPlayNext);
+  }
+
+  /// Opens the tag editor for the ticked songs on [navigator] (the current tab's, like Edit
+  /// tags in a song menu).
+  void editTags(NavigatorState? navigator) {
+    final songIds = _pickedSongIds;
+    if (songIds.isEmpty) return;
+    _selection.exit();
+    navigator?.push(
+      MaterialPageRoute<void>(builder: (_) => TagEditorPage(request: TagEditorRequest(songIds))),
+    );
+  }
+}
+
+final selectionActionsProvider = Provider<SelectionActions>(SelectionActions.new);

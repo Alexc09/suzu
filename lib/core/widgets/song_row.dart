@@ -1,9 +1,14 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../format/duration_format.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
+import '../selection/selectable_song_list.dart';
+import '../selection/song_selection.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'playing_indicator.dart';
@@ -13,6 +18,10 @@ import 'song_cover.dart';
 /// A song in a list (spec §2 "Song row"): cover 52, title (2 lines), artist, duration, and a
 /// separate ⋮ button. The song that plays shows its title in `primary` and the playing bars
 /// instead of the duration.
+///
+/// With a [songId] inside a [SelectableSongList], a long-press (~450 ms without moving) starts
+/// selection mode (design tonal-select.js); while selecting, a tap ticks the row, the cover
+/// shows a tick, the row is tinted and the ⋮ button hides.
 class SongRow extends StatelessWidget {
   const SongRow({
     super.key,
@@ -24,6 +33,7 @@ class SongRow extends StatelessWidget {
     this.isPlaying = false,
     this.onTap,
     this.onMore,
+    this.songId,
   });
 
   final String title;
@@ -43,21 +53,33 @@ class SongRow extends StatelessWidget {
   /// Opens the song menu. Null hides the ⋮ button.
   final VoidCallback? onMore;
 
+  /// The song's id: makes the row selectable inside a [SelectableSongList].
+  final int? songId;
+
   static const double _gap = 14;
 
   @override
   Widget build(BuildContext context) {
+    final id = songId;
+    final place = id == null ? null : SelectableSongList.placeOf(context);
+    if (id == null || place == null) return _buildRow(context);
+    return _SelectableSongRow(songId: id, place: place, row: this);
+  }
+
+  /// [selection] is null outside selection mode, else whether this row is ticked.
+  Widget _buildRow(BuildContext context, {bool? selection, VoidCallback? onSelectTap}) {
+    final isSelecting = selection != null;
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final text = context.appText;
     final artistName = (artist == null || artist!.trim().isEmpty) ? l10n.unknownArtist : artist!;
 
-    final titleStyle = isNowPlaying
+    final titleStyle = isNowPlaying && selection != true
         ? text.rowTitle.copyWith(color: colors.primary, fontWeight: AppFontWeights.semiBoldPlus)
         : text.rowTitle.copyWith(color: colors.onSurface);
 
     final row = Pressable(
-      onTap: onTap,
+      onTap: isSelecting ? onSelectTap : onTap,
       pressedScale: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
@@ -70,7 +92,10 @@ class SongRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              SongCover(art: cover, size: AppSizes.rowCover, radius: AppRadii.cover),
+              _CoverWithTick(
+                cover: SongCover(art: cover, size: AppSizes.rowCover, radius: AppRadii.cover),
+                selection: selection,
+              ),
               const SizedBox(width: _gap),
               Expanded(
                 child: Column(
@@ -109,13 +134,151 @@ class SongRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: row),
-        IconButton(
-          onPressed: onMore,
-          tooltip: l10n.songMoreFor(title),
-          icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+        // Hidden but still taking its room while selecting, so rows don't shift.
+        Visibility.maintain(
+          visible: !isSelecting,
+          child: IconButton(
+            onPressed: onMore,
+            tooltip: l10n.songMoreFor(title),
+            icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+          ),
         ),
         const SizedBox(width: AppSpacing.xs),
       ],
+    );
+  }
+}
+
+/// A [SongRow] that can be picked in selection mode. Registers itself with [SongRowLocator]
+/// while built, so a delete can tell whether it is on screen.
+class _SelectableSongRow extends ConsumerStatefulWidget {
+  const _SelectableSongRow({required this.songId, required this.place, required this.row});
+
+  final int songId;
+  final SongListPlace place;
+  final SongRow row;
+
+  @override
+  ConsumerState<_SelectableSongRow> createState() => _SelectableSongRowState();
+}
+
+class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
+  late final SongRowLocator _locator = ref.read(songRowLocatorProvider);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _locator.register(widget.place.listKey, widget.songId, context);
+  }
+
+  @override
+  void didUpdateWidget(_SelectableSongRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.songId != widget.songId || oldWidget.place.listKey != widget.place.listKey) {
+      _locator.unregister(oldWidget.place.listKey, oldWidget.songId, context);
+      _locator.register(widget.place.listKey, widget.songId, context);
+    }
+  }
+
+  @override
+  void dispose() {
+    _locator.unregister(widget.place.listKey, widget.songId, context);
+    super.dispose();
+  }
+
+  void _onLongPress() {
+    final place = widget.place;
+    ref.read(songSelectionProvider.notifier).longPress(place.listKey, place.songIds, widget.songId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listKey = widget.place.listKey;
+    final songId = widget.songId;
+    final selection = ref.watch(
+      songSelectionProvider.select(
+        (state) => state.isActive && state.listKey == listKey ? state.isSelected(songId) : null,
+      ),
+    );
+    final colors = context.colors;
+    final row = widget.row._buildRow(
+      context,
+      selection: selection,
+      onSelectTap: () => ref.read(songSelectionProvider.notifier).toggle(songId),
+    );
+    return Semantics(
+      checked: selection,
+      child: RawGestureDetector(
+        gestures: {
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                () => LongPressGestureRecognizer(duration: AppMotion.selectionLongPress),
+                (recognizer) => recognizer.onLongPress = _onLongPress,
+              ),
+        },
+        child: AnimatedContainer(
+          duration: AppMotion.isReduced(context) ? Duration.zero : AppMotion.selectionTint,
+          color: selection == true
+              ? colors.primary.withValues(alpha: _selectedTintAlpha)
+              : colors.primary.withValues(alpha: 0),
+          child: row,
+        ),
+      ),
+    );
+  }
+
+  // Design: the ticked row's background is primary at 14%, the whole width.
+  static const double _selectedTintAlpha = 0.14;
+}
+
+/// The cover, with selection mode's tick: an empty ring in the corner while selecting, filling
+/// the whole cover with a check when ticked (design `.sel-tick`).
+class _CoverWithTick extends StatelessWidget {
+  const _CoverWithTick({required this.cover, required this.selection});
+
+  final Widget cover;
+  final bool? selection;
+
+  static const double _ringSize = 20;
+  static const double _ringInset = 3;
+  static const double _ringWidth = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTicked = selection ?? false;
+    if (selection == null) return cover;
+    final colors = context.colors;
+    final duration = AppMotion.isReduced(context)
+        ? Duration.zero
+        : AppMotion.standard.settleDuration;
+    return SizedBox.square(
+      dimension: AppSizes.rowCover,
+      child: Stack(
+        children: [
+          cover,
+          AnimatedPositioned(
+            duration: duration,
+            curve: AppMotion.standard.curve,
+            right: isTicked ? 0 : _ringInset,
+            bottom: isTicked ? 0 : _ringInset,
+            width: isTicked ? AppSizes.rowCover : _ringSize,
+            height: isTicked ? AppSizes.rowCover : _ringSize,
+            child: AnimatedContainer(
+              duration: duration,
+              decoration: BoxDecoration(
+                color: isTicked ? colors.primary : colors.surface,
+                borderRadius: isTicked
+                    ? BorderRadius.circular(AppRadii.cover)
+                    : BorderRadius.circular(_ringSize / 2),
+                border: isTicked
+                    ? null
+                    : Border.all(color: colors.onSurfaceVariant, width: _ringWidth),
+              ),
+              child: isTicked ? Icon(AppIcons.check, color: colors.onPrimary) : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

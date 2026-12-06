@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Opacity of the matched-letters highlight (`primary` at 20%, spec §4.9).
@@ -27,9 +28,7 @@ class HighlightedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final highlight = style.copyWith(
-      backgroundColor: context.colors.primary.withValues(
-        alpha: _highlightOpacity,
-      ),
+      backgroundColor: context.colors.primary.withValues(alpha: _highlightOpacity),
     );
     final spans = <TextSpan>[];
     var at = 0;
@@ -48,8 +47,8 @@ class HighlightedText extends StatelessWidget {
 }
 
 /// A result row: a leading cover or tile, a highlighted title, a muted line (highlighted too
-/// when it holds matched words), and an optional trailing text (a song's length) or icon. Not
-/// tappable when [onTap] is null.
+/// when it holds matched words), an optional trailing text (a song's length) or icon, and an
+/// optional ⋮ button (songs). Not tappable when [onTap] is null.
 class SearchResultRow extends StatelessWidget {
   const SearchResultRow({
     super.key,
@@ -62,6 +61,7 @@ class SearchResultRow extends StatelessWidget {
     this.trailing,
     this.trailingIcon,
     this.onTap,
+    this.onMore,
   });
 
   final Widget leading;
@@ -76,21 +76,43 @@ class SearchResultRow extends StatelessWidget {
   final IconData? trailingIcon;
   final VoidCallback? onTap;
 
+  /// Opens the song menu, anchored to [rowContext] (the whole row). Null hides the ⋮ button.
+  final void Function(BuildContext rowContext)? onMore;
+
   @override
   Widget build(BuildContext context) {
+    final more = onMore;
+    if (more == null) return _buildRow(context);
+    final colors = context.colors;
+    return Builder(
+      builder: (rowContext) => Row(
+        children: [
+          Expanded(child: _buildRow(context)),
+          IconButton(
+            onPressed: () => more(rowContext),
+            tooltip: AppLocalizations.of(context).songMoreFor(title),
+            icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRow(BuildContext context) {
     final colors = context.colors;
     final text = context.appText;
-    final subtitleStyle = text.rowSubtitle.copyWith(
-      color: colors.onSurfaceVariant,
-    );
+    final subtitleStyle = text.rowSubtitle.copyWith(color: colors.onSurfaceVariant);
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.listSide,
-            vertical: AppSpacing.sm,
+          padding: EdgeInsetsDirectional.only(
+            start: AppSpacing.listSide,
+            end: onMore == null ? AppSpacing.listSide : 0,
+            top: AppSpacing.sm,
+            bottom: AppSpacing.sm,
           ),
           child: Row(
             children: [
@@ -110,22 +132,13 @@ class SearchResultRow extends StatelessWidget {
                         fontStyle: isTitleItalic ? FontStyle.italic : null,
                       ),
                     ),
-                    HighlightedText(
-                      text: subtitle,
-                      ranges: subtitleRanges,
-                      style: subtitleStyle,
-                    ),
+                    HighlightedText(text: subtitle, ranges: subtitleRanges, style: subtitleStyle),
                   ],
                 ),
               ),
               if (trailing != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                Text(
-                  trailing!,
-                  style: text.rowTrailing.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
+                Text(trailing!, style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant)),
               ],
               if (trailingIcon != null) ...[
                 const SizedBox(width: AppSpacing.sm),
@@ -170,16 +183,10 @@ class SearchTile extends StatelessWidget {
           ? ExcludeSemantics(
               child: Text(
                 letter!,
-                style: context.appText.cardTitle.copyWith(
-                  color: colors.onSecondaryContainer,
-                ),
+                style: context.appText.cardTitle.copyWith(color: colors.onSecondaryContainer),
               ),
             )
-          : Icon(
-              icon,
-              fill: isFilled ? 1 : 0,
-              color: colors.onSecondaryContainer,
-            ),
+          : Icon(icon, fill: isFilled ? 1 : 0, color: colors.onSecondaryContainer),
     );
   }
 }
@@ -219,27 +226,20 @@ class SearchGroupHeader extends StatelessWidget {
             header: true,
             child: Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(color: colors.onSurface),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colors.onSurface),
             ),
           ),
           if (count != null) ...[
             const SizedBox(width: AppSpacing.sm),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 2,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
               decoration: BoxDecoration(
                 color: colors.surfaceContainerHigh,
                 borderRadius: AppRadii.pillRadius,
               ),
               child: Text(
                 '${count!}',
-                style: context.appText.note.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
               ),
             ),
           ],

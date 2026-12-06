@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/delete/delete_undo_card.dart';
+import '../../core/delete/in_list_undo.dart';
+import '../../core/l10n/app_localizations.dart';
+import '../../core/selection/selectable_song_list.dart';
+import '../../core/selection/song_selection.dart';
+import '../../core/theme/app_motion.dart';
+import '../../core/widgets/song_cover.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../data/database/app_database.dart';
+import '../../data/providers.dart';
+import '../../features/library/library_song_row.dart' show libraryRowArtworkPx;
+import '../../features/player_bar/song_queue_items.dart';
+import '../../platform/artwork_cache.dart';
+import '../../platform/pigeon_system_service.dart';
+import '../wiring/app_navigation.dart';
+import 'song_deleter.dart';
+
+/// Tells a screen reader (TalkBack) [message] without moving its focus.
+typedef ScreenReaderAnnounce = void Function(BuildContext context, String message);
+
+/// The real announcer; tests swap in one that records what was said.
+final screenReaderAnnounceProvider = Provider<ScreenReaderAnnounce>((ref) => _sendAnnouncement);
+
+void _sendAnnouncement(BuildContext context, String message) {
+  SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context));
+}
+
+/// "Delete from phone" from a song menu or selection mode (design tonal-select.js `doDelete`,
+/// `showUndo`, `doRestore`): deletes at once with no question, then shows the Undo the user
+/// picked: the In-list strip where a single song's row was when that row is on screen, else the
+/// Slim card for one song or the Card + timer for several.
+class DeleteFlow {
+  DeleteFlow(this._ref);
+
+  final Ref _ref;
+
+  /// Long enough never to end first: the card's own countdown closes the snackbar, and with a
+  /// screen reader on it stays until replaced or swiped away.
+  static const Duration _snackBarLimit = Duration(days: 1);
+
+  /// The most covers the card's stack draws.
+  static const int _maxCovers = 3;
+
+  SongDeleter get _deleter => _ref.read(songDeleterProvider);
+  GlobalKey<NavigatorState> get _rootKey => _ref.read(rootNavigatorKeyProvider);
+
+  Future<void> delete(BuildContext context, List<int> songIds, {SongListPlace? place}) async {
+    if (songIds.isEmpty) return;
+    _ref.read(songSelectionProvider.notifier).exit();
+    // Checked before the delete, while the row is still in its list.
+    final onlySongId = songIds.toSet().length == 1 ? songIds.first : null;
+    final inListPlace =
+        onlySongId != null &&
+            place != null &&
+            _ref.read(songRowLocatorProvider).isOnScreen(place.listKey, onlySongId)
+        ? place
+        : null;
+
+    final SongDeleteOutcome outcome;
+    try {
+      outcome = await _deleter.delete(songIds);
+    } on PlatformException catch (error) {
+      // Another Android prompt is open; the user is busy with it, so nothing to say.
+      if (error.code == PigeonSystemService.pickerBusyCode) return;
+      rethrow;
+    }
+    switch (outcome) {
+      case NothingDeleted():
+        return;
+      case DeleteNotSupported():
+        final rootContext = _rootKey.currentContext;
+        if (rootContext == null || !rootContext.mounted) return; // Not on screen: nobody to tell.
+        showAppSnackBar(
+          rootContext,
+          message: AppLocalizations.of(rootContext).deleteNeedsAndroid11,
+        );
+      case SongsDeleted(:final deleted):
+        await _showUndo(deleted, inListPlace: inListPlace);
+    }
+  }
+
+  Future<void> _showUndo(DeletedSongs deleted, {SongListPlace? inListPlace}) async {
+    final songs = songsInOrder(
+      deleted.songIds,
+      await _ref.read(libraryRepositoryProvider).songsByIds(deleted.songIds),
+    );
+    final titles = {for (final song in songs) song.id: song.title};
+    final isOne = deleted.songIds.length == 1;
+    final title = isOne ? titles[deleted.songIds.single] : null;
+    final useStrip = isOne && inListPlace != null && title != null;
+    final covers = useStrip ? const <CoverArt>[] : await _coversOf(songs);
+
+    final rootContext = _rootKey.currentContext;
+    if (rootContext == null || !rootContext.mounted) return;
+    final l10n = AppLocalizations.of(rootContext);
+    // A new Undo replaces the one before; that earlier delete stays.
+    _ref.read(inListUndoProvider.notifier).hide();
+    final messenger = ScaffoldMessenger.of(rootContext)..hideCurrentSnackBar();
+    _announce(
+      title == null
+          ? l10n.deleteAnnounceMany(deleted.songIds.length)
+          : l10n.deleteAnnounceOne(title),
+    );
+
+    if (useStrip) {
+      _ref
+          .read(inListUndoProvider.notifier)
+          .show(
+            InListUndo(
+              listKey: inListPlace.listKey,
+              songIdsBefore: inListPlace.songIds,
+              songId: deleted.songIds.single,
+              title: title,
+              onUndo: () => _undo(deleted, titles, isQuiet: true),
+            ),
+          );
+      return;
+    }
+
+    late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason> card;
+    void undo() {
+      card.close();
+      _undo(deleted, titles, isQuiet: false);
+    }
+
+    final content = isOne
+        ? DeleteUndoSlimCard(
+            covers: covers,
+            title: title,
+            count: 1,
+            onUndo: undo,
+            onTimeout: () => card.close(),
+          )
+        : DeleteUndoTimerCard(
+            covers: covers,
+            title: null,
+            count: deleted.songIds.length,
+            onUndo: undo,
+            onTimeout: () => card.close(),
+          );
+    card = messenger.showSnackBar(
+      SnackBar(
+        content: content,
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        padding: EdgeInsets.zero,
+        elevation: 0,
+        // The card draws its own shadow outside its edge.
+        clipBehavior: Clip.none,
+        dismissDirection: DismissDirection.horizontal,
+        duration: _snackBarLimit,
+      ),
+      snackBarAnimationStyle: AppMotion.isReduced(rootContext) ? AnimationStyle.noAnimation : null,
+    );
+    card.closed.then((reason) {
+      if (reason == SnackBarClosedReason.swipe) {
+        _announce(l10n.deleteUndoClosedAnnounce(deleted.songIds.length));
+      }
+    });
+  }
+
+  Future<List<CoverArt>> _coversOf(List<Song> songs) async {
+    final artwork = _ref.read(artworkCacheProvider);
+    final shown = songs.take(_maxCovers).toList();
+    final bytes = await Future.wait([
+      for (final song in shown) artwork.load(song.mediaStoreId, libraryRowArtworkPx),
+    ]);
+    return [
+      for (var i = 0; i < shown.length; i++)
+        CoverArt(seedKey: '${shown[i].id}', title: shown[i].title, artworkBytes: bytes[i]),
+    ];
+  }
+
+  /// Puts the songs back. [isQuiet] (after the In-list strip's Undo, where the row simply comes
+  /// back): "Restored" is only told to a screen reader; else it shows as a snackbar.
+  Future<void> _undo(DeletedSongs deleted, Map<int, String> titles, {required bool isQuiet}) async {
+    final List<int> back;
+    try {
+      back = await _deleter.undo(deleted);
+    } on PlatformException catch (error) {
+      // Another Android prompt is open; the user is busy with it, so nothing to say.
+      if (error.code == PigeonSystemService.pickerBusyCode) return;
+      rethrow;
+    }
+    if (back.isEmpty) return; // The user said no to Android's prompt.
+    final rootContext = _rootKey.currentContext;
+    if (rootContext == null || !rootContext.mounted) return;
+    final l10n = AppLocalizations.of(rootContext);
+    final backTitle = back.length == 1 ? titles[back.single] : null;
+    final message = backTitle == null
+        ? l10n.deleteRestoredMany(back.length)
+        : l10n.deleteRestoredOne(backTitle);
+    if (isQuiet) {
+      _announce(message);
+    } else {
+      showAppSnackBar(rootContext, message: message);
+    }
+  }
+
+  void _announce(String message) {
+    final rootContext = _rootKey.currentContext;
+    if (rootContext == null) return; // The app is not on screen: nobody to tell.
+    _ref.read(screenReaderAnnounceProvider)(rootContext, message);
+  }
+}
+
+final deleteFlowProvider = Provider<DeleteFlow>(DeleteFlow.new);

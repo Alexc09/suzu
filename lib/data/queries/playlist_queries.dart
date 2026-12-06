@@ -7,8 +7,12 @@ part 'playlist_queries.g.dart';
 
 /// A playlist with its number of songs, for the playlist list.
 class PlaylistSummary {
-  const PlaylistSummary(this.playlist, this.songCount,
-      {this.totalDurationMs = 0, this.coverSongIds = const []});
+  const PlaylistSummary(
+    this.playlist,
+    this.songCount, {
+    this.totalDurationMs = 0,
+    this.coverSongIds = const [],
+  });
   final Playlist playlist;
   final int songCount;
 
@@ -18,6 +22,26 @@ class PlaylistSummary {
   /// The first different songs in playlist order, for the cover
   /// ([playlistCoverSongCount] at most).
   final List<int> coverSongIds;
+}
+
+/// One playlist entry with the columns a playlist page shows.
+class PlaylistEntrySong {
+  const PlaylistEntrySong({
+    required this.songId,
+    required this.isPresent,
+    this.title = '',
+    this.artist = '',
+    this.durationMs = 0,
+  });
+
+  final int songId;
+
+  /// False when the song is missing (file gone or deleted from the phone): the page leaves the
+  /// entry out but keeps it, so the song comes back with an Undo or a rescan.
+  final bool isPresent;
+  final String title;
+  final String artist;
+  final int durationMs;
 }
 
 /// How many songs a playlist cover shows.
@@ -38,45 +62,52 @@ class PlaylistEntryWithName {
 }
 
 @DriftAccessor(tables: [Playlists, PlaylistSongs])
-class PlaylistQueries extends DatabaseAccessor<AppDatabase>
-    with _$PlaylistQueriesMixin {
+class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueriesMixin {
   PlaylistQueries(super.attachedDatabase);
 
   Future<int> insertPlaylist(String name, DateTime now) =>
-      into(playlists).insert(PlaylistsCompanion.insert(
-          name: name, createdAt: now, updatedAt: now));
+      into(playlists).insert(PlaylistsCompanion.insert(name: name, createdAt: now, updatedAt: now));
 
   Future<int> renamePlaylist(int playlistId, String name, DateTime now) =>
       (update(playlists)..where((p) => p.id.equals(playlistId))).write(
-          PlaylistsCompanion(name: Value(name), updatedAt: Value(now)));
+        PlaylistsCompanion(name: Value(name), updatedAt: Value(now)),
+      );
 
-  Future<void> touch(int playlistId, DateTime now) =>
-      (update(playlists)..where((p) => p.id.equals(playlistId)))
-          .write(PlaylistsCompanion(updatedAt: Value(now)));
+  Future<void> touch(int playlistId, DateTime now) => (update(
+    playlists,
+  )..where((p) => p.id.equals(playlistId))).write(PlaylistsCompanion(updatedAt: Value(now)));
 
   /// Deletes the playlist; its entries go with it (foreign key cascade).
   Future<int> deletePlaylist(int playlistId) =>
       (delete(playlists)..where((p) => p.id.equals(playlistId))).go();
 
   /// All playlists with song counts and total length in one grouped query,
-  /// by name, plus one query for the cover songs of all of them.
+  /// by name, plus one query for the cover songs of all of them. Missing songs
+  /// (file gone or deleted from the phone) are not counted and never a cover;
+  /// the stream re-emits when the songs table changes.
   Stream<List<PlaylistSummary>> watchPlaylistSummaries() {
-    final count = playlistSongs.id.count();
-    final totalMs = attachedDatabase.songs.durationMs.sum();
-    final query = select(playlists).join([
-      leftOuterJoin(
-          playlistSongs, playlistSongs.playlistId.equalsExp(playlists.id),
-          useColumns: false),
-      leftOuterJoin(attachedDatabase.songs,
-          attachedDatabase.songs.id.equalsExp(playlistSongs.songId),
-          useColumns: false),
-    ])
-      ..addColumns([count, totalMs])
-      ..groupBy([playlists.id])
-      ..orderBy([
-        OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
-        OrderingTerm.asc(playlists.id),
-      ]);
+    final songs = attachedDatabase.songs;
+    final count = songs.id.count();
+    final totalMs = songs.durationMs.sum();
+    final query =
+        select(playlists).join([
+            leftOuterJoin(
+              playlistSongs,
+              playlistSongs.playlistId.equalsExp(playlists.id),
+              useColumns: false,
+            ),
+            leftOuterJoin(
+              songs,
+              songs.id.equalsExp(playlistSongs.songId) & songs.isMissing.equals(false),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([count, totalMs])
+          ..groupBy([playlists.id])
+          ..orderBy([
+            OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
+            OrderingTerm.asc(playlists.id),
+          ]);
     return query.watch().asyncMap((rows) async {
       final covers = await _coverSongIds(playlistCoverSongCount);
       return [
@@ -91,21 +122,22 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase>
     });
   }
 
-  /// The first [perPlaylist] different songs of every playlist, by position.
+  /// The first [perPlaylist] different present songs of every playlist, by position.
   Future<Map<int, List<int>>> _coverSongIds(int perPlaylist) async {
     final rows = await customSelect(
       'SELECT playlist_id, song_id FROM ('
       ' SELECT playlist_id, song_id, ROW_NUMBER() OVER ('
       '  PARTITION BY playlist_id ORDER BY MIN(position), song_id) AS rank'
-      ' FROM playlist_songs GROUP BY playlist_id, song_id)'
+      ' FROM playlist_songs JOIN songs ON songs.id = playlist_songs.song_id'
+      ' WHERE songs.is_missing = 0'
+      ' GROUP BY playlist_id, song_id)'
       ' WHERE rank <= ? ORDER BY playlist_id, rank',
       variables: [Variable.withInt(perPlaylist)],
-      readsFrom: {playlistSongs},
+      readsFrom: {playlistSongs, attachedDatabase.songs},
     ).get();
     final byPlaylist = <int, List<int>>{};
     for (final row in rows) {
-      (byPlaylist[row.read<int>('playlist_id')] ??= [])
-          .add(row.read<int>('song_id'));
+      (byPlaylist[row.read<int>('playlist_id')] ??= []).add(row.read<int>('song_id'));
     }
     return byPlaylist;
   }
@@ -116,21 +148,39 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase>
       ..addColumns([playlistSongs.playlistId])
       ..where(playlistSongs.songId.equals(songId));
     return query.watch().map(
-        (rows) => {for (final row in rows) row.read(playlistSongs.playlistId)!});
+      (rows) => {for (final row in rows) row.read(playlistSongs.playlistId)!},
+    );
+  }
+
+  /// For each playlist holding any of [songIds]: which of them it holds, live (Add to playlist
+  /// for several songs).
+  Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) {
+    final query = selectOnly(playlistSongs, distinct: true)
+      ..addColumns([playlistSongs.playlistId, playlistSongs.songId])
+      ..where(playlistSongs.songId.isIn(songIds));
+    return query.watch().map((rows) {
+      final byPlaylist = <int, Set<int>>{};
+      for (final row in rows) {
+        final int playlistId = row.read(playlistSongs.playlistId)!;
+        final int songId = row.read(playlistSongs.songId)!;
+        (byPlaylist[playlistId] ??= <int>{}).add(songId);
+      }
+      return byPlaylist;
+    });
   }
 
   /// Every entry of every playlist with the playlist's name, in one query:
   /// playlists by name (ties by id), entries in order. Empty playlists have
   /// no entries, so they are not in the list.
   Future<List<PlaylistEntryWithName>> allEntriesWithPlaylistNames() async {
-    final query = select(playlistSongs).join([
-      innerJoin(playlists, playlists.id.equalsExp(playlistSongs.playlistId)),
-    ])
-      ..orderBy([
-        OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
-        OrderingTerm.asc(playlists.id),
-        OrderingTerm.asc(playlistSongs.position),
-      ]);
+    final query =
+        select(
+          playlistSongs,
+        ).join([innerJoin(playlists, playlists.id.equalsExp(playlistSongs.playlistId))])..orderBy([
+          OrderingTerm.asc(playlists.name.collate(Collate.noCase)),
+          OrderingTerm.asc(playlists.id),
+          OrderingTerm.asc(playlistSongs.position),
+        ]);
     return [
       for (final row in await query.get())
         PlaylistEntryWithName(
@@ -143,8 +193,7 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase>
   }
 
   Future<Playlist?> playlistById(int playlistId) =>
-      (select(playlists)..where((p) => p.id.equals(playlistId)))
-          .getSingleOrNull();
+      (select(playlists)..where((p) => p.id.equals(playlistId))).getSingleOrNull();
 
   Future<List<Playlist>> allPlaylists() => select(playlists).get();
 
@@ -155,11 +204,38 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase>
             ..orderBy([(e) => OrderingTerm.asc(e.position)]))
           .get();
 
-  Stream<List<PlaylistSong>> watchEntries(int playlistId) =>
-      (select(playlistSongs)
-            ..where((e) => e.playlistId.equals(playlistId))
-            ..orderBy([(e) => OrderingTerm.asc(e.position)]))
-          .watch();
+  /// Every entry of a playlist in order with its song's list columns, live:
+  /// re-emitted when the entries or the songs change. Entries of missing songs
+  /// are kept (with [PlaylistEntrySong.isPresent] false), so a page can map a
+  /// shown row back to its entry's place.
+  Stream<List<PlaylistEntrySong>> watchEntrySongs(int playlistId) {
+    final songs = attachedDatabase.songs;
+    final query =
+        selectOnly(playlistSongs).join([
+            leftOuterJoin(songs, songs.id.equalsExp(playlistSongs.songId), useColumns: false),
+          ])
+          ..addColumns([
+            playlistSongs.songId, songs.isMissing, songs.title, //
+            songs.artist, songs.durationMs,
+          ])
+          ..where(playlistSongs.playlistId.equals(playlistId))
+          ..orderBy([OrderingTerm.asc(playlistSongs.position)]);
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          if (row.read(songs.isMissing) == false)
+            PlaylistEntrySong(
+              songId: row.read(playlistSongs.songId)!,
+              isPresent: true,
+              title: row.read(songs.title)!,
+              artist: row.read(songs.artist)!,
+              durationMs: row.read(songs.durationMs)!,
+            )
+          else
+            PlaylistEntrySong(songId: row.read(playlistSongs.songId)!, isPresent: false),
+      ],
+    );
+  }
 
   Future<void> insertEntries(List<PlaylistSongsCompanion> rows) =>
       batch((b) => b.insertAll(playlistSongs, rows));
@@ -167,12 +243,18 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase>
   Future<int> deleteEntry(int entryId) =>
       (delete(playlistSongs)..where((e) => e.id.equals(entryId))).go();
 
+  Future<int> deleteEntries(List<int> entryIds) =>
+      (delete(playlistSongs)..where((e) => e.id.isIn(entryIds))).go();
+
   /// Writes `position = index` for each entry id, in one batch.
   Future<void> writePositions(List<int> entryIdsInOrder) {
     return batch((b) {
       for (var i = 0; i < entryIdsInOrder.length; i++) {
-        b.update(playlistSongs, PlaylistSongsCompanion(position: Value(i)),
-            where: (e) => e.id.equals(entryIdsInOrder[i]));
+        b.update(
+          playlistSongs,
+          PlaylistSongsCompanion(position: Value(i)),
+          where: (e) => e.id.equals(entryIdsInOrder[i]),
+        );
       }
     });
   }

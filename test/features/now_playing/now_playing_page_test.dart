@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -17,6 +18,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../delete_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
 /// No randomness, so More like this always lists songs 2–6 (indexes 1–5) for song 1.
@@ -51,8 +53,10 @@ void main() {
     NowPlayingSession session = const NowPlayingSession(),
     bool isAiOn = true,
     Tuning tuning = _steadyTuning,
+    List<Override> overrides = const [],
   }) => ProviderScope(
     overrides: [
+      ...overrides,
       databaseProvider.overrideWithValue(db),
       clockProvider.overrideWithValue(clock.asClock),
       tuningProvider.overrideWithValue(tuning),
@@ -73,9 +77,7 @@ void main() {
   /// Lets the database, background isolates and streams finish, then settles frames.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
@@ -95,47 +97,40 @@ void main() {
   }
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Now playing, Song info and More like this in ${variant.name}',
-      (tester) async {
-        usePhoneWindow(tester);
-        await start(tester);
-        await tester.pumpWidget(
-          app(
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-            session: const NowPlayingSession(listName: 'Road Trip'),
-          ),
-        );
-        await settle(tester);
-        expect(find.text('Paper Lanterns'), findsOneWidget);
-        expect(find.text('Made-Up Artist 1'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-        expect(tester.takeException(), isNull);
+    testWidgets('Now playing, Song info and More like this in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.pumpWidget(
+        app(
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+          session: const NowPlayingSession(listName: 'Road Trip'),
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Paper Lanterns'), findsOneWidget);
+      expect(find.text('Made-Up Artist 1'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
 
-        await tapText(tester, 'Song info');
-        expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-        Navigator.of(
-          tester.element(find.text('Paper Lanterns · Made-Up Artist 1')),
-        ).pop();
-        await settle(tester);
+      await tapText(tester, 'Song info');
+      expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      Navigator.of(tester.element(find.text('Paper Lanterns · Made-Up Artist 1'))).pop();
+      await settle(tester);
 
-        await tapText(tester, 'More like this');
-        expect(find.text('Play these next'), findsOneWidget);
-        await expectAccessibleTapTargets(tester);
-        expect(tester.takeException(), isNull);
-        await finish(tester);
-      },
-    );
+      await tapText(tester, 'More like this');
+      expect(find.text('Play these next'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
   }
 
   testWidgets('the head says which list is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
-    await tester.pumpWidget(
-      app(session: const NowPlayingSession(listName: 'Road Trip')),
-    );
+    await tester.pumpWidget(app(session: const NowPlayingSession(listName: 'Road Trip')));
     await settle(tester);
     expect(find.text('Playing from'), findsOneWidget);
     expect(find.text('Road Trip'), findsOneWidget);
@@ -173,48 +168,40 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets(
-    'AI on shows the tag chip and More like this; AI off hides them',
-    (tester) async {
-      usePhoneWindow(tester);
-      await start(tester);
-      await tester.pumpWidget(app());
-      await settle(tester);
-      expect(find.text('Sounds like: K-pop'), findsOneWidget);
-      expect(find.text('More like this'), findsOneWidget);
+  testWidgets('AI on shows the tag chip and More like this; AI off hides them', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Sounds like: K-pop'), findsOneWidget);
+    expect(find.text('More like this'), findsOneWidget);
 
-      await tester.pumpWidget(app(isAiOn: false));
-      await settle(tester);
-      expect(find.text('Sounds like: K-pop'), findsNothing);
-      expect(find.text('More like this'), findsNothing);
-      expect(find.text('Song info'), findsOneWidget);
+    await tester.pumpWidget(app(isAiOn: false));
+    await settle(tester);
+    expect(find.text('Sounds like: K-pop'), findsNothing);
+    expect(find.text('More like this'), findsNothing);
+    expect(find.text('Song info'), findsOneWidget);
 
-      await tapText(tester, 'Song info');
-      expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsOneWidget);
-      expect(find.text('Style'), findsNothing);
-      expect(find.text('Tags'), findsNothing);
-      expect(find.text('File'), findsOneWidget);
-      await finish(tester);
-    },
-  );
+    await tapText(tester, 'Song info');
+    expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsOneWidget);
+    expect(find.text('Style'), findsNothing);
+    expect(find.text('Tags'), findsNothing);
+    expect(find.text('File'), findsOneWidget);
+    await finish(tester);
+  });
 
-  testWidgets(
-    'a song with no analysis has no chip and says "Not analysed yet"',
-    (tester) async {
-      usePhoneWindow(tester);
-      await start(tester);
-      await player.setQueue([
-        queueItem(ids[7], title: 'Iron Gate'),
-      ], playWhenReady: false);
-      await tester.pumpWidget(app());
-      await settle(tester);
-      expect(find.text('Iron Gate'), findsOneWidget);
-      expect(find.text('More like this'), findsNothing);
-      await tapText(tester, 'Song info');
-      expect(find.text('Not analysed yet'), findsOneWidget);
-      await finish(tester);
-    },
-  );
+  testWidgets('a song with no analysis has no chip and says "Not analysed yet"', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await player.setQueue([queueItem(ids[7], title: 'Iron Gate')], playWhenReady: false);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Iron Gate'), findsOneWidget);
+    expect(find.text('More like this'), findsNothing);
+    await tapText(tester, 'Song info');
+    expect(find.text('Not analysed yet'), findsOneWidget);
+    await finish(tester);
+  });
 
   testWidgets('a tap of the shuffle button turns Shuffle on or off; a '
       'long-press opens the Shuffle sheet', (tester) async {
@@ -232,23 +219,16 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a third line under Playing from says which shuffle is on', (
-    tester,
-  ) async {
+  testWidgets('a third line under Playing from says which shuffle is on', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
-    await tester.pumpWidget(
-      app(session: const NowPlayingSession(listName: 'Late night')),
-    );
+    await tester.pumpWidget(app(session: const NowPlayingSession(listName: 'Late night')));
     await settle(tester);
     expect(find.text('Shuffle on'), findsNothing);
 
     await tester.pumpWidget(
       app(
-        session: const NowPlayingSession(
-          listName: 'Late night',
-          shuffleKind: ShuffleKind.random,
-        ),
+        session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
       ),
     );
     await settle(tester);
@@ -265,10 +245,7 @@ void main() {
     );
     await settle(tester);
     expect(find.text('Shuffle by similarity on'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Shuffle: Shuffle by similarity'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Shuffle: Shuffle by similarity'), findsOneWidget);
     await finish(tester);
   });
 
@@ -312,37 +289,45 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets(
-    'the heart adds to Favourites with a snackbar, and Undo takes it out',
-    (tester) async {
-      usePhoneWindow(tester);
-      await start(tester);
-      await tester.pumpWidget(app());
-      await settle(tester);
-      await tester.tap(find.byTooltip('Add to Favourites'));
-      await settle(tester);
-      expect(find.text('Added to Favourites'), findsWidgets);
-      expect(find.byTooltip('Remove from Favourites'), findsOneWidget);
-      final favourites = FavouritesRepository(db, clock.asClock);
-      expect(
-        await tester.runAsync(() => favourites.isFavourite(ids[0])),
-        isTrue,
-      );
-
-      await tester.tap(find.text('Undo').first);
-      await settle(tester);
-      expect(
-        await tester.runAsync(() => favourites.isFavourite(ids[0])),
-        isFalse,
-      );
-      expect(find.byTooltip('Add to Favourites'), findsOneWidget);
-      await finish(tester);
-    },
-  );
-
-  testWidgets('Song info shows the tags, "Fixed by you" and the energy word', (
+  testWidgets('the heart adds to Favourites with a snackbar, and Undo takes it out', (
     tester,
   ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.byTooltip('Add to Favourites'));
+    await settle(tester);
+    expect(find.text('Added to Favourites'), findsWidgets);
+    expect(find.byTooltip('Remove from Favourites'), findsOneWidget);
+    final favourites = FavouritesRepository(db, clock.asClock);
+    expect(await tester.runAsync(() => favourites.isFavourite(ids[0])), isTrue);
+
+    await tester.tap(find.text('Undo').first);
+    await settle(tester);
+    expect(await tester.runAsync(() => favourites.isFavourite(ids[0])), isFalse);
+    expect(find.byTooltip('Add to Favourites'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('Song info › Delete from phone closes the sheet and deletes the song', (
+    tester,
+  ) async {
+    final deletes = DeleteRecorder();
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app(overrides: [deletes.override]));
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    await tapText(tester, 'Delete from phone');
+    expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsNothing);
+    expect(deletes.calls, [
+      '${[ids[0]]} place:none',
+    ]);
+    await finish(tester);
+  });
+
+  testWidgets('Song info shows the tags, "Fixed by you" and the energy word', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.runAsync(
@@ -376,16 +361,11 @@ void main() {
     await tester.tap(find.text('Change'));
     await tester.ensureVisible(find.text('Wrong?').first);
     await tester.tap(find.text('Wrong?').first);
-    expect(host.wrongTagCalls, [
-      (ids[0], LabelField.style),
-      (ids[0], LabelField.vocals),
-    ]);
+    expect(host.wrongTagCalls, [(ids[0], LabelField.style), (ids[0], LabelField.vocals)]);
     await finish(tester);
   });
 
-  testWidgets('More like this words closeness with the tuned cut-offs', (
-    tester,
-  ) async {
+  testWidgets('More like this words closeness with the tuned cut-offs', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     // Songs 2–6 are cos(10°)…cos(50°) ≈ 0.98, 0.94, 0.87, 0.77, 0.64 close to song 1. With these
@@ -397,10 +377,7 @@ void main() {
     await tester.pumpWidget(app(tuning: tuning));
     await settle(tester);
     await tapText(tester, 'More like this');
-    expect(
-      find.text('Songs in your library that sound close to Paper Lanterns.'),
-      findsOneWidget,
-    );
+    expect(find.text('Songs in your library that sound close to Paper Lanterns.'), findsOneWidget);
     for (var i = 1; i <= 5; i++) {
       expect(find.text(madeUpTitles[i]), findsOneWidget);
     }
@@ -409,9 +386,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('More like this calls a 0.90–0.95 match "Close match"', (
-    tester,
-  ) async {
+  testWidgets('More like this calls a 0.90–0.95 match "Close match"', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     const tuning = Tuning(
@@ -425,9 +400,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('Play these next queues every listed song through the host', (
-    tester,
-  ) async {
+  testWidgets('Play these next queues every listed song through the host', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
@@ -437,33 +410,22 @@ void main() {
     expect(host.playAllNextCalls, [
       [for (var i = 1; i <= 5; i++) ids[i]],
     ]);
-    expect(
-      find.text('Play these next'),
-      findsNothing,
-      reason: 'the sheet closes',
-    );
+    expect(find.text('Play these next'), findsNothing, reason: 'the sheet closes');
     expect(find.text('Up next: 5 songs that sound like this'), findsWidgets);
     await finish(tester);
   });
 
-  testWidgets(
-    'tapping one song in More like this plays it next and skips to it',
-    (tester) async {
-      usePhoneWindow(tester);
-      await start(tester);
-      await tester.pumpWidget(app());
-      await settle(tester);
-      await tapText(tester, 'More like this');
-      await tapText(tester, 'Night Market');
-      expect(host.playAllNextCalls, [
-        [ids[3]],
-      ]);
-      expect(
-        player.state.currentSongId,
-        ids[1],
-        reason: 'the fake host does not insert',
-      );
-      await finish(tester);
-    },
-  );
+  testWidgets('tapping one song in More like this plays it next and skips to it', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'More like this');
+    await tapText(tester, 'Night Market');
+    expect(host.playAllNextCalls, [
+      [ids[3]],
+    ]);
+    expect(player.state.currentSongId, ids[1], reason: 'the fake host does not insert');
+    await finish(tester);
+  });
 }

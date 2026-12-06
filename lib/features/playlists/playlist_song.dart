@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/database/app_database.dart';
+import '../../data/queries/library_song.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/playlist_repository.dart';
 
 /// A song as the playlist screens show it.
 @immutable
@@ -13,11 +14,18 @@ class PlaylistSongItem {
     required this.durationMs,
   });
 
-  factory PlaylistSongItem.fromSong(Song song) => PlaylistSongItem(
+  factory PlaylistSongItem.fromSong(LibrarySong song) => PlaylistSongItem(
     songId: song.id,
     title: song.title,
     artist: song.artist,
     durationMs: song.durationMs,
+  );
+
+  factory PlaylistSongItem.fromEntry(PlaylistEntrySong entry) => PlaylistSongItem(
+    songId: entry.songId,
+    title: entry.title,
+    artist: entry.artist,
+    durationMs: entry.durationMs,
   );
 
   final int songId;
@@ -40,18 +48,14 @@ class PlaylistSongItem {
 }
 
 /// The songs for [orderedIds] in that order, in one query. A song shows as often as its id
-/// appears (a playlist may hold a song twice); ids with no song row are skipped.
+/// appears; missing songs (file gone or deleted from the phone) and ids with no song row are
+/// skipped.
 Future<List<PlaylistSongItem>> loadSongsInOrder(
   LibraryRepository library,
   List<int> orderedIds,
-) async {
-  if (orderedIds.isEmpty) return const [];
-  final songs = await library.songsByIds(orderedIds.toSet());
-  final byId = {
-    for (final song in songs) song.id: PlaylistSongItem.fromSong(song),
-  };
-  return [for (final id in orderedIds) ?byId[id]];
-}
+) async => [
+  for (final song in await library.librarySongsByIds(orderedIds)) PlaylistSongItem.fromSong(song),
+];
 
 /// Total length of [songs], for "12 songs · 48 min".
 Duration totalDuration(List<PlaylistSongItem> songs) =>

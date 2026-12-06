@@ -98,6 +98,17 @@ abstract final class AppMotion {
   static const Duration snackbarOut = Duration(milliseconds: 180);
   static const Duration snackbarVisible = Duration(seconds: 4);
 
+  /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.
+  static const Duration selectionLongPress = Duration(milliseconds: 450);
+
+  /// A ticked row's tint fading in or out.
+  static const Duration selectionTint = Duration(milliseconds: 150);
+
+  /// How long the Undo after "Delete from phone" stays (design `AUTO`): the In-list strip
+  /// covers nothing, so it stays longer than the floating cards.
+  static const Duration deleteUndoInList = Duration(seconds: 10);
+  static const Duration deleteUndoCard = Duration(seconds: 8);
+
   /// Playing indicator bars bounce with this period (alternate).
   static const Duration playingIndicator = Duration(milliseconds: 900);
 

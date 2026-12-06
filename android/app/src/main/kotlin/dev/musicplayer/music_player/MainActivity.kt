@@ -23,6 +23,12 @@ import dev.musicplayer.music_player.bridge.SystemBridge
 import dev.musicplayer.music_player.bridge.SystemHostApi
 import dev.musicplayer.music_player.bridge.TagEditorBridge
 import dev.musicplayer.music_player.bridge.TagEditorHostApi
+import dev.musicplayer.music_player.bridge.QueueEditHostApi
+import dev.musicplayer.music_player.bridge.SongTrashBridge
+import dev.musicplayer.music_player.bridge.SongTrashHostApi
+import dev.musicplayer.music_player.trash.MediaStoreTrashStore
+import dev.musicplayer.music_player.trash.SongTrash
+import android.os.Build
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
 import dev.musicplayer.music_player.battery.BatteryUseReader
 import dev.musicplayer.music_player.car.CarLibraryStore
@@ -60,6 +66,7 @@ class MainActivity : FlutterActivity() {
     private val lyricsFolderGrants by lazy { LyricsFolderGrants(applicationContext) }
     private val lyricsFolderPicker by lazy { LyricsFolderPicker(this, lyricsFolderGrants) }
     private val tagWriteAccess by lazy { TagWriteAccess(this) }
+    private val trashStore by lazy { MediaStoreTrashStore(this) }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
@@ -77,6 +84,7 @@ class MainActivity : FlutterActivity() {
         )
         val bridge = PlayerBridge(applicationContext, PlayerEvents(messenger))
         PlayerHostApi.setUp(messenger, bridge)
+        QueueEditHostApi.setUp(messenger, bridge)
         playerBridge = bridge
         SystemHostApi.setUp(
             messenger,
@@ -125,6 +133,8 @@ class MainActivity : FlutterActivity() {
         )
         // Tag editor (milestone 4): TagLib writes through a checked copy of each file.
         TagEditorHostApi.setUp(messenger, tagEditorBridge())
+        // Delete songs: files go to Android's trash and back (Undo).
+        SongTrashHostApi.setUp(messenger, SongTrashBridge(SongTrash(trashStore, Build.VERSION.SDK_INT)))
     }
 
     private fun tagEditorBridge(): TagEditorBridge {
@@ -150,6 +160,8 @@ class MainActivity : FlutterActivity() {
         soundBridge?.release()
         soundBridge = null
         TagEditorHostApi.setUp(messenger, null)
+        SongTrashHostApi.setUp(messenger, null)
+        QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
         // Releasing the controller does not stop playback: the service keeps the player.
@@ -172,7 +184,8 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         val handled = exportFolderPicker.onActivityResult(requestCode, resultCode, data) ||
             lyricsFolderPicker.onActivityResult(requestCode, resultCode, data) ||
-            tagWriteAccess.onActivityResult(requestCode, resultCode)
+            tagWriteAccess.onActivityResult(requestCode, resultCode) ||
+            trashStore.onActivityResult(requestCode, resultCode)
         if (!handled) {
             super.onActivityResult(requestCode, resultCode, data)
         }

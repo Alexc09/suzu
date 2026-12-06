@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
@@ -11,6 +13,9 @@ import '../../core/widgets/tab_page_scaffold.dart';
 import 'favourites_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
+
+/// The Favourites list, for selection mode and the In-list Undo strip.
+const Object favouritesListKey = 'favourites';
 
 /// Favourites as a song list (spec §4.6, pushed from Playlists › Favourites): newest heart first,
 /// Play, and ⋮ › Export.
@@ -23,10 +28,11 @@ class FavouritesPage extends ConsumerWidget {
     final state = ref.watch(favouritesViewModelProvider);
     final viewModel = ref.read(favouritesViewModelProvider.notifier);
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
-    final exportFavourites = ref
-        .watch(playlistsActionsProvider)
-        .onExportFavourites;
+    final exportFavourites = ref.watch(playlistsActionsProvider).onExportFavourites;
     final title = l10n.playlistsFavourites;
+    final songIds = viewModel.songIds;
+    final withStrip = SongListWithStrip.of(ref, favouritesListKey, songIds);
+    final undo = ref.watch(inListUndoProvider);
 
     return TabPageScaffold(
       title: title,
@@ -36,9 +42,7 @@ class FavouritesPage extends ConsumerWidget {
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.loadError != null)
           SliverToBoxAdapter(
-            child: LoadFailedState(
-              onRetry: () => ref.invalidate(favouritesViewModelProvider),
-            ),
+            child: LoadFailedState(onRetry: () => ref.invalidate(favouritesViewModelProvider)),
           )
         else if (state.songs.isEmpty)
           SliverToBoxAdapter(
@@ -59,9 +63,7 @@ class FavouritesPage extends ConsumerWidget {
               ),
               child: Text(
                 l10n.playlistsRowSongs(state.songs.length),
-                style: context.appText.note.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                ),
+                style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ),
           ),
@@ -73,11 +75,7 @@ class FavouritesPage extends ConsumerWidget {
               onButton: () => viewModel.play(listName: title),
               onShuffle: shuffleSongs == null || state.songs.isEmpty
                   ? null
-                  : () => shuffleSongs(
-                      context,
-                      viewModel.songIds,
-                      listName: title,
-                    ),
+                  : () => shuffleSongs(context, viewModel.songIds, listName: title),
               onShuffleOptions: shuffleSongs == null || state.songs.isEmpty
                   ? null
                   : () => shuffleSongs(
@@ -98,12 +96,19 @@ class FavouritesPage extends ConsumerWidget {
                     ]),
             ),
           ),
-          SliverList.builder(
-            itemCount: state.songs.length,
-            itemBuilder: (context, index) => PlaylistSongRow(
-              song: state.songs[index],
-              onTap: () =>
-                  viewModel.play(startIndex: index, listName: title),
+          SelectableSongList(
+            listKey: favouritesListKey,
+            songIds: songIds,
+            child: SliverList.builder(
+              itemCount: withStrip.itemCount,
+              itemBuilder: (context, itemIndex) {
+                if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
+                final index = withStrip.songIndex(itemIndex);
+                return PlaylistSongRow(
+                  song: state.songs[index],
+                  onTap: () => viewModel.play(startIndex: index, listName: title),
+                );
+              },
             ),
           ),
         ],

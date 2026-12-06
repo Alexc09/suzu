@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
-import '../../data/logic/home_mix_pick.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart';
@@ -45,11 +46,7 @@ class MixView {
 
 @immutable
 class MixesState {
-  const MixesState({
-    required this.groupedSongCount,
-    required this.onHome,
-    required this.others,
-  });
+  const MixesState({required this.groupedSongCount, required this.onHome, required this.others});
 
   /// Songs that are in a mix (the analysed ones).
   final int groupedSongCount;
@@ -68,14 +65,53 @@ class MixesState {
   }
 }
 
-/// Loads every sound mix with its names, guesses and whether Home shows it (spec §4.2).
+/// Loads again after every change to the songs table, so songs deleted from the phone leave at
+/// once and come back with Undo.
+void _reloadOnSongChanges(Ref ref) {
+  final changes = ref
+      .read(libraryRepositoryProvider)
+      .watchSongsChanged()
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(changes.cancel);
+}
+
+/// [mix] with only its present songs (missing and deleted ones left out); null when none is.
+SoundMix? _presentPart(SoundMix mix, Set<int> missingIds) {
+  if (missingIds.isEmpty) return mix;
+  final songIds = [
+    for (final id in mix.songIds)
+      if (!missingIds.contains(id)) id,
+  ];
+  if (songIds.isEmpty) return null;
+  return SoundMix(
+    mixIndex: mix.mixIndex,
+    songIds: songIds,
+    centre: mix.centre,
+    energyMean: mix.energyMean,
+    mood: mix.mood,
+    exampleSongIds: [
+      for (final id in mix.exampleSongIds)
+        if (!missingIds.contains(id)) id,
+    ],
+  );
+}
+
+/// Loads every sound mix with its names, guesses and whether Home shows it (spec §4.2). Songs
+/// that are missing (file gone or deleted from the phone) are left out of every mix.
 class MixesViewModel extends AsyncNotifier<MixesState> {
   @override
   Future<MixesState> build() async {
     // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
     ref.watch(analysisResultsRevisionProvider);
+    _reloadOnSongChanges(ref);
     final sound = ref.read(soundRepositoryProvider);
-    final mixes = await sound.soundMixes();
+    final missingIds = await ref.read(libraryRepositoryProvider).missingSongIds();
+    // The pick below scores the whole mixes (so it matches Home); the pages show their present
+    // part.
+    final presentByIndex = {
+      for (final mix in await sound.soundMixes()) mix.mixIndex: ?_presentPart(mix, missingIds),
+    };
+    final mixes = presentByIndex.values;
     if (mixes.isEmpty) {
       return const MixesState(groupedSongCount: 0, onHome: [], others: []);
     }
@@ -83,23 +119,17 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     final tuning = ref.read(tuningProvider);
     // The same Row 1 song and "shown yesterday" mixes as Home, so "On Home now" matches Home.
     final pick = await sound.homeMixes(
-      shownYesterdayMixIndexes: await ref
-          .read(shownMixesStoreProvider)
-          .shownYesterday(),
+      shownYesterdayMixIndexes: await ref.read(shownMixesStoreProvider).shownYesterday(),
       row1SongId: await sound.newestPlayedSongWithSoundTags(),
     );
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
-    final facts = await ref
-        .read(songFactsRepositoryProvider)
-        .factsForSongs(matrix.songIds);
+    final facts = await ref.read(songFactsRepositoryProvider).factsForSongs(matrix.songIds);
     final singingSongIds = {
       for (final fact in facts.values)
         if (fact.hasVocals) fact.songId,
     };
     final exampleIds = {for (final mix in mixes) ...mix.exampleSongIds};
-    final exampleRows = await ref
-        .read(libraryRepositoryProvider)
-        .songsByIds(exampleIds);
+    final exampleRows = await ref.read(libraryRepositoryProvider).presentSongsByIds(exampleIds);
     final songById = {for (final song in exampleRows) song.id: song};
     // A mix whose examples give no name (empty titles) is named from its next songs instead,
     // so its title never reads "Calm ·  & more".
@@ -109,27 +139,18 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
           ...mix.songIds.take(tuning.home.mixStripSongCount),
     };
     final fallbackTitleById = {
-      for (final song in await ref
-          .read(libraryRepositoryProvider)
-          .songsByIds(fallbackIds))
+      for (final song in await ref.read(libraryRepositoryProvider).presentSongsByIds(fallbackIds))
         song.id: song.title,
     };
 
-    MixView view(ScoredMix scored, {required bool isOnHome}) {
-      final mix = scored.mix;
+    MixView view(SoundMix mix, {required bool isOnHome}) {
       final examples = [for (final id in mix.exampleSongIds) ?songById[id]];
-      final mixGuess = mixGuesses(
-        mix.songIds,
-        labels,
-        minSongs: tuning.mixes.guessMinSongs,
-      );
+      final mixGuess = mixGuesses(mix.songIds, labels, minSongs: tuning.mixes.guessMinSongs);
       return MixView(
         mixIndex: mix.mixIndex,
         mood: mix.mood,
         names: examplesGiveNoMixName(mix, songById)
-            ? mixExampleNames([
-                for (final id in mix.songIds) ?fallbackTitleById[id],
-              ])
+            ? mixExampleNames([for (final id in mix.songIds) ?fallbackTitleById[id]])
             : mixExampleNames([for (final song in examples) song.title]),
         songIds: mix.songIds,
         singingCount: mix.songIds.where(singingSongIds.contains).length,
@@ -141,37 +162,43 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     }
 
     return MixesState(
-      groupedSongCount: matrix.songCount,
-      onHome: [for (final scored in pick.shown) view(scored, isOnHome: true)],
-      others: [for (final scored in pick.others) view(scored, isOnHome: false)],
+      groupedSongCount: matrix.songIds.where((id) => !missingIds.contains(id)).length,
+      onHome: [
+        for (final scored in pick.shown)
+          if (presentByIndex[scored.mix.mixIndex] case final mix?) view(mix, isOnHome: true),
+      ],
+      others: [
+        for (final scored in pick.others)
+          if (presentByIndex[scored.mix.mixIndex] case final mix?) view(mix, isOnHome: false),
+      ],
     );
   }
 }
 
 /// True when none of [mix]'s example songs gives a name (all titles empty or missing).
-bool examplesGiveNoMixName(SoundMix mix, Map<int, Song> songById) =>
-    mixExampleNames([
-      for (final id in mix.exampleSongIds)
-        if (songById[id] case final song?) song.title,
-    ]).isEmpty;
+bool examplesGiveNoMixName(SoundMix mix, Map<int, Song> songById) => mixExampleNames([
+  for (final id in mix.exampleSongIds)
+    if (songById[id] case final song?) song.title,
+]).isEmpty;
 
-final mixesViewModelProvider =
-    AsyncNotifierProvider.autoDispose<MixesViewModel, MixesState>(
-      MixesViewModel.new,
-    );
+final mixesViewModelProvider = AsyncNotifierProvider.autoDispose<MixesViewModel, MixesState>(
+  MixesViewModel.new,
+);
 
-/// Every song of one mix as database rows, most typical first.
-final soundMixSongsProvider = FutureProvider.autoDispose
-    .family<List<Song>, int>((ref, mixIndex) async {
-      final mixes = await ref.read(soundRepositoryProvider).soundMixes();
-      final mix = mixes.where((m) => m.mixIndex == mixIndex).firstOrNull;
-      if (mix == null) throw StateError('There is no sound mix $mixIndex.');
-      final rows = await ref
-          .read(libraryRepositoryProvider)
-          .songsByIds(mix.songIds);
-      final byId = {for (final song in rows) song.id: song};
-      return [for (final id in mix.songIds) ?byId[id]];
-    });
+/// Every present song of one mix as database rows, most typical first; loads again when the
+/// songs change (Delete from phone and its Undo).
+final soundMixSongsProvider = FutureProvider.autoDispose.family<List<Song>, int>((
+  ref,
+  mixIndex,
+) async {
+  _reloadOnSongChanges(ref);
+  final mixes = await ref.read(soundRepositoryProvider).soundMixes();
+  final mix = mixes.where((m) => m.mixIndex == mixIndex).firstOrNull;
+  if (mix == null) throw StateError('There is no sound mix $mixIndex.');
+  final rows = await ref.read(libraryRepositoryProvider).presentSongsByIds(mix.songIds);
+  final byId = {for (final song in rows) song.id: song};
+  return [for (final id in mix.songIds) ?byId[id]];
+});
 
 /// Cover size asked for mix covers (104 dp at most, about 3×).
 const int mixArtworkPx = 320;

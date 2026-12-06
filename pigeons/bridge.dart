@@ -7,8 +7,7 @@ import 'package:pigeon/pigeon.dart';
   PigeonOptions(
     dartOut: 'lib/platform/bridge/bridge.g.dart',
     dartOptions: DartOptions(),
-    kotlinOut:
-        'android/app/src/main/kotlin/dev/musicplayer/music_player/bridge/Bridge.g.kt',
+    kotlinOut: 'android/app/src/main/kotlin/dev/musicplayer/music_player/bridge/Bridge.g.kt',
     kotlinOptions: KotlinOptions(
       package: 'dev.musicplayer.music_player.bridge',
       errorClassName: 'BridgeError',
@@ -18,11 +17,7 @@ import 'package:pigeon/pigeon.dart';
 )
 /// A folder that holds audio, for the folder picker.
 class MusicFolder {
-  MusicFolder({
-    required this.path,
-    required this.relativePath,
-    required this.songCount,
-  });
+  MusicFolder({required this.path, required this.relativePath, required this.songCount});
 
   /// Absolute folder path, without a trailing slash,
   /// e.g. `/storage/emulated/0/Music/K-Pop`.
@@ -128,12 +123,7 @@ class PlayerState {
 
 /// A folder the user picked for exports, with lasting read and write access.
 class ExportFolder {
-  ExportFolder({
-    required this.treeUri,
-    this.storageRoot,
-    this.relativePath,
-    required this.label,
-  });
+  ExportFolder({required this.treeUri, this.storageRoot, this.relativePath, required this.label});
 
   /// The Storage Access Framework tree URI; pass it to `saveTextFiles`.
   String treeUri;
@@ -188,12 +178,7 @@ abstract class LibraryHostApi {
 @HostApi()
 abstract class PlayerHostApi {
   @async
-  void setQueue(
-    List<QueueItem> items,
-    int startIndex,
-    int startPositionMs,
-    bool playWhenReady,
-  );
+  void setQueue(List<QueueItem> items, int startIndex, int startPositionMs, bool playWhenReady);
 
   @async
   void play();
@@ -243,6 +228,7 @@ abstract class PlayerHostApi {
   /// change the speed. One call per change.
   @async
   void setSpeedAndPitch(double speed, int pitchSemitones);
+
   /// Up to [maxCount] finished songs the playback service recorded, oldest first. They stay
   /// until [confirmFinishedPlays], so none is lost when Flutter is not running.
   @async
@@ -492,11 +478,7 @@ class AnalysisJobStatus {
 
 /// One song analysed by the background job.
 class PhoneAnalysisResult {
-  PhoneAnalysisResult({
-    required this.mediaStoreId,
-    required this.result,
-    required this.extras,
-  });
+  PhoneAnalysisResult({required this.mediaStoreId, required this.result, required this.extras});
 
   int mediaStoreId;
 
@@ -543,11 +525,7 @@ class SongExtras {
 
 /// The language and BPM/key detectors this build has; 0 = none.
 class AnalysisPartVersions {
-  AnalysisPartVersions({
-    required this.language,
-    required this.tempoKey,
-    required this.loudness,
-  });
+  AnalysisPartVersions({required this.language, required this.tempoKey, required this.loudness});
 
   int language;
   int tempoKey;
@@ -612,11 +590,7 @@ class LyricsTimedLine {
 
 /// The lyrics the phone holds for one song, raw. Each field is null when that source has none.
 class SongLyricsFound {
-  SongLyricsFound({
-    this.lrcFileText,
-    this.embeddedText,
-    this.embeddedTimedLines,
-  });
+  SongLyricsFound({this.lrcFileText, this.embeddedText, this.embeddedTimedLines});
 
   /// The text of the `.lrc` file next to the song (same base name, `.lrc` ending in any case).
   String? lrcFileText;
@@ -667,12 +641,7 @@ enum EqFilterType { lowShelf, peak, highShelf }
 
 /// One filter of an AutoEq headphone correction.
 class EqFilter {
-  EqFilter({
-    required this.type,
-    required this.frequencyHz,
-    required this.gainDb,
-    required this.q,
-  });
+  EqFilter({required this.type, required this.frequencyHz, required this.gainDb, required this.q});
 
   EqFilterType type;
   double frequencyHz;
@@ -800,11 +769,7 @@ abstract class SoundEvents {
 
 /// A file directly in the folder (subfolders are not listed).
 class FolderFileInfo {
-  FolderFileInfo({
-    required this.name,
-    required this.sizeBytes,
-    required this.modifiedAtMs,
-  });
+  FolderFileInfo({required this.name, required this.sizeBytes, required this.modifiedAtMs});
 
   String name;
   int sizeBytes;
@@ -925,6 +890,49 @@ abstract class TagEditorHostApi {
   /// again. One call per file, so Flutter can show progress.
   @async
   SongTagWriteResult writeTags(SongTagEdit edit);
+}
+
+// ---------------------------------------------------------------------------
+// Delete songs (select-delete): move song files to Android's trash and back, and drop songs
+// before the current one from the queue. Kotlin `trash/` and `bridge/SongTrashBridge`,
+// docs/architecture.md › "Delete songs".
+
+/// What happened to a move to the trash or back.
+class SongTrashResult {
+  SongTrashResult({required this.changedIds, required this.isSupported});
+
+  /// The songs that are now in the asked state (in the trash, or back out of it), in the
+  /// order given. Songs the user did not allow, or that the media store no longer has, are
+  /// left out.
+  List<int> changedIds;
+
+  /// False before Android 11, which has no trash: nothing was changed.
+  bool isSupported;
+}
+
+// Async because each call may show Android's own "Allow … to move to trash?" prompt.
+@HostApi()
+abstract class SongTrashHostApi {
+  /// Moves these songs' files to Android's trash (kept 30 days, then deleted). Files the app
+  /// may already change move at once; the rest go in one system prompt
+  /// (`MediaStore.createTrashRequest`). Error `picker-busy` while another prompt is open.
+  @async
+  SongTrashResult moveToTrash(List<int> mediaStoreIds);
+
+  /// Takes these songs' files back out of the trash, the same way (at once where the app may
+  /// change the file, one system prompt for the rest).
+  @async
+  SongTrashResult restoreFromTrash(List<int> mediaStoreIds);
+}
+
+// Queue edits that keep the current song playing. Implemented by the player bridge.
+@HostApi()
+abstract class QueueEditHostApi {
+  /// Replaces the songs from [fromIndex] up to (not including) [toIndex] with [items] in one
+  /// change (Media3 `replaceMediaItems`). The range must not hold the current song, so it
+  /// keeps playing; use it to drop or put back songs before the current one.
+  @async
+  void replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
 }
 
 // ---- Android Auto and Bluetooth (milestone 6) ----

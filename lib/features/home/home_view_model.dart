@@ -18,8 +18,9 @@ import 'home_host.dart';
 import 'home_state.dart';
 
 /// Loads everything Home shows; row sizes and the mix strip rule come from `home` in tuning.json
-/// (spec §4.1, §6.13). Reloads when favourites change, when a finished song is saved, and when
-/// the AI switch changes.
+/// (spec §4.1, §6.13). Reloads when favourites change, when a finished song is saved, when the
+/// songs change (a scan, a tag edit, Delete from phone and its Undo) and when the AI switch
+/// changes. Missing songs (file gone or deleted from the phone) are never shown.
 class HomeViewModel extends AsyncNotifier<HomeState> {
   @override
   Future<HomeState> build() async {
@@ -30,17 +31,10 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final sizes = ref.read(tuningProvider).home;
     final library = ref.read(libraryRepositoryProvider);
     final history = ref.read(playHistoryRepositoryProvider);
-    final hasMusicAccess = await ref
-        .read(libraryServiceProvider)
-        .hasAudioPermission();
+    final hasMusicAccess = await ref.read(libraryServiceProvider).hasAudioPermission();
     final songCount = await library.presentSongCount();
-    final recentIds = await history.recentlyPlayedSongIds(
-      sizes.row1SearchDepth,
-    );
-    final favouriteIds = await ref
-        .read(favouritesRepositoryProvider)
-        .watchFavouriteSongIds()
-        .first;
+    final recentIds = await history.recentlyPlayedSongIds(sizes.row1SearchDepth);
+    final favouriteIds = await ref.read(favouritesRepositoryProvider).watchFavouriteSongIds().first;
     final mostPlayed = await history.mostPlayedThisMonth(sizes.mostPlayedCount);
 
     final shownRecent = recentIds.take(sizes.recentlyPlayedCount).toList();
@@ -53,9 +47,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       ...?ai?.songIds,
     });
 
-    List<HomeSong> present(Iterable<int> ids) => [
-      for (final id in ids) ?songs[id],
-    ];
+    List<HomeSong> present(Iterable<int> ids) => [for (final id in ids) ?songs[id]];
     return HomeState(
       hasMusicAccess: hasMusicAccess,
       songCount: songCount,
@@ -65,8 +57,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       favouriteCount: favouriteIds.length,
       mostPlayed: [
         for (final played in mostPlayed)
-          if (songs[played.songId] case final song?)
-            (song: song, playCount: played.playCount),
+          if (songs[played.songId] case final song?) (song: song, playCount: played.playCount),
       ],
       hasHistory: recentIds.isNotEmpty,
       moreLikeRow: ai?.moreLike(songs),
@@ -77,20 +68,12 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
   }
 
   void _reloadOnChanges() {
-    final favourites = ref
-        .read(favouritesRepositoryProvider)
-        .watchFavouriteSongIds()
-        .skip(1)
-        .listen((_) => ref.invalidateSelf());
-    // After the play is saved, not on the player's event, so the rows already include it.
+    // Plays: after the play is saved, not on the player's event, so the rows already include it.
     final db = ref.read(databaseProvider);
-    final plays = db
-        .tableUpdates(TableUpdateQuery.onTable(db.playEvents))
+    final changes = db
+        .tableUpdates(TableUpdateQuery.onAllTables([db.favourites, db.playEvents, db.songs]))
         .listen((_) => ref.invalidateSelf());
-    ref.onDispose(() {
-      favourites.cancel();
-      plays.cancel();
-    });
+    ref.onDispose(changes.cancel);
   }
 
   Future<Map<int, HomeSong>> _songsById(Set<int> ids) async {
@@ -121,19 +104,15 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       shownYesterdayMixIndexes: await shownMixes.shownYesterday(),
       row1SongId: seedId,
     );
-    await shownMixes.recordShown([
-      for (final scored in pick.shown) scored.mix.mixIndex,
-    ]);
+    await shownMixes.recordShown([for (final scored in pick.shown) scored.mix.mixIndex]);
     final stripCandidates = {
-      for (final scored in pick.shown)
-        ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
+      for (final scored in pick.shown) ...scored.mix.songIds.take(sizes.mixStripSongCount * 2),
     };
-    final candidateRows = await ref
-        .read(libraryRepositoryProvider)
-        .songsByIds(stripCandidates);
-    final lengthById = {
-      for (final row in candidateRows) row.id: row.durationMs,
-    };
+    final library = ref.read(libraryRepositoryProvider);
+    final candidateRows = await library.presentSongsByIds(stripCandidates);
+    final lengthById = {for (final row in candidateRows) row.id: row.durationMs};
+    final missingIds = await library.missingSongIds();
+    List<int> strip(SoundMix mix) => _mixStrip(mix, lengthById, missingIds, sizes);
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();
     return _AiRows(
@@ -142,7 +121,11 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       nearestIds: [for (final similar in nearest) similar.songId],
       mixes: [
         for (final scored in pick.shown)
-          (mix: scored.mix, strip: _mixStrip(scored.mix, lengthById, sizes)),
+          (
+            mix: scored.mix,
+            strip: strip(scored.mix),
+            presentCount: scored.mix.songIds.where((id) => !missingIds.contains(id)).length,
+          ),
       ],
       mixCount: pick.shown.length + pick.others.length,
       reason: recentIds.isEmpty
@@ -154,16 +137,19 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     );
   }
 
-  /// The examples, then the most typical songs, skipping very long files, up to
+  /// The present examples, then the most typical present songs, skipping very long files, up to
   /// `mixStripSongCount`.
   List<int> _mixStrip(
     SoundMix mix,
     Map<int, int> lengthById,
+    Set<int> missingIds,
     HomeTuning sizes,
   ) {
-    final maxLengthMs =
-        sizes.mixStripMaxSongSeconds * Duration.millisecondsPerSecond;
-    final strip = <int>[...mix.exampleSongIds];
+    final maxLengthMs = sizes.mixStripMaxSongSeconds * Duration.millisecondsPerSecond;
+    final strip = <int>[
+      for (final id in mix.exampleSongIds)
+        if (!missingIds.contains(id)) id,
+    ];
     for (final id in mix.songIds) {
       if (strip.length >= sizes.mixStripSongCount) break;
       final lengthMs = lengthById[id];
@@ -171,9 +157,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       if (lengthMs > maxLengthMs) continue;
       strip.add(id);
     }
-    return strip
-        .take(max(sizes.mixStripSongCount, mix.exampleSongIds.length))
-        .toList();
+    return strip.take(max(sizes.mixStripSongCount, mix.exampleSongIds.length)).toList();
   }
 
   /// Gives music access back (the banner's "Turn it back on"), then reloads.
@@ -184,11 +168,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 
   Future<void> play(List<HomeSong> songs, int index, String listName) => ref
       .read(homeHostProvider)
-      .playSongs(
-        [for (final song in songs) song.id],
-        listName: listName,
-        startIndex: index,
-      );
+      .playSongs([for (final song in songs) song.id], listName: listName, startIndex: index);
 }
 
 /// The AI part of Home before the song rows are known.
@@ -206,16 +186,14 @@ class _AiRows {
   final int analysedCount;
   final int? seedId;
   final List<int> nearestIds;
-  final List<({SoundMix mix, List<int> strip})> mixes;
+
+  /// Each shown mix, its strip, and how many of its songs are present.
+  final List<({SoundMix mix, List<int> strip, int presentCount})> mixes;
   final int mixCount;
   final HomeMixReason reason;
   final List<String> Function(List<String> titles) exampleNames;
 
-  Set<int> get songIds => {
-    ?seedId,
-    ...nearestIds,
-    for (final mix in mixes) ...mix.strip,
-  };
+  Set<int> get songIds => {?seedId, ...nearestIds, for (final mix in mixes) ...mix.strip};
 
   HomeMoreLikeRow? moreLike(Map<int, HomeSong> songs) {
     final seed = seedId == null ? null : songs[seedId];
@@ -225,25 +203,26 @@ class _AiRows {
   }
 
   List<HomeMixRow> mixRows(Map<int, HomeSong> songs) => [
-    for (final (:mix, :strip) in mixes)
-      HomeMixRow(
-        mixIndex: mix.mixIndex,
-        mood: mix.mood,
-        names: mixRowNames(
-          exampleNames,
-          exampleTitles: [
-            for (final id in mix.exampleSongIds)
-              if (songs[id] case final song?) song.title,
-          ],
-          otherTitles: [
-            for (final id in strip)
-              if (!mix.exampleSongIds.contains(id))
+    for (final (:mix, :strip, :presentCount) in mixes)
+      if (presentCount > 0)
+        HomeMixRow(
+          mixIndex: mix.mixIndex,
+          mood: mix.mood,
+          names: mixRowNames(
+            exampleNames,
+            exampleTitles: [
+              for (final id in mix.exampleSongIds)
                 if (songs[id] case final song?) song.title,
-          ],
+            ],
+            otherTitles: [
+              for (final id in strip)
+                if (!mix.exampleSongIds.contains(id))
+                  if (songs[id] case final song?) song.title,
+            ],
+          ),
+          songCount: presentCount,
+          songs: [for (final id in strip) ?songs[id]],
         ),
-        songCount: mix.songIds.length,
-        songs: [for (final id in strip) ?songs[id]],
-      ),
   ];
 }
 
@@ -258,9 +237,7 @@ List<String> mixRowNames(
   return names.isNotEmpty ? names : exampleNames(otherTitles);
 }
 
-final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(
-  HomeViewModel.new,
-);
+final homeViewModelProvider = AsyncNotifierProvider<HomeViewModel, HomeState>(HomeViewModel.new);
 
 /// Cover size asked for Home's covers (the carousel's large item is about 250 dp).
 const int homeArtworkPx = 512;

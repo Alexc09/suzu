@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/features/queue/queue_page.dart';
 
 import '../../core/ui_test_kit.dart';
+import '../delete_test_kit.dart';
 import '../player_bar/player_test_kit.dart';
 import 'queue_test_kit.dart';
 
@@ -21,14 +23,11 @@ void main() {
     bool isAiOn = true,
     Brightness brightness = Brightness.light,
     double textScale = 1,
+    List<Override> overrides = const [],
   }) async {
     usePhoneWindow(tester);
     final h = (await tester.runAsync(() async {
-      final h = await startQueueHarness(
-        songCount: songCount,
-        pageSize: pageSize,
-        isAiOn: isAiOn,
-      );
+      final h = await startQueueHarness(songCount: songCount, pageSize: pageSize, isAiOn: isAiOn);
       await play(h);
       await h.player.pause();
       return h;
@@ -37,10 +36,9 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: h.container,
-        child: themedApp(
-          const QueuePage(),
-          brightness: brightness,
-          textScale: textScale,
+        child: ProviderScope(
+          overrides: overrides,
+          child: themedApp(const QueuePage(), brightness: brightness, textScale: textScale),
         ),
       ),
     );
@@ -71,21 +69,12 @@ void main() {
       expect(find.text('Songs play in list order'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 
-      await tester.scrollUntilVisible(
-        find.text('Added by you · play next'),
-        200,
-      );
+      await tester.scrollUntilVisible(find.text('Added by you · play next'), 200);
       // Salt Kite: the "Added by you" badge sits before its artist.
       expect(find.text('Added by you'), findsNWidgets(2));
-      await tester.scrollUntilVisible(
-        find.text('Then from Rainy Day Mix'),
-        200,
-      );
+      await tester.scrollUntilVisible(find.text('Then from Rainy Day Mix'), 200);
       expect(find.text('7 songs'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('4 more songs · Show 3 more'),
-        200,
-      );
+      await tester.scrollUntilVisible(find.text('4 more songs · Show 3 more'), 200);
       await tester.pumpAndSettle();
       await expectAccessibleTapTargets(tester);
     });
@@ -94,22 +83,14 @@ void main() {
   testWidgets('Show more uses the tuned page size', (tester) async {
     await showQueue(tester, play: playWithTwoAdded, pageSize: 3);
     expect(find.text('Velvet Tram'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('4 more songs · Show 3 more'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('4 more songs · Show 3 more'), 200);
     await tester.tap(find.text('4 more songs · Show 3 more'));
     await settle(tester);
-    await tester.scrollUntilVisible(
-      find.text('1 more song · Show 3 more'),
-      200,
-    );
+    await tester.scrollUntilVisible(find.text('1 more song · Show 3 more'), 200);
     expect(find.text('Velvet Tram'), findsOneWidget);
   });
 
-  testWidgets('the Shuffle row says what is on and opens the Shuffle sheet', (
-    tester,
-  ) async {
+  testWidgets('the Shuffle row says what is on and opens the Shuffle sheet', (tester) async {
     final h = await showQueue(tester, play: playWithTwoAdded);
     expect(find.text('Shuffle is off'), findsOneWidget);
 
@@ -124,31 +105,17 @@ void main() {
     await tester.scrollUntilVisible(find.text('7 songs · shuffled'), 200);
 
     // Shuffle by similarity orders the songs in a background isolate: real time, not fake.
-    await tester.runAsync(
-      () => h.controller.setShuffle(ShuffleKind.similarity),
-    );
+    await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.similarity));
     await settle(tester);
-    await tester.scrollUntilVisible(
-      find.text('7 songs · shuffled by similarity'),
-      -200,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Shuffle by similarity is on'),
-      -200,
-    );
-    expect(
-      find.text('Each next song sounds like the one before'),
-      findsOneWidget,
-    );
+    await tester.scrollUntilVisible(find.text('7 songs · shuffled by similarity'), -200);
+    await tester.scrollUntilVisible(find.text('Shuffle by similarity is on'), -200);
+    expect(find.text('Each next song sounds like the one before'), findsOneWidget);
   });
 
-  testWidgets('a queue with only the current song shows Nothing up next', (
-    tester,
-  ) async {
+  testWidgets('a queue with only the current song shows Nothing up next', (tester) async {
     await showQueue(
       tester,
-      play: (h) =>
-          h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
+      play: (h) => h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
     );
     expect(find.text('Nothing up next'), findsOneWidget);
     expect(find.text('When this song ends, the music stops.'), findsOneWidget);
@@ -156,52 +123,42 @@ void main() {
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets(
-    'the empty queue\'s Shuffle whole library plays every song after this one',
-    (tester) async {
-      final h = await showQueue(
-        tester,
-        songCount: 4,
-        play: (h) =>
-            h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
-      );
-      expect(
-        find.text(
-          'Shuffle whole library plays all 4 songs in random order. More '
-          'like this adds songs that sound like this one.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Shuffle whole library'));
-      await settle(tester);
-
-      expect(h.host.calls, ['shuffleWholeLibrary']);
-      expect(h.queue.first, h.songIds[0]);
-      expect(h.queue.toSet(), h.songIds.toSet());
-      expect(find.text('Shuffle is on'), findsOneWidget);
-    },
-  );
-
-  testWidgets('with AI off, the empty queue has no Play more like this', (
+  testWidgets('the empty queue\'s Shuffle whole library plays every song after this one', (
     tester,
   ) async {
+    final h = await showQueue(
+      tester,
+      songCount: 4,
+      play: (h) => h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
+    );
+    expect(
+      find.text(
+        'Shuffle whole library plays all 4 songs in random order. More '
+        'like this adds songs that sound like this one.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Shuffle whole library'));
+    await settle(tester);
+
+    expect(h.host.calls, ['shuffleWholeLibrary']);
+    expect(h.queue.first, h.songIds[0]);
+    expect(h.queue.toSet(), h.songIds.toSet());
+    expect(find.text('Shuffle is on'), findsOneWidget);
+  });
+
+  testWidgets('with AI off, the empty queue has no Play more like this', (tester) async {
     await showQueue(
       tester,
-      play: (h) =>
-          h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
+      play: (h) => h.controller.playSongs([h.songIds[0]], listName: 'Rainy Day Mix'),
       isAiOn: false,
     );
     expect(find.text('Nothing up next'), findsOneWidget);
     expect(find.text('Play more like this'), findsNothing);
-    expect(
-      find.text('Shuffle whole library plays all 10 songs in random order.'),
-      findsOneWidget,
-    );
+    expect(find.text('Shuffle whole library plays all 10 songs in random order.'), findsOneWidget);
   });
 
-  testWidgets('⋮ › Remove shows a snackbar whose Undo puts the song back', (
-    tester,
-  ) async {
+  testWidgets('⋮ › Remove shows a snackbar whose Undo puts the song back', (tester) async {
     final h = await showQueue(
       tester,
       songCount: 4,
@@ -223,14 +180,31 @@ void main() {
     expect(h.queue, ids);
     expect(find.text('Blue Static'), findsOneWidget);
   });
+
+  testWidgets('⋮ › Delete from phone (last) passes the song with no list place', (tester) async {
+    final deletes = DeleteRecorder();
+    final h = await showQueue(
+      tester,
+      songCount: 4,
+      play: (h) => h.controller.playSongs(h.songIds, listName: 'Rainy Day Mix'),
+      overrides: [deletes.override],
+    );
+    await tester.tap(find.byTooltip('More for Blue Static'));
+    await tester.pumpAndSettle();
+    expect(openMenuLabels().last, 'Delete from phone');
+    await tester.tap(find.text('Delete from phone'));
+    await settle(tester);
+    expect(deletes.calls, [
+      '${[h.songIds[1]]} place:none',
+    ]);
+    expect(h.host.calls, isEmpty, reason: 'the queue itself is not changed here');
+  });
 }
 
 /// Lets the in-memory database and the fake player's events finish, then settles frames.
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 20)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pumpAndSettle();
   }
 }
