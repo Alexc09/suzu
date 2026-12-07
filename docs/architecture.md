@@ -197,6 +197,10 @@ Kotlin owns the sound settings and applies them in the playback service, so the 
 ### The equalizer graph
 `EqCurveView` (`lib/features/sound/`, design "Line") owns the spring, the opening draw and the touches; `EqCurvePainter` draws the grid, the fill and the line, `EqPointDot` one point, `EqCurveGeometry` places frequencies and levels. The line's colour is the Tonal theme's hue turned a little per output; Candy, Sky and Cloud use their primary colour for every output (`SoundAccent.lineColor`).
 
+## Playlists
+- `playlist_menu.dart` builds the menu of a playlist and of a smart playlist, for the hold menu on the tab (`HoldMenu`) and the ⋮ of the page (which adds `pageEntries`).
+- Undo of Delete (`PlaylistRepository.restore`) puts the same rows back with the same ids, so whatever pointed to the playlist still does.
+
 ## Playlist import (milestone 4)
 - Playlists ⋮ › "Import playlist" (`lib/features/playlists/import/`): Android's file picker (`PlaylistFilePicker`, any file type), then `PlaylistImporter` (`lib/data/playlist_import/`), then the result sheet (imported / nothing imported / couldn't read) with Done, Open playlist, OK and Rename (the usual name sheet).
 - Reading (pure, unit tested): `decodePlaylistBytes` (UTF-8, UTF-16 LE/BE by byte order mark, else UTF-8, else Windows-1252), `parsePlaylistText` (song lines in file order, `#EXTINF` length and title), `playlistLocationOf` (`file://` percent-decoding, backslashes, `.` and `..`; http and other URLs never match).

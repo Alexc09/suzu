@@ -16,13 +16,12 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
-import 'playlist_editor.dart';
-import 'playlist_name_sheet.dart';
+import 'playlist_length.dart';
+import 'playlist_menu.dart';
 import 'playlist_song.dart';
 import 'playlist_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
-import 'playlists_page.dart';
 import 'remove_from_playlist.dart';
 import '../../core/shuffle/list_source.dart';
 
@@ -66,7 +65,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       }
     });
 
-    final minutes = state.duration.inMinutes;
     return TabPageScaffold(
       title: state.name,
       slivers: [
@@ -77,7 +75,10 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                   state.name,
                   subtitle: state.songs.isEmpty
                       ? l10n.playlistsYourPlaylist
-                      : l10n.playlistsSongsAndLength(state.songs.length, minutes),
+                      : l10n.playlistsSongsAndLength(
+                          state.songs.length,
+                          playlistLength(l10n, state.duration),
+                        ),
                 ),
         ),
         if (state.isLoading)
@@ -158,16 +159,21 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   List<AppMenuItem> _menuEntries(BuildContext menuContext) {
     final state = ref.read(_provider);
-    final viewModel = ref.read(_provider.notifier);
     return playlistMenuEntries(
       menuContext,
       ref,
       playlistId: widget.playlistId,
       name: state.name,
       songCount: state.songs.length,
-      onRename: _rename,
-      onEditOrder: () => viewModel.setEditing(true),
-      onDelete: _delete,
+      hasExport: state.songs.isNotEmpty,
+      pageEntries: [
+        if (state.songs.isNotEmpty)
+          AppMenuItem(
+            icon: AppIcons.swapVert,
+            label: AppLocalizations.of(menuContext).playlistsEditOrder,
+            onSelected: () => ref.read(_provider.notifier).setEditing(true),
+          ),
+      ],
     );
   }
 
@@ -200,37 +206,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       message: l10n.playlistsRemoved(song.title),
       onUndo: () => viewModel.undoRemove(removed),
     );
-  }
-
-  Future<void> _rename() async {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.read(_provider);
-    final name = await showPlaylistNameSheet(
-      context,
-      title: l10n.playlistsNameRenameTitle,
-      subtitle: l10n.playlistsRowSongs(state.songs.length),
-      initialName: state.name,
-      confirmLabel: l10n.playlistsRename,
-      renamingPlaylistId: widget.playlistId,
-    );
-    if (name != null && mounted) {
-      await ref.read(_provider.notifier).rename(name);
-    }
-  }
-
-  Future<void> _delete() async {
-    final l10n = AppLocalizations.of(context);
-    final name = ref.read(_provider).name;
-    // The page and its view model close; Undo goes through the editor, which stays.
-    final editor = ref.read(playlistEditorProvider);
-    final deleted = await ref.read(_provider.notifier).delete();
-    if (!mounted) return;
-    showAppSnackBar(
-      context,
-      message: l10n.playlistsDeleted(name),
-      onUndo: () => editor.restore(deleted),
-    );
-    Navigator.of(context).pop();
   }
 }
 

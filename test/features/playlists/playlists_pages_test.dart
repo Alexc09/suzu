@@ -113,7 +113,7 @@ void main() {
     await settle(tester);
 
     // Rename: the playlist's own name (any case) is fine; another playlist's is not.
-    await tester.tap(find.byTooltip('More for Gym'));
+    await tester.longPress(find.text('Gym'));
     await settle(tester);
     await tester.tap(find.text('Rename'));
     await settle(tester);

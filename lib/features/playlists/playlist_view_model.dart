@@ -158,10 +158,6 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
       _editor.removeAt(playlistId, state.entryPositions[index]);
 
   Future<void> undoRemove(RemovedEntry removed) => _editor.restoreEntry(removed);
-
-  Future<void> rename(String name) => _editor.rename(playlistId, name);
-
-  Future<DeletedPlaylist> delete() => _editor.delete(playlistId, state.name);
 }
 
 final playlistViewModelProvider = NotifierProvider.autoDispose

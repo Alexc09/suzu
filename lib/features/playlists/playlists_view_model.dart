@@ -88,8 +88,7 @@ class PlaylistsState {
   int get hashCode => Object.hash(isLoading, loadError, Object.hashAll(playlists), favouriteCount);
 }
 
-/// The Playlists page (spec §4.8): the user's playlists and the Favourites count, plus New,
-/// Rename and Delete with Undo.
+/// The Playlists page (spec §4.8): the user's playlists and the Favourites count, plus New.
 class PlaylistsViewModel extends Notifier<PlaylistsState> {
   PlaylistEditor get _editor => ref.read(playlistEditorProvider);
 
@@ -145,12 +144,6 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
 
   Future<int> create(String name) => _editor.create(name);
 
-  Future<void> rename(int playlistId, String name) => _editor.rename(playlistId, name);
-
-  Future<DeletedPlaylist> delete(PlaylistRowItem playlist) =>
-      _editor.delete(playlist.id, playlist.name);
-
-  Future<int> undoDelete(DeletedPlaylist deleted) => _editor.restore(deleted);
 }
 
 final playlistsViewModelProvider = NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(

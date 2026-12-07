@@ -597,7 +597,7 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await settleSmart(tester);
-      expect(find.text('Deleted “Calm band”'), findsOneWidget);
+      expect(find.text('Deleted playlist “Calm band”'), findsOneWidget);
       expect(find.text('Smart playlist · Built from rules you set'), findsNothing);
       await tester.tap(find.text('Undo'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

@@ -81,6 +81,16 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
   Future<int> deletePlaylist(int playlistId) =>
       (delete(playlists)..where((p) => p.id.equals(playlistId))).go();
 
+  /// Puts a deleted row back with its own id.
+  Future<void> restorePlaylist(Playlist playlist) => into(playlists).insert(playlist);
+
+  /// Which of [songIds] still have a song row (missing files included).
+  Future<Set<int>> existingSongIds(Set<int> songIds) async {
+    final songs = attachedDatabase.songs;
+    final query = selectOnly(songs)..addColumns([songs.id]);
+    return {for (final row in await query.get()) row.read(songs.id)!}.intersection(songIds);
+  }
+
   /// All playlists with song counts and total length in one grouped query,
   /// by name, plus one query for the cover songs of all of them. Missing songs
   /// (file gone or deleted from the phone) are not counted and never a cover;
@@ -208,32 +218,40 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
   /// re-emitted when the entries or the songs change. Entries of missing songs
   /// are kept (with [PlaylistEntrySong.isPresent] false), so a page can map a
   /// shown row back to its entry's place.
-  Stream<List<PlaylistEntrySong>> watchEntrySongs(int playlistId) {
+  Stream<List<PlaylistEntrySong>> watchEntrySongs(int playlistId) =>
+      _entrySongs(playlistId).watch().map((rows) => rows.map(_entrySong).toList());
+
+  /// The ids of a playlist's present songs, in order.
+  Future<List<int>> presentSongIds(int playlistId) async => [
+    for (final row in await _entrySongs(playlistId).get())
+      if (_entrySong(row) case PlaylistEntrySong(isPresent: true, :final songId)) songId,
+  ];
+
+  JoinedSelectStatement<HasResultSet, dynamic> _entrySongs(int playlistId) {
     final songs = attachedDatabase.songs;
-    final query =
-        selectOnly(playlistSongs).join([
-            leftOuterJoin(songs, songs.id.equalsExp(playlistSongs.songId), useColumns: false),
-          ])
-          ..addColumns([
-            playlistSongs.songId, songs.isMissing, songs.title, //
-            songs.artist, songs.durationMs,
-          ])
-          ..where(playlistSongs.playlistId.equals(playlistId))
-          ..orderBy([OrderingTerm.asc(playlistSongs.position)]);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          if (row.read(songs.isMissing) == false)
-            PlaylistEntrySong(
-              songId: row.read(playlistSongs.songId)!,
-              isPresent: true,
-              title: row.read(songs.title)!,
-              artist: row.read(songs.artist)!,
-              durationMs: row.read(songs.durationMs)!,
-            )
-          else
-            PlaylistEntrySong(songId: row.read(playlistSongs.songId)!, isPresent: false),
-      ],
+    return selectOnly(playlistSongs).join([
+        leftOuterJoin(songs, songs.id.equalsExp(playlistSongs.songId), useColumns: false),
+      ])
+      ..addColumns([
+        playlistSongs.songId, songs.isMissing, songs.title, //
+        songs.artist, songs.durationMs,
+      ])
+      ..where(playlistSongs.playlistId.equals(playlistId))
+      ..orderBy([OrderingTerm.asc(playlistSongs.position)]);
+  }
+
+  PlaylistEntrySong _entrySong(TypedResult row) {
+    final songs = attachedDatabase.songs;
+    final songId = row.read(playlistSongs.songId)!;
+    if (row.read(songs.isMissing) != false) {
+      return PlaylistEntrySong(songId: songId, isPresent: false);
+    }
+    return PlaylistEntrySong(
+      songId: songId,
+      isPresent: true,
+      title: row.read(songs.title)!,
+      artist: row.read(songs.artist)!,
+      durationMs: row.read(songs.durationMs)!,
     );
   }
 

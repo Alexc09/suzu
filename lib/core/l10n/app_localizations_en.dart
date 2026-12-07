@@ -1942,14 +1942,104 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistsSongsAndLength(int count, int minutes) {
+  String playlistsSongsAndLength(int count, String length) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 · $minutes min';
+    return '$_temp0 · $length';
+  }
+
+  @override
+  String playlistsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String playlistsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String playlistsPlay(String name) {
+    return 'Play $name';
+  }
+
+  @override
+  String playlistsPlaying(String name) {
+    return 'Playing “$name”';
+  }
+
+  @override
+  String playlistsNoSongsIn(String name) {
+    return 'No songs in “$name” yet';
+  }
+
+  @override
+  String get playlistsOpenMenu => 'Open menu';
+
+  @override
+  String get playlistsAddSongs => 'Add songs';
+
+  @override
+  String addSongsTitle(String name) {
+    return 'Add songs to “$name”';
+  }
+
+  @override
+  String addSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 in it now';
+  }
+
+  @override
+  String get addSongsSearch => 'Search your songs';
+
+  @override
+  String addSongsAlreadyIn(String artist) {
+    return '$artist · Already in';
+  }
+
+  @override
+  String addSongsNone(String query) {
+    return 'No songs match “$query”.';
+  }
+
+  @override
+  String addSongsMore(int shown, int count) {
+    return 'Showing $shown of $count songs. Type to find more.';
+  }
+
+  @override
+  String addSongsDone(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added $_temp0 to “$name”';
+  }
+
+  @override
+  String get addSongsPick => 'Pick songs to add';
+
+  @override
+  String addSongsAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count songs',
+      one: 'Add 1 song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2006,7 +2096,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String playlistsDeleted(String name) {
-    return 'Deleted “$name”';
+    return 'Deleted playlist “$name”';
   }
 
   @override
@@ -2417,11 +2507,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartAnalysisRunning => 'Analysis is still running, so more songs may match later.';
-
-  @override
-  String smartDeleted(String name) {
-    return 'Deleted “$name”';
-  }
 
   @override
   String get smartBuilderEditTitle => 'Edit rules';
