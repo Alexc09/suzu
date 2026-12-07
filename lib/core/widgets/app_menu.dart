@@ -28,13 +28,15 @@ class AppMenuDivider extends AppMenuEntry {
 
 /// Opens the app's menu (design "Morph"): it grows out of the widget of [anchorContext], or out of
 /// [spot] (in screen coordinates), and goes back into it. Every ⋮ and hold menu uses it. A tap
-/// outside only closes it. Runs the picked choice's action.
+/// outside only closes it. Runs the picked choice's action. [themeContext] gives its colours, for a
+/// button that has others than the page.
 ///
 /// It opens on the app's top navigator, like sheets, so it may lie over the bars.
 Future<void> showAppMenu(
   BuildContext anchorContext,
   List<AppMenuEntry> entries, {
   Rect? spot,
+  BuildContext? themeContext,
 }) async {
   final navigator = Navigator.of(anchorContext, rootNavigator: true);
   final picked = await navigator.push(
@@ -43,7 +45,7 @@ Future<void> showAppMenu(
       spot: spot ?? _screenBox(anchorContext, navigator),
       // Inside the shell this is the height of the mini player and the bottom bar.
       barsHeight: MediaQuery.paddingOf(anchorContext).bottom,
-      themes: InheritedTheme.capture(from: anchorContext, to: navigator.context),
+      themes: InheritedTheme.capture(from: themeContext ?? anchorContext, to: navigator.context),
       barrierLabel: MaterialLocalizations.of(anchorContext).menuDismissLabel,
     ),
   );

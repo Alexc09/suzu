@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/queries/library_song.dart';
 
 import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
@@ -13,11 +14,12 @@ import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
+import '../../platform/artwork_cache.dart';
+import '../../platform/now_playing_song.dart';
 import 'add_to_playlist_sheet.dart';
-import 'playlist_song.dart';
 import 'playlists_actions.dart';
 
-/// The bar above a song list (design `.list-head`: padding 4 16 8 20): "12 songs here", then ⋮,
+/// The bar above a song list (design `.list-head`: padding 4 16 8 20): "12 songs here", then
 /// an optional Shuffle and a small filled "Play", in that order, Play at the end (user decision
 /// 2026-12-06, as in the design). In edit mode it says "Move or remove songs" with a small "Done".
 class SongListHeader extends StatelessWidget {
@@ -27,8 +29,6 @@ class SongListHeader extends StatelessWidget {
     required this.buttonLabel,
     required this.onButton,
     this.buttonIcon,
-    this.onMore,
-    this.moreLabel,
     this.onShuffle,
     this.onShuffleOptions,
   });
@@ -37,8 +37,6 @@ class SongListHeader extends StatelessWidget {
   final String buttonLabel;
   final IconData? buttonIcon;
   final VoidCallback? onButton;
-  final void Function(BuildContext buttonContext)? onMore;
-  final String? moreLabel;
 
   /// Plays a plain Shuffle; no Shuffle button while null.
   final VoidCallback? onShuffle;
@@ -64,14 +62,6 @@ class SongListHeader extends StatelessWidget {
               style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
             ),
           ),
-          if (onMore != null)
-            Builder(
-              builder: (buttonContext) => IconButton(
-                onPressed: () => onMore!(buttonContext),
-                tooltip: moreLabel,
-                icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-              ),
-            ),
           if (onShuffle != null) ...[
             ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
             const SizedBox(width: AppSpacing.sm),
@@ -122,34 +112,50 @@ class PlaylistSongRow extends ConsumerWidget {
     this.onRemoveFromPlaylist,
   });
 
-  final PlaylistSongItem song;
+  final LibrarySong song;
   final VoidCallback onTap;
 
   /// Takes this row out of the playlist (with Undo); null outside a user playlist.
   final VoidCallback? onRemoveFromPlaylist;
 
+  /// For a 52 dp cover at up to 3× density.
+  static const int _artworkPx = 160;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Builder(
-    builder: (rowContext) => SongRow(
-      title: song.title,
-      artist: song.artist,
-      duration: Duration(milliseconds: song.durationMs),
-      cover: CoverArt(seedKey: '${song.songId}', title: song.title),
-      onTap: onTap,
-      onMore: () => showRowMenu(
-        rowContext,
-        songMenuEntries(rowContext, ref, song, onRemoveFromPlaylist: onRemoveFromPlaylist),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final artwork = ref
+        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: _artworkPx)))
+        .value;
+    // Null while another song plays.
+    final isPlaying = ref.watch(
+      nowPlayingSongProvider.select(
+        (state) => state.value?.songId == song.id ? state.value?.isPlaying : null,
       ),
-      songId: song.songId,
-    ),
-  );
+    );
+    return Builder(
+      builder: (rowContext) => SongRow(
+        title: song.title,
+        artist: song.artist,
+        duration: Duration(milliseconds: song.durationMs),
+        cover: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+        isNowPlaying: isPlaying != null,
+        isPlaying: isPlaying ?? false,
+        onTap: onTap,
+        onMore: () => showRowMenu(
+          rowContext,
+          songMenuEntries(rowContext, ref, song, onRemoveFromPlaylist: onRemoveFromPlaylist),
+        ),
+        songId: song.id,
+      ),
+    );
+  }
 }
 
 /// [context] is the row's, inside its list, so a delete knows where the row was.
 List<AppMenuItem> songMenuEntries(
   BuildContext context,
   WidgetRef ref,
-  PlaylistSongItem song, {
+  LibrarySong song, {
   VoidCallback? onRemoveFromPlaylist,
 }) {
   final l10n = AppLocalizations.of(context);
@@ -167,42 +173,42 @@ List<AppMenuItem> songMenuEntries(
       AppMenuItem(
         icon: AppIcons.playlistPlay,
         label: l10n.playlistsPlayNext,
-        onSelected: () => playNext([song.songId]),
+        onSelected: () => playNext([song.id]),
       ),
     if (addToEnd != null)
       AppMenuItem(
         icon: AppIcons.queueMusic,
         label: l10n.playlistsAddToEnd,
-        onSelected: () => addToEnd([song.songId]),
+        onSelected: () => addToEnd([song.id]),
       ),
     AppMenuItem(
       icon: AppIcons.playlistAdd,
       label: l10n.playlistsAddToPlaylist,
-      onSelected: () => showAddToPlaylistSheet(context, songId: song.songId, songTitle: song.title),
+      onSelected: () => showAddToPlaylistSheet(context, songId: song.id, songTitle: song.title),
     ),
     if (goToAlbum != null)
       AppMenuItem(
         icon: AppIcons.album,
         label: l10n.playlistsGoToAlbum,
-        onSelected: () => goToAlbum(context, song.songId),
+        onSelected: () => goToAlbum(context, song.id),
       ),
     if (goToArtist != null)
       AppMenuItem(
         icon: AppIcons.artist,
         label: l10n.playlistsGoToArtist,
-        onSelected: () => goToArtist(context, song.songId),
+        onSelected: () => goToArtist(context, song.id),
       ),
     if (editTags != null)
       AppMenuItem(
         icon: AppIcons.edit,
         label: l10n.tagEditorMenuItem,
-        onSelected: () => editTags(context, [song.songId]),
+        onSelected: () => editTags(context, [song.id]),
       ),
     if (trimSong != null)
       AppMenuItem(
         icon: AppIcons.contentCut,
         label: l10n.trimSongMenu,
-        onSelected: () => trimSong(context, song.songId),
+        onSelected: () => trimSong(context, song.id),
       ),
     if (onRemoveFromPlaylist != null)
       AppMenuItem(
@@ -213,7 +219,7 @@ List<AppMenuItem> songMenuEntries(
     AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
-      onSelected: () => deleteSongs(context, [song.songId], place: place),
+      onSelected: () => deleteSongs(context, [song.id], place: place),
     ),
   ];
 }

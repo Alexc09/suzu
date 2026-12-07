@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
@@ -21,10 +20,12 @@ import 'search_blocks.dart';
 import 'search_blocks_parts.dart';
 import 'search_results_top.dart';
 import 'search_engine.dart';
+import 'search_filter_row.dart';
 import 'search_idle_parts.dart';
 import 'search_picker_sheet.dart';
 import 'search_result_parts.dart';
 import 'search_result_rows.dart';
+import 'search_text_field.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -96,42 +97,41 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(_provider);
     final viewModel = ref.read(_provider.notifier);
-    final labelSets = state.labelSets;
 
     return TabPageScaffold(
       title: l10n.navSearch,
       hasLargeTitle: false,
       hasAppButtons: false,
       // The field and the filter row stay under the top bar while results scroll (design
-      // `.search-top`: 12 above the field, 4 below the row).
+      // `.search-top`: 12 above the field, 4 below the rows).
       header: Padding(
         padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SearchField(
+            SearchTextField(
               controller: _text,
               focusNode: _fieldFocus,
               canFocus: _fieldCanFocus,
+              label: l10n.searchFieldLabel,
+              hint: l10n.searchFieldHint,
               onChanged: viewModel.setQuery,
               onSubmitted: viewModel.rememberQuery,
-              onClear: () => _setText(''),
             ),
-            if (state.isAiEnabled && labelSets != null)
+            if (state.isAiEnabled)
+              SearchFilterRow(
+                blocks: state.blocks,
+                onOpen: (kind) {
+                  _fieldFocus.unfocus();
+                  showSearchPickerSheet(context, _provider, kind);
+                },
+              ),
+            if (state.hasBlocks)
               SearchBlocksRow(
                 blocks: state.blocks,
-                quickKeys: [
-                  for (final key in searchQuickBlocks)
-                    if (!labelSets.isHidden(key)) key,
-                ],
-                onAdd: viewModel.addBlock,
                 onRemove: viewModel.removeBlock,
                 onFlip: viewModel.flipJoin,
                 onClear: viewModel.clearBlocks,
-                onOpenPicker: () {
-                  _fieldFocus.unfocus();
-                  showSearchPickerSheet(context, _provider);
-                },
               ),
           ],
         ),
@@ -180,7 +180,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   ),
                   onHideLanguage: _hideLanguage,
                 ),
-              const SearchTipCard(),
             ],
           )
         else ...[
@@ -228,6 +227,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             blocks: state.blocks,
             typed: typed,
             songCount: state.songCount,
+            onClear: viewModel.clearBlocks,
             onOpenPage: openLabel == null || pageKind == null
                 ? null
                 : () => openLabel(context, pageKind, single!.value),
@@ -349,91 +349,5 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             : const LyricsSearchingRow(),
       ),
     ];
-  }
-}
-
-/// The field's sizes (design `.sfield`): 56 high, the icon 16 from the start and 8 before the
-/// text, the × button 4 from the end; text 400 16.
-const double _fieldHeight = 56;
-const double _fieldLineHeight = 20;
-const double _fieldClearIconSize = 20;
-
-/// The 56 high pill search field (spec §2 "Search field") with a clear × once text is typed.
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.focusNode,
-    required this.canFocus,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool canFocus;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onSubmitted;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
-    final textStyle = context.appText.searchField.copyWith(color: colors.onSurface);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-      child: Semantics(
-        label: l10n.searchFieldLabel,
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          canRequestFocus: canFocus,
-          onChanged: onChanged,
-          onSubmitted: (_) => onSubmitted(),
-          textInputAction: TextInputAction.search,
-          style: textStyle,
-          decoration: InputDecoration(
-            hintText: l10n.searchFieldHint,
-            hintStyle: textStyle.copyWith(color: colors.onSurfaceVariant),
-            filled: true,
-            fillColor: colors.surfaceContainerHigh,
-            contentPadding: const EdgeInsets.symmetric(
-              vertical: (_fieldHeight - _fieldLineHeight) / 2,
-            ),
-            prefixIcon: Padding(
-              padding: const EdgeInsetsDirectional.only(start: AppSpacing.lg, end: AppSpacing.sm),
-              child: Icon(AppIcons.search, color: colors.onSurfaceVariant),
-            ),
-            prefixIconConstraints: const BoxConstraints(),
-            suffixIconConstraints: const BoxConstraints(),
-            suffixIcon: ValueListenableBuilder<TextEditingValue>(
-              valueListenable: controller,
-              builder: (context, value, _) => value.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
-                      child: IconButton(
-                        tooltip: l10n.searchClearField,
-                        onPressed: onClear,
-                        icon: Icon(
-                          AppIcons.close,
-                          size: _fieldClearIconSize,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-            ),
-            border: pill,
-            enabledBorder: pill,
-            focusedBorder: OutlineInputBorder(
-              borderRadius: AppRadii.pillRadius,
-              borderSide: BorderSide(color: colors.primary, width: 2),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

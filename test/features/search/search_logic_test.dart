@@ -326,13 +326,12 @@ void main() {
 
         final undo = await viewModel.hideLanguage('ko');
         await _settle();
-        expect(sub.read().labelSets!.isHidden(korean), isTrue);
         expect(sub.read().labelSets!.offers.map((o) => o.key), isNot(contains(korean)));
         expect(sub.read().labelSets!.idsOf(korean), hasLength(2), reason: 'its songs stay');
 
         await undo();
         await _settle();
-        expect(sub.read().labelSets!.isHidden(korean), isFalse);
+        expect(sub.read().labelSets!.offers.map((o) => o.key), contains(korean));
       },
     );
 

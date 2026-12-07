@@ -46,7 +46,7 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   /// the songs table changes. Screens sort in the background.
   Stream<List<LibrarySong>> watchLibrarySongs() {
     final query = _librarySongColumns()..orderBy([OrderingTerm.asc(songs.id)]);
-    return query.watch().map((rows) => [for (final r in rows) _librarySong(r)]);
+    return query.watch().map((rows) => [for (final r in rows) librarySongOf(r)]);
   }
 
   /// Present songs of [songIds] with the list-row columns, in [songIds]
@@ -55,19 +55,22 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   Future<List<LibrarySong>> librarySongsByIds(List<int> songIds) async {
     if (songIds.isEmpty) return const [];
     final query = _librarySongColumns()..where(songs.id.isIn(songIds.toSet()));
-    final byId = {for (final row in await query.get()) row.read(songs.id)!: _librarySong(row)};
+    final byId = {for (final row in await query.get()) row.read(songs.id)!: librarySongOf(row)};
     return [for (final id in songIds) ?byId[id]];
   }
 
   JoinedSelectStatement<HasResultSet, dynamic> _librarySongColumns() => selectOnly(songs)
-    ..addColumns([
-      songs.id, songs.mediaStoreId, songs.title, songs.artist, //
-      songs.album, songs.relativePath, songs.durationMs, //
-      songs.dateAddedSec, songs.year,
-    ])
+    ..addColumns(librarySongColumns)
     ..where(songs.isMissing.equals(false));
 
-  LibrarySong _librarySong(TypedResult row) => LibrarySong(
+  /// The columns [librarySongOf] reads.
+  List<GeneratedColumn<Object>> get librarySongColumns => [
+    songs.id, songs.mediaStoreId, songs.title, songs.artist, //
+    songs.album, songs.relativePath, songs.durationMs, //
+    songs.dateAddedSec, songs.year,
+  ];
+
+  LibrarySong librarySongOf(TypedResult row) => LibrarySong(
     id: row.read(songs.id)!,
     mediaStoreId: row.read(songs.mediaStoreId)!,
     title: row.read(songs.title)!,

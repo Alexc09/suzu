@@ -514,9 +514,10 @@ class _Note extends StatelessWidget {
   }
 }
 
-/// What the shuffle snackbar calls a label's list: a style, a language, or any other kind.
+/// What the shuffle snackbar calls a label's list.
 ListSource _sourceOf(LabelKey key) => switch (key.kind) {
   LabelKind.style => ListSource.style,
   LabelKind.language => ListSource.language,
-  LabelKind.mood || LabelKind.instrument => ListSource.other,
+  LabelKind.mood => ListSource.mood,
+  LabelKind.instrument => ListSource.instrument,
 };

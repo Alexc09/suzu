@@ -231,7 +231,7 @@ void main() {
       expect(tester.getTopLeft(find.byType(TextField)).dy, _topBarBottom(tester) + 12);
       await expectAccessibleTapTargets(tester);
 
-      _useShortWindow(tester);
+      tester.view.physicalSize = Size(824, 440 + 200 * variant.textScale); // Shorter than what Search shows.
       await settle(tester);
       final browseByBefore = tester.getTopLeft(find.text('Browse by')).dy;
       await tester.drag(find.text('Browse by'), const Offset(0, -200));

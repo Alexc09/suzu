@@ -7,6 +7,7 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import 'home_ai_row.dart';
@@ -34,13 +35,19 @@ class HomeAiSection extends ConsumerWidget {
     final host = ref.read(homeHostProvider);
     final moreLike = state.moreLikeRow;
 
-    void hideRow(String key, String title) {
-      rows.setHidden(key, isHidden: true);
+    void hideMoreLike() {
+      rows.setMoreLikeHidden(isHidden: true);
       showAppSnackBar(
         context,
-        message: l10n.homeRowHidden(title),
-        onUndo: () => rows.setHidden(key, isHidden: false),
+        message: l10n.homeRowHidden(l10n.homeMoreLikeTitle),
+        onUndo: () => rows.setMoreLikeHidden(isHidden: false),
       );
+    }
+
+    Future<void> hideMix(HomeMixRow mix) async {
+      final undo = await viewModel.hideMix(mix.mixIndex);
+      if (!context.mounted) return;
+      showAppSnackBar(context, message: l10n.homeMixHidden(homeMixTitle(l10n, mix)), onUndo: undo);
     }
 
     Widget aiRow({
@@ -48,17 +55,19 @@ class HomeAiSection extends ConsumerWidget {
       required String title,
       required String subtitle,
       required List<HomeSong> songs,
+      required VoidCallback onHide,
       int titleMaxLines = 1,
       VoidCallback? onOpen,
       ListSource source = ListSource.other,
     }) => HomeAiRow(
+      key: ValueKey(key),
       title: title,
       subtitle: subtitle,
       songs: songs,
       titleMaxLines: titleMaxLines,
       isCollapsed: visibility.collapsedRows.contains(key),
       onToggleCollapsed: () => rows.toggleCollapsed(key),
-      onHide: () => hideRow(key, title),
+      onHide: onHide,
       onPlay: (index) => viewModel.play(songs, index, title, source: source),
       onOpen: onOpen,
     );
@@ -70,30 +79,63 @@ class HomeAiSection extends ConsumerWidget {
         const HomeAnalysisIndicator(),
         // `.airows`: 4 above the rows, 8 below them.
         const SizedBox(height: AppSpacing.xs),
-        if (moreLike != null && !visibility.hiddenRows.contains(HomeRowKeys.moreLike))
+        if (moreLike != null && !visibility.isMoreLikeHidden)
           aiRow(
             key: HomeRowKeys.moreLike,
             title: l10n.homeMoreLikeTitle,
             subtitle: l10n.homeMoreLikeSubtitle(moreLike.seed.title),
             songs: moreLike.songs,
+            onHide: hideMoreLike,
           ),
         for (final mix in state.mixRows)
-          if (!visibility.hiddenRows.contains(HomeRowKeys.mix(mix.mixIndex)))
-            aiRow(
+          _MixSlot(
+            child: aiRow(
               key: HomeRowKeys.mix(mix.mixIndex),
               title: homeMixTitle(l10n, mix),
               subtitle: l10n.homeMixSubtitle(mix.songCount),
               songs: mix.songs,
+              onHide: () => hideMix(mix),
               titleMaxLines: 2,
               onOpen: () => host.openSoundMix(context, mix.mixIndex),
               source: ListSource.mix,
             ),
-        if (state.mixRows.isNotEmpty)
+          ),
+        // Also with every mix hidden: "See all mixes" is where they come back.
+        if (state.mixCount > 0)
           _MixFooter(state: state, onSeeAll: () => host.openAllSoundMixes(context)),
         const SizedBox(height: AppSpacing.sm),
       ],
     );
   }
+}
+
+/// One mix's place on Home: a hidden mix closes while the one that takes its place opens.
+class _MixSlot extends StatelessWidget {
+  const _MixSlot({required this.child});
+
+  final Widget child;
+
+  /// `setHidden` after 320 ms, `.pm-fade-in` 320 ms.
+  static const Duration _change = Duration(milliseconds: 320);
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: AppMotion.isReduced(context) ? Duration.zero : _change,
+    switchInCurve: Curves.easeOut,
+    switchOutCurve: Curves.easeIn,
+    layoutBuilder: (current, previous) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in previous) IgnorePointer(child: ExcludeSemantics(child: row)),
+        ?current,
+      ],
+    ),
+    transitionBuilder: (row, animation) => SizeTransition(
+      sizeFactor: animation,
+      child: FadeTransition(opacity: animation, child: row),
+    ),
+    child: child,
+  );
 }
 
 /// `.smx-foot`: the reason line and "See all 8 mixes", 2 above, 12 below, 10 between.
@@ -130,27 +172,29 @@ class _MixFooter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: _reasonEndPadding),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AppIcons.schedule, size: _iconSize, color: colors.onSurfaceVariant),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    mixReasonText(l10n, (
-                      kind: state.mixReason,
-                      recentStyle: state.recentStyle,
-                      partOfDay: state.partOfDay,
-                    )),
-                    style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+          if (state.mixRows.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: _reasonEndPadding),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.schedule, size: _iconSize, color: colors.onSurfaceVariant),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      mixReasonText(l10n, (
+                        kind: state.mixReason,
+                        recentStyle: state.recentStyle,
+                        partOfDay: state.partOfDay,
+                      )),
+                      style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: _gap),
+            const SizedBox(height: _gap),
+          ],
           OutlinedButton.icon(
             onPressed: onSeeAll,
             icon: const Icon(AppIcons.gridView, size: _buttonIconSize),

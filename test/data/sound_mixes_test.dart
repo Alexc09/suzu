@@ -119,6 +119,7 @@ void main() {
       DateTime? now,
       Set<int> shownYesterday = const {},
       int? row1SongId,
+      List<int> hidden = const [],
     }) =>
         pickHomeMixes(
           mixes: mixes,
@@ -128,9 +129,23 @@ void main() {
           shownYesterdayMixIndexes: shownYesterday,
           row1SongId: row1SongId,
           tuning: tuning,
+          hiddenMixIndexes: hidden,
         );
 
     List<int> shown(HomeMixPick p) => [for (final s in p.shown) s.mix.mixIndex];
+
+    test('a hidden mix gives its own place to the next one; with none left it is gone', () {
+      final [first, second] = shown(pick());
+      final third = pick().others.single.mix.mixIndex;
+      final one = pick(hidden: [first]);
+      expect(shown(one), [third, second]);
+      expect(one.others, isEmpty);
+      expect(one.hidden.single.mix.mixIndex, first);
+      final two = pick(hidden: [second, first]);
+      expect(shown(two), [third]);
+      expect([for (final s in two.hidden) s.mix.mixIndex], [second, first]);
+      expect(shown(pick(hidden: [first, second, third])), isEmpty);
+    });
 
     test('closest to recent listening comes first; 2 shown, rest kept', () {
       final p = pick(lastPlayed: [12, 13, 25]);

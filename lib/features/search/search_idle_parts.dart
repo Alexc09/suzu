@@ -4,7 +4,6 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/dashed_border.dart';
 import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart';
 import 'search_results_top.dart';
@@ -242,50 +241,6 @@ class _CountChips extends StatelessWidget {
               onLongPress: longPress == null ? null : () => longPress(label),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The dashed tip card at the bottom (design `.ss-tip`).
-class SearchTipCard extends StatelessWidget {
-  const SearchTipCard({super.key});
-
-  static const double _paddingY = 14;
-  static const double _lineHeight = 19;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final note = context.appText.note;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        AppSpacing.lg,
-        AppSpacing.listSide,
-        0,
-      ),
-      child: CustomPaint(
-        painter: DashedBorderPainter(color: colors.outline, radius: AppRadii.card),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _paddingY),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(AppIcons.tipsAndUpdates, size: _smallIconSize, color: colors.primary),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  AppLocalizations.of(context).searchTip,
-                  style: note.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: _lineHeight / note.fontSize!,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

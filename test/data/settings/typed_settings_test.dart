@@ -63,16 +63,14 @@ void main() {
     });
   });
 
-  test('Home rows: hidden and collapsed survive a restart', () async {
+  test('Home rows: collapsed rows survive a restart', () async {
     final store = InMemorySettingsStore();
     final rows = HomeRowsStore(KeyValueSettings(store));
-    await rows.setHidden('mix-3', isHidden: true);
     await rows.setCollapsed('more-like', isCollapsed: true);
     await rows.setCollapsed('mix-1', isCollapsed: true);
     await rows.setCollapsed('mix-1', isCollapsed: false);
 
     final reopened = HomeRowsStore(KeyValueSettings(store));
-    expect(await reopened.hiddenRows(), {'mix-3'});
     expect(await reopened.collapsedRows(), {'more-like'});
   });
 

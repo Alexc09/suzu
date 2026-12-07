@@ -5,6 +5,13 @@ import '../queries/playlist_queries.dart';
 export '../queries/playlist_queries.dart'
     show PlaylistEntrySong, PlaylistEntryWithName, PlaylistSummary, playlistCoverSongCount;
 
+/// A deleted playlist as it was, for Undo: its row and its entries.
+class DeletedPlaylist {
+  const DeletedPlaylist(this.playlist, this.entries);
+  final Playlist playlist;
+  final List<PlaylistSong> entries;
+}
+
 /// Playlists and their ordered songs.
 class PlaylistRepository {
   PlaylistRepository(this._db, this._clock);
@@ -23,7 +30,25 @@ class PlaylistRepository {
     if (updated == 0) throw StateError('No playlist with id $playlistId.');
   }
 
-  Future<void> delete(int playlistId) => _queries.deletePlaylist(playlistId);
+  /// Deletes it and returns it as it was (for [restore]), or null when there was none.
+  Future<DeletedPlaylist?> delete(int playlistId) => _db.transaction(() async {
+    final playlist = await _queries.playlistById(playlistId);
+    if (playlist == null) return null;
+    final entries = await _queries.entries(playlistId);
+    await _queries.deletePlaylist(playlistId);
+    return DeletedPlaylist(playlist, entries);
+  });
+
+  /// Undo of [delete]: everything comes back as it was, with the same id, so whatever pointed to
+  /// the playlist still does. Songs that left the library since stay out.
+  Future<void> restore(DeletedPlaylist deleted) => _db.transaction(() async {
+    await _queries.restorePlaylist(deleted.playlist);
+    final known = await _queries.existingSongIds({for (final e in deleted.entries) e.songId});
+    await _queries.insertEntries([
+      for (final entry in deleted.entries)
+        if (known.contains(entry.songId)) entry.toCompanion(false),
+    ]);
+  });
 
   /// Every playlist's name (Import playlist picks a name not taken yet).
   Future<List<String>> allNames() async => [
@@ -55,6 +80,9 @@ class PlaylistRepository {
   /// Every entry in order with its song's list columns, live (entries and songs).
   Stream<List<PlaylistEntrySong>> watchEntrySongs(int playlistId) =>
       _queries.watchEntrySongs(playlistId);
+
+  /// The songs in order, without missing ones; a song in it twice is there twice.
+  Future<List<int>> presentSongIds(int playlistId) => _queries.presentSongIds(playlistId);
 
   Future<List<PlaylistSong>> entries(int playlistId) => _queries.entries(playlistId);
 

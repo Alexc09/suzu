@@ -803,6 +803,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesMore => 'More mixes';
 
   @override
+  String get mixesHiddenFromHome => 'Hidden from Home';
+
+  @override
+  String get mixesShowOnHome => 'Show on Home again';
+
+  @override
+  String mixesShowOnHomeLabel(String title) {
+    return 'Show $title on Home again';
+  }
+
+  @override
+  String mixesShowsOnHomeAgain(String title) {
+    return '“$title” can show on Home again';
+  }
+
+  @override
   String get mixesFootnote =>
       'Home changes these with what you played last and the time of day. Calmer mixes come first late at night.';
 
@@ -854,10 +870,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixesSoundsLike => 'Sounds like';
-
-  @override
-  String get mixesGuessNote =>
-      'Grouped on your phone by how the songs sound. Style and language are guesses.';
 
   @override
   String get mixesPlay => 'Play';
@@ -1789,6 +1801,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHideRow => 'Hide this row';
 
   @override
+  String homeMixHidden(String title) {
+    return '“$title” hidden. It won’t come back on Home.';
+  }
+
+  @override
   String homeRowHidden(String title) {
     return '“$title” hidden';
   }
@@ -1918,14 +1935,104 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistsSongsAndLength(int count, int minutes) {
+  String playlistsSongsAndLength(int count, String length) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 · $minutes min';
+    return '$_temp0 · $length';
+  }
+
+  @override
+  String playlistsMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String playlistsHoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String playlistsPlay(String name) {
+    return 'Play $name';
+  }
+
+  @override
+  String playlistsPlaying(String name) {
+    return 'Playing “$name”';
+  }
+
+  @override
+  String playlistsNoSongsIn(String name) {
+    return 'No songs in “$name” yet';
+  }
+
+  @override
+  String get playlistsOpenMenu => 'Open menu';
+
+  @override
+  String get playlistsAddSongs => 'Add songs';
+
+  @override
+  String addSongsTitle(String name) {
+    return 'Add songs to “$name”';
+  }
+
+  @override
+  String addSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 in it now';
+  }
+
+  @override
+  String get addSongsSearch => 'Search your songs';
+
+  @override
+  String addSongsAlreadyIn(String artist) {
+    return '$artist · Already in';
+  }
+
+  @override
+  String addSongsNone(String query) {
+    return 'No songs match “$query”.';
+  }
+
+  @override
+  String addSongsMore(int shown, int count) {
+    return 'Showing $shown of $count songs. Type to find more.';
+  }
+
+  @override
+  String addSongsDone(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Added $_temp0 to “$name”';
+  }
+
+  @override
+  String get addSongsPick => 'Pick songs to add';
+
+  @override
+  String addSongsAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count songs',
+      one: 'Add 1 song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1956,15 +2063,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistsMoreFor(String name) {
-    return 'More for $name';
-  }
-
-  @override
   String get playlistsRename => 'Rename';
 
   @override
-  String get playlistsEditOrder => 'Edit order';
+  String get playlistsReorder => 'Reorder';
+
+  @override
+  String get playlistsSelectSongs => 'Select songs';
+
+  @override
+  String get playlistsShuffleOptions => 'Shuffle options';
+
+  @override
+  String playlistsCountAndLength(String count, String length) {
+    return '$count · $length';
+  }
+
+  @override
+  String get smartNote => 'Built from rules you set. It updates by itself.';
+
+  @override
+  String get smartNoteAiTags =>
+      'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when tags change.';
 
   @override
   String get playlistsExport => 'Export';
@@ -1982,7 +2102,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String playlistsDeleted(String name) {
-    return 'Deleted “$name”';
+    return 'Deleted playlist “$name”';
   }
 
   @override
@@ -2111,12 +2231,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Removed $_temp0 from “$name”';
   }
-
-  @override
-  String get playlistsYourPlaylist => 'Your playlist';
-
-  @override
-  String get playlistsEmptyBar => 'Empty';
 
   @override
   String get smartSectionTitle => 'Smart playlists';
@@ -2348,9 +2462,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get smartPageSubtitle => 'Smart playlist · Built from rules you set';
-
-  @override
   String get smartEditRules => 'Edit rules';
 
   @override
@@ -2360,32 +2471,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartDelete => 'Delete';
 
   @override
-  String get smartUsesAiTags =>
-      'Uses AI tags, with your fixes. It updates by itself when tags change.';
-
-  @override
-  String smartMatchCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs match',
-      one: '1 song matches',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String smartMatchCountSoFar(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs match so far',
-      one: '1 song matches so far',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get smartEmptyTitle => 'No songs match right now';
 
   @override
@@ -2393,11 +2478,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartAnalysisRunning => 'Analysis is still running, so more songs may match later.';
-
-  @override
-  String smartDeleted(String name) {
-    return 'Deleted “$name”';
-  }
 
   @override
   String get smartBuilderEditTitle => 'Edit rules';
@@ -2878,10 +2958,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchTip =>
-      'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.';
-
-  @override
   String get searchGroupSongs => 'Songs';
 
   @override
@@ -3009,17 +3085,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchInstrumental => 'Instrumental';
-
-  @override
-  String searchQuickAddLabel(String label) {
-    return 'Add $label to the search';
-  }
-
-  @override
-  String get searchAddBlock => 'Add';
-
-  @override
-  String get searchAddBlockLabel => 'Add a style, language or more to the search';
 
   @override
   String get searchClearBlocks => 'Clear all';
@@ -3208,28 +3273,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchSwitchToOr => 'Switch to or';
 
   @override
-  String get searchPickerTitle => 'Add to search';
-
-  @override
-  String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
-
-  @override
-  String get searchPickerField => 'Find a style, language, mood…';
-
-  @override
-  String get searchPickerFieldLabel => 'Find a label to add';
-
-  @override
-  String searchPickerSection(String kind) {
+  String searchFilterName(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'style': 'Styles',
-      'language': 'Languages sung',
       'voice': 'Voice',
+      'style': 'Style',
+      'language': 'Language',
       'mood': 'Mood',
       'other': 'Instruments',
     });
     return '$_temp0';
   }
+
+  @override
+  String searchFilterPicked(String name, int count) {
+    return '$name, $count picked';
+  }
+
+  @override
+  String get searchPickerFindStyle => 'Find a style';
+
+  @override
+  String get searchPickerFindInstrument => 'Find an instrument';
+
+  @override
+  String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
+
+  @override
+  String get searchPickerFieldLabel => 'Find a label to add';
 
   @override
   String searchPickerStylesCapped(int shown, int total) {
@@ -3321,9 +3391,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingLooselySimilar => 'Loosely similar';
-
-  @override
-  String get nowPlayingMoreLikeNote => 'Matched on your phone by how the songs sound.';
 
   @override
   String get nowPlayingMoreLikeNone =>
@@ -4693,7 +4760,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 from style “$name”';
+    return '$_temp0 in the style “$name”';
   }
 
   @override
@@ -4704,7 +4771,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 from songs sung in $name';
+    return '$_temp0 sung in $name';
   }
 
   @override
@@ -4760,6 +4827,39 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 song',
     );
     return '$_temp0 from “$name”';
+  }
+
+  @override
+  String shuffleSnackFromMood(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 tagged “$name”';
+  }
+
+  @override
+  String shuffleSnackFromInstrument(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 with $name';
+  }
+
+  @override
+  String shuffleSnackFromLibrary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from your library';
   }
 
   @override

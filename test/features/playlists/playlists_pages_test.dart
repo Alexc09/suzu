@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
+import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
@@ -113,7 +115,7 @@ void main() {
     await settle(tester);
 
     // Rename: the playlist's own name (any case) is fine; another playlist's is not.
-    await tester.tap(find.byTooltip('More for Gym'));
+    await tester.longPress(find.text('Gym'));
     await settle(tester);
     await tester.tap(find.text('Rename'));
     await settle(tester);
@@ -145,14 +147,19 @@ void main() {
       await tester.pumpWidget(
         pageApp(
           db,
-          PlaylistPage(playlistId: id!, startEditing: true),
+          PlaylistPage(playlistId: id!),
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
       );
       await settle(tester);
+      await expectAccessibleTapTargets(tester);
+      await tester.tap(find.byTooltip('More options'));
+      await settle(tester);
+      await tester.tap(find.text('Reorder'));
+      await settle(tester);
       expect(find.text('Move or remove songs'), findsOneWidget);
-      expect(find.byTooltip('Move Paper Lanterns down'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byTooltip('Move Paper Lanterns down'), 100);
       // Each edit row shows the artist under the title (design `.pl-edit-row`).
       expect(find.text('Made-Up Band'), findsWidgets);
       expect(
@@ -166,37 +173,74 @@ void main() {
     });
   }
 
-  testWidgets(
-    'a playlist page shows count and length under the title, and "songs here" in the bar',
-    (tester) async {
-      usePhoneWindow(tester);
-      final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-      final id = await tester.runAsync(() async {
-        final repo = PlaylistRepository(db, systemClock);
-        final id = await repo.create('Road trip');
-        await repo.addSongs(id, [songIds[0], songIds[3]]);
-        return id;
-      });
-      await tester.pumpWidget(pageApp(db, PlaylistPage(playlistId: id!)));
-      await settle(tester);
-      expect(find.text('2 songs · 6 min'), findsOneWidget);
-      expect(find.text('2 songs here'), findsOneWidget);
-      // The line under the title sits 6 under the title's text and 18 above the bar.
-      final title = tester.getRect(
-        find.descendant(of: find.byType(LargePageTitle), matching: find.text('Road trip')),
-      );
-      final subtitle = tester.getRect(find.text('2 songs · 6 min'));
-      expect(subtitle.top - title.bottom, moreOrLessEquals(6, epsilon: 0.5));
-      // The bar: ⋮, then Play at the end (user decision 2026-12-06), Play small (40 high).
-      final play = find.widgetWithText(PillButton, 'Play');
-      expect(tester.widget<PillButton>(play).isSoft, isTrue);
-      expect(
-        tester.getCenter(find.byTooltip('More for Road trip')).dx,
-        lessThan(tester.getCenter(play).dx),
-      );
-      await closeDatabase(tester, db);
-    },
-  );
+  testWidgets('the playlist page: name on its covers, Shuffle and Play on their edge, its own ⋮', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
+    final id = await tester.runAsync(() async {
+      final repo = PlaylistRepository(db, systemClock);
+      final id = await repo.create('Road trip');
+      await repo.addSongs(id, [for (var i = 0; i < 6; i++) ...songIds]);
+      return id;
+    });
+    await tester.pumpWidget(
+      pageApp(
+        db,
+        PlaylistPage(playlistId: id!),
+        overrides: [
+          playlistsActionsProvider.overrideWithValue(
+            PlaylistsActions(
+              onExportPlaylist: (_, _) {},
+              onShuffleSongs:
+                  (_, _, {listName, isWholeLibrary = false, withOptions = false, source}) async {},
+            ),
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    expect(find.text('30 songs · 1 h 31 min'), findsOneWidget);
+    expect(find.textContaining('songs here'), findsNothing);
+
+    // Design `.plh-edge`: the buttons' middle is on the picture's lower edge (348), 16 from the
+    // side, 12 apart.
+    final screen = tester.getSize(find.byType(PlaylistPage));
+    Rect button(IconData icon) => tester.getRect(
+      find.ancestor(of: find.byIcon(icon), matching: find.byType(Pressable)).first,
+    );
+    final play = button(AppIcons.playArrow);
+    final shuffle = button(AppIcons.shuffle);
+    expect(play.size, const Size(64, 64));
+    expect(shuffle.size, const Size(48, 48));
+    expect(play.center.dy, 348);
+    expect(shuffle.center.dy, 348);
+    expect(screen.width - play.right, 16);
+    expect(play.left - shuffle.right, 12);
+
+    // Over the picture the top buttons have the dark theme's colours, and after scrolling the
+    // page's own. The menu always has the page's.
+    Brightness barBrightness() =>
+        Theme.of(tester.element(find.byTooltip('More options'))).brightness;
+    expect(barBrightness(), Brightness.dark);
+    await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    final labels = [
+      for (final choice in tester.widgetList<AppMenuChoice>(find.byType(AppMenuChoice)))
+        choice.item.label,
+    ];
+    // As the app's first page it also has the main tabs' choices; a pushed page has not.
+    expect(labels.take(7), [
+      'Rename', 'Add songs', 'Reorder', 'Select songs', 'Shuffle options', 'Export', 'Delete', //
+    ]);
+    expect(Theme.of(tester.element(find.text('Reorder'))).brightness, Brightness.light);
+    await tester.tapAt(const Offset(10, 500));
+    await settle(tester);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await settle(tester);
+    expect(barBrightness(), Brightness.light);
+    await closeDatabase(tester, db);
+  });
 
   testWidgets('a playlist page song ⋮ has Edit tags, as the Library has (R3-B05)', (tester) async {
     usePhoneWindow(tester);
@@ -249,11 +293,10 @@ void main() {
     final id = await tester.runAsync(() => PlaylistRepository(db, systemClock).create('Gym'));
     await tester.pumpWidget(pageApp(db, PlaylistPage(playlistId: id!)));
     await settle(tester);
-    expect(find.text('No songs yet'), findsOneWidget);
-    expect(find.text('Your playlist'), findsOneWidget);
-    expect(find.text('Empty'), findsOneWidget, reason: 'the bar says Empty and keeps ⋮');
+    expect(find.text('No songs yet'), findsNWidgets(2), reason: 'on the picture and below it');
+    expect(find.byIcon(AppIcons.playArrow), findsNothing);
     // The list's own, and the app's: without a page under it, it has a main tab's top bar.
-    expect(find.byTooltip('More options'), findsNWidgets(2));
+    expect(find.byTooltip('More options'), findsOneWidget);
     expect(find.text('Go to your songs'), findsNothing, reason: 'Library is not wired yet');
     await closeDatabase(tester, db);
   });

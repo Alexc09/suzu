@@ -1238,6 +1238,30 @@ abstract class AppLocalizations {
   /// **'More mixes'**
   String get mixesMore;
 
+  /// No description provided for @mixesHiddenFromHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from Home'**
+  String get mixesHiddenFromHome;
+
+  /// No description provided for @mixesShowOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on Home again'**
+  String get mixesShowOnHome;
+
+  /// No description provided for @mixesShowOnHomeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {title} on Home again'**
+  String mixesShowOnHomeLabel(String title);
+
+  /// No description provided for @mixesShowsOnHomeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” can show on Home again'**
+  String mixesShowsOnHomeAgain(String title);
+
   /// No description provided for @mixesFootnote.
   ///
   /// In en, this message translates to:
@@ -1297,12 +1321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sounds like'**
   String get mixesSoundsLike;
-
-  /// No description provided for @mixesGuessNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Grouped on your phone by how the songs sound. Style and language are guesses.'**
-  String get mixesGuessNote;
 
   /// No description provided for @mixesPlay.
   ///
@@ -2618,6 +2636,12 @@ abstract class AppLocalizations {
   /// **'Hide this row'**
   String get homeHideRow;
 
+  /// No description provided for @homeMixHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” hidden. It won’t come back on Home.'**
+  String homeMixHidden(String title);
+
   /// No description provided for @homeRowHidden.
   ///
   /// In en, this message translates to:
@@ -2786,11 +2810,107 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs yet} =1{1 song} other{{count} songs}}'**
   String playlistsRowSongs(int count);
 
-  /// No description provided for @playlistsSongsAndLength.
+  /// length is playlistsMinutes or playlistsHoursMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} · {minutes} min'**
-  String playlistsSongsAndLength(int count, int minutes);
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · {length}'**
+  String playlistsSongsAndLength(int count, String length);
+
+  /// No description provided for @playlistsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String playlistsMinutes(int minutes);
+
+  /// No description provided for @playlistsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String playlistsHoursMinutes(int hours, int minutes);
+
+  /// Screen reader: the cover of a playlist on the Playlists tab, which plays it.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {name}'**
+  String playlistsPlay(String name);
+
+  /// No description provided for @playlistsPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing “{name}”'**
+  String playlistsPlaying(String name);
+
+  /// No description provided for @playlistsNoSongsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs in “{name}” yet'**
+  String playlistsNoSongsIn(String name);
+
+  /// Screen reader: what holding a playlist does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get playlistsOpenMenu;
+
+  /// No description provided for @playlistsAddSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs'**
+  String get playlistsAddSongs;
+
+  /// No description provided for @addSongsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs to “{name}”'**
+  String addSongsTitle(String name);
+
+  /// No description provided for @addSongsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} in it now'**
+  String addSongsCount(int count);
+
+  /// No description provided for @addSongsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your songs'**
+  String get addSongsSearch;
+
+  /// No description provided for @addSongsAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{artist} · Already in'**
+  String addSongsAlreadyIn(String artist);
+
+  /// No description provided for @addSongsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match “{query}”.'**
+  String addSongsNone(String query);
+
+  /// No description provided for @addSongsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {count} songs. Type to find more.'**
+  String addSongsMore(int shown, int count);
+
+  /// No description provided for @addSongsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 song} other{{count} songs}} to “{name}”'**
+  String addSongsDone(int count, String name);
+
+  /// No description provided for @addSongsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick songs to add'**
+  String get addSongsPick;
+
+  /// No description provided for @addSongsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 song} other{Add {count} songs}}'**
+  String addSongsAdd(int count);
 
   /// No description provided for @playlistsSongsHere.
   ///
@@ -2810,23 +2930,47 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}} · Already in'**
   String playlistsCountAlreadyIn(int count);
 
-  /// No description provided for @playlistsMoreFor.
-  ///
-  /// In en, this message translates to:
-  /// **'More for {name}'**
-  String playlistsMoreFor(String name);
-
   /// No description provided for @playlistsRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
   String get playlistsRename;
 
-  /// No description provided for @playlistsEditOrder.
+  /// No description provided for @playlistsReorder.
   ///
   /// In en, this message translates to:
-  /// **'Edit order'**
-  String get playlistsEditOrder;
+  /// **'Reorder'**
+  String get playlistsReorder;
+
+  /// No description provided for @playlistsSelectSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get playlistsSelectSongs;
+
+  /// No description provided for @playlistsShuffleOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle options'**
+  String get playlistsShuffleOptions;
+
+  /// count is smartCardCount or smartCardCountSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {length}'**
+  String playlistsCountAndLength(String count, String length);
+
+  /// No description provided for @smartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. It updates by itself.'**
+  String get smartNote;
+
+  /// No description provided for @smartNoteAiTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when tags change.'**
+  String get smartNoteAiTags;
 
   /// No description provided for @playlistsExport.
   ///
@@ -2855,7 +2999,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Deleted “{name}”'**
+  /// **'Deleted playlist “{name}”'**
   String playlistsDeleted(String name);
 
   /// No description provided for @playlistsRemoved.
@@ -3062,18 +3206,6 @@ abstract class AppLocalizations {
   /// **'Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String playlistsRemovedSongsFrom(int count, String name);
 
-  /// Under an empty playlist's big title, where a playlist with songs shows its song count and length.
-  ///
-  /// In en, this message translates to:
-  /// **'Your playlist'**
-  String get playlistsYourPlaylist;
-
-  /// The bar above an empty playlist's songs, where a playlist with songs says "12 songs here".
-  ///
-  /// In en, this message translates to:
-  /// **'Empty'**
-  String get playlistsEmptyBar;
-
   /// No description provided for @smartSectionTitle.
   ///
   /// In en, this message translates to:
@@ -3248,12 +3380,6 @@ abstract class AppLocalizations {
   /// **'{number} or more'**
   String smartOrMoreValue(int number);
 
-  /// No description provided for @smartPageSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart playlist · Built from rules you set'**
-  String get smartPageSubtitle;
-
   /// No description provided for @smartEditRules.
   ///
   /// In en, this message translates to:
@@ -3272,24 +3398,6 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get smartDelete;
 
-  /// No description provided for @smartUsesAiTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses AI tags, with your fixes. It updates by itself when tags change.'**
-  String get smartUsesAiTags;
-
-  /// The bar above a smart playlist's songs.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches} other{{count} songs match}}'**
-  String smartMatchCount(int count);
-
-  /// No description provided for @smartMatchCountSoFar.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches so far} other{{count} songs match so far}}'**
-  String smartMatchCountSoFar(int count);
-
   /// No description provided for @smartEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -3307,12 +3415,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Analysis is still running, so more songs may match later.'**
   String get smartAnalysisRunning;
-
-  /// No description provided for @smartDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Deleted “{name}”'**
-  String smartDeleted(String name);
 
   /// No description provided for @smartBuilderEditTitle.
   ///
@@ -3884,12 +3986,6 @@ abstract class AppLocalizations {
   /// **'{label}, {count, plural, =1{1 song} other{{count} songs}}'**
   String searchChipLabel(String label, int count);
 
-  /// No description provided for @searchTip.
-  ///
-  /// In en, this message translates to:
-  /// **'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.'**
-  String get searchTip;
-
   /// No description provided for @searchGroupSongs.
   ///
   /// In en, this message translates to:
@@ -4021,24 +4117,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instrumental'**
   String get searchInstrumental;
-
-  /// No description provided for @searchQuickAddLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Add {label} to the search'**
-  String searchQuickAddLabel(String label);
-
-  /// No description provided for @searchAddBlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Add'**
-  String get searchAddBlock;
-
-  /// No description provided for @searchAddBlockLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a style, language or more to the search'**
-  String get searchAddBlockLabel;
 
   /// No description provided for @searchClearBlocks.
   ///
@@ -4232,11 +4310,29 @@ abstract class AppLocalizations {
   /// **'Switch to or'**
   String get searchSwitchToOr;
 
-  /// No description provided for @searchPickerTitle.
+  /// No description provided for @searchFilterName.
   ///
   /// In en, this message translates to:
-  /// **'Add to search'**
-  String get searchPickerTitle;
+  /// **'{kind, select, voice{Voice} style{Style} language{Language} mood{Mood} other{Instruments}}'**
+  String searchFilterName(String kind);
+
+  /// No description provided for @searchFilterPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {count} picked'**
+  String searchFilterPicked(String name, int count);
+
+  /// No description provided for @searchPickerFindStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a style'**
+  String get searchPickerFindStyle;
+
+  /// No description provided for @searchPickerFindInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an instrument'**
+  String get searchPickerFindInstrument;
 
   /// No description provided for @searchPickerHint.
   ///
@@ -4244,23 +4340,11 @@ abstract class AppLocalizations {
   /// **'Tap to add. Tap a picked one to take it out.'**
   String get searchPickerHint;
 
-  /// No description provided for @searchPickerField.
-  ///
-  /// In en, this message translates to:
-  /// **'Find a style, language, mood…'**
-  String get searchPickerField;
-
   /// No description provided for @searchPickerFieldLabel.
   ///
   /// In en, this message translates to:
   /// **'Find a label to add'**
   String get searchPickerFieldLabel;
-
-  /// No description provided for @searchPickerSection.
-  ///
-  /// In en, this message translates to:
-  /// **'{kind, select, style{Styles} language{Languages sung} voice{Voice} mood{Mood} other{Instruments}}'**
-  String searchPickerSection(String kind);
 
   /// No description provided for @searchPickerStylesCapped.
   ///
@@ -4411,12 +4495,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loosely similar'**
   String get nowPlayingLooselySimilar;
-
-  /// No description provided for @nowPlayingMoreLikeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Matched on your phone by how the songs sound.'**
-  String get nowPlayingMoreLikeNote;
 
   /// No description provided for @nowPlayingMoreLikeNone.
   ///
@@ -6323,13 +6401,13 @@ abstract class AppLocalizations {
   /// Shuffle snackbar: what a shuffle covers, a style.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} from style “{name}”'**
+  /// **'{count, plural, =1{1 song} other{{count} songs}} in the style “{name}”'**
   String shuffleSnackFromStyle(int count, String name);
 
   /// Shuffle snackbar: what a shuffle covers, a language page.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} from songs sung in {name}'**
+  /// **'{count, plural, =1{1 song} other{{count} songs}} sung in {name}'**
   String shuffleSnackFromLanguage(int count, String name);
 
   /// Shuffle snackbar: what a shuffle covers, the Favourites list.
@@ -6361,6 +6439,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String shuffleSnackFromOther(int count, String name);
+
+  /// No description provided for @shuffleSnackFromMood.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} tagged “{name}”'**
+  String shuffleSnackFromMood(int count, String name);
+
+  /// No description provided for @shuffleSnackFromInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} with {name}'**
+  String shuffleSnackFromInstrument(int count, String name);
+
+  /// No description provided for @shuffleSnackFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from your library'**
+  String shuffleSnackFromLibrary(int count);
 
   /// Shuffle snackbar: what a shuffle covers, the whole library.
   ///

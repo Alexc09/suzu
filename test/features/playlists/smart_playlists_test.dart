@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
-import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/clock.dart';
@@ -17,6 +16,7 @@ import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
+import 'package:music_player/features/playlists/smart/smart_playlist_page.dart';
 import 'package:music_player/features/playlists/smart/smart_builder_page.dart';
 import 'package:music_player/features/playlists/smart/smart_section.dart';
 import 'package:music_player/features/playlists/smart/smart_widgets.dart';
@@ -180,7 +180,7 @@ void main() {
       expect(find.text('2 songs'), findsOneWidget); // Band: no AI rule
       await tester.tap(find.text('Calm'));
       await settleSmart(tester);
-      expect(find.text('2 songs match so far'), findsOneWidget);
+      expect(find.textContaining('2 songs so far · '), findsOneWidget);
       await closeDatabase(tester, db);
     });
   });
@@ -343,7 +343,7 @@ void main() {
       await scrollTo(tester, find.text('Calm band'));
       await tester.tap(find.text('Calm band'));
       await settleSmart(tester);
-      await tester.tap(find.byTooltip('More for Calm band'));
+      await tester.tap(find.byTooltip('More options'));
       await settleSmart(tester);
       expect(find.text('Edit rules'), findsWidgets);
       expect(find.text('Rename'), findsOneWidget);
@@ -578,27 +578,29 @@ void main() {
       await scrollTo(tester, find.text('Calm band'));
       await tester.tap(find.text('Calm band'));
       await settleSmart(tester);
-      expect(find.text('Smart playlist · Built from rules you set'), findsOneWidget);
+      expect(find.text('Edit rules'), findsOneWidget);
       // The rule chip is as wide as "Mood is relaxed", not the page (design review B02).
       final chip = tester.getRect(find.byType(RuleChip));
-      expect(chip.left, AppSpacing.textSide);
       expect(chip.width, lessThan(160));
       expect(
-        find.text('Uses AI tags, with your fixes. It updates by itself when tags change.'),
+        find.text(
+          'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when '
+          'tags change.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('2 songs match'), findsOneWidget);
+      expect(find.textContaining('2 songs · '), findsOneWidget);
       expect(find.text('Glass River'), findsOneWidget);
       expect(find.text('Paper Lanterns'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 
-      await tester.tap(find.byTooltip('More for Calm band'));
+      await tester.tap(find.byTooltip('More options'));
       await settleSmart(tester);
       await tester.tap(find.text('Delete'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await settleSmart(tester);
-      expect(find.text('Deleted “Calm band”'), findsOneWidget);
-      expect(find.text('Smart playlist · Built from rules you set'), findsNothing);
+      expect(find.text('Deleted playlist “Calm band”'), findsOneWidget);
+      expect(find.byType(SmartPlaylistPage), findsNothing);
       await tester.tap(find.text('Undo'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await settleSmart(tester);
@@ -632,7 +634,7 @@ void main() {
       await scrollTo(tester, find.text('Calm band'));
       await tester.tap(find.text('Calm band'));
       await settleSmart(tester);
-      await tester.tap(find.byTooltip('More for Calm band'));
+      await tester.tap(find.byTooltip('More options'));
       await settleSmart(tester);
       await tester.tap(find.text('Export'));
       await settleSmart(tester);

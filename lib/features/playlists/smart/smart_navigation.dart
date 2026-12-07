@@ -92,6 +92,6 @@ void showSmartDeletedSnackBar(
   SmartPlaylist playlist,
 ) => showAppSnackBar(
   context,
-  message: AppLocalizations.of(context).smartDeleted(playlist.name),
+  message: AppLocalizations.of(context).playlistsDeleted(playlist.name),
   onUndo: () => repository.restore(playlist),
 );

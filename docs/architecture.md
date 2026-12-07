@@ -122,7 +122,7 @@ Tables (schema version 7, `currentSchemaVersion` in `lib/data/migrations/migrati
 Pure logic, unit tested without the device:
 - Similarity: cosine over normalised embeddings, run in a background isolate.
 - "Play more like this" queue: score = 0.5 × similarity to the seed song + 0.5 × similarity to the last song played; skip recently played songs; no same album or artist twice in a row; a little randomness.
-- Sound mixes: k-means (k = 8) on normalised embeddings; mood word from energy = (danceability + happy + aggressive)/3 − relaxed/3 (below 0 is "Calm"); Home picks 2 mixes by closeness to recent listening, +0.1 for calm after 22:00 (−0.1 for energetic), −0.15 if shown yesterday, skip the mix of Row 1's song.
+- Sound mixes: k-means (k = 8) on normalised embeddings; mood word from energy = (danceability + happy + aggressive)/3 − relaxed/3 (below 0 is "Calm"); Home picks 2 mixes by closeness to recent listening, +0.1 for calm after 22:00 (−0.1 for energetic), −0.15 if shown yesterday, skip the mix of Row 1's song. A mix hidden with "Hide this row" (`hiddenMixesProvider`, setting `home.hiddenMixes`, in backups) is saved as its rounded centre, because mix numbers change when songs are grouped again and song ids differ between phones; `matchHiddenMixes` finds the nearest mix now. `pickHomeMixes` gives its place to the other time of day's picks, then the rest by score. "More like what you played" hides only in memory.
 - Labels: a song counts under a style if the style is in its top 3 guesses with a score of at least 0.1; a language shows only for songs with singing and a language confidence of at least 0.7.
 - Moods (`mood_instrument_tags.dart`): every mood of the six that scores at least `labels.moodMinScore` (0.7), plus always the strongest of relaxed, happy, sad and aggressive; then the user's fixes.
 - Library filter (`lib/features/library/song_filter.dart`): groups join with "and", picks inside a group with "or". Rating is `minStars` ("n stars or more"; unrated songs never pass). With AI features off, or no song analysed yet, only the rating applies; tag picks are ignored, not deleted.
@@ -195,6 +195,11 @@ Kotlin owns the sound settings and applies them in the playback service, so the 
 
 ### The equalizer graph
 `EqCurveView` (`lib/features/sound/`, design "Line") owns the spring, the opening draw and the touches; `EqCurvePainter` draws the grid, the fill and the line, `EqPointDot` one point, `EqCurveGeometry` places frequencies and levels. The line's colour is the Tonal theme's hue turned a little per output; Candy, Sky and Cloud use their primary colour for every output (`SoundAccent.lineColor`).
+
+## Playlists
+- `playlist_menu.dart` builds the menu of a playlist and of a smart playlist, for the hold menu on the tab (`HoldMenu`) and the ⋮ of the page (which adds `pageEntries`).
+- Undo of Delete (`PlaylistRepository.restore`) puts the same rows back with the same ids, so whatever pointed to the playlist still does.
+- The page's top is a `TabPageHero` (`TabPageScaffold.hero`, built by `playlist_hero.dart`). While the top bar and the clock lie on it they take the dark theme's colours (`darkThemeOf`); the bar's menu keeps the page's. While selecting, the veil covers the picture instead.
 
 ## Playlist import (milestone 4)
 - Playlists ⋮ › "Import playlist" (`lib/features/playlists/import/`): Android's file picker (`PlaylistFilePicker`, any file type), then `PlaylistImporter` (`lib/data/playlist_import/`), then the result sheet (imported / nothing imported / couldn't read) with Done, Open playlist, OK and Rename (the usual name sheet).
@@ -272,7 +277,7 @@ Liquid glass for everything that floats: bars, mini player, menus, sheets, messa
 - `AppShell` (`lib/app/shell/`) has one navigator per tab, the `GlassScope` of the pages and the bars, and `AppTopBarHost`, through which `lib/core/` top bars reach Rescan library. `GlassHost` is in `lib/app/app.dart`. Search, Stats and Settings are named routes of each tab (`ShellRoutes`), so Back returns to where the user was. A saved "last page" of `search`, from when Search was a tab, opens Home.
 - `TabPageScaffold` is a page in the shell: the list fills the screen and `AppTopBar` floats over it. Give it `menuEntries` for the page's own ⋮ choices, `header` for a part that stays under the bar on the same veil (the Library tabs, the search box), and `contentKey` to change its content with the tab motion. The old content then leaves as a picture, so both scale around the middle of the screen however long the list is (`tab_change.dart`).
 - Menus: `showAppMenu(buttonContext, entries)` grows out of the button; `showRowMenu(rowContext, entries)` out of the ⋮ at the end of a row. Use no other menu. They open on the top navigator. Inside the shell the bottom padding of `MediaQuery` is the height of the bars, which tells a menu when to open upwards.
-- Pages with their own bar (Playback, Sound, Backup, the mixes, the tag editor, Trim song, the Queue) use `PageScaffold` (`page_bar.dart`): the content fills the screen behind a floating bar. `PageListView`, `PageTopSpace` or `PageStillContent` adds the bar's height; `PageBottomBar` holds buttons that stay at the bottom. Outside the shell the page brings its own `GlassScope`; inside, it uses the shell's.
+- Pages with their own bar (Playback, Sound, Backup, the tag editor, Trim song, the Queue) use `PageScaffold` (`page_bar.dart`): the content fills the screen behind a floating bar. `PageListView`, `PageTopSpace` or `PageStillContent` adds the bar's height; `PageBottomBar` holds buttons that stay at the bottom. Outside the shell the page brings its own `GlassScope`; inside, it uses the shell's.
 - Sheets: only `showAppBottomSheet` with a `BottomSheetFrame` in it. It owns the glass, the margins, the keyboard and the system bar; the bottom padding of the sheet's `MediaQuery` is the room to keep from the glass's lower edge. Pinned buttons go in `footer`, and the content fades out above them.
 - Messages: `showAppSnackBar`, or `showFloatingMessage` for other content (the Undo cards). They move and grow, and never fade. They take the place of the message that shows.
 
@@ -280,6 +285,9 @@ Liquid glass for everything that floats: bars, mini player, menus, sheets, messa
 - `NowPlayingPage` has its own `GlassScope`, around its `Scaffold`, because messages are glass too. `NowPlayingBody` lays out the parts with the cover, `LyricsModeLayout` with the lyrics; each has one column, or two in landscape. `CoverFitLayout` keeps the controls at the bottom and the cover in the middle of the room that is left.
 - `NowPlayingBackground`: the soft cover behind the page colour is drawn once into a small picture per song, colours and screen size, so showing it needs no blur. Without glass it is a plain fade.
 - `CoverSwap` is the change between cover and lyrics: the cover flies to its new place, the rest fades in late, and the head and the glass controls only change their place (glass must not fade).
+
+## Search filters
+- `SearchFilterRow` (Voice, Style, Language, Mood, Instruments) picks the spacing that leaves one button cut off by the edge (`searchFilterSpacing`); each button opens `showSearchPickerSheet` for its kind. The picked blocks are in `SearchBlocksRow`; `hasRoomForClear` decides whether "Clear all" is there or at the end of `SearchBlocksSentence`.
 
 ## Shared controls and rows
 - Switches, choice buttons and sliders are `GlassSwitch`, `GlassChoice`, `GlassSlider` and `GlassRangeSlider`, never Material's. Pass `surface:` on a card or sheet. `ValueSlider` (`lib/core/speed_pitch/`) is the slider with words under it. A scrolling row of choices is a `GlassDropField` in `GlassChoiceWell.decorationOf`.

@@ -58,7 +58,8 @@ void main() {
       await settle(tester);
       expect(find.text('Recent searches'), findsOneWidget);
       expect(find.text('Browse by'), findsOneWidget);
-      expect(find.text('Japanese'), findsOneWidget, reason: 'quick chip');
+      expect(find.text('Language'), findsOneWidget, reason: 'a filter button');
+      expect(find.text('Japanese'), findsNothing, reason: 'too few songs for Browse by');
       expect(find.text('AI guesses'), findsNothing, reason: 'the design has no such tag');
       await expectAccessibleTapTargets(tester);
 
@@ -185,23 +186,33 @@ void main() {
     return songIds;
   }
 
-  testWidgets('building blocks: quick chip, sentence, and/or, no results, Clear all', (
+  testWidgets('filter buttons: own list, count, sentence, and/or, no results, Clear all', (
     tester,
   ) async {
     await showBlocks(tester);
-    expect(find.text('Vocals'), findsOneWidget);
-    expect(find.text('Instrumental'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Add Vocals to the search'));
+    expect(find.text('Vocals'), findsNothing, reason: 'no quick chips');
+    await tester.tap(find.bySemanticsLabel('Voice'));
     await settle(tester);
-    expect(find.text('Songs with vocals · 4 songs', findRichText: true), findsOneWidget);
-    expect(find.text('Vocals'), findsOneWidget, reason: 'now a block');
-
-    await tester.tap(find.bySemanticsLabel('Add a style, language or more to the search'));
-    await settle(tester);
-    expect(find.text('Add to search'), findsOneWidget);
     expect(find.text('Tap to add. Tap a picked one to take it out.'), findsOneWidget);
-    expect(find.text('Show 4 songs'), findsOneWidget);
-    await tester.tap(find.text('Baroque  1'));
+    expect(find.text('Instrumental'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Baroque'), findsNothing, reason: 'only voices');
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget, reason: 'two voices need no field');
+    await tester.tap(find.text('Vocals'));
+    await settle(tester);
+    await tester.tap(find.text('Show 4 songs'));
+    await settle(tester);
+    expect(find.text('Songs with vocals ·\u00A04\u00A0songs', findRichText: true), findsOneWidget);
+    expect(find.bySemanticsLabel('Voice, 1 picked'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Style'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Find a style'), 'zz');
+    await settle(tester);
+    expect(find.text('No label starts with “zz”'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Find a style'), 'baro');
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilterChip, 'Baroque'));
     await settle(tester);
     expect(find.text('Show 0 songs'), findsOneWidget, reason: 'vocals and Baroque');
     await tester.tap(find.text('Show 0 songs'));
@@ -211,7 +222,10 @@ void main() {
     expect(find.text('Remove a block above, or join them with “or”.'), findsOneWidget);
     await tester.tap(find.text('Switch to or'));
     await settle(tester);
-    expect(find.text('Songs with vocals or Baroque · 5 songs', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Songs with vocals or Baroque ·\u00A05\u00A0songs', findRichText: true),
+      findsOneWidget,
+    );
     await expectAccessibleTapTargets(tester);
     await tester.tap(find.text('Clear all').first);
     await settle(tester);
@@ -229,19 +243,25 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Add K-pop, style, 3 songs, to the search'));
     await settle(tester);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-    expect(find.text('Songs that are K-pop · 3 songs', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Songs that are K-pop ·\u00A03\u00A0songs', findRichText: true),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a Browse by chip adds a block; the row is hidden with AI off', (tester) async {
     await showBlocks(tester);
     await tester.tap(find.bySemanticsLabel('K-pop, 3 songs'));
     await settle(tester);
-    expect(find.text('Songs that are K-pop · 3 songs', findRichText: true), findsOneWidget);
+    expect(
+      find.text('Songs that are K-pop ·\u00A03\u00A0songs', findRichText: true),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('with AI off there are no quick chips or Browse by', (tester) async {
+  testWidgets('with AI off there are no filter buttons or Browse by', (tester) async {
     await showBlocks(tester, overrides: [aiEnabledProvider.overrideWithValue(false)]);
-    expect(find.text('Vocals'), findsNothing);
+    expect(find.text('Voice'), findsNothing);
     expect(find.text('Browse by'), findsNothing);
   });
 

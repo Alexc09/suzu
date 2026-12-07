@@ -3,9 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../glass/glass.dart';
 import '../theme/app_dimensions.dart';
+import '../theme/app_status_bar.dart';
 import '../theme/app_theme.dart';
 import 'app_menu.dart';
 import 'app_top_bar.dart';
@@ -13,6 +15,20 @@ import 'overhang.dart';
 import 'tab_change.dart';
 
 export 'app_top_bar.dart' show TopBarButtons;
+
+/// A picture that fills the top of a page, also behind the clock and the top bar, which take the
+/// dark theme's colours while they lie on it.
+@immutable
+class TabPageHero {
+  const TabPageHero({required this.height, required this.titleBottom, required this.child});
+
+  /// How far the picture reaches down. [child] may be higher.
+  final double height;
+
+  /// Where the page's large name ends: the bar shows its title once this is under the bar.
+  final double titleBottom;
+  final Widget child;
+}
 
 /// The layout of a main tab or a pushed view inside the shell: a list that fills the screen, with
 /// the top bar floating over it ([AppTopBar]). The back button shows whenever this view can be
@@ -30,6 +46,7 @@ class TabPageScaffold extends StatefulWidget {
     this.hasAppButtons = true,
     this.menuEntries = const [],
     this.header,
+    this.hero,
     this.contentKey,
     this.scrollController,
   });
@@ -51,6 +68,9 @@ class TabPageScaffold extends StatefulWidget {
   /// Stays under the top bar while the page scrolls (the Library tabs, the search box).
   final Widget? header;
 
+  /// In place of a [LargePageTitle].
+  final TabPageHero? hero;
+
   /// When this changes, the old content leaves and the new one comes in like a bottom tab
   /// (the Library tabs).
   final Object? contentKey;
@@ -66,6 +86,14 @@ class TabPageScaffold extends StatefulWidget {
 class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProviderStateMixin {
   bool _isScrolled = false;
   bool _isTitleVisible = false;
+  bool _isBarOverHero = true;
+  bool _isClockOverHero = true;
+
+  /// How far from the bar's lower edge the name counts as gone, and how much of the bar and the
+  /// clock the picture must still cover (design tonal-plhead.js `overHero`).
+  static const double _titleGoneAboveBarEnd = 8;
+  static const double _barCovered = 40;
+  static const double _clockUncovered = 6;
 
   final GlobalKey _contentBoundary = GlobalKey();
 
@@ -131,11 +159,25 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
 
   void _follow(double offset) {
     final isScrolled = offset > AppSizes.topBarTintAfterScroll;
-    final isTitleVisible = offset > AppSizes.topBarTitleAfterScroll;
-    if (isScrolled == _isScrolled && isTitleVisible == _isTitleVisible) return;
+    final hero = widget.hero;
+    final clock = MediaQuery.paddingOf(context).top;
+    final isTitleVisible = hero == null
+        ? offset > AppSizes.topBarTitleAfterScroll
+        : hero.titleBottom - offset <= clock + AppSizes.topBarHeight - _titleGoneAboveBarEnd;
+    final heroEnd = (hero?.height ?? 0) - offset;
+    final isBarOverHero = heroEnd > clock + _barCovered;
+    final isClockOverHero = heroEnd > clock - _clockUncovered;
+    if (isScrolled == _isScrolled &&
+        isTitleVisible == _isTitleVisible &&
+        isBarOverHero == _isBarOverHero &&
+        isClockOverHero == _isClockOverHero) {
+      return;
+    }
     setState(() {
       _isScrolled = isScrolled;
       _isTitleVisible = isTitleVisible;
+      _isBarOverHero = isBarOverHero;
+      _isClockOverHero = isClockOverHero;
     });
   }
 
@@ -143,6 +185,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
     // Asks this page's own route: a sheet open on top lets the navigator pop, but not the page.
+    final isCovered = AppTopBarHost.maybeOf(context)?.isCovered ?? false;
     final canGoBack = ModalRoute.of(context)?.canPop ?? navigator.canPop();
     return Scaffold(
       backgroundColor: context.colors.surface,
@@ -150,19 +193,27 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
       // The shell's Scaffold makes room for the keyboard.
       resizeToAvoidBottomInset: false,
       appBar: MeasuredTopBar(
-        child: AppTopBar(
-          title: widget.title,
-          showsWordmark: widget.showsWordmark,
-          isScrolled: _isScrolled,
-          isTitleVisible: _isTitleVisible,
-          hasFixedTitle: !widget.hasLargeTitle,
-          onBack: canGoBack ? () => navigator.maybePop() : null,
-          buttons: switch (widget.hasAppButtons) {
-            false => TopBarButtons.none,
-            true => canGoBack ? TopBarButtons.list : TopBarButtons.main,
-          },
-          menuEntries: widget.menuEntries,
-          header: widget.header,
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: statusBarStyleOver(
+            widget.hero != null && _isClockOverHero && !isCovered
+                ? Brightness.dark
+                : Theme.of(context).brightness,
+          ),
+          child: AppTopBar(
+            isOverPicture: widget.hero != null && _isBarOverHero,
+            title: widget.title,
+            showsWordmark: widget.showsWordmark,
+            isScrolled: _isScrolled,
+            isTitleVisible: _isTitleVisible,
+            hasFixedTitle: !widget.hasLargeTitle,
+            onBack: canGoBack ? () => navigator.maybePop() : null,
+            buttons: switch (widget.hasAppButtons) {
+              false => TopBarButtons.none,
+              true => canGoBack ? TopBarButtons.list : TopBarButtons.main,
+            },
+            menuEntries: widget.menuEntries,
+            header: widget.header,
+          ),
         ),
       ),
       // Below the Scaffold, whose padding at the top is the height of the bar.
@@ -187,7 +238,9 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
                 controller: widget.scrollController,
                 slivers: [
                   // Under a header the space stays, so a TabPagePinnedHeader stops below it.
-                  if (widget.header != null)
+                  if (widget.hero case final hero?)
+                    SliverToBoxAdapter(child: hero.child)
+                  else if (widget.header != null)
                     PinnedHeaderSliver(child: SizedBox(height: padding.top))
                   else
                     SliverToBoxAdapter(child: SizedBox(height: padding.top)),
