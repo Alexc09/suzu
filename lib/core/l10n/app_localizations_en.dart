@@ -1187,7 +1187,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicPlacesAdd => 'Add a folder';
 
   @override
-  String get musicPlacesAddHint => 'For example a folder on an SD card';
+  String get musicPlacesAddHint => 'Like a folder on an SD card';
 
   @override
   String musicPlacesAddedSnack(String name, int count) {
@@ -6275,6 +6275,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String soundResetDone(String output) {
     return '$output is back to its default sound';
   }
+
+  @override
+  String get soundForgetHint => 'Press and hold a Bluetooth device to forget it.';
 
   @override
   String get soundForgetDevice => 'Forget this device';

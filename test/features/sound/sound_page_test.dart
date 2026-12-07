@@ -39,6 +39,7 @@ void main() {
     double textScale = 1,
     List<SoundOutput>? outputs,
     bool showLevelling = false,
+    bool disableAnimations = true,
   }) {
     engine = FakeSoundService(outputs: outputs);
     return ProviderScope(
@@ -53,7 +54,7 @@ void main() {
         SoundPage(showLevelling: showLevelling),
         brightness: brightness,
         textScale: textScale,
-        disableAnimations: true,
+        disableAnimations: disableAnimations,
       ),
     );
   }
@@ -161,6 +162,63 @@ void main() {
     await settle(tester);
     expect(find.widgetWithText(SoundPresetChip, 'Custom').hitTestable(), findsOneWidget);
     expect(tester.getRect(bass), before);
+    await finish(tester);
+  });
+
+  for (final isReduced in [false, true]) {
+    testWidgets('"Custom" ${isReduced ? 'shows at once without animations' : 'pops in'}', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app(disableAnimations: isReduced));
+      await settle(tester);
+      final bass = find.widgetWithText(SoundSlider, 'Bass');
+      await tester.scrollUntilVisible(bass, 200, scrollable: _page.first);
+      await tester.drag(
+        find.descendant(of: bass, matching: find.byType(GlassSlider)),
+        const Offset(60, 0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      final custom = find.widgetWithText(SoundPresetChip, 'Custom');
+      double opacity() => tester
+          .widget<FadeTransition>(
+            find.ancestor(of: custom, matching: find.byType(FadeTransition)).first,
+          )
+          .opacity
+          .value;
+      expect(opacity(), isReduced ? 1 : inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(opacity(), closeTo(1, 0.01));
+      await finish(tester);
+    });
+  }
+
+  testWidgets('the hint about forgetting shows only with a Bluetooth device', (tester) async {
+    const hint = 'Press and hold a Bluetooth device to forget it.';
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text(hint), findsNothing);
+    await finish(tester);
+    engine.dispose();
+
+    await tester.pumpWidget(
+      app(
+        outputs: [
+          ...FakeSoundService.fixedOutputs(),
+          const SoundOutput(
+            id: 'bt-1',
+            name: 'Test buds',
+            kind: SoundOutputKind.bluetooth,
+            isNew: false,
+            sound: FakeSoundService.flat,
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    expect(find.text(hint), findsOneWidget);
     await finish(tester);
   });
 

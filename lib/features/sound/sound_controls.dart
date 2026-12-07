@@ -13,6 +13,7 @@ import '../../platform/models.dart';
 import 'sound_format.dart';
 import 'sound_level_slider.dart';
 import 'sound_pills.dart';
+import 'sound_presets.dart';
 import 'sound_styles.dart';
 
 /// The Equalizer on/off card: 76 high, `surfaceContainerHigh`, `secondaryContainer` when on.
@@ -243,15 +244,9 @@ class SimpleEqPane extends StatelessWidget {
   final ValueChanged<double> onBass;
   final ValueChanged<double> onTreble;
 
-  /// S.css `.snd-presets`: 4 above and below the chips.
-  static const double _presetRowPadding = 4;
-  static const double _presetGap = 6;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final format = SoundFormat(l10n);
-    final isCustom = !SoundTuning.presetIds.contains(sound.preset);
     EqLevelSlider level(String name, double value, ValueChanged<double> onChanged) => EqLevelSlider(
       name: name,
       value: value,
@@ -263,37 +258,7 @@ class SimpleEqPane extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          label: l10n.soundPresetsLabel,
-          container: true,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: _presetRowPadding),
-            child: Wrap(
-              spacing: _presetGap,
-              runSpacing: AppSpacing.sm,
-              children: [
-                for (final id in SoundTuning.presetIds)
-                  SoundPresetChip(
-                    label: format.presetName(id),
-                    isSelected: sound.preset == id,
-                    onTap: () => onPreset(id),
-                  ),
-                // Keeps its place while hidden, so it never pushes the sliders down during a drag.
-                Visibility(
-                  visible: isCustom,
-                  maintainSize: true,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  child: SoundPresetChip(
-                    label: l10n.soundPresetCustom,
-                    isSelected: true,
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        SoundPresetChips(preset: sound.preset, onPreset: onPreset),
         const SizedBox(height: SoundSizes.gap),
         SoundCard(
           child: Column(

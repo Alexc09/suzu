@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// Subtitle of the Add a folder rows.
   ///
   /// In en, this message translates to:
-  /// **'For example a folder on an SD card'**
+  /// **'Like a folder on an SD card'**
   String get musicPlacesAddHint;
 
   /// Snackbar after a folder was added in Settings.
@@ -8539,6 +8539,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{output} is back to its default sound'**
   String soundResetDone(String output);
+
+  /// Under the output chips, when there is a Bluetooth device.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a Bluetooth device to forget it.'**
+  String get soundForgetHint;
 
   /// Menu item for a Bluetooth or other device that does not play now.
   ///

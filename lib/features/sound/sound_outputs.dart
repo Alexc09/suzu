@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
@@ -45,6 +46,9 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
   /// The section runs edge to edge so the chips can scroll under the edges; its text keeps the
   /// page's 16 dp side plus the design's 4.
   static const double _textSide = AppSpacing.listSide + 4;
+
+  static const double _hintIconSize = 15;
+  static const double _hintIconGap = 6;
 
   @override
   void initState() {
@@ -166,6 +170,18 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
                 ),
               ),
               style: noteStyle,
+            ),
+          ),
+        if (widget.sound.outputs.any((output) => output.kind == SoundOutputKind.bluetooth))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_textSide, AppSpacing.xs, _textSide, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(AppIcons.touchApp, size: _hintIconSize, color: colors.onSurfaceVariant),
+                const SizedBox(width: _hintIconGap),
+                Expanded(child: Text(l10n.soundForgetHint, style: noteStyle)),
+              ],
             ),
           ),
       ],
