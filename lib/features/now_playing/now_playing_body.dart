@@ -6,6 +6,7 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/ai_tag_chip.dart';
+import '../../core/widgets/even_button_row.dart';
 import '../../core/widgets/pill_button.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
@@ -55,6 +56,10 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
 
   /// Landscape: the cover's smallest side before the page scrolls.
   static const double _landscapeCoverMinSize = 120;
+
+  /// Landscape, lower than this: the tags and buttons stay on one line that scrolls sideways, so the
+  /// player's controls are all on the screen.
+  static const double _lowLandscapeHeight = 350;
 
   late final CoverSwap _swap = CoverSwap(this);
 
@@ -230,17 +235,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         const SizedBox(height: NowPlayingGaps.controls),
         _controls,
         const SizedBox(height: NowPlayingGaps.pills),
-        _part(
-          OpeningPart.pills,
-          Row(
-            children: [
-              for (final (index, pill) in pills.indexed) ...[
-                if (index > 0) const SizedBox(width: AppSpacing.sm),
-                Expanded(child: pill),
-              ],
-            ],
-          ),
-        ),
+        _part(OpeningPart.pills, EvenButtonRow(gap: AppSpacing.sm, children: pills)),
         const SizedBox(height: NowPlayingGaps.quick),
         quickActions,
         const SizedBox(height: NowPlayingGaps.bottom),
@@ -291,12 +286,17 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
                   alignment: AlignmentDirectional.centerStart,
                   child: _part(
                     OpeningPart.title,
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [?tagChip, ...pills],
-                    ),
+                    constraints.maxHeight < _lowLandscapeHeight
+                        ? SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(spacing: AppSpacing.sm, children: [?tagChip, ...pills]),
+                          )
+                        : Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: [?tagChip, ...pills],
+                          ),
                   ),
                 ),
                 const Spacer(),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../glass/glass.dart';
@@ -25,23 +27,62 @@ class AppBottomNav extends StatelessWidget {
     kind: GlassKind.bottomBar,
     child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: GlassDropField(
-        kind: GlassDropKind.bottomBar,
-        child: Row(
-          children: [
-            for (final (index, label) in labels.indexed)
-              Expanded(
-                child: AppNavWord(
-                  label: label,
-                  isSelected: index == selectedIndex,
-                  onTap: () => onSelected(index),
-                ),
-              ),
-          ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => NavWordsTextSize(
+          labels: labels,
+          wordWidth: constraints.maxWidth / labels.length,
+          child: GlassDropField(
+            kind: GlassDropKind.bottomBar,
+            child: Row(
+              children: [
+                for (final (index, label) in labels.indexed)
+                  Expanded(
+                    child: AppNavWord(
+                      label: label,
+                      isSelected: index == selectedIndex,
+                      onTap: () => onSelected(index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     ),
   );
+}
+
+/// Limits the phone's text size to what fits the longest word, so all words of the bottom bar or
+/// the rail are the same size.
+class NavWordsTextSize extends StatelessWidget {
+  const NavWordsTextSize({
+    super.key,
+    required this.labels,
+    required this.wordWidth,
+    required this.child,
+  });
+
+  final List<String> labels;
+
+  /// What one word and the room beside it can take.
+  final double wordWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppNavWord._style(context, AppNavWord._pickedWeight);
+    var widest = 1.0;
+    for (final label in labels) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: style),
+        textDirection: Directionality.of(context),
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    final largest = math.max(1.0, (wordWidth - 2 * GlassDropSizes.wordRoom) / widest);
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: largest, child: child);
+  }
 }
 
 /// One word of the bottom bar or the landscape rail, inside a [GlassDropField].
@@ -61,6 +102,14 @@ class AppNavWord extends StatelessWidget {
   static const double _textShare = 0.88;
   static const double _edgeRoom = 4;
   static const Duration _colorChange = Duration(milliseconds: 200);
+
+  static TextStyle _style(BuildContext context, double weight) =>
+      Theme.of(context).textTheme.labelLarge!.copyWith(
+        fontSize: _fontSize,
+        height: _lineHeight / _fontSize,
+        fontWeight: FontWeight(weight.round()),
+        fontVariations: [FontVariation.weight(weight)],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -94,11 +143,7 @@ class AppNavWord extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: AnimatedDefaultTextStyle(
                           duration: _colorChange,
-                          style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                            fontSize: _fontSize,
-                            height: _lineHeight / _fontSize,
-                            fontWeight: FontWeight(weight.round()),
-                            fontVariations: [FontVariation.weight(weight)],
+                          style: _style(context, weight).copyWith(
                             color: isSelected
                                 ? colors.onSurface
                                 : Color.lerp(colors.onSurfaceVariant, colors.onSurface, _textShare),

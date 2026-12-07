@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'even_button_row.dart';
 import 'sheet_layout.dart';
 import 'sheet_lock.dart';
 
@@ -85,6 +86,8 @@ class BottomSheetFrame extends StatelessWidget {
 
   Widget _header(BuildContext context) {
     final colors = context.colors;
+    // The design counts its lines at the normal text size.
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       child: Column(
@@ -101,8 +104,8 @@ class BottomSheetFrame extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              maxLines: subtitleMaxLines,
-              overflow: TextOverflow.ellipsis,
+              maxLines: isLargeText ? null : subtitleMaxLines,
+              overflow: isLargeText ? null : TextOverflow.ellipsis,
               style: isSubtitleProminent
                   ? Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface)
                   : context.appText.note.copyWith(color: colors.onSurfaceVariant),
@@ -124,14 +127,7 @@ class SheetActions extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final (index, child) in children.indexed) ...[
-        if (index > 0) SizedBox(width: gap),
-        Expanded(child: child),
-      ],
-    ],
-  );
+  Widget build(BuildContext context) => EvenButtonRow(gap: gap, children: children);
 }
 
 /// Opens a sheet: a piece of glass [_SheetPlace.margin] from the screen's edges, at most 86% of the

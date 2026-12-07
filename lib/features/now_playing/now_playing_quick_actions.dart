@@ -33,31 +33,35 @@ class NowPlayingQuickActions extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // A narrow column takes a few dp off each.
         children: [
-          _QuickAction(
-            icon: AppIcons.playlistAdd,
-            label: l10n.nowPlayingAdd,
-            semanticLabel: l10n.nowPlayingAddLabel,
-            onTap: () =>
-                ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
-          ),
-          _QuickAction(
-            icon: AppIcons.queueMusic,
-            label: l10n.nowPlayingQueue,
-            onTap: () => host.openQueue(context),
-          ),
-          _QuickAction(
-            icon: AppIcons.equalizer,
-            label: l10n.soundNowPlayingAction,
-            onTap: () => host.openSound(context),
-          ),
-          const _SpeedQuickAction(),
-          _QuickAction(
-            icon: AppIcons.lyrics,
-            label: l10n.nowPlayingLyrics,
-            isSelected: isLyricsMode,
-            onTap: onToggleLyrics,
-          ),
+          for (final action in [
+            _QuickAction(
+              icon: AppIcons.playlistAdd,
+              label: l10n.nowPlayingAdd,
+              semanticLabel: l10n.nowPlayingAddLabel,
+              onTap: () =>
+                  ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
+            ),
+            _QuickAction(
+              icon: AppIcons.queueMusic,
+              label: l10n.nowPlayingQueue,
+              onTap: () => host.openQueue(context),
+            ),
+            _QuickAction(
+              icon: AppIcons.equalizer,
+              label: l10n.soundNowPlayingAction,
+              onTap: () => host.openSound(context),
+            ),
+            const _SpeedQuickAction(),
+            _QuickAction(
+              icon: AppIcons.lyrics,
+              label: l10n.nowPlayingLyrics,
+              isSelected: isLyricsMode,
+              onTap: onToggleLyrics,
+            ),
+          ])
+            Flexible(child: action),
         ],
       ),
     );
@@ -95,6 +99,9 @@ class _QuickAction extends StatelessWidget {
   static const double _minHeight = 52;
   static const double _iconSize = 22;
   static const double _labelGap = 2;
+
+  /// Five words side by side touch above this.
+  static const double _largestLabelScale = 1.6;
   static const BorderRadius _radius = BorderRadius.all(Radius.circular(14));
 
   final IconData icon;
@@ -146,6 +153,9 @@ class _QuickAction extends StatelessWidget {
                   const SizedBox(height: _labelGap),
                   Text(
                     label,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: _largestLabelScale),
                     style: NowPlayingText.quickLabel.copyWith(
                       color: isOn
                           ? colors.onSecondaryContainer

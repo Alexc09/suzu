@@ -166,6 +166,9 @@ class _Footer extends StatelessWidget {
   final int songCount;
   final VoidCallback onClear;
 
+  /// With larger text the two may not fit side by side.
+  static const double _oneLineMaxScale = 1.15;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -175,20 +178,23 @@ class _Footer extends StatelessWidget {
         : matchCount > 0
         ? l10n.libraryFilterShow(matchCount)
         : l10n.libraryFilterNoMatch;
+    final clear = PillButton(
+      label: l10n.libraryFilterClearAll,
+      style: PillButtonStyle.tonal,
+      onPressed: hasPicks ? onClear : null,
+    );
+    final show = PillButton(
+      label: showLabel,
+      onPressed: hasPicks && matchCount == 0 ? null : () => Navigator.of(context).pop(),
+    );
+    if (MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale) {
+      return SheetActions(children: [clear, show]);
+    }
     return Row(
       children: [
-        PillButton(
-          label: l10n.libraryFilterClearAll,
-          style: PillButtonStyle.tonal,
-          onPressed: hasPicks ? onClear : null,
-        ),
+        clear,
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: PillButton(
-            label: showLabel,
-            onPressed: hasPicks && matchCount == 0 ? null : () => Navigator.of(context).pop(),
-          ),
-        ),
+        Expanded(child: show),
       ],
     );
   }

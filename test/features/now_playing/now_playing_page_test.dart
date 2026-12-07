@@ -275,6 +275,58 @@ void main() {
     });
   }
 
+  for (final isLyricsMode in [false, true]) {
+    testWidgets('at 800 × 360 dp the player controls are all on the screen'
+        '${isLyricsMode ? ', also with the lyrics' : ''}', (tester) async {
+      const bars = FakeViewPadding(top: 24, bottom: 24);
+      usePhoneWindow(tester, size: const Size(800, 360), pixelRatio: 1);
+      tester.view.padding = bars;
+      tester.view.viewPadding = bars;
+      await start(tester);
+      await tester.pumpWidget(
+        app(
+          session: const NowPlayingSession(listName: 'Late night', shuffleKind: ShuffleKind.random),
+        ),
+      );
+      await settle(tester);
+      if (isLyricsMode) {
+        await tester.tap(find.text('Lyrics'));
+        await settle(tester);
+      }
+      for (final control in [
+        find.bySemanticsLabel(RegExp('^Shuffle: ')),
+        find.byTooltip('Previous'),
+        find.bySemanticsLabel('Play'),
+        find.byTooltip('Next'),
+        find.byTooltip('Repeat off'),
+      ]) {
+        expect(tester.getRect(control.first).bottom, lessThanOrEqualTo(360 - 24));
+      }
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  testWidgets('at 200% text on a 360 dp phone no button word is cut or touches the next', (
+    tester,
+  ) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await start(tester);
+    await tester.pumpWidget(app(textScale: largeTextScale));
+    await settle(tester);
+    for (final label in ['More like this', 'Song info']) {
+      expectTextWhole(tester, find.text(label));
+    }
+    final words = [
+      for (final label in ['Add', 'Queue', 'Sound', 'Speed', 'Lyrics'])
+        tester.getRect(find.text(label)),
+    ];
+    for (var i = 1; i < words.length; i++) {
+      expect(words[i].left - words[i - 1].right, greaterThanOrEqualTo(4));
+    }
+    await finish(tester);
+  });
+
   testWidgets('in landscape at 200% text the page scrolls instead of overflowing', (tester) async {
     usePhoneWindow(tester, size: const Size(2340, 1080) / 2.625, pixelRatio: 2.625);
     await start(tester);
@@ -571,9 +623,7 @@ void main() {
         matching: find.byType(SnackBar),
       );
       expect(snackBar, findsOneWidget);
-      final shown = tester.getRect(
-        find.descendant(of: snackBar, matching: find.byType(GlassPane)),
-      );
+      final shown = tester.getRect(find.descendant(of: snackBar, matching: find.byType(GlassPane)));
       for (final control in [
         find.text('Queue'),
         find.text('Lyrics'),
@@ -585,9 +635,7 @@ void main() {
         final at = tester.getRect(control);
         expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
       }
-      final cover = tester.getRect(
-        find.byType(NowPlayingBigCover),
-      );
+      final cover = tester.getRect(find.byType(NowPlayingBigCover));
       expect(
         shown.bottom,
         moreOrLessEquals(cover.bottom - 12, epsilon: 0.5),
@@ -722,10 +770,7 @@ void main() {
     await start(tester);
     final labels = LabelsRepository(db, clock.asClock, const LabelTuning());
     await tester.runAsync(() async {
-      for (final (field, value) in [
-        (LabelField.bpm, '80'),
-        (LabelField.key, 'D minor'),
-      ]) {
+      for (final (field, value) in [(LabelField.bpm, '80'), (LabelField.key, 'D minor')]) {
         await labels.addFix(
           UserLabelFix(songId: ids[0], field: field, action: LabelFixAction.set, value: value),
         );

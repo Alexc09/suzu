@@ -33,19 +33,23 @@ class AppNavRail extends StatelessWidget {
         width: AppSizes.navRailWidth,
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          child: Column(
-            children: [
-              // A drop of its own for each word: the bar's drop only travels sideways.
-              for (final (index, label) in labels.indexed)
-                GlassDropField(
-                  kind: GlassDropKind.bottomBar,
-                  child: AppNavWord(
-                    label: label,
-                    isSelected: index == selectedIndex,
-                    onTap: () => onSelected(index),
+          child: NavWordsTextSize(
+            labels: labels,
+            wordWidth: AppSizes.navRailWidth,
+            child: Column(
+              children: [
+                // A drop of its own for each word: the bar's drop only travels sideways.
+                for (final (index, label) in labels.indexed)
+                  GlassDropField(
+                    kind: GlassDropKind.bottomBar,
+                    child: AppNavWord(
+                      label: label,
+                      isSelected: index == selectedIndex,
+                      onTap: () => onSelected(index),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
