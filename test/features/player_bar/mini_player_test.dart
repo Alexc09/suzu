@@ -1,10 +1,28 @@
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/features/now_playing/now_playing_view_model.dart';
 import 'package:music_player/features/player_bar/player_bar.dart';
+import 'package:music_player/platform/artwork_cache.dart';
+import 'package:music_player/platform/fake_library_service.dart';
 
 import '../../core/ui_test_kit.dart';
 import 'player_test_kit.dart';
+
+/// Gives every song the same [cover], which a test can change.
+class _CoverLibrary extends FakeLibraryService {
+  _CoverLibrary() : super(isPermissionGranted: true);
+
+  Uint8List cover = Uint8List.fromList([1]);
+
+  @override
+  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) async => cover;
+}
 
 void main() {
   group('MiniPlayerViewModel', () {
@@ -74,6 +92,34 @@ void main() {
       await h.player.setQueue(const []);
       await pumpEventQueue();
       expect(viewState(), isNull);
+    });
+
+    test('a changed title and cover of the playing song show here and on Now playing', () async {
+      final library = _CoverLibrary();
+      final edited = await PlayerHarness.start(songCount: 3, library: library);
+      addTearDown(edited.dispose);
+      final songId = edited.songIds.first;
+      edited.container.listen(miniPlayerViewModelProvider, (_, _) {});
+      edited.container.listen(nowPlayingSongProvider(songId), (_, _) {});
+      await edited.controller.playSongs(edited.songIds, listName: 'Rainy Day Mix');
+      await pumpEventQueue();
+
+      await edited.container.read(libraryRepositoryProvider).updateSongRows({
+        songId: const SongsCompanion(title: Value('New Name')),
+      });
+      await pumpEventQueue();
+      MiniPlayerViewState mini() => edited.container.read(miniPlayerViewModelProvider)!;
+      NowPlayingSong page() => edited.container.read(nowPlayingSongProvider(songId)).requireValue;
+      expect(mini().title, 'New Name');
+      expect(page().song.title, 'New Name');
+
+      // As the tag editor does after a cover change, once the rows are saved.
+      library.cover = Uint8List.fromList([2]);
+      edited.container.read(artworkCacheProvider).clear();
+      edited.container.invalidate(artworkProvider);
+      await pumpEventQueue();
+      expect(mini().artworkBytes, library.cover);
+      expect(page().artwork, library.cover);
     });
   });
 

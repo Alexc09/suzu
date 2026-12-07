@@ -20,12 +20,20 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
   Song? _song;
   Uint8List? _artwork;
   int? _loadingSongId;
+  int _loads = 0;
+  ProviderSubscription<AsyncValue<Uint8List?>>? _cover;
 
   @override
   MiniPlayerViewState? build() {
     final player = ref.read(playerServiceProvider);
     final subscription = player.states.listen(_onPlayerState);
     ref.onDispose(subscription.cancel);
+    // Edit tags can change the playing song's title and artist while it goes on playing.
+    final songsChanged = ref
+        .read(libraryRepositoryProvider)
+        .watchSongsChanged()
+        .listen((_) => _reloadSong());
+    ref.onDispose(songsChanged.cancel);
     scheduleMicrotask(() {
       if (ref.mounted) _onPlayerState(player.state);
     });
@@ -40,17 +48,22 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
       return;
     }
     if (_song?.id != songId) {
-      unawaited(_loadSong(songId));
+      if (_loadingSongId != songId) unawaited(_loadSong(songId));
       return;
     }
     state = _viewState(_song!, playerState);
   }
 
+  void _reloadSong() {
+    final songId = ref.read(playerServiceProvider).state.currentSongId;
+    if (songId != null) unawaited(_loadSong(songId));
+  }
+
   Future<void> _loadSong(int songId) async {
-    if (_loadingSongId == songId) return;
     _loadingSongId = songId;
+    final load = ++_loads;
     final rows = await ref.read(libraryRepositoryProvider).songsByIds([songId]);
-    if (!ref.mounted || _loadingSongId != songId) return;
+    if (!ref.mounted || load != _loads) return;
     if (rows.isEmpty) {
       throw StateError('The playing song $songId is not in the library.');
     }
@@ -59,11 +72,25 @@ class MiniPlayerViewModel extends Notifier<MiniPlayerViewState?> {
     final artwork = await ref
         .read(artworkCacheProvider)
         .load(song.mediaStoreId, miniPlayerArtworkPx);
-    if (!ref.mounted || _loadingSongId != songId) return;
+    if (!ref.mounted || load != _loads) return;
     _song = song;
     _artwork = artwork;
     _loadingSongId = null;
     state = _viewState(song, ref.read(playerServiceProvider).state);
+    _followCover(song);
+  }
+
+  /// A changed cover is forgotten by the shared cache only after the song's row changed.
+  void _followCover(Song song) {
+    _cover?.close();
+    _cover = ref.listen(
+      artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: miniPlayerArtworkPx)),
+      (_, cover) {
+        if (cover.isLoading || !cover.hasValue || _song?.id != song.id) return;
+        _artwork = cover.value;
+        state = _viewState(_song!, ref.read(playerServiceProvider).state);
+      },
+    );
   }
 
   MiniPlayerViewState _viewState(Song song, PlayerState playerState) =>

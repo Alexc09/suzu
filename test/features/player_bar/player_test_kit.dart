@@ -6,6 +6,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/player_controller.dart';
 import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
@@ -44,10 +45,11 @@ class PlayerHarness {
     ); // Starts following the player.
   }
 
-  /// Seeds [songCount] made-up songs. [overrides] go after the base ones, so they win.
+  /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers).
   static Future<PlayerHarness> start({
     int songCount = 8,
     int seed = 7,
+    LibraryService? library,
     List<Override> overrides = const [],
   }) async {
     final db = inMemoryDatabase();
@@ -66,7 +68,7 @@ class PlayerHarness {
     final player = FakePlayerService(periodicTimer: timers.create);
     final container = ProviderContainer(
       overrides: [
-        ...playerOverrides(db, player, seed: seed),
+        ...playerOverrides(db, player, seed: seed, library: library),
         ...overrides,
       ],
     );
@@ -102,11 +104,12 @@ List<Override> playerOverrides(
   AppDatabase db,
   FakePlayerService player, {
   int seed = 7,
+  LibraryService? library,
 }) => [
   databaseProvider.overrideWithValue(db),
   playerServiceProvider.overrideWithValue(player),
   libraryServiceProvider.overrideWithValue(
-    FakeLibraryService(isPermissionGranted: true),
+    library ?? FakeLibraryService(isPermissionGranted: true),
   ),
   playerRandomProvider.overrideWithValue(Random(seed)),
 ];
