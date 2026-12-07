@@ -157,7 +157,7 @@ class _LabelChip extends StatelessWidget {
   final VoidCallback onTap;
 
   /// Takes off the 2 that the frame adds, so the chip is 32 high.
-  static const VisualDensity _density = VisualDensity(vertical: -0.5);
+  static const VisualDensity _density = VisualDensity(vertical: -1);
 
   /// Beside the chip's own 8 around its label.
   static const double _sidePadding = 6;
@@ -166,32 +166,37 @@ class _LabelChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
+    // Not picked: the sheet shows through (design `.chip`). A chip's own Material paints the
+    // canvas colour under any see-through fill.
     return MinTouchTarget(
-      child: FilterChip(
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: _density,
-        backgroundColor: Colors.transparent,
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.sm,
-          children: [
-            Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
-            Text(
-              '$songCount',
-              style: textTheme.bodySmall?.copyWith(
-                color: isPicked ? colors.onSecondaryContainer : colors.onSurfaceVariant,
-                fontFeatures: AppFonts.tabularFigures,
+      child: Theme(
+        data: Theme.of(context).copyWith(canvasColor: Colors.transparent),
+        child: FilterChip(
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: _density,
+          color: WidgetStatePropertyAll(isPicked ? colors.secondaryContainer : Colors.transparent),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.sm,
+            children: [
+              Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+              Text(
+                '$songCount',
+                style: textTheme.bodySmall?.copyWith(
+                  color: isPicked ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                  fontFeatures: AppFonts.tabularFigures,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
+          labelStyle: textTheme.bodyMedium?.copyWith(
+            color: isPicked ? colors.onSecondaryContainer : colors.onSurface,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+          selected: isPicked,
+          showCheckmark: false,
+          onSelected: (_) => onTap(),
         ),
-        labelStyle: textTheme.bodyMedium?.copyWith(
-          color: isPicked ? colors.onSecondaryContainer : colors.onSurface,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
-        selected: isPicked,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
       ),
     );
   }
