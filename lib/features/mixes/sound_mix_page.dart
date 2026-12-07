@@ -77,6 +77,14 @@ class SoundMixPage extends ConsumerWidget {
     final undo = ref.watch(inListUndoProvider);
     return TabPageScaffold(
       title: mix.namesTitle(l10n),
+      menuEntries: [
+        if (songIds.isNotEmpty)
+          AppMenuItem(
+            icon: AppIcons.fileExport,
+            label: l10n.playlistsExport,
+            onSelected: () => host.exportMix(context, title: listName, songIds: songIds),
+          ),
+      ],
       slivers: [
         SliverToBoxAdapter(
           child: SoundMixHeader(mix: mix, songCount: songList.length),

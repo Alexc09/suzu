@@ -168,7 +168,9 @@ void main() {
       WidgetTester tester, {
       PickedPlaylistFile? file,
       bool hasRoadTrip = false,
+      int failures = 0,
     }) async {
+      var failuresLeft = failures;
       usePhoneWindow(tester);
       final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       if (hasRoadTrip) {
@@ -186,7 +188,10 @@ void main() {
                 ref.watch(databaseProvider),
                 ref.watch(playlistRepositoryProvider),
                 durationToleranceSeconds: 2,
-                runInBackground: <R>(FutureOr<R> Function() work) async => work(),
+                runInBackground: <R>(FutureOr<R> Function() work) async {
+                  if (failuresLeft-- > 0) throw StateError('made-up failure');
+                  return work();
+                },
               ),
             ),
           ],
@@ -241,6 +246,22 @@ void main() {
       expect(find.byType(PlaylistImportSheet), findsNothing);
       expect(find.text('Night drive 2'), findsWidgets);
       expect(find.text('Paper Lanterns'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('after a failure, Try again imports the same file', (tester) async {
+      final (db, _, picker) = await start(
+        tester,
+        file: madeUpFile('Night drive.m3u8', roadTripFile),
+        failures: 1,
+      );
+      await tapImport(tester);
+      expect(find.text('Couldn’t import the playlist.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settle(tester);
+      expect(find.text('Imported “Night drive”'), findsOneWidget);
+      expect(picker.pickCount, 1);
       await closeDatabase(tester, db);
     });
 

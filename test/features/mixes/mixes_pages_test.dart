@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/mix_card.dart' show MixCard;
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
@@ -105,6 +106,12 @@ class _RecordingMixesHost implements MixesHost {
 
   /// Song ids for which play next fails with "playing now".
   Set<int> playingNow = {};
+
+  final List<(String, List<int>)> exported = [];
+
+  @override
+  void exportMix(BuildContext context, {required String title, required List<int> songIds}) =>
+      exported.add((title, songIds));
 
   @override
   Future<void> playSongs(
@@ -396,6 +403,16 @@ void main() {
       await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
       await tester.pump();
       expectPlayedOnce(startIndex: 0, shuffle: true, withOptions: true);
+    });
+
+    testWidgets('the ⋮ at the top has only Export', (tester) async {
+      await openMix(tester);
+      await tester.tap(find.byIcon(AppIcons.moreVert).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export'));
+      await tester.pumpAndSettle();
+      expect(host.exported.single.$2, [for (final song in _energeticSongs) song.id]);
+      expect(find.text('Settings'), findsNothing);
     });
 
     testWidgets('tapping a song plays the whole mix from that song', (tester) async {

@@ -2403,6 +2403,107 @@ data class TrimResult (
     return "TrimResult(problem=$problem, durationMs=$durationMs, sizeBytes=$sizeBytes, dateModifiedSec=$dateModifiedSec)"
   }
 }
+
+/**
+ * One song file to put in the zip.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ZipSong (
+  val mediaStoreId: Long,
+  /** A plain file name without folders; no two in one zip are the same. */
+  val nameInZip: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ZipSong {
+      val mediaStoreId = pigeonVar_list[0] as Long
+      val nameInZip = pigeonVar_list[1] as String
+      return ZipSong(mediaStoreId, nameInZip)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      mediaStoreId,
+      nameInZip,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as ZipSong
+    return BridgePigeonUtils.deepEquals(this.mediaStoreId, other.mediaStoreId) && BridgePigeonUtils.deepEquals(this.nameInZip, other.nameInZip)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.mediaStoreId)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.nameInZip)
+    return result
+  }
+  override fun toString(): String {
+    return "ZipSong(mediaStoreId=$mediaStoreId, nameInZip=$nameInZip)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SongZipRequest (
+  /** `Long drive.zip`. When the folder has that name, Android adds a number. */
+  val zipName: String,
+  val playlistFileName: String,
+  val playlistText: String,
+  val songs: List<ZipSong>,
+  /** The folder from `SystemHostApi.pickExportFolder`; null for Download. */
+  val treeUri: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SongZipRequest {
+      val zipName = pigeonVar_list[0] as String
+      val playlistFileName = pigeonVar_list[1] as String
+      val playlistText = pigeonVar_list[2] as String
+      val songs = pigeonVar_list[3] as List<ZipSong>
+      val treeUri = pigeonVar_list[4] as String?
+      return SongZipRequest(zipName, playlistFileName, playlistText, songs, treeUri)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      zipName,
+      playlistFileName,
+      playlistText,
+      songs,
+      treeUri,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SongZipRequest
+    return BridgePigeonUtils.deepEquals(this.zipName, other.zipName) && BridgePigeonUtils.deepEquals(this.playlistFileName, other.playlistFileName) && BridgePigeonUtils.deepEquals(this.playlistText, other.playlistText) && BridgePigeonUtils.deepEquals(this.songs, other.songs) && BridgePigeonUtils.deepEquals(this.treeUri, other.treeUri)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.zipName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.playlistFileName)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.playlistText)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.songs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.treeUri)
+    return result
+  }
+  override fun toString(): String {
+    return "SongZipRequest(zipName=$zipName, playlistFileName=$playlistFileName, playlistText=$playlistText, songs=$songs, treeUri=$treeUri)"
+  }
+}
 private open class BridgePigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -2621,6 +2722,16 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
           TrimResult.fromList(it)
         }
       }
+      172.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          ZipSong.fromList(it)
+        }
+      }
+      173.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SongZipRequest.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -2796,6 +2907,14 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       is TrimResult -> {
         stream.write(171)
+        writeValue(stream, value.toList())
+      }
+      is ZipSong -> {
+        stream.write(172)
+        writeValue(stream, value.toList())
+      }
+      is SongZipRequest -> {
+        stream.write(173)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -5185,6 +5304,159 @@ class TrimEvents(private val binaryMessenger: BinaryMessenger, private val messa
       val channelName = "dev.flutter.pigeon.music_player.TrimEvents.onPreviewEnded$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(null) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+}
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface SongZipHostApi {
+  /**
+   * Whether the app may write into Download without asking (Android 10 and newer). Otherwise
+   * the user picks a folder.
+   */
+  fun canSaveToDownload(): Boolean
+  /** The size of each song's file now, in the order given; null for a file that can't be read. */
+  suspend fun songFileSizes(mediaStoreIds: List<Long>): List<Long?>
+  /**
+   * Writes the zip and returns the name it got. On any failure, and on [cancelZip], no file is
+   * left behind.
+   */
+  suspend fun saveZip(request: SongZipRequest): String
+  /** Stops [saveZip], which then fails with `zip-cancelled`. */
+  fun cancelZip()
+  /**
+   * The name of a zip that was not finished because the app closed, once; its half file is
+   * deleted. Null when there is none.
+   */
+  suspend fun takeInterruptedZip(): String?
+
+  companion object {
+    /** The codec used by SongZipHostApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+    /** Sets up an instance of `SongZipHostApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: SongZipHostApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongZipHostApi.canSaveToDownload$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.canSaveToDownload())
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongZipHostApi.songFileSizes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.songFileSizes(mediaStoreIdsArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongZipHostApi.saveZip$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val requestArg = args[0] as SongZipRequest
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.saveZip(requestArg))
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongZipHostApi.cancelZip$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.cancelZip()
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SongZipHostApi.takeInterruptedZip$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.takeInterruptedZip())
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}
+/**
+ * Kotlin → Flutter, while [SongZipHostApi.saveZip] runs.
+ *
+ * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
+ */
+class SongZipEvents(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+  companion object {
+    /** The codec used by SongZipEvents. */
+    val codec: MessageCodec<Any?> by lazy {
+      BridgePigeonCodec()
+    }
+  }
+  /** Song bytes copied so far. */
+  suspend fun onZipProgress(copiedBytesArg: Long)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.SongZipEvents.onZipProgress$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(copiedBytesArg)) {
         if (it is List<*>) {
           if (it.size > 1) {
             continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))

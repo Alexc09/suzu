@@ -7,6 +7,8 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/widgets/search_text_field.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/logic/search.dart';
 
@@ -70,31 +72,12 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    0,
-                    AppSpacing.xl,
-                    AppSpacing.sm,
-                  ),
-                  // One node named by the hint, as big as the bar: the field inside it is only 40
-                  // high.
-                  child: MergeSemantics(
-                    child: SearchBar(
-                      controller: _query,
-                      hintText: l10n.stylesPickerSearch,
-                      leading: const Icon(AppIcons.search),
-                      elevation: const WidgetStatePropertyAll(0),
-                      constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
-                      trailing: [
-                        if (_query.text.isNotEmpty)
-                          IconButton(
-                            tooltip: l10n.stylesClearSearch,
-                            icon: const Icon(AppIcons.close),
-                            onPressed: () => setState(_query.clear),
-                          ),
-                      ],
-                      onChanged: (_) => setState(() {}),
-                    ),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: SearchTextField(
+                    controller: _query,
+                    label: l10n.stylesPickerFieldLabel,
+                    hint: l10n.stylesPickerSearch,
+                    onChanged: (_) => setState(() {}),
                   ),
                 ),
                 ..._results(l10n, state),
@@ -116,27 +99,31 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
           ),
         ];
       }
-      return [
-        _GroupLabel(l10n.stylesPickerLabelCount(matches.length)),
-        for (final label in matches) _PickerRow(label: label, state: state),
-      ];
+      return [_GroupLabel(l10n.stylesPickerLabelCount(matches.length)), _rows(matches, state)];
     }
     final pinned = [for (final key in state.pinned) LabelWithCount(key, state.countOf(key))];
     final mostSongs = sortByCount([
       for (final entry in state.countByLabel.entries)
-        if (!state.isPinned(entry.key)) LabelWithCount(entry.key, entry.value),
+        if (!state.isPinned(entry.key) && !state.isHidden(entry.key))
+          LabelWithCount(entry.key, entry.value),
     ]).take(_mostSongsShown);
     return [
-      if (pinned.isNotEmpty) ...[
-        _GroupLabel(l10n.stylesPinned),
-        for (final label in pinned) _PickerRow(label: label, state: state),
-      ],
+      if (pinned.isNotEmpty) ...[_GroupLabel(l10n.stylesPinned), _rows(pinned, state)],
       _GroupLabel(l10n.stylesPickerMostSongs),
-      for (final label in mostSongs) _PickerRow(label: label, state: state),
+      _rows(mostSongs, state),
     ];
   }
+
+  Widget _rows(Iterable<LabelWithCount> labels, StylesState state) => OptionList(
+    bottom: AppSpacing.sm,
+    children: [for (final label in labels) _PickerRow(label: label, state: state)],
+  );
 }
 
+/// Design `.sty-opt`, as high as its two lines make it.
+const double _rowMinHeight = 57;
+
+/// The pin is a mark that several rows can have, so it gets no tile and no picked look.
 class _PickerRow extends ConsumerWidget {
   const _PickerRow({required this.label, required this.state});
 
@@ -150,31 +137,65 @@ class _PickerRow extends ConsumerWidget {
     final key = label.key;
     final isPinned = state.isPinned(key);
     final details = [
-      labelKindText(l10n, key.kind),
       ?key.styleGroup,
       if (isPinned) l10n.stylesPinned,
       if (state.isHidden(key)) l10n.stylesHiddenByYou,
-    ].reduce(l10n.libraryJoined);
+    ];
     return Semantics(
       toggled: isPinned,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        leading: Icon(
+      child: OptionRow(
+        mark: Icon(
           AppIcons.pushPin,
           fill: isPinned ? 1 : 0,
           color: isPinned ? colors.primary : colors.onSurfaceVariant,
         ),
-        title: Text(labelName(l10n, key)),
-        subtitle: Text(details),
+        title: labelName(l10n, key),
+        isTitleStrong: isPinned,
+        minHeight: _rowMinHeight,
+        subtitleSpan: TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: _KindBadge(labelKindText(l10n, key.kind)),
+            ),
+            if (details.isNotEmpty) TextSpan(text: details.reduce(l10n.libraryJoined)),
+          ],
+        ),
         trailing: Text(
           labelSongCountText(
             l10n,
             label.songCount,
             isAnalysing: ref.watch(isAnalysisRunningProvider),
           ),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+          style: context.appText.rowTrailing.copyWith(color: colors.onSurfaceVariant),
         ),
         onTap: () => ref.read(stylesActionsProvider).togglePin(key),
+      ),
+    );
+  }
+}
+
+/// "Style", "Language", "Mood" or "Instrument" in a thin frame (design `.sty-type`).
+class _KindBadge extends StatelessWidget {
+  const _KindBadge(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      margin: const EdgeInsetsDirectional.only(end: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        border: Border.all(color: colors.outline),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+      ),
+      child: Text(
+        text,
+        style: context.appText.tag.copyWith(
+          fontWeight: FontWeight.w400,
+          color: colors.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -186,10 +207,18 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.xl, AppSpacing.xs),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.textSide,
+      AppSpacing.md,
+      AppSpacing.textSide,
+      AppSpacing.sm,
+    ),
     child: Semantics(
       header: true,
-      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
+      child: Text(
+        text,
+        style: context.appText.groupLabel.copyWith(color: context.colors.primary, height: 1),
+      ),
     ),
   );
 }

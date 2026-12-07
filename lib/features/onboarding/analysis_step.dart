@@ -51,7 +51,7 @@ class AnalysisStep extends StatelessWidget {
             (
               icon: AppIcons.bolt,
               title: l10n.onboardingAnalysisFactCharging,
-              hint: l10n.onboardingAnalysisFactChargingHint,
+              hint: null,
             ),
           ],
         ),

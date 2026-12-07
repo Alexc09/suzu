@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../theme/app_dimensions.dart';
 
 /// Marks [child] as needing a touch area of at least [minWidth] by [minHeight] without changing
-/// its size or the layout. The extra area works only inside a [MinTouchTargetArea] above it
+/// its size or the layout. Screen readers get one node as big as the touch area. The extra area works only inside a [MinTouchTargetArea] above it
 /// (Flutter hit-tests a box only inside its parents' bounds, so the area is the ancestor with
 /// the room, such as a padded row). Use it for the 32 dp chips and links the design draws small.
 class MinTouchTarget extends SingleChildRenderObjectWidget {
@@ -46,6 +46,17 @@ class RenderMinTouchTarget extends RenderProxyBox {
       size.width + extraWidth / 2,
       size.height + extraHeight / 2,
     );
+  }
+
+  @override
+  Rect get semanticBounds => touchArea;
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config
+      ..isSemanticBoundary = true
+      ..isMergingSemanticsOfDescendants = true;
   }
 
   @override

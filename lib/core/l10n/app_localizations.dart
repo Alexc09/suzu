@@ -986,6 +986,12 @@ abstract class AppLocalizations {
   /// **'Type a style or language, like K-pop'**
   String get stylesPickerSearch;
 
+  /// No description provided for @stylesPickerFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search styles and languages'**
+  String get stylesPickerFieldLabel;
+
   /// No description provided for @stylesPickerMostSongs.
   ///
   /// In en, this message translates to:
@@ -1009,12 +1015,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only styles and languages that your songs have are listed.'**
   String get stylesPickerNoMatchText;
-
-  /// No description provided for @stylesClearSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear search'**
-  String get stylesClearSearch;
 
   /// No description provided for @stylesPin.
   ///
@@ -1111,12 +1111,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You took them all out. Put any back below.'**
   String get stylesEmptyText;
-
-  /// No description provided for @stylesMoreFor.
-  ///
-  /// In en, this message translates to:
-  /// **'More for {label}'**
-  String stylesMoreFor(String label);
 
   /// No description provided for @stylesSortTitle.
   ///
@@ -2369,7 +2363,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsThemeSheetSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'How light or dark the app is. Colour theme and colour source stay as they are.'**
+  /// **'How light or dark the app is. The colour theme stays as it is.'**
   String get settingsThemeSheetSubtitle;
 
   /// No description provided for @settingsThemeAmoledNote.
@@ -3895,6 +3889,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smart playlists save the songs they hold now. The files will not change later.'**
   String get exportSnapshotNoteAll;
+
+  /// The first Export sheet: the playlist file, or a .zip with the songs too.
+  ///
+  /// In en, this message translates to:
+  /// **'Export “{name}”'**
+  String exportChoiceTitle(String name);
+
+  /// Under exportChoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}. What do you want to save?'**
+  String exportChoiceSubtitle(int count);
+
+  /// First choice: an .m3u8 file.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist file only'**
+  String get exportChoiceFile;
+
+  /// Under exportChoiceFile.
+  ///
+  /// In en, this message translates to:
+  /// **'A small .m3u8 file. The songs stay where they are.'**
+  String get exportChoiceFileHint;
+
+  /// Second choice: a .zip.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist and its songs'**
+  String get exportChoiceZip;
+
+  /// Under exportChoiceZip, until the files are measured.
+  ///
+  /// In en, this message translates to:
+  /// **'One .zip with the playlist file and the {count, plural, =1{1 song file} other{{count} song files}}'**
+  String exportChoiceZipHint(int count);
+
+  /// Under exportChoiceZip; size is exportMegabytes or exportGigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'One .zip with the playlist file and the {count, plural, =1{1 song file} other{{count} song files}} · {size}'**
+  String exportChoiceZipHintSize(int count, String size);
+
+  /// For a smart playlist or a sound mix.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves the {count, plural, =1{1 song} other{{count} songs}} it holds now.'**
+  String exportChoiceSnapshot(int count);
+
+  /// A file size.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} MB'**
+  String exportMegabytes(int count);
+
+  /// A file size with one decimal.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} GB'**
+  String exportGigabytes(String amount);
+
+  /// The .zip sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Save “{file}”'**
+  String exportZipTitle(String file);
+
+  /// Files in the .zip and their size.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}} · {size}'**
+  String exportZipSubtitle(int count, String size);
+
+  /// Heading over the first file names.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside the .zip'**
+  String get exportZipInside;
+
+  /// Under the first file names.
+  ///
+  /// In en, this message translates to:
+  /// **'…and {count, plural, =1{1 more song file} other{{count} more song files}}'**
+  String exportZipMore(int count);
+
+  /// Under the file names.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist file points to the songs next to it, so it works wherever the .zip is unpacked.'**
+  String get exportZipNote;
+
+  /// The phone's Download folder, as Android calls it.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get exportZipDownload;
+
+  /// Closes the .zip sheet, or stops the saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get exportCancel;
+
+  /// Over the progress bar; both are sizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving… {done} of {total}'**
+  String exportZipSaving(String done, String total);
+
+  /// Message after the .zip is whole.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved “{file}” to {folder}'**
+  String exportZipSaved(String file, String folder);
+
+  /// Message after Cancel while the .zip was being written.
+  ///
+  /// In en, this message translates to:
+  /// **'Export stopped. Nothing was saved.'**
+  String get exportZipStopped;
+
+  /// On the .zip sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song file can’t be read, so it is left out.} other{{count} song files can’t be read, so they are left out.}}'**
+  String exportZipLeftOut(int count);
+
+  /// On the .zip sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space for {size}. Nothing was saved.'**
+  String exportZipNoSpace(String size);
+
+  /// On the .zip sheet: an SD card with a 4 GB limit per file.
+  ///
+  /// In en, this message translates to:
+  /// **'This storage can’t hold a file of {size}. Nothing was saved.'**
+  String exportZipTooLarge(String size);
+
+  /// On the .zip sheet: a song file went away while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read “{file}”. Nothing was saved.'**
+  String exportZipSongUnreadable(String file);
+
+  /// On the .zip sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save in this folder. Nothing was saved.'**
+  String get exportZipFolderGone;
+
+  /// On the .zip sheet, for any other reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save the .zip. Nothing was saved.'**
+  String get exportZipFailed;
+
+  /// Message at the next start; the half file was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed before “{file}” was saved. Export it again.'**
+  String exportZipInterrupted(String file);
 
   /// No description provided for @searchFieldLabel.
   ///
@@ -8558,11 +8714,17 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get playlistImportFallbackName;
 
-  /// Snackbar (not in the design): saving the new playlist failed.
+  /// Message when saving the new playlist failed, with playlistImportTryAgain.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t import the playlist. Try again.'**
+  /// **'Couldn’t import the playlist.'**
   String get playlistImportFailed;
+
+  /// Button on playlistImportFailed: imports the same file again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get playlistImportTryAgain;
 
   /// Settings group header (design `set-backup`).
   ///
@@ -10615,12 +10777,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsure'**
   String get nowPlayingStyleUnsure;
-
-  /// No description provided for @onboardingAnalysisFactChargingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'On battery it goes slower, to save power.'**
-  String get onboardingAnalysisFactChargingHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

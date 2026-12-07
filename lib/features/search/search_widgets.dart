@@ -6,6 +6,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/playing_indicator.dart';
+import '../../core/widgets/song_row.dart' show rowHighlightOf;
 
 /// Opacity of the matched-letters highlight (`primary` at 20%, spec §4.9).
 const double _highlightOpacity = 0.2;
@@ -97,22 +98,28 @@ class SearchResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final more = onMore;
-    if (more == null) return _buildRow(context);
-    final colors = context.colors;
-    return Builder(
-      builder: (rowContext) => Row(
-        children: [
-          Expanded(child: _buildRow(context)),
-          // 4 between the row and ⋮ (design `.row-wrap > .row` padding-right).
-          const SizedBox(width: AppSpacing.xs),
-          IconButton(
-            onPressed: () => more(rowContext),
-            tooltip: AppLocalizations.of(context).songMoreFor(title),
-            icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-        ],
-      ),
+    // The ⋮ lies inside the pressed area, so the highlight covers the whole width, as in
+    // [SongRow].
+    return InkWell(
+      onTap: onTap,
+      overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
+      child: more == null
+          ? _buildRow(context)
+          : Builder(
+              builder: (rowContext) => Row(
+                children: [
+                  Expanded(child: _buildRow(context)),
+                  // 4 between the row and ⋮ (design `.row-wrap > .row` padding-right).
+                  const SizedBox(width: AppSpacing.xs),
+                  IconButton(
+                    onPressed: () => more(rowContext),
+                    tooltip: AppLocalizations.of(context).songMoreFor(title),
+                    icon: Icon(AppIcons.moreVert, color: context.colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+              ),
+            ),
     );
   }
 
@@ -124,57 +131,54 @@ class SearchResultRow extends StatelessWidget {
       fontStyle: subtitleIsMuted ? FontStyle.italic : null,
     );
     final l10n = AppLocalizations.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: AppSpacing.listSide,
-            end: onMore == null ? AppSpacing.listSide : 0,
-            top: AppSpacing.sm,
-            bottom: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: searchRowGap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HighlightedText(
-                      text: title,
-                      ranges: titleRanges,
-                      maxLines: 2,
-                      style: text.rowTitle.copyWith(
-                        color: isNowPlaying ? colors.primary : colors.onSurface,
-                        fontWeight: isNowPlaying ? AppFontWeights.semiBoldPlus : null,
-                        fontStyle: isTitleItalic ? FontStyle.italic : null,
-                      ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: AppSpacing.listSide,
+          end: onMore == null ? AppSpacing.listSide : 0,
+          top: AppSpacing.sm,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: searchRowGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HighlightedText(
+                    text: title,
+                    ranges: titleRanges,
+                    maxLines: 2,
+                    style: text.rowTitle.copyWith(
+                      color: isNowPlaying ? colors.primary : colors.onSurface,
+                      fontWeight: isNowPlaying ? AppFontWeights.semiBoldPlus : null,
+                      fontStyle: isTitleItalic ? FontStyle.italic : null,
                     ),
-                    const SizedBox(height: _subtitleGap),
-                    HighlightedText(text: subtitle, ranges: subtitleRanges, style: subtitleStyle),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: _subtitleGap),
+                  HighlightedText(text: subtitle, ranges: subtitleRanges, style: subtitleStyle),
+                ],
               ),
-              if (isNowPlaying) ...[
-                const SizedBox(width: searchRowGap),
-                Semantics(
-                  label: l10n.songNowPlaying,
-                  child: PlayingIndicator(color: colors.primary, isAnimating: isPlaying),
-                ),
-              ] else if (trailing != null) ...[
-                const SizedBox(width: searchRowGap),
-                Text(trailing!, style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant)),
-              ],
-              if (trailingIcon != null) ...[
-                const SizedBox(width: searchRowGap),
-                Icon(trailingIcon, color: colors.onSurfaceVariant),
-              ],
+            ),
+            if (isNowPlaying) ...[
+              const SizedBox(width: searchRowGap),
+              Semantics(
+                label: l10n.songNowPlaying,
+                child: PlayingIndicator(color: colors.primary, isAnimating: isPlaying),
+              ),
+            ] else if (trailing != null) ...[
+              const SizedBox(width: searchRowGap),
+              Text(trailing!, style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant)),
             ],
-          ),
+            if (trailingIcon != null) ...[
+              const SizedBox(width: searchRowGap),
+              Icon(trailingIcon, color: colors.onSurfaceVariant),
+            ],
+          ],
         ),
       ),
     );

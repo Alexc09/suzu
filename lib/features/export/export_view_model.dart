@@ -101,6 +101,25 @@ class ExportState {
 List<String> previewLinesFor(List<ExportSong> songs, ExportTarget target, ExportFolder folder) =>
     previewLines(songs, target, folder);
 
+/// The lists of [selection], with their songs.
+Future<List<ExportList>> loadExportLists(Ref ref, ExportSelection selection) => ExportSources(
+  ref.read(playlistRepositoryProvider),
+  ref.read(favouritesRepositoryProvider),
+  ref.read(libraryRepositoryProvider),
+  smartPlaylists: () => _smartPlaylists(ref),
+  isAiOn: ref.read(aiEnabledProvider),
+).load(selection);
+
+/// Held while it loads, so the smart playlists are worked out even when no page shows them.
+Future<List<SmartPlaylistSongs>> _smartPlaylists(Ref ref) async {
+  final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
+  try {
+    return await subscription.read();
+  } finally {
+    subscription.close();
+  }
+}
+
 /// What happened after Save or Share, for the snackbar.
 enum ExportOutcome { done, cancelled, failed }
 
@@ -122,13 +141,7 @@ class ExportViewModel extends Notifier<ExportState> {
 
   Future<void> _load() async {
     try {
-      final lists = await ExportSources(
-        ref.read(playlistRepositoryProvider),
-        ref.read(favouritesRepositoryProvider),
-        ref.read(libraryRepositoryProvider),
-        smartPlaylists: _smartPlaylists,
-        isAiOn: ref.read(aiEnabledProvider),
-      ).load(request.selection);
+      final lists = await loadExportLists(ref, request.selection);
       final saved = await _folderStore.read();
       if (!ref.mounted) return;
       state = _withFiles(
@@ -141,16 +154,6 @@ class ExportViewModel extends Notifier<ExportState> {
     } catch (error) {
       if (!ref.mounted) return;
       state = state.copyWith(isLoading: false, loadError: error);
-    }
-  }
-
-  /// Held while it loads, so the smart playlists are worked out even when no page shows them.
-  Future<List<SmartPlaylistSongs>> _smartPlaylists() async {
-    final subscription = ref.listen(smartPlaylistSongsProvider.future, (_, _) {});
-    try {
-      return await subscription.read();
-    } finally {
-      subscription.close();
     }
   }
 

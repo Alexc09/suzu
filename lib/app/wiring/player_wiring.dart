@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import '../../data/database/enums.dart';
 import '../../data/providers.dart';
 import '../../data/playback/speed_pitch_controller.dart';
+import '../../features/export/export_choice_sheet.dart';
+import '../../features/export/export_sources.dart';
 import '../../features/home/home_host.dart';
 import '../../features/library_scan/library_scan_view_model.dart';
 import '../../features/library_scan/music_folders_page.dart';
@@ -53,6 +55,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   }) => _ref
       .read(shuffleFlowProvider)
       .shuffleList(context, songIds, listName: listName, withOptions: withOptions, source: source);
+
+  @override
+  void exportMix(BuildContext context, {required String title, required List<int> songIds}) =>
+      showExportSheet(context, ExportSoundMix(title: title, songIds: songIds));
 
   @override
   List<String> mixExampleNames(List<String> exampleTitles) => mixes.mixExampleNames(exampleTitles);

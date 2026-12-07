@@ -86,6 +86,7 @@ class OptionRow extends StatelessWidget {
     this.below,
     this.onTap,
     this.isPicked = false,
+    this.isTitleStrong = false,
     this.isDimmed = false,
     this.isAction = false,
     this.isTopAligned = false,
@@ -115,6 +116,9 @@ class OptionRow extends StatelessWidget {
   /// The one choice of a list. Never for rows with a switch, a tick box or a pin: several of
   /// those can be on.
   final bool isPicked;
+
+  /// A bold title without the picked look, for a list where several rows can be on.
+  final bool isTitleStrong;
 
   /// Title and tile at half strength, for a row that can't be picked.
   final bool isDimmed;
@@ -170,7 +174,7 @@ class OptionRow extends StatelessWidget {
                 locale: titleLocale,
                 style: context.appText.rowTitle.copyWith(
                   color: (isAction ? colors.primary : colors.onSurface).withValues(alpha: strength),
-                  fontWeight: isPicked
+                  fontWeight: isPicked || isTitleStrong
                       ? AppFontWeights.semiBoldPlus
                       : isAction
                       ? FontWeight.w600

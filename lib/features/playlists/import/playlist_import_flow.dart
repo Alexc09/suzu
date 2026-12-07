@@ -5,15 +5,18 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/playlist_import/playlist_import_result.dart';
 import '../playlist_name_sheet.dart';
+import 'playlist_file_picker.dart';
 import 'playlist_import_sheet.dart';
 import 'playlist_import_view_model.dart';
 
 /// Playlists ⋮ › Import playlist: Android's file picker, the import, then the result sheet and
 /// what its buttons lead to. [openPlaylist] pushes the new playlist's page.
+/// [again] is the file of an import that failed ("Try again").
 Future<void> importPlaylist(
   BuildContext context,
   WidgetRef ref, {
   required void Function(int playlistId) openPlaylist,
+  PickedPlaylistFile? again,
 }) async {
   final l10n = AppLocalizations.of(context);
   final viewModel = ref.read(playlistImportViewModelProvider.notifier);
@@ -21,10 +24,19 @@ Future<void> importPlaylist(
     numberedName: l10n.playlistImportNumberedName,
     fallbackName: l10n.playlistImportFallbackName,
     favouritesName: l10n.playlistsFavourites,
-  ));
+  ), again: again);
   if (!context.mounted) return;
-  if (outcome.hasFailed) {
-    showAppSnackBar(context, message: l10n.playlistImportFailed);
+  final failedFile = outcome.failedFile;
+  if (failedFile != null) {
+    showAppSnackBar(
+      context,
+      message: l10n.playlistImportFailed,
+      actionLabel: l10n.playlistImportTryAgain,
+      onUndo: () {
+        if (!context.mounted) return;
+        importPlaylist(context, ref, openPlaylist: openPlaylist, again: failedFile);
+      },
+    );
     return;
   }
   final result = outcome.result;

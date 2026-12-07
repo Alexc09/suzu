@@ -4,11 +4,13 @@ import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/smart_playlist_providers.dart';
-import 'package:music_player/features/export/export_sheet.dart';
+import 'package:music_player/features/export/export_choice_sheet.dart';
 import 'package:music_player/features/export/export_sources.dart';
 import 'package:music_player/features/export/m3u8_builder.dart';
 import 'package:music_player/features/export/playlist_file_exporter.dart';
+import 'package:music_player/platform/fake_song_zip_service.dart';
 import 'package:music_player/platform/file_export_exception.dart';
+import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../playlists/playlist_test_kit.dart';
@@ -38,6 +40,9 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await settle(tester);
+    await tester.tap(find.text('Playlist file only'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settle(tester);
   }
 
   for (final variant in themeVariants) {
@@ -48,7 +53,10 @@ void main() {
         pageApp(
           db,
           opener(id),
-          overrides: [playlistFileExporterProvider.overrideWithValue(FakePlaylistFileExporter())],
+          overrides: [
+            playlistFileExporterProvider.overrideWithValue(FakePlaylistFileExporter()),
+            songZipServiceProvider.overrideWithValue(FakeSongZipService()),
+          ],
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
@@ -79,6 +87,7 @@ void main() {
         ),
         overrides: [
           playlistFileExporterProvider.overrideWithValue(FakePlaylistFileExporter()),
+          songZipServiceProvider.overrideWithValue(FakeSongZipService()),
           smartPlaylistSongsProvider.overrideWith(
             (ref) async => [
               SmartPlaylistSongs(
@@ -126,7 +135,10 @@ void main() {
       pageApp(
         db,
         opener(id),
-        overrides: [playlistFileExporterProvider.overrideWithValue(exporter)],
+        overrides: [
+          playlistFileExporterProvider.overrideWithValue(exporter),
+          songZipServiceProvider.overrideWithValue(FakeSongZipService()),
+        ],
       ),
     );
     await open(tester);

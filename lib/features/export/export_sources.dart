@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../data/database/app_database.dart';
 import '../../data/repositories/favourites_repository.dart';
 import '../../data/repositories/library_repository.dart';
@@ -6,8 +8,8 @@ import '../../data/smart_playlist_providers.dart';
 import 'm3u8_builder.dart';
 
 /// What the Export sheet exports (spec §6.15 "What can be exported"; design tonal-export.js
-/// `kindOf`). A smart playlist is saved as the songs it holds now (a fixed snapshot). Sound
-/// mixes can be added later the same way.
+/// `kindOf`). A smart playlist is saved as the songs it holds now (a fixed snapshot),
+/// and so is a sound mix.
 sealed class ExportSelection {
   const ExportSelection();
 }
@@ -18,8 +20,7 @@ class ExportOnePlaylist extends ExportSelection {
   final int playlistId;
 
   @override
-  bool operator ==(Object other) =>
-      other is ExportOnePlaylist && other.playlistId == playlistId;
+  bool operator ==(Object other) => other is ExportOnePlaylist && other.playlistId == playlistId;
 
   @override
   int get hashCode => playlistId.hashCode;
@@ -31,8 +32,7 @@ class ExportFavourites extends ExportSelection {
   final String title;
 
   @override
-  bool operator ==(Object other) =>
-      other is ExportFavourites && other.title == title;
+  bool operator ==(Object other) => other is ExportFavourites && other.title == title;
 
   @override
   int get hashCode => title.hashCode;
@@ -49,6 +49,20 @@ class ExportSmartPlaylist extends ExportSelection {
 
   @override
   int get hashCode => Object.hash(ExportSmartPlaylist, smartPlaylistId);
+}
+
+/// One sound mix, as the songs it holds now.
+class ExportSoundMix extends ExportSelection {
+  const ExportSoundMix({required this.title, required this.songIds});
+  final String title;
+  final List<int> songIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExportSoundMix && other.title == title && listEquals(other.songIds, songIds);
+
+  @override
+  int get hashCode => Object.hash(title, Object.hashAll(songIds));
 }
 
 /// "Export all playlists": one file per user playlist that has songs, then (while the AI
@@ -69,7 +83,7 @@ class ExportList {
   final String name;
   final List<ExportSong> songs;
 
-  /// A smart playlist: the file keeps the songs it holds now and will not change later.
+  /// A smart playlist or a sound mix: the file keeps the songs it holds now and will not change later.
   final bool isSnapshot;
 }
 
@@ -124,6 +138,8 @@ class ExportSources {
             isSnapshot: true,
           ),
         ];
+      case ExportSoundMix(:final title, :final songIds):
+        return [_list(title, songIds, await _songsById(songIds), isSnapshot: true)];
       case ExportAllPlaylists():
         // Playlists by name, entries in order; empty playlists have no entries.
         final entries = await _playlists.allEntriesWithPlaylistNames();
@@ -138,12 +154,10 @@ class ExportSources {
         final smartSongs = await _songsById({for (final p in smart) ...p.songIds});
         return [
           for (final MapEntry(key: id, value: ids) in idsByPlaylist.entries)
-            if (_list(names[id]!, ids, songs) case final list
-                when list.songs.isNotEmpty)
-              list,
+            if (_list(names[id]!, ids, songs) case final list when list.songs.isNotEmpty) list,
           for (final p in smart)
-            if (_list(p.playlist.name, p.songIds, smartSongs, isSnapshot: true)
-                case final list when list.songs.isNotEmpty)
+            if (_list(p.playlist.name, p.songIds, smartSongs, isSnapshot: true) case final list
+                when list.songs.isNotEmpty)
               list,
         ];
     }
@@ -171,6 +185,7 @@ class ExportSources {
             artist: song.artist,
             durationMs: song.durationMs,
             absolutePath: song.path,
+            mediaStoreId: song.mediaStoreId,
           ),
     ],
   );

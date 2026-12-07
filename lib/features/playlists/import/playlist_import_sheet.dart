@@ -126,9 +126,7 @@ class _Layout extends StatelessWidget {
             ),
           if (missing.isNotEmpty) ...[
             _GroupLabel(l10n.playlistImportMissingHeader),
-            OptionList(
-              children: [for (final entry in missing) _MissingRow(entry: entry)],
-            ),
+            OptionList(children: [for (final entry in missing) _MissingRow(entry: entry)]),
             // Design `.xp-fine`: 12/17, 24 from the sides, 16 under the card.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -229,10 +227,6 @@ class _MissingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: OptionRow(
-      icon: AppIcons.musicOff,
-      title: entry.displayName,
-      subtitle: entry.location,
-    ),
+    child: OptionRow(icon: AppIcons.musicOff, title: entry.displayName, subtitle: entry.location),
   );
 }
