@@ -6,8 +6,8 @@ import 'package:music_player/features/search/search_blocks_parts.dart';
 
 import '../../core/ui_test_kit.dart';
 
-/// Search's building-blocks row flows sideways like the design's `.sq-row`: blocks, "and" / "or",
-/// "+ Add" and "Clear all" side by side, each as wide as its text (design review A04: each stood
+/// Search's building-blocks row flows sideways like the design's `.sq-row`: blocks, "and" / "or"
+/// and "Clear all" side by side, each as wide as its text (design review A04: each stood
 /// on its own line with a full-width tap area).
 void main() {
   setUpAll(loadAppFonts);
@@ -19,7 +19,7 @@ void main() {
     ('portrait', const Size(1080, 2340)),
     ('landscape', const Size(2340, 1080)),
   ]) {
-    testWidgets('two blocks, "and", + Add and Clear all share one row ($name)', (tester) async {
+    testWidgets('two blocks, "and" and Clear all share one row ($name)', (tester) async {
       usePhoneWindow(tester, size: physical / 2.625, pixelRatio: 2.625);
       final blocks = [vocals, japanese].fold(const <SearchBlock>[], addSearchBlock);
       await tester.pumpWidget(
@@ -28,12 +28,9 @@ void main() {
             alignment: Alignment.topLeft,
             child: SearchBlocksRow(
               blocks: blocks,
-              quickKeys: const [],
-              onAdd: (_) {},
               onRemove: (_) {},
               onFlip: (_) {},
               onClear: () {},
-              onOpenPicker: () {},
             ),
           ),
         ),
@@ -44,15 +41,9 @@ void main() {
       Rect tapArea(String text) => tester.getRect(
         find.ancestor(of: find.text(text), matching: find.byType(GestureDetector)).first,
       );
-      final parts = [
-        tapArea('Vocals'),
-        tapArea('and'),
-        tapArea('Japanese'),
-        tapArea('Add'),
-        tapArea('Clear all'),
-      ];
+      final parts = [tapArea('Vocals'), tapArea('and'), tapArea('Japanese'), tapArea('Clear all')];
       expect(parts.first.left, AppSpacing.listSide, reason: 'the row starts at the side margin');
-      // Vocals, "and", Japanese and + Add fit on the first line; Clear all follows them, or
+      // Vocals, "and" and Japanese fit on the first line; Clear all follows them, or
       // starts the next line at the side margin when the screen is narrow (design `.sq-row`
       // wraps too).
       for (var i = 1; i < parts.length; i++) {

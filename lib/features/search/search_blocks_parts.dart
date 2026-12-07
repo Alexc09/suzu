@@ -4,78 +4,38 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/dashed_border.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
 
-/// The building-blocks row under Search's field (design tonal-search-query.js / .css).
+/// The picked blocks under Search's filter buttons (design tonal-search-query.js / .css).
 
-/// Chip box sizes (design `.sq-block`, `.sq-add`, `.sq-op`, `.chip`): 32 high, with a taller
+/// Chip box sizes (design `.sq-block`, `.sq-op`): 32 high, with a taller
 /// touch area around them.
 /// The design gives blocks a 44 touch area (`.sq-block::after`); the app's rule is 48, so rows
 /// of blocks sit 16 apart instead of 12, and 8 above the results instead of 6.
 const double _blockTouchHeight = AppSizes.minTouchTarget;
-const double _quickTouchHeight = AppSizes.minTouchTarget;
 const double _kindIconSize = 16;
 const double _smallIconSize = 18;
 const double _opMinWidth = 36;
 const double _kindIconOpacity = 0.8;
 
-/// Under the field (AI on): the quick chips "+ Vocals", "+ Instrumental", "+ Japanese",
-/// "+ Korean" and "+ Add" in one sideways row; once a block is on, the blocks with their
-/// "and" / "or" buttons, "+ Add" and (2 or more) "Clear all", wrapping.
+/// The blocks with their "and" / "or" buttons and (2 or more) "Clear all", wrapping.
 class SearchBlocksRow extends StatelessWidget {
   const SearchBlocksRow({
     super.key,
     required this.blocks,
-    required this.quickKeys,
-    required this.onAdd,
     required this.onRemove,
     required this.onFlip,
     required this.onClear,
-    required this.onOpenPicker,
   });
 
   final List<SearchBlock> blocks;
-
-  /// The quick chips still offered (hidden labels left out).
-  final List<SearchBlockKey> quickKeys;
-  final ValueChanged<SearchBlockKey> onAdd;
   final ValueChanged<SearchBlockKey> onRemove;
   final ValueChanged<int> onFlip;
   final VoidCallback onClear;
-  final VoidCallback onOpenPicker;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (blocks.isEmpty) {
-      // 12 above the 32 chips and 8 below (design `.sq-quickrow`); the 48 touch areas reach
-      // into that space.
-      const touchOverhang = (_quickTouchHeight - AppSizes.chipHeight) / 2;
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.listSide,
-          AppSpacing.md - touchOverhang,
-          AppSpacing.listSide,
-          AppSpacing.sm - touchOverhang,
-        ),
-        child: Row(
-          children: [
-            for (final key in quickKeys) ...[
-              _QuickChip(
-                label: l10n.searchBlockName(key),
-                semanticsLabel: l10n.searchQuickAddLabel(l10n.searchBlockName(key)),
-                onTap: () => onAdd(key),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-            ],
-            _AddButton(onTap: onOpenPicker, touchHeight: _quickTouchHeight),
-          ],
-        ),
-      );
-    }
     // 12 between rows of chips, 6 between chips; 12 above, 6 below (design `.sq-row`).
     const touchOverhang = (_blockTouchHeight - AppSizes.chipHeight) / 2;
     return Padding(
@@ -93,7 +53,6 @@ class SearchBlocksRow extends StatelessWidget {
             if (i > 0) _JoinButton(join: blocks[i].join, onTap: () => onFlip(i)),
             _BlockChip(blockKey: blocks[i].key, onTap: () => onRemove(blocks[i].key)),
           ],
-          _AddButton(onTap: onOpenPicker, touchHeight: _blockTouchHeight),
           if (blocks.length >= 2) _ClearBlocksButton(onTap: onClear),
         ],
       ),
@@ -157,47 +116,6 @@ class _ChipTouch extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// "+ Vocals" (design `.chip.sq-quick`): outlined, 10 left (with the icon) and 14 right.
-class _QuickChip extends StatelessWidget {
-  const _QuickChip({required this.label, required this.semanticsLabel, required this.onTap});
-
-  final String label;
-  final String semanticsLabel;
-  final VoidCallback onTap;
-
-  static const double _startPadding = 10;
-  static const double _endPadding = 14;
-  static const double _iconGap = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return _ChipTouch(
-      touchHeight: _quickTouchHeight,
-      onTap: onTap,
-      semanticsLabel: semanticsLabel,
-      decoration: BoxDecoration(
-        borderRadius: AppRadii.chipRadius,
-        border: Border.all(color: colors.outline),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: _startPadding, end: _endPadding),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.add, size: _smallIconSize, color: colors.onSurfaceVariant),
-            const SizedBox(width: _iconGap),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// A block (design `.sq-block`): kind icon, name and ×; a tap takes it out.
@@ -298,50 +216,6 @@ class _JoinButton extends StatelessWidget {
               fontWeight: FontWeight.w700,
               letterSpacing: _letterSpacing,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "+ Add" with a dashed outline (design `.sq-add`): opens the "Add to search" sheet.
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap, required this.touchHeight});
-
-  final VoidCallback onTap;
-  final double touchHeight;
-
-  static const double _startPadding = 8;
-  static const double _endPadding = 12;
-  static const double _gap = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return _ChipTouch(
-      touchHeight: touchHeight,
-      onTap: onTap,
-      semanticsLabel: l10n.searchAddBlockLabel,
-      decoration: null,
-      child: CustomPaint(
-        painter: DashedBorderPainter(color: colors.outline, radius: AppRadii.chip),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(start: _startPadding, end: _endPadding),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(AppIcons.add, size: _smallIconSize, color: colors.primary),
-              const SizedBox(width: _gap),
-              Text(
-                l10n.searchAddBlock,
-                style: context.appText.filterChip.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
           ),
         ),
       ),

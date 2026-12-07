@@ -3926,12 +3926,6 @@ abstract class AppLocalizations {
   /// **'{label}, {count, plural, =1{1 song} other{{count} songs}}'**
   String searchChipLabel(String label, int count);
 
-  /// No description provided for @searchTip.
-  ///
-  /// In en, this message translates to:
-  /// **'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.'**
-  String get searchTip;
-
   /// No description provided for @searchGroupSongs.
   ///
   /// In en, this message translates to:
@@ -4063,24 +4057,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instrumental'**
   String get searchInstrumental;
-
-  /// No description provided for @searchQuickAddLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Add {label} to the search'**
-  String searchQuickAddLabel(String label);
-
-  /// No description provided for @searchAddBlock.
-  ///
-  /// In en, this message translates to:
-  /// **'Add'**
-  String get searchAddBlock;
-
-  /// No description provided for @searchAddBlockLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a style, language or more to the search'**
-  String get searchAddBlockLabel;
 
   /// No description provided for @searchClearBlocks.
   ///
@@ -4274,11 +4250,29 @@ abstract class AppLocalizations {
   /// **'Switch to or'**
   String get searchSwitchToOr;
 
-  /// No description provided for @searchPickerTitle.
+  /// No description provided for @searchFilterName.
   ///
   /// In en, this message translates to:
-  /// **'Add to search'**
-  String get searchPickerTitle;
+  /// **'{kind, select, voice{Voice} style{Style} language{Language} mood{Mood} other{Instruments}}'**
+  String searchFilterName(String kind);
+
+  /// No description provided for @searchFilterPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {count} picked'**
+  String searchFilterPicked(String name, int count);
+
+  /// No description provided for @searchPickerFindStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a style'**
+  String get searchPickerFindStyle;
+
+  /// No description provided for @searchPickerFindInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an instrument'**
+  String get searchPickerFindInstrument;
 
   /// No description provided for @searchPickerHint.
   ///
@@ -4286,23 +4280,11 @@ abstract class AppLocalizations {
   /// **'Tap to add. Tap a picked one to take it out.'**
   String get searchPickerHint;
 
-  /// No description provided for @searchPickerField.
-  ///
-  /// In en, this message translates to:
-  /// **'Find a style, language, mood…'**
-  String get searchPickerField;
-
   /// No description provided for @searchPickerFieldLabel.
   ///
   /// In en, this message translates to:
   /// **'Find a label to add'**
   String get searchPickerFieldLabel;
-
-  /// No description provided for @searchPickerSection.
-  ///
-  /// In en, this message translates to:
-  /// **'{kind, select, style{Styles} language{Languages sung} voice{Voice} mood{Mood} other{Instruments}}'**
-  String searchPickerSection(String kind);
 
   /// No description provided for @searchPickerStylesCapped.
   ///

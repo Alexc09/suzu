@@ -2902,10 +2902,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get searchTip =>
-      'One box finds songs, artists, albums, playlists and lines of lyrics. Small typos are fine.';
-
-  @override
   String get searchGroupSongs => 'Songs';
 
   @override
@@ -3033,17 +3029,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchInstrumental => 'Instrumental';
-
-  @override
-  String searchQuickAddLabel(String label) {
-    return 'Add $label to the search';
-  }
-
-  @override
-  String get searchAddBlock => 'Add';
-
-  @override
-  String get searchAddBlockLabel => 'Add a style, language or more to the search';
 
   @override
   String get searchClearBlocks => 'Clear all';
@@ -3232,28 +3217,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchSwitchToOr => 'Switch to or';
 
   @override
-  String get searchPickerTitle => 'Add to search';
-
-  @override
-  String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
-
-  @override
-  String get searchPickerField => 'Find a style, language, mood…';
-
-  @override
-  String get searchPickerFieldLabel => 'Find a label to add';
-
-  @override
-  String searchPickerSection(String kind) {
+  String searchFilterName(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
-      'style': 'Styles',
-      'language': 'Languages sung',
       'voice': 'Voice',
+      'style': 'Style',
+      'language': 'Language',
       'mood': 'Mood',
       'other': 'Instruments',
     });
     return '$_temp0';
   }
+
+  @override
+  String searchFilterPicked(String name, int count) {
+    return '$name, $count picked';
+  }
+
+  @override
+  String get searchPickerFindStyle => 'Find a style';
+
+  @override
+  String get searchPickerFindInstrument => 'Find an instrument';
+
+  @override
+  String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
+
+  @override
+  String get searchPickerFieldLabel => 'Find a label to add';
 
   @override
   String searchPickerStylesCapped(int shown, int total) {

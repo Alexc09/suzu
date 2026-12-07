@@ -5,86 +5,68 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
+import 'search_text_field.dart';
 import 'search_view_model.dart';
 
-/// "Add to search" (design tonal-search-query.js `openPicker`): every label the songs have, by
-/// kind, with counts; a tap adds a label, a tap on a picked one takes it out. Its own field finds
-/// a label; Styles shows the 16 biggest until something is typed.
+/// The list one filter button opens (design tonal-search-query.js `openPicker`): the labels of
+/// [kind] the songs have, with counts. A tap adds a label, a tap on a picked one takes it out.
+/// Styles and instruments have a field to find one; styles show the 16 biggest until something is
+/// typed.
 Future<void> showSearchPickerSheet(
   BuildContext context,
   NotifierProvider<SearchViewModel, SearchState> provider,
+  SearchBlockKind kind,
 ) => showAppBottomSheet<void>(
   context: context,
-  builder: (_) => _SearchPickerSheet(provider: provider),
+  builder: (_) => _SearchPickerSheet(provider: provider, kind: kind),
 );
 
 class _SearchPickerSheet extends ConsumerStatefulWidget {
-  const _SearchPickerSheet({required this.provider});
+  const _SearchPickerSheet({required this.provider, required this.kind});
 
   final NotifierProvider<SearchViewModel, SearchState> provider;
+  final SearchBlockKind kind;
 
   @override
   ConsumerState<_SearchPickerSheet> createState() => _SearchPickerSheetState();
 }
 
 class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
-  String _query = '';
+  final TextEditingController _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final state = ref.watch(widget.provider);
     final viewModel = ref.read(widget.provider.notifier);
-    final offers = state.labelSets?.offers ?? const <SearchLabelOffer>[];
     final picked = {for (final b in state.blocks) b.key};
-    final sections = <Widget>[];
-    for (final kind in SearchBlockKind.values) {
-      final list = searchPickerList(
-        offers: offers,
-        kind: kind,
-        picked: picked,
-        query: _query,
-        nameOf: l10n.searchBlockName,
-      );
-      if (list.shown.isEmpty) continue;
-      sections.add(_SectionTitle(l10n.searchPickerSection(kind.name)));
-      sections.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 0, AppSpacing.textSide, 6),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final offer in list.shown)
-                FilterChip(
-                  label: Text('${l10n.searchBlockName(offer.key)}  ${offer.songCount}'),
-                  selected: picked.contains(offer.key),
-                  onSelected: (_) => viewModel.toggleBlock(offer.key),
-                ),
-              if (list.hasMore)
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    _query.trim().isEmpty
-                        ? l10n.searchPickerStylesCapped(searchPickerStyleCap, list.total)
-                        : l10n.searchPickerKeepTyping,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
+    final query = _text.text.trim();
+    final list = searchPickerList(
+      offers: state.labelSets?.offers ?? const [],
+      kind: widget.kind,
+      picked: picked,
+      query: query,
+      nameOf: l10n.searchBlockName,
+    );
+    final fieldHint = switch (widget.kind) {
+      SearchBlockKind.style => l10n.searchPickerFindStyle,
+      SearchBlockKind.instrument => l10n.searchPickerFindInstrument,
+      _ => null,
+    };
     return BottomSheetFrame(
-      title: l10n.searchPickerTitle,
+      title: l10n.searchFilterName(widget.kind.name),
       subtitle: l10n.searchPickerHint,
       footer: PillButton(
         label: state.hasBlocks
@@ -95,76 +77,100 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xs),
-            child: Semantics(
-              label: l10n.searchPickerFieldLabel,
-              child: TextField(
-                onChanged: (value) => setState(() => _query = value),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: l10n.searchPickerField,
-                  filled: true,
-                  fillColor: colors.surfaceContainerHigh,
-                  prefixIcon: const Icon(AppIcons.search),
-                  border: const OutlineInputBorder(
-                    borderRadius: AppRadii.pillRadius,
-                    borderSide: BorderSide.none,
-                  ),
-                ),
+          if (fieldHint != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+              child: SearchTextField(
+                controller: _text,
+                label: l10n.searchPickerFieldLabel,
+                hint: fieldHint,
+                onChanged: (_) => setState(() {}),
               ),
             ),
-          ),
-          if (sections.isEmpty) _NoLabel(query: _query.trim()) else ...sections,
+          if (list.shown.isEmpty)
+            EmptyState(
+              icon: AppIcons.searchOff,
+              title: query.isEmpty ? l10n.searchPickerNoneHint : l10n.searchPickerNone(query),
+              message: query.isEmpty ? null : l10n.searchPickerNoneHint,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final offer in list.shown)
+                    _LabelChip(
+                      name: l10n.searchBlockName(offer.key),
+                      songCount: offer.songCount,
+                      isPicked: picked.contains(offer.key),
+                      onTap: () => viewModel.toggleBlock(offer.key),
+                    ),
+                  if (list.hasMore)
+                    SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        query.isEmpty
+                            ? l10n.searchPickerStylesCapped(searchPickerStyleCap, list.total)
+                            : l10n.searchPickerKeepTyping,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// A kind heading in the sheet (design `.srt-oh`): 650 13, `primary`.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
+/// "J-pop 121" (design `.chip.flt-opt`): a pick shows only as the fill, so the chips after it
+/// never move.
+class _LabelChip extends StatelessWidget {
+  const _LabelChip({
+    required this.name,
+    required this.songCount,
+    required this.isPicked,
+    required this.onTap,
+  });
 
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: context.appText.groupLabel.copyWith(color: context.colors.primary)),
-    ),
-  );
-}
+  final String name;
+  final int songCount;
+  final bool isPicked;
+  final VoidCallback onTap;
 
-/// "No label starts with “x”" (design `search-picker-empty`).
-class _NoLabel extends StatelessWidget {
-  const _NoLabel({required this.query});
-  final String query;
+  /// Beside the chip's own 8 around its label.
+  static const double _sidePadding = 6;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: AppSpacing.xl),
-      child: Column(
+    final textTheme = Theme.of(context).textTheme;
+    return FilterChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.sm,
         children: [
-          Icon(AppIcons.searchOff, color: colors.primary),
-          const SizedBox(height: AppSpacing.sm),
+          Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
           Text(
-            l10n.searchPickerNone(query),
-            textAlign: TextAlign.center,
-            style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.searchPickerNoneHint,
-            textAlign: TextAlign.center,
-            style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+            '$songCount',
+            style: textTheme.bodySmall?.copyWith(
+              color: isPicked ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+              fontFeatures: AppFonts.tabularFigures,
+            ),
           ),
         ],
       ),
+      labelStyle: textTheme.bodyMedium?.copyWith(
+        color: isPicked ? colors.onSecondaryContainer : colors.onSurface,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+      selected: isPicked,
+      showCheckmark: false,
+      onSelected: (_) => onTap(),
     );
   }
 }

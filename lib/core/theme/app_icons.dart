@@ -205,10 +205,6 @@ abstract final class AppIcons {
   static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
-  static const IconData tipsAndUpdates = IconData(
-    0xe79a,
-    fontFamily: fontFamily,
-  ); // tips_and_updates
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title
   static const IconData touchApp = IconData(0xe913, fontFamily: fontFamily); // touch_app
   static const IconData translate = IconData(0xe8e2, fontFamily: fontFamily); // translate
