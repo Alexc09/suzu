@@ -47,77 +47,73 @@ class _AutoEqSheetState extends ConsumerState<AutoEqSheet> {
     final tuning = ref.watch(tuningProvider).sound;
     const pill = OutlineInputBorder(borderRadius: AppRadii.pillRadius, borderSide: BorderSide.none);
     final index = ref.watch(autoEqIndexProvider);
-    // Lift the sheet above the keyboard, or a short "no match" sheet sits wholly under it.
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: BottomSheetFrame(
-        title: l10n.soundFindHeadphones,
-        subtitle: l10n.autoEqSubtitle(widget.outputName),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 4),
-              child: Semantics(
-                label: l10n.autoEqSearchLabel,
-                child: TextField(
-                  onChanged: (text) => setState(() => _query = text),
-                  textInputAction: TextInputAction.search,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  // The app's search field (A.css `.sfield`): 56 high, pill, filled, no line.
-                  decoration: InputDecoration(
-                    hintText: l10n.autoEqSearchHint,
-                    filled: true,
-                    fillColor: colors.surfaceContainerHigh,
-                    constraints: const BoxConstraints.tightFor(height: _searchHeight),
-                    contentPadding: EdgeInsets.zero,
-                    prefixIcon: Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
-                      child: Icon(AppIcons.search, color: colors.onSurfaceVariant),
-                    ),
-                    prefixIconConstraints: const BoxConstraints(),
-                    border: pill,
-                    enabledBorder: pill,
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: AppRadii.pillRadius,
-                      borderSide: BorderSide(color: colors.primary, width: 2),
-                    ),
+    return BottomSheetFrame(
+      title: l10n.soundFindHeadphones,
+      subtitle: l10n.autoEqSubtitle(widget.outputName),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, 4),
+            child: Semantics(
+              label: l10n.autoEqSearchLabel,
+              child: TextField(
+                onChanged: (text) => setState(() => _query = text),
+                textInputAction: TextInputAction.search,
+                autocorrect: false,
+                enableSuggestions: false,
+                // The app's search field (A.css `.sfield`): 56 high, pill, filled, no line.
+                decoration: InputDecoration(
+                  hintText: l10n.autoEqSearchHint,
+                  filled: true,
+                  fillColor: colors.surfaceContainerHigh,
+                  constraints: const BoxConstraints.tightFor(height: _searchHeight),
+                  contentPadding: EdgeInsets.zero,
+                  prefixIcon: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+                    child: Icon(AppIcons.search, color: colors.onSurfaceVariant),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(),
+                  border: pill,
+                  enabledBorder: pill,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: AppRadii.pillRadius,
+                    borderSide: BorderSide(color: colors.primary, width: 2),
                   ),
                 ),
               ),
             ),
-            switch (index) {
-              AsyncData(:final value) => _Results(
-                index: value,
-                query: _query,
-                popularIds: tuning.autoEqPopularIds,
-                limit: tuning.autoEqResultLimit,
-                appliedId: widget.appliedId,
-              ),
-              AsyncError() => Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Text(l10n.autoEqLoadFailed, textAlign: TextAlign.center),
-              ),
-              _ => Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator(semanticsLabel: l10n.autoEqLoading)),
-              ),
-            },
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                AppSpacing.md,
-                AppSpacing.textSide,
-                0,
-              ),
-              child: Text(
-                l10n.autoEqCredit,
-                style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
-              ),
+          ),
+          switch (index) {
+            AsyncData(:final value) => _Results(
+              index: value,
+              query: _query,
+              popularIds: tuning.autoEqPopularIds,
+              limit: tuning.autoEqResultLimit,
+              appliedId: widget.appliedId,
             ),
-          ],
-        ),
+            AsyncError() => Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Text(l10n.autoEqLoadFailed, textAlign: TextAlign.center),
+            ),
+            _ => Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Center(child: CircularProgressIndicator(semanticsLabel: l10n.autoEqLoading)),
+            ),
+          },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.textSide,
+              AppSpacing.md,
+              AppSpacing.textSide,
+              0,
+            ),
+            child: Text(
+              l10n.autoEqCredit,
+              style: context.appText.caption.copyWith(color: colors.onSurfaceVariant),
+            ),
+          ),
+        ],
       ),
     );
   }

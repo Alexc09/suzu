@@ -69,7 +69,7 @@ abstract final class AppSizes {
 }
 
 abstract final class AppRadii {
-  /// `--r-lg`: sheet tops, Now playing cover, carousel items.
+  /// `--r-lg`: Now playing cover, carousel items.
   static const double large = 28;
 
   /// `--r-card`: cards, settings groups, mini player, tiles.

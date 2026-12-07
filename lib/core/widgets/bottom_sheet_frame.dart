@@ -1,12 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'fading_scroll_edges.dart';
 
 /// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
-/// a title with a 1–2 line muted subtitle, then [child]. The sheet's shape and colour come from
-/// the theme; open it with [showAppBottomSheet].
+/// a title with a 1–2 line muted subtitle, then [child]. The sheet itself, its glass and its place
+/// come from [showAppBottomSheet].
 class BottomSheetFrame extends StatelessWidget {
   const BottomSheetFrame({
     super.key,
@@ -33,7 +38,7 @@ class BottomSheetFrame extends StatelessWidget {
   final Widget child;
 
   /// The sheet's action buttons ("Done", "Save"), pinned under [child] so they always show,
-  /// however far the content scrolls (review R1-D04). Usually a [SheetActions] row.
+  /// however far the content scrolls (review R1-D04); the content fades out above them. Usually a [SheetActions] row.
   final Widget? footer;
 
   /// For a short form (a name field and its buttons): the whole sheet scrolls as one, and when
@@ -42,7 +47,7 @@ class BottomSheetFrame extends StatelessWidget {
   final bool keepsEndInView;
 
   /// Design `.sheet-actions { padding: 16px 16px 4px }`, then the sheet body's 16 bottom padding
-  /// (the actions sit inside `.sheet-body`); the safe area is added under it.
+  /// (the actions sit inside `.sheet-body`).
   static const EdgeInsets footerPadding = EdgeInsets.fromLTRB(
     AppSpacing.lg,
     AppSpacing.lg,
@@ -56,7 +61,7 @@ class BottomSheetFrame extends StatelessWidget {
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
   static const double _handleHeight = 4;
-  static const double _handleOpacity = 0.6;
+  static const double _handleOpacity = 0.45;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +94,11 @@ class BottomSheetFrame extends StatelessWidget {
                 handle,
                 header,
                 Flexible(
-                  child: SingleChildScrollView(padding: contentPadding, child: child),
+                  child: FadingScrollEdges(
+                    hasTop: true,
+                    hasBottom: footer != null,
+                    child: SingleChildScrollView(padding: contentPadding, child: child),
+                  ),
                 ),
                 ?pinnedFooter,
               ],
@@ -106,7 +115,7 @@ class BottomSheetFrame extends StatelessWidget {
           width: _handleWidth,
           height: _handleHeight,
           decoration: BoxDecoration(
-            color: context.colors.onSurfaceVariant.withValues(alpha: _handleOpacity),
+            color: context.colors.onSurface.withValues(alpha: _handleOpacity),
             borderRadius: BorderRadius.circular(_handleHeight),
           ),
         ),
@@ -165,16 +174,14 @@ class SheetActions extends StatelessWidget {
   );
 }
 
-/// Opens a sheet with the design's shape, colour, scrim and 86% height limit. Drag down or tap
-/// the scrim to close (Flutter's own thresholds, close to the prototype's 110 dp / 0.5 dp/ms).
+/// Opens a sheet: a piece of glass [_SheetPlace.margin] from the screen's edges, at most 86% of the
+/// screen high, over the dimmed page. Drag down or tap the dimmed page to close (Flutter's own
+/// thresholds, close to the prototype's 110 dp / 0.5 dp/ms). Use no other way to open a sheet.
 /// Clears the snackbar first, so it never covers the sheet (design 2026-12-05).
 ///
 /// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
 /// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
 /// so it stays right after a rotation.
-///
-/// Every sheet rises above the keyboard (review R2-G01): the keyboard's height is added under the
-/// sheet here, once, and removed from the sheet's own [MediaQuery], so a sheet never adds it twice.
 Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   return showModalBottomSheet<T>(
@@ -182,18 +189,77 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,
-    builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-      child: MediaQuery.removeViewInsets(
-        context: sheetContext,
-        removeBottom: true,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * AppSizes.sheetMaxHeightFraction,
+    // Material stays invisible; nothing may cut off the glass's shadow.
+    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.none,
+    constraints: const BoxConstraints(maxWidth: _SheetPlace.maxWidth + 2 * _SheetPlace.margin),
+    sheetAnimationStyle: AnimationStyle(
+      duration: AppMotion.standard.settleDuration,
+      reverseDuration: AppMotion.standard.settleDuration,
+      curve: AppMotion.standard.curve,
+      reverseCurve: AppMotion.standard.curve.flipped,
+    ),
+    builder: (_) => _SheetPlace(builder: builder),
+  );
+}
+
+/// The glass of a sheet and its place on the screen.
+///
+/// Every sheet rises above the keyboard (review R2-G01): the keyboard's height is added under the
+/// sheet here, once, and removed from the sheet's own [MediaQuery], so a sheet never adds it twice.
+/// The bottom padding of that [MediaQuery] is the space the sheet's content keeps from the glass's
+/// lower edge.
+class _SheetPlace extends StatelessWidget {
+  const _SheetPlace({required this.builder});
+
+  final WidgetBuilder builder;
+
+  static const double margin = 8;
+
+  /// In landscape, the sheet stands in the middle.
+  static const double maxWidth = 640;
+
+  static const double _bottomPadding = 12;
+
+  /// Grey words are darker here, because the glass lets the page through.
+  static const double _mutedTextShare = 0.8;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    // The glass may lie behind the gesture bar; the last row and the buttons stay clear of it, and
+    // of the three buttons of older phones.
+    final bottomPadding = math.max(
+      _bottomPadding,
+      media.padding.bottom - margin - BottomSheetFrame._bodyBottom,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, 0, margin, margin + media.viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * AppSizes.sheetMaxHeightFraction),
+        child: GlassPane(
+          kind: GlassKind.sheet,
+          child: MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(bottom: bottomPadding),
+              viewInsets: media.viewInsets.copyWith(bottom: 0),
+            ),
+            child: Theme(
+              data: theme.copyWith(
+                colorScheme: colors.copyWith(
+                  onSurfaceVariant: Color.lerp(colors.surface, colors.onSurface, _mutedTextShare),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(GlassKind.sheet.radius),
+                child: Builder(builder: builder),
+              ),
+            ),
           ),
-          child: Builder(builder: builder),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

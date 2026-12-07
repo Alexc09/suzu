@@ -116,16 +116,9 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
     ),
     dividerTheme: DividerThemeData(color: palette.divider, thickness: 1, space: 1),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: palette.surfaceContainer,
-      modalBackgroundColor: palette.surfaceContainer,
-      surfaceTintColor: Colors.transparent,
       modalBarrierColor: palette.scrim,
       elevation: 0,
       modalElevation: 0,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.large)),
-      ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: palette.inverseSurface,
