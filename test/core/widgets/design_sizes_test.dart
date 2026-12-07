@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
@@ -229,6 +230,49 @@ void main() {
     expect(widget.style!.height! * 14, closeTo(20, 0.01));
   });
 
+  testWidgets('a snackbar is glass, 48 high, moves and grows in, and leaves without fading', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      themedApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAppSnackBar(context, message: 'Removed', onUndo: () {}),
+            child: const Text('show'),
+          ),
+        ),
+      ),
+    );
+    final glass = find.byWidgetPredicate(
+      (widget) => widget is GlassPane && widget.kind == GlassKind.snackbar,
+    );
+    double opacity() => tester
+        .widgetList<FadeTransition>(find.ancestor(of: glass, matching: find.byType(FadeTransition)))
+        .fold(1, (all, fade) => all * fade.opacity.value);
+    await tester.tap(find.text('show'));
+    await tester.pump();
+    final start = tester.getRect(glass);
+    expect(opacity(), 1);
+    await tester.pumpAndSettle();
+    final shown = tester.getRect(glass);
+    expect(shown.height, 48);
+    expect(
+      (shown.left, tester.view.physicalSize.width / tester.view.devicePixelRatio - shown.right),
+      (12, 12),
+    );
+    expect(start.width / shown.width, moreOrLessEquals(0.9, epsilon: 0.01));
+    expect(start.center.dy - shown.center.dy, moreOrLessEquals(24, epsilon: 0.5));
+
+    await tester.pump(AppMotion.snackbarVisible);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(opacity(), 1);
+    expect(tester.getRect(glass).width, lessThan(shown.width));
+    await tester.pumpAndSettle();
+    expect(glass, findsNothing);
+  });
+
   testWidgets('a snackbar floats 8 above what is under it', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
@@ -251,7 +295,7 @@ void main() {
     await tester.pumpAndSettle();
     // The SnackBar widget includes its margin; measure its card.
     final snack = tester.getRect(
-      find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first,
+      find.descendant(of: find.byType(SnackBar), matching: find.byType(GlassPane)),
     );
     final bars = tester.getRect(find.byKey(const Key('bars')));
     expect(bars.top - snack.bottom, 8);

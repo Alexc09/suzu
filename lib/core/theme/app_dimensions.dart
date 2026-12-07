@@ -36,6 +36,8 @@ abstract final class AppSizes {
   static const double miniPlayerSideMargin = 10;
   static const double miniPlayerGapAboveNav = 8;
 
+  static const double snackbarSideMargin = 12;
+
   /// Gap between a floating snackbar and the mini player (or bottom bar) under it.
   static const double snackbarGapAbove = 8;
 
@@ -81,7 +83,7 @@ abstract final class AppRadii {
   /// Small covers (44), mini player cover.
   static const double smallCover = 10;
 
-  /// Chips, tag chips, snackbar.
+  /// Chips, tag chips.
   static const double chip = 8;
 
   /// Pill buttons, search field, nav indicator.

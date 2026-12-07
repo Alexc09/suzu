@@ -80,8 +80,6 @@ abstract final class AppMotion {
 
   static const Duration sheetScrimFade = Duration(milliseconds: 260);
 
-  static const double snackbarRise = 24;
-  static const Duration snackbarOut = Duration(milliseconds: 180);
   static const Duration snackbarVisible = Duration(seconds: 4);
 
   /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.

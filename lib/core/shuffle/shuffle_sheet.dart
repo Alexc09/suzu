@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bottom_sheet_frame.dart';
 import '../widgets/pill_button.dart';
+import '../widgets/undo_snackbar.dart';
 import 'shuffle_choice.dart';
 import 'shuffle_kind_icon.dart';
 import 'similarity_check.dart';
@@ -188,9 +188,7 @@ class _ReasonSnackBar {
   void show(BuildContext context, String message) {
     final messenger = _messengerKey.currentState;
     if (messenger != null) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(_snackBar(message));
+      showAppSnackBarOn(messenger, message: message);
       return;
     }
     _entry = OverlayEntry(
@@ -203,12 +201,10 @@ class _ReasonSnackBar {
     );
     Overlay.of(context, rootOverlay: true).insert(_entry!);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _messengerKey.currentState?.showSnackBar(_snackBar(message));
+      final messenger = _messengerKey.currentState;
+      if (messenger != null) showAppSnackBarOn(messenger, message: message);
     });
   }
-
-  SnackBar _snackBar(String message) =>
-      SnackBar(content: Text(message), duration: AppMotion.snackbarVisible);
 
   void dispose() {
     _entry?.remove();

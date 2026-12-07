@@ -121,18 +121,13 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
       modalElevation: 0,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: palette.inverseSurface,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: palette.onInverseSurface),
-      actionTextColor: palette.inversePrimary,
       behavior: SnackBarBehavior.floating,
-      elevation: 3,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.chipRadius),
       // 8 above the mini player (or the bottom bar), 12 from the sides (design `.snackbar`:
       // bottom = nav + mini + 16, the mini player itself sits 8 above the nav).
       insetPadding: const EdgeInsets.fromLTRB(
-        AppSizes.miniPlayerSideMargin,
+        AppSizes.snackbarSideMargin,
         0,
-        AppSizes.miniPlayerSideMargin,
+        AppSizes.snackbarSideMargin,
         AppSizes.snackbarGapAbove,
       ),
     ),

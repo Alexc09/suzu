@@ -4,8 +4,6 @@ import 'dart:ui' show PathMetric;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/song_cover.dart';
@@ -15,7 +13,8 @@ import 'undo_countdown.dart';
 /// tonal-select.css `.ut-1`, `.ut-2`). The user's pick: one song whose row is not on screen gets
 /// the [DeleteUndoSlimCard]; several songs get the [DeleteUndoTimerCard]. Both stay
 /// [AppMotion.deleteUndoCard], wait while touched or focused ([UndoCountdown]) and then call
-/// [onTimeout]. The app shows them inside a floating snackbar, which also swipes them away.
+/// [onTimeout]. The app shows them on
+/// glass with `showFloatingMessage`, where a sideways swipe closes them.
 
 /// Style 1 "Slim": cover · **Deleted** “Title” · Undo, on one line.
 class DeleteUndoSlimCard extends StatelessWidget {
@@ -40,7 +39,7 @@ class DeleteUndoSlimCard extends StatelessWidget {
   final VoidCallback onTimeout;
 
   static const double _coverBox = 40;
-  static const double _coverRadius = 8;
+  static const double _coverRadius = 20;
   static const double _gap = 12;
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(8, 6, 6, 6);
 
@@ -53,7 +52,7 @@ class DeleteUndoSlimCard extends StatelessWidget {
     return UndoCountdown(
       duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
-      builder: (context, _) => _CardFrame(
+      builder: (context, _) => Padding(
         padding: _padding,
         child: Row(
           children: [
@@ -120,7 +119,7 @@ class DeleteUndoTimerCard extends StatelessWidget {
     return UndoCountdown(
       duration: AppMotion.deleteUndoCard,
       onTimeout: onTimeout,
-      builder: (context, elapsed) => _CardFrame(
+      builder: (context, elapsed) => Padding(
         padding: _padding,
         child: Row(
           children: [
@@ -174,44 +173,6 @@ class DeleteUndoTimerCard extends StatelessWidget {
 /// The card's name for what was deleted: the title, or "3 songs".
 String _what(AppLocalizations l10n, String? title, int count) =>
     title ?? l10n.deleteUndoSongCount(count);
-
-/// The Card look shared by both styles: surface, radius 16, shadow and a faint outline. It rises
-/// and grows a little as it comes in (not when Android's animations are off).
-class _CardFrame extends StatelessWidget {
-  const _CardFrame({required this.padding, required this.child});
-
-  final EdgeInsetsGeometry padding;
-  final Widget child;
-
-  static const double _outlineOpacity = 0.45;
-  static const double _enterRise = 16;
-  static const double _enterScale = 0.96;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final card = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppRadii.cardRadius,
-        border: Border.all(color: colors.outline.withValues(alpha: _outlineOpacity)),
-        boxShadow: AppColors.of(context).shadows,
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-    if (AppMotion.isReduced(context)) return card;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: AppMotion.bouncy.settleDuration,
-      curve: AppMotion.bouncy.curve,
-      builder: (context, shown, child) => Transform.translate(
-        offset: Offset(0, _enterRise * (1 - shown)),
-        child: Transform.scale(scale: _enterScale + (1 - _enterScale) * shown, child: child),
-      ),
-      child: card,
-    );
-  }
-}
 
 /// Up to 3 covers in a [box]: one fills it; with more, each next one sits 4 right, 4 up and
 /// turned 5° further, behind the one before (design `.ut-covers`, `.ut-cv`).

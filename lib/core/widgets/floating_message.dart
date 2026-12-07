@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+
+import '../glass/glass.dart';
+import '../theme/app_motion.dart';
+
+/// The two kinds of message that float over a page, with how each comes and goes.
+enum FloatingMessageKind {
+  snackbar(
+    glass: GlassKind.snackbar,
+    rise: 24,
+    smallestScale: 0.9,
+    leaving: Duration(milliseconds: 160),
+  ),
+  undoCard(
+    glass: GlassKind.undoCard,
+    rise: 16,
+    smallestScale: 0.96,
+    leaving: Duration(milliseconds: 200),
+  );
+
+  const FloatingMessageKind({
+    required this.glass,
+    required this.rise,
+    required this.smallestScale,
+    required this.leaving,
+  });
+
+  final GlassKind glass;
+
+  /// How far below its place it starts and ends.
+  final double rise;
+  final double smallestScale;
+  final Duration leaving;
+}
+
+/// Shows [content] on a piece of glass above the bars, in place of the message that shows now.
+///
+/// Glass must not fade (it would lose what is behind it), so a message moves and grows instead.
+/// Under "Remove animations" it only comes and goes.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
+  ScaffoldMessengerState messenger, {
+  required FloatingMessageKind kind,
+  required Widget content,
+  required Duration duration,
+  bool persist = false,
+  DismissDirection? dismissDirection,
+}) => (messenger..removeCurrentSnackBar()).showSnackBar(
+  SnackBar(
+    content: _MessageMotion(
+      kind: kind,
+      child: GlassPane(kind: kind.glass, child: content),
+    ),
+    behavior: SnackBarBehavior.floating,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    padding: EdgeInsets.zero,
+    // The glass draws its shadow outside its edge.
+    clipBehavior: Clip.none,
+    duration: duration,
+    persist: persist,
+    dismissDirection: dismissDirection,
+  ),
+  snackBarAnimationStyle: AppMotion.isReduced(messenger.context)
+      ? AnimationStyle.noAnimation
+      : AnimationStyle(
+          duration: Duration.zero,
+          reverseDuration: kind.leaving * (1 / (1 - _MessageMotion.flutterFadeStart)),
+        ),
+);
+
+class _MessageMotion extends StatefulWidget {
+  const _MessageMotion({required this.kind, required this.child});
+
+  final FloatingMessageKind kind;
+  final Widget child;
+
+  /// Flutter keeps a leaving snackbar whole until its animation, which runs from 1 to 0, gets
+  /// here, then fades it. By then this motion is over.
+  static const double flutterFadeStart = 0.6;
+
+  @override
+  State<_MessageMotion> createState() => _MessageMotionState();
+}
+
+class _MessageMotionState extends State<_MessageMotion> with SingleTickerProviderStateMixin {
+  late final AnimationController _entering = AnimationController(
+    vsync: this,
+    duration: AppMotion.bouncy.settleDuration,
+  );
+  late final Animation<double> _entered = _entering.drive(
+    CurveTween(curve: AppMotion.bouncy.curve),
+  );
+
+  /// Of the [SnackBar] around this: 1 while it shows, then down to 0.
+  late Animation<double> _snackBar;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _snackBar =
+        context.findAncestorWidgetOfExactType<SnackBar>()?.animation ?? kAlwaysCompleteAnimation;
+    if (AppMotion.isReduced(context)) {
+      _entering.value = 1;
+    } else if (_entering.isDismissed) {
+      _entering.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _entering.dispose();
+    super.dispose();
+  }
+
+  /// 1 in its place, 0 gone.
+  double get _shown {
+    if (_snackBar.status != AnimationStatus.reverse) return _entered.value;
+    const fadeStart = _MessageMotion.flutterFadeStart;
+    final left = ((_snackBar.value - fadeStart) / (1 - fadeStart)).clamp(0.0, 1.0);
+    return 1 - Curves.easeIn.transform(1 - left);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge([_entering, _snackBar]),
+    builder: (context, child) {
+      final shown = _shown;
+      final smallest = widget.kind.smallestScale;
+      return Visibility.maintain(
+        visible: _snackBar.status != AnimationStatus.reverse || shown > 0,
+        child: Transform.translate(
+          offset: Offset(0, widget.kind.rise * (1 - shown)),
+          child: Transform.scale(scale: smallest + (1 - smallest) * shown, child: child),
+        ),
+      );
+    },
+    child: widget.child,
+  );
+}
