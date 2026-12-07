@@ -83,22 +83,6 @@ class MoreLikeThisSheet extends ConsumerWidget {
                   closeness: _closeness(l10n, words, row.similarity),
                 ),
               ),
-            // Design `.why`: margin 12 24 4, icon 18, gap 10, centred.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.md,
-                AppSpacing.xl,
-                AppSpacing.xs,
-              ),
-              child: Row(
-                children: [
-                  Icon(AppIcons.info, size: _noteIconSize, color: colors.onSurfaceVariant),
-                  const SizedBox(width: _noteIconGap),
-                  Expanded(child: Text(l10n.nowPlayingMoreLikeNote, style: note)),
-                ],
-              ),
-            ),
           ],
         ),
         AsyncError() => Padding(
@@ -110,8 +94,6 @@ class MoreLikeThisSheet extends ConsumerWidget {
     );
   }
 
-  static const double _noteIconSize = 18;
-  static const double _noteIconGap = 10;
 
   /// Closeness words (spec §4.14), cut-offs from tuning.json `songTags`.
   String _closeness(AppLocalizations l10n, SongTagTuning words, double similarity) =>

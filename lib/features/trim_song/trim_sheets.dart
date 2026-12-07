@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/format/duration_format.dart';
+import '../../core/l10n/app_localizations.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../platform/trim_service.dart';
+import 'flex_wrap.dart';
+import 'trim_parts.dart';
+import 'trim_selection.dart';
+import 'trim_text.dart';
+import 'trim_view_model.dart';
+
+/// Long messages are never cut off (`.tr-full`).
+const int _allLines = 20;
+
+/// The sheets' buttons (`.tr-actions`): equally wide, one under the other with large text.
+class _SheetButtons extends StatelessWidget {
+  const _SheetButtons({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      FlexWrap(spacing: AppSpacing.md, runSpacing: AppSpacing.md, children: children);
+}
+
+/// "Cut “Title” to 3:21?" with what is kept, the old and new length, Cancel and Cut and save.
+/// Cut and save calls [onCut] and reads "Trimming…" until that ends; then the sheet closes.
+class TrimConfirmSheet extends ConsumerWidget {
+  const TrimConfirmSheet({super.key, required this.songId, required this.onCut});
+
+  final int songId;
+  final Future<void> Function() onCut;
+
+  static const double _trimmingOpacity = 0.7;
+
+  Future<void> _cut(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    try {
+      await onCut();
+    } finally {
+      if (route?.isCurrent ?? false) navigator.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final provider = trimSongViewModelProvider(songId);
+    final isSaving = ref.watch(provider.select((state) => state.isSaving));
+    final song = ref.watch(provider.select((state) => state.song!));
+    final selection = ref.watch(provider.select((state) => state.selection!));
+    String lengthOf(int ms) => formatSongDuration(Duration(milliseconds: ms));
+    return PopScope(
+      canPop: !isSaving,
+      child: BottomSheetFrame(
+        title: l10n.trimSongConfirmTitle(song.title, lengthOf(selection.keptMs)),
+        subtitle: l10n.trimSongConfirmBody,
+        subtitleMaxLines: _allLines,
+        footer: _SheetButtons(
+          children: [
+            TrimButton(
+              label: l10n.trimSongCancel,
+              color: colors.secondaryContainer,
+              textColor: colors.onSecondaryContainer,
+              onPressed: isSaving ? null : () => Navigator.of(context).pop(),
+            ),
+            TrimButton(
+              label: isSaving ? l10n.trimSongTrimming : l10n.trimSongConfirmCut,
+              leading: isSaving
+                  ? TrimSpinner(color: colors.onError)
+                  : const Icon(AppIcons.contentCut, size: TrimButton.iconSize),
+              color: colors.error,
+              textColor: colors.onError,
+              disabledOpacity: _trimmingOpacity,
+              onPressed: isSaving ? null : () => _cut(context),
+            ),
+          ],
+        ),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(
+            AppSpacing.listSide,
+            AppSpacing.xs,
+            AppSpacing.listSide,
+            0,
+          ),
+          decoration: BoxDecoration(color: colors.surface, borderRadius: AppRadii.cardRadius),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _InfoRow(
+                icon: AppIcons.contentCut,
+                label: l10n.trimSongKeeps,
+                value: l10n.trimSongRange(
+                  formatTrimTime(selection.startMs),
+                  formatTrimTime(selection.endMs),
+                ),
+              ),
+              Divider(height: 1, thickness: 1, color: colors.outline.withValues(alpha: 0.55)),
+              _InfoRow(
+                icon: AppIcons.schedule,
+                label: l10n.trimSongLength,
+                value: l10n.trimSongLengthChange(
+                  lengthOf(selection.durationMs),
+                  lengthOf(selection.keptMs),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of the confirm sheet's card (`.irow`).
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.label, required this.value});
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  static const double _iconSize = 22;
+  static const double _gap = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(width: _gap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  Text(value, style: TrimText.infoValue.copyWith(color: colors.onSurface)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Couldn’t trim “Title”." with the reason and OK.
+class TrimFailedSheet extends StatelessWidget {
+  const TrimFailedSheet({super.key, required this.title, required this.problem});
+
+  final String title;
+  final TrimProblem problem;
+
+  static const double _iconSize = 28;
+  static const double _textSide = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    // The design has the icon above the title; the shared sheet frame has no place for one there.
+    return BottomSheetFrame(
+      title: l10n.trimSongFailed(title),
+      subtitle: switch (problem) {
+        TrimProblem.notEnoughSpace => l10n.trimSongNoSpace,
+        TrimProblem.restoreFailed => l10n.trimSongRestoreFailed,
+        TrimProblem.androidTooOld => l10n.trimSongAndroidTooOld,
+        _ => l10n.trimSongFileUnchanged,
+      },
+      subtitleMaxLines: _allLines,
+      footer: _SheetButtons(
+        children: [
+          TrimButton(
+            label: l10n.trimSongOk,
+            color: colors.secondaryContainer,
+            textColor: colors.onSecondaryContainer,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _textSide),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Icon(
+            problem == TrimProblem.notEnoughSpace ? AppIcons.sdCardAlert : AppIcons.errorIcon,
+            size: _iconSize,
+            color: colors.error,
+          ),
+        ),
+      ),
+    );
+  }
+}

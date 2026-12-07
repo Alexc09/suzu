@@ -10,8 +10,8 @@ import '../../data/logic/song_facts.dart';
 /// user's fixes (they come from [LibraryFacts]). Blocks live in memory only: they are not saved
 /// across app restarts.
 
-/// What a block is about.
-enum SearchBlockKind { style, language, voice, mood, instrument }
+/// What a block is about, in the order of the filter buttons under the search box.
+enum SearchBlockKind { voice, style, language, mood, instrument }
 
 /// One label a block stands for: a full style label ("Pop---K-pop"), a language code ("ja"),
 /// [vocalsYes] / [vocalsNo], a [SongMood] name or an [InstrumentTag] name.
@@ -46,14 +46,6 @@ class SearchBlockKey {
   @override
   String toString() => 'SearchBlockKey(${kind.name}, $value)';
 }
-
-/// The quick chips under the field before any block is on (design `QUICK`).
-const List<SearchBlockKey> searchQuickBlocks = [
-  SearchBlockKey.vocals,
-  SearchBlockKey.instrumental,
-  SearchBlockKey(SearchBlockKind.language, 'ja'),
-  SearchBlockKey(SearchBlockKind.language, 'ko'),
-];
 
 enum SearchJoin { and, or }
 
@@ -212,15 +204,14 @@ class SearchLabelOffer {
 /// Each label's songs after the user's fixes and the counting rules (a style counts when it is
 /// in a song's top guesses with a high enough score), built from [LibraryFacts].
 class SearchLabelSets {
-  SearchLabelSets._(this._idsByKey, this.offers, this._hidden);
+  SearchLabelSets._(this._idsByKey, this.offers);
 
-  static final SearchLabelSets empty = SearchLabelSets._(const {}, const [], const {});
+  static final SearchLabelSets empty = SearchLabelSets._(const {}, const []);
 
   factory SearchLabelSets.fromFacts(LibraryFacts facts) {
     final labels = facts.labels;
     final ids = <SearchBlockKey, Set<int>>{};
     final offers = <SearchLabelOffer>[];
-    final hidden = <SearchBlockKey>{};
 
     // Styles merge by short name (spec §6.7): each merged count's label stands for all of them.
     final keyByShortName = {
@@ -235,12 +226,7 @@ class SearchLabelSets {
     }
     void addCounts(SearchBlockKind kind, Iterable<(String, int)> all, Set<String> shown) {
       for (final (label, count) in all) {
-        final key = SearchBlockKey(kind, label);
-        if (shown.contains(label)) {
-          offers.add(SearchLabelOffer(key, count));
-        } else {
-          hidden.add(key);
-        }
+        if (shown.contains(label)) offers.add(SearchLabelOffer(SearchBlockKey(kind, label), count));
       }
     }
 
@@ -296,20 +282,16 @@ class SearchLabelSets {
       {for (final c in families.instrumentCounts) c.label},
     );
 
-    return SearchLabelSets._(ids, offers, hidden);
+    return SearchLabelSets._(ids, offers);
   }
 
   final Map<SearchBlockKey, Set<int>> _idsByKey;
-  final Set<SearchBlockKey> _hidden;
 
   /// Every label that can be added, biggest first inside each kind (moods in their own order);
   /// hidden labels left out.
   final List<SearchLabelOffer> offers;
 
   Set<int> idsOf(SearchBlockKey key) => _idsByKey[key] ?? const {};
-
-  /// The user hid this label ("Hide this label"): it is not offered.
-  bool isHidden(SearchBlockKey key) => _hidden.contains(key);
 }
 
 /// "Add to search:" while typing (design `suggestHTML`): up to [limit] labels with a word that
@@ -341,12 +323,12 @@ List<SearchLabelOffer> searchLabelSuggestions({
   return [for (final m in matches.take(limit)) m.$1];
 }
 
-/// The "Add to search" sheet shows this many styles until something is typed, then
+/// A filter button's list shows this many styles until something is typed, then
 /// [searchPickerStyleCapTyping].
 const int searchPickerStyleCap = 16;
 const int searchPickerStyleCapTyping = 40;
 
-/// The "Add to search" sheet's list of one kind: with [query], the labels whose name matches
+/// The list one filter button opens: with [query], the labels whose name matches
 /// (word starts first, then the biggest); styles show the picked ones plus the [styleCap]
 /// biggest (40 while typing). [total] counts every match; [hasMore] says some are left out.
 ({List<SearchLabelOffer> shown, int total, bool hasMore}) searchPickerList({

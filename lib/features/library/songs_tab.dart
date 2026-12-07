@@ -179,6 +179,7 @@ class _ControlRow extends ConsumerWidget {
           view.songIdsInOrder,
           isWholeLibrary: !view.isFilterActive,
           withOptions: withOptions,
+          source: ListSource.library,
         );
     final hasSongs = view.shownSongCount > 0;
     return SoftButtonBar(

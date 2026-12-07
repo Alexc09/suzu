@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.bridge
 
 import android.content.ContentResolver
+import android.graphics.Rect
 import android.media.MediaExtractor
 import android.os.Build
 import android.provider.MediaStore
@@ -32,31 +33,47 @@ class TrimBridge(
     private val access: TagWriteAccess,
     private val rescan: MediaRescan,
     private val events: TrimEvents,
-    previewOf: (onEnded: () -> Unit) -> TrimPreview,
+    private val setGestureExclusion: (Rect) -> Unit,
+    previewOf: (TrimPreview.Listener) -> TrimPreview,
 ) : TrimHostApi {
     private val scope: CoroutineScope = MainScope()
-    private val preview = previewOf {
+    private val preview = previewOf(object : TrimPreview.Listener {
+        override fun onPlaying(isPlaying: Boolean, positionMs: Long) = tell { events.onPreviewPlaying(isPlaying, positionMs) }
+
+        override fun onEnded() = tell { events.onPreviewEnded() }
+    })
+
+    private fun tell(send: suspend () -> Unit) {
         scope.launch {
             try {
-                events.onPreviewEnded()
+                send()
             } catch (e: BridgeError) {
                 // No Dart listener: the trim page closed, and it stops the preview when it does.
-                Log.w(TAG, "Preview end not delivered: ${e.message}")
+                Log.w(TAG, "Preview event not delivered: ${e.message}")
             }
         }
     }
+
+    private val canChangeFiles get() = Build.VERSION.SDK_INT >= TagFileRules.FIRST_WRITABLE_SDK
 
     private data class FileFacts(val displayName: String, val durationMs: Long, val sizeBytes: Long, val dateModifiedSec: Long, val path: String?)
 
     override suspend fun readTrimInfo(mediaStoreId: Long): TrimSongInfo = withContext(Dispatchers.IO) {
         val facts = facts(mediaStoreId) ?: throw BridgeError(FILE_NOT_FOUND_CODE, "no song $mediaStoreId", null)
         val extension = TrimFileTypes.extensionOf(facts.displayName)
-        TrimSongInfo(extension, TrimFileTypes.isSupported(extension) { isAacOnly(mediaStoreId) }, facts.durationMs)
+        TrimSongInfo(
+            extension,
+            TrimFileTypes.isSupported(extension) { isAacOnly(mediaStoreId) },
+            facts.durationMs,
+            canChangeFiles = canChangeFiles,
+            androidVersion = Build.VERSION.RELEASE,
+        )
     }
 
-    override suspend fun loadPeaks(mediaStoreId: Long, binCount: Long): DoubleArray = withContext(Dispatchers.IO) {
+    override suspend fun loadWaveform(mediaStoreId: Long): TrimWaveformData = withContext(Dispatchers.IO) {
         try {
-            audio.peaks(MediaStoreSongFileStore.uriOf(mediaStoreId), binCount.toInt())
+            val waveform = audio.waveform(MediaStoreSongFileStore.uriOf(mediaStoreId))
+            TrimWaveformData(waveform.levels, waveform.blockMs)
         } catch (e: AudioDecodeException) {
             throw BridgeError(DECODE_FAILED_CODE, e.message, null)
         }
@@ -67,7 +84,7 @@ class TrimBridge(
         val before = withContext(Dispatchers.IO) { facts(mediaStoreId) }
             ?: return TrimResult(TrimProblem.FILE_NOT_FOUND, 0, 0, 0)
         fun failed(problem: TrimProblem) = TrimResult(problem, before.durationMs, before.sizeBytes, before.dateModifiedSec)
-        if (Build.VERSION.SDK_INT < TagFileRules.FIRST_WRITABLE_SDK) return failed(TrimProblem.ANDROID_TOO_OLD)
+        if (!canChangeFiles) return failed(TrimProblem.ANDROID_TOO_OLD)
         val uri = MediaStoreSongFileStore.uriOf(mediaStoreId)
         val isGranted = try {
             access.request(listOf(uri))
@@ -100,6 +117,9 @@ class TrimBridge(
     override suspend fun stopPreview() {
         preview.stop()
     }
+
+    override fun setHandleArea(left: Long, top: Long, right: Long, bottom: Long) =
+        setGestureExclusion(Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()))
 
     fun release() {
         preview.release()

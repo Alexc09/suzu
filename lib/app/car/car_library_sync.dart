@@ -122,7 +122,7 @@ Future<List<CarMixInput>> _mixes(Ref ref) async {
   final state = await readMixesOnce(ref);
   final l10n = _appLocalizations(ref);
   return [
-    for (final mix in [...state.onHome, ...state.others])
+    for (final mix in state.all)
       CarMixInput(title: mix.fullTitle(l10n), songIds: mix.songIds),
   ];
 }

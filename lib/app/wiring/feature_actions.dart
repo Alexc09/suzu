@@ -111,8 +111,12 @@ void _openTagEditor(BuildContext context, List<int> songIds, {String? listName})
   );
 }
 
+/// Over the whole screen, as in the design: without the mini player and the bottom bar.
 void _openTrimSong(BuildContext context, int songId) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
+  Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
 }
 
 /// Fills the Library, Styles, Playlists, Search, tag editor, Trim song and Delete from phone
@@ -213,7 +217,7 @@ List<Override> featureActionOverrides() => [
         final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
         final mixes = await readMixesOnce(ref);
         return [
-          for (final m in [...mixes.onHome, ...mixes.others])
+          for (final m in mixes.all)
             SearchListEntry(
               id: '${m.mixIndex}',
               name: m.fullTitle(l10n),

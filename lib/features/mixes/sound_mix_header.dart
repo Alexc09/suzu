@@ -14,8 +14,8 @@ import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 
 /// The top of a sound mix page (spec §4.3, design `.smx-hero`): a large fan of 3 covers with the
-/// mood and "On Home now" badges beside it, the title, the singing count, the "Sounds like" chips
-/// and the info line. The song count shows once, beside Play (review R3-A04).
+/// mood and "On Home now" badges beside it, the title, the singing count, and the "Sounds like"
+/// chips. The song count shows once, beside Play (review R3-A04).
 class SoundMixHeader extends ConsumerWidget {
   const SoundMixHeader({super.key, required this.mix});
 
@@ -37,7 +37,7 @@ class SoundMixHeader extends ConsumerWidget {
   static const double _titleToMeta = 24;
   static const double _metaBottom = 18;
 
-  /// `.smx-guess-h` 8 below; `.rules` 8 apart and 16 below; `.why` 12 below.
+  /// `.smx-guess-h` 8 below; `.rules` 8 apart and 16 below.
   static const double _chipsBottom = 16;
 
   @override
@@ -136,10 +136,6 @@ class SoundMixHeader extends ConsumerWidget {
             ),
           ),
         ],
-        Padding(
-          padding: textSides.copyWith(bottom: AppSpacing.md),
-          child: MixInfoLine(text: l10n.mixesGuessNote),
-        ),
       ],
     );
   }

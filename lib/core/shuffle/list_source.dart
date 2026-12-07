@@ -12,11 +12,13 @@ enum ListSource {
   folder,
   style,
   language,
+  mood,
+  instrument,
   favourites,
   search,
   recentlyPlayed,
   mostPlayed,
 
-  /// Any other list (a sound or instrument page, Stats).
+  /// Any other list (Stats).
   other,
 }

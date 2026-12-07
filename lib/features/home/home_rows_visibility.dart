@@ -5,36 +5,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/settings/home_rows_store.dart';
 import '../../data/settings/settings_providers.dart';
 
-/// Which Home AI rows the user collapsed or hid, saved in [HomeRowsStore].
+/// Which Home AI rows the user collapsed, saved in [HomeRowsStore], and whether "More like what
+/// you played" is hidden, which lasts until the app restarts. Hidden sound mixes are in
+/// `hiddenMixesProvider`.
 @immutable
 class HomeRowsVisibility {
-  const HomeRowsVisibility({
-    this.collapsedRows = const {},
-    this.hiddenRows = const {},
-  });
+  const HomeRowsVisibility({this.collapsedRows = const {}, this.isMoreLikeHidden = false});
 
   final Set<String> collapsedRows;
-  final Set<String> hiddenRows;
+  final bool isMoreLikeHidden;
 
-  HomeRowsVisibility copyWith({
-    Set<String>? collapsedRows,
-    Set<String>? hiddenRows,
-  }) => HomeRowsVisibility(
-    collapsedRows: collapsedRows ?? this.collapsedRows,
-    hiddenRows: hiddenRows ?? this.hiddenRows,
-  );
+  HomeRowsVisibility copyWith({Set<String>? collapsedRows, bool? isMoreLikeHidden}) =>
+      HomeRowsVisibility(
+        collapsedRows: collapsedRows ?? this.collapsedRows,
+        isMoreLikeHidden: isMoreLikeHidden ?? this.isMoreLikeHidden,
+      );
 
   @override
   bool operator ==(Object other) =>
       other is HomeRowsVisibility &&
       const SetEquality<String>().equals(other.collapsedRows, collapsedRows) &&
-      const SetEquality<String>().equals(other.hiddenRows, hiddenRows);
+      other.isMoreLikeHidden == isMoreLikeHidden;
 
   @override
-  int get hashCode => Object.hash(
-    const SetEquality<String>().hash(collapsedRows),
-    const SetEquality<String>().hash(hiddenRows),
-  );
+  int get hashCode =>
+      Object.hash(const SetEquality<String>().hash(collapsedRows), isMoreLikeHidden);
 }
 
 /// Row keys: Row 1 and one per sound mix.
@@ -43,7 +38,7 @@ abstract final class HomeRowKeys {
   static String mix(int mixIndex) => 'mix-$mixIndex';
 }
 
-/// Shows every row at first, then the saved choices once [HomeRowsStore] has read them.
+/// Shows every row open at first, then the saved choices once [HomeRowsStore] has read them.
 class HomeRowsVisibilityNotifier extends Notifier<HomeRowsVisibility> {
   late HomeRowsStore _store;
 
@@ -55,10 +50,9 @@ class HomeRowsVisibilityNotifier extends Notifier<HomeRowsVisibility> {
   }
 
   Future<void> _restoreSaved() async {
-    final hidden = await _store.hiddenRows();
     final collapsed = await _store.collapsedRows();
     if (!ref.mounted) return;
-    state = state.copyWith(hiddenRows: hidden, collapsedRows: collapsed);
+    state = state.copyWith(collapsedRows: collapsed);
   }
 
   Future<void> toggleCollapsed(String rowKey) {
@@ -69,15 +63,10 @@ class HomeRowsVisibilityNotifier extends Notifier<HomeRowsVisibility> {
     return _store.setCollapsed(rowKey, isCollapsed: isCollapsed);
   }
 
-  Future<void> setHidden(String rowKey, {required bool isHidden}) {
-    final hidden = {...state.hiddenRows};
-    isHidden ? hidden.add(rowKey) : hidden.remove(rowKey);
-    state = state.copyWith(hiddenRows: hidden);
-    return _store.setHidden(rowKey, isHidden: isHidden);
-  }
+  void setMoreLikeHidden({required bool isHidden}) =>
+      state = state.copyWith(isMoreLikeHidden: isHidden);
 }
 
-final homeRowsVisibilityProvider =
-    NotifierProvider<HomeRowsVisibilityNotifier, HomeRowsVisibility>(
-      HomeRowsVisibilityNotifier.new,
-    );
+final homeRowsVisibilityProvider = NotifierProvider<HomeRowsVisibilityNotifier, HomeRowsVisibility>(
+  HomeRowsVisibilityNotifier.new,
+);

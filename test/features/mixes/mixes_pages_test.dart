@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/core/widgets/mix_card.dart' show MixCard;
 import 'package:music_player/features/mixes/all_sound_mixes_page.dart';
 import 'package:music_player/features/mixes/mixes_host.dart';
 import 'package:music_player/core/format/mix_reason.dart';
@@ -185,6 +186,47 @@ void main() {
     child: themedApp(page, brightness: brightness, textScale: textScale, disableAnimations: true),
   );
 
+  testWidgets('a mix hidden from Home has its own section with "Show on Home again"', (
+    tester,
+  ) async {
+    usePhoneWindow(tester, size: const Size(412, 1200));
+    final mix = _calmMix();
+    await tester.pumpWidget(
+      app(
+        const AllSoundMixesPage(),
+        state: MixesState(
+          groupedSongCount: 6,
+          onHome: [_energeticMix()],
+          others: const [],
+          hidden: [
+            MixView(
+              mixIndex: mix.mixIndex,
+              mood: mix.mood,
+              names: mix.names,
+              songIds: mix.songIds,
+              singingCount: mix.singingCount,
+              exampleSongs: mix.exampleSongs,
+              styleGuesses: mix.styleGuesses,
+              languageGuesses: mix.languageGuesses,
+              isOnHome: false,
+              hiddenCode: 'code',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hidden from Home'), findsOneWidget);
+    final card = tester.getRect(find.byType(MixCard).last);
+    final button = tester.getRect(find.text('Show on Home again'));
+    expect(button.top, greaterThan(card.bottom - 10), reason: 'under the hidden card');
+    await expectAccessibleTapTargets(tester);
+    await tester.tap(find.text('Show on Home again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('can show on Home again'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
   for (final variant in themeVariants) {
     testWidgets('Sound mixes page in ${variant.name}', (tester) async {
       usePhoneWindow(tester);
@@ -197,7 +239,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('All sound mixes'), findsOneWidget);
+      expect(find.text('All sound mixes'), findsNWidgets(2), reason: 'large, and in the bar');
       expect(find.text(_energeticTitle), findsOneWidget);
       // With no plays yet, the line under "On Home now" says the mixes come from the library.
       expect(find.text('Picked by sound from your library.'), findsOneWidget);

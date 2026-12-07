@@ -8,6 +8,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
+import 'search_blocks_parts.dart';
 
 /// What Search shows above the results for building blocks and labels (design
 /// tonal-search-query.js): the blocks' sentence, "Add to search:" while typing, the count chips
@@ -27,6 +28,7 @@ class SearchBlocksSentence extends StatelessWidget {
     required this.typed,
     required this.songCount,
     required this.onOpenPage,
+    required this.onClear,
   });
 
   final List<SearchBlock> blocks;
@@ -36,7 +38,10 @@ class SearchBlocksSentence extends StatelessWidget {
   /// Opens the single block's label page; null hides the button.
   final VoidCallback? onOpenPage;
 
-  static const double _pageButtonMinHeight = 44;
+  /// "Clear all", here when the row of blocks has no room for it.
+  final VoidCallback onClear;
+
+  static const double _pageButtonMinHeight = AppSizes.minTouchTarget;
   static const double _pageButtonGap = 2;
 
   @override
@@ -45,29 +50,50 @@ class SearchBlocksSentence extends StatelessWidget {
     final colors = context.colors;
     final body = Theme.of(context).textTheme.bodyMedium!.copyWith(color: colors.onSurface);
     final openPage = onOpenPage;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        AppSpacing.sm,
-        AppSpacing.textSide,
-        0,
-      ),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
+    final sentence = Text.rich(
+      TextSpan(
+        style: body,
         children: [
-          Text.rich(
-            TextSpan(
-              style: body,
-              children: [
-                TextSpan(text: l10n.searchBlocksSentence(blocks, typed)),
-                const TextSpan(text: ' '),
-                TextSpan(
-                  text: l10n.searchSentenceCount(songCount),
-                  style: TextStyle(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
+          TextSpan(text: l10n.searchBlocksSentence(blocks, typed)),
+          const TextSpan(text: ' '),
+          TextSpan(
+            // Never broken between "·", the number and "songs" (design `.sq-n`).
+            text: l10n.searchSentenceCount(songCount).replaceAll(' ', '\u00A0'),
+            style: TextStyle(color: colors.onSurfaceVariant, fontWeight: FontWeight.w600),
           ),
+        ],
+      ),
+    );
+    // The button's touch area lies in the space around the sentence where it can.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (blocks.length >= 2 &&
+              !SearchBlocksRow.hasRoomForClear(context, blocks, constraints.maxWidth))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.textSide,
+                top: AppSpacing.xs,
+                end: AppSpacing.lg,
+              ),
+              child: Row(
+                spacing: AppSpacing.md,
+                children: [
+                  Expanded(child: sentence),
+                  SearchClearBlocksButton(onTap: onClear),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.textSide,
+                top: AppSpacing.sm,
+                end: AppSpacing.lg,
+              ),
+              child: sentence,
+            ),
           if (openPage != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),

@@ -42,6 +42,7 @@ import dev.musicplayer.music_player.bridge.SongTrashHostApi
 import dev.musicplayer.music_player.trash.MediaManagement
 import dev.musicplayer.music_player.trash.MediaStoreTrashStore
 import dev.musicplayer.music_player.trash.SongTrash
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import dev.musicplayer.music_player.battery.BatterySettingsOpener
@@ -223,9 +224,15 @@ class MainActivity : FlutterActivity() {
             File(cacheDir, "trim"),
             File(filesDir, "trim-rescue"),
         ) { cacheDir.usableSpace }
-        return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(applicationContext), events) {
-            onEnded -> TrimPreview(applicationContext, onEnded)
+        return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(applicationContext), events, ::setGestureExclusion) {
+            listener -> TrimPreview(applicationContext, listener)
         }
+    }
+
+    /** Inside [area] a swipe from the screen's side belongs to the app, not to Android's Back. */
+    private fun setGestureExclusion(area: Rect) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        window.decorView.systemGestureExclusionRects = if (area.isEmpty) emptyList() else listOf(area)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

@@ -10,15 +10,25 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
 /**
- * The trim page's own small player: plays part of a song (from the start handle, or the last
- * seconds before the end handle) apart from the app's queue and playback service. Flutter pauses
+ * The trim page's own small player: plays part of a song (from the start handle, from a tapped
+ * place, or the last seconds before the end handle) apart from the app's queue and playback service. Flutter pauses
  * the main player first, so this one does not take audio focus. Main thread only.
  */
-class TrimPreview(private val context: Context, private val onEnded: () -> Unit) {
+class TrimPreview(private val context: Context, private val listener: Listener) {
+    interface Listener {
+        /** Sound started or paused at [positionMs] of the whole song. */
+        fun onPlaying(isPlaying: Boolean, positionMs: Long)
+
+        /** The part was played to its end, or it can't be played. */
+        fun onEnded()
+    }
+
     private var player: ExoPlayer? = null
+    private var clipStartMs = 0L
 
     fun start(uri: Uri, fromMs: Long, toMs: Long) {
         val clipping = MediaItem.ClippingConfiguration.Builder().setStartPositionMs(fromMs).setEndPositionMs(toMs).build()
+        clipStartMs = fromMs
         val preview = player ?: create().also { player = it }
         preview.setMediaItem(MediaItem.Builder().setUri(uri).setClippingConfiguration(clipping).build())
         preview.prepare()
@@ -41,13 +51,17 @@ class TrimPreview(private val context: Context, private val onEnded: () -> Unit)
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     if (playbackState == Player.STATE_ENDED) {
                         stop()
-                        onEnded()
+                        listener.onEnded()
                     }
                 }
 
+                // The player counts from the start of the clip.
+                override fun onIsPlayingChanged(isPlaying: Boolean) =
+                    listener.onPlaying(isPlaying, clipStartMs + currentPosition)
+
                 override fun onPlayerError(error: PlaybackException) {
                     stop()
-                    onEnded()
+                    listener.onEnded()
                 }
             })
         }

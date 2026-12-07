@@ -14,7 +14,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/song_row.dart';
-import '../../core/widgets/page_bar.dart';
+import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
 import '../../data/database/app_database.dart';
 import '../../platform/artwork_cache.dart';
@@ -37,36 +37,36 @@ class SoundMixPage extends ConsumerWidget {
     final songs = ref.watch(soundMixSongsProvider(mixIndex));
     final mix = mixes.value?.mix(mixIndex);
     if (mixes.hasError || songs.hasError || (mixes.hasValue && mix == null)) {
-      return PageScaffold(
+      return TabPageScaffold(
         title: l10n.mixesOneTitle,
-        body: PageStillContent(
-          child: Center(
-            child: SingleChildScrollView(
-              child: EmptyState(
-                icon: AppIcons.errorIcon,
-                title: l10n.mixesLoadError,
-                actions: [
-                  PillButton(
-                    label: l10n.mixesTryAgain,
-                    icon: AppIcons.refresh,
-                    style: PillButtonStyle.tonal,
-                    onPressed: () {
-                      ref.invalidate(mixesViewModelProvider);
-                      ref.invalidate(soundMixSongsProvider(mixIndex));
-                    },
-                  ),
-                ],
-              ),
+        hasLargeTitle: false,
+        slivers: [
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: AppIcons.errorIcon,
+              title: l10n.mixesLoadError,
+              actions: [
+                PillButton(
+                  label: l10n.mixesTryAgain,
+                  icon: AppIcons.refresh,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () {
+                    ref.invalidate(mixesViewModelProvider);
+                    ref.invalidate(soundMixSongsProvider(mixIndex));
+                  },
+                ),
+              ],
             ),
           ),
-        ),
+        ],
       );
     }
     final songList = songs.value;
     if (mix == null || songList == null) {
-      return PageScaffold(
+      return TabPageScaffold(
         title: l10n.mixesOneTitle,
-        body: const PageStillContent(child: SingleChildScrollView(child: ListSkeleton())),
+        hasLargeTitle: false,
+        slivers: const [SliverToBoxAdapter(child: ListSkeleton())],
       );
     }
     final listName = mix.fullTitle(l10n);
@@ -75,45 +75,38 @@ class SoundMixPage extends ConsumerWidget {
     final listKey = ('mix', mixIndex);
     final withStrip = SongListWithStrip.of(ref, listKey, songIds);
     final undo = ref.watch(inListUndoProvider);
-    return PageScaffold(
+    return TabPageScaffold(
       title: mix.namesTitle(l10n),
-      body: CustomScrollView(
-        slivers: [
-          const SliverToBoxAdapter(child: PageTopSpace()),
-          SliverToBoxAdapter(child: SoundMixHeader(mix: mix)),
-          SliverToBoxAdapter(
-            child: _PlayRow(
-              songCount: songList.length,
-              onPlay: songIds.isEmpty ? null : () => host.playSongs(songIds, listName: listName),
-              onShuffle: songIds.isEmpty
-                  ? null
-                  : () => host.shuffleSongs(context, songIds, listName: listName),
-              onShuffleOptions: songIds.isEmpty
-                  ? null
-                  : () =>
-                        host.shuffleSongs(context, songIds, listName: listName, withOptions: true),
-            ),
+      slivers: [
+        SliverToBoxAdapter(child: SoundMixHeader(mix: mix)),
+        SliverToBoxAdapter(
+          child: _PlayRow(
+            songCount: songList.length,
+            onPlay: songIds.isEmpty ? null : () => host.playSongs(songIds, listName: listName),
+            onShuffle: songIds.isEmpty
+                ? null
+                : () => host.shuffleSongs(context, songIds, listName: listName),
+            onShuffleOptions: songIds.isEmpty
+                ? null
+                : () => host.shuffleSongs(context, songIds, listName: listName, withOptions: true),
           ),
-          SelectableSongList(
-            listKey: listKey,
-            songIds: songIds,
-            child: SliverList.builder(
-              itemCount: withStrip.itemCount,
-              itemBuilder: (context, itemIndex) {
-                if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
-                final index = withStrip.songIndex(itemIndex);
-                return _MixSongRow(
-                  song: songList[index],
-                  onTap: () => host.playSongs(songIds, listName: listName, startIndex: index),
-                );
-              },
-            ),
+        ),
+        SelectableSongList(
+          listKey: listKey,
+          songIds: songIds,
+          child: SliverList.builder(
+            itemCount: withStrip.itemCount,
+            itemBuilder: (context, itemIndex) {
+              if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
+              final index = withStrip.songIndex(itemIndex);
+              return _MixSongRow(
+                song: songList[index],
+                onTap: () => host.playSongs(songIds, listName: listName, startIndex: index),
+              );
+            },
           ),
-          SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -150,7 +143,12 @@ class _PlayRow extends StatelessWidget {
             ),
           ),
           // Play comes before Shuffle, as on playlist, album, style and language pages (R2-F08).
-          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, isSoft: true, onPressed: onPlay),
+          PillButton(
+            label: l10n.mixesPlay,
+            icon: AppIcons.playArrow,
+            isSoft: true,
+            onPressed: onPlay,
+          ),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
         ],

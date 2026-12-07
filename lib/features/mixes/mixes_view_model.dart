@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/clock.dart';
 import '../../core/format/mix_reason.dart';
 import '../../data/database/app_database.dart';
+import '../../data/logic/hidden_mixes.dart';
 import '../../data/logic/recent_style.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/analysis/analysis_running.dart';
 import '../../data/providers.dart' hide clockProvider;
+import '../../data/settings/hidden_mixes_store.dart';
 import '../../data/settings/settings_providers.dart';
 import 'mix_guesses.dart';
 import 'mix_names.dart';
@@ -31,6 +33,7 @@ class MixView {
     required this.languageGuesses,
     required this.isOnHome,
     this.styleWord,
+    this.hiddenCode,
   });
 
   final int mixIndex;
@@ -49,6 +52,9 @@ class MixView {
 
   /// The style that tells this mix apart from another of the same mood ([mixStyleWords]).
   final MixGuess? styleWord;
+
+  /// For "Show on Home again"; null when the user did not hide this mix from Home.
+  final String? hiddenCode;
 }
 
 @immutable
@@ -57,6 +63,7 @@ class MixesState {
     required this.groupedSongCount,
     required this.onHome,
     required this.others,
+    this.hidden = const [],
     this.reason = (kind: MixReasonKind.library, recentStyle: null, partOfDay: PartOfDay.evening),
   });
 
@@ -67,13 +74,18 @@ class MixesState {
   final List<MixView> onHome;
   final List<MixView> others;
 
+  /// "Hidden from Home", in the order they were hidden.
+  final List<MixView> hidden;
+
   /// Why Home shows its mixes, for the line under "On Home now".
   final MixReason reason;
 
-  bool get isEmpty => onHome.isEmpty && others.isEmpty;
+  List<MixView> get all => [...onHome, ...others, ...hidden];
+
+  bool get isEmpty => all.isEmpty;
 
   MixView? mix(int mixIndex) {
-    for (final mix in [...onHome, ...others]) {
+    for (final mix in all) {
       if (mix.mixIndex == mixIndex) return mix;
     }
     return null;
@@ -119,6 +131,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
     ref.watch(analysisResultsRevisionProvider);
     _reloadOnSongChanges(ref);
+    final hiddenCodes = await ref.watch(hiddenMixesProvider.future);
     final sound = ref.read(soundRepositoryProvider);
     final missingIds = await ref.read(libraryRepositoryProvider).missingSongIds();
     // The pick below scores the whole mixes (so it matches Home); the pages show their present
@@ -136,7 +149,9 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     final pick = await sound.homeMixes(
       shownYesterdayMixIndexes: await ref.read(shownMixesStoreProvider).shownYesterday(),
       row1SongId: await sound.newestPlayedSongWithSoundTags(),
+      hiddenMixCodes: hiddenCodes,
     );
+    final hiddenCodeByIndex = matchHiddenMixes(await sound.soundMixes(), hiddenCodes);
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
     final recentIds = await ref
         .read(playHistoryRepositoryProvider)
@@ -196,6 +211,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
         languageGuesses: mixGuess.languages,
         isOnHome: isOnHome,
         styleWord: styleWords[mix.mixIndex],
+        hiddenCode: hiddenCodeByIndex[mix.mixIndex],
       );
     }
 
@@ -208,6 +224,10 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       ],
       others: [
         for (final scored in pick.others)
+          if (presentByIndex[scored.mix.mixIndex] case final mix?) view(mix, isOnHome: false),
+      ],
+      hidden: [
+        for (final scored in pick.hidden)
           if (presentByIndex[scored.mix.mixIndex] case final mix?) view(mix, isOnHome: false),
       ],
     );
