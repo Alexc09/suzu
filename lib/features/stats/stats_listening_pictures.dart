@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -108,34 +110,41 @@ class TopArtistsPicture extends StatelessWidget {
   final Animation<double> entrance;
 
   static const double _faceSize = 120;
+  static const double _smallestFace = 40;
+  static const double _faceGap = 12;
   static const double _barHeight = 4;
 
   @override
   Widget build(BuildContext context) {
     final song = listening.topArtistSong;
     return LayoutBuilder(
-      builder: (context, constraints) => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox(
-          width: constraints.maxWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (song != null) ...[
-                _StatsCover(song: song, size: _faceSize, radius: _faceSize / 2),
-                const SizedBox(height: 12),
+      builder: (context, constraints) {
+        // The cover gives way before the names do.
+        final rows = listening.topArtists.length * _ArtistRow.heightOf(context);
+        final face = math.min(_faceSize, constraints.maxHeight - rows - _faceGap);
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (song != null && face >= _smallestFace) ...[
+                  _StatsCover(song: song, size: face, radius: face / 2),
+                  const SizedBox(height: _faceGap),
+                ],
+                for (final artist in listening.topArtists)
+                  _ArtistRow(
+                    name: artist.artist,
+                    playCount: artist.playCount,
+                    share: artist.playCount / listening.topArtists.first.playCount,
+                    entrance: entrance,
+                  ),
               ],
-              for (final artist in listening.topArtists)
-                _ArtistRow(
-                  name: artist.artist,
-                  playCount: artist.playCount,
-                  share: artist.playCount / listening.topArtists.first.playCount,
-                  entrance: entrance,
-                ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -157,6 +166,15 @@ class _ArtistRow extends StatelessWidget {
   static const double _growDelayMs = 120;
   static const double _growMs = 460;
 
+  static const double _verticalPadding = 6;
+  static const double _barGap = 4;
+
+  static double heightOf(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium!;
+    final line = MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    return 2 * _verticalPadding + line + _barGap + TopArtistsPicture._barHeight;
+  }
+
   double get _grown {
     final elapsed = entrance.value * StatsColumnChart.entranceDuration.inMilliseconds;
     return AppMotion.standard.curve.transform(((elapsed - _growDelayMs) / _growMs).clamp(0.0, 1.0));
@@ -168,7 +186,7 @@ class _ArtistRow extends StatelessWidget {
     final style = Theme.of(context).textTheme.bodyMedium;
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: _verticalPadding),
         child: Column(
           children: [
             Row(
@@ -191,7 +209,7 @@ class _ArtistRow extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: _barGap),
             AnimatedBuilder(
               animation: entrance,
               builder: (context, _) => StatsShareBar(

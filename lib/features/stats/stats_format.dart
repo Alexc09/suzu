@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/format/clock_time_format.dart';
@@ -16,6 +16,17 @@ String listeningTimeText(AppLocalizations l10n, int playedMs) {
 /// The full hour [hour] (0 to 24) as the phone's clock shows it: "21:00" or "9:00 PM".
 String fullHourText(BuildContext context, int hour) =>
     formatClockTime(context, DateTime(2000, 1, 1, hour % Duration.hoursPerDay));
+
+/// The full hour under a chart, where there is little room: "21:00", but "9 PM".
+String shortHourText(BuildContext context, int hour) {
+  final clock = MaterialLocalizations.of(
+    context,
+  ).timeOfDayFormat(alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
+  if (hourFormat(of: clock) != HourFormat.h) return fullHourText(context, hour);
+  final locale = Localizations.localeOf(context).toString();
+  // The app's font draws intl's narrow space with no width ("12AM").
+  return DateFormat.j(locale).format(DateTime(2000, 1, 1, hour)).replaceAll('\u202f', ' ');
+}
 
 /// "Monday"; [index] 0 is Monday.
 String weekdayName(BuildContext context, int index) => _weekday(context, index, DateFormat.EEEE);

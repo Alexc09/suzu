@@ -38,7 +38,7 @@ class StatsPage extends ConsumerWidget {
           (final value?, _) when !value.hasPlays => [
             const SliverToBoxAdapter(child: _ListeningEmptyCard()),
           ],
-          (final value?, _) => [SliverToBoxAdapter(child: ListeningCardRow(listening: value))],
+          (final value?, _) => [ListeningCardsSliver(listening: value)],
           (null, true) => [
             SliverToBoxAdapter(
               child: EmptyState(
@@ -78,9 +78,7 @@ class StatsPage extends ConsumerWidget {
             ),
           ],
         ],
-        const SliverToBoxAdapter(
-          child: SizedBox(height: AppSizes.scrollEndGap),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: AppSizes.scrollEndGap)),
       ],
     );
   }
@@ -94,19 +92,12 @@ class _SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.textSide,
-      16,
-      AppSpacing.textSide,
-      10,
-    ),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 16, AppSpacing.textSide, 10),
     child: Semantics(
       header: true,
       child: Text(
         title,
-        style: context.appText.statsSection.copyWith(
-          color: context.colors.onSurface,
-        ),
+        style: context.appText.statsSection.copyWith(color: context.colors.onSurface),
       ),
     ),
   );
@@ -144,9 +135,7 @@ class _ListeningEmptyCard extends StatelessWidget {
           Text(
             l10n.statsListeningEmptyText,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ],
       ),

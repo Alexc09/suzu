@@ -54,6 +54,18 @@ final _month = StatsListening(
   topArtistSong: _songs.first,
 );
 
+final _monthWithFourArtists = StatsListening(
+  table: _month.table,
+  mostPlayed: _songs,
+  topArtists: const [
+    ArtistPlayCount('Made-up Band', 42),
+    ArtistPlayCount('Solo Singer', 7),
+    ArtistPlayCount('Third Artist', 6),
+    ArtistPlayCount('Fourth Artist', 5),
+  ],
+  topArtistSong: _songs.first,
+);
+
 final _week = StatsListening(
   table: _table([_span(2, 21, 60), _span(1, 8, 45)]),
   mostPlayed: [_song(1, 'Paper Kites Fly', 1)],
@@ -134,10 +146,7 @@ void main() {
       expect(tester.getTopLeft(cards.first).dx, 16);
       // 21 + 65 + 0 + 90 minutes.
       expect(find.text('2 h 56 min'), findsOneWidget);
-      expect(
-        find.text('Over the last 4 weeks. This week was your biggest.'),
-        findsOneWidget,
-      );
+      expect(find.text('Over the last 4 weeks. This week was your biggest.'), findsOneWidget);
       expect(find.text('your busiest hour, 2 h'), findsOneWidget);
       expect(find.text('Evenings are when you listen most.'), findsOneWidget);
       expect(find.text('Saturday'), findsOneWidget);
@@ -147,6 +156,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the dots are in view above the mini player on a 360 × 800 phone', (tester) async {
+    const barsTop = 652.0;
+    usePhoneWindow(tester, size: const Size(360, 800), pixelRatio: 1);
+    tester.view.padding = const FakeViewPadding(top: 24, bottom: 800 - barsTop);
+    await tester.pumpWidget(page(_monthWithFourArtists));
+    await tester.pumpAndSettle();
+    final dots = find.bySemanticsLabel(RegExp('^Card . of 5'));
+    expect(dots, findsNWidgets(5));
+    expect(tester.getRect(dots.first).bottom, lessThanOrEqualTo(barsTop));
+    for (var number = 1; number <= 5; number++) {
+      await tester.tap(dots.at(number - 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'card $number');
+    }
+    // The cover gave way, not the names.
+    final name = find.text('Fourth Artist');
+    expect(tester.getBottomLeft(name).dy - tester.getTopLeft(name).dy, tester.getSize(name).height);
+  });
+
+  testWidgets('the hours under the Time of day chart are short', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(page(_month));
+    await tester.pumpAndSettle();
+    final chart = tester.widget<StatsColumnChart>(find.byType(StatsColumnChart).at(1));
+    expect([for (final tick in chart.ticks) tick.text], ['12 AM', '6 AM', '12 PM', '6 PM']);
+  });
 
   testWidgets('with listening from one week only, the first card shows its days', (tester) async {
     usePhoneWindow(tester);
@@ -210,7 +246,12 @@ void main() {
   });
 
   test('the scale ends at the first round time that fits', () {
-    expect([for (final m in [7.0, 41.0, 180.0, 1500.0]) chartScaleTop(m)], [10, 60, 180, 2880]);
+    expect(
+      [
+        for (final m in [7.0, 41.0, 180.0, 1500.0]) chartScaleTop(m),
+      ],
+      [10, 60, 180, 2880],
+    );
   });
 
   for (final variant in themeVariants) {

@@ -115,19 +115,14 @@ ChartCardContent _totalCard(BuildContext context, StatsListening listening) {
       chartHeight: _chartHeight,
       maxColumnWidth: _dayColumnWidth,
       chartName: l10n.statsDaysChart,
-      reading: (i) => (
-        title: dayName(i),
-        underTitle: listeningTimeText(l10n, week.msPerDay[i]),
-      ),
+      reading: (i) => (title: dayName(i), underTitle: listeningTimeText(l10n, week.msPerDay[i])),
       sentence: l10n.statsPerDay(
         listeningTimeText(l10n, (week.totalMs / DateTime.daysPerWeek).round()),
       ),
     );
   }
   final weeks = listening.table.msPerWeek;
-  final names = [
-    for (var i = 0; i < weeks.length; i++) l10n.statsWeekAgo(weeks.length - 1 - i),
-  ];
+  final names = [for (var i = 0; i < weeks.length; i++) l10n.statsWeekAgo(weeks.length - 1 - i)];
   return ChartCardContent(
     name: l10n.statsListeningTime,
     isInPrimary: true,
@@ -164,7 +159,7 @@ ChartCardContent _timeOfDayCard(BuildContext context, StatsListening listening) 
     valuesMs: hours,
     ticks: [
       for (final hour in tickHours)
-        (index: hour, text: fullHourText(context, hour), startsAtColumn: true),
+        (index: hour, text: shortHourText(context, hour), startsAtColumn: true),
     ],
     valueNames: [
       for (var i = 0; i < hours.length; i++)
@@ -175,10 +170,7 @@ ChartCardContent _timeOfDayCard(BuildContext context, StatsListening listening) 
     chartName: l10n.statsHoursChart,
     reading: (i) => (
       title: fullHourText(context, i),
-      underTitle: l10n.statsUntil(
-        listeningTimeText(l10n, hours[i]),
-        fullHourText(context, i + 1),
-      ),
+      underTitle: l10n.statsUntil(listeningTimeText(l10n, hours[i]), fullHourText(context, i + 1)),
     ),
     sentence: partOfDaySentence(l10n, hours),
   );
@@ -206,10 +198,7 @@ ChartCardContent _weekdayCard(BuildContext context, StatsListening listening) {
     chartHeight: _chartHeight,
     maxColumnWidth: _dayColumnWidth,
     chartName: l10n.statsWeekdaysChart,
-    reading: (i) => (
-      title: weekdayName(context, i),
-      underTitle: listeningTimeText(l10n, days[i]),
-    ),
+    reading: (i) => (title: weekdayName(context, i), underTitle: listeningTimeText(l10n, days[i])),
     sentence: l10n.statsWeekdayShare(
       weekdayName(context, peak),
       (days[peak] / total * percent).round(),
@@ -255,8 +244,7 @@ class ListeningCard extends ConsumerStatefulWidget {
   ConsumerState<ListeningCard> createState() => _ListeningCardState();
 }
 
-class _ListeningCardState extends ConsumerState<ListeningCard>
-    with SingleTickerProviderStateMixin {
+class _ListeningCardState extends ConsumerState<ListeningCard> with SingleTickerProviderStateMixin {
   static const EdgeInsets _padding = EdgeInsets.all(24);
   static const double _radius = 32;
   static const double _titleMinHeight = 76;

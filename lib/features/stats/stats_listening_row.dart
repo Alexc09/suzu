@@ -9,12 +9,46 @@ import '../../core/theme/app_theme.dart';
 import 'stats_listening_cards.dart';
 import 'stats_view_model.dart';
 
+/// The [ListeningCardRow] of a page, told how much of the screen is free below what is above it.
+class ListeningCardsSliver extends StatefulWidget {
+  const ListeningCardsSliver({super.key, required this.listening});
+
+  final StatsListening listening;
+
+  @override
+  State<ListeningCardsSliver> createState() => _ListeningCardsSliverState();
+}
+
+class _ListeningCardsSliverState extends State<ListeningCardsSliver> {
+  /// Kept while nothing but the scroll position changes: the builder runs on every scroll frame.
+  ListeningCardRow? _row;
+
+  @override
+  Widget build(BuildContext context) {
+    final underBars = MediaQuery.paddingOf(context).bottom;
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final room =
+            constraints.viewportMainAxisExtent - constraints.precedingScrollExtent - underBars;
+        var row = _row;
+        if (row == null || row.room != room || row.listening != widget.listening) {
+          row = _row = ListeningCardRow(listening: widget.listening, room: room);
+        }
+        return SliverToBoxAdapter(child: row);
+      },
+    );
+  }
+}
+
 /// Stats › Listening (design "Cards", tonal-stats): one chart per card, swipe to the next, with a
 /// dot per card below.
 class ListeningCardRow extends StatefulWidget {
-  const ListeningCardRow({super.key, required this.listening});
+  const ListeningCardRow({super.key, required this.listening, required this.room});
 
   final StatsListening listening;
+
+  /// The height the cards and their dots can take and still all be in view before a scroll.
+  final double room;
 
   @override
   State<ListeningCardRow> createState() => _ListeningCardRowState();
@@ -30,6 +64,10 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
   static const double _widestCard = 400;
 
   static const double _cardHeight = 500;
+
+  /// On a low screen the cards give way to keep the dots in view, but never below this. If that
+  /// is not enough, they keep their full height and the page scrolls.
+  static const double _lowestCardHeight = 340;
 
   /// Added at 200% text: the sentence under a chart then takes up to five lines.
   static const double _extraHeightAtDoubleText = 340;
@@ -85,7 +123,12 @@ class _ListeningCardRowState extends State<ListeningCardRow> {
   Widget build(BuildContext context) {
     const measure = 16.0;
     final textScale = MediaQuery.textScalerOf(context).scale(measure) / measure;
-    final height = _cardHeight + math.max(0, textScale - 1) * _extraHeightAtDoubleText;
+    final extraHeight = math.max(0, textScale - 1) * _extraHeightAtDoubleText;
+    final fullHeight = _cardHeight + extraHeight;
+    final roomForCard = widget.room - _Dots.heightInView;
+    final height = roomForCard < _lowestCardHeight + extraHeight
+        ? fullHeight
+        : math.min(fullHeight, roomForCard);
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewWidth = constraints.maxWidth;
@@ -170,6 +213,8 @@ class _Dots extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   static const double _touchSize = 44;
+  static const double _gapAbove = 4;
+  static const double heightInView = _gapAbove + _touchSize;
   static const double _dot = 8;
   static const double _currentWidth = 24;
   static const Duration _change = Duration(milliseconds: 240);
@@ -179,7 +224,7 @@ class _Dots extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      padding: const EdgeInsets.only(top: _gapAbove, bottom: 8),
       child: Semantics(
         container: true,
         explicitChildNodes: true,
