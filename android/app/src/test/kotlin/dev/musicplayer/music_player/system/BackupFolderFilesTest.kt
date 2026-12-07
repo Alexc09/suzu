@@ -59,6 +59,15 @@ class BackupFolderFilesTest {
     }
 
     @Test
+    fun aNewFileThatCouldNotBeWrittenIsDeleted() {
+        provider.isFull = true
+        assertThrows(ExportWriteFailedException::class.java) {
+            files.write(treeUri, "backup-2026-12-06-0900.zip", byteArrayOf(1, 2))
+        }
+        assertEquals(emptyList<FolderFile>(), files.list(treeUri))
+    }
+
+    @Test
     fun foldersAreNotListed() {
         provider.folder.resolve("Old phone").mkdirs()
         files.write(treeUri, "a.zip", byteArrayOf(1))
@@ -96,6 +105,9 @@ class BackupFolderFilesTest {
     class FakeFolderProvider : ContentProvider() {
         val folder: File = createTempFolder()
         var isGone = false
+
+        /** Files can be made, but nothing can be written into them. */
+        var isFull = false
 
         override fun onCreate() = true
 
@@ -150,7 +162,7 @@ class BackupFolderFilesTest {
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
             val file = folder.resolve(DocumentsContract.getDocumentId(uri))
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(if (isFull) "r" else mode))
         }
 
         override fun getType(uri: Uri): String? = null

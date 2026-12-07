@@ -29,23 +29,40 @@ class BackupFolderFiles(
     },
 ) {
 
-    /** Writes [bytes] as [fileName] (already sanitised), replacing a file of that name. */
+    /**
+     * Writes [bytes] as [fileName] (already sanitised), replacing a file of that name. A new file that
+     * could not be written to its end is deleted, so it never counts as a backup.
+     */
     fun write(treeUri: Uri, fileName: String, bytes: ByteArray): String {
         if (!hasWriteAccess(treeUri)) {
             throw ExportFolderUnavailableException("This app no longer has access to the backup folder")
         }
         val existing = listedOrUnavailable(treeUri).firstOrNull { it.name == fileName }
+        var halfFile: Uri? = null
         try {
-            val target = existing?.uri ?: createFile(treeUri, fileName)
+            val target = existing?.uri ?: createFile(treeUri, fileName).also { halfFile = it }
             // "wt" truncates, so a shorter file leaves no tail of the old one.
             val stream = resolver.openOutputStream(target, TRUNCATE_WRITE_MODE)
                 ?: throw FileNotFoundException("Can't open $fileName for writing")
             stream.use { it.write(bytes) }
+            halfFile = null
             return displayNameOf(target) ?: fileName
         } catch (e: IOException) {
             throw ExportWriteFailedException("Could not write $fileName: ${e.message}", emptyList(), e)
         } catch (e: RuntimeException) {
             throw ExportWriteFailedException("Could not write $fileName: ${e.message}", emptyList(), e)
+        } finally {
+            halfFile?.let(::deleteHalf)
+        }
+    }
+
+    private fun deleteHalf(file: Uri) {
+        try {
+            DocumentsContract.deleteDocument(resolver, file)
+        } catch (e: IOException) {
+            // The folder is gone too (a card taken out); the failed write is what the user is told.
+        } catch (e: RuntimeException) {
+            // As above.
         }
     }
 
