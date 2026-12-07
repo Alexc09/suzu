@@ -203,7 +203,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Once a day, when you open the app. The last 10 backups are kept.'),
+        find.text('Once a day, also while the app is closed. The last 10 backups are kept.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Back up now'));

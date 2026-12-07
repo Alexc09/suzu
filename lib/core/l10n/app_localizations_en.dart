@@ -6216,12 +6216,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupAutoDailySubtitle(int count) {
-    return 'Once a day, when you open the app. The last $count backups are kept.';
+    return 'Once a day, also while the app is closed. The last $count backups are kept.';
   }
 
   @override
   String backupAutoWeeklySubtitle(int count) {
-    return 'Once a week, when you open the app. The last $count backups are kept.';
+    return 'Once a week, also while the app is closed. The last $count backups are kept.';
   }
 
   @override

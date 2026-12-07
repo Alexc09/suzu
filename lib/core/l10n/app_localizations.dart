@@ -8555,13 +8555,13 @@ abstract class AppLocalizations {
   /// NEW wording, not in the design. Replaces the design's “At night, while the phone charges.”
   ///
   /// In en, this message translates to:
-  /// **'Once a day, when you open the app. The last {count} backups are kept.'**
+  /// **'Once a day, also while the app is closed. The last {count} backups are kept.'**
   String backupAutoDailySubtitle(int count);
 
   /// NEW wording, not in the design. Weekly variant.
   ///
   /// In en, this message translates to:
-  /// **'Once a week, when you open the app. The last {count} backups are kept.'**
+  /// **'Once a week, also while the app is closed. The last {count} backups are kept.'**
   String backupAutoWeeklySubtitle(int count);
 
   /// Switch subtitle when off.
