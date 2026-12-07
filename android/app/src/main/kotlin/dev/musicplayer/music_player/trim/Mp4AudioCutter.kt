@@ -11,6 +11,7 @@ import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.InAppMp4Muxer
 import androidx.media3.transformer.Transformer
 import dev.musicplayer.music_player.tageditor.TagWriter
 import java.io.File
@@ -51,6 +52,9 @@ class Mp4AudioCutter(private val context: Context, private val tags: TagWriter) 
         val main = Handler(Looper.getMainLooper())
         main.post {
             transformer = Transformer.Builder(context)
+                // By default the muxer keeps 400 KB free at the start for files that are streamed,
+                // which can make a trimmed song bigger than it was.
+                .setMuxerFactory(InAppMp4Muxer.Factory().setAttemptStreamableOutputEnabled(false))
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) = done.countDown()
 
