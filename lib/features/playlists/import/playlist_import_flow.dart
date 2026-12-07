@@ -11,7 +11,7 @@ import 'playlist_import_view_model.dart';
 
 /// Playlists ⋮ › Import playlist: Android's file picker, the import, then the result sheet and
 /// what its buttons lead to. [openPlaylist] pushes the new playlist's page.
-/// [again] is the file of an import that failed ("Try again").
+/// [again] is the file of an import that failed ("Try again"); without one the picker opens.
 Future<void> importPlaylist(
   BuildContext context,
   WidgetRef ref, {
@@ -26,15 +26,14 @@ Future<void> importPlaylist(
     favouritesName: l10n.playlistsFavourites,
   ), again: again);
   if (!context.mounted) return;
-  final failedFile = outcome.failedFile;
-  if (failedFile != null) {
+  if (outcome.hasFailed) {
     showAppSnackBar(
       context,
       message: l10n.playlistImportFailed,
       actionLabel: l10n.playlistImportTryAgain,
       onUndo: () {
         if (!context.mounted) return;
-        importPlaylist(context, ref, openPlaylist: openPlaylist, again: failedFile);
+        importPlaylist(context, ref, openPlaylist: openPlaylist, again: outcome.failedFile);
       },
     );
     return;

@@ -22,12 +22,19 @@ class PlaylistOrder {
   final List<int>? entryIds;
 }
 
-/// Songs move only on the page until [finish] saves them all at once.
+/// Songs move only on the page until [finish] saves them all at once, or [saveForNow] does while
+/// the mode goes on.
 class PlaylistOrderNotifier extends Notifier<PlaylistOrder> {
   PlaylistOrderNotifier(this.playlistId);
 
   final int playlistId;
   late PlaylistRepository _repository;
+
+  /// The order from before the mode, once [saveForNow] has replaced it.
+  List<int>? _beforeMode;
+
+  /// The save of [saveForNow] that runs or ran last.
+  Future<void> _savedForNow = Future.value();
 
   @override
   PlaylistOrder build() {
@@ -53,7 +60,25 @@ class PlaylistOrderNotifier extends Notifier<PlaylistOrder> {
     }
   }
 
-  void start() => state = PlaylistOrder(isOn: true, entryIds: state.entryIds);
+  void start() {
+    if (!state.isOn) _beforeMode = null;
+    state = PlaylistOrder(isOn: true, entryIds: state.entryIds);
+  }
+
+  /// The app goes to the background, where Android may close it: saves, and the mode stays on.
+  Future<void> saveForNow() {
+    final order = state.entryIds;
+    if (!state.isOn || order == null) return Future.value();
+    return _savedForNow = _savedForNow.then((_) async {
+      try {
+        final before = await _save(order);
+        _beforeMode ??= before;
+      } catch (error) {
+        // [finish] saves again, and tells if that fails.
+        debugPrint('Could not save the order in the background: $error');
+      }
+    });
+  }
 
   /// Moves the song of [entryId] to [place] among the songs on the page. Returns false when it is
   /// not there any more or stays where it is.
@@ -68,14 +93,20 @@ class PlaylistOrderNotifier extends Notifier<PlaylistOrder> {
     return true;
   }
 
-  /// Ends the mode and saves. Returns what undoes it, or null when the order is as it was.
+  /// Ends the mode and saves. Returns what undoes the whole mode, or null when the order is as it
+  /// was.
   Future<VoidCallback?> finish() async {
     if (!state.isOn) return null;
     final order = state.entryIds;
     state = PlaylistOrder(entryIds: order);
     if (order == null) return null;
-    final before = await _save(order);
-    return before == null ? null : () => unawaited(_undo(before));
+    await _savedForNow;
+    final lastBefore = await _save(order);
+    final before = _beforeMode ?? lastBefore;
+    if (before == null || const ListEquality<int>().equals(withOrder(before, order), before)) {
+      return null;
+    }
+    return () => unawaited(_undo(before));
   }
 
   /// Also while songs are moved again: what was not saved yet is dropped. Works after the page has

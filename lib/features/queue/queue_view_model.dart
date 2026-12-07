@@ -263,13 +263,15 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   Future<void> playMoreLikeThis() async {
     final current = _playerState.currentSongId;
     if (current == null) return;
+    // The page may close while the songs are looked up.
+    final host = ref.read(queueHostProvider);
     final ids = await ref
         .read(soundRepositoryProvider)
         .moreLikeThisQueue(
           current,
           ref.read(tuningProvider).moreLikeThis.emptyQueueSongCount,
         );
-    if (ids.isNotEmpty) await ref.read(queueHostProvider).playAllNext(ids);
+    if (ids.isNotEmpty) await host.playAllNext(ids);
   }
 }
 

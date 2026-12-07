@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -77,6 +79,32 @@ void main() {
       expect(analysis.calls, ['reanalyseAll']);
       expect(find.text('Re-analysis started. It runs in the background.'), findsOneWidget);
 
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(analysis.calls, ['reanalyseAll', 'stopReanalysis']);
+      expect(
+        find.text('Re-analysis stopped. Songs it did not reach yet keep their tags.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Cancel in the message stops it after the page has closed, and says so', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final analysis = FakeAnalysis();
+      await tester.pumpWidget(host(analysis, fixCount: 3));
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Re-analyse'));
+      await tester.pumpAndSettle();
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushReplacement(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsNothing);
       await tester.tap(find.widgetWithText(SnackBarAction, 'Cancel'));
       await tester.pumpAndSettle();
       expect(analysis.calls, ['reanalyseAll', 'stopReanalysis']);

@@ -602,6 +602,38 @@ void main() {
     });
   }
 
+  testWidgets('the next song starts while the length bar is dragged: it does not jump', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    final bar = find.descendant(
+      of: find.byType(NowPlayingSeekBar),
+      matching: find.byType(GlassSlider),
+    );
+    double shown() => tester.widget<GlassSlider>(bar).value;
+
+    final finger = await tester.startGesture(tester.getCenter(bar));
+    await finger.moveBy(const Offset(30, 0));
+    await finger.moveBy(const Offset(30, 0));
+    await tester.pump();
+    final before = player.state.currentSongId;
+    expect(shown(), greaterThan(0));
+    expect(shown(), isNot(player.state.positionMs));
+    await player.skipToNext();
+    await settle(tester);
+    expect(player.state.currentSongId, isNot(before));
+    expect(shown(), player.state.positionMs);
+    await finger.moveBy(const Offset(10, 0));
+    await finger.up();
+    await settle(tester);
+    expect(player.state.positionMs, 0);
+    expect(shown(), 0);
+    await finish(tester);
+  });
+
   testWidgets('Song info › Delete from phone closes the sheet and deletes the song', (
     tester,
   ) async {

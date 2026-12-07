@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
+import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/l10n/language_name.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -102,16 +103,19 @@ class ActiveFilterChips extends ConsumerWidget {
   }
 }
 
-/// In place of the songs when none passes the filters.
+/// In place of the songs of the list [listKey] when none passes the filters. The Undo strip of a
+/// song deleted from it just before stays above.
 class NoSongsMatchFilters extends ConsumerWidget {
-  const NoSongsMatchFilters({super.key, required this.scope});
+  const NoSongsMatchFilters({super.key, required this.scope, required this.listKey});
 
   final SongFilterScope scope;
+  final Object listKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return EmptyState(
+    final undo = ref.watch(inListUndoProvider);
+    final message = EmptyState(
       icon: AppIcons.filterListOff,
       title: l10n.libraryFilterEmptyTitle,
       message: l10n.libraryFilterEmptyText,
@@ -121,6 +125,14 @@ class NoSongsMatchFilters extends ConsumerWidget {
           style: PillButtonStyle.tonal,
           onPressed: () => _clearFilters(context, ref.read(scope.filter.notifier)),
         ),
+      ],
+    );
+    if (undo == null || inListUndoIndex(undo, listKey, const []) == null) return message;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InListUndoStrip(undo: undo),
+        message,
       ],
     );
   }

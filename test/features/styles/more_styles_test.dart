@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -268,6 +269,47 @@ void main() {
       await settle(tester);
       expect(find.text('Hidden by you'), findsNothing);
       expect(japanese, findsOneWidget);
+    });
+
+    testWidgets('leaving the page while the chip fades still hides it, and Undo shows it again', (
+      tester,
+    ) async {
+      await show(tester);
+      final japanese = find.ancestor(
+        of: find.text('Japanese'),
+        matching: find.byType(LanguageHoldChip),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Hold a language to hide it.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final labels = ProviderScope.containerOf(
+        tester.element(japanese),
+      ).read(labelsRepositoryProvider);
+      Future<int> hiddenCount() async =>
+          (await tester.runAsync(() async => (await labels.allFixes()).length))!;
+      final gesture = await tester.startGesture(tester.getCenter(japanese));
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.up();
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushReplacement(
+              PageRouteBuilder<void>(
+                transitionDuration: Duration.zero,
+                pageBuilder: (_, _, _) => const Scaffold(),
+              ),
+            ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(japanese, findsNothing);
+      await settle(tester);
+      expect(await hiddenCount(), 1);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await hiddenCount(), 0);
     });
 
     testWidgets('Undo before letting go keeps the language', (tester) async {

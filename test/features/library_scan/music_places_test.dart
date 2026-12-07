@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -9,8 +11,10 @@ import 'package:music_player/data/settings/music_places_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library_scan/library_scan_view_model.dart';
+import 'package:music_player/features/library_scan/music_folder_choices.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
 import 'package:music_player/features/library_scan/music_folders_page.dart';
+import 'package:music_player/features/library_scan/music_place_changes.dart';
 import 'package:music_player/features/library_scan/music_places.dart';
 import 'package:music_player/features/library_scan/not_music_folder_hints.dart';
 import 'package:music_player/features/settings/backup/per_phone_settings.dart';
@@ -122,6 +126,23 @@ void main() {
       await picker.scanPickedFolders();
       expect(await libraryTitles(), {'Made-up song 1', 'Made-up song 2', 'Made-up song 3'});
     });
+  });
+
+  test('a place changed while a scan runs is scanned after it', () async {
+    final container = ProviderContainer(overrides: overrides());
+    addTearDown(container.dispose);
+    await container.read(musicPlacesProvider).add('Podcasts/');
+    final listed = await container
+        .read(musicPlacesProvider)
+        .filter(await library.listMusicFolders());
+    await container.read(musicFolderChoicesProvider).save(listed, {for (final f in listed) f.path});
+    await container.read(libraryScanProvider.notifier).scan();
+
+    final changes = container.read(musicPlaceChangesProvider);
+    await changes.remove('Podcasts/'); // Its scan still runs.
+    await changes.add('Podcasts/');
+    await container.read(libraryScanProvider.notifier).scanAfterChange();
+    expect(await libraryTitles(), contains('Made-up song 4'));
   });
 
   group('the first run with this feature', () {
@@ -242,6 +263,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Podcasts'), findsOneWidget);
       expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+    });
+
+    Future<void> leavePage(WidgetTester tester) async {
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator).first)
+            .pushReplacement(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+      );
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(MusicFoldersPage), findsNothing);
+    }
+
+    Future<void> addPodcasts(WidgetTester tester) async {
+      await openPage(tester);
+      library.pickedPlaces.add('Podcasts/');
+      await tester.tap(find.text('Add a folder'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+    }
+
+    testWidgets('Undo of "Now also looking in" works after the page has closed', (tester) async {
+      await addPodcasts(tester);
+      await leavePage(tester);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 4')));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Undo of "Stopped looking in" works after the page has closed', (tester) async {
+      await addPodcasts(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Stop looking in Podcasts'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), isNot(contains('Made-up song 4')));
+      await leavePage(tester);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Pick again works after the page has closed', (tester) async {
+      await openPage(tester);
+      library.pickedPlaces
+        ..add(const MusicPlaceNotSupportedException())
+        ..add('Podcasts/');
+      await tester.tap(find.text('Add a folder'));
+      await settle(tester);
+      await leavePage(tester);
+      await tester.tap(find.text('Pick again'));
+      await settle(tester);
+      expect(find.text('Now also looking in Podcasts. 2 songs found.'), findsOneWidget);
+      expect(await tester.runAsync(libraryTitles), contains('Made-up song 4'));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a folder with no songs says so, and a folder that cannot be used is explained', (

@@ -162,10 +162,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 onRemove: viewModel.removeRecent,
                 onClearAll: () {
                   final cleared = viewModel.clearRecent();
+                  final container = ProviderScope.containerOf(context, listen: false);
+                  final provider = _provider;
                   showAppSnackBar(
                     context,
                     message: l10n.searchRecentCleared,
-                    onUndo: () => viewModel.restoreRecent(cleared),
+                    // Search may be closed by then, or open again.
+                    onUndo: () =>
+                        (container.read(provider.exists)
+                                ? container.read(provider.notifier)
+                                : viewModel)
+                            .restoreRecent(cleared),
                   );
                 },
               ),

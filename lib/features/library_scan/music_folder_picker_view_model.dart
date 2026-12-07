@@ -72,84 +72,42 @@ class MusicFolderPickerViewModel extends Notifier<MusicFolderPickerState> {
     state = current.copyWith(tickedPaths: {for (final f in current.folders) f.path});
   }
 
-  /// Shows Android's folder picker and adds the picked folder as a place to look for music.
-  /// With [rescan] (Settings) the library is scanned again at once; at the first start the
-  /// first scan follows later.
-  Future<PlacePick> pickPlace({required bool rescan}) async {
-    final String? picked;
-    try {
-      picked = await ref.read(libraryServiceProvider).pickMusicPlace();
-    } on MusicPlaceNotSupportedException {
-      return const PlacePick(PlacePickOutcome.notSupported);
+  /// The places changed ([folders] and [addedPlaces] as they are now). The ticks the user set
+  /// stay; a folder that is new starts ticked. With [isRescanned] the new folders also count as
+  /// saved (the scan that follows takes them), so the page shows no change waiting for a rescan.
+  void showPlaces({
+    required List<MusicFolder> folders,
+    required List<String> addedPlaces,
+    required bool isRescanned,
+  }) {
+    final current = state;
+    if (current is! MusicFolderPickerLoaded) {
+      unawaited(load());
+      return;
     }
-    if (picked == null) return const PlacePick(PlacePickOutcome.cancelled);
-    if (!await addPlace(picked, rescan: rescan)) {
-      return PlacePick(PlacePickOutcome.alreadyListed, place: picked);
-    }
-    return PlacePick(
-      PlacePickOutcome.added,
-      place: picked,
-      songCount: _loaded.songsInPlace(picked),
-    );
-  }
-
-  /// Adds [place] (`Podcasts/`). False when it is already a place or inside one.
-  Future<bool> addPlace(String place, {required bool rescan}) async {
-    final isNew = await ref.read(musicPlacesProvider).add(place);
-    if (isNew) await _refreshFolders(rescan: rescan);
-    return isNew;
-  }
-
-  /// Stops looking in [place]; its folders leave the checklist.
-  Future<void> removePlace(String place, {required bool rescan}) async {
-    await ref.read(musicPlacesProvider).remove(place);
-    await _refreshFolders(rescan: rescan);
-  }
-
-  /// Lists the folders again after the places changed. The ticks the user set stay; a folder
-  /// that is new starts ticked. With [rescan] the new folders also count as saved (the scan that
-  /// follows takes them), so the page shows no change waiting for a rescan.
-  Future<void> _refreshFolders({required bool rescan}) async {
-    final current = _loaded;
-    final places = ref.read(musicPlacesProvider);
-    final folders = await places.filter(await ref.read(libraryServiceProvider).listMusicFolders());
-    final addedPlaces = await places.added();
-    if (!ref.mounted) return;
     final listed = {for (final folder in folders) folder.path};
     final earlier = {for (final folder in current.folders) folder.path};
     final fresh = listed.difference(earlier);
     state = current.copyWith(
       folders: folders,
       tickedPaths: {...current.tickedPaths.intersection(listed), ...fresh},
-      savedPaths: {...current.savedPaths.intersection(listed), if (rescan) ...fresh},
+      savedPaths: {...current.savedPaths.intersection(listed), if (isRescanned) ...fresh},
       addedPlaces: addedPlaces,
     );
-    if (rescan) unawaited(ref.read(libraryScanProvider.notifier).scan());
   }
 
   /// Saves the ticked folders and starts a scan with them (not awaited: the scan reports its
   /// own progress through [libraryScanProvider]).
   Future<void> saveAndScan() async {
     final current = _loaded;
+    final scans = ref.read(libraryScanProvider.notifier);
     await ref.read(musicFolderChoicesProvider).save(current.folders, current.tickedPaths);
     if (ref.mounted) state = current.copyWith(savedPaths: current.tickedPaths);
-    unawaited(ref.read(libraryScanProvider.notifier).scan());
+    unawaited(scans.scanAfterChange());
   }
 
   MusicFolderPickerLoaded get _loaded => switch (state) {
     final MusicFolderPickerLoaded loaded => loaded,
     _ => throw StateError('The folder list is not loaded yet'),
   };
-}
-
-enum PlacePickOutcome { cancelled, notSupported, alreadyListed, added }
-
-/// What "Add a folder" did: [place] is the picked folder (`Podcasts/`) and [songCount] the songs
-/// found in it (only for [PlacePickOutcome.added]).
-class PlacePick {
-  const PlacePick(this.outcome, {this.place, this.songCount = 0});
-
-  final PlacePickOutcome outcome;
-  final String? place;
-  final int songCount;
 }

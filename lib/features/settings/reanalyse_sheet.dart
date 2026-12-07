@@ -33,20 +33,24 @@ Future<void> confirmReanalyse(BuildContext context, WidgetRef ref) async {
   );
   if (isConfirmed != true || !context.mounted) return;
   final l10n = AppLocalizations.of(context);
+  // The message and its Cancel outlive the page.
+  final hostContext = Navigator.of(context).context;
   final controls = ref.read(analysisControlsProvider);
   // A user who chose "Not now" at setup starts analysis as "Start song analysis" would.
   if (ref.read(appSettingsProvider).analysisStart == AnalysisStart.notNow) {
     await ref.read(analysisSettingsProvider.notifier).start();
   }
   await controls.reanalyseAll();
-  if (!context.mounted) return;
+  if (!hostContext.mounted) return;
   showAppSnackBar(
-    context,
+    hostContext,
     message: l10n.settingsReanalyseStarted,
     actionLabel: l10n.settingsReanalyseStop,
     onUndo: () async {
       await controls.stopReanalysis();
-      if (context.mounted) showAppSnackBar(context, message: l10n.settingsReanalyseStopped);
+      if (hostContext.mounted) {
+        showAppSnackBar(hostContext, message: l10n.settingsReanalyseStopped);
+      }
     },
   );
 }

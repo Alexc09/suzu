@@ -68,7 +68,9 @@ class SongsTabSliver extends ConsumerWidget {
           SliverToBoxAdapter(child: ActiveFilterChips(scope: librarySongFilterScope)),
         SliverToBoxAdapter(child: _SongCount(view: view)),
         if (view.isFilterActive && view.shownSongCount == 0)
-          SliverToBoxAdapter(child: NoSongsMatchFilters(scope: librarySongFilterScope))
+          SliverToBoxAdapter(
+            child: NoSongsMatchFilters(scope: librarySongFilterScope, listKey: librarySongsListKey),
+          )
         else
           SongEntriesSliver(
             listKey: librarySongsListKey,

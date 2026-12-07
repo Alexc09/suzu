@@ -140,5 +140,13 @@ class OrderPage {
 
   bool get isOn => find.text('Done').evaluate().isNotEmpty;
 
+  /// Back to the page before it. A message stays on screen.
+  Future<void> leave() async {
+    Navigator.of(tester.element(find.byType(PlaylistPage))).pop();
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(PlaylistPage), findsNothing);
+  }
+
   Future<void> close() => closeDatabase(tester, db);
 }

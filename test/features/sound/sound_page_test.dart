@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -262,6 +264,35 @@ void main() {
 
     expect(find.text('Buds connected. It starts flat, with its own settings.'), findsOneWidget);
     expect(find.text('Playing on: Buds'), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('Copy settings of a new device works after the page has closed', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    engine.connect('Buds');
+    await settle(tester);
+    final phone = (await engine.read()).outputById(SoundOutput.phoneId)!;
+    expect((await engine.read()).activeOutput!.sound, isNot(phone.sound));
+
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .pushReplacement(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+    );
+    await settle(tester);
+    await settle(tester);
+    expect(find.byType(SoundPage), findsNothing);
+    await tester.tap(find.text('Copy settings'));
+    await settle(tester);
+    await tester.tap(find.text('Phone speaker'));
+    await settle(tester);
+    expect((await engine.read()).activeOutput!.sound, phone.sound);
+
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect((await engine.read()).activeOutput!.sound, isNot(phone.sound));
     await finish(tester);
   });
 

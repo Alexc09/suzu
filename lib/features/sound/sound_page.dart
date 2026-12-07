@@ -77,13 +77,13 @@ class _SoundPageState extends ConsumerState<SoundPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final actions = SoundActions(context, ref);
+    final actions = SoundActions(context);
     final page = ref.watch(soundViewModelProvider);
     ref.listen(soundViewModelProvider.select((s) => s.newDeviceNoticeId), (_, id) {
       final output = id == null ? null : ref.read(soundViewModelProvider).sound?.outputById(id);
       if (output == null) return;
       ref.read(soundViewModelProvider.notifier).noticeShown();
-      actions.announceNewDevice(output);
+      unawaited(actions.announceNewDevice(output));
     });
     final sound = page.sound;
     final selected = page.selectedOutput;

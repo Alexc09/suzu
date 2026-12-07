@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
+import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/core/widgets/soft_buttons.dart';
 import 'package:music_player/data/clock.dart';
@@ -13,6 +15,7 @@ import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlist_widgets.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
+import 'package:music_player/features/playlists/remove_from_playlist.dart';
 import 'package:music_player/features/playlists/shown_songs.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -269,6 +272,40 @@ void main() {
     await settle(tester);
     expect(find.text('2 songs · 6 min'), findsOneWidget);
     expect(tester.widget<Pressable>(heroButton(AppIcons.playArrow)).onTap, isNotNull);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('the Undo strip of a deleted song stays when a filter leaves no song', (
+    tester,
+  ) async {
+    await openPlaylist(tester, [0, 1]);
+    await settle(tester);
+    var isUndone = false;
+    // Song 4 was the first of three.
+    containerOf(tester)
+        .read(inListUndoProvider.notifier)
+        .show(
+          InListUndo(
+            listKey: playlistListKey(playlistId),
+            songIdsBefore: [ids[4], ids[0], ids[1]],
+            songId: ids[4],
+            title: 'Sunday Static',
+            onUndo: () => isUndone = true,
+          ),
+        );
+    await settle(tester);
+    expect(find.byType(InListUndoStrip), findsOneWidget);
+    await filterByName(tester, 'nothing like this');
+    expect(find.text('0 of 2 songs'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(InListUndoStrip)).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(EmptyState)).dy),
+    );
+    await tester.ensureVisible(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(isUndone, isTrue);
+    expect(find.byType(InListUndoStrip), findsNothing);
     await closeDatabase(tester, db);
   });
 
