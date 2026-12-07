@@ -7,7 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
-import 'fading_scroll_edges.dart';
+import 'sheet_layout.dart';
 import 'sheet_lock.dart';
 
 /// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
@@ -46,22 +46,8 @@ class BottomSheetFrame extends StatelessWidget {
   /// however far the content scrolls (review R1-D04); the content fades out above them. Usually a [SheetActions] row.
   final Widget? footer;
 
-  /// For a short form (a name field and its buttons): the whole sheet scrolls as one, and when
-  /// it is too short for everything (landscape with the keyboard up) the end of the form stays
-  /// in view and the title scrolls away above it (review R3-A01).
+  /// For a short form (a name field and its buttons). See [SheetLayout.keepsEndInView].
   final bool keepsEndInView;
-
-  /// Design `.sheet-actions { padding: 16px 16px 4px }`, then the sheet body's 16 bottom padding
-  /// (the actions sit inside `.sheet-body`).
-  static const EdgeInsets footerPadding = EdgeInsets.fromLTRB(
-    AppSpacing.lg,
-    AppSpacing.lg,
-    AppSpacing.lg,
-    AppSpacing.xs + _bodyBottom,
-  );
-
-  /// Design `.sheet-body { padding-bottom: 16px }`.
-  static const double _bodyBottom = AppSpacing.lg;
 
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
@@ -69,48 +55,16 @@ class BottomSheetFrame extends StatelessWidget {
   static const double _handleOpacity = 0.45;
 
   @override
-  Widget build(BuildContext context) {
-    final handle = _handle(context);
-    final header = _header(context);
-    final pinnedFooter = footer == null ? null : Padding(padding: footerPadding, child: footer);
-    // With a footer the body's bottom padding goes under the buttons instead.
-    final contentPadding = EdgeInsets.only(bottom: footer == null ? _bodyBottom : 0);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-      child: keepsEndInView
-          // Reversed, so the scroll starts at the end: the field and its buttons.
-          ? SingleChildScrollView(
-              reverse: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  handle,
-                  header,
-                  Padding(padding: contentPadding, child: child),
-                  ?pinnedFooter,
-                ],
-              ),
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                handle,
-                header,
-                ?pinned,
-                Flexible(
-                  child: FadingScrollEdges(
-                    hasTop: true,
-                    hasBottom: footer != null,
-                    child: SingleChildScrollView(padding: contentPadding, child: child),
-                  ),
-                ),
-                ?pinnedFooter,
-              ],
-            ),
-    );
-  }
+  Widget build(BuildContext context) => SheetLayout(
+    head: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_handle(context), _header(context)],
+    ),
+    pinned: pinned,
+    footer: footer,
+    keepsEndInView: keepsEndInView,
+    child: child,
+  );
 
   Widget _handle(BuildContext context) => Semantics(
     label: AppLocalizations.of(context).sheetDragHandle,
@@ -240,7 +194,7 @@ class _SheetPlace extends StatelessWidget {
     // of the three buttons of older phones.
     final bottomPadding = math.max(
       _bottomPadding,
-      media.padding.bottom - margin - BottomSheetFrame._bodyBottom,
+      media.padding.bottom - margin - SheetLayout.bodyBottom,
     );
     return Padding(
       padding: EdgeInsets.fromLTRB(margin, 0, margin, margin + media.viewInsets.bottom),
