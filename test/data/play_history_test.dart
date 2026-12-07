@@ -154,6 +154,14 @@ void main() {
       },
     );
 
+    test('a tag that only says "Unknown Artist" is not a top artist', () async {
+      final ids = await seedSongs(db, [scannedSong(90, artist: 'Unknown Artist')]);
+      await history.savePlays([
+        finished('u', ids.single, clock.now.subtract(const Duration(days: 1))),
+      ]);
+      expect((await stats()).topArtists, isEmpty);
+    });
+
     test('most played songs and top artists count plays by the rule', () async {
       final now = clock.now;
       DateTime daysAgo(int days) => now.subtract(Duration(days: days));

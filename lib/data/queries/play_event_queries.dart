@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/format/artist_name.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
@@ -147,8 +148,8 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
     };
   }
 
-  /// Plays per artist since [since], most first (ties by name). Songs with no artist are
-  /// left out.
+  /// Plays per artist since [since], most first (ties by name). Songs with no artist, or
+  /// one that only says "Unknown artist", are left out.
   Future<List<ArtistPlayCount>> artistPlayCountsSince(
     PlayTuning rule,
     DateTime since,
@@ -162,12 +163,12 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
             songs.artist.equals('').not(),
       )
       ..groupBy([songs.artist])
-      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)])
-      ..limit(limit);
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)]);
     return [
       for (final row in await query.get())
-        ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
-    ];
+        if (!isUnknownArtist(row.read(songs.artist)!))
+          ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
+    ].take(limit).toList();
   }
 
   /// When each play since [since] began and how long it played (every second counts, skips too).
