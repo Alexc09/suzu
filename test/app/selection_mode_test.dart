@@ -12,7 +12,9 @@ import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
@@ -583,6 +585,21 @@ void main() {
     expect(shell.h.player.state.currentSongId, ids[0]);
   });
 
+  testWidgets('the bars are see-through: a veil at the top, glass at the bottom', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    await _longPress(tester, 0);
+    final veil = find.descendant(of: _topBar, matching: find.byType(GlassVeilPane));
+    expect(tester.widget<GlassVeilPane>(veil).kind, GlassKind.pageVeil);
+    final glass = find.descendant(of: _actionBar, matching: find.byType(GlassPane));
+    expect(tester.widget<GlassPane>(glass).kind, GlassKind.bottomBar);
+
+    // Beside the buttons the bar takes the tap: the row under it stays as it is.
+    await tester.tapAt(tester.getTopLeft(_topBar) + const Offset(200, 5));
+    await tester.pumpAndSettle();
+    _expectSelecting(tester, 1);
+  });
+
   testWidgets('a snackbar while selecting sits above the action bar', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);
@@ -616,7 +633,7 @@ void main() {
       expect(topBar.top, screen.top);
       expect(actionBar.bottom, screen.bottom);
       if (variant.textScale == 1) {
-        expect(topBar.height, statusBar + 64);
+        expect(topBar.height, statusBar + 64 + AppTopBar.veilOverhang);
         expect(actionBar.height, gestureBar + 72);
       }
       final context = tester.element(_topBar);

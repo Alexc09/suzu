@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -10,8 +11,8 @@ import '../../core/selection/song_selection.dart';
 import '../../features/playlists/remove_from_playlist.dart';
 import 'selection_actions.dart';
 
-/// Selection mode's action bar (design tonal-select.css `.sel-acts`): replaces the mini player
-/// and the nav bar with Add to playlist, Delete and More (Play next, Add to end of queue, Edit
+/// Selection mode's action bar (design tonal-select.css `.sel-acts`): the same strip of glass as
+/// the bottom bar. It replaces the mini player and the bottom bar with Add to playlist, Delete and More (Play next, Add to end of queue, Edit
 /// tags; the menu opens above the bar).
 class SelectionActionBar extends ConsumerWidget {
   const SelectionActionBar({super.key, required this.shellContext, required this.tabNavigator});
@@ -37,8 +38,8 @@ class SelectionActionBar extends ConsumerWidget {
       container: true,
       label: l10n.selectionActionsLabel,
       explicitChildNodes: true,
-      child: Material(
-        color: colors.surfaceContainer,
+      child: GlassPane(
+        kind: GlassKind.bottomBar,
         child: Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           child: IntrinsicHeight(
