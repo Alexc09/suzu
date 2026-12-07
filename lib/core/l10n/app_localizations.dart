@@ -4451,13 +4451,13 @@ abstract class AppLocalizations {
   /// No description provided for @nowPlayingRatingNote.
   ///
   /// In en, this message translates to:
-  /// **'Ratings feed smart playlists.'**
+  /// **'You can use ratings as a filter in playlists.'**
   String get nowPlayingRatingNote;
 
   /// No description provided for @nowPlayingRatingNoteRated.
   ///
   /// In en, this message translates to:
-  /// **'Tap the same star again to clear. Ratings feed smart playlists.'**
+  /// **'Tap the same star again to clear. You can use ratings as a filter in playlists.'**
   String get nowPlayingRatingNoteRated;
 
   /// No description provided for @nowPlayingTagsLabel.

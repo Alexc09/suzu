@@ -3332,11 +3332,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nowPlayingRatingNote => 'Ratings feed smart playlists.';
+  String get nowPlayingRatingNote => 'You can use ratings as a filter in playlists.';
 
   @override
   String get nowPlayingRatingNoteRated =>
-      'Tap the same star again to clear. Ratings feed smart playlists.';
+      'Tap the same star again to clear. You can use ratings as a filter in playlists.';
 
   @override
   String get nowPlayingTagsLabel => 'Tags';
