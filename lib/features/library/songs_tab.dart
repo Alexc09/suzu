@@ -11,6 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/soft_buttons.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/core/shuffle/shuffle_split_button.dart';
@@ -46,8 +47,7 @@ int? stripEntryIndex(List<SongListEntry> entries, int? songIndex) {
   return songIndex == 0 ? entries.length : null;
 }
 
-/// Library › Songs (spec §4.4): count and Shuffle, the sort and Filter
-/// buttons, active filter chips, then the songs with group headers.
+/// Library › Songs (spec §4.4): Sort, Filter and Shuffle, active filter chips, the count, then the songs with group headers.
 class SongsTabSliver extends ConsumerWidget {
   const SongsTabSliver({super.key});
 
@@ -93,9 +93,9 @@ class SongsTabSliver extends ConsumerWidget {
     );
     return SliverMainAxisGroup(
       slivers: [
-        SliverToBoxAdapter(child: _HeaderRow(view: view)),
-        const SliverToBoxAdapter(child: _ControlRow()),
+        SliverToBoxAdapter(child: _ControlRow(view: view)),
         if (view.isFilterActive) const SliverToBoxAdapter(child: _ActiveFilterChips()),
+        SliverToBoxAdapter(child: _SongCount(view: view)),
         if (view.isFilterActive && view.shownSongCount == 0)
           SliverToBoxAdapter(
             child: EmptyState(
@@ -142,13 +142,34 @@ class SongsTabSliver extends ConsumerWidget {
   }
 }
 
-class _HeaderRow extends ConsumerWidget {
-  const _HeaderRow({required this.view});
+/// "646 songs", or with a filter "8 of 646 songs".
+class _SongCount extends StatelessWidget {
+  const _SongCount({required this.view});
+  final SongsTabView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 6),
+      child: Text(
+        view.isFilterActive
+            ? l10n.librarySongsShownOf(view.shownSongCount, view.totalSongCount)
+            : l10n.songCount(view.totalSongCount),
+        style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+class _ControlRow extends ConsumerWidget {
+  const _ControlRow({required this.view});
   final SongsTabView view;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final choice = ref.watch(songSortProvider);
     // Without a filter the list is every song, so it shuffles the whole library (user decision
     // 2026-12-05); a filtered list shuffles only the songs shown.
     Future<void> shuffle({bool withOptions = false}) => ref
@@ -159,87 +180,25 @@ class _HeaderRow extends ConsumerWidget {
           isWholeLibrary: !view.isFilterActive,
           withOptions: withOptions,
         );
-    final countText = view.isFilterActive
-        ? l10n.librarySongsShownOf(view.shownSongCount, view.totalSongCount)
-        : l10n.songCount(view.totalSongCount);
-    // 4 dp under it plus the Sort row's 4 dp tap margin = the design's 8 dp to the Sort button.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.textSide,
-        AppSpacing.md,
-        AppSpacing.listSide,
-        AppSpacing.xs,
+    final hasSongs = view.shownSongCount > 0;
+    return SoftButtonBar(
+      sort: SoftSortButton(
+        name: choice.key.label(l10n),
+        order: choice.key.directionName(l10n, choice.direction),
+        onPressed: () => showSortSheet(context),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              countText,
-              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
-            ),
-          ),
-          ShuffleSplitButton(
-            showsLabel: true,
-            onShuffle: view.shownSongCount == 0 ? null : () => shuffle(),
-            onOptions: view.shownSongCount == 0 ? null : () => shuffle(withOptions: true),
-          ),
-        ],
+      filter: SoftFilterButton(
+        count: ref.watch(activeSongFilterProvider.select((s) => s.pickCount)),
+        onPressed: () => showFilterSheet(context),
+      ),
+      shuffle: ShuffleSplitButton(
+        isInBar: true,
+        onShuffle: hasSongs ? () => shuffle() : null,
+        onOptions: hasSongs ? () => shuffle(withOptions: true) : null,
       ),
     );
   }
 }
-
-class _ControlRow extends ConsumerWidget {
-  const _ControlRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final choice = ref.watch(songSortProvider);
-    final pickCount = ref.watch(activeSongFilterProvider.select((s) => s.pickCount));
-    final sortLabel = sortChoiceLabel(l10n, choice);
-    // The buttons are 40 dp inside 48 dp tap areas; 2 dp under them makes the design's 6 dp.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        0,
-        AppSpacing.listSide,
-        _controlRowBottom,
-      ),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          Semantics(
-            label: l10n.librarySortButtonLabel(sortLabel),
-            excludeSemantics: true,
-            button: true,
-            child: SongsToolbarButton(
-              icon: AppIcons.swapVert,
-              label: sortLabel,
-              showsCaret: true,
-              onPressed: () => showSortSheet(context),
-            ),
-          ),
-          Semantics(
-            label: pickCount == 0 ? l10n.libraryFilter : l10n.libraryFilterOn(pickCount),
-            excludeSemantics: true,
-            button: true,
-            child: SongsToolbarButton(
-              icon: AppIcons.filterList,
-              label: l10n.libraryFilter,
-              isOn: pickCount > 0,
-              badgeCount: pickCount == 0 ? null : pickCount,
-              onPressed: () => showFilterSheet(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Space under the Sort row: the design's 6 dp less the buttons' 4 dp tap margin.
-const double _controlRowBottom = 2;
 
 /// Space under the active filters: the design's 10 dp less the chips' 8 dp tap margin.
 const double _activeFiltersBottom = 2;

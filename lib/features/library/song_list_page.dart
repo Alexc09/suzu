@@ -123,7 +123,7 @@ class SongListPage extends ConsumerWidget {
                     label: l10n.tagEditorEditAlbum,
                     icon: AppIcons.edit,
                     style: PillButtonStyle.outline,
-                    isSmall: true,
+                    isSoft: true,
                     onPressed: () => actions.editTags(context, ids, listName: title),
                   ),
                 ),
@@ -141,7 +141,7 @@ class SongListPage extends ConsumerWidget {
               PillButton(
                 label: l10n.play,
                 icon: AppIcons.playArrow,
-                isSmall: true,
+                isSoft: true,
                 onPressed: () => actions.playSongs(ids, listName: title, source: _source),
               ),
             ],

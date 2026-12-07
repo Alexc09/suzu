@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../widgets/soft_buttons.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 
 /// The Shuffle button on list pages (design 2026-12-05, prototype `T.shuffleBtnHTML`): a tonal
-/// split pill, 40 high. The main part starts a plain Shuffle at once; the ▾ part, or holding the
+/// split button with 16 corners. The main part starts a plain Shuffle at once; the ▾ part, or holding the
 /// main part for 500 ms (Flutter's long-press time), opens the Shuffle sheet. Both parts take
 /// 48 × 48 dp touches.
 class ShuffleSplitButton extends StatelessWidget {
@@ -15,25 +16,29 @@ class ShuffleSplitButton extends StatelessWidget {
     super.key,
     required this.onShuffle,
     required this.onOptions,
-    this.showsLabel = false,
+    this.isInBar = false,
   });
 
   /// Null disables the button (an empty list).
   final VoidCallback? onShuffle;
   final VoidCallback? onOptions;
 
-  /// Library › Songs shows "Shuffle" next to the icon; other pages show the icon only.
-  final bool showsLabel;
+  /// On the line with Sort and Filter: 48 high. Beside Play on other pages: 44 high.
+  final bool isInBar;
 
   static const double _mainWidth = 44;
-
-  /// The icon-only main part's icon sits 4 dp right of centre, next to the round end.
-  static const double _mainIconInset = 4;
-  static const EdgeInsets _labelPadding = EdgeInsets.fromLTRB(14, 0, 10, 0);
-  static const double _labelGap = 6;
   static const double _moreWidth = 36;
+
+  /// The design has 40; 42 and the 6 before it make a 48 touch area.
+  static const double _barMainWidth = 42;
+  static const double _barMoreWidth = 34;
+
+  /// The icon sits this far right of the middle of its part.
+  static const double _mainIconInset = 4;
+
+  /// And this far left in the line's ▾ part.
+  static const double _barMoreInset = 6;
   static const double _iconSize = 20;
-  static const double _dividerOpacity = 0.22;
   static const double _disabledOpacity = 0.38;
 
   @override
@@ -47,61 +52,34 @@ class ShuffleSplitButton extends StatelessWidget {
       size: _iconSize,
       color: foreground,
     );
-    final mainContent = showsLabel
-        ? Padding(
-            padding: _labelPadding,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                shuffleIcon,
-                const SizedBox(width: _labelGap),
-                Text(
-                  l10n.shuffleTitle,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(color: foreground),
-                ),
-              ],
-            ),
-          )
-        : SizedBox(
-            width: _mainWidth,
-            child: Padding(
-              padding: const EdgeInsets.only(left: _mainIconInset),
-              child: Center(child: shuffleIcon),
-            ),
-          );
+    final height = isInBar ? SoftButtonSizes.barHeight : SoftButtonSizes.headHeight;
     final button = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _Part(
-          label: showsLabel ? null : l10n.shuffleTitle,
+          label: l10n.shuffleTitle,
           longPressHint: l10n.shuffleMoreWays,
           onTap: onShuffle,
           onLongPress: onOptions,
           isStart: true,
-          child: mainContent,
-        ),
-        Container(
-          width: 1,
-          height: AppSizes.pillButtonSmallHeight,
-          color: colors.secondaryContainer,
-          alignment: Alignment.center,
+          height: height,
           child: Container(
-            color: foreground.withValues(alpha: _dividerOpacity),
+            width: isInBar ? _barMainWidth : _mainWidth,
+            padding: const EdgeInsets.only(left: _mainIconInset),
+            alignment: Alignment.center,
+            child: shuffleIcon,
           ),
         ),
         _Part(
           label: l10n.shuffleMoreWays,
           onTap: onOptions,
           isStart: false,
-          child: SizedBox(
-            width: _moreWidth,
-            child: Icon(
-              AppIcons.arrowDropDown,
-              size: _iconSize,
-              color: foreground,
-            ),
+          height: height,
+          child: Container(
+            width: isInBar ? _barMoreWidth : _moreWidth,
+            padding: EdgeInsets.only(right: isInBar ? _barMoreInset : 0),
+            alignment: Alignment.center,
+            child: Icon(AppIcons.arrowDropDown, size: _iconSize, color: foreground),
           ),
         ),
       ],
@@ -118,6 +96,7 @@ class _Part extends StatelessWidget {
   const _Part({
     required this.onTap,
     required this.isStart,
+    required this.height,
     required this.child,
     this.label,
     this.longPressHint,
@@ -127,13 +106,14 @@ class _Part extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final bool isStart;
+  final double height;
   final Widget child;
 
   /// Read by screen readers; null when [child] shows its own text.
   final String? label;
   final String? longPressHint;
 
-  static const Radius _round = Radius.circular(AppRadii.full);
+  static const Radius _round = Radius.circular(SoftButtonSizes.radius);
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +140,7 @@ class _Part extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             child: SizedBox(
-              height: AppSizes.pillButtonSmallHeight,
+              height: height,
               child: child,
             ),
           ),

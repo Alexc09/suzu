@@ -48,12 +48,6 @@ extension SongSortKeyWords on SongSortKey {
   }
 }
 
-/// "Title · A to Z".
-String sortChoiceLabel(AppLocalizations l10n, SongSortChoice choice) => l10n.librarySortChoice(
-  choice.key.label(l10n),
-  choice.key.directionName(l10n, choice.direction),
-);
-
 Future<void> showSortSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const SortSheet());
 

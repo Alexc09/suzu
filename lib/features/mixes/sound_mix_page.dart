@@ -147,7 +147,7 @@ class _PlayRow extends StatelessWidget {
             ),
           ),
           // Play comes before Shuffle, as on playlist, album, style and language pages (R2-F08).
-          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, onPressed: onPlay),
+          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, isSoft: true, onPressed: onPlay),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
         ],

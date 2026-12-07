@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
+import 'soft_buttons.dart';
 
 enum PillButtonStyle {
   filled,
@@ -25,6 +26,7 @@ class PillButton extends StatelessWidget {
     this.style = PillButtonStyle.filled,
     this.isSmall = false,
     this.height,
+    this.isSoft = false,
   });
 
   final String label;
@@ -36,16 +38,33 @@ class PillButton extends StatelessWidget {
   final bool isSmall;
   final double? height;
 
+  /// Beside Shuffle above a song list (Play, Edit tags): small, 44 high, 16 corners.
+  final bool isSoft;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final shownHeight =
-        height ?? (isSmall ? AppSizes.pillButtonSmallHeight : AppSizes.pillButtonHeight);
+        height ??
+        (isSoft
+            ? SoftButtonSizes.headHeight
+            : isSmall
+            ? AppSizes.pillButtonSmallHeight
+            : AppSizes.pillButtonHeight);
     final buttonStyle = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(Size(0, shownHeight)),
       // Small buttons still get a 48 dp touch target.
       tapTargetSize: MaterialTapTargetSize.padded,
-      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: isSmall ? 16 : 20)),
+      padding: WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: isSmall || isSoft ? 16 : 20),
+      ),
+      shape: isSoft
+          ? const WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(SoftButtonSizes.radius)),
+              ),
+            )
+          : null,
     );
     final child = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
     final iconWidget = icon == null ? null : Icon(icon, size: 20);
