@@ -42,6 +42,7 @@ class MovableSongRow extends ConsumerWidget {
     required this.entryId,
     required this.place,
     required this.songCount,
+    required this.hasOrder,
     required this.title,
     required this.builder,
   });
@@ -51,6 +52,9 @@ class MovableSongRow extends ConsumerWidget {
   final int entryId;
   final int place;
   final int songCount;
+
+  /// With one song there is nothing to move: holding it selects.
+  final bool hasOrder;
   final String title;
   final Widget Function(MovableSongLook look) builder;
 
@@ -73,8 +77,7 @@ class MovableSongRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final isOn = ref.watch(playlistOrderProvider(playlistId).select((order) => order.isOn));
     final isSelecting = ref.watch(songSelectionProvider.select((state) => state.isActive));
-    // With one song there is nothing to move: holding it selects.
-    final canHold = !isSelecting && (isOn || songCount > 1);
+    final canHold = !isSelecting && (isOn || hasOrder);
     return Semantics(
       value: isOn ? l10n.playlistsSongPlace(place + 1, songCount) : null,
       onLongPress: canHold && !isOn ? list.widget.onHold : null,
@@ -174,7 +177,7 @@ class _LiftedCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: _inset),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: mixOklch(colors.surfaceContainer, colors.primary, _primaryShare),
+              color: mixOklch(colors.primary, colors.surfaceContainer, _primaryShare),
               borderRadius: BorderRadius.circular(_radius),
               boxShadow: context.appColors.shadows,
             ),

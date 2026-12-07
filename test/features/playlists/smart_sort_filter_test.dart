@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/widgets/soft_buttons.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -99,6 +101,16 @@ void main() {
     expect(rowTitles(tester), ['Sunday Static', 'Glass River', 'Paper Lanterns']);
     final saved = await tester.runAsync(() => repository().byId(playlistId));
     expect(saved!.sort, longestFirst);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('holding a song selects: there is no order to change', (tester) async {
+    await openPlaylist(tester);
+    await tester.longPress(find.text('Glass River'));
+    await settleSmart(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(SmartPlaylistPage)));
+    expect(container.read(songSelectionProvider).selectedIds, hasLength(1));
+    expect(find.byIcon(AppIcons.dragIndicator), findsNothing);
     await closeDatabase(tester, db);
   });
 

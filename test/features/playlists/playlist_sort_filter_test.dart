@@ -272,6 +272,20 @@ void main() {
     await closeDatabase(tester, db);
   });
 
+  testWidgets('with a filter on, holding a song says so and offers My order', (tester) async {
+    await openPlaylist(tester, [4, 0, 1]);
+    await settle(tester);
+    await filterByName(tester, 'glass');
+    await tester.longPress(find.text('Glass River'));
+    await settle(tester);
+    expect(find.text('A filter is on'), findsOneWidget);
+    expect(find.text('Done'), findsNothing);
+    await tester.tap(find.text('Use my order'));
+    await settleWrite(tester);
+    expect(isFilterOn(tester), isFalse);
+    await closeDatabase(tester, db);
+  });
+
   testWidgets('Reorder first switches to My order and clears the filter', (tester) async {
     await openPlaylist(tester, [4, 0, 1], savedSort: byTitle);
     await settle(tester);

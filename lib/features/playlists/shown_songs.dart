@@ -123,6 +123,9 @@ class ShownSongs {
   int placeInPlaylist(SongEntry entry) =>
       _placesInPlaylist?[entry.sourceIndex] ?? entry.sourceIndex;
 
+  /// The playlist has an order to change, also when a filter leaves one song of it.
+  bool get hasOrder => (_entryIds?.length ?? 0) > 1;
+
   /// The playlist's entry behind [entry]; null in a smart playlist, which has none.
   int? entryIdOf(SongEntry entry) => _entryIds?[placeInPlaylist(entry)];
 

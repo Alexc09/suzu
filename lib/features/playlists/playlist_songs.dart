@@ -121,7 +121,7 @@ class _PlaylistSongsSliverState extends ConsumerState<PlaylistSongsSliver> {
               song: entry.song,
               onTap: look.isOrdering ? null : () => widget.onPlay(entry.indexInSongs),
               onRemoveFromPlaylist: onRemove == null ? null : () => onRemove(entry),
-              startsSelection: shown.songIds.length < 2 && !look.isOrdering,
+              startsSelection: !shown.hasOrder && !look.isOrdering,
               moreBuilder: look.moreBuilder,
             ),
           )

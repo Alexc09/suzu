@@ -276,6 +276,7 @@ class MovableSongsState extends ConsumerState<MovableSongs> with SingleTickerPro
         entryId: shown.entryIdOf(entry)!,
         place: entry.indexInSongs,
         songCount: shown.songIds.length,
+        hasOrder: shown.hasOrder,
         title: entry.song.title,
         builder: (look) => widget.rowBuilder(entry, look),
       ),
