@@ -476,6 +476,25 @@ void main() {
       await closeDatabase(tester, db);
     });
 
+    testWidgets('moods on a small phone: the count stays in view above the buttons', (
+      tester,
+    ) async {
+      usePhoneWindow(tester, size: const Size(360, 780));
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
+      await settleSmart(tester);
+      final count = find.text('2 songs match with this rule');
+      expect(tester.getRect(count).bottom, lessThan(tester.getRect(find.text('Done')).top));
+      await closeDatabase(tester, db);
+    });
+
     testWidgets('moods: "Any of these" or "All of these" with two or more, not for "is not"', (
       tester,
     ) async {

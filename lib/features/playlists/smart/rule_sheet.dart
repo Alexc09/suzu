@@ -64,12 +64,14 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     AppSpacing.md,
   );
 
-  /// `.sp-live { margin: 12px 24px 0 }`.
+  /// `.sp-live { margin: 12px 24px 0 }`, 16 above the buttons. The line stays with the buttons, which
+  /// don't scroll here: under the moods it would lie below the fold. The footer's own padding
+  /// ([SheetLayout.footerPadding]) is 16 at the sides.
   static const EdgeInsets _livePadding = EdgeInsets.fromLTRB(
-    AppSpacing.xl,
-    AppSpacing.md,
-    AppSpacing.xl,
+    AppSpacing.sm,
     0,
+    AppSpacing.sm,
+    AppSpacing.lg,
   );
 
   @override
@@ -119,16 +121,23 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     return BottomSheetFrame(
       title: wording.fieldName(_field),
       subtitle: _field.ai ? null : (hint.isEmpty ? l10n.smartFromFiles : hint),
-      footer: SheetActions(
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PillButton(
-            label: l10n.smartCancel,
-            style: PillButtonStyle.tonal,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          PillButton(
-            label: widget.isNew ? l10n.smartAddRuleButton : l10n.smartDone,
-            onPressed: _ok,
+          Padding(padding: _livePadding, child: _liveLine(l10n, colors, library, isRunning)),
+          SheetActions(
+            children: [
+              PillButton(
+                label: l10n.smartCancel,
+                style: PillButtonStyle.tonal,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              PillButton(
+                label: widget.isNew ? l10n.smartAddRuleButton : l10n.smartDone,
+                onPressed: _ok,
+              ),
+            ],
           ),
         ],
       ),
@@ -169,7 +178,6 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
             SmartValueKind.list => _listValues(wording, library),
             SmartValueKind.number => [_numbers(l10n)],
           },
-          Padding(padding: _livePadding, child: _liveLine(l10n, colors, library, isRunning)),
         ],
       ),
     );
