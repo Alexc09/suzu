@@ -240,6 +240,8 @@ class SmartValueCount {
 /// songs first, then by value; styles are the merged short names of the Styles tab (hidden ones
 /// left out), languages only songs where a language shows, empty artists and albums left out.
 /// Number fields have no values. A style family in [picked] comes first, so it can be unticked.
+/// A language hidden by the user is offered only while it is in [picked]: as in Filter and Search,
+/// hiding takes away the choice, and a saved rule on it keeps its songs.
 List<SmartValueCount> smartValueCounts(
   SmartField field,
   SmartLibrary library, {
@@ -257,6 +259,14 @@ List<SmartValueCount> smartValueCounts(
                 .length,
           ),
       for (final count in library.labels.styleCounts) SmartValueCount(count.label, count.songCount),
+    ];
+  }
+  if (field == SmartField.language) {
+    final shown = {for (final count in library.labels.languageCounts) count.label};
+    return [
+      for (final count in library.labels.allLanguageCounts)
+        if (shown.contains(count.label) || picked.contains(count.label))
+          SmartValueCount(count.label, count.songCount),
     ];
   }
   final counts = <String, int>{};
@@ -301,8 +311,6 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
       if (facts!.musicalKey case final key?) yield key;
     case SmartField.vocals:
       yield facts!.hasVocals ? SmartYesNo.yes : SmartYesNo.no;
-    case SmartField.language:
-      if (facts!.languageCode case final code?) yield code;
     case SmartField.artist:
       yield smartArtistValue(song.artist);
     case SmartField.album:
@@ -316,7 +324,11 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
       for (final rating in SmartRating.values) {
         if (rating.matches(stars)) yield rating.name;
       }
-    case SmartField.style || SmartField.bpm || SmartField.year || SmartField.plays:
+    case SmartField.style ||
+        SmartField.language ||
+        SmartField.bpm ||
+        SmartField.year ||
+        SmartField.plays:
       return;
   }
 }

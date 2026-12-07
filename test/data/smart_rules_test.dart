@@ -68,7 +68,14 @@ SmartLibrary _library() => SmartLibrary(
     stylesBySongId: {},
     languageBySongId: {},
     styleCounts: [LabelCount(LabelKind.style, 'Pop---K-pop', 2)],
-    languageCounts: [],
+    languageCounts: [
+      LabelCount(LabelKind.language, 'ja', 1),
+      LabelCount(LabelKind.language, 'ko', 1),
+    ],
+    allLanguageCounts: [
+      LabelCount(LabelKind.language, 'ja', 1),
+      LabelCount(LabelKind.language, 'ko', 1),
+    ],
   ),
   factsBySongId: {
     1: _facts(
