@@ -141,6 +141,7 @@ class SongListPage extends ConsumerWidget {
               PillButton(
                 label: l10n.play,
                 icon: AppIcons.playArrow,
+                isIconFilled: true,
                 isSoft: true,
                 onPressed: () => actions.playSongs(ids, listName: title, source: _source),
               ),

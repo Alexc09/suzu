@@ -7,6 +7,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/page_bar.dart';
+import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../data/analysis/analysis_running.dart';
@@ -172,7 +173,7 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
                     ),
                   )
                 else
-                  _RulesCard(
+                  _RulesList(
                     rules: state.rules,
                     isAiOn: isAiOn,
                     onTap: (index) => _editRule(index, library),
@@ -278,8 +279,8 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
 
 /// The rules, one row each (design `.sgroup.sp-rules`): field icon, the rule with its
 /// operator in bold primary, a small line under it, and × to remove.
-class _RulesCard extends StatelessWidget {
-  const _RulesCard({
+class _RulesList extends StatelessWidget {
+  const _RulesList({
     required this.rules,
     required this.isAiOn,
     required this.onTap,
@@ -291,11 +292,8 @@ class _RulesCard extends StatelessWidget {
   final void Function(int index) onTap;
   final void Function(int index) onRemove;
 
-  static const double _dividerOpacity = 0.55;
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final rows = [
       for (var i = 0; i < rules.length; i++)
         if (rules[i].isReady)
@@ -306,27 +304,7 @@ class _RulesCard extends StatelessWidget {
             onRemove: () => onRemove(i),
           ),
     ];
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.lg),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            for (final (index, row) in rows.indexed) ...[
-              if (index > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colors.outlineVariant.withValues(alpha: _dividerOpacity),
-                ),
-              row,
-            ],
-          ],
-        ),
-      ),
-    );
+    return OptionList(children: rows);
   }
 }
 
@@ -345,8 +323,7 @@ class _RuleRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
-  /// `.sp-rule { padding: 4px 4px 4px 16px; gap: 8px }`.
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4);
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(8, 4, 4, 4);
 
   /// `.sp-rule-main { min-height: 56px; padding: 6px 4px; border-radius: 12px }`.
   static const double _mainMinHeight = 56;
@@ -404,7 +381,7 @@ class _RuleRow extends StatelessWidget {
       padding: _padding,
       child: Row(
         children: [
-          Icon(smartFieldIcon(rule.field), color: colors.primary),
+          OptionIconTile(child: Icon(smartFieldIcon(rule.field))),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: isOff

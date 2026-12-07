@@ -351,6 +351,7 @@ class _ActionsRow extends ConsumerWidget {
           PillButton(
             label: l10n.play,
             icon: AppIcons.playArrow,
+            isIconFilled: true,
             isSoft: true,
             onPressed: songIds.isEmpty
                 ? null

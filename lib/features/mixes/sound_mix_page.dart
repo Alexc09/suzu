@@ -153,6 +153,7 @@ class _PlayRow extends StatelessWidget {
           PillButton(
             label: l10n.mixesPlay,
             icon: AppIcons.playArrow,
+            isIconFilled: true,
             isSoft: true,
             onPressed: onPlay,
           ),

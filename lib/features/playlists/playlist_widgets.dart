@@ -66,7 +66,13 @@ class SongListHeader extends StatelessWidget {
             ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
             const SizedBox(width: AppSpacing.sm),
           ],
-          PillButton(label: buttonLabel, icon: buttonIcon, onPressed: onButton, isSoft: true),
+          PillButton(
+            label: buttonLabel,
+            icon: buttonIcon,
+            isIconFilled: true,
+            onPressed: onButton,
+            isSoft: true,
+          ),
         ],
       ),
     );

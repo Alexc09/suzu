@@ -23,6 +23,7 @@ class PillButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.isIconFilled = false,
     this.style = PillButtonStyle.filled,
     this.isSmall = false,
     this.height,
@@ -34,6 +35,9 @@ class PillButton extends StatelessWidget {
   /// Null disables the button.
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Play's triangle is filled.
+  final bool isIconFilled;
   final PillButtonStyle style;
   final bool isSmall;
   final double? height;
@@ -67,7 +71,7 @@ class PillButton extends StatelessWidget {
           : null,
     );
     final child = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
-    final iconWidget = icon == null ? null : Icon(icon, size: 20);
+    final iconWidget = icon == null ? null : Icon(icon, size: 20, fill: isIconFilled ? 1 : 0);
 
     return switch (style) {
       PillButtonStyle.filled => FilledButton.icon(
