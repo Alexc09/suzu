@@ -1,8 +1,6 @@
 import 'text_fold.dart';
 
-/// How song lists sort by text (spec §6.14). The Songs tab's sort
-/// (`lib/features/library/song_sort.dart`) re-exports these two functions, so the library and
-/// smart playlists sort the same way.
+/// How song lists sort by text (spec §6.14): `song_sort.dart` and smart playlists.
 
 final RegExp _leadingNonWord = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
 final RegExp _digitRun = RegExp(r'\d+|\D+');

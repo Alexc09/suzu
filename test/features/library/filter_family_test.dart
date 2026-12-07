@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/logic/song_facts.dart';
-import 'package:music_player/features/library/filter_words.dart';
-import 'package:music_player/features/library/song_filter.dart';
+import 'package:music_player/shared/song_lists/filter_words.dart';
+import 'package:music_player/data/logic/song_filter.dart';
 
 /// Filter songs › Rating, Mood and Instruments: any pick inside a group, every
 /// group across groups, live counts after the user's fixes.
@@ -29,28 +29,32 @@ void main() {
   );
 
   final library = {
-    1: facts(
-      1,
-      moods: {SongMood.happy, SongMood.party},
-      instruments: {InstrumentTag.synth},
-    ),
+    1: facts(1, moods: {SongMood.happy, SongMood.party}, instruments: {InstrumentTag.synth}),
     2: facts(2, instruments: {InstrumentTag.synth, InstrumentTag.drums}),
-    3: facts(
-      3,
-      moods: {SongMood.relaxed, SongMood.acoustic},
-      instruments: {InstrumentTag.piano},
-    ),
+    3: facts(3, moods: {SongMood.relaxed, SongMood.acoustic}, instruments: {InstrumentTag.piano}),
     4: facts(4, moods: {SongMood.sad}),
   };
-  const songIds = [1, 2, 3, 4, 5]; // Song 5 is not analysed.
+  final songs = [
+    for (var id = 1; id <= 5; id++) // Song 5 is not analysed.
+      LibrarySong(
+        id: id,
+        mediaStoreId: id,
+        title: 'Song $id',
+        artist: '',
+        album: '',
+        relativePath: 'Music/',
+        durationMs: 200000,
+        dateAddedSec: 1700000000,
+      ),
+  ];
   const stars = {1: 5, 3: 3, 5: 4};
 
   List<int> passing(FilterSelection selection) => [
-    for (final id in songIds)
-      if (passesFilter(library[id], stars[id], selection)) id,
+    for (final song in songs)
+      if (passesFilter(song, library[song.id], stars[song.id], selection)) song.id,
   ];
   FilterCounts counts(FilterSelection selection) => countFilterChips(
-    songIds: songIds,
+    songs: songs,
     tagsBySongId: library,
     starsBySongId: stars,
     selection: selection,
@@ -86,7 +90,7 @@ void main() {
 
   group('rating', () {
     test('"n stars or more"; unrated songs fail, songs without tags can pass', () {
-      expect(passing(FilterSelection.none), songIds);
+      expect(passing(FilterSelection.none), [for (final song in songs) song.id]);
       expect(passing(FilterSelection.none.tapStar(3)), [1, 3, 5]);
       expect(passing(FilterSelection.none.tapStar(4)), [1, 5]);
       expect(passing(FilterSelection.none.tapStar(5)), [1]);
@@ -123,7 +127,9 @@ void main() {
         ['1 star or more', '2 stars or more', '3 stars or more', '4 stars or more', '5 stars'],
       );
       expect(
-        [for (final n in [0, 1, 8]) l10n.libraryFilterRatingCount(n)],
+        [
+          for (final n in [0, 1, 8]) l10n.libraryFilterRatingCount(n),
+        ],
         [' · no songs', ' · 1 song', ' · 8 songs'],
       );
     });

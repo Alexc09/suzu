@@ -24,8 +24,8 @@ abstract final class SoftButtonSizes {
 class SoftButtonBar extends StatelessWidget {
   const SoftButtonBar({super.key, required this.sort, this.filter, this.shuffle});
 
-  final SoftSortButton sort;
-  final SoftFilterButton? filter;
+  final Widget sort;
+  final Widget? filter;
   final Widget? shuffle;
 
   static const double _gap = 6;

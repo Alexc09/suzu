@@ -419,7 +419,7 @@ abstract class AppLocalizations {
   /// No description provided for @librarySortYearHint.
   ///
   /// In en, this message translates to:
-  /// **'{withYear} of {total} songs have a year in their tags. The rest go last.'**
+  /// **'{withYear} of {total, plural, =1{1 song has} other{{total} songs have}} a year in the tags. The rest go last.'**
   String librarySortYearHint(int withYear, int total);
 
   /// No description provided for @librarySortLength.
@@ -553,6 +553,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only the songs analysed so far have a style, mood, tempo and other tags. The rest join when analysis finishes.'**
   String get libraryFilterAnalysingNote;
+
+  /// No description provided for @libraryFilterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get libraryFilterName;
+
+  /// No description provided for @libraryFilterNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title or artist'**
+  String get libraryFilterNameHint;
+
+  /// What a screen reader calls the Name box in Filter songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Title or artist contains'**
+  String get libraryFilterNameLabel;
+
+  /// The typed name as a filter chip above the songs.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”'**
+  String libraryFilterNameChip(String name);
+
+  /// No description provided for @libraryFilterAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get libraryFilterAnyTime;
+
+  /// No description provided for @libraryFilterThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get libraryFilterThisYear;
+
+  /// No description provided for @libraryFilterLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last year'**
+  String get libraryFilterLastYear;
+
+  /// No description provided for @libraryFilterYearAndOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'{year} and older'**
+  String libraryFilterYearAndOlder(String year);
+
+  /// No description provided for @libraryFilterAddedThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Added this year'**
+  String get libraryFilterAddedThisYear;
+
+  /// No description provided for @libraryFilterAddedLastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Added last year'**
+  String get libraryFilterAddedLastYear;
+
+  /// No description provided for @libraryFilterAddedYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {year}'**
+  String libraryFilterAddedYear(String year);
+
+  /// No description provided for @libraryFilterAddedYearAndOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {year} and older'**
+  String libraryFilterAddedYearAndOlder(String year);
 
   /// No description provided for @libraryFilterRating.
   ///
@@ -743,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryFilterShowAll.
   ///
   /// In en, this message translates to:
-  /// **'Show all {count} songs'**
+  /// **'{count, plural, =1{Show the song} other{Show all {count} songs}}'**
   String libraryFilterShowAll(int count);
 
   /// No description provided for @libraryFilterShow.
@@ -2995,6 +3067,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shuffle options'**
   String get playlistsShuffleOptions;
+
+  /// No description provided for @playlistsSortMyOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get playlistsSortMyOrder;
+
+  /// No description provided for @playlistsSortMyOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a song and drag it to change this order'**
+  String get playlistsSortMyOrderHint;
+
+  /// Under a playlist's name while a filter hides some of its songs.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total, plural, =1{1 song} other{{total} songs}}'**
+  String playlistsShownOf(int shown, int total);
+
+  /// playlistsShownOf while analysis runs and a rule uses AI tags.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total, plural, =1{1 song} other{{total} songs}} so far'**
+  String smartShownOfSoFar(int shown, int total);
 
   /// count is smartCardCount or smartCardCountSoFar.
   ///

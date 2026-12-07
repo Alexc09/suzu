@@ -5,8 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/library/filter_sheet.dart';
-import 'package:music_player/features/library/style_chip_order.dart';
+import 'package:music_player/shared/song_lists/filter_sheet.dart';
+import 'package:music_player/shared/song_lists/style_chip_order.dart';
+import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -91,7 +92,7 @@ void main() {
               onGenerateRoute: (_) => MaterialPageRoute<void>(
                 builder: (context) => Center(
                   child: TextButton(
-                    onPressed: () => showFilterSheet(context),
+                    onPressed: () => showFilterSheet(context, librarySongFilterScope),
                     child: const Text('Open'),
                   ),
                 ),

@@ -1,16 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import 'package:music_player/data/logic/sort_text.dart';
 
-import 'library_groups.dart';
-import 'package:music_player/data/queries/library_song.dart';
+import '../../core/format/album_name.dart';
+import '../../core/format/artist_name.dart';
+import '../queries/library_song.dart';
+import 'sort_text.dart';
 
-// The text sort lives in the data layer (smart playlists sort the same way).
-export 'package:music_player/data/logic/sort_text.dart';
+/// What a song list sorts by (spec §4.28 "Sort songs"). The names are saved (settings, database,
+/// backups): never rename one.
+enum SongSortKey {
+  /// The order the user gave a playlist. Only normal playlists have it.
+  myOrder,
+  title,
+  artist,
+  album,
+  dateAdded,
+  year,
+  length;
 
-/// What the Songs tab sorts by (spec §4.28 "Sort songs").
-enum SongSortKey { title, artist, album, dateAdded, year, length }
+  /// The ways to sort a list without an order of its own.
+  static const List<SongSortKey> withoutMyOrder = [title, artist, album, dateAdded, year, length];
+}
 
 enum SortDirection { ascending, descending }
+
+/// Which sorts show group headers ("Unknown artist", "July 2019").
+enum SongGroupHeaders {
+  /// Artist, Album, Date added and Release year (Library › Songs).
+  all,
+
+  /// Date added and Release year (playlists).
+  datesOnly,
+}
 
 extension SongSortKeyDefaults on SongSortKey {
   /// The direction a sort starts in when picked (spec §6.14).
@@ -19,10 +41,11 @@ extension SongSortKeyDefaults on SongSortKey {
     _ => SortDirection.ascending,
   };
 
-  /// Sorts that show group headers ("Unknown artist", "July 2019").
-  bool get hasGroupHeaders => switch (this) {
-    SongSortKey.artist || SongSortKey.album || SongSortKey.dateAdded || SongSortKey.year => true,
-    SongSortKey.title || SongSortKey.length => false,
+  /// Whether the list gets [headers] for this sort.
+  bool hasGroupHeaders(SongGroupHeaders headers) => switch (this) {
+    SongSortKey.artist || SongSortKey.album => headers == SongGroupHeaders.all,
+    SongSortKey.dateAdded || SongSortKey.year => true,
+    SongSortKey.myOrder || SongSortKey.title || SongSortKey.length => false,
   };
 }
 
@@ -32,8 +55,23 @@ class SongSortChoice {
 
   const SongSortChoice.initial() : key = SongSortKey.title, direction = SortDirection.ascending;
 
+  const SongSortChoice.myOrder() : key = SongSortKey.myOrder, direction = SortDirection.ascending;
+
+  /// The choice as it was saved; null when none was, or by a version that knows other sorts.
+  static SongSortChoice? fromSaved(String? keyName, {required bool? isDescending}) {
+    final key = SongSortKey.values.asNameMap()[keyName];
+    if (key == null || isDescending == null) return null;
+    return SongSortChoice(key, isDescending ? SortDirection.descending : SortDirection.ascending);
+  }
+
   final SongSortKey key;
   final SortDirection direction;
+
+  bool get isDescending => direction == SortDirection.descending;
+
+  /// Picking another sort starts in that sort's own direction (spec §6.14).
+  SongSortChoice sortedBy(SongSortKey newKey) =>
+      newKey == key ? this : SongSortChoice(newKey, newKey.defaultDirection);
 
   @override
   bool operator ==(Object other) =>
@@ -100,11 +138,14 @@ sealed class SongListEntry {
 }
 
 final class SongEntry extends SongListEntry {
-  const SongEntry(this.song, this.indexInSongs);
+  const SongEntry(this.song, this.indexInSongs, this.sourceIndex);
   final LibrarySong song;
 
   /// Position among the songs only (headers not counted), for the play queue.
   final int indexInSongs;
+
+  /// The song's place in the list that was sorted. A playlist may hold a song twice.
+  final int sourceIndex;
 }
 
 final class HeaderEntry extends SongListEntry {
@@ -113,10 +154,17 @@ final class HeaderEntry extends SongListEntry {
 }
 
 /// Sorts [songs] by [choice] (spec §6.14): songs with no value go last in
-/// either direction; ties sort by title, then by id so every sort agrees.
+/// either direction; ties sort by title, then by id and place so every sort agrees.
 /// Adds group headers for the sorts that have them.
-List<SongListEntry> sortSongs(List<LibrarySong> songs, SongSortChoice choice) {
-  final keyed = [for (final song in songs) _Keyed(song, choice.key)];
+List<SongListEntry> sortSongs(
+  List<LibrarySong> songs,
+  SongSortChoice choice, {
+  SongGroupHeaders headers = SongGroupHeaders.all,
+}) {
+  if (choice.key == SongSortKey.myOrder) {
+    return [for (final (i, song) in songs.indexed) SongEntry(song, i, i)];
+  }
+  final keyed = [for (final (i, song) in songs.indexed) _Keyed(song, choice.key, i)];
   final sign = choice.direction == SortDirection.ascending ? 1 : -1;
   keyed.sort((a, b) {
     if (a.isMissing != b.isMissing) return a.isMissing ? 1 : -1;
@@ -125,32 +173,42 @@ List<SongListEntry> sortSongs(List<LibrarySong> songs, SongSortChoice choice) {
       if (byValue != 0) return byValue;
     }
     final byTitle = compareSortText(a.titleText, b.titleText);
-    return byTitle != 0 ? byTitle : a.song.id.compareTo(b.song.id);
+    if (byTitle != 0) return byTitle;
+    final byId = a.song.id.compareTo(b.song.id);
+    return byId != 0 ? byId : a.sourceIndex.compareTo(b.sourceIndex);
   });
 
   final entries = <SongListEntry>[];
   SongGroupHeader? lastHeader;
   for (var i = 0; i < keyed.length; i++) {
     final song = keyed[i].song;
-    if (choice.key.hasGroupHeaders) {
+    if (choice.key.hasGroupHeaders(headers)) {
       final header = groupHeaderFor(song, choice.key);
       if (header != lastHeader) {
         entries.add(HeaderEntry(header));
         lastHeader = header;
       }
     }
-    entries.add(SongEntry(song, i));
+    entries.add(SongEntry(song, i, keyed[i].sourceIndex));
   }
   return entries;
 }
 
-/// Runs [sortSongs] in a background isolate (10,000 songs can take longer
-/// than a frame).
-Future<List<SongListEntry>> sortSongsInBackground(List<LibrarySong> songs, SongSortChoice choice) =>
-    compute(_sortMessage, (songs, choice));
+/// Lists up to this long sort well within a frame, so they need no background isolate.
+const int _maxSongsSortedAtOnce = 300;
 
-List<SongListEntry> _sortMessage((List<LibrarySong>, SongSortChoice) message) =>
-    sortSongs(message.$1, message.$2);
+/// [sortSongs], for a long list in a background isolate (10,000 songs can take longer than a
+/// frame).
+FutureOr<List<SongListEntry>> sortSongsOffFrame(
+  List<LibrarySong> songs,
+  SongSortChoice choice, {
+  SongGroupHeaders headers = SongGroupHeaders.all,
+}) => songs.length <= _maxSongsSortedAtOnce || choice.key == SongSortKey.myOrder
+    ? sortSongs(songs, choice, headers: headers)
+    : compute(_sortMessage, (songs, choice, headers));
+
+List<SongListEntry> _sortMessage((List<LibrarySong>, SongSortChoice, SongGroupHeaders) message) =>
+    sortSongs(message.$1, message.$2, headers: message.$3);
 
 SongGroupHeader groupHeaderFor(LibrarySong song, SongSortKey key) {
   switch (key) {
@@ -170,13 +228,13 @@ SongGroupHeader groupHeaderFor(LibrarySong song, SongSortKey key) {
     case SongSortKey.year:
       final year = song.year;
       return (year == null || year <= 0) ? const NoYearHeader() : YearHeader(year);
-    case SongSortKey.title || SongSortKey.length:
+    case SongSortKey.myOrder || SongSortKey.title || SongSortKey.length:
       throw ArgumentError.value(key, 'key', 'This sort has no group headers');
   }
 }
 
 class _Keyed {
-  _Keyed(this.song, SongSortKey key)
+  _Keyed(this.song, SongSortKey key, this.sourceIndex)
     : titleText = sortText(song.title),
       _text = switch (key) {
         SongSortKey.title => sortText(song.title),
@@ -192,6 +250,7 @@ class _Keyed {
       };
 
   final LibrarySong song;
+  final int sourceIndex;
   final String titleText;
   final String? _text;
   final int? _number;

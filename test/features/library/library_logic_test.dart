@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/logic/song_facts.dart';
-import 'package:music_player/features/library/filter_words.dart';
+import 'package:music_player/shared/song_lists/filter_words.dart';
 import 'package:music_player/features/library/library_groups.dart';
-import 'package:music_player/data/queries/library_song.dart';
-import 'package:music_player/features/library/song_filter.dart';
-import 'package:music_player/data/logic/sort_text.dart' as data;
-import 'package:music_player/features/library/song_sort.dart';
+import 'package:music_player/data/logic/song_filter.dart';
+import 'package:music_player/data/logic/song_sort.dart';
 
 LibrarySong song(
   int id, {
@@ -76,6 +74,38 @@ void main() {
       expect((entries[1] as SongEntry).indexInSongs, 0);
     });
 
+    test('My order keeps the list as it is; a song that is in it twice keeps both places', () {
+      final songs = [song(2, title: 'B'), song(1, title: 'A'), song(2, title: 'B')];
+      expect(ids(sortSongs(songs, const SongSortChoice.myOrder())), [2, 1, 2]);
+      final byTitle = sortSongs(songs, const SongSortChoice.initial());
+      expect([for (final e in byTitle) (e as SongEntry).sourceIndex], [1, 0, 2]);
+    });
+
+    test('a playlist has headings only for Date added and Release year', () {
+      final songs = [song(1, artist: 'X', year: 2020)];
+      for (final key in SongSortKey.values) {
+        final entries = sortSongs(
+          songs,
+          SongSortChoice(key, key.defaultDirection),
+          headers: SongGroupHeaders.datesOnly,
+        );
+        expect(
+          entries.first is HeaderEntry,
+          key == SongSortKey.dateAdded || key == SongSortKey.year,
+          reason: key.name,
+        );
+      }
+    });
+
+    test('a saved sort this version does not know counts as none', () {
+      expect(
+        SongSortChoice.fromSaved('year', isDescending: true),
+        const SongSortChoice(SongSortKey.year, SortDirection.descending),
+      );
+      expect(SongSortChoice.fromSaved('loudness', isDescending: true), isNull);
+      expect(SongSortChoice.fromSaved(null, isDescending: null), isNull);
+    });
+
     test('each sort starts in its own direction', () {
       expect(SongSortKey.dateAdded.defaultDirection, SortDirection.descending);
       expect(SongSortKey.length.defaultDirection, SortDirection.ascending);
@@ -132,11 +162,7 @@ void main() {
   });
 
   group('filter', () {
-    SongFacts tags({
-      Set<String> styles = const {},
-      String? language,
-      int? bpm = 100,
-    }) => SongFacts(
+    SongFacts tags({Set<String> styles = const {}, String? language, int? bpm = 100}) => SongFacts(
       songId: 0,
       styles: styles,
       hasVocals: true,
@@ -157,9 +183,9 @@ void main() {
           .toggleStyle('A')
           .toggleStyle('B')
           .toggleLanguage('ja');
-      expect(passesFilter(tags(styles: {'B'}, language: 'ja'), null, selection), isTrue);
-      expect(passesFilter(tags(styles: {'B'}, language: 'ko'), null, selection), isFalse);
-      expect(passesFilter(null, null, selection), isFalse);
+      expect(passesFilter(song(1), tags(styles: {'B'}, language: 'ja'), null, selection), isTrue);
+      expect(passesFilter(song(1), tags(styles: {'B'}, language: 'ko'), null, selection), isFalse);
+      expect(passesFilter(song(1), null, null, selection), isFalse);
     });
 
     test('chip counts leave out their own group', () {
@@ -168,7 +194,7 @@ void main() {
         2: tags(styles: {'B'}, language: 'ko'),
       };
       final counts = countFilterChips(
-        songIds: all.keys,
+        songs: [song(1), song(2)],
         tagsBySongId: all,
         starsBySongId: const {},
         selection: const FilterSelection().toggleStyle('A'),
@@ -176,6 +202,59 @@ void main() {
       expect(counts.matchCount, 1);
       expect(counts.styleCounts, {'A': 1, 'B': 1});
       expect(counts.languageCounts, {'ja': 1});
+    });
+
+    int addedIn(int year) => DateTime(year, 6).millisecondsSinceEpoch ~/ 1000;
+
+    test('Name finds titles and artists, without case and accents', () {
+      final selection = const FilterSelection(name: ' ECLAIR ');
+      expect(passesFilter(song(1, title: 'Éclair de lune'), null, null, selection), isTrue);
+      expect(passesFilter(song(1, artist: 'The Eclairs'), null, null, selection), isTrue);
+      expect(passesFilter(song(1, title: 'Glass River'), null, null, selection), isFalse);
+      expect(const FilterSelection(name: '  ').isEmpty, isTrue);
+    });
+
+    test('Date added: one choice a year, and more than 6 years share the last one', () {
+      List<AddedYear> choices(List<int> years) =>
+          addedYearChoices([for (final y in years) song(y, dateAddedSec: addedIn(y))]);
+      expect(choices([2019, 2021, 2020, 2021, 2016, 2017, 2018]), const [
+        AddedYear(2021),
+        AddedYear(2020),
+        AddedYear(2019),
+        AddedYear(2018),
+        AddedYear(2017),
+        AddedYear(2016),
+      ]);
+      expect(choices([2019, 2021, 2020, 2016, 2017, 2018, 2012]), const [
+        AddedYear(2021),
+        AddedYear(2020),
+        AddedYear(2019),
+        AddedYear(2018),
+        AddedYear(2017),
+        AddedYear(2016, andOlder: true),
+      ]);
+    });
+
+    test('Name, Date added and Rating need no tags; the counts follow the name', () {
+      final songs = [
+        song(1, title: 'Paper', dateAddedSec: addedIn(2021)),
+        song(2, title: 'Paper Boat', dateAddedSec: addedIn(2020)),
+        song(3, title: 'Glass', dateAddedSec: addedIn(2020)),
+      ];
+      final selection = const FilterSelection(
+        name: 'paper',
+      ).toggleAddedYear(const AddedYear(2020)).toggleStyle('A');
+      expect(selection.pickCount, 3);
+      final counts = countFilterChips(
+        songs: songs,
+        tagsBySongId: const {},
+        starsBySongId: const {3: 4},
+        selection: selection.withoutTags,
+      );
+      expect(counts.matchCount, 1);
+      expect(counts.addedCounts, {const AddedYear(2021): 1, const AddedYear(2020): 1});
+      expect(counts.starCounts[1], 0);
+      expect(counts.hasRatedSongs, isTrue);
     });
 
     test('tempo bounds are the lowest and highest BPM', () {
@@ -202,10 +281,5 @@ void main() {
         BpmRange(160, 185),
       ]);
     });
-  });
-
-  test('the library sort and smart playlists share one text sort', () {
-    expect(identical(sortText, data.sortText), isTrue);
-    expect(identical(compareSortText, data.compareSortText), isTrue);
   });
 }

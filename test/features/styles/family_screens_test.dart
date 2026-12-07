@@ -8,7 +8,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/default_pins.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
-import 'package:music_player/features/library/filter_sheet.dart';
+import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/styles/label_page.dart';
 import 'package:music_player/features/styles/label_picker_sheet.dart';
@@ -19,6 +19,7 @@ import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/song_lists/filter_sheet.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
@@ -210,7 +211,7 @@ void main() {
         await show(
           tester,
           app(
-            opener(showFilterSheet),
+            opener((context) => showFilterSheet(context, librarySongFilterScope)),
             brightness: variant.brightness,
             textScale: variant.textScale,
           ),

@@ -15,10 +15,10 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/library/library_tabs_row.dart';
-import 'package:music_player/features/library/songs_toolbar_buttons.dart';
+import 'package:music_player/shared/song_lists/active_filter_chips.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
-import 'package:music_player/features/library/song_sort.dart';
+import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/features/library/songs_tab_view_model.dart';
 import 'package:music_player/features/styles/styles_tab.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -298,10 +298,7 @@ void main() {
       await tester.tap(find.text('Filter'));
       await settle(tester);
       await tester.pump(const Duration(seconds: 1));
-      expect(
-        find.text('No rated songs here yet. Give a song stars in Song info.'),
-        findsOneWidget,
-      );
+      expect(find.text('No rated songs here yet. Give a song stars in Song info.'), findsOneWidget);
       expect(find.text('Style'), findsNothing);
 
       // One write at a time: the screen's queries only finish when the test pumps, and a second

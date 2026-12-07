@@ -2,22 +2,15 @@ import 'package:flutter/foundation.dart';
 
 import 'package:music_player/data/queries/library_song.dart';
 
+import '../../core/format/album_name.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/format/folder_name.dart';
-import 'song_sort.dart';
+import '../../data/logic/song_sort.dart';
+import '../../data/logic/sort_text.dart';
 
 // The artist rule moved to core so shared widgets and Home use it too; kept for importers.
 export '../../core/format/artist_name.dart' show isUnknownArtist, junkArtistTags;
-
-/// Album tags that a downloader wrote instead of a real album (spec §4.4).
-/// They count as "Unknown album". This list belongs in an editable file
-/// (`assets/config/`); the screen report asks for that move.
-const Set<String> junkAlbumTags = {'atoz downloader'};
-
-bool isUnknownAlbum(String album) {
-  final trimmed = album.trim();
-  return trimmed.isEmpty || junkAlbumTags.contains(trimmed.toLowerCase());
-}
+export '../../core/format/album_name.dart' show isUnknownAlbum;
 
 /// One album, artist or folder with its songs.
 @immutable

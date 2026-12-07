@@ -209,7 +209,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String librarySortYearHint(int withYear, int total) {
-    return '$withYear of $total songs have a year in their tags. The rest go last.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs have',
+      one: '1 song has',
+    );
+    return '$withYear of $_temp0 a year in the tags. The rest go last.';
   }
 
   @override
@@ -283,6 +289,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get libraryFilterAnalysingNote =>
       'Only the songs analysed so far have a style, mood, tempo and other tags. The rest join when analysis finishes.';
+
+  @override
+  String get libraryFilterName => 'Name';
+
+  @override
+  String get libraryFilterNameHint => 'Title or artist';
+
+  @override
+  String get libraryFilterNameLabel => 'Title or artist contains';
+
+  @override
+  String libraryFilterNameChip(String name) {
+    return '“$name”';
+  }
+
+  @override
+  String get libraryFilterAnyTime => 'Any time';
+
+  @override
+  String get libraryFilterThisYear => 'This year';
+
+  @override
+  String get libraryFilterLastYear => 'Last year';
+
+  @override
+  String libraryFilterYearAndOlder(String year) {
+    return '$year and older';
+  }
+
+  @override
+  String get libraryFilterAddedThisYear => 'Added this year';
+
+  @override
+  String get libraryFilterAddedLastYear => 'Added last year';
+
+  @override
+  String libraryFilterAddedYear(String year) {
+    return 'Added $year';
+  }
+
+  @override
+  String libraryFilterAddedYearAndOlder(String year) {
+    return 'Added $year and older';
+  }
 
   @override
   String get libraryFilterRating => 'Rating';
@@ -434,7 +484,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String libraryFilterShowAll(int count) {
-    return 'Show all $count songs';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count songs',
+      one: 'Show the song',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2097,6 +2153,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistsShuffleOptions => 'Shuffle options';
+
+  @override
+  String get playlistsSortMyOrder => 'My order';
+
+  @override
+  String get playlistsSortMyOrderHint => 'Hold a song and drag it to change this order';
+
+  @override
+  String playlistsShownOf(int shown, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return '$shown of $_temp0';
+  }
+
+  @override
+  String smartShownOfSoFar(int shown, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total songs',
+      one: '1 song',
+    );
+    return '$shown of $_temp0 so far';
+  }
 
   @override
   String playlistsCountAndLength(String count, String length) {

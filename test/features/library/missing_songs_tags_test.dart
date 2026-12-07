@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/library/library_providers.dart';
+import 'package:music_player/shared/song_lists/library_tags.dart';
 import 'package:music_player/features/tag_fixes/wrong_tag_data.dart';
 
 import '../../data/test_kit.dart';
