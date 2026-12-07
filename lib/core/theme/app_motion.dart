@@ -67,9 +67,8 @@ abstract final class AppMotion {
     settleDuration: Duration(milliseconds: 520),
   );
 
-  /// Any tappable shrinks to this scale while pressed; the mini player uses [miniPlayerPressScale].
+  /// Any tappable shrinks to this scale while pressed.
   static const double pressScale = 0.96;
-  static const double miniPlayerPressScale = 0.98;
   static const Duration pressDown = Duration(milliseconds: 90);
 
   /// A pushed view slides in this far from the right while fading in.
