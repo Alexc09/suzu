@@ -7,7 +7,7 @@ sealed class PlaylistImportResult {
   const PlaylistImportResult();
 }
 
-/// The file has no song lines (damaged, empty or not a playlist), or couldn't be read. No
+/// The file is damaged, empty or not a playlist, or couldn't be read. No
 /// playlist was made. "Couldn’t read “Gym mix.m3u8”".
 @immutable
 class PlaylistImportUnreadable extends PlaylistImportResult {

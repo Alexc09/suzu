@@ -8759,7 +8759,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistImportSummaryAllFound.
   ///
   /// In en, this message translates to:
-  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. All of them are on this phone.'**
+  /// **'{found} of {total, plural, =1{1 song} other{{total} songs}} found. {total, plural, =1{It is} other{All of them are}} on this phone.'**
   String playlistImportSummaryAllFound(int found, int total);
 
   /// Note when the file's name was taken and the new playlist got a number.
@@ -8780,17 +8780,17 @@ abstract class AppLocalizations {
   /// **'Not on this phone'**
   String get playlistImportMissingHeader;
 
-  /// No description provided for @playlistImportMissingNoteMade.
+  /// Under the list of songs not on this phone, when a playlist was made.
   ///
   /// In en, this message translates to:
-  /// **'They are left out of the playlist. Copy them into your Music folder, then import the file again.'**
-  String get playlistImportMissingNoteMade;
+  /// **'{missing, plural, =1{It is left out of the playlist. Copy it} other{They are left out of the playlist. Copy them}} into your Music folder, then import the file again.'**
+  String playlistImportMissingNoteMade(int missing);
 
-  /// No description provided for @playlistImportMissingNoteNothing.
+  /// The same when no playlist was made.
   ///
   /// In en, this message translates to:
-  /// **'Copy them into your Music folder, then import the file again.'**
-  String get playlistImportMissingNoteNothing;
+  /// **'Copy {missing, plural, =1{it} other{them}} into your Music folder, then import the file again.'**
+  String playlistImportMissingNoteNothing(int missing);
 
   /// No description provided for @playlistImportNothingTitle.
   ///
@@ -8801,7 +8801,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistImportNothingSummary.
   ///
   /// In en, this message translates to:
-  /// **'None of the {total, plural, =1{1 song} other{{total} songs}} in “{name}” are on this phone.'**
+  /// **'{total, plural, =1{The only song in “{name}” is not on this phone.} other{None of the {total} songs in “{name}” are on this phone.}}'**
   String playlistImportNothingSummary(int total, String name);
 
   /// The picked file has no song lines (damaged, empty or not a playlist) or could not be opened.

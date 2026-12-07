@@ -6438,7 +6438,13 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$total songs',
       one: '1 song',
     );
-    return '$found of $_temp0 found. All of them are on this phone.';
+    String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'All of them are',
+      one: 'It is',
+    );
+    return '$found of $_temp0 found. $_temp1 on this phone.';
   }
 
   @override
@@ -6453,12 +6459,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistImportMissingHeader => 'Not on this phone';
 
   @override
-  String get playlistImportMissingNoteMade =>
-      'They are left out of the playlist. Copy them into your Music folder, then import the file again.';
+  String playlistImportMissingNoteMade(int missing) {
+    String _temp0 = intl.Intl.pluralLogic(
+      missing,
+      locale: localeName,
+      other: 'They are left out of the playlist. Copy them',
+      one: 'It is left out of the playlist. Copy it',
+    );
+    return '$_temp0 into your Music folder, then import the file again.';
+  }
 
   @override
-  String get playlistImportMissingNoteNothing =>
-      'Copy them into your Music folder, then import the file again.';
+  String playlistImportMissingNoteNothing(int missing) {
+    String _temp0 = intl.Intl.pluralLogic(missing, locale: localeName, other: 'them', one: 'it');
+    return 'Copy $_temp0 into your Music folder, then import the file again.';
+  }
 
   @override
   String get playlistImportNothingTitle => 'Nothing imported';
@@ -6468,10 +6483,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other: '$total songs',
-      one: '1 song',
+      other: 'None of the $total songs in “$name” are on this phone.',
+      one: 'The only song in “$name” is not on this phone.',
     );
-    return 'None of the $_temp0 in “$name” are on this phone.';
+    return '$_temp0';
   }
 
   @override
