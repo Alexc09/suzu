@@ -140,6 +140,37 @@ void main() {
     });
   });
 
+  group('a Lyricsfile that would keep the parser busy for minutes', () {
+    // Each "]" is text in quotes, so the brackets stay open.
+    final hostile = '["]",' * 50000;
+    const shortDeadline = LrclibConfig(wordTimesDeadlineMs: 1000);
+
+    test('is given up at the deadline: line times are used, and the next lookup works', () async {
+      client = makeClient(config: shortDeadline);
+      http.answer(200, jsonEncode(record(id: 1, wordTimed: hostile)));
+      final watch = Stopwatch()..start();
+      final first = (await client.lookUp(track) as LrclibFound).record;
+      expect(watch.elapsedMilliseconds, inInclusiveRange(1000, 10000), reason: 'ended by the deadline');
+      expect(first.hasWordSyncedLyrics, isFalse);
+      expect(first.syncedLyrics, '[00:01.00]Paper boats along the river');
+
+      http.answer(200, jsonEncode(record(id: 2, wordTimed: wordTimedLyricsfile)));
+      final second = (await client.lookUp(track) as LrclibFound).record;
+      expect(second.id, 2);
+      expect(second.hasWordSyncedLyrics, isTrue);
+    });
+
+    test('in a search, the other results are still found', () async {
+      client = makeClient(config: shortDeadline);
+      http.answer(404, notFoundBody);
+      http.answer(200, jsonEncode([
+        record(id: 1, trackName: 'Other Song', wordTimed: hostile),
+        record(id: 2),
+      ]));
+      expect((await client.lookUp(track) as LrclibFound).record.id, 2);
+    });
+  });
+
   group('failures', () {
     test('offline is no internet; a timeout is unreachable', () async {
       http.fail(LyricsHttpFailure.noInternet);

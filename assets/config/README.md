@@ -174,6 +174,7 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 | `lrclib.longestRetryWaitSec` | 10 | 0–600 | A `Retry-After` up to this long is waited out and the request sent once more; a longer one ends the lookup and no request is sent until it has passed. |
 | `lrclib.maxDurationSec` | 3600 | ≥ 1 | LRCLIB's longest allowed `duration`; longer songs are looked up without a length. |
 | `lrclib.searchMaxDurationDifferenceSec` | 3 | 0–600 | A search result whose length differs from the song's by more than this is not used. |
+| `lrclib.wordTimesDeadlineMs` | 3000 | 100–60000 | Stop reading the word times in one LRCLIB answer after this long and use its line times or plain lyrics. Guards against broken or hostile files (anyone can publish to LRCLIB); normal ones take milliseconds. |
 | `cache.notFoundRememberDays` | 14 | 0–3650 | After LRCLIB had nothing, "Find lyrics online" answers "not found" without asking again for this many days. "Search again" always asks. |
 | `karaoke.seekLeadMs` | 50 | 0–2000 | Tapping a line seeks to this long before its start. |
 | `karaoke.currentLineToleranceMs` | 60 | 0–2000 | A line counts as current this long before it starts. Keep it above `seekLeadMs`, so a tapped line is current while paused. |

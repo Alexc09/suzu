@@ -95,7 +95,6 @@ plain: |
       'a line with a text start': lyricsfile([goodLine, line('River', '2000')]),
       'a line with a negative start': lyricsfile([goodLine, line('River', -1)]),
       'a line that starts too late for LRC': lyricsfile([goodLine, line('River', 60000000)]),
-      'brackets nested so deeply that the parser takes minutes': '[' * 200000,
       'dashes nested so deeply that the parser overflows': '- ' * 100000,
       'a document that is too long': '${lyricsfile([goodLine])}${' ' * maxLyricsfileLength}',
     };
@@ -103,14 +102,20 @@ plain: |
       test(name, () => expect(lyricsfileToEnhancedLrc(text), isNull));
     }
 
-    test('aliases that repeat a line until the LRC is too long', () {
-      final longText = 'la ' * 1000;
-      final yaml = "version: '1.0'\nlines:\n"
-          '- &a {text: "$longText", start_ms: 1, words: [{text: "$longText", start_ms: 1}]}\n'
-          '${'- *a\n' * 1000}';
-      expect(yaml.length, lessThan(maxLyricsfileLength));
-      expect(lyricsfileToEnhancedLrc(yaml), isNull);
-    });
+    // Short documents that stand for hundreds of millions of words.
+    final manyWords = [for (var i = 0; i < 4000; i++) '{text: a, start_ms: 1}'].join(',');
+    for (final (name, lineText) in [('that fit', 'a' * 4000), ('that do not fit', 'b')]) {
+      test('aliases that repeat words $name their line', () {
+        final yaml = "version: '1.0'\nlines:\n"
+            '- &line {text: $lineText, start_ms: 1, words: &words [$manyWords]}\n'
+            '${'- {text: b, start_ms: 1, words: *words}\n' * 1000}'
+            '${'- *line\n' * 10000}';
+        expect(yaml.length, lessThan(maxLyricsfileLength));
+        final watch = Stopwatch()..start();
+        expect(lyricsfileToEnhancedLrc(yaml), isNull);
+        expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      });
+    }
   });
 
   group('a line keeps its text but not its words', () {

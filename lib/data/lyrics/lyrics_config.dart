@@ -97,6 +97,7 @@ class LrclibConfig {
     this.longestRetryWaitSec = 10,
     this.maxDurationSec = 3600,
     this.searchMaxDurationDifferenceSec = 3,
+    this.wordTimesDeadlineMs = 3000,
   });
 
   /// Must start with `https://`.
@@ -127,6 +128,10 @@ class LrclibConfig {
   /// A search result whose length differs from the song by more than this is not used.
   final int searchMaxDurationDifferenceSec;
 
+  /// Reading the word times of one answer (all its records) stops after this long; the line
+  /// times or plain lyrics are used instead.
+  final int wordTimesDeadlineMs;
+
   static LrclibConfig _read(_Reader r) {
     const d = LrclibConfig();
     return LrclibConfig(
@@ -155,6 +160,12 @@ class LrclibConfig {
         d.searchMaxDurationDifferenceSec,
         min: 0,
         max: 600,
+      ),
+      wordTimesDeadlineMs: r.integer(
+        'wordTimesDeadlineMs',
+        d.wordTimesDeadlineMs,
+        min: 100,
+        max: 60000,
       ),
     );
   }

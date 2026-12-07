@@ -43,8 +43,9 @@ class LrclibRecord {
   static bool hasLyricsfileToConvert(Object? json) =>
       json is Map<String, Object?> && json['hasWordSync'] == true && json['lyricsfile'] is String;
 
-  /// Reads one record. Null when [json] is not a record (a broken answer).
-  static LrclibRecord? fromJson(Object? json) {
+  /// Reads one record, without its Lyricsfile unless [readsLyricsfile]. Null when [json] is not
+  /// a record (a broken answer).
+  static LrclibRecord? fromJson(Object? json, {bool readsLyricsfile = true}) {
     if (json is! Map<String, Object?>) return null;
     final id = json['id'];
     if (id is! int) return null;
@@ -60,7 +61,7 @@ class LrclibRecord {
       isInstrumental: json['instrumental'] == true,
       plainLyrics: plain is String ? plain : null,
       syncedLyrics: synced is String ? synced : null,
-      wordSyncedLyrics: hasLyricsfileToConvert(json)
+      wordSyncedLyrics: readsLyricsfile && hasLyricsfileToConvert(json)
           ? lyricsfileToEnhancedLrc(json['lyricsfile']! as String)
           : null,
     );

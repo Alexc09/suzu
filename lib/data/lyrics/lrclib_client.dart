@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:isolate';
 import 'dart:math';
 
 import '../clock.dart';
+import 'deadline_isolate.dart';
 import 'lrclib_record.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
@@ -130,6 +130,19 @@ class LrclibClient {
     }
   }
 
+  /// The records in [items], broken ones left out. Lyricsfiles (YAML) are converted in the
+  /// background and with a deadline: anyone can publish one, and a hostile one would otherwise
+  /// block this and every later lookup. Past the deadline the records keep their other lyrics.
+  Future<List<LrclibRecord>> _readRecords(List<Object?> items) async {
+    final withWordTimes = items.any(LrclibRecord.hasLyricsfileToConvert)
+        ? await runInIsolateWithDeadline(
+            _readingLyricsfiles(items),
+            deadline: Duration(milliseconds: _config.wordTimesDeadlineMs),
+          )
+        : null;
+    return withWordTimes ?? _recordsOf(items, readsLyricsfiles: false);
+  }
+
   /// One GET, with the waits LRCLIB asks for.
   Future<_SendResult> _send(String path, Map<String, String> query) async {
     final uri = Uri.parse('${_config.baseUrl}$path').replace(queryParameters: query);
@@ -200,12 +213,13 @@ class LrclibClient {
   }
 }
 
-/// The records in [items], broken ones left out. Converting Lyricsfiles (YAML) takes too long
-/// for the UI thread, so records that have one are read in the background.
-Future<List<LrclibRecord>> _readRecords(List<Object?> items) async {
-  List<LrclibRecord> read() => [for (final item in items) ?LrclibRecord.fromJson(item)];
-  return items.any(LrclibRecord.hasLyricsfileToConvert) ? Isolate.run(read) : read();
-}
+/// Top-level, so the isolate gets only [items] and not the client.
+List<LrclibRecord> _recordsOf(List<Object?> items, {required bool readsLyricsfiles}) => [
+  for (final item in items) ?LrclibRecord.fromJson(item, readsLyricsfile: readsLyricsfiles),
+];
+
+List<LrclibRecord> Function() _readingLyricsfiles(List<Object?> items) =>
+    () => _recordsOf(items, readsLyricsfiles: true);
 
 sealed class _SendResult {
   const _SendResult();

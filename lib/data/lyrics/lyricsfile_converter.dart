@@ -11,11 +11,6 @@ const _supportedVersion = '1.0';
 /// limit only stops a broken or hostile answer from keeping the phone busy.
 const maxLyricsfileLength = 256 * 1024;
 
-/// Most `[` and `{` open at once. A Lyricsfile needs 5 at most, but the yaml package takes
-/// minutes for a document of only opening brackets. Brackets in lyrics count too, hence the
-/// room.
-const _maxOpenBrackets = 100;
-
 /// The longest time `[mmm:ss.xxx]` can hold: 999 minutes, 59.999 seconds.
 const _maxTimeMs = 1000 * Duration.millisecondsPerMinute - 1;
 
@@ -29,8 +24,9 @@ final _timeLikeText = RegExp(r'[\[<]\s*(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\s*[\]>]
 /// `[00:01.200]<00:01.200>Hello <00:01.900>world<00:02.800>`.
 ///
 /// Null when it gives no word times: broken YAML, another version, a line without a valid text
-/// or start, no line with usable words, or a document over [maxLyricsfileLength] or nested
-/// too deeply. Never throws.
+/// or start, no line with usable words, or a document over [maxLyricsfileLength] (with
+/// its YAML aliases written out). Never throws, but the yaml package can take minutes for a
+/// hostile document (deeply nested brackets), so run it with a deadline.
 ///
 /// - A line keeps its words only when they are valid and, in time order, joined give the
 ///   line's text (spaces at the ends aside). Otherwise the line stays, with its line time only.
@@ -43,7 +39,7 @@ final _timeLikeText = RegExp(r'[\[<]\s*(\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?)\s*[\]>]
 ///   gets round brackets, so neither is read as LRC.
 /// - `offset_ms` is ignored: the format does not say yet how to apply it.
 String? lyricsfileToEnhancedLrc(String lyricsfile) {
-  if (lyricsfile.length > maxLyricsfileLength || _isNestedTooDeeply(lyricsfile)) return null;
+  if (lyricsfile.length > maxLyricsfileLength) return null;
   final lines = _readLines(lyricsfile);
   if (lines == null || !lines.any((line) => line.words.isNotEmpty)) return null;
   mergeSort(lines, compare: (a, b) => a.startMs.compareTo(b.startMs));
@@ -71,44 +67,47 @@ String? lyricsfileToEnhancedLrc(String lyricsfile) {
     }
     lrc.write('\n');
     latestEndMs = max(latestEndMs, line.endMs ?? 0);
-    // The LRC is shorter than its YAML unless YAML aliases repeat parts of it many times.
-    if (lrc.length > maxLyricsfileLength) return null;
   }
   return lrc.toString();
 }
 
-bool _isNestedTooDeeply(String yaml) {
-  var openBrackets = 0;
-  for (final bracket in RegExp(r'[\[\]{}]').allMatches(yaml)) {
-    final isOpening = bracket[0] == '[' || bracket[0] == '{';
-    openBrackets = isOpening ? openBrackets + 1 : max(0, openBrackets - 1);
-    if (openBrackets > _maxOpenBrackets) return true;
-  }
-  return false;
+/// How much lyrics may still be read. YAML aliases let a short document repeat one list of
+/// words thousands of times, so every line and word is counted as it is read, kept or not.
+class _ReadingBudget {
+  /// What a time tag adds to the LRC: `<mmm:ss.xxx>`.
+  static const _timeTagLength = 12;
+
+  int _charactersLeft = maxLyricsfileLength;
+  bool get isSpent => _charactersLeft < 0;
+
+  void spend(String text) => _charactersLeft -= text.length + _timeTagLength;
 }
 
 typedef _Word = ({String text, int startMs, int? endMs});
 typedef _Line = ({String text, int startMs, int? endMs, List<_Word> words});
 
-/// Every line of the document, or null when the document or one of its lines is not valid (the
-/// caller then uses the record's other lyrics, which have every line).
+/// Every line of the document, or null when the document or one of its lines is not valid, or
+/// it holds too much (the caller then uses the record's other lyrics, which have every line).
 List<_Line>? _readLines(String lyricsfile) {
   final Object? document;
   try {
     document = loadYaml(lyricsfile);
   } on Object {
-    // Besides YamlException, deep nesting by dashes overflows the stack. Whatever the parser could
+    // Besides YamlException, deep nesting overflows the stack. Whatever the parser could
     // not read, the record's other lyrics are used instead.
     return null;
   }
   if (document is! Map || document['version'] != _supportedVersion) return null;
   final yamlLines = document['lines'];
   if (yamlLines is! List) return null;
+  final budget = _ReadingBudget();
   final lines = <_Line>[];
   for (final yamlLine in yamlLines) {
     final timed = _timedText(yamlLine);
     if (timed == null) return null;
-    final words = _wordsOf((yamlLine as Map)['words'], timed.text);
+    budget.spend(timed.text);
+    final words = _wordsOf((yamlLine as Map)['words'], timed.text, budget);
+    if (budget.isSpent) return null;
     lines.add((
       text: timed.text,
       startMs: timed.startMs,
@@ -120,12 +119,14 @@ List<_Line>? _readLines(String lyricsfile) {
 }
 
 /// The words in time order, or none when they can't be used for a line with [lineText].
-List<_Word> _wordsOf(Object? yamlWords, String lineText) {
+List<_Word> _wordsOf(Object? yamlWords, String lineText, _ReadingBudget budget) {
   if (yamlWords is! List) return const [];
   final words = <_Word>[];
   for (final yamlWord in yamlWords) {
     final word = _timedText(yamlWord);
     if (word == null) return const [];
+    budget.spend(word.text);
+    if (budget.isSpent) return const [];
     // A time tag without text after it would be read as the line's end.
     if (word.text.isNotEmpty) words.add(word);
   }

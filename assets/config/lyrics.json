@@ -11,7 +11,8 @@
     "retryAfterJitter": 0.3,
     "longestRetryWaitSec": 10,
     "maxDurationSec": 3600,
-    "searchMaxDurationDifferenceSec": 3
+    "searchMaxDurationDifferenceSec": 3,
+    "wordTimesDeadlineMs": 3000
   },
   "cache": {
     "notFoundRememberDays": 14
