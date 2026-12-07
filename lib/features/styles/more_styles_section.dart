@@ -4,6 +4,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/min_touch_target.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 
@@ -23,13 +24,13 @@ abstract final class _MoreSizes {
   static const double barTitleTop = 12;
   static const double barTitleBottom = 10;
   static const double headingEnd = 12;
+  static const double barLine = 1;
   static const double buttonsTop = 12;
   static const double titleCountGap = AppSpacing.sm;
   static const double buttonGap = 4;
   static const double buttonHeight = 36;
   static const double buttonSidePadding = 10;
   static const double buttonIcon = 18;
-  static const double lineOpacity = 0.55;
 
   /// Below this width the bar's Sort button shows only its icon.
   static const double narrowWidth = 380;
@@ -155,7 +156,7 @@ class _MoreStylesSectionState extends ConsumerState<MoreStylesSection> {
 }
 
 /// "More styles 87 styles" with the Sort button; as the sticky bar, a smaller title, the bare
-/// count, a line under it and Show fewer.
+/// count and Show fewer.
 class _Heading extends StatelessWidget {
   const _Heading({
     super.key,
@@ -238,31 +239,26 @@ class _Heading extends StatelessWidget {
         ],
       ),
     );
-    final row = Padding(
-      padding: const EdgeInsetsDirectional.only(end: _MoreSizes.headingEnd),
-      child: Row(
-        crossAxisAlignment: isBar ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-        children: [
-          Expanded(child: title),
-          const SizedBox(width: _MoreSizes.buttonGap),
-          buttons,
-        ],
-      ),
-    );
-    if (!isBar) return row;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: colors.outline.withValues(alpha: _MoreSizes.lineOpacity)),
+    return MinTouchTargetArea(
+      child: Padding(
+        // The bar's last 1 is the design's see-through line.
+        padding: EdgeInsetsDirectional.only(
+          end: _MoreSizes.headingEnd,
+          bottom: isBar ? _MoreSizes.barLine : 0,
+        ),
+        child: Row(
+          children: [
+            Expanded(child: title),
+            const SizedBox(width: _MoreSizes.buttonGap),
+            buttons,
+          ],
         ),
       ),
-      child: row,
     );
   }
 }
 
-/// The heading's small text buttons: Sort (primary text) and Show fewer (tonal fill). 36 dp
-/// visible, 48 dp to tap.
+/// The heading's small text buttons, 36 dp high: Sort (primary text) and Show fewer (tonal fill).
 class _BarButton extends StatelessWidget {
   const _BarButton({
     required this.onPressed,
@@ -283,39 +279,35 @@ class _BarButton extends StatelessWidget {
     final colors = context.colors;
     final color = isTonal ? colors.onSecondaryContainer : colors.primary;
     final text = label;
-    return SizedBox(
-      height: AppSizes.minTouchTarget,
+    return MinTouchTarget(
       child: InkWell(
         onTap: onPressed,
         customBorder: const StadiumBorder(),
-        child: Center(
-          widthFactor: 1,
-          child: Container(
-            height: _MoreSizes.buttonHeight,
-            padding: const EdgeInsets.symmetric(horizontal: _MoreSizes.buttonSidePadding),
-            decoration: ShapeDecoration(
-              color: isTonal ? colors.secondaryContainer : Colors.transparent,
-              shape: const StadiumBorder(),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) Icon(icon, size: _MoreSizes.buttonIcon, color: color),
-                if (icon != null && text != null) const SizedBox(width: _MoreSizes.buttonGap),
-                if (text != null)
-                  Text(
-                    text,
-                    style: context.appText.tagChip.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
+        child: Container(
+          height: _MoreSizes.buttonHeight,
+          padding: const EdgeInsets.symmetric(horizontal: _MoreSizes.buttonSidePadding),
+          decoration: ShapeDecoration(
+            color: isTonal ? colors.secondaryContainer : Colors.transparent,
+            shape: const StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) Icon(icon, size: _MoreSizes.buttonIcon, color: color),
+              if (icon != null && text != null) const SizedBox(width: _MoreSizes.buttonGap),
+              if (text != null)
+                Text(
+                  text,
+                  style: context.appText.tagChip.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: color,
                   ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: _MoreSizes.buttonGap),
-                  Icon(trailingIcon, size: _MoreSizes.buttonIcon, color: color),
-                ],
+                ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: _MoreSizes.buttonGap),
+                Icon(trailingIcon, size: _MoreSizes.buttonIcon, color: color),
               ],
-            ),
+            ],
           ),
         ),
       ),

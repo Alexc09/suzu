@@ -6,6 +6,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
+import 'package:music_player/core/widgets/min_touch_target.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
 import 'label_row.dart';
@@ -15,7 +16,12 @@ import 'styles_state.dart';
 /// Sizes and timings from the design (tonal-app.css `.chip`; tonal-styles.css `.sty-chips`,
 /// `.sty-chip`, `[data-hold-hide]`, `.sty-holdnote`).
 abstract final class _ChipSizes {
-  static const EdgeInsets blockPadding = EdgeInsets.fromLTRB(20, 0, 20, AppSpacing.sm);
+  static const EdgeInsets blockPadding = EdgeInsets.fromLTRB(
+    20,
+    StylesChipBlock.top,
+    20,
+    AppSpacing.sm,
+  );
   static const double sidePadding = 14;
   static const double iconStartPadding = 10;
   static const double gap = 6;
@@ -38,10 +44,19 @@ class StylesChipBlock extends StatelessWidget {
   const StylesChipBlock({super.key, required this.children});
   final List<Widget> children;
 
+  /// Room above the chips for the first row's touch areas: part of the title's 12 below it.
+  static const double top = AppSpacing.sm;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: _ChipSizes.blockPadding,
-    child: Wrap(spacing: AppSpacing.sm, children: children),
+  Widget build(BuildContext context) => MinTouchTargetArea(
+    child: Padding(
+      padding: _ChipSizes.blockPadding,
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [for (final chip in children) MinTouchTarget(child: chip)],
+      ),
+    ),
   );
 }
 
@@ -70,7 +85,7 @@ class HoldToHideNote extends StatelessWidget {
   }
 }
 
-/// The chip's look: outlined, 32 dp high in a 48 dp tap area, name then a small muted count.
+/// The chip's look: outlined, 32 dp high, name then a small muted count.
 class _ChipFace extends StatelessWidget {
   const _ChipFace({required this.name, required this.count, this.icon, this.isHeld = false});
 
@@ -85,40 +100,34 @@ class _ChipFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    return SizedBox(
-      height: AppSizes.minTouchTarget,
-      child: Center(
-        widthFactor: 1,
-        child: Container(
-          height: AppSizes.chipHeight,
-          padding: EdgeInsetsDirectional.only(
-            start: icon == null ? _ChipSizes.sidePadding : _ChipSizes.iconStartPadding,
-            end: _ChipSizes.sidePadding,
+    return Container(
+      height: AppSizes.chipHeight,
+      padding: EdgeInsetsDirectional.only(
+        start: icon == null ? _ChipSizes.sidePadding : _ChipSizes.iconStartPadding,
+        end: _ChipSizes.sidePadding,
+      ),
+      decoration: BoxDecoration(
+        color: isHeld ? colors.surfaceContainerHigh : null,
+        border: Border.all(color: colors.outline),
+        borderRadius: AppRadii.chipRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: _ChipSizes.icon, color: colors.onSurfaceVariant),
+            const SizedBox(width: _ChipSizes.gap),
+          ],
+          Text(name, style: textTheme.bodyMedium?.copyWith(color: colors.onSurface)),
+          const SizedBox(width: _ChipSizes.gap),
+          Text(
+            '$count',
+            style: textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontFeatures: AppFonts.tabularFigures,
+            ),
           ),
-          decoration: BoxDecoration(
-            color: isHeld ? colors.surfaceContainerHigh : null,
-            border: Border.all(color: colors.outline),
-            borderRadius: AppRadii.chipRadius,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: _ChipSizes.icon, color: colors.onSurfaceVariant),
-                const SizedBox(width: _ChipSizes.gap),
-              ],
-              Text(name, style: textTheme.bodyMedium?.copyWith(color: colors.onSurface)),
-              const SizedBox(width: _ChipSizes.gap),
-              Text(
-                '$count',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontFeatures: AppFonts.tabularFigures,
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

@@ -141,7 +141,10 @@ void main() {
       );
       await expectAccessibleTapTargets(tester);
 
-      await tester.enterText(find.byType(SearchBar), 'K');
+      await tester.enterText(
+        find.descendant(of: find.byType(LabelPickerSheet), matching: find.byType(TextField)),
+        'K',
+      );
       await tester.pump();
       expect(find.text('1 label'), findsOneWidget);
       await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('K-pop')));

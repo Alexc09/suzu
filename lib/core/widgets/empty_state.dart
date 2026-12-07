@@ -15,6 +15,8 @@ class EmptyState extends StatelessWidget {
     this.padding = defaultPadding,
     this.actionsGap = defaultActionsGap,
     this.wrapsActions = false,
+    this.messageStyle,
+    this.messageMaxWidth = double.infinity,
   });
 
   final IconData icon;
@@ -32,6 +34,10 @@ class EmptyState extends StatelessWidget {
   /// Puts the buttons side by side, centred and wrapping to the next line, 8 apart (design
   /// `.ss-empty-acts`), instead of one under the other.
   final bool wrapsActions;
+
+  /// Null is 14 on 20; Search uses 16 on 20.
+  final TextStyle? messageStyle;
+  final double messageMaxWidth;
 
   static const EdgeInsets defaultPadding = EdgeInsets.symmetric(horizontal: 32, vertical: 48);
 
@@ -62,12 +68,15 @@ class EmptyState extends StatelessWidget {
           ),
           if (message != null) ...[
             const SizedBox(height: 8),
-            Text(
-              message!,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: messageMaxWidth),
+              child: Text(
+                message!,
+                textAlign: TextAlign.center,
+                style: (messageStyle ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
           if (wrapsActions && actions.isNotEmpty) ...[

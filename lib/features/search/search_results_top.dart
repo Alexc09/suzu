@@ -5,6 +5,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
@@ -16,8 +17,36 @@ import 'search_blocks_parts.dart';
 
 const double _smallIconSize = 18;
 
-/// Design `.ss-empty { padding: 40px 28px 16px }`.
-const EdgeInsets searchEmptyPadding = EdgeInsets.fromLTRB(28, 40, 28, AppSpacing.lg);
+/// Search found nothing (design `.ss-empty`): the message is 16 on 20, at most 32 digits wide.
+class SearchEmptyState extends StatelessWidget {
+  const SearchEmptyState({
+    super.key,
+    required this.title,
+    required this.message,
+    required this.actions,
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> actions;
+
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(28, 40, 28, AppSpacing.lg);
+  static const double _messageMaxWidth = 287;
+  static const double _messageLineHeight = 20 / 16;
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+    icon: AppIcons.searchOff,
+    padding: _padding,
+    actionsGap: AppSpacing.lg,
+    wrapsActions: true,
+    title: title,
+    message: message,
+    messageStyle: context.appText.searchField.copyWith(height: _messageLineHeight),
+    messageMaxWidth: MediaQuery.textScalerOf(context).scale(_messageMaxWidth),
+    actions: actions,
+  );
+}
 
 /// "Songs that are J-pop or K-pop, and sung in Japanese · 12 songs" (design `.sq-say`), and with
 /// one style, language, mood or instrument block "Open J-pop page ›".
@@ -64,25 +93,26 @@ class SearchBlocksSentence extends StatelessWidget {
         ],
       ),
     );
-    // The button's touch area lies in the space around the sentence where it can.
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (blocks.length >= 2 &&
               !SearchBlocksRow.hasRoomForClear(context, blocks, constraints.maxWidth))
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.textSide,
-                top: AppSpacing.xs,
-                end: AppSpacing.lg,
-              ),
-              child: Row(
-                spacing: AppSpacing.md,
-                children: [
-                  Expanded(child: sentence),
-                  SearchClearBlocksButton(onTap: onClear),
-                ],
+            MinTouchTargetArea(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: AppSpacing.textSide,
+                  top: AppSpacing.sm,
+                  end: AppSpacing.lg,
+                ),
+                child: Row(
+                  spacing: AppSpacing.md,
+                  children: [
+                    Expanded(child: sentence),
+                    SearchClearBlocksButton(onTap: onClear),
+                  ],
+                ),
               ),
             )
           else
@@ -309,11 +339,7 @@ class SearchBlocksNoResults extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final short = l10n.searchBlocksShort(blocks);
     final canSwitch = blocks.length > 1 && blocks.last.join == SearchJoin.and;
-    return EmptyState(
-      icon: AppIcons.searchOff,
-      padding: searchEmptyPadding,
-      actionsGap: AppSpacing.lg,
-      wrapsActions: true,
+    return SearchEmptyState(
       title: typed.isEmpty
           ? l10n.searchBlocksNoMatch(short)
           : l10n.searchBlocksNoMatchWithText(short, typed),

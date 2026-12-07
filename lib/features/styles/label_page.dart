@@ -29,7 +29,6 @@ import '../../core/shuffle/list_source.dart';
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
 /// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
 abstract final class _PageSizes {
-  static const double metaBottom = 18;
   static const EdgeInsetsDirectional actionsPadding = EdgeInsetsDirectional.fromSTEB(20, 0, 16, 4);
   static const double pinChipHeight = SoftButtonSizes.headHeight;
   static const double pinChipSide = 16;
@@ -73,7 +72,20 @@ class LabelPage extends ConsumerWidget {
           ..._menuEntries(context, ref, l10n, loaded),
       ],
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(name)),
+        SliverToBoxAdapter(
+          child: LargePageTitle(
+            name,
+            subtitle: switch (state.value) {
+              final loaded? when loaded.hasAnalysisStarted => labelMetaText(
+                l10n,
+                labelKey,
+                loaded.songIdsOf(labelKey).length,
+                isAnalysing: ref.watch(isAnalysisRunningProvider),
+              ),
+              _ => null,
+            },
+          ),
+        ),
         ...switch (state) {
           AsyncValue(:final value?) => _content(context, ref, l10n, value),
           AsyncError() => [
@@ -151,22 +163,6 @@ class LabelPage extends ConsumerWidget {
     final isAnalysing = ref.watch(isAnalysisRunningProvider);
 
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            0,
-            AppSpacing.textSide,
-            _PageSizes.metaBottom,
-          ),
-          child: Text(
-            labelMetaText(l10n, labelKey, songIds.length, isAnalysing: isAnalysing),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ),
-      ),
       SliverToBoxAdapter(
         child: _ActionsRow(labelKey: labelKey, state: state, songIds: shownIds),
       ),

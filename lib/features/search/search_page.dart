@@ -7,6 +7,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/search_text_field.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/enums.dart';
@@ -25,7 +26,6 @@ import 'search_idle_parts.dart';
 import 'search_picker_sheet.dart';
 import 'search_result_parts.dart';
 import 'search_result_rows.dart';
-import 'search_text_field.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
@@ -244,11 +244,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   onSwitchToOr: viewModel.flipJoin,
                   onClear: viewModel.clearBlocks,
                 )
-              : EmptyState(
-                  icon: AppIcons.searchOff,
-                  padding: searchEmptyPadding,
-                  actionsGap: AppSpacing.lg,
-                  wrapsActions: true,
+              : SearchEmptyState(
                   title: l10n.searchNoResults(typed),
                   message: l10n.searchNoResultsHint,
                   actions: [

@@ -28,6 +28,12 @@ abstract final class _TabSizes {
   static const double panelTop = AppSpacing.sm;
   static const EdgeInsets pinnedHeaderPadding = EdgeInsets.fromLTRB(20, 8, 16, 8);
   static const EdgeInsets sectionTitlePadding = EdgeInsets.fromLTRB(20, 20, 20, 12);
+  static const EdgeInsets chipsTitlePadding = EdgeInsets.fromLTRB(
+    20,
+    20,
+    20,
+    12 - StylesChipBlock.top,
+  );
   static const double hiddenRowMinHeight = AppSizes.minTouchTarget;
   static const EdgeInsetsDirectional hiddenRowPadding = EdgeInsetsDirectional.only(
     start: 20,
@@ -131,7 +137,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
                   label: l10n.stylesPickLabels,
                   icon: AppIcons.add,
                   style: PillButtonStyle.tonal,
-                  isSmall: true,
+                  isSoft: true,
                   onPressed: () => showLabelPickerSheet(context),
                 ),
               ],
@@ -148,6 +154,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
             child: _SectionTitle(
               title: l10n.stylesLanguagesSung,
               subtitle: l10n.stylesLanguageCount(unpinnedLanguages.length),
+              padding: _TabSizes.chipsTitlePadding,
             ),
           ),
           SliverToBoxAdapter(
@@ -165,7 +172,12 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
           const SliverToBoxAdapter(child: HoldToHideNote()),
         ],
         if (unpinnedTags.isNotEmpty) ...[
-          SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesMoodsAndInstruments)),
+          SliverToBoxAdapter(
+            child: _SectionTitle(
+              title: l10n.stylesMoodsAndInstruments,
+              padding: _TabSizes.chipsTitlePadding,
+            ),
+          ),
           SliverToBoxAdapter(
             child: StylesChipBlock(
               children: [
@@ -293,16 +305,21 @@ class _HiddenRow extends ConsumerWidget {
 
 /// "Languages sung  3 languages": a 20 dp title with its small count at the end.
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.subtitle});
+  const _SectionTitle({
+    required this.title,
+    this.subtitle,
+    this.padding = _TabSizes.sectionTitlePadding,
+  });
 
   final String title;
   final String? subtitle;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: _TabSizes.sectionTitlePadding,
+      padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,

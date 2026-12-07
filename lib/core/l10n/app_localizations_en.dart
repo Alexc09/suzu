@@ -634,6 +634,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stylesPickerSearch => 'Type a style or language, like K-pop';
 
   @override
+  String get stylesPickerFieldLabel => 'Search styles and languages';
+
+  @override
   String get stylesPickerMostSongs => 'Most songs';
 
   @override
@@ -653,9 +656,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stylesPickerNoMatchText =>
       'Only styles and languages that your songs have are listed.';
-
-  @override
-  String get stylesClearSearch => 'Clear search';
 
   @override
   String get stylesPin => 'Pin';

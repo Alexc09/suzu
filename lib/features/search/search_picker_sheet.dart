@@ -8,10 +8,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/search_text_field.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
-import 'search_text_field.dart';
 import 'search_view_model.dart';
 
 /// The list one filter button opens (design tonal-search-query.js `openPicker`): the labels of
@@ -94,31 +95,35 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
               message: query.isEmpty ? null : l10n.searchPickerNoneHint,
             )
           else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final offer in list.shown)
-                    _LabelChip(
-                      name: l10n.searchBlockName(offer.key),
-                      songCount: offer.songCount,
-                      isPicked: picked.contains(offer.key),
-                      onTap: () => viewModel.toggleBlock(offer.key),
-                    ),
-                  if (list.hasMore)
-                    SizedBox(
-                      width: double.infinity,
-                      child: Text(
-                        query.isEmpty
-                            ? l10n.searchPickerStylesCapped(searchPickerStyleCap, list.total)
-                            : l10n.searchPickerKeepTyping,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+            MinTouchTargetArea(
+              child: Padding(
+                padding: _chipsPadding,
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final offer in list.shown)
+                      _LabelChip(
+                        name: l10n.searchBlockName(offer.key),
+                        songCount: offer.songCount,
+                        isPicked: picked.contains(offer.key),
+                        onTap: () => viewModel.toggleBlock(offer.key),
                       ),
-                    ),
-                ],
+                    if (list.hasMore)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: _noteTop),
+                        child: Text(
+                          query.isEmpty
+                              ? l10n.searchPickerStylesCapped(searchPickerStyleCap, list.total)
+                              : l10n.searchPickerKeepTyping,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -126,6 +131,15 @@ class _SearchPickerSheetState extends ConsumerState<_SearchPickerSheet> {
     );
   }
 }
+
+/// Design `.flt-chips` and the 2 above `.flt-note`.
+const EdgeInsets _chipsPadding = EdgeInsets.fromLTRB(
+  AppSpacing.textSide,
+  0,
+  AppSpacing.textSide,
+  6,
+);
+const double _noteTop = 2;
 
 /// "J-pop 121" (design `.chip.flt-opt`): a pick shows only as the fill, so the chips after it
 /// never move.
@@ -142,6 +156,9 @@ class _LabelChip extends StatelessWidget {
   final bool isPicked;
   final VoidCallback onTap;
 
+  /// Takes off the 2 that the frame adds, so the chip is 32 high.
+  static const VisualDensity _density = VisualDensity(vertical: -0.5);
+
   /// Beside the chip's own 8 around its label.
   static const double _sidePadding = 6;
 
@@ -149,28 +166,33 @@ class _LabelChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    return FilterChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: AppSpacing.sm,
-        children: [
-          Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
-          Text(
-            '$songCount',
-            style: textTheme.bodySmall?.copyWith(
-              color: isPicked ? colors.onSecondaryContainer : colors.onSurfaceVariant,
-              fontFeatures: AppFonts.tabularFigures,
+    return MinTouchTarget(
+      child: FilterChip(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: _density,
+        backgroundColor: Colors.transparent,
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpacing.sm,
+          children: [
+            Flexible(child: Text(name, overflow: TextOverflow.ellipsis)),
+            Text(
+              '$songCount',
+              style: textTheme.bodySmall?.copyWith(
+                color: isPicked ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+                fontFeatures: AppFonts.tabularFigures,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: isPicked ? colors.onSecondaryContainer : colors.onSurface,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+        selected: isPicked,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
       ),
-      labelStyle: textTheme.bodyMedium?.copyWith(
-        color: isPicked ? colors.onSecondaryContainer : colors.onSurface,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
-      selected: isPicked,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
     );
   }
 }

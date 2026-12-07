@@ -986,6 +986,12 @@ abstract class AppLocalizations {
   /// **'Type a style or language, like K-pop'**
   String get stylesPickerSearch;
 
+  /// No description provided for @stylesPickerFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search styles and languages'**
+  String get stylesPickerFieldLabel;
+
   /// No description provided for @stylesPickerMostSongs.
   ///
   /// In en, this message translates to:
@@ -1009,12 +1015,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only styles and languages that your songs have are listed.'**
   String get stylesPickerNoMatchText;
-
-  /// No description provided for @stylesClearSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear search'**
-  String get stylesClearSearch;
 
   /// No description provided for @stylesPin.
   ///
