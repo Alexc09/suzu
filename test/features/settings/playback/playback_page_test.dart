@@ -38,6 +38,15 @@ void main() {
     ),
   );
 
+  testWidgets('"Last page" stays on one line on a 360 dp phone', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Last page'));
+    expectTextWhole(tester, find.text('Last page'));
+    expect(tester.getSize(find.byType(GlassChoice<StartPage>)).height, 48);
+  });
+
   for (final variant in themeVariants) {
     testWidgets('Playback page in ${variant.name}', (tester) async {
       usePhoneWindow(tester);

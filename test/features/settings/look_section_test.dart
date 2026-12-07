@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/look_section.dart';
@@ -33,6 +34,21 @@ void main() {
     addTearDown(oneLine.dispose);
     return (paragraph.size.height / oneLine.height).round();
   }
+
+  testWidgets('the Colour theme row has an icon tile in line with the others', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore())],
+        child: themedApp(const SingleChildScrollView(child: LookSection())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tiles = find.byType(OptionIconTile);
+    expect(tiles, findsNWidgets(3));
+    expect(tester.getSize(tiles.at(1)), const Size.square(40));
+    expect(tester.getRect(tiles.at(1)).left, tester.getRect(tiles.first).left);
+  });
 
   // A Galaxy S23 at its default and at a larger screen zoom; 1.25× is the biggest text that
   // still shows the four tiles side by side (a stand-in for a longer translated name).

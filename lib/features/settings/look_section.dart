@@ -97,8 +97,8 @@ String colorThemeNote(AppLocalizations l10n, AppColorTheme theme) => switch (the
   AppColorTheme.cloud => l10n.settingsColourThemeCloudNote,
 };
 
-/// "Colour theme" (design `.srow.col.thm-row`, tonal-themes.css:71-73): the icon, name and
-/// note on top, then the four tiles across the whole row (16 to 16), 12 below.
+/// "Colour theme" (design `.srow.col.thm-row`): the four tiles lie across the whole row, under the
+/// icon's tile too.
 class _ColourThemeRow extends StatelessWidget {
   const _ColourThemeRow({required this.picked, required this.onPick});
 
@@ -109,64 +109,37 @@ class _ColourThemeRow extends StatelessWidget {
 
   /// Above this scaled tile label size (about 140% text), the tiles go two per line.
   static const double _maxSideBySideLabelSize = 18;
-  static const double _verticalPadding = 10;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _verticalPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return OptionRow(
+      icon: AppIcons.formatPaint,
+      title: l10n.settingsColourTheme,
+      subtitle: colorThemeNote(l10n, picked),
+      isBelowFullWidth: true,
+      below: LayoutBuilder(
+        builder: (context, constraints) {
+          final isLargeText =
+              MediaQuery.textScalerOf(context).scale(_labelSize) > _maxSideBySideLabelSize;
+          final columns = isLargeText ? 2 : AppColorTheme.values.length;
+          final tileWidth = (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
+          return Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              Icon(AppIcons.formatPaint, color: colors.onSurfaceVariant),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.settingsColourTheme,
-                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      colorThemeNote(l10n, picked),
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+              for (final theme in AppColorTheme.values)
+                SizedBox(
+                  width: tileWidth,
+                  child: _ColourThemeTile(
+                    colorTheme: theme,
+                    isSelected: theme == picked,
+                    onTap: () => onPick(theme),
+                  ),
                 ),
-              ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isLargeText =
-                  MediaQuery.textScalerOf(context).scale(_labelSize) > _maxSideBySideLabelSize;
-              final columns = isLargeText ? 2 : AppColorTheme.values.length;
-              final tileWidth = (constraints.maxWidth - AppSpacing.sm * (columns - 1)) / columns;
-              return Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final theme in AppColorTheme.values)
-                    SizedBox(
-                      width: tileWidth,
-                      child: _ColourThemeTile(
-                        colorTheme: theme,
-                        isSelected: theme == picked,
-                        onTap: () => onPick(theme),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
+          );
+        },
       ),
     );
   }

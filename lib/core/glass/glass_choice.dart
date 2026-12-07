@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_dimensions.dart';
@@ -66,7 +68,8 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
   static const double _radius = GlassChoiceWell.radius;
   static const double _wordHeight = 44;
   static const double _wordSidePadding = 8;
-  static const double _looseWordSidePadding = 14;
+  static const double _looseWordSidePadding = 12;
+  static const double _looseWordMinWidth = AppSizes.minTouchTarget;
   static const double _detailedWordSidePadding = 6;
   static const double _detailedFontSize = 13;
   static const double _detailOpacity = 0.75;
@@ -92,6 +95,7 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
           children: [
             for (final (value, word) in widget.options)
               Flexible(
+                flex: widget.fillsWidth ? 1 : _looseShare(word),
                 fit: widget.fillsWidth ? FlexFit.tight : FlexFit.loose,
                 child: _word(controls, value, word, touchMargin),
               ),
@@ -119,6 +123,25 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
     );
   }
 
+  /// Room in step with the word's own width. With equal shares a long word ("Last page") breaks
+  /// into lines while the short ones next to it leave room over.
+  int _looseShare(String word) {
+    final painter = TextPainter(
+      text: TextSpan(text: word, style: _wordStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width + 2 * _looseWordSidePadding;
+    painter.dispose();
+    return math.max(width, _looseWordMinWidth).ceil();
+  }
+
+  // The same weight picked or not, so the words never move.
+  TextStyle get _wordStyle => Theme.of(context).textTheme.labelLarge!.copyWith(
+    fontWeight: const FontWeight(550),
+    fontVariations: const [FontVariation.weight(550)],
+  );
+
   Widget _word(GlassControlColors controls, T value, String word, double touchMargin) {
     final isPicked = value == widget.picked;
     final onPicked = widget.onPicked;
@@ -140,7 +163,10 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
           child: GlassDropTarget(
             isPicked: isPicked,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
+              constraints: BoxConstraints(
+                minWidth: widget.fillsWidth
+                    ? 0
+                    : _looseWordMinWidth - 2 * GlassDropSizes.choiceInset,
                 minHeight: _wordHeight - 2 * GlassDropSizes.choiceInset,
               ),
               child: Padding(
@@ -179,13 +205,7 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
         ],
       ),
       textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.labelLarge!.copyWith(
-        fontSize: detail == null ? null : _detailedFontSize,
-        // The same weight picked or not, so the words never move.
-        fontWeight: const FontWeight(550),
-        fontVariations: const [FontVariation.weight(550)],
-        color: color,
-      ),
+      style: _wordStyle.copyWith(fontSize: detail == null ? null : _detailedFontSize, color: color),
     );
     // Several words may break into lines. A single word that is too wide (large text) shrinks
     // instead of breaking in the middle.
