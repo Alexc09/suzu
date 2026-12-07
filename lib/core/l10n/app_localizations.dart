@@ -2015,7 +2015,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsColourThemeTonalNote.
   ///
   /// In en, this message translates to:
-  /// **'Colours follow the cover of the song playing, or your wallpaper.'**
+  /// **'Colours follow the cover of the song playing.'**
   String get settingsColourThemeTonalNote;
 
   /// No description provided for @settingsColourThemeCandyNote.
@@ -2335,48 +2335,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Re-analysis stopped. Songs it did not reach yet keep their tags.'**
   String get settingsReanalyseStopped;
-
-  /// No description provided for @settingsColourSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour source'**
-  String get settingsColourSource;
-
-  /// No description provided for @settingsColourSourceAlbumArt.
-  ///
-  /// In en, this message translates to:
-  /// **'Album art'**
-  String get settingsColourSourceAlbumArt;
-
-  /// No description provided for @settingsColourSourceMaterialYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Material You'**
-  String get settingsColourSourceMaterialYou;
-
-  /// No description provided for @settingsColourSourceAlbumArtNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Colours come from the cover of the song playing'**
-  String get settingsColourSourceAlbumArtNote;
-
-  /// No description provided for @settingsColourSourceWallpaperNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Colours come from your wallpaper'**
-  String get settingsColourSourceWallpaperNote;
-
-  /// No description provided for @settingsColourSourceFixedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Not used while the {theme} colour theme is on. Pick “Tonal” above to use it.'**
-  String settingsColourSourceFixedNote(String theme);
-
-  /// No description provided for @settingsNowPlayingStyleNote.
-  ///
-  /// In en, this message translates to:
-  /// **'How the player screen looks'**
-  String get settingsNowPlayingStyleNote;
 
   /// No description provided for @settingsThemeAmoled.
   ///
@@ -4663,24 +4621,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More options'**
   String get nowPlayingMenuLabel;
-
-  /// No description provided for @nowPlayingStylePickerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Now playing style'**
-  String get nowPlayingStylePickerTitle;
-
-  /// No description provided for @nowPlayingStylePickerSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Also in Settings › Look.'**
-  String get nowPlayingStylePickerSubtitle;
-
-  /// The name of a Now playing style.
-  ///
-  /// In en, this message translates to:
-  /// **'{style, select, bigCover{Big cover} blurredCover{Blurred cover} minimal{Minimal} other{Lyrics first}}'**
-  String nowPlayingStyleName(String style);
 
   /// Quick action under the player: one tap adds the song to the last-used playlist.
   ///

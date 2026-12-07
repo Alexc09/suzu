@@ -17,14 +17,11 @@ import 'now_playing_view_model.dart';
 
 /// The seek bar with times below (spec §2 "Seek bar"). Announces "1:11 of 5:41".
 class NowPlayingSeekBar extends ConsumerStatefulWidget {
-  const NowPlayingSeekBar({super.key, this.isThin = false, this.gapAbove = 14});
+  const NowPlayingSeekBar({super.key, this.gapAbove = 14});
 
-  /// The space above the track (`.seek` padding-top): 14, 28 in Minimal, 6 in lyrics mode. The
+  /// The space above the track (`.seek` padding-top): 14, or 6 in lyrics mode. The
   /// seek bar's touch area reaches into it.
   final double gapAbove;
-
-  /// Minimal style: a 3 high track and a 16 high thumb (`.player.st-minimal .seek-*`).
-  final bool isThin;
 
   @override
   ConsumerState<NowPlayingSeekBar> createState() => _NowPlayingSeekBarState();
@@ -33,10 +30,8 @@ class NowPlayingSeekBar extends ConsumerStatefulWidget {
 class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
   /// Spec §2 "Seek bar": the track is 6 high in a 24 high area, the thumb 4 × 24.
   static const double _trackHeight = 6;
-  static const double _thinTrackHeight = 3;
   static const double _areaHeight = 24;
   static const double _thumbWidth = 4;
-  static const double _thinThumbHeight = 16;
 
   /// `.seek { padding: 14px 8px 0 }`: the bar sits 8 inside the page padding.
   static const double _sideInset = AppSpacing.sm;
@@ -104,14 +99,12 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   year2023: false,
-                  trackHeight: widget.isThin ? _thinTrackHeight : _trackHeight,
+                  trackHeight: _trackHeight,
                   padding: EdgeInsets.only(
                     top: trackTop,
                     bottom: sliderHeight - trackTop - _areaHeight,
                   ),
-                  thumbSize: WidgetStatePropertyAll(
-                    Size(_thumbWidth, widget.isThin ? _thinThumbHeight : _areaHeight),
-                  ),
+                  thumbSize: const WidgetStatePropertyAll(Size(_thumbWidth, _areaHeight)),
                 ),
                 child: Slider(
                   value: shownMs,
@@ -133,34 +126,16 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
   }
 }
 
-/// How the play controls look in each Now playing style.
-enum NowPlayingControlsLook {
-  /// Previous and Next on a tonal circle (Big cover, Blurred cover).
-  normal,
-
-  /// Minimal: Previous and Next without the circle.
-  plain,
-
-  /// Lyrics first, in lyrics mode: 56 circles with 28 icons and an 84 × 60 Play.
-  compact,
-}
-
 /// Shuffle · Previous · Play/Pause · Next · Repeat (spec §4.10 item 6), spread over the width
 /// (`.np-controls { justify-content: space-between }`).
 class NowPlayingControls extends ConsumerWidget {
-  const NowPlayingControls({super.key, this.look = NowPlayingControlsLook.normal});
-
-  final NowPlayingControlsLook look;
+  const NowPlayingControls({super.key});
 
   static const double _skipSize = 64;
   static const double _skipIconSize = 32;
   static const double _playWidth = 96;
   static const double _playHeight = 72;
   static const double _playIconSize = 38;
-  static const double _compactSkipSize = 56;
-  static const double _compactSkipIconSize = 28;
-  static const double _compactPlayWidth = 84;
-  static const double _compactPlayHeight = 60;
   static const double _playRadiusPlaying = 22;
   static const double _playRadiusPaused = 36;
 
@@ -177,12 +152,6 @@ class NowPlayingControls extends ConsumerWidget {
       nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
     );
     final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
-    final isCompact = look == NowPlayingControlsLook.compact;
-    final skipSize = isCompact ? _compactSkipSize : _skipSize;
-    final skipIconSize = isCompact ? _compactSkipIconSize : _skipIconSize;
-    final skipColor = look == NowPlayingControlsLook.plain
-        ? Colors.transparent
-        : colors.surfaceContainer;
     final isRepeatOn = repeatMode != RepeatMode.off;
     final buttons = [
       _ShuffleButton(
@@ -191,10 +160,10 @@ class NowPlayingControls extends ConsumerWidget {
         onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
       ),
       _CircleButton(
-        size: skipSize,
-        color: skipColor,
+        size: _skipSize,
+        color: colors.surfaceContainer,
         tooltip: l10n.previous,
-        icon: Icon(AppIcons.skipPrevious, size: skipIconSize, fill: 1, color: colors.onSurface),
+        icon: Icon(AppIcons.skipPrevious, size: _skipIconSize, fill: 1, color: colors.onSurface),
         onPressed: () => actions().previous(),
       ),
       Semantics(
@@ -210,8 +179,8 @@ class NowPlayingControls extends ConsumerWidget {
           child: InkWell(
             onTap: () => actions().playPause(),
             child: SizedBox(
-              width: isCompact ? _compactPlayWidth : _playWidth,
-              height: isCompact ? _compactPlayHeight : _playHeight,
+              width: _playWidth,
+              height: _playHeight,
               child: Icon(
                 isPlaying ? AppIcons.pause : AppIcons.playArrow,
                 size: _playIconSize,
@@ -223,10 +192,10 @@ class NowPlayingControls extends ConsumerWidget {
         ),
       ),
       _CircleButton(
-        size: skipSize,
-        color: skipColor,
+        size: _skipSize,
+        color: colors.surfaceContainer,
         tooltip: l10n.next,
-        icon: Icon(AppIcons.skipNext, size: skipIconSize, fill: 1, color: colors.onSurface),
+        icon: Icon(AppIcons.skipNext, size: _skipIconSize, fill: 1, color: colors.onSurface),
         onPressed: () => actions().next(),
       ),
       IconButton(
@@ -243,8 +212,7 @@ class NowPlayingControls extends ConsumerWidget {
         ),
       ),
     ];
-    final playWidth = isCompact ? _compactPlayWidth : _playWidth;
-    final widths = [AppSizes.iconButton, skipSize, playWidth, skipSize, AppSizes.iconButton];
+    const widths = [AppSizes.iconButton, _skipSize, _playWidth, _skipSize, AppSizes.iconButton];
     // Each button may take its share of the width by its own width; spare width goes between
     // them. On a column narrower than the buttons (landscape) each one shrinks to fit.
     return Row(

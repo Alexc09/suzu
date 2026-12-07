@@ -4,14 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
-import '../../../data/settings/now_playing_style.dart';
 import '../../../core/theme/app_typography.dart';
 import '../now_playing_view_model.dart';
 import '../snack_bar_place.dart';
-import 'lyric_line_view.dart';
 import 'lyrics_pane.dart';
 import 'lyrics_view_model.dart';
 
@@ -29,7 +26,6 @@ class LyricsModeLayout extends StatelessWidget {
   const LyricsModeLayout({
     super.key,
     required this.songId,
-    this.style = NowPlayingStyle.bigCover,
     required this.head,
     required this.titleRow,
     required this.seekBar,
@@ -40,10 +36,6 @@ class LyricsModeLayout extends StatelessWidget {
   });
 
   final int songId;
-
-  /// Minimal drops the small cover; Lyrics first moves the cover and title below the lyrics
-  /// (design `.player.st-lyrics.lyrmode`).
-  final NowPlayingStyle style;
   final Widget head;
   final Widget titleRow;
   final Widget seekBar;
@@ -84,57 +76,28 @@ class LyricsModeLayout extends StatelessWidget {
     ),
   );
 
-  /// `.player.lyrmode .np-content { column-gap: 14px }`; Lyrics first 12.
+  /// `.player.lyrmode .np-content { column-gap: 14px }`.
   static const double _coverGap = 14;
-  static const double _dockCoverGap = AppSpacing.md;
 
-  /// Design `.player.lyrmode` rows: 72 for the cover and title; Lyrics first 64.
+  /// Design `.player.lyrmode` rows: 72 for the cover and title.
   static const double _titleRowHeight = 72;
-  static const double _dockRowHeight = 64;
 
   /// `.np-content` side padding; the lyrics pane runs to the screen's edges (`margin: 0 -16px`).
   static const double _pageSide = 16;
 
   /// `.np-controls`, `.np-quick` padding-top, and the space below the quick actions.
   static const double _controlsGap = 10;
-  static const double _dockControlsGap = AppSpacing.xs;
   static const double _quickGap = 10;
   static const double _bottomGap = 10;
 
-  Widget _titleWithCover() => switch (style) {
-    NowPlayingStyle.minimal => Padding(
-      padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _titleRowHeight),
-        child: Center(child: titleRow),
-      ),
-    ),
-    _ => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _titleRowHeight),
-      child: Row(
-        children: [
-          _SmallCover(songId: songId),
-          const SizedBox(width: _coverGap),
-          Expanded(child: titleRow),
-        ],
-      ),
-    ),
-  };
-
-  /// Lyrics first: the 52 cover and the title in a 64 high row with a hairline on top.
-  Widget _dock(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.colors.outlineVariant.withValues(alpha: 0.55))),
-    ),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _dockRowHeight),
-      child: Row(
-        children: [
-          _SmallCover(songId: songId, isDock: true),
-          const SizedBox(width: _dockCoverGap),
-          Expanded(child: titleRow),
-        ],
-      ),
+  Widget _titleWithCover() => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: _titleRowHeight),
+    child: Row(
+      children: [
+        _SmallCover(songId: songId),
+        const SizedBox(width: _coverGap),
+        Expanded(child: titleRow),
+      ],
     ),
   );
 
@@ -148,40 +111,27 @@ class LyricsModeLayout extends StatelessWidget {
     ),
   );
 
-  Widget _portrait() => Builder(
-    builder: (context) {
-      Widget side(Widget child) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _pageSide),
-        child: child,
-      );
-      final isLyricsFirst = style == NowPlayingStyle.lyricsFirst;
-      final lyrics = _lyrics(minHeight: _minLyricsHeight);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          side(head),
-          if (!isLyricsFirst) side(_titleWithCover()),
-          side(LyricsToolChips(songId: songId, topGap: isLyricsFirst ? 0 : 10)),
-          if (isLyricsFirst)
-            Expanded(
-              child: LyricLineStyle(
-                style: NowPlayingText.largeLyricLine,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [lyrics]),
-              ),
-            )
-          else
-            lyrics,
-          if (isLyricsFirst) side(_dock(context)),
-          side(seekBar),
-          SizedBox(height: isLyricsFirst ? _dockControlsGap : _controlsGap),
-          side(controls),
-          const SizedBox(height: _quickGap),
-          side(quickActions),
-          const SizedBox(height: _bottomGap),
-        ],
-      );
-    },
-  );
+  Widget _portrait() {
+    Widget side(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _pageSide),
+      child: child,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        side(head),
+        side(_titleWithCover()),
+        side(LyricsToolChips(songId: songId)),
+        _lyrics(minHeight: _minLyricsHeight),
+        side(seekBar),
+        const SizedBox(height: _controlsGap),
+        side(controls),
+        const SizedBox(height: _quickGap),
+        side(quickActions),
+        const SizedBox(height: _bottomGap),
+      ],
+    );
+  }
 
   Widget _landscape(BoxConstraints constraints) => Row(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,31 +171,25 @@ class LyricsModeLayout extends StatelessWidget {
 
 /// The cover at 64 dp, radius 12, beside the title in lyrics mode.
 class _SmallCover extends ConsumerWidget {
-  const _SmallCover({required this.songId, this.isDock = false});
+  const _SmallCover({required this.songId});
 
   final int songId;
 
-  /// Lyrics first: 52 with padding 6 0 6 4 (`.player.st-lyrics.lyrmode .np-cover-wrap`).
-  final bool isDock;
-
   static const double _size = 64;
-  static const double _dockSize = 52;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
     return Padding(
       // `.player.lyrmode .np-cover-wrap { padding: 4px 0 4px 4px }`.
-      padding: isDock
-          ? const EdgeInsetsDirectional.fromSTEB(AppSpacing.xs, 6, 0, 6)
-          : const EdgeInsetsDirectional.fromSTEB(AppSpacing.xs, AppSpacing.xs, 0, AppSpacing.xs),
+      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.xs, AppSpacing.xs, 0, AppSpacing.xs),
       child: SongCover(
         art: CoverArt(
           seedKey: '$songId',
           title: details?.song.title ?? '',
           artworkBytes: details?.artwork,
         ),
-        size: isDock ? _dockSize : _size,
+        size: _size,
         radius: AppRadii.cover,
       ),
     );
@@ -256,12 +200,12 @@ class _SmallCover extends ConsumerWidget {
 /// same settings as Settings › Lyrics. Karaoke shows only for lyrics with word timing,
 /// Translation only for lyrics with a translation; no chips without lyrics.
 class LyricsToolChips extends ConsumerWidget {
-  const LyricsToolChips({super.key, required this.songId, this.topGap = 10});
+  const LyricsToolChips({super.key, required this.songId});
 
   final int songId;
 
-  /// `.np-ltools { padding-top: 10px }`; Lyrics first 0.
-  final double topGap;
+  /// `.np-ltools { padding-top: 10px }`.
+  static const double _topGap = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -274,7 +218,7 @@ class LyricsToolChips extends ConsumerWidget {
     final hasTranslation = view.lyrics.hasTranslation;
     if (!hasKaraoke && !hasTranslation) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpacing.xs, topGap, AppSpacing.xs, 2),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xs, _topGap, AppSpacing.xs, 2),
       child: Wrap(
         spacing: AppSpacing.sm,
         children: [

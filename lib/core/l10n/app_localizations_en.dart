@@ -1398,8 +1398,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsColourThemeCloud => 'Cloud';
 
   @override
-  String get settingsColourThemeTonalNote =>
-      'Colours follow the cover of the song playing, or your wallpaper.';
+  String get settingsColourThemeTonalNote => 'Colours follow the cover of the song playing.';
 
   @override
   String get settingsColourThemeCandyNote =>
@@ -1596,29 +1595,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsReanalyseStopped =>
       'Re-analysis stopped. Songs it did not reach yet keep their tags.';
-
-  @override
-  String get settingsColourSource => 'Colour source';
-
-  @override
-  String get settingsColourSourceAlbumArt => 'Album art';
-
-  @override
-  String get settingsColourSourceMaterialYou => 'Material You';
-
-  @override
-  String get settingsColourSourceAlbumArtNote => 'Colours come from the cover of the song playing';
-
-  @override
-  String get settingsColourSourceWallpaperNote => 'Colours come from your wallpaper';
-
-  @override
-  String settingsColourSourceFixedNote(String theme) {
-    return 'Not used while the $theme colour theme is on. Pick “Tonal” above to use it.';
-  }
-
-  @override
-  String get settingsNowPlayingStyleNote => 'How the player screen looks';
 
   @override
   String get settingsThemeAmoled => 'AMOLED black';
@@ -3481,23 +3457,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingMenuLabel => 'More options';
-
-  @override
-  String get nowPlayingStylePickerTitle => 'Now playing style';
-
-  @override
-  String get nowPlayingStylePickerSubtitle => 'Also in Settings › Look.';
-
-  @override
-  String nowPlayingStyleName(String style) {
-    String _temp0 = intl.Intl.selectLogic(style, {
-      'bigCover': 'Big cover',
-      'blurredCover': 'Blurred cover',
-      'minimal': 'Minimal',
-      'other': 'Lyrics first',
-    });
-    return '$_temp0';
-  }
 
   @override
   String get nowPlayingAdd => 'Add';

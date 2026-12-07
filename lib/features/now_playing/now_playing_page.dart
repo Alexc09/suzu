@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/artist_name.dart';
@@ -11,10 +10,8 @@ import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
-import '../../core/theme/app_status_bar.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/theme/blurred_cover_colors.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
@@ -28,9 +25,6 @@ import 'more_like_this_sheet.dart';
 import 'now_playing_add.dart';
 import 'now_playing_controls.dart';
 import 'now_playing_host.dart';
-import 'now_playing_style/blurred_cover.dart';
-import '../../data/settings/now_playing_style.dart';
-import 'now_playing_style/now_playing_style_sheet.dart';
 import 'now_playing_view_model.dart';
 import 'sleep_timer/sleep_timer.dart';
 import 'sleep_timer/sleep_timer_sheet.dart';
@@ -40,8 +34,8 @@ import 'speed_pitch_sheet.dart';
 import 'song_tags_wording.dart';
 import 'snack_bar_place.dart';
 
-/// Now playing (spec §4.10) in the chosen style (Big cover, Blurred cover, Minimal, Lyrics
-/// first), with its lyrics mode and the ⋮ menu (style, sleep timer, Song info, Edit tags).
+/// Now playing (spec §4.10): the big cover, its lyrics mode and the ⋮ menu (sleep timer, Song
+/// info, Edit tags).
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key, this.startsInLyrics = false});
 
@@ -61,10 +55,8 @@ class NowPlayingPage extends ConsumerStatefulWidget {
 class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   double _dragOffset = 0;
 
-  /// The Lyrics quick action's state. Each opening starts without lyrics, except in the Lyrics
-  /// first style (design `beforeOpen`).
-  late bool _isLyricsMode =
-      widget.startsInLyrics || ref.read(nowPlayingStyleProvider) == NowPlayingStyle.lyricsFirst;
+  /// The Lyrics quick action's state.
+  late bool _isLyricsMode = widget.startsInLyrics;
 
   /// Where the cover and the lyrics are on screen; Now playing's snackbars float over them.
   Rect? _coverRect;
@@ -124,27 +116,18 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
     final l10n = AppLocalizations.of(context);
-    final style = ref.watch(nowPlayingStyleProvider);
-    // A new style starts in lyrics mode only for Lyrics first (design `setStyle`).
-    ref.listen(nowPlayingStyleProvider, (_, next) {
-      setState(() => _isLyricsMode = next == NowPlayingStyle.lyricsFirst);
-    });
-    final isBlurred = style == NowPlayingStyle.blurredCover && songId != null;
-    final baseTheme = isBlurred ? BlurredCoverColors.theme(Theme.of(context)) : Theme.of(context);
     // Back in lyrics mode goes back to the cover first, as Queue and Sound go back to Now playing
-    // (review R2-E02); in Lyrics first the lyrics are the page, so Back closes it.
-    final isLyricsThePage = style == NowPlayingStyle.lyricsFirst;
-    final page = PopScope(
-      canPop: !_isLyricsMode || isLyricsThePage,
+    // (review R2-E02).
+    return PopScope(
+      canPop: !_isLyricsMode,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _isLyricsMode) setState(() => _isLyricsMode = false);
       },
       child: Theme(
-        data: _themeWithSnackBarPlace(context, baseTheme),
+        data: _themeWithSnackBarPlace(context, Theme.of(context)),
         child: RectReporter(
           onRect: _onPageRect,
           child: Scaffold(
-            backgroundColor: isBlurred ? BlurredCoverColors.base : null,
             body: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
               child: AnimatedSlide(
@@ -156,7 +139,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (isBlurred) _BlurredBackground(songId: songId),
                     SafeArea(
                       child: songId == null
                           ? Column(
@@ -174,7 +156,6 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                             )
                           : _NowPlayingBody(
                               songId: songId,
-                              style: style,
                               isLyricsMode: _isLyricsMode,
                               onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
                               onCoverRect: _onCoverRect,
@@ -189,38 +170,12 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
         ),
       ),
     );
-    if (!isBlurred) return page;
-    // Light status bar icons over the dark blur (design `.screen.np-light-ui`).
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: statusBarStyleOver(Brightness.dark),
-      child: page,
-    );
-  }
-}
-
-/// The playing song's cover, blurred, behind the Blurred cover style.
-class _BlurredBackground extends ConsumerWidget {
-  const _BlurredBackground({required this.songId});
-
-  final int songId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    return BlurredCoverBackground(
-      art: CoverArt(
-        seedKey: '$songId',
-        title: details?.song.title ?? '',
-        artworkBytes: details?.artwork,
-      ),
-    );
   }
 }
 
 class _NowPlayingBody extends ConsumerWidget {
   const _NowPlayingBody({
     required this.songId,
-    required this.style,
     required this.isLyricsMode,
     required this.onToggleLyrics,
     required this.onCoverRect,
@@ -228,7 +183,6 @@ class _NowPlayingBody extends ConsumerWidget {
   });
 
   final int songId;
-  final NowPlayingStyle style;
   final bool isLyricsMode;
   final VoidCallback onToggleLyrics;
   final ValueChanged<Rect> onCoverRect;
@@ -258,7 +212,6 @@ class _NowPlayingBody extends ConsumerWidget {
       onToggleLyrics: onToggleLyrics,
     );
     final isReduced = AppMotion.isReduced(context);
-    final isLyricsFirst = style == NowPlayingStyle.lyricsFirst;
     return AnimatedSwitcher(
       duration: isReduced ? AppMotion.reducedMotionFade : _lyricsSwitch,
       switchInCurve: isReduced ? Curves.linear : const Interval(0.3, 1),
@@ -266,23 +219,10 @@ class _NowPlayingBody extends ConsumerWidget {
           ? LyricsModeLayout(
               key: const ValueKey('lyrics'),
               songId: songId,
-              style: style,
               head: const _Head(),
-              titleRow: _TitleRow(
-                songId: songId,
-                look: isLyricsFirst ? _TitleLook.dock : _TitleLook.compact,
-              ),
-              seekBar: NowPlayingSeekBar(
-                gapAbove: NowPlayingGaps.lyricsSeek,
-                isThin: style == NowPlayingStyle.minimal,
-              ),
-              controls: NowPlayingControls(
-                look: isLyricsFirst
-                    ? NowPlayingControlsLook.compact
-                    : style == NowPlayingStyle.minimal
-                    ? NowPlayingControlsLook.plain
-                    : NowPlayingControlsLook.normal,
-              ),
+              titleRow: _TitleRow(songId: songId, isCompact: true),
+              seekBar: const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek),
+              controls: const NowPlayingControls(),
               quickActions: quickActions,
               landscapeLeftShare: _landscapeLeftShare,
               onLyricsRect: onLyricsRect,
@@ -330,8 +270,6 @@ class _NowPlayingBody extends ConsumerWidget {
             ),
             child: isLandscape
                 ? _landscape(constraints, quickActions, tagChip, pills)
-                : style == NowPlayingStyle.minimal
-                ? _minimal(constraints, quickActions, tagChip)
                 : _portrait(constraints, quickActions, tagChip, pills),
           ),
         );
@@ -344,12 +282,8 @@ class _NowPlayingBody extends ConsumerWidget {
   List<Widget> _belowTitle(
     Widget quickActions,
     Widget? tagChip,
-    List<Widget>? pills, {
-    double seekGap = NowPlayingGaps.seek,
-    double quickGap = NowPlayingGaps.quick,
-    bool isThin = false,
-    NowPlayingControlsLook look = NowPlayingControlsLook.normal,
-  }) => [
+    List<Widget> pills,
+  ) => [
     if (tagChip != null)
       Padding(
         padding: const EdgeInsetsDirectional.only(
@@ -358,21 +292,19 @@ class _NowPlayingBody extends ConsumerWidget {
         ),
         child: Align(alignment: AlignmentDirectional.centerStart, child: tagChip),
       ),
-    NowPlayingSeekBar(gapAbove: seekGap, isThin: isThin),
+    const NowPlayingSeekBar(gapAbove: NowPlayingGaps.seek),
     const SizedBox(height: NowPlayingGaps.controls),
-    NowPlayingControls(look: look),
-    if (pills != null) ...[
-      const SizedBox(height: NowPlayingGaps.pills),
-      Row(
-        children: [
-          for (final (index, pill) in pills.indexed) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.sm),
-            Expanded(child: pill),
-          ],
+    const NowPlayingControls(),
+    const SizedBox(height: NowPlayingGaps.pills),
+    Row(
+      children: [
+        for (final (index, pill) in pills.indexed) ...[
+          if (index > 0) const SizedBox(width: AppSpacing.sm),
+          Expanded(child: pill),
         ],
-      ),
-    ],
-    SizedBox(height: quickGap),
+      ],
+    ),
+    const SizedBox(height: NowPlayingGaps.quick),
     quickActions,
     const SizedBox(height: NowPlayingGaps.bottom),
   ];
@@ -384,19 +316,17 @@ class _NowPlayingBody extends ConsumerWidget {
     Widget? tagChip,
     List<Widget> pills,
   ) {
-    final isBlurred = style == NowPlayingStyle.blurredCover;
-    final coverInset = isBlurred ? NowPlayingGaps.blurredCoverSide : NowPlayingGaps.coverSide;
     final width = constraints.maxWidth - 2 * NowPlayingGaps.pageSide;
     return CoverFitLayout(
       viewportHeight: constraints.maxHeight,
-      maxCoverSize: min(constraints.maxHeight * _coverMaxHeightShare, width - 2 * coverInset),
+      maxCoverSize: min(constraints.maxHeight * _coverMaxHeightShare, width - 2 * NowPlayingGaps.coverSide),
       minCoverSize: _coverMinSize,
-      gapAboveCover: isBlurred ? NowPlayingGaps.blurredCoverTop : AppSpacing.sm,
-      gapBelowCover: isBlurred ? NowPlayingGaps.blurredCoverBottom : 0,
+      gapAboveCover: AppSpacing.sm,
+      gapBelowCover: 0,
       top: const _Head(),
       cover: RectReporter(
         onRect: onCoverRect,
-        child: _Cover(songId: songId, isBlurred: isBlurred),
+        child: _Cover(songId: songId),
       ),
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -417,38 +347,6 @@ class _NowPlayingBody extends ConsumerWidget {
     );
   }
 
-  /// Minimal (design `.player.st-minimal`): no cover, a big title at the bottom of the free
-  /// space, no pill buttons, a thin seek bar and plain Previous and Next.
-  Widget _minimal(BoxConstraints constraints, Widget quickActions, Widget? tagChip) =>
-      ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-        child: IntrinsicHeight(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _Head(),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: NowPlayingGaps.partInset,
-                  end: AppSpacing.xs,
-                ),
-                child: _TitleRow(songId: songId, look: _TitleLook.minimal),
-              ),
-              ..._belowTitle(
-                quickActions,
-                tagChip,
-                null,
-                seekGap: NowPlayingGaps.minimalSeek,
-                quickGap: NowPlayingGaps.minimalQuick,
-                isThin: true,
-                look: NowPlayingControlsLook.plain,
-              ),
-            ],
-          ),
-        ),
-      );
-
   /// Landscape (review R1-D02: every control was below the screen): the head, cover and quick
   /// actions on the left, the title, tags, seek bar and controls on the right, so all of it
   /// shows without scrolling. At big text sizes the page still scrolls.
@@ -467,17 +365,15 @@ class _NowPlayingBody extends ConsumerWidget {
             width: (constraints.maxWidth - 2 * AppSpacing.xl) * _landscapeLeftShare,
             child: CoverFitLayout(
               viewportHeight: constraints.maxHeight,
-              maxCoverSize: style == NowPlayingStyle.minimal ? 0 : constraints.maxHeight,
-              minCoverSize: style == NowPlayingStyle.minimal ? 0 : _landscapeCoverMinSize,
+              maxCoverSize: constraints.maxHeight,
+              minCoverSize: _landscapeCoverMinSize,
               gapAboveCover: 0,
               gapBelowCover: AppSpacing.sm,
               top: const _Head(),
-              cover: style == NowPlayingStyle.minimal
-                  ? const SizedBox.shrink()
-                  : RectReporter(
-                      onRect: onCoverRect,
-                      child: _Cover(songId: songId),
-                    ),
+              cover: RectReporter(
+                onRect: onCoverRect,
+                child: _Cover(songId: songId),
+              ),
               bottom: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: quickActions,
@@ -524,30 +420,25 @@ abstract final class NowPlayingGaps {
   /// The title, tags and seek bar sit 8 inside the page padding (`.np-meta`, `.np-tags`, `.seek`).
   static const double partInset = 8;
 
-  /// `.np-cover-wrap { padding: 8px 8px 0 }`; Blurred cover `20px 28px 4px`.
+  /// `.np-cover-wrap { padding: 8px 8px 0 }`.
   static const double coverSide = 8;
-  static const double blurredCoverSide = 28;
-  static const double blurredCoverTop = 20;
-  static const double blurredCoverBottom = 4;
 
   /// `.np-meta { padding-top: 20px }`.
   static const double title = 20;
 
-  /// `.seek { padding-top: 14px }`; Minimal 28; lyrics mode 6.
+  /// `.seek { padding-top: 14px }`; lyrics mode 6.
   static const double seek = 14;
-  static const double minimalSeek = 28;
   static const double lyricsSeek = 6;
 
   /// `.np-controls { padding-top: 10px }`, `.np-actions { padding-top: 14px }`,
-  /// `.np-quick { padding-top: 10px }` (Minimal 22), and 10 below the quick actions.
+  /// `.np-quick { padding-top: 10px }`, and 10 below the quick actions.
   static const double controls = 10;
   static const double pills = 14;
   static const double quick = 10;
-  static const double minimalQuick = 22;
   static const double bottom = 10;
 }
 
-/// The ⋮ menu in the head (design `#npMenu`): Now playing style, Sleep timer, Song info, and
+/// The ⋮ menu in the head (design `#npMenu`): Sleep timer, Song info, and
 /// Edit tags when the app wires the tag editor.
 class _MenuButton extends ConsumerWidget {
   const _MenuButton({required this.songId});
@@ -563,20 +454,7 @@ class _MenuButton extends ConsumerWidget {
       onPressed: () {
         final isTimerOn = ref.read(sleepTimerProvider).isOn;
         final openTagEditor = ref.read(nowPlayingMenuSeamsProvider).openTagEditor;
-        final details = ref.read(nowPlayingSongProvider(songId)).value;
         showAppMenu(context, [
-          AppMenuItem(
-            icon: AppIcons.smartphone,
-            label: l10n.nowPlayingStylePickerTitle,
-            onSelected: () => showNowPlayingStyleSheet(
-              context,
-              cover: CoverArt(
-                seedKey: '$songId',
-                title: details?.song.title ?? '',
-                artworkBytes: details?.artwork,
-              ),
-            ),
-          ),
           AppMenuItem(
             icon: AppIcons.bedtime,
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
@@ -690,16 +568,9 @@ class _ShuffleLine extends StatelessWidget {
 
 /// The square cover, as big as [CoverFitLayout] makes it.
 class _Cover extends ConsumerWidget {
-  const _Cover({required this.songId, this.isBlurred = false});
+  const _Cover({required this.songId});
 
   final int songId;
-
-  /// Blurred cover: a deeper shadow (`0 18px 50px` black at 35 %).
-  final bool isBlurred;
-
-  static const List<BoxShadow> _blurredShadow = [
-    BoxShadow(color: Color(0x59000000), offset: Offset(0, 18), blurRadius: 50),
-  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -711,7 +582,7 @@ class _Cover extends ConsumerWidget {
         return DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.large),
-            boxShadow: isBlurred ? _blurredShadow : appColors.shadows,
+            boxShadow: appColors.shadows,
           ),
           child: SongCover(
             art: CoverArt(
@@ -728,15 +599,13 @@ class _Cover extends ConsumerWidget {
   }
 }
 
-/// How the title and artist look: under the big cover, Minimal's big text, beside the small
-/// cover in lyrics mode, or in Lyrics first's bottom row.
-enum _TitleLook { normal, minimal, compact, dock }
-
 class _TitleRow extends ConsumerWidget {
-  const _TitleRow({required this.songId, this.look = _TitleLook.normal});
+  const _TitleRow({required this.songId, this.isCompact = false});
 
   final int songId;
-  final _TitleLook look;
+
+  /// Beside the small cover in lyrics mode.
+  final bool isCompact;
 
   /// `.np-meta { gap: 8px }`: between the titles and the heart.
   static const double _heartGap = AppSpacing.sm;
@@ -748,12 +617,9 @@ class _TitleRow extends ConsumerWidget {
     final song = ref.watch(nowPlayingSongProvider(songId)).value?.song;
     final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
     final artist = shownArtist(song?.artist, l10n.unknownArtist);
-    final (titleBase, artistBase, titleLines, artistGap) = switch (look) {
-      _TitleLook.normal => (NowPlayingText.title, NowPlayingText.artist, 2, 2.0),
-      _TitleLook.minimal => (NowPlayingText.minimalTitle, NowPlayingText.minimalArtist, 4, 8.0),
-      _TitleLook.compact => (AppLyricsText.compactTitle, AppLyricsText.compactArtist, 2, 1.0),
-      _TitleLook.dock => (NowPlayingText.dockTitle, AppLyricsText.compactArtist, 1, 1.0),
-    };
+    final (titleBase, artistBase, artistGap) = isCompact
+        ? (AppLyricsText.compactTitle, AppLyricsText.compactArtist, 1.0)
+        : (NowPlayingText.title, NowPlayingText.artist, 2.0);
     final titleStyle = titleBase.copyWith(color: colors.onSurface);
     final artistStyle = artistBase.copyWith(color: colors.onSurfaceVariant);
     final texts = Column(
@@ -761,7 +627,7 @@ class _TitleRow extends ConsumerWidget {
       children: [
         Text(
           song?.title ?? '',
-          maxLines: titleLines,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: titleStyle,
         ),
@@ -770,12 +636,10 @@ class _TitleRow extends ConsumerWidget {
       ],
     );
     return Row(
-      crossAxisAlignment: look == _TitleLook.normal || look == _TitleLook.minimal
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment: isCompact ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: look != _TitleLook.normal
+          child: isCompact
               ? texts
               : Stack(
                   children: [
