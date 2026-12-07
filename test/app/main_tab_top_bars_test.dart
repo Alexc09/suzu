@@ -270,7 +270,7 @@ void main() {
     expect(_inTopBar(find.byTooltip('Back')), findsOneWidget);
   });
 
-  testWidgets('Stats (pushed, no large title) shows its title in the bar from the start', (
+  testWidgets('a pushed page without a large title shows its title in the bar from the start', (
     tester,
   ) async {
     usePhoneWindow(tester);
@@ -279,7 +279,7 @@ void main() {
     navigator.push(
       MaterialPageRoute<void>(
         builder: (_) => const TabPageScaffold(
-          title: 'Your stats',
+          title: 'Sound mix',
           hasLargeTitle: false,
           slivers: [SliverToBoxAdapter(child: SizedBox(height: 2000))],
         ),
@@ -287,14 +287,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(LargePageTitle), findsNothing);
-    final title = _inTopBar(find.text('Your stats'));
+    final title = _inTopBar(find.text('Sound mix'));
     expect(tester.widget<Text>(title).style?.fontSize, 20);
     expect(
       find.ancestor(of: title, matching: find.byType(AnimatedOpacity)),
       findsNothing,
       reason: 'the title does not wait for a scroll to fade in',
     );
-    expect(find.bySemanticsLabel('Your stats'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sound mix'), findsOneWidget);
     expect(_inTopBar(find.byTooltip('Back')), findsOneWidget);
   });
 }
