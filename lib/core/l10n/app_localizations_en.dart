@@ -3354,9 +3354,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingLooselySimilar => 'Loosely similar';
 
   @override
-  String get nowPlayingMoreLikeNote => 'Matched on your phone by how the songs sound.';
-
-  @override
   String get nowPlayingMoreLikeNone =>
       'No other songs in your library sound close to this one yet.';
 
@@ -4741,7 +4738,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 from style “$name”';
+    return '$_temp0 in the style “$name”';
   }
 
   @override
@@ -4752,7 +4749,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count songs',
       one: '1 song',
     );
-    return '$_temp0 from songs sung in $name';
+    return '$_temp0 sung in $name';
   }
 
   @override
@@ -4808,6 +4805,39 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 song',
     );
     return '$_temp0 from “$name”';
+  }
+
+  @override
+  String shuffleSnackFromMood(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 tagged “$name”';
+  }
+
+  @override
+  String shuffleSnackFromInstrument(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 with $name';
+  }
+
+  @override
+  String shuffleSnackFromLibrary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0 from your library';
   }
 
   @override

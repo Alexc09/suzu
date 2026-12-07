@@ -31,14 +31,16 @@ void main() {
     ListSource.album: 'Shuffling 6 songs from album “Late night”',
     ListSource.artist: 'Shuffling 6 songs by Late night',
     ListSource.folder: 'Shuffling 6 songs from folder “Late night”',
-    ListSource.style: 'Shuffling 6 songs from style “Late night”',
-    ListSource.language: 'Shuffling 6 songs from songs sung in Late night',
+    ListSource.style: 'Shuffling 6 songs in the style “Late night”',
+    ListSource.language: 'Shuffling 6 songs sung in Late night',
+    ListSource.mood: 'Shuffling 6 songs tagged “Late night”',
+    ListSource.instrument: 'Shuffling 6 songs with late night',
     ListSource.favourites: 'Shuffling 6 songs from Favourites',
     ListSource.search: 'Shuffling 6 songs from your search results',
     ListSource.recentlyPlayed: 'Shuffling 6 songs from Recently played',
     ListSource.mostPlayed: 'Shuffling 6 songs from Most played',
     ListSource.other: 'Shuffling 6 songs from “Late night”',
-    ListSource.library: 'Shuffling all 646 songs in your library',
+    ListSource.library: 'Shuffling 6 songs from your library',
   };
 
   for (final entry in expected.entries) {

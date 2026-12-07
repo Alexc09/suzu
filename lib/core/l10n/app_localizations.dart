@@ -4460,12 +4460,6 @@ abstract class AppLocalizations {
   /// **'Loosely similar'**
   String get nowPlayingLooselySimilar;
 
-  /// No description provided for @nowPlayingMoreLikeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Matched on your phone by how the songs sound.'**
-  String get nowPlayingMoreLikeNote;
-
   /// No description provided for @nowPlayingMoreLikeNone.
   ///
   /// In en, this message translates to:
@@ -6389,13 +6383,13 @@ abstract class AppLocalizations {
   /// Shuffle snackbar: what a shuffle covers, a style.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} from style “{name}”'**
+  /// **'{count, plural, =1{1 song} other{{count} songs}} in the style “{name}”'**
   String shuffleSnackFromStyle(int count, String name);
 
   /// Shuffle snackbar: what a shuffle covers, a language page.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} from songs sung in {name}'**
+  /// **'{count, plural, =1{1 song} other{{count} songs}} sung in {name}'**
   String shuffleSnackFromLanguage(int count, String name);
 
   /// Shuffle snackbar: what a shuffle covers, the Favourites list.
@@ -6427,6 +6421,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String shuffleSnackFromOther(int count, String name);
+
+  /// No description provided for @shuffleSnackFromMood.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} tagged “{name}”'**
+  String shuffleSnackFromMood(int count, String name);
+
+  /// No description provided for @shuffleSnackFromInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} with {name}'**
+  String shuffleSnackFromInstrument(int count, String name);
+
+  /// No description provided for @shuffleSnackFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} from your library'**
+  String shuffleSnackFromLibrary(int count);
 
   /// Shuffle snackbar: what a shuffle covers, the whole library.
   ///

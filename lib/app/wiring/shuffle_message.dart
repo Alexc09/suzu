@@ -7,8 +7,8 @@ import '../../core/shuffle/shuffle_choice.dart';
 /// "Shuffle off · back to the list order".
 ///
 /// [name] is the list's name ("Playing from"), [count] how many of its songs the shuffle covers
-/// (for similarity only the analysed ones), [libraryCount] every library song, used when
-/// [isWholeLibrary] or [source] is the library.
+/// (for similarity only the analysed ones), [libraryCount] every library song, for
+/// [isWholeLibrary].
 String shuffleMessage(
   AppLocalizations l10n, {
   required ShuffleKind kind,
@@ -19,7 +19,8 @@ String shuffleMessage(
   required int libraryCount,
 }) {
   if (kind == ShuffleKind.off) return l10n.shuffleOffSnack;
-  final what = isWholeLibrary || source == ListSource.library
+  final isPartOfLibrary = source == ListSource.library && count < libraryCount;
+  final what = isWholeLibrary || (source == ListSource.library && !isPartOfLibrary)
       ? l10n.shuffleSnackWholeLibrary(libraryCount)
       : switch (source) {
           ListSource.playlist => l10n.shuffleSnackFromPlaylist(count, name),
@@ -34,7 +35,11 @@ String shuffleMessage(
           ListSource.search => l10n.shuffleSnackFromSearch(count),
           ListSource.recentlyPlayed => l10n.shuffleSnackFromRecent(count),
           ListSource.mostPlayed => l10n.shuffleSnackFromMostPlayed(count),
-          ListSource.library || ListSource.other => l10n.shuffleSnackFromOther(count, name),
+          ListSource.mood => l10n.shuffleSnackFromMood(count, name),
+          ListSource.instrument => l10n.shuffleSnackFromInstrument(count, name.toLowerCase()),
+          // Library › Songs with a filter on.
+          ListSource.library => l10n.shuffleSnackFromLibrary(count),
+          ListSource.other => l10n.shuffleSnackFromOther(count, name),
         };
   return kind == ShuffleKind.similarity
       ? l10n.shuffleSnackSimilarity(what)

@@ -297,9 +297,12 @@ class _ShuffleButton extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  /// The badge sits inside the circle here (CSS `#npShuffle .shf-badge`: right 4, top 4).
-  static const double _badgeInset = 4;
-  static const double _badgeSize = 13;
+  /// The badge sits inside the circle here (CSS `#npShuffle .shf-badge`: right 8, top 8, 14).
+  static const double _badgeInset = 8;
+  static const double _badgeSize = 14;
+
+  /// The glyph makes room for the badge.
+  static const Offset _glyphShift = Offset(-2, 2);
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +329,10 @@ class _ShuffleButton extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 // The plain shuffle glyph; the badge below is placed in the circle instead.
-                ShuffleKindIcon(kind: ShuffleKind.random, color: iconColor),
+                Transform.translate(
+                  offset: kind == ShuffleKind.similarity ? _glyphShift : Offset.zero,
+                  child: ShuffleKindIcon(kind: ShuffleKind.random, color: iconColor),
+                ),
                 if (kind == ShuffleKind.similarity)
                   Positioned(
                     right: _badgeInset,
