@@ -526,7 +526,7 @@
 
   "@_m1PolishLook": {},
   "settingsThemeAmoled": "AMOLED black",
-  "settingsThemeSheetSubtitle": "How light or dark the app is. Colour theme and colour source stay as they are.",
+  "settingsThemeSheetSubtitle": "How light or dark the app is. The colour theme stays as it is.",
   "settingsThemeAmoledNote": "Pure black background. Saves battery on phones with AMOLED screens.",
   "settingsThemeSystemNoteNowDark": "Light or dark, the same as your phone. Now: dark.",
   "settingsThemeSystemNoteNowLight": "Light or dark, the same as your phone. Now: light.",
@@ -2853,6 +2853,5 @@
   "playerSongFailedNoTitleSkipped": "Couldn’t play a song, so it was skipped.",
   "playerSongFailedNoTitle": "Couldn’t play this song.",
   "nowPlayingStyleUnsure": "Unsure",
-  "@nowPlayingStyleUnsure": {"description": "Song info › Style row when the AI is too unsure to name a style (the row label already says Style)."},
-  "onboardingAnalysisFactChargingHint": "On battery it goes slower, to save power."
+  "@nowPlayingStyleUnsure": {"description": "Song info › Style row when the AI is too unsure to name a style (the row label already says Style)."}
 }

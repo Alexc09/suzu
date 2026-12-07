@@ -1617,7 +1617,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsThemeSheetSubtitle =>
-      'How light or dark the app is. Colour theme and colour source stay as they are.';
+      'How light or dark the app is. The colour theme stays as it is.';
 
   @override
   String get settingsThemeAmoledNote =>
@@ -7929,7 +7929,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingStyleUnsure => 'Unsure';
-
-  @override
-  String get onboardingAnalysisFactChargingHint => 'On battery it goes slower, to save power.';
 }

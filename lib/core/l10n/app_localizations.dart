@@ -2363,7 +2363,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsThemeSheetSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'How light or dark the app is. Colour theme and colour source stay as they are.'**
+  /// **'How light or dark the app is. The colour theme stays as it is.'**
   String get settingsThemeSheetSubtitle;
 
   /// No description provided for @settingsThemeAmoledNote.
@@ -10777,12 +10777,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsure'**
   String get nowPlayingStyleUnsure;
-
-  /// No description provided for @onboardingAnalysisFactChargingHint.
-  ///
-  /// In en, this message translates to:
-  /// **'On battery it goes slower, to save power.'**
-  String get onboardingAnalysisFactChargingHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

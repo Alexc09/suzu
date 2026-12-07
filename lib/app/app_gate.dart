@@ -108,7 +108,7 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(nowPlayingExtrasSyncProvider);
     // The widget's or Android Auto's Shuffle all replaces the queue inside the service: follow it.
     ref.read(serviceQueueSyncProvider);
-    // The Tonal theme follows the playing song's cover (Settings › Look › Colour source).
+    // The Tonal theme follows the playing song's cover.
     ref.read(coverHueSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.
     ref.read(interruptedZipMessageProvider);
