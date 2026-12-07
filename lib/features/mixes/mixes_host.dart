@@ -38,9 +38,8 @@ abstract interface class MixesHost {
 class UnwiredMixesHost implements MixesHost {
   const UnwiredMixesHost();
 
-  static Never _unwired() => throw StateError(
-    'mixesHostProvider is not wired: override it in lib/app with the player.',
-  );
+  static Never _unwired() =>
+      throw StateError('mixesHostProvider is not wired: override it in lib/app with the player.');
 
   @override
   Future<void> playSongs(
@@ -69,6 +68,4 @@ class UnwiredMixesHost implements MixesHost {
   bool isSongPlayingError(Object error) => false;
 }
 
-final mixesHostProvider = Provider<MixesHost>(
-  (ref) => const UnwiredMixesHost(),
-);
+final mixesHostProvider = Provider<MixesHost>((ref) => const UnwiredMixesHost());

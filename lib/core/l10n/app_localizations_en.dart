@@ -83,7 +83,7 @@ class AppLocalizationsEn extends AppLocalizations {
       singingCount,
       locale: localeName,
       other: '$singingCount with singing',
-      zero: 'No singing',
+      zero: 'no singing',
     );
     return '$_temp0 · $_temp1';
   }
@@ -858,14 +858,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mixesPageMeta(int singingCount) {
+  String mixesPageMeta(int songCount, int singingCount) {
     String _temp0 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       singingCount,
       locale: localeName,
       other: '$singingCount with singing',
-      zero: 'No singing',
+      zero: 'no singing',
     );
-    return '$_temp0 · picked by sound';
+    return '$_temp0 · $_temp1 · picked by sound';
   }
 
   @override

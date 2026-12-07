@@ -112,14 +112,13 @@ class _RecordingMixesHost implements MixesHost {
     required String listName,
     int startIndex = 0,
     ListSource source = ListSource.mix,
-  }) async =>
-      played.add((
-        songIds: songIds,
-        listName: listName,
-        startIndex: startIndex,
-        shuffle: false,
-        withOptions: false,
-      ));
+  }) async => played.add((
+    songIds: songIds,
+    listName: listName,
+    startIndex: startIndex,
+    shuffle: false,
+    withOptions: false,
+  ));
 
   @override
   Future<void> shuffleSongs(
@@ -295,9 +294,9 @@ void main() {
     await tester.tap(find.text(_energeticTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SoundMixPage), findsOneWidget);
-    expect(find.text('3 with singing · picked by sound'), findsOneWidget);
-    // The song count shows once, beside Play (review R3-A04).
-    expect(find.textContaining('4 songs'), findsOneWidget);
+    expect(find.text('4 songs · 3 with singing · picked by sound'), findsOneWidget);
+    // Also beside Shuffle and Play, as designed.
+    expect(find.text('4 songs'), findsOneWidget);
     expect(find.text('K-pop'), findsOneWidget);
     expect(find.text('Korean'), findsOneWidget);
   });
@@ -376,13 +375,13 @@ void main() {
       expectPlayedOnce(startIndex: 0, shuffle: false);
     });
 
-    testWidgets('Play comes before Shuffle, as on playlist and album pages (R2-F08)', (
+    testWidgets('Shuffle comes first and Play is at the end, as on every list page', (
       tester,
     ) async {
       await openMix(tester);
       final play = tester.getCenter(find.text('Play')).dx;
       final shuffle = tester.getCenter(find.bySemanticsLabel('Shuffle')).dx;
-      expect(play, lessThan(shuffle));
+      expect(shuffle, lessThan(play));
     });
 
     testWidgets('Shuffle plays every song shuffled', (tester) async {
@@ -465,7 +464,11 @@ void main() {
           groupedSongCount: 6,
           onHome: [_energeticMix()],
           others: [_calmMix()],
-          reason: (kind: MixReasonKind.recentListening, recentStyle: 'K-pop', partOfDay: PartOfDay.evening),
+          reason: (
+            kind: MixReasonKind.recentListening,
+            recentStyle: 'K-pop',
+            partOfDay: PartOfDay.evening,
+          ),
         ),
       ),
     );

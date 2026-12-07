@@ -203,7 +203,7 @@ abstract class AppLocalizations {
   /// Sound mix card: how many songs, and how many of them have singing.
   ///
   /// In en, this message translates to:
-  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}}'**
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{no singing} other{{singingCount} with singing}}'**
   String mixMeta(int songCount, int singingCount);
 
   /// No description provided for @mixMoodCalm.
@@ -1310,11 +1310,11 @@ abstract class AppLocalizations {
   /// **'Sounds like {styles} · mostly {language}'**
   String mixesGuessStylesAndLanguage(String styles, String language);
 
-  /// Under a sound mix page's title. The song count shows once, beside Play (review R3-A04).
+  /// Under a sound mix page's title.
   ///
   /// In en, this message translates to:
-  /// **'{singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound'**
-  String mixesPageMeta(int singingCount);
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{no singing} other{{singingCount} with singing}} · picked by sound'**
+  String mixesPageMeta(int songCount, int singingCount);
 
   /// No description provided for @mixesSoundsLike.
   ///

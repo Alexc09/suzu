@@ -18,21 +18,7 @@ final _leadingTrackNumber = RegExp(r'^(\d+[\s._-]+)+');
 final _quoted = RegExp(r'''^["“”'‘’「『]([^"“”'‘’」』]+)["“”'‘’」』]''');
 
 /// Text separators that end the name part of a title ("Mira Vale - Late Bloom" → "Mira Vale").
-const _separators = [
-  ' - ',
-  ' – ',
-  ' — ',
-  ' _ ',
-  ' | ',
-  ': ',
-  '：',
-  ', ',
-  '~',
-  '～',
-  '/',
-  '⧸',
-  '#',
-];
+const _separators = [' - ', ' – ', ' — ', ' _ ', ' | ', ': ', '：', ', ', '~', '～', '/', '⧸', '#'];
 const _openingBrackets = ['(', '[', '【', '「', '『'];
 
 /// ". " ends the name only after a word of 4 or more letters ("Holst. Suite" → "Holst",
