@@ -17,16 +17,19 @@ typedef PlaylistImportWording = ({
 });
 
 /// What Import playlist ended with: a result to show, nothing (the picker was closed), or a
-/// failure to save the playlist.
+/// failure of the picker or of saving the playlist.
 @immutable
 class PlaylistImportOutcome {
-  const PlaylistImportOutcome._({this.result, this.failedFile});
+  const PlaylistImportOutcome._({this.result, this.hasFailed = false, this.failedFile});
 
   static const cancelled = PlaylistImportOutcome._();
 
   final PlaylistImportResult? result;
 
-  /// The file of a playlist that could not be saved, for "Try again".
+  final bool hasFailed;
+
+  /// The file of a playlist that could not be saved, for "Try again"; null when Android's picker
+  /// itself failed.
   final PickedPlaylistFile? failedFile;
 }
 
@@ -59,10 +62,10 @@ class PlaylistImportViewModel extends Notifier<bool> {
           );
       return PlaylistImportOutcome._(result: result);
     } catch (error, stack) {
-      // Saving the playlist failed (the file itself was read: an unreadable file is a result).
+      // The picker or saving the playlist failed (an unreadable file is a result).
       // The user sees "Couldn't import the playlist"; the details go to the debug log only.
       debugPrint('Import playlist failed: $error\n$stack');
-      return PlaylistImportOutcome._(failedFile: file);
+      return PlaylistImportOutcome._(hasFailed: true, failedFile: file);
     } finally {
       if (ref.mounted) state = false;
     }

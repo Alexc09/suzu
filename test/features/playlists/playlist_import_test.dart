@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -23,9 +24,13 @@ class FakePlaylistFilePicker implements PlaylistFilePicker {
   PickedPlaylistFile? file;
   int pickCount = 0;
 
+  /// So many times Android's picker itself fails.
+  int failures = 0;
+
   @override
   Future<PickedPlaylistFile?> pick() async {
     pickCount++;
+    if (failures-- > 0) throw PlatformException(code: 'unknown_path');
     return file;
   }
 }
@@ -262,6 +267,22 @@ void main() {
       await settle(tester);
       expect(find.text('Imported “Night drive”'), findsOneWidget);
       expect(picker.pickCount, 1);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('when the picker itself fails, Try again opens it again', (tester) async {
+      final (db, _, picker) = await start(
+        tester,
+        file: madeUpFile('Night drive.m3u8', roadTripFile),
+      );
+      picker.failures = 1;
+      await tapImport(tester);
+      expect(find.text('Couldn’t import the playlist.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await settle(tester);
+      expect(find.text('Imported “Night drive”'), findsOneWidget);
+      expect(picker.pickCount, 2);
       await closeDatabase(tester, db);
     });
 
