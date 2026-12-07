@@ -16,6 +16,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import 'fix_view_sheet.dart';
 
 /// The real actions on the in-memory database, except that "similar songs"
 /// is a fixed answer: the real one needs sound mixes built in an isolate.
@@ -103,7 +104,11 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextButton(
-                onPressed: () => showWrongTagSheet(context, songId: ids[0], field: field),
+                onPressed: () => showFixView(
+                  context,
+                  (context, onClose) =>
+                      wrongTagView(context, songId: ids[0], field: field, onClose: onClose),
+                ),
                 child: const Text('Open'),
               ),
               // Song info's Undo on a fixed row, which calls this seam.
@@ -143,7 +148,6 @@ void main() {
     LabelField.style: 'Wrong style?',
     LabelField.language: 'Wrong language?',
     LabelField.vocals: 'Singing or instrumental?',
-    LabelField.mood: 'Wrong mood?',
     LabelField.bpm: 'Wrong tempo?',
     LabelField.key: 'Wrong key?',
   };
@@ -165,12 +169,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('mood: both moods the AI named are marked (R1-A09)', (tester) async {
-    await open(tester, app(field: LabelField.mood));
-    expect(find.text('The AI’s guess'), findsOneWidget);
-    expect(find.text('The AI’s second guess'), findsOneWidget);
-  });
 
   testWidgets('style: the AI guesses with percent, then picking one saves it with Undo', (
     tester,

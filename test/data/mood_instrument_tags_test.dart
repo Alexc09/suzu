@@ -13,9 +13,10 @@ Set<InstrumentTag> instrumentTagsOf(Map<String, double> scores) =>
 
 SongLabelGuesses song(
   int id, {
+  double? relaxed,
+  double? happy,
   double? party,
   double? acoustic,
-  double? electronic,
   Map<String, double>? instrumentScores,
 }) => SongLabelGuesses(
   songId: id,
@@ -24,10 +25,11 @@ SongLabelGuesses song(
   hasVocals: false,
   languageCode: null,
   languageProbability: null,
-  soundInstrument: SoundInstrumentScores(
+  scores: MoodInstrumentScores(
+    relaxed: relaxed,
+    happy: happy,
     party: party,
     acoustic: acoustic,
-    electronic: electronic,
     instrumentScoresJson: instrumentScores == null
         ? null
         : encodeInstrumentScores(instruments(instrumentScores)),
@@ -44,50 +46,52 @@ TagFamilyFix fix(
 
 void main() {
   test('the decided numbers are the defaults', () {
-    expect(_tuning.soundMinScore, 0.7);
+    expect(_tuning.moodMinScore, 0.7);
     expect(_tuning.instrumentTopRank, 3);
     expect(_tuning.instrumentMinScore, 0.3);
   });
 
-  group('Sound', () {
-    test('each tag shows from 0.70, not at 0.69', () {
+  group('Moods', () {
+    test('every mood shows from 0.70, not at 0.69', () {
       expect(
-        aiSoundTags(
-          const SoundInstrumentScores(
-            party: 0.69,
-            acoustic: 0.70,
-            electronic: 0.70,
-          ),
-          _tuning,
-        ),
-        {SoundTag.acoustic, SoundTag.electronic},
-      );
-      expect(
-        aiSoundTags(
-          const SoundInstrumentScores(
+        aiMoods(
+          const MoodInstrumentScores(
+            relaxed: 0.70,
+            happy: 0.95,
+            sad: 0.69,
+            aggressive: 0.1,
             party: 0.70,
             acoustic: 0.69,
-            electronic: 0.69,
           ),
           _tuning,
         ),
-        {SoundTag.party},
+        {SongMood.relaxed, SongMood.happy, SongMood.party},
       );
     });
 
-    test('no tag above the cut-off, or no scores, gives no tag', () {
-      expect(
-        aiSoundTags(
-          const SoundInstrumentScores(
-            party: 0.1,
-            acoustic: 0.2,
-            electronic: 0.3,
-          ),
-          _tuning,
-        ),
-        isEmpty,
+    test('the strongest of the first four always shows, however weak', () {
+      const weak = MoodInstrumentScores(
+        relaxed: 0.2,
+        happy: 0.3,
+        sad: 0.3,
+        aggressive: 0.1,
+        party: 0.6,
       );
-      expect(aiSoundTags(SoundInstrumentScores.none, _tuning), isEmpty);
+      // A tie goes to the earlier one; Party is stronger, but not one of the first four.
+      expect(strongestMood(weak), SongMood.happy);
+      expect(aiMoods(weak, _tuning), {SongMood.happy});
+    });
+
+    test('no scores give no mood', () {
+      expect(aiMoods(MoodInstrumentScores.none, _tuning), isEmpty);
+    });
+
+    test('shown in order: the first four by score, then Party, then Acoustic', () {
+      const scores = MoodInstrumentScores(relaxed: 0.7, happy: 0.9, party: 0.75, acoustic: 0.99);
+      expect(
+        moodsInOrder({SongMood.acoustic, SongMood.party, SongMood.relaxed, SongMood.happy}, scores),
+        [SongMood.happy, SongMood.relaxed, SongMood.party, SongMood.acoustic],
+      );
     });
   });
 
@@ -184,81 +188,84 @@ void main() {
     final songs = [
       song(
         1,
+        happy: 0.8,
+        relaxed: 0.1,
         party: 0.9,
-        electronic: 0.8,
         instrumentScores: {'violin': 0.9, 'piano': 0.5},
       ),
-      song(2, party: 0.75, acoustic: 0.2, instrumentScores: {'drums': 0.6}),
-      song(3), // An older tags file: no Sound or Instrument scores.
+      song(2, relaxed: 0.4, party: 0.75, acoustic: 0.2, instrumentScores: {'drums': 0.6}),
+      song(3), // No scores at all.
     ];
+    FamilyLabels families([List<TagFamilyFix> fixes = const []]) =>
+        computeLibraryLabels(songs, const [], _tuning, familyFixes: fixes).families;
 
     test('without fixes', () {
-      final families = computeLibraryLabels(songs, const [], _tuning).families;
-      expect(families.soundsBySongId, {
-        1: {SoundTag.party, SoundTag.electronic},
-        2: {SoundTag.party},
+      expect(families().moodsBySongId, {
+        1: {SongMood.happy, SongMood.party},
+        2: {SongMood.relaxed, SongMood.party},
       });
-      expect(families.instrumentsBySongId, {
+      expect(families().instrumentsBySongId, {
         1: {InstrumentTag.violin, InstrumentTag.piano},
         2: {InstrumentTag.drums},
       });
-      expect(families.soundCounts, const [
-        FamilyLabelCount(TagFamily.sound, 'party', 2),
-        FamilyLabelCount(TagFamily.sound, 'electronic', 1),
+      expect(families().moodCounts, const [
+        FamilyLabelCount(TagFamily.mood, 'party', 2),
+        FamilyLabelCount(TagFamily.mood, 'relaxed', 1),
+        FamilyLabelCount(TagFamily.mood, 'happy', 1),
       ]);
-      expect(families.instrumentCounts, const [
+      expect(families().instrumentCounts, const [
         FamilyLabelCount(TagFamily.instrument, 'piano', 1),
         FamilyLabelCount(TagFamily.instrument, 'drums', 1),
         FamilyLabelCount(TagFamily.instrument, 'violin', 1),
       ]);
     });
 
-    test('the Electronic sound tag says it is a Sound, not the style', () {
-      final labels = computeLibraryLabels(songs, const [], _tuning);
-      final electronic = labels.families.soundCounts.singleWhere(
-        (c) => c.soundTag == SoundTag.electronic,
-      );
-      expect(electronic.family, TagFamily.sound);
-      expect(electronic.instrumentTag, isNull);
-      expect(labels.styleCounts.single.kind, LabelKind.style);
-    });
-
-    test('the user\'s fixes win: "Not Party", "No violin", adding one', () {
+    test('the user\'s fixes win: "Not Happy", "No violin", adding one', () {
       final labels = computeLibraryLabels(
         songs,
         const [],
         _tuning,
         familyFixes: [
-          fix(1, TagFamily.sound, LabelFixAction.remove, 'party'),
+          fix(1, TagFamily.mood, LabelFixAction.remove, 'happy'),
           fix(1, TagFamily.instrument, LabelFixAction.remove, 'violin'),
           fix(3, TagFamily.instrument, LabelFixAction.set, 'guitar'),
-          fix(3, TagFamily.sound, LabelFixAction.set, 'acoustic'),
+          fix(3, TagFamily.mood, LabelFixAction.set, 'acoustic'),
         ],
       );
-      expect(labels.families.soundsBySongId[1], {SoundTag.electronic});
+      expect(labels.families.moodsBySongId[1], {SongMood.party});
       expect(labels.families.instrumentsBySongId[1], {InstrumentTag.piano});
       expect(labels.songIdsWithInstrument(InstrumentTag.guitar), [3]);
-      expect(labels.songIdsWithSound(SoundTag.acoustic), [3]);
-      expect(labels.songIdsWithSound(SoundTag.party), [2]);
+      expect(labels.songIdsWithMood(SongMood.acoustic), [3]);
+      expect(labels.songIdsWithMood(SongMood.party), [1, 2]);
     });
 
     test('the latest fix wins, and "don\'t tag" clears one family only', () {
-      final labels = computeLibraryLabels(
-        songs,
-        const [],
-        _tuning,
-        familyFixes: [
-          fix(2, TagFamily.sound, LabelFixAction.remove, 'party'),
-          fix(2, TagFamily.sound, LabelFixAction.set, 'party'),
-          fix(1, TagFamily.instrument, LabelFixAction.clear),
-        ],
+      final after = families([
+        fix(2, TagFamily.mood, LabelFixAction.remove, 'party'),
+        fix(2, TagFamily.mood, LabelFixAction.set, 'party'),
+        fix(1, TagFamily.instrument, LabelFixAction.clear),
+      ]);
+      expect(after.moodsBySongId[2], {SongMood.relaxed, SongMood.party});
+      expect(after.instrumentsBySongId.containsKey(1), isFalse);
+      expect(after.moodsBySongId[1], {SongMood.happy, SongMood.party});
+    });
+
+    test('a "don\'t tag" of a part of the moods leaves the other part to the AI', () {
+      expect(
+        families([
+          fix(1, TagFamily.mood, LabelFixAction.clear, MoodPart.firstFour.name),
+          fix(1, TagFamily.mood, LabelFixAction.set, 'sad'),
+          fix(2, TagFamily.mood, LabelFixAction.clear, MoodPart.partyAndAcoustic.name),
+        ]).moodsBySongId,
+        {
+          1: {SongMood.sad, SongMood.party},
+          2: {SongMood.relaxed},
+        },
       );
-      expect(labels.families.soundsBySongId[2], {SoundTag.party});
-      expect(labels.families.instrumentsBySongId.containsKey(1), isFalse);
-      expect(labels.families.soundsBySongId[1], {
-        SoundTag.party,
-        SoundTag.electronic,
-      });
+      expect(
+        families([fix(1, TagFamily.mood, LabelFixAction.clear)]).moodsBySongId.containsKey(1),
+        isFalse,
+      );
     });
 
     test('"Hide this label" leaves it out of the counts only', () {
@@ -266,40 +273,27 @@ void main() {
         songs,
         const [],
         _tuning,
-        familyFixes: [fix(null, TagFamily.sound, LabelFixAction.hide, 'party')],
+        familyFixes: [fix(null, TagFamily.mood, LabelFixAction.hide, 'party')],
       );
-      expect(labels.families.soundCounts.map((c) => c.label), ['electronic']);
-      expect(labels.families.allSoundCounts.map((c) => c.label), [
-        'party',
-        'electronic',
-      ]);
-      expect(labels.songIdsWithSound(SoundTag.party), [1, 2]);
+      expect(labels.families.moodCounts.map((c) => c.label), ['relaxed', 'happy']);
+      expect(labels.families.allMoodCounts.map((c) => c.label), ['party', 'relaxed', 'happy']);
+      expect(labels.songIdsWithMood(SongMood.party), [1, 2]);
     });
 
     test('a fix naming an unknown tag changes nothing', () {
-      final labels = computeLibraryLabels(
-        songs,
-        const [],
-        _tuning,
-        familyFixes: [fix(2, TagFamily.sound, LabelFixAction.set, 'loud')],
-      );
-      expect(labels.families.soundsBySongId[2], {SoundTag.party});
+      expect(families([fix(2, TagFamily.mood, LabelFixAction.set, 'loud')]).moodsBySongId[2], {
+        SongMood.relaxed,
+        SongMood.party,
+      });
     });
   });
 
   test('song facts carry the tags and which families the user fixed', () {
-    SongTagGuesses tags(SongLabelGuesses labels) => SongTagGuesses(
-      labels: labels,
-      bpm: 120,
-      danceability: 0.5,
-      moodHappy: 0.5,
-      moodSad: 0.1,
-      moodRelaxed: 0.2,
-      moodAggressive: 0.1,
-    );
+    SongTagGuesses tags(SongLabelGuesses labels) =>
+        SongTagGuesses(labels: labels, bpm: 120, danceability: 0.5);
     final facts = computeLibraryFacts(
       [
-        tags(song(1, party: 0.9, instrumentScores: {'piano': 0.8})),
+        tags(song(1, happy: 0.2, party: 0.9, instrumentScores: {'piano': 0.8})),
         tags(song(2)),
       ],
       const [],
@@ -307,10 +301,10 @@ void main() {
       tagTuning: const SongTagTuning(),
       familyFixes: [fix(1, TagFamily.instrument, LabelFixAction.set, 'violin')],
     ).factsBySongId;
-    expect(facts[1]!.sounds, {SoundTag.party});
+    expect(facts[1]!.moods, {SongMood.happy, SongMood.party});
     expect(facts[1]!.instruments, {InstrumentTag.piano, InstrumentTag.violin});
     expect(facts[1]!.fixedFamilies, {TagFamily.instrument});
-    expect(facts[2]!.sounds, isEmpty);
+    expect(facts[2]!.moods, isEmpty);
     expect(facts[2]!.instruments, isEmpty);
     expect(facts[2]!.fixedFamilies, isEmpty);
   });

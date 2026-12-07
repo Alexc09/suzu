@@ -4,6 +4,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/min_touch_target.dart';
 
 /// Hint badges and the "Fixed by you" mark have radius 6 (spec §2).
@@ -151,6 +152,27 @@ class SongInfoWrongButton extends StatelessWidget {
   static const double _sidePadding = 10;
   static const double _iconSize = 16;
 
+  static String _text(AppLocalizations l10n, {required bool isFixed}) =>
+      isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong;
+
+  static TextStyle _textStyle(BuildContext context) =>
+      context.appText.note.copyWith(fontWeight: FontWeight.w600);
+
+  /// How wide the button is, for a row that decides where to put it.
+  static double widthOf(BuildContext context, {required bool isFixed}) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: _text(AppLocalizations.of(context), isFixed: isFixed),
+        style: _textStyle(context),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width + _iconSize + AppSpacing.xs + 2 * _sidePadding;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -170,19 +192,177 @@ class SongInfoWrongButton extends StatelessWidget {
               fixedSize: const Size.fromHeight(_height),
               padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+              textStyle: _textStyle(context),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(AppIcons.edit, size: _iconSize),
                 const SizedBox(width: AppSpacing.xs),
-                Text(isFixed ? l10n.appSongInfoChange : l10n.appSongInfoWrong),
+                Text(_text(l10n, isFixed: isFixed)),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One row of an info card: icon, label, value, and for an AI tag its hint, "Wrong?" and the
+/// "Fixed by you" line.
+class SongInfoRow extends StatelessWidget {
+  const SongInfoRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.hint,
+    this.isHintStrong = false,
+    this.isFixed = false,
+    this.aiSaid,
+    this.onUndo,
+    this.onWrong,
+    this.keepsWordsWhole = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? hint;
+  final bool isHintStrong;
+  final bool isFixed;
+
+  /// "AI said: …" on a fixed row.
+  final String? aiSaid;
+
+  /// "Undo" on a fixed row; null hides it.
+  final VoidCallback? onUndo;
+
+  /// "Wrong?" (or "Change" on a fixed row); null hides the button.
+  final VoidCallback? onWrong;
+
+  /// Puts "Wrong?" under the text when a word of [value] does not fit beside it (large text on a
+  /// narrow phone), instead of breaking the word.
+  final bool keepsWordsWhole;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final wrong = onWrong;
+    final text = MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: songInfoLabelStyle(context)),
+          Text(value, style: songInfoValueStyle(context, isFixed: isFixed)),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: _HintBadge(text: hint!, isStrong: isHintStrong),
+            ),
+          if (isFixed) SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo),
+        ],
+      ),
+    );
+    final wrongButton = wrong == null
+        ? null
+        : SongInfoWrongButton(
+            isFixed: isFixed,
+            semanticLabel: l10n.songInfoRowWrongLabel(label),
+            onPressed: wrong,
+          );
+    Widget beside() => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: text),
+        ?wrongButton,
+      ],
+    );
+    Widget below() => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        text,
+        Align(alignment: AlignmentDirectional.centerEnd, child: wrongButton),
+      ],
+    );
+    // The row's padding gives "Wrong?" and Undo room for 48 dp touch areas.
+    return MinTouchTargetArea(
+      child: Padding(
+        padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(width: songInfoRowIconGap),
+            Expanded(
+              child: keepsWordsWhole && wrongButton != null
+                  ? LayoutBuilder(
+                      builder: (context, constraints) =>
+                          _longestWordWidth(context) +
+                                  SongInfoWrongButton.widthOf(context, isFixed: isFixed) >
+                              constraints.maxWidth
+                          ? below()
+                          : beside(),
+                    )
+                  : beside(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  double _longestWordWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: songInfoValueStyle(context, isFixed: isFixed),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.minIntrinsicWidth;
+    painter.dispose();
+    return width;
+  }
+}
+
+/// Spec §2 "Hint badge": strong is filled, weak has a dashed border and muted text.
+class _HintBadge extends StatelessWidget {
+  const _HintBadge({required this.text, required this.isStrong});
+
+  final String text;
+  final bool isStrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    if (!isStrong) {
+      return CustomPaint(
+        painter: DashedBorderPainter(color: colors.outlineVariant, radius: songInfoBadgeCorner),
+        child: label,
+      );
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: songInfoBadgeRadius,
+      ),
+      child: label,
     );
   }
 }

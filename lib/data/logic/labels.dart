@@ -1,9 +1,9 @@
 import '../config/tuning.dart';
 import '../database/enums.dart';
-import 'sound_instrument_tags.dart';
+import 'mood_instrument_tags.dart';
 import 'whisper_languages.dart';
 
-export 'sound_instrument_tags.dart';
+export 'mood_instrument_tags.dart';
 
 /// The AI's label guesses for one song.
 class SongLabelGuesses {
@@ -14,7 +14,7 @@ class SongLabelGuesses {
     required this.hasVocals,
     required this.languageCode,
     required this.languageProbability,
-    this.soundInstrument = SoundInstrumentScores.none,
+    this.scores = MoodInstrumentScores.none,
   });
 
   final int songId;
@@ -26,9 +26,8 @@ class SongLabelGuesses {
   final String? languageCode;
   final double? languageProbability;
 
-  /// Raw Sound and Instrument scores; [SoundInstrumentScores.none] when the
-  /// song has none.
-  final SoundInstrumentScores soundInstrument;
+  /// Raw mood and instrument scores.
+  final MoodInstrumentScores scores;
 }
 
 /// A user correction (see `LabelFixAction`). [songId] is null for
@@ -106,14 +105,13 @@ class LibraryLabels {
   final List<LabelCount> allStyleCounts;
   final List<LabelCount> allLanguageCounts;
 
-  /// Sound and Instrument tags per song and their counts, after the rules
+  /// Mood and Instrument tags per song and their counts, after the rules
   /// and the user's fixes.
   final FamilyLabels families;
 
   /// Songs that show [tag], by id.
-  List<int> songIdsWithSound(SoundTag tag) => [
-    for (final MapEntry(key: songId, value: tags)
-        in families.soundsBySongId.entries)
+  List<int> songIdsWithMood(SongMood tag) => [
+    for (final MapEntry(key: songId, value: tags) in families.moodsBySongId.entries)
       if (tags.contains(tag)) songId,
   ]..sort();
 
@@ -159,7 +157,7 @@ class LibraryLabels {
 /// - Fixes: "Not X" removes, "pick the right value" adds (style) or replaces
 ///   (language), "don't tag" clears, "Instrumental" also clears the
 ///   language, and "Hide this label" leaves the label out of the counts.
-/// - Sound and Instrument tags follow `computeFamilyLabels`, with their own
+/// - Mood and Instrument tags follow `computeFamilyLabels`, with their own
 ///   fixes in [familyFixes].
 LibraryLabels computeLibraryLabels(
   List<SongLabelGuesses> songs,
@@ -209,10 +207,7 @@ LibraryLabels computeLibraryLabels(
       const {},
     ),
     families: computeFamilyLabels(
-      [
-        for (final song in songs)
-          (songId: song.songId, scores: song.soundInstrument),
-      ],
+      [for (final song in songs) (songId: song.songId, scores: song.scores)],
       familyFixes,
       tuning,
     ),
@@ -251,7 +246,7 @@ class _SongLabelState {
         _applyLanguage(fix);
       case LabelField.vocals:
         _applyVocals(fix);
-      case LabelField.mood || LabelField.bpm || LabelField.key:
+      case LabelField.bpm || LabelField.key:
         break; // These fields carry no Styles-tab label.
     }
   }
@@ -369,22 +364,31 @@ String shortStyleName(String styleLabel) {
       : styleLabel.substring(at + styleGroupSeparator.length);
 }
 
+/// The stored smart playlist value for a whole style family ("Electronic---"): every style of
+/// that group. Made only from old "Sound is electronic" rules; the rule sheet offers single styles.
+String styleFamilyValue(String group) => '$group$styleGroupSeparator';
+
+/// "Electronic" for "Electronic---"; null for a single style.
+String? styleFamilyName(String value) => value.endsWith(styleGroupSeparator)
+    ? value.substring(0, value.length - styleGroupSeparator.length)
+    : null;
+
 /// The name shown for a label: the short style name, or the language name.
-/// Sound and Instrument names are translated, so only the UI words them
-/// (ARB `soundTagName` / `instrumentTagName`).
+/// Mood and Instrument names are translated, so only the UI words them
+/// (ARB `moodName` / `instrumentTagName`).
 String labelDisplayName(LabelKind kind, String label) => switch (kind) {
   LabelKind.style => shortStyleName(label),
   LabelKind.language => whisperLanguageName(label),
-  LabelKind.sound || LabelKind.instrument => throw ArgumentError(
-    'Sound and Instrument labels are worded in the UI, not by '
+  LabelKind.mood || LabelKind.instrument => throw ArgumentError(
+    'Mood and Instrument labels are worded in the UI, not by '
     'labelDisplayName ($kind "$label").',
   ),
 };
 
-/// The [TagFamily] of a Sound or Instrument label kind; null for styles and
+/// The [TagFamily] of a Mood or Instrument label kind; null for styles and
 /// languages.
 TagFamily? tagFamilyOf(LabelKind kind) => switch (kind) {
   LabelKind.style || LabelKind.language => null,
-  LabelKind.sound => TagFamily.sound,
+  LabelKind.mood => TagFamily.mood,
   LabelKind.instrument => TagFamily.instrument,
 };

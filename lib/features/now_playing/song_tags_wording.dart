@@ -79,14 +79,16 @@ extension SongTagsWording on SongTags {
   String? keyValue(AppLocalizations l10n) =>
       musicalKey ?? (isKeyFixed ? l10n.songInfoNotTagged : null);
 
-  /// The user's mood ("Happy", "Not tagged"), else the AI's mood line.
-  String moodValue(AppLocalizations l10n) {
-    if (isMoodFixed) {
-      final fixed = fixedMood;
-      return fixed == null ? l10n.songInfoNotTagged : l10n.nowPlayingMoodNameStart(fixed.name);
-    }
-    return _aiMoodValue(l10n);
-  }
+  /// "Happy · Party", or "Not tagged" after "don't tag".
+  String moodValue(AppLocalizations l10n) =>
+      moods.tags.isEmpty ? l10n.songInfoNotTagged : _moodNames(l10n, moods.tags);
+
+  /// The AI's moods, for "AI said: …" on a fixed row.
+  String aiSaidMoods(AppLocalizations l10n) =>
+      moods.aiTags.isEmpty ? l10n.tagFixUnknown : _moodNames(l10n, moods.aiTags);
+
+  String _moodNames(AppLocalizations l10n, List<String> names) =>
+      [for (final name in names) l10n.moodName(name)].join(l10n.songInfoMoodSeparator);
 
   /// Whether the user fixed [field] (the row shows "Fixed by you", "AI said"
   /// and Undo). A language taken away by "Instrumental" is not a language fix.
@@ -96,7 +98,6 @@ extension SongTagsWording on SongTags {
     LabelField.language => isLanguageFixed,
     LabelField.bpm => isTempoFixed,
     LabelField.key => isKeyFixed,
-    LabelField.mood => isMoodFixed,
   };
 
   /// What the AI said for [field], for "AI said: …" on a fixed row.
@@ -116,18 +117,7 @@ extension SongTagsWording on SongTags {
         return bpm == null ? unknown : l10n.songInfoBpm(bpm);
       case LabelField.key:
         return ai.musicalKey ?? unknown;
-      case LabelField.mood:
-        return _aiMoodValue(l10n);
     }
-  }
-
-  String _aiMoodValue(AppLocalizations l10n) {
-    final first = switch (moodLevel) {
-      MoodLevel.very => l10n.nowPlayingMoodVery(l10n.nowPlayingMoodName(mood.name)),
-      MoodLevel.plain => l10n.nowPlayingMoodNameStart(mood.name),
-      MoodLevel.aBit => l10n.nowPlayingMoodABit(l10n.nowPlayingMoodName(mood.name)),
-    };
-    return l10n.nowPlayingMoodWithSecond(first, l10n.nowPlayingMoodName(secondMood.name));
   }
 
   String energyValue(AppLocalizations l10n) => l10n.nowPlayingEnergyLevel(switch (energyWord) {

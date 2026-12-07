@@ -15,16 +15,10 @@ void main() {
   final l10n = AppLocalizationsEn();
 
   group('picks', () {
-    test('"Not Party" removes, adding appends, "None" clears', () {
-      const current = ['party', 'electronic'];
-      expect(tagsAfterPick(current, const RemoveFamilyTag('party')), [
-        'electronic',
-      ]);
-      expect(tagsAfterPick(current, const AddFamilyTag('acoustic')), [
-        'party',
-        'electronic',
-        'acoustic',
-      ]);
+    test('"No piano" removes, adding appends, "None" clears', () {
+      const current = ['piano', 'synth'];
+      expect(tagsAfterPick(current, const RemoveFamilyTag('piano')), ['synth']);
+      expect(tagsAfterPick(current, const AddFamilyTag('violin')), ['piano', 'synth', 'violin']);
       expect(tagsAfterPick(current, const ClearFamilyTags()), isEmpty);
     });
 
@@ -40,26 +34,20 @@ void main() {
 
   group('wording', () {
     test('choices and snackbars use the designed words', () {
-      expect(removeTagText(l10n, TagFamily.sound, 'party'), 'Not Party');
-      expect(removeTagText(l10n, TagFamily.instrument, 'violin'), 'No violin');
       expect(
-        familyFixDoneText(l10n, TagFamily.sound, const RemoveFamilyTag('party')),
-        'Party removed',
+        familyFixDoneText(l10n, TagFamily.instrument, const RemoveFamilyTag('violin')),
+        'Violin removed',
       );
       expect(
         familyFixDoneText(l10n, TagFamily.instrument, const AddFamilyTag('violin')),
         'Violin added',
       );
       expect(
-        familyFixDoneText(l10n, TagFamily.sound, const ClearFamilyTags()),
-        'Sound tags removed',
-      );
-      expect(
         familyFixDoneText(l10n, TagFamily.instrument, const ClearFamilyTags()),
         'Instrument tags removed',
       );
-      expect(familyTagsText(l10n, TagFamily.sound, const []), 'None');
-      expect(l10n.tagFamilyFixTitle('sound'), 'Wrong sound tag?');
+      expect(moodFixDoneText(l10n, const ['sad', 'acoustic']), 'Mood set to Sad · Acoustic');
+      expect(moodFixDoneText(l10n, const []), 'Mood tags removed');
       expect(l10n.tagFamilyFixTitle('instrument'), 'Wrong instrument?');
     });
   });
@@ -89,8 +77,8 @@ void main() {
         db,
         songId,
         embedding: axisEmbedding(0, Random(1)),
+        moodHappy: 0.8,
         soundParty: 0.9,
-        soundElectronic: 0.4,
         instrumentScores: instruments({'piano': 0.8, 'violin': 0.5}),
       );
     });
@@ -100,18 +88,45 @@ void main() {
         (await facts.libraryFacts()).factsBySongId[songId]!;
 
     test('a fix wins, and its Undo brings back the earlier tags', () async {
-      expect((await factsOf()).sounds, {SoundTag.party});
+      expect((await factsOf()).moods, {SongMood.happy, SongMood.party});
 
-      final undo = await actions.apply(songId, TagFamily.sound, [
-        'party',
-        'electronic',
+      final undo = await actions.apply(songId, TagFamily.mood, [
+        'sad',
+        'acoustic',
       ]);
-      expect((await factsOf()).sounds, {SoundTag.party, SoundTag.electronic});
-      expect((await factsOf()).fixedFamilies, {TagFamily.sound});
+      expect((await factsOf()).moods, {SongMood.sad, SongMood.acoustic});
+      expect((await factsOf()).fixedFamilies, {TagFamily.mood});
 
       await undo();
-      expect((await factsOf()).sounds, {SoundTag.party});
+      expect((await factsOf()).moods, {SongMood.happy, SongMood.party});
       expect(await labels.tagFamilyFixesForSong(songId), isEmpty);
+    });
+
+    test('moods equal to the AI\'s are not kept as a fix, and take the old one away', () async {
+      await actions.apply(songId, TagFamily.mood, ['sad']);
+      final undo = await actions.apply(
+        songId,
+        TagFamily.mood,
+        ['party', 'happy'],
+        aiTags: ['happy', 'party'],
+      );
+      expect(await labels.tagFamilyFixesForSong(songId), isEmpty);
+      await undo();
+      expect((await factsOf()).moods, {SongMood.sad});
+    });
+
+    test('"Back to the AI\'s guess" also takes "Not Party" from a label page away', () async {
+      await labels.addTagFamilyFix(
+        TagFamilyFix(
+          songId: songId,
+          family: TagFamily.mood,
+          action: LabelFixAction.remove,
+          value: 'party',
+        ),
+      );
+      expect((await factsOf()).moods, {SongMood.happy});
+      await actions.backToAiGuess(songId, TagFamily.mood);
+      expect((await factsOf()).moods, {SongMood.happy, SongMood.party});
     });
 
     test('a second fix replaces the first; Undo puts the first back', () async {
@@ -131,9 +146,9 @@ void main() {
           value: 'violin',
         ),
       );
-      await actions.apply(songId, TagFamily.sound, const []);
-      final undoSound = await actions.backToAiGuess(songId, TagFamily.sound);
-      expect((await factsOf()).sounds, {SoundTag.party});
+      await actions.apply(songId, TagFamily.mood, const []);
+      final undoMoods = await actions.backToAiGuess(songId, TagFamily.mood);
+      expect((await factsOf()).moods, {SongMood.happy, SongMood.party});
       final undoInstruments = await actions.backToAiGuess(
         songId,
         TagFamily.instrument,
@@ -141,8 +156,8 @@ void main() {
       expect((await factsOf()).instruments, {InstrumentTag.piano});
       await undoInstruments();
 
-      await undoSound();
-      expect((await factsOf()).sounds, isEmpty);
+      await undoMoods();
+      expect((await factsOf()).moods, isEmpty);
     });
   });
 }

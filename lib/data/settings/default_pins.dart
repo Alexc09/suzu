@@ -10,7 +10,7 @@ class DefaultPin {
   final LabelKind kind;
 
   /// Short style name ("Soundtrack"), Whisper language code ("ja"), or a
-  /// Sound or Instrument tag name ("piano").
+  /// Mood or Instrument tag name ("piano").
   final String name;
 }
 
@@ -37,20 +37,13 @@ List<(LabelKind, String)> resolveDefaultPins(
   ];
 }
 
-String? _storedLabel(DefaultPin pin, LibraryLabels labels) =>
-    switch (pin.kind) {
-      LabelKind.style => labels.styleCountFor(pin.name)?.label,
-      LabelKind.language =>
-        labels.allLanguageCounts
-            .where((c) => c.label == pin.name)
-            .firstOrNull
-            ?.label,
-      LabelKind.sound => _familyLabel(labels.families.allSoundCounts, pin),
-      LabelKind.instrument => _familyLabel(
-        labels.families.allInstrumentCounts,
-        pin,
-      ),
-    };
+String? _storedLabel(DefaultPin pin, LibraryLabels labels) => switch (pin.kind) {
+  LabelKind.style => labels.styleCountFor(pin.name)?.label,
+  LabelKind.language =>
+    labels.allLanguageCounts.where((c) => c.label == pin.name).firstOrNull?.label,
+  LabelKind.mood => _familyLabel(labels.families.allMoodCounts, pin),
+  LabelKind.instrument => _familyLabel(labels.families.allInstrumentCounts, pin),
+};
 
 String? _familyLabel(List<FamilyLabelCount> counts, DefaultPin pin) =>
     counts.where((c) => c.label == pin.name).firstOrNull?.label;

@@ -11,21 +11,16 @@ extension SongVoiceWords on SongVoice {
 }
 
 extension SongMoodWords on SongMood {
-  String label(AppLocalizations l10n) => switch (this) {
-    SongMood.relaxed => l10n.libraryMoodRelaxed,
-    SongMood.happy => l10n.libraryMoodHappy,
-    SongMood.sad => l10n.libraryMoodSad,
-    SongMood.aggressive => l10n.libraryMoodAggressive,
-  };
-}
-
-extension SoundTagWords on SoundTag {
-  String label(AppLocalizations l10n) => l10n.soundTagName(name);
+  String label(AppLocalizations l10n) => l10n.moodName(name);
 }
 
 extension InstrumentTagWords on InstrumentTag {
   String label(AppLocalizations l10n) => l10n.instrumentTagName(name);
 }
+
+/// "1 star or more" … "4 stars or more", "5 stars".
+String starsOrMoreText(AppLocalizations l10n, int stars) =>
+    stars >= filterMaxStars ? l10n.libraryFilterFiveStars : l10n.libraryFilterStars(stars);
 
 enum TempoPresetKind { slow, medium, fast }
 

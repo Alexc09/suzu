@@ -10,11 +10,11 @@ import '../../data/logic/song_facts.dart';
 /// user's fixes (they come from [LibraryFacts]). Blocks live in memory only: they are not saved
 /// across app restarts.
 
-/// What a block is about. Moods are not offered (the design has no way to add them).
-enum SearchBlockKind { style, language, voice, sound, instrument }
+/// What a block is about.
+enum SearchBlockKind { style, language, voice, mood, instrument }
 
 /// One label a block stands for: a full style label ("Pop---K-pop"), a language code ("ja"),
-/// [vocalsYes] / [vocalsNo], a [SoundTag] name or an [InstrumentTag] name.
+/// [vocalsYes] / [vocalsNo], a [SongMood] name or an [InstrumentTag] name.
 @immutable
 class SearchBlockKey {
   const SearchBlockKey(this.kind, this.value);
@@ -31,7 +31,7 @@ class SearchBlockKey {
   LabelKind? get labelKind => switch (kind) {
     SearchBlockKind.style => LabelKind.style,
     SearchBlockKind.language => LabelKind.language,
-    SearchBlockKind.sound => LabelKind.sound,
+    SearchBlockKind.mood => LabelKind.mood,
     SearchBlockKind.instrument => LabelKind.instrument,
     SearchBlockKind.voice => null,
   };
@@ -153,12 +153,46 @@ String joinSearchBlockWords(
   return text;
 }
 
-/// Whether the sentence reads "Songs that are …" (styles, languages, instrumental) rather than
-/// "Songs …" (with vocals, with a sound, with an instrument), by the first block.
-bool searchSentenceSaysThatAre(SearchBlockKey first) =>
-    first.kind == SearchBlockKind.style ||
-    first.kind == SearchBlockKind.language ||
-    first == SearchBlockKey.instrumental;
+/// Whether the sentence reads "Songs that are …" (styles, languages, moods, instrumental) rather
+/// than "Songs with …" (vocals, an instrument), by the first block.
+bool searchSentenceSaysThatAre(SearchBlockKey first) => !_readsWith(first);
+
+/// "with vocals", "with piano".
+bool _readsWith(SearchBlockKey key) =>
+    key.kind == SearchBlockKind.instrument || key == SearchBlockKey.vocals;
+
+/// How a mood reads in the sentence.
+enum SearchMoodForm {
+  /// "Songs that are sad".
+  plain,
+
+  /// "Songs with piano and a sad feel": the "with" before it covers it.
+  feel,
+
+  /// "Songs with piano and J-pop and with a sad feel".
+  withFeel,
+}
+
+/// Each block's mood form ([SearchMoodForm.plain] for other kinds). A mood after "with …" would
+/// read wrong as a plain word ("Songs with piano and sad"), so it becomes "a sad feel".
+List<SearchMoodForm> searchMoodForms(List<SearchBlockKey> keys) {
+  final forms = <SearchMoodForm>[];
+  for (final (i, key) in keys.indexed) {
+    if (i == 0 || key.kind != SearchBlockKind.mood) {
+      forms.add(SearchMoodForm.plain);
+      continue;
+    }
+    final followsWith = _readsWith(keys[i - 1]) || forms[i - 1] != SearchMoodForm.plain;
+    forms.add(
+      followsWith
+          ? SearchMoodForm.feel
+          : _readsWith(keys.first)
+          ? SearchMoodForm.withFeel
+          : SearchMoodForm.plain,
+    );
+  }
+  return forms;
+}
 
 /// A label the user can add, with its song count.
 @immutable
@@ -237,15 +271,19 @@ class SearchLabelSets {
       ..add(SearchLabelOffer(SearchBlockKey.instrumental, instrumental.length));
 
     final families = labels.families;
-    for (final MapEntry(key: songId, value: tags) in families.soundsBySongId.entries) {
+    for (final MapEntry(key: songId, value: tags) in families.moodsBySongId.entries) {
       for (final tag in tags) {
-        (ids[SearchBlockKey(SearchBlockKind.sound, tag.name)] ??= {}).add(songId);
+        (ids[SearchBlockKey(SearchBlockKind.mood, tag.name)] ??= {}).add(songId);
       }
     }
     addCounts(
-      SearchBlockKind.sound,
-      [for (final c in families.allSoundCounts) (c.label, c.songCount)],
-      {for (final c in families.soundCounts) c.label},
+      SearchBlockKind.mood,
+      [
+        for (final mood in SongMood.values)
+          for (final c in families.allMoodCounts)
+            if (c.label == mood.name) (c.label, c.songCount),
+      ],
+      {for (final c in families.moodCounts) c.label},
     );
     for (final MapEntry(key: songId, value: tags) in families.instrumentsBySongId.entries) {
       for (final tag in tags) {
@@ -264,7 +302,8 @@ class SearchLabelSets {
   final Map<SearchBlockKey, Set<int>> _idsByKey;
   final Set<SearchBlockKey> _hidden;
 
-  /// Every label that can be added, biggest first inside each kind; hidden labels left out.
+  /// Every label that can be added, biggest first inside each kind (moods in their own order);
+  /// hidden labels left out.
   final List<SearchLabelOffer> offers;
 
   Set<int> idsOf(SearchBlockKey key) => _idsByKey[key] ?? const {};

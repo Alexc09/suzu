@@ -28,7 +28,7 @@ void main() {
       expect(t.mixes.shownYesterdayPenalty, 0.15);
       expect(t.labels.styleMinScore, 0.1);
       expect(t.labels.languageMinConfidence, 0.7);
-      expect(t.labels.soundMinScore, 0.7);
+      expect(t.labels.moodMinScore, 0.7);
       expect(t.labels.instrumentTopRank, 3);
       expect(t.labels.instrumentMinScore, 0.3);
       expect(t.mixes.guessMinSongs, 5);
@@ -43,8 +43,6 @@ void main() {
       expect(t.songTags.styleMaybeFrom, 0.20);
       expect(t.songTags.tempoMediumFromBpm, 90);
       expect(t.songTags.tempoFastFromBpm, 130);
-      expect(t.songTags.moodVeryFrom, 0.90);
-      expect(t.songTags.moodPlainFrom, 0.70);
       expect(t.songTags.energyCalmBelow, 0.0);
       expect(t.songTags.energyEnergeticAbove, 0.25);
       expect(t.songTags.matchVeryCloseFrom, 0.85);
@@ -85,7 +83,7 @@ void main() {
       expect(t.queue.pageSize, d.queue.pageSize);
       expect(t.queue.similarityShuffleTopCount, d.queue.similarityShuffleTopCount);
       expect(t.mixes.guessMinSongs, d.mixes.guessMinSongs);
-      expect(t.labels.soundMinScore, d.labels.soundMinScore);
+      expect(t.labels.moodMinScore, d.labels.moodMinScore);
       expect(t.labels.instrumentTopRank, d.labels.instrumentTopRank);
       expect(t.labels.instrumentMinScore, d.labels.instrumentMinScore);
       expect(t.moreLikeThis.sheetSongCount, d.moreLikeThis.sheetSongCount);
@@ -188,10 +186,10 @@ void main() {
 
     test('an out-of-range instrument rank falls back to 3', () {
       final result = Tuning.parse(
-        '{"version": 1, "labels": {"instrumentTopRank": 41, "soundMinScore": 0.8}}',
+        '{"version": 1, "labels": {"instrumentTopRank": 41, "moodMinScore": 0.8}}',
       );
       expect(result.tuning.labels.instrumentTopRank, 3);
-      expect(result.tuning.labels.soundMinScore, 0.8);
+      expect(result.tuning.labels.moodMinScore, 0.8);
       expect(result.problems, contains(startsWith('labels.instrumentTopRank = 41 is not valid')));
     });
 

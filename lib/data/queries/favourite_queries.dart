@@ -54,6 +54,9 @@ class FavouriteQueries extends DatabaseAccessor<AppDatabase> with _$FavouriteQue
     return {for (final row in await query.get()) row.read(favourites.songId)!};
   }
 
+  Stream<Map<int, int>> watchRatings() =>
+      select(ratings).watch().map((rows) => {for (final r in rows) r.songId: r.stars});
+
   Future<int?> ratingFor(int songId) async {
     final row = await (select(ratings)..where((r) => r.songId.equals(songId))).getSingleOrNull();
     return row?.stars;

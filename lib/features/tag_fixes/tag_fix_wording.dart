@@ -24,31 +24,6 @@ String keyText(AppLocalizations l10n, String musicalKey) {
 String noteText(AppLocalizations l10n, String note) =>
     l10n.tagFixNoteName(note.replaceAll('#', 's'));
 
-/// "Very relaxed", "Relaxed" or "A bit relaxed" (spec §6.4).
-String moodStrengthText(
-  AppLocalizations l10n,
-  Mood mood,
-  double score,
-  WrongTagData data,
-) {
-  final tuning = data.tagTuning;
-  if (score >= tuning.moodVeryFrom) {
-    return l10n.tagFixMoodVery(l10n.tagFixMoodLower(mood.name));
-  }
-  if (score >= tuning.moodPlainFrom) return l10n.tagFixMood(mood.name);
-  return l10n.tagFixMoodABit(l10n.tagFixMoodLower(mood.name));
-}
-
-/// "Relaxed, also happy" (spec §6.4).
-String moodGuessText(AppLocalizations l10n, WrongTagData data) {
-  final moods = data.moodsByStrength;
-  final first = moods.first;
-  return l10n.tagFixMoodAlso(
-    moodStrengthText(l10n, first, data.moodScores[first]!, data),
-    l10n.tagFixMoodLower(moods[1].name),
-  );
-}
-
 /// "Tempo 123 BPM (medium)" (spec §6.5).
 String tempoText(AppLocalizations l10n, int bpm, WrongTagData data) {
   final tuning = data.tagTuning;
@@ -72,8 +47,6 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
       return code == null ? l10n.tagFixUnknown : languageName(code, l10n);
     case LabelField.vocals:
       return data.aiHasVocals ? l10n.tagFixHasSinging : l10n.tagFixInstrumental;
-    case LabelField.mood:
-      return moodGuessText(l10n, data);
     case LabelField.bpm:
       final bpm = data.aiBpm;
       return bpm == null
@@ -108,7 +81,6 @@ String fixDoneText(
       hadLanguage
           ? l10n.tagFixMarkedInstrumentalLanguageToo
           : l10n.tagFixMarkedInstrumental,
-    MoodChoice(:final mood?) => l10n.tagFixMoodSet(l10n.tagFixMood(mood)),
     TempoChoice(:final bpm?) => l10n.tagFixTempoSet(bpm),
     KeyChoice(:final musicalKey?) => l10n.tagFixKeySet(
       keyText(l10n, musicalKey),

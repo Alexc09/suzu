@@ -300,7 +300,7 @@ class LabelTuning {
     this.styleTopGuesses = 3,
     this.styleMinScore = 0.1,
     this.languageMinConfidence = 0.7,
-    this.soundMinScore = 0.7,
+    this.moodMinScore = 0.7,
     this.instrumentTopRank = 3,
     this.instrumentMinScore = 0.3,
   });
@@ -316,7 +316,7 @@ class LabelTuning {
         min: 0,
         max: 1,
       ),
-      soundMinScore: r.number('soundMinScore', d.soundMinScore, min: 0, max: 1),
+      moodMinScore: r.number('moodMinScore', d.moodMinScore, min: 0, max: 1),
       instrumentTopRank: r.integer('instrumentTopRank', d.instrumentTopRank, min: 1, max: 40),
       instrumentMinScore: r.number('instrumentMinScore', d.instrumentMinScore, min: 0, max: 1),
     );
@@ -331,8 +331,8 @@ class LabelTuning {
   /// A language shows only for sung songs with at least this confidence.
   final double languageMinConfidence;
 
-  /// A Sound tag (Party, Acoustic, Electronic) shows from this score.
-  final double soundMinScore;
+  /// A mood shows from this score (the strongest of the first four always shows).
+  final double moodMinScore;
 
   /// An Instrument tag shows when its label is among the song's this-many
   /// highest of the 40 instrument scores…
@@ -402,8 +402,6 @@ class SongTagTuning {
     this.styleMaybeFrom = 0.20,
     this.tempoMediumFromBpm = 90,
     this.tempoFastFromBpm = 130,
-    this.moodVeryFrom = 0.90,
-    this.moodPlainFrom = 0.70,
     this.energyCalmBelow = 0.0,
     this.energyEnergeticAbove = 0.25,
     this.matchVeryCloseFrom = 0.85,
@@ -417,8 +415,6 @@ class SongTagTuning {
       styleMaybeFrom: r.number('styleMaybeFrom', d.styleMaybeFrom, min: 0, max: 1),
       tempoMediumFromBpm: r.number('tempoMediumFromBpm', d.tempoMediumFromBpm, min: 1, max: 400),
       tempoFastFromBpm: r.number('tempoFastFromBpm', d.tempoFastFromBpm, min: 1, max: 400),
-      moodVeryFrom: r.number('moodVeryFrom', d.moodVeryFrom, min: 0, max: 1),
-      moodPlainFrom: r.number('moodPlainFrom', d.moodPlainFrom, min: 0, max: 1),
       energyCalmBelow: r.number('energyCalmBelow', d.energyCalmBelow, min: -1, max: 1),
       energyEnergeticAbove: r.number(
         'energyEnergeticAbove',
@@ -442,12 +438,6 @@ class SongTagTuning {
 
   /// …"medium" below this one, and "fast" from it.
   final double tempoFastFromBpm;
-
-  /// The strongest mood is "Very …" from this score…
-  final double moodVeryFrom;
-
-  /// …plain ("Relaxed") from this one, and "A bit …" below it.
-  final double moodPlainFrom;
 
   /// Energy = (danceability + happy + aggressive)/3 − relaxed/3. "Calm" below
   /// this…

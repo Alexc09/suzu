@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/embedding_codec.dart';
-import 'package:music_player/data/logic/sound_instrument_tags.dart';
+import 'package:music_player/data/logic/mood_instrument_tags.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/scanned_song.dart';
 

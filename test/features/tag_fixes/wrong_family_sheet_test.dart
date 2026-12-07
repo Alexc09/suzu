@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_fixes/family_fix_flow.dart';
@@ -11,8 +12,9 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import 'fix_view_sheet.dart';
 
-/// "Wrong sound tag?" and "Wrong instrument?" on a made-up song.
+/// "Wrong mood?" and "Wrong instrument?" on a made-up song.
 void main() {
   late AppDatabase db;
   late int songId;
@@ -29,9 +31,10 @@ void main() {
       db,
       songId,
       embedding: axisEmbedding(0, Random(1)),
+      moodHappy: 0.6, // The strongest of the first four: shown, though under 70%.
+      moodRelaxed: 0.3,
       soundParty: 0.82,
-      soundElectronic: 0.70, // Exactly at the 70% cut-off: shown.
-      soundAcoustic: 0.12,
+      soundAcoustic: null, // An older tags file has no score for it.
       instrumentScores: instruments({
         'synthesizer': 0.91,
         'drums': 0.64,
@@ -60,11 +63,15 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextButton(
-                onPressed: () => showWrongFamilySheet(
+                onPressed: () => showFixView(
                   context,
-                  songId: songId,
-                  family: family,
-                  tappedTag: tappedTag,
+                  (context, onClose) => wrongFamilyTagView(
+                    context,
+                    songId: songId,
+                    family: family,
+                    tappedTag: tappedTag,
+                    onClose: onClose,
+                  ),
                 ),
                 child: const Text('Open'),
               ),
@@ -108,33 +115,35 @@ void main() {
   }
 
   for (final variant in themeVariants) {
-    testWidgets('sound sheet: guesses, rule and choices (${variant.name})', (
+    testWidgets('mood: the AI\'s moods, the rule and six switches (${variant.name})', (
       tester,
     ) async {
       await open(
         tester,
         app(
-          family: TagFamily.sound,
+          family: TagFamily.mood,
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
       );
-      expect(find.text('Wrong sound tag?'), findsOneWidget);
+      expect(find.text('Wrong mood?'), findsOneWidget);
       expect(find.text('Paper Lanterns · Made-up Band'), findsOneWidget);
-      expect(find.text('82%'), findsOneWidget);
-      expect(find.text('70%'), findsOneWidget);
-      expect(find.text('12%'), findsOneWidget);
-      expect(find.text('Shown'), findsNWidgets(2));
-      expect(find.text('Not shown'), findsOneWidget);
+      expect(find.text('Happy · Party'), findsOneWidget);
       expect(
-        find.text('A sound tag shows when the AI is at least 70% sure.'),
+        find.text(
+          'A mood shows when the AI is at least 70% sure. The strongest of the first four always '
+          'shows.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('Not Party'), findsOneWidget);
-      expect(find.text('Not Electronic'), findsOneWidget);
-      expect(find.text('Add a missing one'), findsOneWidget);
-      expect(find.text('The AI: 12% sure'), findsOneWidget);
-      expect(find.text('No sound tag is shown'), findsOneWidget);
+      expect(find.text('Turn on every mood that fits'), findsOneWidget);
+      expect(
+        [for (final s in tester.widgetList<Switch>(find.byType(Switch))) s.value],
+        [false, true, false, false, true, false],
+      );
+      expect(find.text('The AI: 82% sure'), findsOneWidget);
+      expect(find.textContaining('The AI: '), findsNWidgets(5), reason: 'Acoustic has no score');
+      expect(find.text('No mood is shown'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
     });
 
@@ -167,38 +176,53 @@ void main() {
     });
   }
 
-  testWidgets('"Not Party" saves the whole list; Song info\'s Undo goes back', (
-    tester,
-  ) async {
-    await open(tester, app(family: TagFamily.sound));
-    await tapText(tester, 'Not Party');
-    expect(find.text('Party removed'), findsOneWidget);
-    var fixes = await tester.runAsync(
-      () => db.tagFamilyFixQueries.fixesForSong(songId),
-    );
-    expect(
-      [for (final f in fixes!) (f.action, f.value)],
-      [(LabelFixAction.clear, null), (LabelFixAction.set, 'electronic')],
-    );
+  bool canSave(WidgetTester tester) =>
+      tester.widget<PillButton>(find.widgetWithText(PillButton, 'Save mood')).onPressed != null;
 
-    // Reopened, the sheet has no "Fixed by you" mark (it lives on Song
-    // info's row, design) and no "Not Party" choice.
-    await tester.tap(find.text('Open'));
-    await settle(tester);
-    expect(find.text('Fixed by you'), findsNothing);
-    expect(find.text('Not Party'), findsNothing);
-    Navigator.of(tester.element(find.text('Wrong sound tag?'))).pop();
-    await settle(tester);
+  Future<List<(LabelFixAction, String?)>> savedFixes(WidgetTester tester) async => [
+    for (final f in (await tester.runAsync(() => db.tagFamilyFixQueries.fixesForSong(songId)))!)
+      (f.action, f.value),
+  ];
 
+  testWidgets('moods are saved only with "Save mood", which needs a change', (tester) async {
+    await open(tester, app(family: TagFamily.mood));
+    expect(canSave(tester), isFalse);
+    await tapText(tester, 'Sad');
+    expect(canSave(tester), isTrue);
+    await tapText(tester, 'Sad');
+    expect(canSave(tester), isFalse, reason: 'changed back');
+    expect(await savedFixes(tester), isEmpty);
+
+    await tapText(tester, 'None of these / don’t tag');
+    expect(tester.widgetList<Switch>(find.byType(Switch)).any((s) => s.value), isFalse);
+    await tapText(tester, 'Sad');
+    await tapText(tester, 'Acoustic');
+    await tapText(tester, 'Save mood');
+    expect(find.text('Wrong mood?'), findsNothing);
+    expect(find.text('Mood set to Sad · Acoustic'), findsOneWidget);
+    expect(await savedFixes(tester), [
+      (LabelFixAction.clear, null),
+      (LabelFixAction.set, 'sad'),
+      (LabelFixAction.set, 'acoustic'),
+    ]);
+
+    // Song info's Undo: "Back to the AI's guess" with no Undo action (design).
     await tester.tap(find.text('Back to AI'));
     await settle(tester);
-    // "Back to the AI's guess" with no Undo action (design).
     expect(find.text('Back to the AI’s guess'), findsOneWidget);
     expect(find.text('Undo'), findsNothing);
-    fixes = await tester.runAsync(
-      () => db.tagFamilyFixQueries.fixesForSong(songId),
-    );
-    expect(fixes, isEmpty);
+    expect(await savedFixes(tester), isEmpty);
+  });
+
+  testWidgets('saving no mood says so, and Undo brings the AI\'s back', (tester) async {
+    await open(tester, app(family: TagFamily.mood));
+    await tapText(tester, 'None of these / don’t tag');
+    await tapText(tester, 'Save mood');
+    expect(find.text('Mood tags removed'), findsOneWidget);
+    expect(await savedFixes(tester), [(LabelFixAction.clear, null)]);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(await savedFixes(tester), isEmpty);
   });
 
   testWidgets('adding a missing tag and "None of these" word the snackbar', (

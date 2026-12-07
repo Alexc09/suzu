@@ -17,16 +17,22 @@ import 'wrong_tag_frame.dart';
 /// What the user picked, with the tags the song showed just before.
 typedef FamilySheetPick = ({FamilyPick pick, List<String> tagsBefore});
 
-/// "Wrong sound tag?" / "Wrong instrument?" (design 2026-12-04): the AI's
-/// scores for every tag of the family, then "Not Party" for each tag the
-/// song shows (the tapped one first), "Add a missing one", and "None of
-/// these". Picking closes the sheet with a [FamilySheetPick]; the flow in
-/// `family_fix_flow.dart` saves it.
+/// "Wrong instrument?" (design 2026-12-04) inside the Song info sheet: the AI's
+/// scores for every instrument, then "No violin" for each one the song shows (the
+/// tapped one first), "Add a missing one", and "None of these". Picking calls
+/// [onPick]; the flow in `family_fix_flow.dart` saves it.
 class WrongFamilySheet extends ConsumerWidget {
-  const WrongFamilySheet({super.key, required this.songId, required this.family, this.tappedTag});
+  const WrongFamilySheet({
+    super.key,
+    required this.songId,
+    required this.onBack,
+    required this.onPick,
+    this.tappedTag,
+  });
 
   final int songId;
-  final TagFamily family;
+  final VoidCallback onBack;
+  final ValueChanged<FamilySheetPick> onPick;
 
   /// The tag chip the user tapped on Song info; null for "Wrong?".
   final String? tappedTag;
@@ -34,14 +40,15 @@ class WrongFamilySheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(familyFixDataProvider((songId: songId, family: family)));
+    final state = ref.watch(familyFixDataProvider((songId: songId, family: TagFamily.instrument)));
     final data = state.value;
     final artist = shownArtist(data?.artist, l10n.unknownArtist);
     return WrongTagFrame(
-      title: l10n.tagFamilyFixTitle(family.name),
+      title: l10n.tagFamilyFixTitle(TagFamily.instrument.name),
       subtitle: data == null ? null : l10n.tagFixSongLine(data.title, artist),
+      onBack: onBack,
       child: switch (state) {
-        AsyncValue(:final value?) => _Body(data: value, tappedTag: tappedTag),
+        AsyncValue(:final value?) => _Body(data: value, tappedTag: tappedTag, onPick: onPick),
         AsyncError() => EmptyState(icon: AppIcons.errorIcon, title: l10n.tagFixLoadError),
         _ => const ListSkeleton(rowCount: 4),
       },
@@ -50,9 +57,10 @@ class WrongFamilySheet extends ConsumerWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.data, required this.tappedTag});
+  const _Body({required this.data, required this.tappedTag, required this.onPick});
 
   final FamilyFixData data;
+  final ValueChanged<FamilySheetPick> onPick;
   final String? tappedTag;
 
   @override
@@ -61,8 +69,7 @@ class _Body extends StatelessWidget {
     final view = data.view;
     final family = view.family;
     final current = view.tags;
-    void choose(FamilyPick pick) =>
-        Navigator.of(context).pop<FamilySheetPick>((pick: pick, tagsBefore: current));
+    void choose(FamilyPick pick) => onPick((pick: pick, tagsBefore: current));
     final missing = [
       for (final tag in view.allTagsByScore)
         if (!current.contains(tag)) tag,
@@ -78,7 +85,7 @@ class _Body extends StatelessWidget {
               for (final tag in removableTags(current, tappedTag))
                 ChoiceRow(
                   icon: AppIcons.removeCircle,
-                  title: removeTagText(l10n, family, tag),
+                  title: l10n.instrumentNoTag(l10n.instrumentTagNameLower(tag)),
                   subtitle: l10n.tagFamilyRemovesTag(familyTagName(l10n, family, tag)),
                   isSelected: false,
                   onTap: () => choose(RemoveFamilyTag(tag)),
@@ -131,13 +138,10 @@ class _GuessBlock extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final view = data.view;
     final tuning = data.tuning;
-    final rule = switch (view.family) {
-      TagFamily.sound => l10n.tagFamilySoundRule(percentOf(tuning.soundMinScore)),
-      TagFamily.instrument => l10n.tagFamilyInstrumentRule(
-        tuning.instrumentTopRank,
-        percentOf(tuning.instrumentMinScore),
-      ),
-    };
+    final rule = l10n.tagFamilyInstrumentRule(
+      tuning.instrumentTopRank,
+      percentOf(tuning.instrumentMinScore),
+    );
     return AiGuessCard(
       children: [
         AiGuessLines(

@@ -82,6 +82,18 @@ void main() {
     );
   });
 
+  test('moods read right after any other block', () {
+    const sad = SearchBlockKey(SearchBlockKind.mood, 'sad');
+    const party = SearchBlockKey(SearchBlockKind.mood, 'party');
+    String sentence(List<SearchBlockKey> keys) =>
+        AppLocalizationsEn().searchBlocksSentence(_add(keys), '');
+    expect(sentence([sad]), 'Songs that are sad');
+    expect(sentence([_jpop, party]), 'Songs that are J-pop and good for a party');
+    expect(sentence([_piano, sad]), 'Songs with piano and a sad feel');
+    expect(sentence([_piano, sad, party]), contains('a sad feel or a party feel'));
+    expect(sentence([_piano, _jpop, sad]), 'Songs with piano and J-pop and with a sad feel');
+  });
+
   test('"Playing from" says what the search was, as the design words it', () {
     final l10n = AppLocalizationsEn();
     final blocks = _add([_jpop, _kpop]);

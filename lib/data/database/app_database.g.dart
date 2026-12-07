@@ -2198,8 +2198,9 @@ class SongAnalysisRow extends DataClass implements Insertable<SongAnalysisRow> {
   final double moodRelaxed;
   final double moodAggressive;
 
-  /// Raw Sound scores (0–1), kept so the rules can be retuned later
-  /// (`sound_instrument_tags.dart`). Null when the tags file had none.
+  /// Raw scores (0–1), kept so the rules can be retuned later. Party and Acoustic are moods
+  /// (`mood_instrument_tags.dart`); they were "sound" tags before schema v7, hence the names.
+  /// Electronic is kept but not shown. Null when the tags file had none.
   final double? soundParty;
   final double? soundAcoustic;
   final double? soundElectronic;
@@ -3703,8 +3704,8 @@ class TagFamilyFixRow extends DataClass implements Insertable<TagFamilyFixRow> {
   final TagFamily family;
   final LabelFixAction action;
 
-  /// The tag's name (`party`, `violin` …). Null only for
-  /// `LabelFixAction.clear`.
+  /// The tag's name (`party`, `violin` …). For `LabelFixAction.clear` it is null, or the part of
+  /// the moods to clear (`MoodPart`).
   final String? value;
   final DateTime createdAt;
   const TagFamilyFixRow({

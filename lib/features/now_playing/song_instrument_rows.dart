@@ -5,42 +5,27 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/min_touch_target.dart';
-import '../../data/database/enums.dart';
 import '../../data/logic/labels.dart' show SongFamilyTagView;
 import 'song_info_parts.dart';
 
-/// "Party" or "Piano". (The "Wrong tag?" sheets word tags the same way;
-/// features never import each other, and the words live once in the ARB.)
-String _tagName(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
-  TagFamily.sound => l10n.soundTagName(tag),
-  TagFamily.instrument => l10n.instrumentTagName(tag),
-};
-
-/// Song info's "Sound" or "Instruments" row (design 2026-12-04): each tag
-/// is a filled AI chip that opens "Wrong tag?" for that tag, and the row has
+/// Song info's "Instruments" row (design 2026-12-04): each instrument is a
+/// filled AI chip that opens "Wrong instrument?" for that one, and the row has
 /// "Wrong?" (or "Change" once fixed). Null when the row is hidden: the song
-/// shows no tag of [view]'s family and the user did not fix it (never
+/// shows no instrument and the user did not fix it (never
 /// "unknown"). A fix that left no tag shows "None" with the "Fixed by you"
 /// mark, "AI said: …" and Undo.
-Widget? songFamilyRow({
-  required TagFamily family,
+Widget? songInstrumentsRow({
   required SongFamilyTagView view,
   required void Function(String? tappedTag) onWrong,
   required VoidCallback onUndo,
 }) {
   if (view.tags.isEmpty && !view.isFixed) return null;
-  return _SongFamilyRow(family: family, view: view, onWrong: onWrong, onUndo: onUndo);
+  return _SongInstrumentsRow(view: view, onWrong: onWrong, onUndo: onUndo);
 }
 
-class _SongFamilyRow extends StatelessWidget {
-  const _SongFamilyRow({
-    required this.family,
-    required this.view,
-    required this.onWrong,
-    required this.onUndo,
-  });
+class _SongInstrumentsRow extends StatelessWidget {
+  const _SongInstrumentsRow({required this.view, required this.onWrong, required this.onUndo});
 
-  final TagFamily family;
   final SongFamilyTagView view;
   final void Function(String? tappedTag) onWrong;
   final VoidCallback onUndo;
@@ -49,14 +34,10 @@ class _SongFamilyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final (icon, label) = switch (family) {
-      TagFamily.sound => (AppIcons.surroundSound, l10n.songInfoSoundLabel),
-      TagFamily.instrument => (AppIcons.piano, l10n.songInfoInstrumentsLabel),
-    };
     final aiSaid = view.aiTags.isEmpty
         ? l10n.tagFamilyNone
         : [
-            for (final tag in view.aiTags) _tagName(l10n, family, tag),
+            for (final tag in view.aiTags) l10n.instrumentTagName(tag),
           ].join(l10n.nowPlayingStyleSeparator);
     // The row's padding gives the 32 dp chips and buttons room for 48 dp touch areas.
     return MinTouchTargetArea(
@@ -67,14 +48,18 @@ class _SongFamilyRow extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
+              child: Icon(
+                AppIcons.piano,
+                size: songInfoRowIconSize,
+                color: colors.onSurfaceVariant,
+              ),
             ),
             const SizedBox(width: songInfoRowIconGap),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: songInfoLabelStyle(context)),
+                  Text(l10n.songInfoInstrumentsLabel, style: songInfoLabelStyle(context)),
                   if (view.tags.isEmpty)
                     Text(
                       l10n.tagFamilyNone,
@@ -89,7 +74,7 @@ class _SongFamilyRow extends StatelessWidget {
                         runSpacing: AppSpacing.sm,
                         children: [
                           for (final tag in view.tags)
-                            _TagChip(name: _tagName(l10n, family, tag), onTap: () => onWrong(tag)),
+                            _TagChip(name: l10n.instrumentTagName(tag), onTap: () => onWrong(tag)),
                         ],
                       ),
                     ),
@@ -99,7 +84,7 @@ class _SongFamilyRow extends StatelessWidget {
             ),
             SongInfoWrongButton(
               isFixed: view.isFixed,
-              semanticLabel: l10n.songInfoTagRowWrongLabel(family.name),
+              semanticLabel: l10n.songInfoInstrumentsWrongLabel,
               onPressed: () => onWrong(null),
             ),
           ],
@@ -156,20 +141,11 @@ class _TagChip extends StatelessWidget {
   }
 }
 
-/// "Add a sound tag" / "Add an instrument": quiet links for the families
-/// whose row is hidden, at the end of the card with no line above (design
-/// `.sty-addtags`: padding 0 8 4 44, links 44 high, 13 px, icon 18, gap 4).
-/// Null when there is nothing to offer (both rows show, or the song has no
-/// Sound or Instrument scores).
-Widget? addFamilyTagLinks({
-  required List<SongFamilyTagView> views,
-  required void Function(TagFamily family) onAdd,
-}) {
-  final missing = [
-    for (final view in views)
-      if (view.hasScores && view.tags.isEmpty && !view.isFixed) view.family,
-  ];
-  if (missing.isEmpty) return null;
+/// "Add an instrument": a quiet link while the Instruments row is hidden, at the end of the card
+/// with no line above (design `.sty-addtags`: padding 0 8 4 44, 44 high, 13 px, icon 18, gap 4).
+/// Null when there is nothing to offer (the row shows, or the song has no instrument scores).
+Widget? addInstrumentLink({required SongFamilyTagView view, required VoidCallback onAdd}) {
+  if (!view.hasScores || view.tags.isNotEmpty || view.isFixed) return null;
   return Builder(
     builder: (context) {
       final l10n = AppLocalizations.of(context);
@@ -180,28 +156,25 @@ Widget? addFamilyTagLinks({
           AppSpacing.sm,
           AppSpacing.xs,
         ),
-        child: Wrap(
-          spacing: AppSpacing.xs,
-          children: [
-            for (final family in missing)
-              TextButton(
-                onPressed: () => onAdd(family),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, _addLinkHeight),
-                  padding: EdgeInsets.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(AppIcons.add, size: _addLinkIconSize),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(l10n.songInfoAddTag(family.name)),
-                  ],
-                ),
-              ),
-          ],
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: onAdd,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, _addLinkHeight),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: context.appText.note.copyWith(fontWeight: FontWeight.w600),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(AppIcons.add, size: _addLinkIconSize),
+                const SizedBox(width: AppSpacing.xs),
+                Text(l10n.songInfoAddInstrument),
+              ],
+            ),
+          ),
         ),
       );
     },

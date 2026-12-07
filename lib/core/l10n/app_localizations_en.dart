@@ -276,7 +276,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryFilterAnalysingNote =>
-      'Only the songs analysed so far can be found by these filters. The rest join when analysis finishes.';
+      'Only the songs analysed so far have a style, mood, tempo and other tags. The rest join when analysis finishes.';
+
+  @override
+  String get libraryFilterRating => 'Rating';
+
+  @override
+  String get libraryFilterRatingGroup => 'Rating, at least';
+
+  @override
+  String get libraryFilterRatingAny => 'Any rating';
+
+  @override
+  String libraryFilterStars(int stars) {
+    String _temp0 = intl.Intl.pluralLogic(
+      stars,
+      locale: localeName,
+      other: '$stars stars or more',
+      one: '1 star or more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryFilterFiveStars => '5 stars';
+
+  @override
+  String libraryFilterRatingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+      zero: 'no songs',
+    );
+    return ' · $_temp0';
+  }
+
+  @override
+  String get libraryFilterRatingNone => 'No rated songs here yet. Give a song stars in Song info.';
 
   @override
   String get libraryFilterStyle => 'Style';
@@ -310,19 +348,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryFilterInstrumental => 'Instrumental';
 
   @override
+  String moodName(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'relaxed': 'Relaxed',
+      'happy': 'Happy',
+      'sad': 'Sad',
+      'aggressive': 'Aggressive',
+      'party': 'Party',
+      'other': 'Acoustic',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String moodNameLower(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'relaxed': 'relaxed',
+      'happy': 'happy',
+      'sad': 'sad',
+      'aggressive': 'aggressive',
+      'party': 'party',
+      'other': 'acoustic',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get libraryFilterMood => 'Mood';
-
-  @override
-  String get libraryMoodRelaxed => 'Relaxed';
-
-  @override
-  String get libraryMoodHappy => 'Happy';
-
-  @override
-  String get libraryMoodSad => 'Sad';
-
-  @override
-  String get libraryMoodAggressive => 'Aggressive';
 
   @override
   String get libraryFilterTempo => 'Tempo';
@@ -1389,7 +1441,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreditEssentiaModelsText =>
-      'Style, singing, mood, danceability, sound (party, acoustic, electronic) and instruments. CC BY-NC-SA 4.0';
+      'Style, singing, mood, danceability, party, acoustic, electronic and instruments. CC BY-NC-SA 4.0';
 
   @override
   String get settingsCreditEssentiaLibrary => 'Essentia library';
@@ -1483,9 +1535,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'The app listens to all $count songs again and makes new guesses for style, language, mood, sound, instruments, tempo and key.',
+          'The app listens to all $count songs again and makes new guesses for style, language, mood, instruments, tempo and key.',
       one:
-          'The app listens to your 1 song again and makes new guesses for style, language, mood, sound, instruments, tempo and key.',
+          'The app listens to your 1 song again and makes new guesses for style, language, mood, instruments, tempo and key.',
     );
     return '$_temp0';
   }
@@ -2132,6 +2184,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartRulesJoin => ' · ';
 
   @override
+  String get smartValuesAnd => ' and ';
+
+  @override
   String get smartValuesOr => ' or ';
 
   @override
@@ -2140,7 +2195,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'Style',
       'mood': 'Mood',
       'energy': 'Energy',
-      'sound': 'Sound',
       'instrument': 'Instrument',
       'bpm': 'Tempo (BPM)',
       'key': 'Key',
@@ -2163,7 +2217,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'Style',
       'mood': 'Mood',
       'energy': 'Energy',
-      'sound': 'Sound',
       'instrument': 'Instrument',
       'bpm': 'BPM',
       'key': 'Key',
@@ -2209,9 +2262,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String smartFieldSub(String field) {
     String _temp0 = intl.Intl.selectLogic(field, {
       'style': 'Like K-pop or Baroque',
-      'mood': 'Happy, sad, relaxed, aggressive',
+      'mood': 'Relaxed, happy, sad, aggressive, party, acoustic',
       'energy': 'Calm, steady or energetic',
-      'sound': 'Party, acoustic, electronic',
       'instrument': 'Piano, synth, drums, guitar, violin',
       'bpm': 'Like below 100, or 120 or more',
       'key': 'Like C major',
@@ -2224,28 +2276,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'plays': 'Like more than 10 times',
       'liked': 'Liked or not',
       'other': 'Like 4 stars or more',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String smartMoodValue(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'Happy',
-      'sad': 'Sad',
-      'relaxed': 'Relaxed',
-      'other': 'Aggressive',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String smartMoodValueLower(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'happy',
-      'sad': 'sad',
-      'relaxed': 'relaxed',
-      'other': 'aggressive',
     });
     return '$_temp0';
   }
@@ -2395,7 +2425,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartAiOffNote =>
-      'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals and language can’t be added or changed.';
+      'AI features are off, so rules on style, mood, instruments, tempo, key, vocals and language can’t be added or changed.';
 
   @override
   String get smartRulesHeading => 'Songs that match every rule';
@@ -2534,7 +2564,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String smartHint(String field) {
     String _temp0 = intl.Intl.selectLogic(field, {
-      'mood': 'The song’s strongest mood.',
+      'mood': 'A song can have several moods, like happy and party.',
       'energy': 'From danceability and mood, on a Calm to Energetic scale.',
       'language': 'Language sung. Shown only when the AI is sure.',
       'folder': 'Songs in sub-folders count too.',
@@ -2664,6 +2694,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartTypeNumber => 'Type a number first';
+
+  @override
+  String get smartSongsWith => 'Songs with';
+
+  @override
+  String get smartAnyOfThese => 'Any of these';
+
+  @override
+  String get smartAllOfThese => 'All of these';
 
   @override
   String get smartHowItMatches => 'How it matches';
@@ -3027,7 +3066,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'style',
       'language': 'language',
       'voice': 'voice',
-      'sound': 'sound',
+      'mood': 'mood',
       'other': 'instrument',
     });
     return '$_temp0';
@@ -3050,13 +3089,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchPhraseInstrumental => 'instrumental';
 
   @override
-  String searchPhraseSound(String tag) {
-    String _temp0 = intl.Intl.selectLogic(tag, {
-      'party': 'with a Party sound',
-      'acoustic': 'with an Acoustic sound',
-      'other': 'with an Electronic sound',
+  String searchPhraseMood(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'relaxed': 'relaxed',
+      'happy': 'happy',
+      'sad': 'sad',
+      'aggressive': 'aggressive',
+      'party': 'good for a party',
+      'other': 'acoustic',
     });
     return '$_temp0';
+  }
+
+  @override
+  String searchPhraseMoodFeel(String mood) {
+    String _temp0 = intl.Intl.selectLogic(mood, {
+      'relaxed': 'a relaxed feel',
+      'happy': 'a happy feel',
+      'sad': 'a sad feel',
+      'aggressive': 'an aggressive feel',
+      'party': 'a party feel',
+      'other': 'an acoustic feel',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchPhraseWithFeel(String feel) {
+    return 'with $feel';
   }
 
   @override
@@ -3175,7 +3235,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchPickerHint => 'Tap to add. Tap a picked one to take it out.';
 
   @override
-  String get searchPickerField => 'Find a style, language, sound…';
+  String get searchPickerField => 'Find a style, language, mood…';
 
   @override
   String get searchPickerFieldLabel => 'Find a label to add';
@@ -3186,7 +3246,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'Styles',
       'language': 'Languages sung',
       'voice': 'Voice',
-      'sound': 'Sound',
+      'mood': 'Mood',
       'other': 'Instruments',
     });
     return '$_temp0';
@@ -3402,43 +3462,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'other': 'fast',
     });
     return '$bpm BPM ($_temp0)';
-  }
-
-  @override
-  String nowPlayingMoodName(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'happy',
-      'sad': 'sad',
-      'relaxed': 'relaxed',
-      'other': 'aggressive',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String nowPlayingMoodNameStart(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'Happy',
-      'sad': 'Sad',
-      'relaxed': 'Relaxed',
-      'other': 'Aggressive',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String nowPlayingMoodVery(String mood) {
-    return 'Very $mood';
-  }
-
-  @override
-  String nowPlayingMoodABit(String mood) {
-    return 'A bit $mood';
-  }
-
-  @override
-  String nowPlayingMoodWithSecond(String first, String second) {
-    return '$first, also $second';
   }
 
   @override
@@ -3695,7 +3718,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'Wrong style?',
       'language': 'Wrong language?',
       'vocals': 'Singing or instrumental?',
-      'mood': 'Wrong mood?',
       'bpm': 'Wrong tempo?',
       'other': 'Wrong key?',
     });
@@ -3747,43 +3769,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagFixInstrumental => 'Instrumental';
-
-  @override
-  String tagFixMood(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'Happy',
-      'sad': 'Sad',
-      'relaxed': 'Relaxed',
-      'other': 'Aggressive',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String tagFixMoodLower(String mood) {
-    String _temp0 = intl.Intl.selectLogic(mood, {
-      'happy': 'happy',
-      'sad': 'sad',
-      'relaxed': 'relaxed',
-      'other': 'aggressive',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String tagFixMoodVery(String mood) {
-    return 'Very $mood';
-  }
-
-  @override
-  String tagFixMoodABit(String mood) {
-    return 'A bit $mood';
-  }
-
-  @override
-  String tagFixMoodAlso(String first, String second) {
-    return '$first, also $second';
-  }
 
   @override
   String tagFixTempoGuess(int bpm, String speed) {
@@ -3926,7 +3911,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'The song shows under no style',
       'language': 'No language is shown',
       'vocals': 'Voice is not shown',
-      'mood': 'No mood is shown',
       'bpm': 'No tempo is shown',
       'other': 'No key is shown',
     });
@@ -3968,7 +3952,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'style': 'Style tag removed',
       'language': 'Language removed',
       'vocals': 'Voice tag removed',
-      'mood': 'Mood tag removed',
       'bpm': 'Tempo tag removed',
       'other': 'Key tag removed',
     });
@@ -4386,21 +4369,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String soundTagName(String tag) {
-    String _temp0 = intl.Intl.selectLogic(tag, {
-      'party': 'Party',
-      'acoustic': 'Acoustic',
-      'other': 'Electronic',
-    });
-    return '$_temp0';
-  }
-
-  @override
-  String soundNotTag(String tag) {
-    return 'Not $tag';
-  }
-
-  @override
   String instrumentTagName(String tag) {
     String _temp0 = intl.Intl.selectLogic(tag, {
       'piano': 'Piano',
@@ -4434,7 +4402,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'style': 'Style',
       'language': 'Language',
-      'sound': 'Sound',
+      'mood': 'Mood',
       'other': 'Instrument',
     });
     return '$_temp0';
@@ -4895,19 +4863,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI features off, so Shuffle by similarity is now plain Shuffle';
 
   @override
-  String soundTagNameLower(String tag) {
-    String _temp0 = intl.Intl.selectLogic(tag, {
-      'party': 'party',
-      'acoustic': 'acoustic',
-      'other': 'electronic',
-    });
-    return '$_temp0';
-  }
-
-  @override
   String tagFamilyFixTitle(String family) {
     String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'Wrong sound tag?',
+      'mood': 'Wrong mood?',
       'other': 'Wrong instrument?',
     });
     return '$_temp0';
@@ -4920,9 +4878,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFamilyNotShown => 'Not shown';
 
   @override
-  String tagFamilySoundRule(int percent) {
-    return 'A sound tag shows when the AI is at least $percent% sure.';
+  String tagFamilyMoodRule(int percent) {
+    return 'A mood shows when the AI is at least $percent% sure. The strongest of the first four always shows.';
   }
+
+  @override
+  String get tagFamilyTurnOnMoods => 'Turn on every mood that fits';
+
+  @override
+  String get tagFixSaveMood => 'Save mood';
 
   @override
   String tagFamilyInstrumentRule(int rank, int percent) {
@@ -4945,7 +4909,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String tagFamilyNoneDetail(String family) {
     String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'No sound tag is shown',
+      'mood': 'No mood is shown',
       'other': 'No instrument is shown',
     });
     return '$_temp0';
@@ -4954,7 +4918,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String tagFamilyRemoved(String family) {
     String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'Sound tags removed',
+      'mood': 'Mood tags removed',
       'other': 'Instrument tags removed',
     });
     return '$_temp0';
@@ -4964,19 +4928,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFamilyNone => 'None';
 
   @override
-  String get songInfoSoundLabel => 'Sound';
-
-  @override
   String get songInfoInstrumentsLabel => 'Instruments';
-
-  @override
-  String songInfoAddTag(String family) {
-    String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'Add a sound tag',
-      'other': 'Add an instrument',
-    });
-    return '$_temp0';
-  }
 
   @override
   String songInfoTagChipLabel(String tag) {
@@ -4984,13 +4936,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String songInfoTagRowWrongLabel(String family) {
-    String _temp0 = intl.Intl.selectLogic(family, {
-      'sound': 'Sound is wrong? Change it',
-      'other': 'Instruments are wrong? Change it',
-    });
-    return '$_temp0';
-  }
+  String get songInfoAddInstrument => 'Add an instrument';
+
+  @override
+  String get stylesMoodsAndInstruments => 'Moods and instruments';
+
+  @override
+  String get songInfoMoodSeparator => ' · ';
+
+  @override
+  String get songInfoInstrumentsWrongLabel => 'Instruments are wrong? Change it';
 
   @override
   String get songInfoNotTagged => 'Not tagged';
@@ -5041,18 +4996,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get stylesSoundAndInstruments => 'Sound and instruments';
-
-  @override
-  String get stylesSoundNotStyle => 'How it sounds, not a style';
-
-  @override
   String stylesTagChipLabel(String label, String kind, String songs) {
     return '$label, $kind, $songs';
   }
-
-  @override
-  String get libraryFilterSound => 'Sound';
 
   @override
   String get libraryFilterInstruments => 'Instruments';
@@ -6762,7 +6708,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorAiNote =>
-      'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.';
+      'AI tags (style, mood, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.';
 
   @override
   String get tagEditorDiscardTitle => 'Discard your changes?';
@@ -7402,9 +7348,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingStyleUnsure => 'Unsure';
-
-  @override
-  String get tagFixTheAisSecondGuess => 'The AI’s second guess';
 
   @override
   String get onboardingAnalysisFactChargingHint => 'On battery it goes slower, to save power.';

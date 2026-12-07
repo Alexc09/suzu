@@ -3,10 +3,22 @@ import 'dart:convert';
 import '../config/tuning.dart';
 import '../database/enums.dart';
 
-/// Sound tags: three separate yes/no tags (user decision, 2026-12-04). A song
-/// can have none, one or several. Names are stored in fixes: renaming one
-/// needs a migration.
-enum SoundTag { party, acoustic, electronic }
+/// The six moods (user decision, 2026-12-07). A song can have several. This order is the one
+/// every screen lists them in, and ties between the first four go to the earlier one. Names are
+/// stored in fixes, pins and smart playlist rules: renaming one needs a migration.
+enum SongMood {
+  relaxed,
+  happy,
+  sad,
+  aggressive,
+  party,
+  acoustic;
+
+  /// The strongest of these always shows, however low its score.
+  static const List<SongMood> firstFour = [relaxed, happy, sad, aggressive];
+
+  bool get isFirstFour => firstFour.contains(this);
+}
 
 /// Instrument tags (user decision, 2026-12-04). Names are stored in fixes:
 /// renaming one needs a migration.
@@ -25,44 +37,54 @@ const Map<String, InstrumentTag> instrumentTagByJamendoLabel = {
   'violin': InstrumentTag.violin,
 };
 
-/// The AI's raw Sound and Instrument scores of one song. All null when the
-/// tags file had none (then the song shows no Sound or Instrument tag).
-class SoundInstrumentScores {
-  const SoundInstrumentScores({
+/// The AI's raw mood and instrument scores of one song. (The Electronic score is measured and
+/// stored too, but no tag uses it: Style covers it.)
+class MoodInstrumentScores {
+  const MoodInstrumentScores({
+    this.relaxed,
+    this.happy,
+    this.sad,
+    this.aggressive,
     this.party,
     this.acoustic,
-    this.electronic,
     this.instrumentScoresJson,
   });
 
-  /// No scores at all.
-  static const SoundInstrumentScores none = SoundInstrumentScores();
+  /// No scores at all: no mood and no instrument.
+  static const MoodInstrumentScores none = MoodInstrumentScores();
 
+  final double? relaxed;
+  final double? happy;
+  final double? sad;
+  final double? aggressive;
+
+  /// Null when the tags file had none, and then the song is never Party or Acoustic by itself.
   final double? party;
   final double? acoustic;
-  final double? electronic;
 
   /// The 40 Jamendo scores as stored (`{"piano": 0.971, …}`). Kept as text
   /// so decoding happens with the rules, in the background isolate.
   final String? instrumentScoresJson;
 
-  double? scoreOf(SoundTag tag) => switch (tag) {
-    SoundTag.party => party,
-    SoundTag.acoustic => acoustic,
-    SoundTag.electronic => electronic,
+  double? scoreOf(SongMood mood) => switch (mood) {
+    SongMood.relaxed => relaxed,
+    SongMood.happy => happy,
+    SongMood.sad => sad,
+    SongMood.aggressive => aggressive,
+    SongMood.party => party,
+    SongMood.acoustic => acoustic,
   };
 
   /// The instrument scores by Jamendo label; empty when there are none.
   Map<String, double> instrumentScores() =>
       decodeInstrumentScores(instrumentScoresJson);
 
-  /// Whether the tags file had Sound or Instrument scores for the song. A
-  /// song without them shows no Sound or Instrument tags, and nothing to add.
-  bool get hasAny =>
-      party != null ||
-      acoustic != null ||
-      electronic != null ||
-      instrumentScoresJson != null;
+  /// Whether the AI scored [family] for this song. Without scores the song shows no tag of the
+  /// family and Song info offers none to add.
+  bool hasScoresOf(TagFamily family) => switch (family) {
+    TagFamily.mood => SongMood.values.any((mood) => scoreOf(mood) != null),
+    TagFamily.instrument => instrumentScoresJson != null,
+  };
 }
 
 /// Each instrument tag's score: the highest of its Jamendo labels (every
@@ -100,14 +122,49 @@ Map<String, double> decodeInstrumentScores(String? json) {
   };
 }
 
-/// Sound tags the AI gives: each tag whose score is at least
-/// `soundMinScore`.
-Set<SoundTag> aiSoundTags(SoundInstrumentScores scores, LabelTuning tuning) => {
-  for (final tag in SoundTag.values)
-    if ((scores.scoreOf(tag) ?? double.negativeInfinity) >=
-        tuning.soundMinScore)
-      tag,
-};
+/// The strongest of the first four moods; ties go to the earlier one. Null without scores.
+SongMood? strongestMood(MoodInstrumentScores scores) {
+  SongMood? best;
+  for (final mood in SongMood.firstFour) {
+    final score = scores.scoreOf(mood);
+    if (score != null && (best == null || score > scores.scoreOf(best)!)) best = mood;
+  }
+  return best;
+}
+
+/// The moods the AI gives: every one that scores at least `moodMinScore`, and always the
+/// strongest of the first four.
+Set<SongMood> aiMoods(MoodInstrumentScores scores, LabelTuning tuning) {
+  final strongest = strongestMood(scores);
+  return {
+    for (final mood in SongMood.values)
+      if (mood == strongest ||
+          (scores.scoreOf(mood) ?? double.negativeInfinity) >= tuning.moodMinScore)
+        mood,
+  };
+}
+
+/// [moods] as the screens list them (design `inOrder`): the first four, highest score first, then
+/// Party, then Acoustic.
+List<SongMood> moodsInOrder(Iterable<SongMood> moods, MoodInstrumentScores scores) =>
+    moods.toList()..sort((a, b) {
+      if (a.isFirstFour && b.isFirstFour) {
+        final byScore = (scores.scoreOf(b) ?? 0).compareTo(scores.scoreOf(a) ?? 0);
+        if (byScore != 0) return byScore;
+      }
+      return a.index.compareTo(b.index);
+    });
+
+/// The part of the moods a "don't tag" fix clears, stored as the fix's value. Null clears all six,
+/// as the "Wrong mood?" sheet does. The parts come from fixes made while Party and Acoustic were
+/// "sound" tags: a fix of one kind left the other kind to the AI (`old_sound_tags.dart`). Names
+/// are stored: renaming one needs a migration.
+enum MoodPart {
+  firstFour,
+  partyAndAcoustic;
+
+  bool contains(SongMood mood) => mood.isFirstFour == (this == firstFour);
+}
 
 /// Instrument tags the AI gives: a tag shows when its Jamendo label is among
 /// the song's `instrumentTopRank` highest scores (all 40 labels compete) and
@@ -132,7 +189,7 @@ Set<InstrumentTag> aiInstrumentTags(
   };
 }
 
-/// A user fix of a Sound or Instrument tag. [value] is the tag's name
+/// A user fix of a Mood or Instrument tag. [value] is the tag's name
 /// (`party`, `violin`); [songId] is null for "Hide this label".
 class TagFamilyFix {
   const TagFamilyFix({
@@ -148,28 +205,28 @@ class TagFamilyFix {
   final String? value;
 }
 
-/// One song's Sound and Instrument tags while fixes are applied.
+/// One song's Mood and Instrument tags while fixes are applied.
 class SongFamilyTags {
-  SongFamilyTags(this.sounds, this.instruments);
+  SongFamilyTags(this.moods, this.instruments);
 
   /// The AI's tags for [scores].
-  factory SongFamilyTags.fromScores(
-    SoundInstrumentScores scores,
-    LabelTuning tuning,
-  ) => SongFamilyTags(
-    aiSoundTags(scores, tuning),
-    aiInstrumentTags(scores.instrumentScores(), tuning),
-  );
+  factory SongFamilyTags.fromScores(MoodInstrumentScores scores, LabelTuning tuning) =>
+      SongFamilyTags(aiMoods(scores, tuning), aiInstrumentTags(scores.instrumentScores(), tuning));
 
-  final Set<SoundTag> sounds;
+  final Set<SongMood> moods;
   final Set<InstrumentTag> instruments;
 
   /// "Not Party" removes, picking a tag adds, "don't tag" clears the family.
   /// A fix naming an unknown tag changes nothing.
   void apply(TagFamilyFix fix) {
     switch (fix.family) {
-      case TagFamily.sound:
-        _applyTo(sounds, SoundTag.values.asNameMap()[fix.value], fix.action);
+      case TagFamily.mood:
+        final part = fix.action == LabelFixAction.clear
+            ? MoodPart.values.asNameMap()[fix.value]
+            : null;
+        part == null
+            ? _applyTo(moods, SongMood.values.asNameMap()[fix.value], fix.action)
+            : moods.removeWhere(part.contains);
       case TagFamily.instrument:
         _applyTo(
           instruments,
@@ -193,24 +250,16 @@ class SongFamilyTags {
   }
 }
 
-/// How many songs show one Sound or Instrument tag. [family] tells it apart
-/// from a style of the same name (Electronic is also a style group), so
-/// search can mark it "Sound" or "Instrument".
+/// How many songs show one Mood or Instrument tag. [family] tells it apart
+/// from a style of the same name, so search can mark it "Mood" or "Instrument".
 class FamilyLabelCount {
   const FamilyLabelCount(this.family, this.label, this.songCount);
 
   final TagFamily family;
 
-  /// The tag's name: a [SoundTag] or [InstrumentTag] name.
+  /// The tag's name: a [SongMood] or [InstrumentTag] name.
   final String label;
   final int songCount;
-
-  SoundTag? get soundTag =>
-      family == TagFamily.sound ? SoundTag.values.asNameMap()[label] : null;
-
-  InstrumentTag? get instrumentTag => family == TagFamily.instrument
-      ? InstrumentTag.values.asNameMap()[label]
-      : null;
 
   @override
   bool operator ==(Object other) =>
@@ -226,32 +275,32 @@ class FamilyLabelCount {
   String toString() => 'FamilyLabelCount(${family.name}, $label, $songCount)';
 }
 
-/// Every song's Sound and Instrument tags after the rules and fixes.
+/// Every song's Mood and Instrument tags after the rules and fixes.
 class FamilyLabels {
   const FamilyLabels({
-    this.soundsBySongId = const {},
+    this.moodsBySongId = const {},
     this.instrumentsBySongId = const {},
-    this.soundCounts = const [],
+    this.moodCounts = const [],
     this.instrumentCounts = const [],
-    this.allSoundCounts = const [],
+    this.allMoodCounts = const [],
     this.allInstrumentCounts = const [],
   });
 
   /// Only songs that show at least one tag of the family.
-  final Map<int, Set<SoundTag>> soundsBySongId;
+  final Map<int, Set<SongMood>> moodsBySongId;
   final Map<int, Set<InstrumentTag>> instrumentsBySongId;
 
   /// Most songs first, ties in enum order; hidden tags left out.
-  final List<FamilyLabelCount> soundCounts;
+  final List<FamilyLabelCount> moodCounts;
   final List<FamilyLabelCount> instrumentCounts;
 
   /// The same with hidden tags (the label picker shows them).
-  final List<FamilyLabelCount> allSoundCounts;
+  final List<FamilyLabelCount> allMoodCounts;
   final List<FamilyLabelCount> allInstrumentCounts;
 }
 
 /// Song input for [computeFamilyLabels].
-typedef SongFamilyScores = ({int songId, SoundInstrumentScores scores});
+typedef SongFamilyScores = ({int songId, MoodInstrumentScores scores});
 
 /// Applies the rules, then [fixes] oldest first (the latest fix wins).
 FamilyLabels computeFamilyLabels(
@@ -268,26 +317,26 @@ FamilyLabels computeFamilyLabels(
       (fixesBySong[songId] ??= []).add(fix);
     }
   }
-  final soundsBySongId = <int, Set<SoundTag>>{};
+  final moodsBySongId = <int, Set<SongMood>>{};
   final instrumentsBySongId = <int, Set<InstrumentTag>>{};
   for (final song in songs) {
     final tags = SongFamilyTags.fromScores(song.scores, tuning);
     for (final fix in fixesBySong[song.songId] ?? const <TagFamilyFix>[]) {
       tags.apply(fix);
     }
-    if (tags.sounds.isNotEmpty) soundsBySongId[song.songId] = tags.sounds;
+    if (tags.moods.isNotEmpty) moodsBySongId[song.songId] = tags.moods;
     if (tags.instruments.isNotEmpty) {
       instrumentsBySongId[song.songId] = tags.instruments;
     }
   }
   return FamilyLabels(
-    soundsBySongId: soundsBySongId,
+    moodsBySongId: moodsBySongId,
     instrumentsBySongId: instrumentsBySongId,
-    soundCounts: _familyCounts(
-      TagFamily.sound,
-      SoundTag.values,
-      soundsBySongId.values,
-      hidden[TagFamily.sound] ?? const {},
+    moodCounts: _familyCounts(
+      TagFamily.mood,
+      SongMood.values,
+      moodsBySongId.values,
+      hidden[TagFamily.mood] ?? const {},
     ),
     instrumentCounts: _familyCounts(
       TagFamily.instrument,
@@ -295,12 +344,7 @@ FamilyLabels computeFamilyLabels(
       instrumentsBySongId.values,
       hidden[TagFamily.instrument] ?? const {},
     ),
-    allSoundCounts: _familyCounts(
-      TagFamily.sound,
-      SoundTag.values,
-      soundsBySongId.values,
-      const {},
-    ),
+    allMoodCounts: _familyCounts(TagFamily.mood, SongMood.values, moodsBySongId.values, const {}),
     allInstrumentCounts: _familyCounts(
       TagFamily.instrument,
       InstrumentTag.values,
@@ -337,8 +381,8 @@ List<FamilyLabelCount> _familyCounts<T extends Enum>(
   ];
 }
 
-/// One song's Sound or Instrument tags as Song info and the "Wrong sound
-/// tag?" / "Wrong instrument?" sheets show them. Tags are named by their
+/// One song's Mood or Instrument tags as Song info and the "Wrong
+/// mood?" / "Wrong instrument?" sheets show them. Tags are named by their
 /// enum name (`party`, `piano`); the UI words them.
 class SongFamilyTagView {
   const SongFamilyTagView({
@@ -352,21 +396,21 @@ class SongFamilyTagView {
 
   final TagFamily family;
 
-  /// False when the tags file had no Sound or Instrument scores for the
-  /// song: it shows no tags and offers none to add.
+  /// False when the AI has no scores of this family for the song: it shows no
+  /// tags and offers none to add.
   final bool hasScores;
 
-  /// The AI's tags, by the rules alone; highest score first.
+  /// The AI's tags, by the rules alone; instruments highest score first, moods
+  /// as [moodsInOrder].
   final List<String> aiTags;
 
-  /// The tags shown after the user's fixes; highest AI score first.
+  /// The tags shown after the user's fixes, in the same order.
   final List<String> tags;
 
-  /// The AI's score (0–1) of every tag of the family.
+  /// The AI's score (0–1) of each tag of the family that has one.
   final Map<String, double> scoreByTag;
 
-  /// The user picked this family's tags in the sheet ("Fixed by you").
-  /// "Not Piano" from a label page alone does not count.
+  /// "Fixed by you" ([marksAsFixed]).
   final bool isFixed;
 
   /// Every tag of the family, highest AI score first (ties in enum order).
@@ -389,12 +433,12 @@ List<String> _namesByScore(
 /// first) applied.
 SongFamilyTagView songFamilyTagView(
   TagFamily family,
-  SoundInstrumentScores scores,
+  MoodInstrumentScores scores,
   List<TagFamilyFix> songFixes,
   LabelTuning tuning,
 ) {
   final ai = SongFamilyTags.fromScores(scores, tuning);
-  final shown = SongFamilyTags({...ai.sounds}, {...ai.instruments});
+  final shown = SongFamilyTags({...ai.moods}, {...ai.instruments});
   final familyFixes = [
     for (final fix in songFixes)
       if (fix.family == family) fix,
@@ -403,37 +447,41 @@ SongFamilyTagView songFamilyTagView(
     shown.apply(fix);
   }
   final Map<String, double> scoreByTag;
-  final Set<Enum> aiTags;
-  final Set<Enum> tags;
+  final List<String> aiTags;
+  final List<String> tags;
   switch (family) {
-    case TagFamily.sound:
-      scoreByTag = {
-        for (final tag in SoundTag.values) tag.name: scores.scoreOf(tag) ?? 0,
-      };
-      aiTags = ai.sounds;
-      tags = shown.sounds;
+    case TagFamily.mood:
+      List<String> ordered(Set<SongMood> moods) => [
+        for (final mood in moodsInOrder(moods, scores)) mood.name,
+      ];
+      scoreByTag = {for (final mood in SongMood.values) mood.name: ?scores.scoreOf(mood)};
+      aiTags = ordered(ai.moods);
+      tags = ordered(shown.moods);
     case TagFamily.instrument:
       final byTag = instrumentTagScores(scores.instrumentScores());
-      scoreByTag = {
-        for (final tag in InstrumentTag.values) tag.name: byTag[tag]!,
-      };
-      aiTags = ai.instruments;
-      tags = shown.instruments;
+      scoreByTag = {for (final tag in InstrumentTag.values) tag.name: byTag[tag]!};
+      List<String> ordered(Set<InstrumentTag> instruments) =>
+          _namesByScore([for (final tag in instruments) tag.name], scoreByTag);
+      aiTags = ordered(ai.instruments);
+      tags = ordered(shown.instruments);
   }
   return SongFamilyTagView(
     family: family,
-    hasScores: scores.hasAny,
-    aiTags: _namesByScore([for (final tag in aiTags) tag.name], scoreByTag),
-    tags: _namesByScore([for (final tag in tags) tag.name], scoreByTag),
+    hasScores: scores.hasScoresOf(family),
+    aiTags: aiTags,
+    tags: tags,
     scoreByTag: scoreByTag,
-    isFixed: familyFixes.any(isSheetFamilyFix),
+    isFixed: familyFixes.any(marksAsFixed),
   );
 }
 
-/// A fix made in the "Wrong tag?" sheet ("don't tag" or a picked tag), as
-/// opposed to "Not Piano" on a label page or "Hide this label".
-bool isSheetFamilyFix(TagFamilyFix fix) =>
-    fix.action == LabelFixAction.set || fix.action == LabelFixAction.clear;
+/// Whether [fix] of one song shows "Fixed by you" on Song info, and goes away with its Undo: a
+/// pick or "don't tag" from the sheet. For moods "Not Party" from a label page counts too
+/// (design `moodChanged`); "Not Piano" alone does not.
+bool marksAsFixed(TagFamilyFix fix) =>
+    fix.action == LabelFixAction.set ||
+    fix.action == LabelFixAction.clear ||
+    (fix.family == TagFamily.mood && fix.action == LabelFixAction.remove);
 
 /// The fixes that make [songId] show exactly [tagsAfter] of [family]: a
 /// "don't tag" that clears the AI's tags, then one pick per tag. The fix

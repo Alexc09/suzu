@@ -39,7 +39,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `labels.styleTopGuesses` | 3 | 1–3 | A song counts under a style among its first this-many guesses… |
 | `labels.styleMinScore` | 0.1 | 0–1 | …with at least this score. |
 | `labels.languageMinConfidence` | 0.7 | 0–1 | A language shows only for songs with singing and at least this confidence. |
-| `labels.soundMinScore` | 0.7 | 0–1 | Each Sound tag (Party, Acoustic, Electronic) shows when its score is at least this. A song can have none, one or several. |
+| `labels.moodMinScore` | 0.7 | 0–1 | Each of the six moods shows when its score is at least this. A song can have several. The strongest of Relaxed, Happy, Sad and Aggressive always shows. |
 | `labels.instrumentTopRank` | 3 | 1–40 | An Instrument tag (Piano, Synth, Drums, Guitar, Violin) shows only when its label is among the song's this-many highest of the 40 instrument scores… |
 | `labels.instrumentMinScore` | 0.3 | 0–1 | …and its score is at least this. The four guitar kinds all count as Guitar (shown once). |
 | `home.recentlyPlayedCount` | 10 | 1–100 | Songs in Home's "Recently played" carousel. |
@@ -53,8 +53,6 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `songTags.styleMaybeFrom` | 0.20 | 0–1 | From this score it reads "Maybe …"; below it "Style: unsure". |
 | `songTags.tempoMediumFromBpm` | 90 | 1–400 | Tempo is "slow" below this BPM. |
 | `songTags.tempoFastFromBpm` | 130 | 1–400 | Tempo is "medium" below this BPM and "fast" from it. |
-| `songTags.moodVeryFrom` | 0.90 | 0–1 | The strongest mood reads "Very …" from this score. |
-| `songTags.moodPlainFrom` | 0.70 | 0–1 | It reads plain ("Relaxed") from this score, "A bit …" below it. |
 | `songTags.energyCalmBelow` | 0.0 | −1–1 | Song info energy word: "Calm" below this. Energy = (danceability + happy + aggressive)/3 − relaxed/3. |
 | `songTags.energyEnergeticAbove` | 0.25 | −1–1 | "Energetic" above this; "Steady" in between. |
 | `songTags.matchVeryCloseFrom` | 0.85 | 0–1 | More like this: "Very close match" from this similarity. |

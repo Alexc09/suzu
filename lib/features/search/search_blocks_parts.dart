@@ -214,7 +214,7 @@ class _BlockChip extends StatelessWidget {
   IconData? get _kindIcon => switch (blockKey.kind) {
     SearchBlockKind.language => AppIcons.translate,
     SearchBlockKind.voice => AppIcons.mic,
-    SearchBlockKind.sound => AppIcons.surroundSound,
+    SearchBlockKind.mood => AppIcons.mood,
     SearchBlockKind.instrument => AppIcons.piano,
     SearchBlockKind.style => null,
   };

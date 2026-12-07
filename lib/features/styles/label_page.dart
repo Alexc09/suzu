@@ -514,5 +514,5 @@ class _Note extends StatelessWidget {
 ListSource _sourceOf(LabelKey key) => switch (key.kind) {
   LabelKind.style => ListSource.style,
   LabelKind.language => ListSource.language,
-  LabelKind.sound || LabelKind.instrument => ListSource.other,
+  LabelKind.mood || LabelKind.instrument => ListSource.other,
 };

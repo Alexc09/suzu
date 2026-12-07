@@ -2,9 +2,7 @@ import '../config/tuning.dart';
 import '../database/enums.dart';
 import 'labels.dart';
 
-/// The four moods the AI rates. Ties for the strongest mood go to the
-/// earlier one in this order (the Filter sheet's order, spec §4.28).
-enum SongMood { relaxed, happy, sad, aggressive }
+export 'mood_instrument_tags.dart' show SongMood;
 
 /// Tempo word for a BPM (spec §6.2): cut-offs in `songTags` of tuning.json.
 enum SongTempo { slow, medium, fast }
@@ -41,10 +39,6 @@ class SongTagGuesses {
     required this.labels,
     required this.bpm,
     required this.danceability,
-    required this.moodHappy,
-    required this.moodSad,
-    required this.moodRelaxed,
-    required this.moodAggressive,
     this.musicalKey,
   });
 
@@ -54,10 +48,6 @@ class SongTagGuesses {
   /// The AI's key, such as `Eb major`; null when there is none.
   final String? musicalKey;
   final double danceability;
-  final double moodHappy;
-  final double moodSad;
-  final double moodRelaxed;
-  final double moodAggressive;
 
   int get songId => labels.songId;
 }
@@ -70,7 +60,7 @@ class SongFacts {
     required this.styles,
     required this.hasVocals,
     required this.languageCode,
-    required this.mood,
+    required this.moods,
     required this.bpm,
     required this.tempo,
     required this.energy,
@@ -79,7 +69,6 @@ class SongFacts {
     required this.aiLanguageCode,
     required this.aiLanguageProbability,
     required this.fixedFields,
-    this.sounds = const {},
     this.instruments = const {},
     this.fixedFamilies = const {},
     this.musicalKey,
@@ -94,8 +83,8 @@ class SongFacts {
   /// Shown language after the rules and fixes; null when none shows.
   final String? languageCode;
 
-  /// Strongest mood, or the user's pick; null after "don't tag".
-  final SongMood? mood;
+  /// Every mood the song shows after the rules and fixes; empty after "don't tag".
+  final Set<SongMood> moods;
 
   /// Rounded BPM, or the user's pick; null when there is none.
   final int? bpm;
@@ -114,14 +103,10 @@ class SongFacts {
   /// library-wide and not counted).
   final Set<LabelField> fixedFields;
 
-  /// Sound tags (Party, Acoustic, Electronic) after the rules and fixes;
-  /// empty shows nothing (not "unknown").
-  final Set<SoundTag> sounds;
-
   /// Instrument tags (up to 3 from the AI, more if the user adds them).
   final Set<InstrumentTag> instruments;
 
-  /// Sound / Instrument families with at least one fix for this song.
+  /// Mood / Instrument families with at least one fix for this song.
   final Set<TagFamily> fixedFamilies;
 
   /// Key such as `C major`, or the user's pick; null when there is none or after "don't tag".
@@ -136,7 +121,7 @@ class LibraryFacts {
 }
 
 /// Applies the label rules (`computeLibraryLabels`) and the user's vocals,
-/// mood and tempo fixes, oldest first so the latest fix wins. Sound and
+/// tempo and key fixes, oldest first so the latest fix wins. Mood and
 /// Instrument tags come with their own [familyFixes].
 LibraryFacts computeLibraryFacts(
   List<SongTagGuesses> songs,
@@ -184,15 +169,12 @@ SongFacts _factsFor(
   required Set<TagFamily> fixedFamilies,
 }) {
   var hasVocals = song.labels.hasVocals;
-  SongMood? mood = strongestMood(song);
   var bpm = song.bpm?.round();
   var musicalKey = song.musicalKey;
   for (final fix in fixes) {
     switch (fix.field) {
       case LabelField.vocals:
         hasVocals = vocalsAfterFix(hasVocals, fix);
-      case LabelField.mood:
-        mood = _moodAfterFix(mood, fix);
       case LabelField.bpm:
         bpm = _bpmAfterFix(bpm, fix);
       case LabelField.key:
@@ -201,11 +183,12 @@ SongFacts _factsFor(
         break; // Styles and languages come from `labels`.
     }
   }
+  final scores = song.labels.scores;
   final energy = songEnergy(
     danceability: song.danceability,
-    moodHappy: song.moodHappy,
-    moodAggressive: song.moodAggressive,
-    moodRelaxed: song.moodRelaxed,
+    moodHappy: scores.happy ?? 0,
+    moodAggressive: scores.aggressive ?? 0,
+    moodRelaxed: scores.relaxed ?? 0,
   );
   final aiStyles = song.labels.styles;
   return SongFacts(
@@ -213,7 +196,7 @@ SongFacts _factsFor(
     styles: labels.stylesBySongId[song.songId] ?? const {},
     hasVocals: hasVocals,
     languageCode: labels.languageBySongId[song.songId],
-    mood: mood,
+    moods: labels.families.moodsBySongId[song.songId] ?? const {},
     bpm: bpm,
     tempo: bpm == null ? null : tempoOf(bpm, tuning),
     energy: energy,
@@ -222,20 +205,11 @@ SongFacts _factsFor(
     aiLanguageCode: song.labels.languageCode,
     aiLanguageProbability: song.labels.languageProbability,
     fixedFields: {for (final fix in fixes) fix.field},
-    sounds: labels.families.soundsBySongId[song.songId] ?? const {},
     instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
     fixedFamilies: fixedFamilies,
     musicalKey: musicalKey,
   );
 }
-
-SongMood? _moodAfterFix(SongMood? mood, UserLabelFix fix) =>
-    switch (fix.action) {
-      LabelFixAction.set => SongMood.values.asNameMap()[fix.value] ?? mood,
-      LabelFixAction.clear => null,
-      LabelFixAction.remove => fix.value == mood?.name ? null : mood,
-      LabelFixAction.hide => mood,
-    };
 
 int? _bpmAfterFix(int? bpm, UserLabelFix fix) => switch (fix.action) {
   LabelFixAction.set => int.tryParse(fix.value ?? '') ?? bpm,
@@ -249,23 +223,7 @@ String? _keyAfterFix(String? key, UserLabelFix fix) => switch (fix.action) {
   LabelFixAction.remove || LabelFixAction.hide => key,
 };
 
-/// The mood with the highest score; ties go to the earlier [SongMood].
-SongMood strongestMood(SongTagGuesses song) {
-  final scores = {
-    SongMood.relaxed: song.moodRelaxed,
-    SongMood.happy: song.moodHappy,
-    SongMood.sad: song.moodSad,
-    SongMood.aggressive: song.moodAggressive,
-  };
-  var best = SongMood.relaxed;
-  for (final mood in SongMood.values) {
-    if (scores[mood]! > scores[best]!) best = mood;
-  }
-  return best;
-}
-
-SongTempo tempoOf(num bpm, SongTagTuning tuning) =>
-    bpm < tuning.tempoMediumFromBpm
+SongTempo tempoOf(num bpm, SongTagTuning tuning) => bpm < tuning.tempoMediumFromBpm
     ? SongTempo.slow
     : bpm < tuning.tempoFastFromBpm
     ? SongTempo.medium

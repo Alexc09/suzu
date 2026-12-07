@@ -50,11 +50,23 @@ class SmartRuleDraft {
   SmartRuleDraft withSecondNumber(int? number) =>
       SmartRuleDraft._(rule.copyWith(secondNumber: () => number));
 
+  /// "Any of these" or "All of these". Kept while fewer than two values are picked, so
+  /// unticking one and ticking another does not lose the choice.
+  SmartRuleDraft withNeedsAll(bool needsAll) => SmartRuleDraft._(rule.copyWith(needsAll: needsAll));
+
+  /// "Any of these / All of these" is shown: "is not" always means none of them.
+  bool get showsNeedsAll => field.canNeedAll && !rule.op.isNegative;
+
+  /// One mood needs no choice between any and all.
+  bool get canPickNeedsAll => showsNeedsAll && rule.values.length > 1;
+
   bool isPicked(String value) => rule.values.contains(value);
 
   /// The rule to save: a "between" typed high to low is put low to high, so it reads "BPM
-  /// between 90 and 100", not "between 100 and 90" (design review B04).
+  /// between 90 and 100", not "between 100 and 90" (design review B04). "All of these" is
+  /// dropped where it says nothing.
   SmartRule get finishedRule {
+    if (rule.needsAll && !rule.matchesAll) return rule.copyWith(needsAll: false);
     final (from, to) = (rule.number, rule.secondNumber);
     if (rule.op != SmartOp.between || from == null || to == null || from <= to) return rule;
     return rule.copyWith(number: () => to, secondNumber: () => from);

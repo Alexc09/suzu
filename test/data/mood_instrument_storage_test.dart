@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
-import 'package:music_player/data/logic/sound_instrument_tags.dart';
+import 'package:music_player/data/logic/mood_instrument_tags.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/data/saved_tags/saved_tags_format.dart';
@@ -10,7 +10,7 @@ import 'package:music_player/data/saved_tags/saved_tags_importer.dart';
 import 'saved_tags_test.dart' show savedTagsFile, songEntry;
 import 'test_kit.dart';
 
-/// A made-up song entry with Sound and Instrument scores.
+/// A made-up song entry with Party, Acoustic, Electronic and Instrument scores.
 Map<String, Object?> taggedEntry(String fileName) =>
     songEntry('Test/', fileName)
       ..['party'] = 0.99
@@ -74,14 +74,14 @@ void main() {
       await SavedTagsImporter(db, clock.asClock).importJsonText(
         savedTagsFile([
           taggedEntry('new.mp3'),
-          songEntry('Test/', 'old.mp3'), // No Sound or Instrument keys.
+          songEntry('Test/', 'old.mp3'), // No Party, Acoustic, Electronic or Instrument keys.
         ]),
       );
     });
 
     tearDown(() => db.close());
 
-    test('the raw scores are stored', () async {
+    test('the raw scores are stored, Electronic too (it is measured, not shown)', () async {
       final row = await db.analysisQueries.analysisFor(ids[0]);
       expect(row!.soundParty, 0.99);
       expect(row.soundAcoustic, 0.024);
@@ -94,16 +94,14 @@ void main() {
       expect(old.instrumentScoresJson, isNull);
     });
 
-    test('labels and facts show the tags; the old song shows none', () async {
+    test('labels and facts show the tags; the old song has no Party and no instruments', () async {
       final library = await labels.libraryLabels();
-      expect(library.families.soundsBySongId, {
-        ids[0]: {SoundTag.party, SoundTag.electronic},
-      });
+      expect(library.families.moodsBySongId[ids[0]], contains(SongMood.party));
       expect(library.families.instrumentsBySongId, {
         ids[0]: {InstrumentTag.piano, InstrumentTag.guitar},
       });
       final byId = await facts.factsForSongs(ids);
-      expect(byId[ids[1]]!.sounds, isEmpty);
+      expect(byId[ids[1]]!.moods, isNot(contains(SongMood.party)));
       expect(byId[ids[1]]!.instruments, isEmpty);
     });
 
@@ -111,9 +109,9 @@ void main() {
       await labels.addTagFamilyFix(
         TagFamilyFix(
           songId: ids[0],
-          family: TagFamily.sound,
+          family: TagFamily.mood,
           action: LabelFixAction.remove,
-          value: SoundTag.party.name,
+          value: SongMood.party.name,
         ),
       );
       await labels.addTagFamilyFix(
@@ -130,8 +128,8 @@ void main() {
       ).importJsonText(savedTagsFile([taggedEntry('new.mp3')]));
 
       final byId = (await facts.libraryFacts()).factsBySongId;
-      expect(byId[ids[0]]!.sounds, {SoundTag.electronic});
-      expect(byId[ids[0]]!.fixedFamilies, {TagFamily.sound});
+      expect(byId[ids[0]]!.moods, isNot(contains(SongMood.party)));
+      expect(byId[ids[0]]!.fixedFamilies, {TagFamily.mood});
       expect(byId[ids[1]]!.instruments, {InstrumentTag.violin});
       expect(await labels.tagFamilyFixesForSong(ids[0]), hasLength(1));
     });
@@ -156,7 +154,7 @@ void main() {
         () => labels.addTagFamilyFix(
           TagFamilyFix(
             songId: ids[0],
-            family: TagFamily.sound,
+            family: TagFamily.mood,
             action: LabelFixAction.set,
             value: 'violin',
           ),
@@ -167,7 +165,7 @@ void main() {
         () => labels.addTagFamilyFix(
           const TagFamilyFix(
             songId: null,
-            family: TagFamily.sound,
+            family: TagFamily.mood,
             action: LabelFixAction.remove,
             value: 'party',
           ),

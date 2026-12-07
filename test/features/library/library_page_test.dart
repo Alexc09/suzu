@@ -260,6 +260,71 @@ void main() {
     expect(find.text('3 songs'), findsOneWidget);
   });
 
+  for (final variant in themeVariants) {
+    testWidgets('Rating is the one filter without AI features (${variant.name})', (tester) async {
+      usePhoneWindow(tester);
+      final ids = (await tester.runAsync(seedLibrary))!;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+            playerServiceProvider.overrideWithValue(FakePlayerService()),
+            aiEnabledProvider.overrideWithValue(false),
+          ],
+          child: themedApp(
+            const LibraryPage(stylesTab: StylesTabSliver()),
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+          ),
+        ),
+      );
+      await settle(tester);
+      final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
+      final ratings = container.read(favouritesRepositoryProvider);
+      // A tag pick from before AI features went off does not count or hide songs.
+      container.read(songFilterProvider.notifier).toggleMood(SongMood.sad);
+      await settle(tester);
+      expect(find.byType(ActiveFilterChip), findsNothing);
+      expect(find.text('3 songs'), findsOneWidget);
+
+      await tester.tap(find.text('Filter'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.text('No rated songs here yet. Give a song stars in Song info.'),
+        findsOneWidget,
+      );
+      expect(find.text('Style'), findsNothing);
+
+      // One write at a time: the screen's queries only finish when the test pumps, and a second
+      // write would wait for them for ever.
+      await tester.runAsync(() => ratings.setRating(ids[0], 5));
+      await settle(tester);
+      await tester.runAsync(() => ratings.setRating(ids[2], 3));
+      await settle(tester);
+      expect(find.text('Any rating'), findsOneWidget);
+      await tester.tap(find.byTooltip('3 stars or more'));
+      await tester.pump();
+      expect(find.text('3 stars or more · 2 songs', findRichText: true), findsOneWidget);
+      await tester.tap(find.byTooltip('4 stars or more'));
+      await tester.pump();
+      expect(find.text('4 stars or more · 1 song', findRichText: true), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+      await tester.tap(find.text('Show 1 song'));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.widgetWithText(ActiveFilterChip, '4 stars or more'), findsOneWidget);
+      expect(find.text('Paper Lanterns'), findsOneWidget);
+      expect(find.text('Quiet Harbour'), findsNothing);
+      // New stars change the filtered list at once.
+      await tester.runAsync(() => ratings.setRating(ids[2], 4));
+      await settle(tester);
+      expect(find.text('Quiet Harbour'), findsOneWidget);
+    });
+  }
+
   // Shuffle covers the list the user is in (user decision 2026-12-05): the Songs tab with no
   // filter is the whole library; an album, artist or folder page is its own list.
   group('Shuffle buttons pass the list they are on', () {

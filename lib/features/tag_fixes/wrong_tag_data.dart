@@ -9,9 +9,6 @@ import 'package:music_player/data/providers.dart';
 
 import 'tag_fix.dart';
 
-/// The four moods the AI scores, as stored in mood fixes.
-enum Mood { happy, sad, relaxed, aggressive }
-
 /// One of the AI's style guesses with its score (0–1).
 @immutable
 class StyleGuess {
@@ -33,7 +30,6 @@ class WrongTagData {
     required this.aiHasVocals,
     required this.aiLanguageCode,
     required this.aiLanguageProbability,
-    required this.moodScores,
     required this.aiBpm,
     required this.aiMusicalKey,
     required this.fixes,
@@ -56,7 +52,6 @@ class WrongTagData {
   /// The raw language guess, however unsure; null when there is none.
   final String? aiLanguageCode;
   final double? aiLanguageProbability;
-  final Map<Mood, double> moodScores;
   final double? aiBpm;
 
   /// "C# major"; null when the AI gave none.
@@ -81,10 +76,6 @@ class WrongTagData {
   TagChoice? choiceFor(LabelField field) => currentChoice(field, fixes);
 
   bool isFixed(LabelField field) => choiceFor(field) != null;
-
-  /// The AI's moods, strongest first.
-  List<Mood> get moodsByStrength =>
-      Mood.values.toList()..sort((a, b) => moodScores[b]!.compareTo(moodScores[a]!));
 }
 
 /// Loads [ref] again when songs, tags or fixes change, so an open sheet shows the new choice
@@ -130,12 +121,6 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
     aiHasVocals: analysis.hasVocals,
     aiLanguageCode: analysis.languageCode,
     aiLanguageProbability: analysis.languageProbability,
-    moodScores: {
-      Mood.happy: analysis.moodHappy,
-      Mood.sad: analysis.moodSad,
-      Mood.relaxed: analysis.moodRelaxed,
-      Mood.aggressive: analysis.moodAggressive,
-    },
     aiBpm: analysis.bpm,
     aiMusicalKey: analysis.musicalKey,
     fixes: fixes,

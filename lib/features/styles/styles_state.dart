@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 
-/// A label: a style ("Pop---K-pop"), a language ("ja"), or a Sound or
+/// A label: a style ("Pop---K-pop"), a language ("ja"), or a Mood or
 /// Instrument tag ("party", "piano"). Its on-screen name comes from
-/// `labelName` (label_row.dart), because Sound and Instrument names are
+/// `labelName` (label_row.dart), because Mood and Instrument names are
 /// translated.
 @immutable
 class LabelKey {
@@ -16,20 +16,20 @@ class LabelKey {
   /// styles without a group.
   String? get styleGroup => kind == LabelKind.style ? styleGroupName(label) : null;
 
-  /// Sound or Instrument; null for styles and languages.
+  /// Mood or Instrument; null for styles and languages.
   TagFamily? get family => tagFamilyOf(kind);
 
-  SoundTag? get soundTag => kind == LabelKind.sound ? SoundTag.values.asNameMap()[label] : null;
+  SongMood? get mood => kind == LabelKind.mood ? SongMood.values.asNameMap()[label] : null;
 
   InstrumentTag? get instrumentTag =>
       kind == LabelKind.instrument ? InstrumentTag.values.asNameMap()[label] : null;
 
-  /// The fix field of a style or language label; null for Sound and
+  /// The fix field of a style or language label; null for Mood and
   /// Instrument labels, whose fixes are `TagFamilyFix`es.
   LabelField? get field => switch (kind) {
     LabelKind.style => LabelField.style,
     LabelKind.language => LabelField.language,
-    LabelKind.sound || LabelKind.instrument => null,
+    LabelKind.mood || LabelKind.instrument => null,
   };
 
   @override
@@ -67,7 +67,7 @@ class LabelWithCount {
 }
 
 /// A song the user took out of a label ("Not K-pop"), with the fix to undo.
-/// [family] says the fix is a Sound or Instrument fix (`tag_family_fixes`);
+/// [family] says the fix is a Mood or Instrument fix (`tag_family_fixes`);
 /// null for a style or language fix.
 @immutable
 class RemovedSong {
@@ -123,8 +123,8 @@ class StylesState {
   List<int> songIdsOf(LabelKey key) => switch (key.kind) {
     LabelKind.style => labels.songIdsWithStyle(key.label),
     LabelKind.language => labels.songIdsWithLanguage(key.label),
-    LabelKind.sound => switch (key.soundTag) {
-      final tag? => labels.songIdsWithSound(tag),
+    LabelKind.mood => switch (key.mood) {
+      final mood? => labels.songIdsWithMood(mood),
       null => const [],
     },
     LabelKind.instrument => switch (key.instrumentTag) {
@@ -138,7 +138,7 @@ class StylesState {
       switch (key.kind) {
         LabelKind.style => labels.stylesBySongId[songId]?.contains(key.label),
         LabelKind.language => labels.languageBySongId[songId] == key.label,
-        LabelKind.sound => labels.families.soundsBySongId[songId]?.contains(key.soundTag),
+        LabelKind.mood => labels.families.moodsBySongId[songId]?.contains(key.mood),
         LabelKind.instrument => labels.families.instrumentsBySongId[songId]?.contains(
           key.instrumentTag,
         ),
@@ -146,8 +146,8 @@ class StylesState {
       false;
 }
 
-/// Most songs first, then name (spec §6.7). Sound and Instrument labels tie
-/// in their fixed order (Party, Acoustic, Electronic; Piano, Synth …), after
+/// Most songs first, then name (spec §6.7). Mood and Instrument labels tie
+/// in their fixed order (Relaxed, Happy …; Piano, Synth …), after
 /// styles and languages.
 List<LabelWithCount> sortByCount(List<LabelWithCount> labels) => labels
   ..sort((a, b) {
@@ -168,7 +168,7 @@ int _compareNames(LabelKey a, LabelKey b) {
   return byKind != 0 ? byKind : _tagIndex(a).compareTo(_tagIndex(b));
 }
 
-int _tagIndex(LabelKey key) => key.soundTag?.index ?? key.instrumentTag?.index ?? -1;
+int _tagIndex(LabelKey key) => key.mood?.index ?? key.instrumentTag?.index ?? -1;
 
 /// Counts every label in [labels], hidden ones included (the counts in
 /// [LibraryLabels] leave hidden labels out, but the picker shows them).
@@ -185,9 +185,9 @@ Map<LabelKey, int> countAllLabels(LibraryLabels labels) {
     counts[key] = (counts[key] ?? 0) + 1;
   }
   final families = labels.families;
-  for (final count in [...families.allSoundCounts, ...families.allInstrumentCounts]) {
+  for (final count in [...families.allMoodCounts, ...families.allInstrumentCounts]) {
     final kind = switch (count.family) {
-      TagFamily.sound => LabelKind.sound,
+      TagFamily.mood => LabelKind.mood,
       TagFamily.instrument => LabelKind.instrument,
     };
     counts[LabelKey(kind, count.label)] = count.songCount;

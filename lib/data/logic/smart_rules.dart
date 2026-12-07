@@ -2,12 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'labels.dart' show styleFamilyValue;
+import 'mood_instrument_tags.dart';
+import 'old_sound_tags.dart';
 import 'song_facts.dart';
-import 'sound_instrument_tags.dart';
 
 /// Smart playlists' rules (design `tonal-rules.js`): the model and its JSON codec. A song must
 /// match every rule; one rule may hold several values, and then any of them is enough
-/// ("Language is Japanese or Korean"). Matching is in `smart_rule_matching.dart`.
+/// ("Language is Japanese or Korean"), unless the rule asks for all of them ("Mood is happy and
+/// party"). Matching is in `smart_rule_matching.dart`.
 
 /// What a rule's values look like.
 enum SmartValueKind {
@@ -108,13 +111,12 @@ enum SmartRating {
   };
 }
 
-/// The 16 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
+/// The 15 rule fields, in the "Add a rule" sheet's order: the AI tags first, then "Your files
 /// and listening". Their names are stored: renaming one breaks saved rules and backups.
 enum SmartField {
   style(ai: true, kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
   mood(ai: true, kind: SmartValueKind.choice, ops: [SmartOp.isAny, SmartOp.isNot]),
   energy(ai: true, kind: SmartValueKind.choice, ops: [SmartOp.isAny, SmartOp.isNot]),
-  sound(ai: true, kind: SmartValueKind.choice, ops: [SmartOp.isAny, SmartOp.isNot]),
   instrument(ai: true, kind: SmartValueKind.choice, ops: [SmartOp.has, SmartOp.hasNo]),
   bpm(ai: true, kind: SmartValueKind.number, ops: [SmartOp.below, SmartOp.orMore, SmartOp.between]),
   key(ai: true, kind: SmartValueKind.list, ops: [SmartOp.isAny, SmartOp.isNot]),
@@ -141,12 +143,14 @@ enum SmartField {
   /// Only one value may be picked (a radio button, not checkboxes).
   final bool oneValue;
 
+  /// The rule may ask for "All of these" ([SmartRule.needsAll]).
+  bool get canNeedAll => this == mood;
+
   /// The stored values of a [SmartValueKind.choice] field, in the design's order; null for the
   /// other kinds (their values come from the library).
   List<String>? get choices => switch (this) {
-    mood => _moodChoices,
+    mood => [for (final m in SongMood.values) m.name],
     energy => [for (final e in SongEnergy.values) e.name],
-    sound => [for (final t in SoundTag.values) t.name],
     instrument => [for (final t in InstrumentTag.values) t.name],
     vocals || liked => SmartYesNo.values,
     rating => [for (final r in SmartRating.values) r.name],
@@ -154,17 +158,13 @@ enum SmartField {
   };
 }
 
-/// The design lists moods as Happy, Sad, Relaxed, Aggressive.
-final List<String> _moodChoices = [
-  for (final m in [SongMood.happy, SongMood.sad, SongMood.relaxed, SongMood.aggressive]) m.name,
-];
-
 /// One rule. List and choice rules use [values]; number rules use [number], and [secondNumber]
 /// for [SmartOp.between].
 ///
 /// Stored values never name a song by id, so rules survive rescans and backups: styles are full
-/// labels ("Classical---Baroque"; any style with the same short name matches), languages are codes
-/// ("ja"), Sound and Instrument tags their names ("party", "violin"), mood and energy their enum
+/// labels ("Classical---Baroque"; any style with the same short name matches) or a whole family
+/// ("Electronic---", see `styleFamilyValue`), languages are codes
+/// ("ja"), moods, energy and Instrument tags their enum
 /// names, keys as "C major", folders as a song's `relativePath` ("Music/K-Pop/"), artists and
 /// albums as plain text, Vocals and Favourite "yes"/"no", Rating a [SmartRating] name.
 @immutable
@@ -173,6 +173,7 @@ class SmartRule {
     required this.field,
     required this.op,
     this.values = const [],
+    this.needsAll = false,
     this.number,
     this.secondNumber,
   });
@@ -180,6 +181,9 @@ class SmartRule {
   final SmartField field;
   final SmartOp op;
   final List<String> values;
+
+  /// "All of these" is picked. Only [matchesAll] says whether it applies.
+  final bool needsAll;
   final int? number;
   final int? secondNumber;
 
@@ -197,6 +201,10 @@ class SmartRule {
     _ => SmartRule(field: field, op: field.ops.first),
   };
 
+  /// A song must have every value, not just one. "All of these" means something only with two or
+  /// more values, and not for "is not", which always means none of them.
+  bool get matchesAll => needsAll && field.canNeedAll && !op.isNegative && values.length > 1;
+
   /// Finished: the operator fits the field, and it has a value (or its numbers).
   bool get isReady {
     if (!field.ops.contains(op)) return false;
@@ -210,12 +218,14 @@ class SmartRule {
   SmartRule copyWith({
     SmartOp? op,
     List<String>? values,
+    bool? needsAll,
     int? Function()? number,
     int? Function()? secondNumber,
   }) => SmartRule(
     field: field,
     op: op ?? this.op,
     values: values ?? this.values,
+    needsAll: needsAll ?? this.needsAll,
     number: number == null ? this.number : number(),
     secondNumber: secondNumber == null ? this.secondNumber : secondNumber(),
   );
@@ -226,16 +236,18 @@ class SmartRule {
       other.field == field &&
       other.op == op &&
       listEquals(other.values, values) &&
+      other.needsAll == needsAll &&
       other.number == number &&
       other.secondNumber == secondNumber;
 
   @override
-  int get hashCode => Object.hash(field, op, Object.hashAll(values), number, secondNumber);
+  int get hashCode =>
+      Object.hash(field, op, Object.hashAll(values), needsAll, number, secondNumber);
 
   @override
   String toString() =>
       'SmartRule(${field.name} ${op.jsonName} '
-      '${field.kind == SmartValueKind.number ? '$number${secondNumber == null ? '' : '–$secondNumber'}' : values})';
+      '${field.kind == SmartValueKind.number ? '$number${secondNumber == null ? '' : '–$secondNumber'}' : values}${matchesAll ? ' all' : ''})';
 }
 
 /// Whether any finished rule of [rules] uses AI tags.
@@ -292,11 +304,13 @@ class SmartPlaylist {
 const int smartRulesJsonVersion = 1;
 
 /// One rule as JSON: `{"field":"language","op":"is","values":["ja","ko"]}`,
+/// `{"field":"mood","op":"is","values":["happy","party"],"all":true}`,
 /// `{"field":"bpm","op":"below","number":100}`, `{"field":"bpm","op":"between","from":100,"to":130}`.
 Map<String, Object?> smartRuleToJson(SmartRule rule) => {
   'field': rule.field.name,
   'op': rule.op.jsonName,
   if (rule.field.kind != SmartValueKind.number) 'values': rule.values,
+  if (rule.matchesAll) 'all': true,
   if (rule.field.kind == SmartValueKind.number && rule.op.needsTwoNumbers) ...{
     'from': rule.number,
     'to': rule.secondNumber,
@@ -311,7 +325,7 @@ SmartRule? smartRuleFromJson(Object? json) {
   final field = SmartField.values.asNameMap()[json['field']];
   final op = SmartOp.fromJsonName(json['op']);
   if (field == null || op == null || !field.ops.contains(op)) return null;
-  final SmartRule rule;
+  SmartRule rule;
   if (field.kind == SmartValueKind.number) {
     final two = op.needsTwoNumbers;
     rule = SmartRule(
@@ -333,7 +347,9 @@ SmartRule? smartRuleFromJson(Object? json) {
       field: field,
       op: op,
       values: field.oneValue ? values.take(1).toList() : values.toSet().toList(),
+      needsAll: json['all'] == true,
     );
+    if (!rule.matchesAll) rule = rule.copyWith(needsAll: false);
   }
   return rule.isReady ? rule : null;
 }
@@ -345,11 +361,63 @@ List<Map<String, Object?>> smartRulesToJson(Iterable<SmartRule> rules) => [
   for (final rule in rules) smartRuleToJson(rule),
 ];
 
-/// Reads a JSON list of rules, dropping the ones this app can't use.
-List<SmartRule> smartRulesFromJson(Object? json) => [
-  if (json is List)
-    for (final entry in json) ?smartRuleFromJson(entry),
-];
+/// Reads a JSON list of rules, dropping the ones this app can't use. Old Sound rules become Mood
+/// and Style rules with the same meaning.
+List<SmartRule> smartRulesFromJson(Object? json) {
+  if (json is! List) return const [];
+  final rules = <SmartRule>[];
+  final fromSound = <SmartRule>[];
+  for (final entry in json) {
+    if (entry is Map && entry['field'] == oldSoundKindName) {
+      fromSound.addAll(_rulesOfOldSoundRule(entry));
+    } else if (smartRuleFromJson(entry) case final rule?) {
+      rules.add(rule);
+    }
+  }
+  for (final rule in fromSound) {
+    _addOrMerge(rules, rule);
+  }
+  return rules;
+}
+
+/// An old Sound rule (`{"field":"sound","op":"is","values":["party","electronic"]}`): Party and
+/// Acoustic are moods, and Electronic is the Electronic style family.
+///
+/// "is not" meant none of them, so it can be a Mood rule and a Style rule. "is" meant any of them,
+/// and "this mood or that style" is no rule: then Electronic is dropped, which can only take songs
+/// out of the playlist, never let others in.
+List<SmartRule> _rulesOfOldSoundRule(Map<Object?, Object?> json) {
+  final op = SmartOp.fromJsonName(json['op']);
+  final tags = json['values'];
+  if (op == null || !SmartField.mood.ops.contains(op) || tags is! List) return const [];
+  final moods = {for (final tag in tags.whereType<String>()) ?moodOfOldSoundTag(tag)?.name};
+  final keepsElectronic = tags.contains(oldElectronicTag) && (moods.isEmpty || op.isNegative);
+  return [
+    if (moods.isNotEmpty) SmartRule(field: SmartField.mood, op: op, values: moods.toList()),
+    if (keepsElectronic)
+      SmartRule(field: SmartField.style, op: op, values: [styleFamilyValue(_electronicGroup)]),
+  ];
+}
+
+const String _electronicGroup = 'Electronic';
+
+/// Adds [added] to [rules], as part of the rule on the same field when one rule can say exactly
+/// the same: two "is not" lists, or two "is" moods ("happy" and "party" as "All of these").
+/// Otherwise both stay: a song must match every rule, so two rules on one field keep the meaning,
+/// and the builder shows and edits each.
+void _addOrMerge(List<SmartRule> rules, SmartRule added) {
+  for (final (index, rule) in rules.indexed) {
+    if (rule.field != added.field) continue;
+    final bothNegative = rule.op.isNegative && added.op.isNegative;
+    bool needsEvery(SmartRule r) => !r.op.isNegative && (r.matchesAll || r.values.length == 1);
+    final bothNeedEvery = rule.field.canNeedAll && needsEvery(rule) && needsEvery(added);
+    if (!bothNegative && !bothNeedEvery) continue;
+    final values = {...rule.values, ...added.values}.toList();
+    rules[index] = rule.copyWith(values: values, needsAll: bothNeedEvery && values.length > 1);
+    return;
+  }
+  rules.add(added);
+}
 
 /// The `smart_playlists.rules_json` column: `{"version":1,"rules":[…]}`.
 String smartRulesToJsonText(Iterable<SmartRule> rules) =>

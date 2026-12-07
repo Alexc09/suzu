@@ -1,10 +1,8 @@
-import 'dart:math';
-
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
 import '../../data/logic/song_facts.dart' show songEnergy, songEnergyScalePosition;
-import '../../data/queries/analysis_queries.dart' show soundInstrumentScoresOf;
+import '../../data/queries/analysis_queries.dart' show moodInstrumentScoresOf;
 
 /// How a song's AI tags are worded, with the honesty rules of spec §6.2–6.5 and the user's fixes
 /// applied (spec §0). Pure, so it is tested without the UI.
@@ -14,10 +12,6 @@ import '../../data/queries/analysis_queries.dart' show soundInstrumentScoresOf;
 enum StyleConfidence { sure, maybe, unsure, fixedByYou }
 
 enum Tempo { slow, medium, fast }
-
-enum Mood { happy, sad, relaxed, aggressive }
-
-enum MoodLevel { aBit, plain, very }
 
 enum EnergyWord { calm, steady, energetic }
 
@@ -75,17 +69,12 @@ class SongTags {
     required this.bpm,
     required this.tempo,
     required this.musicalKey,
-    required this.mood,
-    required this.moodLevel,
-    required this.secondMood,
+    required this.moods,
     required this.energy,
     required this.energyWord,
-    this.sounds,
     this.instruments,
     this.isTempoFixed = false,
     this.isKeyFixed = false,
-    this.isMoodFixed = false,
-    this.fixedMood,
     this.ai = const SongAiGuess(),
   });
 
@@ -102,11 +91,9 @@ class SongTags {
   final int? bpm;
   final Tempo? tempo;
   final String? musicalKey;
-  final Mood mood;
-  final MoodLevel moodLevel;
 
-  /// The second-strongest mood ("Relaxed, also happy").
-  final Mood secondMood;
+  /// The moods (Happy, Party …) after the rules and fixes.
+  final SongFamilyTagView moods;
 
   /// (danceability + happy + aggressive)/3 − relaxed/3 (spec §0 "Energy").
   final double energy;
@@ -118,10 +105,6 @@ class SongTags {
   /// (spec §0 "Energy").
   final EnergyWord energyWord;
 
-  /// Sound tags (Party, Acoustic, Electronic) after the rules and fixes;
-  /// null when not computed.
-  final SongFamilyTagView? sounds;
-
   /// Instrument tags (Piano, Synth …) after the rules and fixes.
   final SongFamilyTagView? instruments;
 
@@ -131,11 +114,6 @@ class SongTags {
 
   /// The user set or cleared the key; [musicalKey] then holds the fix.
   final bool isKeyFixed;
-
-  /// The user set or cleared the mood: [fixedMood] is the pick, null for
-  /// "don't tag". [mood], [moodLevel] and [secondMood] stay the AI's.
-  final bool isMoodFixed;
-  final Mood? fixedMood;
 
   /// The AI's own guesses, for "AI said: …" on a fixed row.
   final SongAiGuess ai;
@@ -188,7 +166,7 @@ SongTags songTags(
     for (final fix in fixes)
       UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value),
   ];
-  final scores = soundInstrumentScoresOf(analysis);
+  final scores = moodInstrumentScoresOf(analysis);
   final labels = computeLibraryLabels([_guessesOf(analysis, present, scores)], userFixes, tuning);
   final styles = labels.stylesBySongId[analysis.songId] ?? const <String>{};
   final orderedStyles = [
@@ -241,17 +219,9 @@ SongTags songTags(
     language = LanguageUnsure(_unsureGuess(analysis, fixes));
   }
 
-  final moodFix = _lastSheetFix(fixes, LabelField.mood);
   final bpmFix = _lastSheetFix(fixes, LabelField.bpm);
   final keyFix = _lastSheetFix(fixes, LabelField.key);
 
-  final moods = {
-    Mood.happy: analysis.moodHappy,
-    Mood.sad: analysis.moodSad,
-    Mood.relaxed: analysis.moodRelaxed,
-    Mood.aggressive: analysis.moodAggressive,
-  }.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-  final strongest = moods.first.value;
   final aiBpm = analysis.bpm?.round();
   final bpm = bpmFix == null
       ? aiBpm
@@ -286,10 +256,6 @@ SongTags songTags(
         : null,
     isTempoFixed: bpmFix != null,
     isKeyFixed: keyFix != null,
-    isMoodFixed: moodFix != null,
-    fixedMood: moodFix?.action == LabelFixAction.set
-        ? Mood.values.asNameMap()[moodFix!.value]
-        : null,
     ai: SongAiGuess(
       styleName: present.isEmpty ? null : shortStyleName(present.first.$1),
       hasVocals: analysis.hasVocals,
@@ -297,20 +263,13 @@ SongTags songTags(
       bpm: aiBpm,
       musicalKey: analysis.musicalKey,
     ),
-    mood: moods.first.key,
-    moodLevel: strongest >= words.moodVeryFrom
-        ? MoodLevel.very
-        : strongest >= words.moodPlainFrom
-        ? MoodLevel.plain
-        : MoodLevel.aBit,
-    secondMood: moods[min(1, moods.length - 1)].key,
     energy: energy,
     energyWord: energy < words.energyCalmBelow
         ? EnergyWord.calm
         : energy > words.energyEnergeticAbove
         ? EnergyWord.energetic
         : EnergyWord.steady,
-    sounds: songFamilyTagView(TagFamily.sound, scores, familyFixes, tuning),
+    moods: songFamilyTagView(TagFamily.mood, scores, familyFixes, tuning),
     instruments: songFamilyTagView(TagFamily.instrument, scores, familyFixes, tuning),
   );
 }
@@ -318,7 +277,7 @@ SongTags songTags(
 SongLabelGuesses _guessesOf(
   SongAnalysisRow analysis,
   List<(String, double)> present,
-  SoundInstrumentScores scores,
+  MoodInstrumentScores scores,
 ) => SongLabelGuesses(
   songId: analysis.songId,
   styles: [for (final g in present) g.$1],
@@ -326,7 +285,7 @@ SongLabelGuesses _guessesOf(
   hasVocals: analysis.hasVocals,
   languageCode: analysis.languageCode,
   languageProbability: analysis.languageProbability,
-  soundInstrument: scores,
+  scores: scores,
 );
 
 /// The latest "Wrong tag?" pick (set or "don't tag") for [field], or null

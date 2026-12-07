@@ -716,7 +716,7 @@ void main() {
           .insert(
             TagFamilyFixesCompanion.insert(
               songId: Value(songIds[2]),
-              family: TagFamily.sound,
+              family: TagFamily.mood,
               action: LabelFixAction.remove,
               value: const Value('party'),
               createdAt: DateTime.utc(2026, 4, 3),

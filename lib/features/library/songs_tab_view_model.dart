@@ -61,11 +61,12 @@ class SongFilterNotifier extends Notifier<FilterSelection> {
   @override
   FilterSelection build() => FilterSelection.none;
 
+  void tapStar(int stars) => state = state.tapStar(stars);
+  void clearStars() => state = state.copyWith(minStars: () => null);
   void toggleStyle(String label) => state = state.toggleStyle(label);
   void toggleLanguage(String code) => state = state.toggleLanguage(code);
   void toggleVoice(SongVoice voice) => state = state.toggleVoice(voice);
   void toggleMood(SongMood mood) => state = state.toggleMood(mood);
-  void toggleSound(SoundTag tag) => state = state.toggleSound(tag);
   void toggleInstrument(InstrumentTag tag) => state = state.toggleInstrument(tag);
 
   /// [range] null means any tempo.
@@ -105,36 +106,50 @@ class SongsTabView {
   final List<int> songIdsInOrder;
   final int totalSongCount;
 
-  /// Filters are on and apply (AI on, analysis started).
+  /// Filters are on and apply (all but the rating need AI features on and analysis started).
   final bool isFilterActive;
 
   int get shownSongCount => songIdsInOrder.length;
 }
 
-/// Whether the Filter button shows: AI on and analysis started (spec §4.4).
-final libraryFilterAvailableProvider = Provider<AsyncValue<bool>>((ref) {
+/// Whether the filter groups that use the AI's tags show and apply: AI features on and analysis
+/// started (spec §4.4). The rating needs neither.
+final libraryTagFiltersAvailableProvider = Provider<AsyncValue<bool>>((ref) {
+  if (!ref.watch(aiEnabledProvider)) return const AsyncData(false);
   return ref.watch(libraryTagsProvider).whenData((tags) => tags.analysedSongCount > 0);
+});
+
+/// The picks that apply now: only the rating while the tag groups are not available. What the
+/// Filter button counts and the chips under it show.
+final activeSongFilterProvider = Provider<FilterSelection>((ref) {
+  final selection = ref.watch(songFilterProvider);
+  final hasTags = ref.watch(libraryTagFiltersAvailableProvider).value ?? false;
+  return hasTags ? selection : selection.withoutTags;
 });
 
 /// The Songs tab: filter, then sort in the background.
 final songsTabProvider = FutureProvider<SongsTabView>((ref) async {
   final songs = await ref.watch(librarySongsProvider.future);
   final sort = ref.watch(songSortProvider);
-  final selection = ref.watch(songFilterProvider);
-  final isAiOn = ref.watch(aiEnabledProvider);
+  var selection = ref.watch(songFilterProvider);
 
-  var shown = songs;
-  var isFilterActive = false;
-  if (isAiOn && !selection.isEmpty) {
-    final tags = await ref.watch(libraryTagsProvider.future);
-    if (tags.analysedSongCount > 0) {
-      isFilterActive = true;
-      shown = [
-        for (final song in songs)
-          if (passesFilter(tags.filterTags[song.id], selection)) song,
-      ];
+  var tagsBySongId = const <int, SongFacts>{};
+  if (selection.needsTags) {
+    if (ref.watch(aiEnabledProvider)) {
+      tagsBySongId = (await ref.watch(libraryTagsProvider.future)).filterTags;
     }
+    if (tagsBySongId.isEmpty) selection = selection.withoutTags;
   }
+  final starsBySongId = selection.minStars == null
+      ? const <int, int>{}
+      : await ref.watch(songRatingsProvider.future);
+  final isFilterActive = !selection.isEmpty;
+  final shown = isFilterActive
+      ? [
+          for (final song in songs)
+            if (passesFilter(tagsBySongId[song.id], starsBySongId[song.id], selection)) song,
+        ]
+      : songs;
   final entries = await sortSongsInBackground(shown, sort);
   return SongsTabView(
     entries: entries,

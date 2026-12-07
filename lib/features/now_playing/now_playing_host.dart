@@ -41,20 +41,27 @@ abstract interface class NowPlayingHost {
   /// Opens the Sound page (equalizer, loudness levelling).
   void openSound(BuildContext context);
 
-  /// Song info › "Wrong?" on a tag row: opens the fix sheet for [field] of [songId].
-  void openWrongTag(BuildContext context, int songId, LabelField field);
+  /// Song info › "Wrong?" on a tag row: what the sheet shows to fix [field] of [songId], in place
+  /// of Song info. It calls [onClose] to go back to Song info. [sheetContext] is the sheet's own
+  /// context: it stays when this view goes, for the snackbar and what follows.
+  Widget wrongTagView(
+    BuildContext sheetContext,
+    int songId,
+    LabelField field, {
+    required VoidCallback onClose,
+  });
 
-  /// Song info › a Sound or Instrument tag, "Wrong?" or "Add a sound tag":
-  /// opens "Wrong sound tag?" / "Wrong instrument?" for [songId]. [tappedTag]
-  /// is the tapped tag's name (`party`), listed first; null for the others.
-  void openWrongFamilyTag(
-    BuildContext context,
+  /// The same for "Wrong?" on the Mood and Instruments rows, an instrument chip and "Add an
+  /// instrument". [tappedTag] is the tapped chip's name (`violin`), listed first.
+  Widget wrongFamilyTagView(
+    BuildContext sheetContext,
     int songId,
     TagFamily family, {
+    required VoidCallback onClose,
     String? tappedTag,
   });
 
-  /// Song info › "Undo" on a fixed Sound or Instruments row: back to the
+  /// Song info › "Undo" on a fixed Mood or Instruments row: back to the
   /// AI's tags, with a snackbar Undo.
   void undoFamilyFix(BuildContext context, int songId, TagFamily family);
 }
@@ -83,14 +90,19 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   void openSound(BuildContext context) => _unwired();
 
   @override
-  void openWrongTag(BuildContext context, int songId, LabelField field) =>
-      _unwired();
+  Widget wrongTagView(
+    BuildContext sheetContext,
+    int songId,
+    LabelField field, {
+    required VoidCallback onClose,
+  }) => _unwired();
 
   @override
-  void openWrongFamilyTag(
-    BuildContext context,
+  Widget wrongFamilyTagView(
+    BuildContext sheetContext,
     int songId,
     TagFamily family, {
+    required VoidCallback onClose,
     String? tappedTag,
   }) => _unwired();
 

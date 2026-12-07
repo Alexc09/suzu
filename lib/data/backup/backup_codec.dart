@@ -1,4 +1,5 @@
 import '../database/enums.dart';
+import '../logic/old_sound_tags.dart';
 import '../logic/smart_rules.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
@@ -153,7 +154,7 @@ class _Reader {
       ratings: _list('ratings', _rating),
       playEvents: _list('playEvents', _playEvent),
       labelFixes: _list('labelFixes', _labelFix),
-      tagFamilyFixes: _list('tagFamilyFixes', _tagFamilyFix),
+      tagFamilyFixes: _tagFamilyFixes(),
       pinnedLabels: _list('pinnedLabels', _pin),
       settings: settings as Map<String, Object?>?,
       soundSettings: soundSettings as Map<String, Object?>?,
@@ -250,6 +251,40 @@ class _Reader {
     );
   }
 
+  /// Null when the backup has neither key's fixes. Old one-mood fixes sit among `labelFixes`.
+  List<BackupTagFamilyFix>? _tagFamilyFixes() {
+    final oldMoodFixes = _list(
+      'labelFixes',
+      (e) => e['field'] == oldMoodFieldName ? _moodFixes(e, moodFixesOfOldMoodFix) : null,
+    )?.expand((fixes) => fixes).toList();
+    final fixes = _list(
+      'tagFamilyFixes',
+      (e) => e['family'] == oldSoundKindName
+          ? _moodFixes(e, moodFixesOfOldSoundFix)
+          : [?_tagFamilyFix(e)],
+    )?.expand((fixes) => fixes);
+    if (fixes == null && (oldMoodFixes == null || oldMoodFixes.isEmpty)) return null;
+    return [...?oldMoodFixes, ...?fixes];
+  }
+
+  List<BackupTagFamilyFix> _moodFixes(
+    Map<String, Object?> e,
+    List<MoodFixStep> Function(LabelFixAction action, String? value) moodFixesOf,
+  ) {
+    final action = _enum(LabelFixAction.values, e['action'], 'action');
+    if (action == null) return const [];
+    return [
+      for (final step in moodFixesOf(action, _optionalString(e, 'value')))
+        BackupTagFamilyFix(
+          song: e['song'] == null ? null : _songIndex(e['song']),
+          family: TagFamily.mood,
+          action: step.action,
+          value: step.value,
+          createdAt: _timeOf(e['createdAt'], 'fix createdAt'),
+        ),
+    ];
+  }
+
   BackupTagFamilyFix? _tagFamilyFix(Map<String, Object?> e) {
     final family = _enum(TagFamily.values, e['family'], 'family');
     final action = _enum(LabelFixAction.values, e['action'], 'action');
@@ -264,6 +299,10 @@ class _Reader {
   }
 
   BackupPinnedLabel? _pin(Map<String, Object?> e) {
+    if (e['kind'] == oldSoundKindName) {
+      final mood = moodOfOldSoundTag(_string(e, 'label'));
+      return mood == null ? null : BackupPinnedLabel(kind: LabelKind.mood, label: mood.name);
+    }
     final kind = _enum(LabelKind.values, e['kind'], 'kind');
     if (kind == null) return null;
     return BackupPinnedLabel(kind: kind, label: _string(e, 'label'));

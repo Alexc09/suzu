@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../clock.dart';
 import '../database/app_database.dart';
-import '../logic/sound_instrument_tags.dart';
+import '../logic/mood_instrument_tags.dart';
 import 'saved_tags_format.dart';
 import 'saved_tags_matcher.dart';
 

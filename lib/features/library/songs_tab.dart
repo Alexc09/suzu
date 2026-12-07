@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
-import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
@@ -197,9 +196,7 @@ class _ControlRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final choice = ref.watch(songSortProvider);
-    final isAiOn = ref.watch(aiEnabledProvider);
-    final canFilter = isAiOn && (ref.watch(libraryFilterAvailableProvider).value ?? false);
-    final pickCount = ref.watch(songFilterProvider.select((s) => s.pickCount));
+    final pickCount = ref.watch(activeSongFilterProvider.select((s) => s.pickCount));
     final sortLabel = sortChoiceLabel(l10n, choice);
     // The buttons are 40 dp inside 48 dp tap areas; 2 dp under them makes the design's 6 dp.
     return Padding(
@@ -223,19 +220,18 @@ class _ControlRow extends ConsumerWidget {
               onPressed: () => showSortSheet(context),
             ),
           ),
-          if (canFilter)
-            Semantics(
-              label: pickCount == 0 ? l10n.libraryFilter : l10n.libraryFilterOn(pickCount),
-              excludeSemantics: true,
-              button: true,
-              child: SongsToolbarButton(
-                icon: AppIcons.filterList,
-                label: l10n.libraryFilter,
-                isOn: pickCount > 0,
-                badgeCount: pickCount == 0 ? null : pickCount,
-                onPressed: () => showFilterSheet(context),
-              ),
+          Semantics(
+            label: pickCount == 0 ? l10n.libraryFilter : l10n.libraryFilterOn(pickCount),
+            excludeSemantics: true,
+            button: true,
+            child: SongsToolbarButton(
+              icon: AppIcons.filterList,
+              label: l10n.libraryFilter,
+              isOn: pickCount > 0,
+              badgeCount: pickCount == 0 ? null : pickCount,
+              onPressed: () => showFilterSheet(context),
             ),
+          ),
         ],
       ),
     );
@@ -255,16 +251,18 @@ class _ActiveFilterChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final selection = ref.watch(songFilterProvider);
+    final selection = ref.watch(activeSongFilterProvider);
     final notifier = ref.read(songFilterProvider.notifier);
-    final bounds = ref.watch(libraryTagsProvider.select((tags) => tags.value?.bpmBounds));
+    final bounds = selection.bpm == null
+        ? null
+        : ref.watch(libraryTagsProvider.select((tags) => tags.value?.bpmBounds));
     final chips = <(String, VoidCallback)>[
+      if (selection.minStars case final stars?) (starsOrMoreText(l10n, stars), notifier.clearStars),
       for (final s in selection.styles) (shortStyleName(s), () => notifier.toggleStyle(s)),
       for (final l in selection.languages)
         (languageName(l, l10n), () => notifier.toggleLanguage(l)),
       for (final v in selection.voices) (v.label(l10n), () => notifier.toggleVoice(v)),
       for (final m in selection.moods) (m.label(l10n), () => notifier.toggleMood(m)),
-      for (final t in selection.sounds) (t.label(l10n), () => notifier.toggleSound(t)),
       for (final t in selection.instruments) (t.label(l10n), () => notifier.toggleInstrument(t)),
       if (selection.bpm case final range?)
         (tempoRangeText(l10n, range, bounds ?? const BpmRange(0, 0)), () => notifier.setBpm(null)),

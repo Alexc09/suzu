@@ -36,5 +36,8 @@ class FavouritesRepository {
   Future<void> clearRating(int songId) =>
       _db.favouriteQueries.clearRating(songId);
 
+  /// Every rating as song id → stars (1–5), live.
+  Stream<Map<int, int>> watchRatings() => _db.favouriteQueries.watchRatings();
+
   Future<int?> ratingFor(int songId) => _db.favouriteQueries.ratingFor(songId);
 }
