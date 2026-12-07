@@ -3610,6 +3610,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nowPlayingRepeatOne => 'Repeat this song';
 
   @override
+  String get aiTagOpenHint => 'open Song info';
+
+  @override
   String get nowPlayingSeek => 'Position in song';
 
   @override

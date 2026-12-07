@@ -145,6 +145,7 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
     context: Navigator.of(context, rootNavigator: true).context,
     isScrollControlled: true,
     useSafeArea: true,
+    barrierLabel: AppLocalizations.of(context).close,
     useRootNavigator: true,
     // Material stays invisible; nothing may cut off the glass's shadow.
     backgroundColor: Colors.transparent,

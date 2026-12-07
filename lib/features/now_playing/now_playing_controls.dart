@@ -105,19 +105,25 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
           top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
           left: _sliderSide,
           right: _sliderSide,
-          child: Semantics(
-            label: l10n.nowPlayingSeek,
-            value: l10n.nowPlayingSeekValue(position, duration),
-            child: GlassSlider.songLength(
-              value: shownMs,
-              max: maxMs,
-              onChangeStart: (_) => _dragSongId = songId,
-              onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
-              onChangeEnd: (value) {
-                setState(() => _dragMs = null);
-                if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
-                ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
-              },
+          // One node: the name from here, the value and the moves from the slider.
+          child: MergeSemantics(
+            child: Semantics(
+              label: l10n.nowPlayingSeek,
+              child: GlassSlider.songLength(
+                semanticFormatterCallback: (ms) => l10n.nowPlayingSeekValue(
+                  formatSongDuration(Duration(milliseconds: ms.round())),
+                  duration,
+                ),
+                value: shownMs,
+                max: maxMs,
+                onChangeStart: (_) => _dragSongId = songId,
+                onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
+                onChangeEnd: (value) {
+                  setState(() => _dragMs = null);
+                  if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
+                  ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
+                },
+              ),
             ),
           ),
         ),

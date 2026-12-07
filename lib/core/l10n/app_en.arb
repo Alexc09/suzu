@@ -1111,6 +1111,8 @@
   "nowPlayingRepeatOff": "Repeat off",
   "nowPlayingRepeatAll": "Repeat all",
   "nowPlayingRepeatOne": "Repeat this song",
+  "aiTagOpenHint": "open Song info",
+  "@aiTagOpenHint": {"description": "Screen reader, on the tag chip of Now playing: \"Double-tap to open Song info\"."},
   "nowPlayingSeek": "Position in song",
   "nowPlayingSeekValue": "{position} of {duration}",
   "@nowPlayingSeekValue": { "placeholders": { "position": { "type": "String", "example": "1:11" }, "duration": { "type": "String", "example": "5:41" } } },

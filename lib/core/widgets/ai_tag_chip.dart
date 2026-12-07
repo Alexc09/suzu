@@ -71,6 +71,8 @@ class AiTagChip extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: semanticLabel,
+      onTap: onTap,
+      onTapHint: onTap == null ? null : l10n.aiTagOpenHint,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

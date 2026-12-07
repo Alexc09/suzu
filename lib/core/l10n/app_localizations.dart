@@ -4712,6 +4712,12 @@ abstract class AppLocalizations {
   /// **'Repeat this song'**
   String get nowPlayingRepeatOne;
 
+  /// Screen reader, on the tag chip of Now playing: "Double-tap to open Song info".
+  ///
+  /// In en, this message translates to:
+  /// **'open Song info'**
+  String get aiTagOpenHint;
+
   /// No description provided for @nowPlayingSeek.
   ///
   /// In en, this message translates to:

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -822,6 +823,35 @@ void main() {
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.text('Mood'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('what the screen reader says on Now playing and More like this', (tester) async {
+    usePhoneWindow(tester);
+    final handle = tester.ensureSemantics();
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(
+      tester.getSemantics(find.byType(Slider)),
+      isSemantics(
+        label: 'Position in song',
+        value: '0:00 of 3:20',
+        isSlider: true,
+        hasIncreaseAction: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(AiTagChip)),
+      isSemantics(isButton: true, hasTapAction: true, onTapHint: 'open Song info'),
+    );
+
+    await tapText(tester, 'More like this');
+    expect(find.bySemanticsLabel('Scrim'), findsNothing);
+    expect(find.bySemanticsLabel('Close'), findsOneWidget);
+    final row = tester.getSemantics(find.bySemanticsLabel(RegExp('^Play Glass River')).first);
+    expect('Glass River'.allMatches(row.label), hasLength(1));
+    handle.dispose();
     await finish(tester);
   });
 

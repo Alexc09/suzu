@@ -73,6 +73,7 @@ class MoreLikeThisSheet extends ConsumerWidget {
             for (final row in value)
               Pressable(
                 pressedScale: 1,
+                // The title is in here, so the row itself reads only the closeness.
                 semanticLabel: l10n.nowPlayingPlaySong(row.song.title),
                 onTap: () async {
                   // Read first: the sheet may be closed before the song is in the queue.
@@ -96,7 +97,6 @@ class MoreLikeThisSheet extends ConsumerWidget {
       },
     );
   }
-
 
   /// Closeness words (spec §4.14), cut-offs from tuning.json `songTags`.
   String _closeness(AppLocalizations l10n, SongTagTuning words, double similarity) =>
@@ -143,11 +143,13 @@ class _MoreLikeRow extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    song.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                  ExcludeSemantics(
+                    child: Text(
+                      song.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
+                    ),
                   ),
                   Text(
                     closeness,
