@@ -11,7 +11,8 @@ import '../../core/widgets/undo_snackbar.dart';
 import 'playlists_actions.dart';
 
 /// A row of the Playlists tab: holding it for 450 ms (or a right-click) opens a menu, as it has no
-/// ⋮. [cover] is the button over its cover, [coverStart] from the row's start.
+/// ⋮. The menu comes out of the whole row and stands under it, wherever the finger is (design
+/// tonal-plmenu.js `openMenu`). [cover] is the button over its cover, [coverStart] from the row's start.
 class HoldMenu extends StatelessWidget {
   const HoldMenu({
     super.key,
@@ -33,7 +34,7 @@ class HoldMenu extends StatelessWidget {
       final choices = entries(context);
       if (choices.isEmpty) return;
       Feedback.forLongPress(context);
-      showRowMenu(context, choices);
+      showAppMenu(context, choices);
     }
 
     final cover = this.cover;

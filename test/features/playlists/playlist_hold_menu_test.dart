@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/features/playlists/playlist_row_gestures.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 
@@ -81,6 +85,29 @@ void main() {
     await tester.tap(find.text('Export'));
     await settle(tester);
     expect(exported, ['playlist $id']);
+    await closeDatabase(tester, db);
+  });
+
+  testWidgets('the menu stands under the row, at its end, wherever it is held', (tester) async {
+    final (db, _, _) = await openTab(tester);
+    final row = tester.getRect(
+      find.ancestor(of: find.text('Road trip'), matching: find.byType(HoldMenu)),
+    );
+    for (final place in [
+      row.centerRight - const Offset(8, 0),
+      row.bottomCenter - const Offset(0, 4),
+    ]) {
+      final gesture = await tester.startGesture(place);
+      await tester.pump(const Duration(milliseconds: 460));
+      await gesture.up();
+      await settle(tester);
+      final menu = tester.getRect(find.byType(GlassPane).last);
+      expect(menu.top, row.bottom + 6);
+      expect(menu.right, math.min(row.right, tester.getSize(find.byType(MaterialApp)).width - 12));
+      await tester.tapAt(Offset(menu.center.dx, menu.bottom + 40));
+      await settle(tester);
+      expect(find.text('Rename'), findsNothing);
+    }
     await closeDatabase(tester, db);
   });
 
