@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/row_highlight.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/providers.dart';
@@ -255,6 +256,7 @@ class _TileRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       pressedScale: 1,
+      overlayColor: rowHighlightOf(context),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
         child: Padding(

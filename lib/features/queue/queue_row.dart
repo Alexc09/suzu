@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:music_player/core/widgets/song_row.dart';
+import '../../core/widgets/row_highlight.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
@@ -76,52 +76,54 @@ class _QueueRowState extends State<QueueRow> {
     final song = entry.song;
     final row = Material(
       color: colors.surface,
-      child: InkWell(
-        overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
-        onTap: widget.onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: QueueRowSizes.handleEndMargin),
-            child: Row(
-              children: [
-                Expanded(
-                  child: QueueSongMain(song: song, hasAddedTag: entry.hasAddedTag),
-                ),
-                Builder(
-                  builder: (buttonContext) => IconButton(
-                    tooltip: l10n.songMoreFor(song.title),
-                    icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                    onPressed: () => showAppMenu(buttonContext, [
-                      AppMenuItem(
-                        icon: AppIcons.playlistPlay,
-                        label: l10n.queuePlayNext,
-                        onSelected: widget.onPlayNext,
-                      ),
-                      AppMenuItem(
-                        icon: AppIcons.removeCircleOutline,
-                        label: l10n.queueRemove,
-                        onSelected: widget.onRemove,
-                      ),
-                      AppMenuItem(
-                        icon: AppIcons.delete,
-                        label: l10n.deleteFromPhone,
-                        onSelected: widget.onDelete,
-                      ),
-                    ]),
+      child: RowWithMore(
+        builder: (context, moreStates) => InkWell(
+          overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: QueueRowSizes.handleEndMargin),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: QueueSongMain(song: song, hasAddedTag: entry.hasAddedTag),
                   ),
-                ),
-                ReorderableDragStartListener(
-                  index: widget.index,
-                  child: Semantics(
-                    label: l10n.queueDragHandle(song.title),
-                    child: SizedBox.square(
-                      dimension: AppSizes.iconButton,
-                      child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
+                  Builder(
+                    builder: (buttonContext) => RowMoreButton(
+                      states: moreStates,
+                      tooltip: l10n.songMoreFor(song.title),
+                      onPressed: () => showAppMenu(buttonContext, [
+                        AppMenuItem(
+                          icon: AppIcons.playlistPlay,
+                          label: l10n.queuePlayNext,
+                          onSelected: widget.onPlayNext,
+                        ),
+                        AppMenuItem(
+                          icon: AppIcons.removeCircleOutline,
+                          label: l10n.queueRemove,
+                          onSelected: widget.onRemove,
+                        ),
+                        AppMenuItem(
+                          icon: AppIcons.delete,
+                          label: l10n.deleteFromPhone,
+                          onSelected: widget.onDelete,
+                        ),
+                      ]),
                     ),
                   ),
-                ),
-              ],
+                  ReorderableDragStartListener(
+                    index: widget.index,
+                    child: Semantics(
+                      label: l10n.queueDragHandle(song.title),
+                      child: SizedBox.square(
+                        dimension: AppSizes.iconButton,
+                        child: Icon(AppIcons.dragIndicator, color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

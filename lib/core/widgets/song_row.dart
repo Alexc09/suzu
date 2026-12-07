@@ -14,10 +14,8 @@ import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'playing_indicator.dart';
 import 'pressable.dart';
+import 'row_highlight.dart';
 import 'song_cover.dart';
-
-/// The pressed and pointed-at colour of every song row, also in the Queue.
-Color rowHighlightOf(BuildContext context) => context.colors.onSurface.withValues(alpha: 0.05);
 
 /// A song in a list (spec §2 "Song row"): cover 52, title (2 lines), artist, duration, and a
 /// separate ⋮ button. The song that plays shows its title in `primary` and the playing bars
@@ -143,29 +141,33 @@ class SongRow extends StatelessWidget {
     );
 
     // The ⋮ lies inside the pressed area, so the highlight covers the whole width.
-    return Pressable(
+    Widget pressable(Widget child) => Pressable(
       onTap: isSelecting ? onSelectTap : onTap,
       pressedScale: 1,
       overlayColor: rowHighlightOf(context),
-      child: onMore == null
-          ? content
-          : Row(
-              children: [
-                Expanded(child: content),
-                // Hidden but still taking its room while selecting, so rows don't shift.
-                Visibility.maintain(
-                  visible: !isSelecting,
-                  child: (moreBuilder ?? _plainMore)(
-                    IconButton(
-                      onPressed: onMore,
-                      tooltip: l10n.songMoreFor(title),
-                      icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                    ),
-                  ),
+      child: child,
+    );
+    if (onMore == null) return pressable(content);
+    return RowWithMore(
+      builder: (context, moreStates) => pressable(
+        Row(
+          children: [
+            Expanded(child: content),
+            // Hidden but still taking its room while selecting, so rows don't shift.
+            Visibility.maintain(
+              visible: !isSelecting,
+              child: (moreBuilder ?? _plainMore)(
+                RowMoreButton(
+                  states: moreStates,
+                  onPressed: onMore,
+                  tooltip: l10n.songMoreFor(title),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
+              ),
             ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
+        ),
+      ),
     );
   }
 }

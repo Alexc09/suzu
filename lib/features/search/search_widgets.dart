@@ -6,7 +6,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/playing_indicator.dart';
-import '../../core/widgets/song_row.dart' show rowHighlightOf;
+import '../../core/widgets/row_highlight.dart';
 
 /// Opacity of the matched-letters highlight (`primary` at 20%, spec §4.9).
 const double _highlightOpacity = 0.2;

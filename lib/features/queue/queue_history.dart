@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/row_highlight.dart';
 import 'queue_row.dart';
 import 'queue_view_model.dart';
 
@@ -116,13 +117,17 @@ class QueueHistoryRow extends StatelessWidget {
       child: Material(
         color: colors.surface,
         child: InkWell(
+          overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
           onTap: onTap,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
             child: Row(
               children: [
                 Expanded(
-                  child: Opacity(opacity: _dimmedOpacity, child: QueueSongMain(song: song)),
+                  child: Opacity(
+                    opacity: _dimmedOpacity,
+                    child: QueueSongMain(song: song),
+                  ),
                 ),
                 Padding(
                   padding: _durationPadding,

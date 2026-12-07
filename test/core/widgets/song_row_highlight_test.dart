@@ -35,6 +35,16 @@ void main() {
       tester.widget<InkWell>(ink).overlayColor!.resolve({WidgetState.pressed}),
       colors.onSurface.withValues(alpha: 0.05),
     );
+    Color behindRow() => tester
+        .widget<ColoredBox>(find.descendant(of: row, matching: find.byType(ColoredBox)).first)
+        .color;
+    expect(behindRow(), Colors.transparent);
+    final finger = await tester.press(find.byType(IconButton));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(behindRow(), colors.onSurface.withValues(alpha: 0.05), reason: 'the ⋮ is pressed');
+    await finger.cancel();
+    await tester.pump();
+    expect(behindRow(), Colors.transparent);
     await tester.tap(find.byType(IconButton));
     expect((rowTaps, moreTaps), (0, 1));
     await tester.tap(find.text('Made-up Song'));
