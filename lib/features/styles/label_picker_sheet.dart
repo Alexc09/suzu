@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/logic/search.dart';
 
@@ -116,27 +117,28 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
           ),
         ];
       }
-      return [
-        _GroupLabel(l10n.stylesPickerLabelCount(matches.length)),
-        for (final label in matches) _PickerRow(label: label, state: state),
-      ];
+      return [_GroupLabel(l10n.stylesPickerLabelCount(matches.length)), _rows(matches, state)];
     }
     final pinned = [for (final key in state.pinned) LabelWithCount(key, state.countOf(key))];
     final mostSongs = sortByCount([
       for (final entry in state.countByLabel.entries)
-        if (!state.isPinned(entry.key)) LabelWithCount(entry.key, entry.value),
+        if (!state.isPinned(entry.key) && !state.isHidden(entry.key))
+          LabelWithCount(entry.key, entry.value),
     ]).take(_mostSongsShown);
     return [
-      if (pinned.isNotEmpty) ...[
-        _GroupLabel(l10n.stylesPinned),
-        for (final label in pinned) _PickerRow(label: label, state: state),
-      ],
+      if (pinned.isNotEmpty) ...[_GroupLabel(l10n.stylesPinned), _rows(pinned, state)],
       _GroupLabel(l10n.stylesPickerMostSongs),
-      for (final label in mostSongs) _PickerRow(label: label, state: state),
+      _rows(mostSongs, state),
     ];
   }
+
+  Widget _rows(Iterable<LabelWithCount> labels, StylesState state) => OptionList(
+    bottom: AppSpacing.sm,
+    children: [for (final label in labels) _PickerRow(label: label, state: state)],
+  );
 }
 
+/// The pin is a mark that several rows can have, so it gets no tile and no picked look.
 class _PickerRow extends ConsumerWidget {
   const _PickerRow({required this.label, required this.state});
 
@@ -157,15 +159,14 @@ class _PickerRow extends ConsumerWidget {
     ].reduce(l10n.libraryJoined);
     return Semantics(
       toggled: isPinned,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        leading: Icon(
+      child: OptionRow(
+        mark: Icon(
           AppIcons.pushPin,
           fill: isPinned ? 1 : 0,
           color: isPinned ? colors.primary : colors.onSurfaceVariant,
         ),
-        title: Text(labelName(l10n, key)),
-        subtitle: Text(details),
+        title: labelName(l10n, key),
+        subtitle: details,
         trailing: Text(
           labelSongCountText(
             l10n,
