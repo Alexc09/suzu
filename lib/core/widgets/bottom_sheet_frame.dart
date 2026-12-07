@@ -187,11 +187,12 @@ class SheetActions extends StatelessWidget {
 ///
 /// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
 /// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
-/// so it stays right after a rotation.
+/// so it stays right after a rotation. It has the app's own colours: from [context] Flutter would take
+/// a copy of the page's or the sheet's below, which stays light when the phone turns dark.
 Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   return showModalBottomSheet<T>(
-    context: context,
+    context: Navigator.of(context, rootNavigator: true).context,
     isScrollControlled: true,
     useSafeArea: true,
     useRootNavigator: true,

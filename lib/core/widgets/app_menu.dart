@@ -28,15 +28,14 @@ class AppMenuDivider extends AppMenuEntry {
 
 /// Opens the app's menu (design "Morph"): it grows out of the widget of [anchorContext], or out of
 /// [spot] (in screen coordinates), and goes back into it. Every ⋮ and hold menu uses it. A tap
-/// outside only closes it. Runs the picked choice's action. [themeContext] gives its colours, for a
-/// button that has others than the page.
+/// outside only closes it. Runs the picked choice's action.
 ///
-/// It opens on the app's top navigator, like sheets, so it may lie over the bars.
+/// It opens on the app's top navigator, like sheets, so it may lie over the bars. It has the app's
+/// own colours, not a copy of the button's, so it follows a change to dark while it is open.
 Future<void> showAppMenu(
   BuildContext anchorContext,
   List<AppMenuEntry> entries, {
   Rect? spot,
-  BuildContext? themeContext,
 }) async {
   final navigator = Navigator.of(anchorContext, rootNavigator: true);
   final picked = await navigator.push(
@@ -45,7 +44,6 @@ Future<void> showAppMenu(
       spot: spot ?? _screenBox(anchorContext, navigator),
       // Inside the shell this is the height of the mini player and the bottom bar.
       barsHeight: MediaQuery.paddingOf(anchorContext).bottom,
-      themes: InheritedTheme.capture(from: themeContext ?? anchorContext, to: navigator.context),
       barrierLabel: MaterialLocalizations.of(anchorContext).menuDismissLabel,
     ),
   );
@@ -75,14 +73,12 @@ class _AppMenuRoute extends PopupRoute<AppMenuItem> {
     required this.entries,
     required this.spot,
     required this.barsHeight,
-    required this.themes,
     required this.barrierLabel,
   });
 
   final List<AppMenuEntry> entries;
   final Rect spot;
   final double barsHeight;
-  final CapturedThemes themes;
 
   @override
   final String barrierLabel;
@@ -103,8 +99,8 @@ class _AppMenuRoute extends PopupRoute<AppMenuItem> {
       _isReduced ? AppMenuMotion.reducedOut : AppMenuMotion.close;
 
   @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> _) => themes
-      .wrap(_AppMenu(entries: entries, spot: spot, barsHeight: barsHeight, animation: animation));
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> _) =>
+      _AppMenu(entries: entries, spot: spot, barsHeight: barsHeight, animation: animation);
 }
 
 /// The motion of the design's Morph menu.

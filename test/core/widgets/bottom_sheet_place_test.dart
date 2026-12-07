@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/fading_scroll_edges.dart';
 
@@ -45,6 +50,58 @@ void main() {
     await tester.pumpAndSettle();
     return tester.view.physicalSize / ratio;
   }
+
+  testWidgets('open sheets and menus turn dark with the phone', (tester) async {
+    usePhoneWindow(tester);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    Widget button(String label, void Function(BuildContext context) onPressed) => Builder(
+      builder: (context) => TextButton(onPressed: () => onPressed(context), child: Text(label)),
+    );
+    final menuButton = button(
+      'open menu',
+      (context) => showAppMenu(context, [
+        AppMenuItem(icon: AppIcons.check, label: 'Choice', onSelected: () {}),
+      ]),
+    );
+    final secondSheetButton = button(
+      'open second',
+      (context) => showAppBottomSheet<void>(
+        context: context,
+        builder: (_) => BottomSheetFrame(title: 'Second', child: menuButton),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+        darkTheme: buildAppTheme(AppColorTheme.tonal, Brightness.dark),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: button(
+            'open first',
+            (context) => showAppBottomSheet<void>(
+              context: context,
+              builder: (_) => BottomSheetFrame(title: 'First', child: secondSheetButton),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final label in ['open first', 'open second', 'open menu']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    Brightness brightnessAt(String text) =>
+        Theme.of(tester.element(find.text(text))).colorScheme.brightness;
+    for (final text in ['First', 'Second', 'Choice']) {
+      expect(brightnessAt(text), Brightness.light, reason: text);
+    }
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    for (final text in ['First', 'Second', 'Choice']) {
+      expect(brightnessAt(text), Brightness.dark, reason: text);
+    }
+  });
 
   testWidgets('a sheet is glass, 8 from the sides and the bottom', (tester) async {
     final screen = await open(tester, systemBar: 24);

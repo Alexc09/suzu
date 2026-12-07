@@ -284,7 +284,7 @@ class AppTopBar extends StatelessWidget {
         TopButton(
           icon: AppIcons.moreVert,
           tooltip: l10n.topBarMore,
-          onPressed: (button) => showAppMenu(button, _menu(context), themeContext: context),
+          onPressed: (button) => showAppMenu(button, _menu(context)),
         ),
     ];
   }
