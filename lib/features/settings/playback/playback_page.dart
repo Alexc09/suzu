@@ -42,7 +42,7 @@ class PlaybackPage extends ConsumerWidget {
                       value: settings.isGapless,
                       onChanged: viewModel.setGapless,
                     ),
-                    SettingsRow(
+                    OptionRow(
                       icon: AppIcons.blurLinear,
                       title: l10n.playbackSongFade,
                       subtitle: _fadeSubtitle(l10n, settings.songFade),
@@ -71,7 +71,7 @@ class PlaybackPage extends ConsumerWidget {
                 SettingsGroup(
                   label: l10n.playbackGroupStartStop,
                   children: [
-                    SettingsRow(
+                    OptionRow(
                       icon: AppIcons.home,
                       title: l10n.playbackStartPage,
                       isTopAligned: true,

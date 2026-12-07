@@ -300,24 +300,27 @@ void main() {
       ),
     );
     final colors = Theme.of(tester.element(find.byType(ShuffleSheet))).colorScheme;
-    Color iconColor(ShuffleKind kind) => tester
-        .widget<ShuffleKindIcon>(
-          find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == kind),
-        )
-        .color;
-    expect(iconColor(ShuffleKind.off), colors.onSurfaceVariant);
-    expect(iconColor(ShuffleKind.random), colors.primary);
-    expect(iconColor(ShuffleKind.similarity), colors.primary);
+    Color? iconColor(ShuffleKind kind) => IconTheme.of(
+      tester.element(find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == kind)),
+    ).color;
+    final picked = tester.widget<RadioGroup<ShuffleKind>>(find.byType(RadioGroup<ShuffleKind>));
+    for (final kind in ShuffleKind.values) {
+      expect(
+        iconColor(kind),
+        kind == picked.groupValue ? colors.onPrimary : colors.onSecondaryContainer,
+      );
+    }
   });
 
-  testWidgets('Done fills the width inside 16 dp sides; rows start 32 dp in', (tester) async {
+  testWidgets('Done fills the width inside 16 dp sides; the tiles start 20 dp in', (tester) async {
     await show(tester, fromNowPlaying);
     final sheet = tester.getRect(find.byType(ShuffleSheet));
     final button = tester.getRect(find.byType(PillButton));
     expect(button.left - sheet.left, 16);
     expect(sheet.right - button.right, 16);
     final offIcon = find.byWidgetPredicate((w) => w is ShuffleKindIcon && w.kind == ShuffleKind.off);
-    expect(tester.getRect(offIcon).left - sheet.left, 32);
+    // 8 beside the list, 12 in the row, 8 inside the tile.
+    expect(tester.getRect(offIcon).left - sheet.left, 28);
   });
 
   testWidgets('tapping the greyed similarity row says why in a pop-up over the sheet', (

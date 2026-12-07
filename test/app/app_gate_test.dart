@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/app/app.dart';
 import 'package:music_player/app/app_overrides.dart';
 import 'package:music_player/platform/automatic_backup_service.dart';
@@ -204,18 +206,18 @@ void main() {
     await app.tap(tester, find.text('Get started'));
     final podcasts = find.ancestor(
       of: find.text('Made-up Podcasts'),
-      matching: find.byType(CheckboxListTile),
+      matching: find.byType(OptionRow),
     );
     await tester.scrollUntilVisible(find.text('Made-up Podcasts'), 200);
-    expect(tester.widget<CheckboxListTile>(podcasts).value, isTrue);
+    expect(_isTicked(tester, podcasts), isTrue);
     await app.tap(tester, podcasts);
-    expect(tester.widget<CheckboxListTile>(podcasts).value, isFalse);
+    expect(_isTicked(tester, podcasts), isFalse);
 
     await app.tap(tester, find.byTooltip('Back'));
     expect(find.text('Get started'), findsOneWidget);
     await app.tap(tester, find.text('Get started'));
     await tester.scrollUntilVisible(find.text('Made-up Podcasts'), 200);
-    expect(tester.widget<CheckboxListTile>(podcasts).value, isFalse);
+    expect(_isTicked(tester, podcasts), isFalse);
   });
 
   group('main shell tabs', () {
@@ -303,3 +305,6 @@ void main() {
     });
   });
 }
+
+bool _isTicked(WidgetTester tester, Finder row) =>
+    tester.any(find.descendant(of: row, matching: find.byIcon(AppIcons.checkBox)));

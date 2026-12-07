@@ -57,7 +57,7 @@ class SettingsPage extends ConsumerWidget {
             label: l10n.settingsGroupAbout,
             children: [
               const WhatsNewRow(),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.info,
                 title: l10n.settingsAbout,
                 subtitle: l10n.settingsAboutSubtitle,
@@ -67,7 +67,7 @@ class SettingsPage extends ConsumerWidget {
                   rootNavigator: true,
                 ).push(MaterialPageRoute<void>(builder: (_) => const AboutPage())),
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.codeIcon,
                 title: l10n.settingsOpenSourceTitle,
                 subtitle: l10n.settingsOpenSourceRowSubtitle,
@@ -119,7 +119,7 @@ class _LibraryGroup extends ConsumerWidget {
       label: l10n.settingsGroupLibrary,
       children: [
         if (foldersPage != null)
-          SettingsRow(
+          OptionRow(
             icon: AppIcons.folder,
             title: l10n.settingsMusicFolders,
             subtitle: l10n.settingsMusicFoldersSubtitle,
@@ -163,7 +163,7 @@ class _RescanRow extends ConsumerWidget {
     };
     return Semantics(
       liveRegion: true,
-      child: SettingsRow(
+      child: OptionRow(
         icon: AppIcons.refresh,
         title: l10n.settingsRescan,
         subtitle: subtitle,
@@ -196,14 +196,14 @@ class _AiGroup extends ConsumerWidget {
         ),
         if (isAiEnabled) ...analysisSettingsRows(context, ref),
         if (isAiEnabled)
-          SettingsRow(
+          OptionRow(
             icon: AppIcons.restartAlt,
             title: l10n.settingsReanalyse,
             subtitle: l10n.settingsReanalyseSubtitle,
             onTap: () => confirmReanalyse(context, ref),
           ),
         if (isAiEnabled)
-          SettingsRow(
+          OptionRow(
             icon: AppIcons.download,
             title: l10n.settingsImportTags,
             subtitle: isImporting ? l10n.settingsImporting : l10n.settingsImportTagsSubtitle,
@@ -240,7 +240,7 @@ class _PlaybackGroup extends StatelessWidget {
       label: l10n.settingsGroupPlayback,
       children: [
         const PlaybackSettingsRow(),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.batteryAlert,
           title: l10n.settingsBatteryHelper,
           subtitle: l10n.settingsBatteryHelperSubtitle,
@@ -272,14 +272,14 @@ class _SoundGroup extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.soundSettingsGroup,
       children: [
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.equalizer,
           title: l10n.soundSettingsEqualizer,
           subtitle: l10n.soundSettingsEqualizerSubtitle,
           trailing: const _Chevron(),
           onTap: () => open(showLevelling: false),
         ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.volumeUp,
           title: l10n.soundSettingsLevelling,
           subtitle: l10n.soundSettingsLevellingSubtitle,

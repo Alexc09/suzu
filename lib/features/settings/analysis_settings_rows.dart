@@ -40,19 +40,15 @@ String aiOnSubtitle(AppLocalizations l10n, AnalysisProgress? progress) {
 /// group draws its dividers between them.
 List<Widget> analysisSettingsRows(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
-  final analysisStart = ref.watch(
-    appSettingsProvider.select((settings) => settings.analysisStart),
-  );
+  final analysisStart = ref.watch(appSettingsProvider.select((settings) => settings.analysisStart));
   ref.watch(analysisSettingsProvider);
   final analysisSettings = ref.read(analysisSettingsProvider.notifier);
   final progress = ref.watch(analysisProgressProvider).value;
-  final notAnalysedCount = progress == null
-      ? 0
-      : progress.songCount - progress.analysedCount;
+  final notAnalysedCount = progress == null ? 0 : progress.songCount - progress.analysedCount;
   final controls = ref.read(analysisControlsProvider);
   return [
     if (analysisStart == AnalysisStart.notNow && notAnalysedCount > 0)
-      SettingsRow(
+      OptionRow(
         icon: AppIcons.playCircle,
         title: l10n.settingsAnalysisStart,
         subtitle: l10n.settingsAnalysisStartSubtitle(notAnalysedCount),
@@ -70,7 +66,7 @@ List<Widget> analysisSettingsRows(BuildContext context, WidgetRef ref) {
       onChanged: analysisSettings.setChargingOnly,
     ),
     if (progress != null && progress.isPausedByUser)
-      SettingsRow(
+      OptionRow(
         icon: AppIcons.pauseCircle,
         title: l10n.settingsAnalysisPaused,
         subtitle: l10n.settingsAnalysisNotAnalysedYet(notAnalysedCount),
@@ -82,7 +78,7 @@ List<Widget> analysisSettingsRows(BuildContext context, WidgetRef ref) {
         ),
       )
     else if (progress != null && progress.isActive)
-      SettingsRow(
+      OptionRow(
         icon: AppIcons.pauseCircle,
         title: l10n.settingsAnalysisPause,
         trailing: PillButton(
@@ -95,10 +91,7 @@ List<Widget> analysisSettingsRows(BuildContext context, WidgetRef ref) {
   ];
 }
 
-Future<void> _start(
-  BuildContext context,
-  AnalysisSettingsViewModel analysisSettings,
-) async {
+Future<void> _start(BuildContext context, AnalysisSettingsViewModel analysisSettings) async {
   final l10n = AppLocalizations.of(context);
   final started = await analysisSettings.start();
   if (!context.mounted) return;

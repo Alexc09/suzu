@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -234,7 +235,7 @@ void main() {
 
     final titleRow = find.ancestor(
       of: find.text('The song name'),
-      matching: find.byType(RadioListTile<SongSortKey>),
+      matching: find.byType(OptionRadioRow<SongSortKey>),
     );
     expect(tester.getSize(titleRow).height, 64);
     final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;

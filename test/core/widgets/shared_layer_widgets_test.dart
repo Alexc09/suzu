@@ -58,7 +58,7 @@ void main() {
             child: SettingsGroup(
               label: 'Look',
               children: [
-                SettingsRow(
+                OptionRow(
                   icon: AppIcons.contrast,
                   title: 'Contrast',
                   subtitle: 'Standard',

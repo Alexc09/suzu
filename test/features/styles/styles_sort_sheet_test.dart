@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/features/styles/styles_sort.dart';
 import 'package:music_player/features/styles/styles_sort_sheet.dart';
 
@@ -15,7 +16,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final rows = find.byType(RadioListTile<StylesSort>);
+    final rows = find.byType(OptionRadioRow<StylesSort>);
     expect(rows, findsNWidgets(StylesSort.values.length));
     for (final row in rows.evaluate()) {
       expect(tester.getSize(find.byWidget(row.widget)).height, 64);

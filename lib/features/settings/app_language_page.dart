@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -41,7 +42,7 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
           padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
           children: [
             const SizedBox(height: AppSpacing.md),
-            _Group(
+            OptionList(
               children: [
                 _LanguageRow(
                   value: _phoneValue,
@@ -83,7 +84,7 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
                 message: l10n.appLanguageNoMatchHint,
               )
             else
-              _Group(
+              OptionList(
                 children: [
                   for (final locale in matches)
                     _LanguageRow(
@@ -107,27 +108,6 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
   static const String _phoneValue = '';
 }
 
-/// A rounded block of rows like a settings group, without its label.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: context.colors.surfaceContainer,
-      borderRadius: AppRadii.cardRadius,
-    ),
-    child: Material(
-      type: MaterialType.transparency,
-      child: Column(children: children),
-    ),
-  );
-}
-
 /// One radio row: an optional icon, the name, the name in the app's language below, and the
 /// radio on the right. A language's own name is marked with its locale, so a screen reader
 /// reads it in that language.
@@ -146,63 +126,17 @@ class _LanguageRow extends StatelessWidget {
   final IconData? icon;
   final Locale? locale;
 
-  /// Design `.stg-lang { min-height: 60px }` (tonal-settings.css:78).
-  static const double _minHeight = 60;
-  static const double _verticalPadding = 10;
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final isPicked = RadioGroup.maybeOf<String>(context)?.groupValue == value;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: () => RadioGroup.maybeOf<String>(context)?.onChanged(value),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _minHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: _verticalPadding,
-            ),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, color: colors.onSurfaceVariant),
-                  const SizedBox(width: AppSpacing.lg),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        locale: locale,
-                        style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                // The design's 20 dp radio (`.xp-radio`, tonal-settings.css:80-82); the Radio
-                // stays for its screen-reader and keyboard behaviour, drawn at that size.
-                Radio<String>(
-                  value: value,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  fillColor: WidgetStatePropertyAll(
-                    isPicked ? colors.primary : colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final group = RadioGroup.maybeOf<String>(context);
+    return OptionRadioRow<String>(
+      value: value,
+      isPicked: group?.groupValue == value,
+      icon: icon,
+      title: title,
+      titleLocale: locale,
+      subtitle: subtitle,
+      onPicked: (language) => group?.onChanged(language),
     );
   }
 }

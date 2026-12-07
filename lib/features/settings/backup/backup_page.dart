@@ -88,7 +88,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 onChanged: viewModel.setAutomatic,
               ),
               if (settings.isAutomatic)
-                SettingsRow(
+                OptionRow(
                   icon: AppIcons.calendarMonth,
                   title: l10n.backupHowOften,
                   below: GlassChoice<BackupInterval>(
@@ -102,7 +102,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                     onPicked: viewModel.setInterval,
                   ),
                 ),
-              SettingsRow(
+              OptionRow(
                 icon: state.hasFailed ? AppIcons.folderOff : AppIcons.folder,
                 title: settings.folder?.label ?? l10n.backupFolderNone,
                 subtitle: state.hasFailed ? l10n.backupFolderCantSave : l10n.backupFolderSubtitle,
@@ -168,7 +168,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           SettingsGroup(
             label: '',
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.settingsBackupRestore,
                 title: l10n.backupRestoreRowTitle,
                 subtitle: l10n.backupOpenRestoreSubtitle,
@@ -299,7 +299,7 @@ class BackupFileRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final madeAt = backupTimeOf(file.name) ?? file.modifiedAt ?? now;
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.description,
       title: isBeforeRestoreBackup(file.name)
           ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))

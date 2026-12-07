@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -81,7 +82,7 @@ class ExportSheet extends ConsumerWidget {
           else if (state.hasSnapshots)
             _SnapshotNote(l10n.exportSnapshotNoteAll),
           _GroupLabel(l10n.exportWhoOpens),
-          _Card(
+          OptionList(
             children: [
               _TargetRow(
                 icon: AppIcons.smartphone,
@@ -119,8 +120,8 @@ class ExportSheet extends ConsumerWidget {
                 style: _fineStyle(context),
               ),
             ),
-          _Card(
-            bottomMargin: AppSpacing.sm,
+          OptionList(
+            bottom: AppSpacing.sm,
             children: [
               _SaveFolderRow(
                 label: state.folder.label,
@@ -247,64 +248,25 @@ class _GroupLabel extends StatelessWidget {
   );
 }
 
-/// Design `.sgroup`: a `surfaceContainer` card, radius 16, margin 0 16 16, rows split by 55%
-/// dividers.
-class _Card extends StatelessWidget {
-  const _Card({required this.children, this.bottomMargin = AppSpacing.lg});
-
-  final List<Widget> children;
-  final double bottomMargin;
-
-  static const double _dividerOpacity = 0.55;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final divider = Divider(
-      height: 1,
-      thickness: 1,
-      color: colors.outlineVariant.withValues(alpha: _dividerOpacity),
-    );
-    return Container(
-      margin: EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, bottomMargin),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, child) in children.indexed) ...[if (index > 0) divider, child],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Design `.srow`: min 64, padding 10 16, 16 between the parts.
+/// An option row whose small line stands above the big one ("Save to").
 class _CardRow extends StatelessWidget {
-  const _CardRow({required this.icon, required this.main, this.trailing, this.iconColor});
+  const _CardRow({required this.icon, required this.main, this.trailing});
 
   final IconData icon;
-  final Color? iconColor;
   final Widget main;
   final Widget? trailing;
 
-  static const double _minHeight = 64;
-  static const double _verticalPadding = 10;
-
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: _minHeight),
+    constraints: const BoxConstraints(minHeight: OptionRow.defaultMinHeight),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _verticalPadding),
+      padding: OptionRow.padding,
       child: Row(
         children: [
-          Icon(icon, color: iconColor ?? context.colors.onSurfaceVariant),
-          const SizedBox(width: AppSpacing.lg),
+          OptionIconTile(child: Icon(icon)),
+          const SizedBox(width: OptionRow.gap),
           Expanded(child: main),
-          if (trailing != null) ...[const SizedBox(width: AppSpacing.lg), trailing!],
+          if (trailing != null) ...[const SizedBox(width: OptionRow.gap), trailing!],
         ],
       ),
     ),
@@ -330,28 +292,16 @@ class _TargetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isPicked,
-      child: InkWell(
+      child: OptionRow(
+        icon: icon,
+        title: title,
+        subtitle: subtitle,
+        isPicked: isPicked,
         onTap: onTap,
-        child: _CardRow(
-          icon: icon,
-          iconColor: isPicked ? colors.primary : null,
-          main: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ],
-          ),
-          trailing: _Radio(isPicked: isPicked),
-        ),
+        trailing: _Radio(isPicked: isPicked),
       ),
     );
   }

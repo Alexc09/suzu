@@ -35,7 +35,7 @@ class LookSection extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.settingsGroupLook,
       children: [
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.contrast,
           title: l10n.settingsTheme,
           subtitle: themeChoiceSummary(l10n, theme, MediaQuery.platformBrightnessOf(context)),
@@ -50,7 +50,7 @@ class LookSection extends ConsumerWidget {
           onPick: (theme) => _pickColourTheme(context, ref, from: colorTheme, to: theme),
         ),
         _ColourSourceRow(colorTheme: colorTheme),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.smartphone,
           title: l10n.nowPlayingStylePickerTitle,
           subtitle: l10n.settingsNowPlayingStyleNote,
@@ -59,7 +59,7 @@ class LookSection extends ConsumerWidget {
             onPick: ref.read(nowPlayingStyleProvider.notifier).choose,
           ),
         ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.translate,
           title: l10n.settingsAppLanguage,
           subtitle: appLanguage == null
@@ -204,7 +204,7 @@ class _ColourSourceRow extends ConsumerWidget {
             ColourSource.albumArt => l10n.settingsColourSourceAlbumArtNote,
             ColourSource.materialYou => l10n.settingsColourSourceWallpaperNote,
           };
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.palette,
       title: l10n.settingsColourSource,
       subtitle: note,

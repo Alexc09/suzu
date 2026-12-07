@@ -92,13 +92,13 @@ void main() {
     expect(drop.width, closeTo(word.width + 36, 0.01));
   });
 
-  testWidgets('settings group: 13/1 label, 16 before the trailing part', (tester) async {
+  testWidgets('settings group: 13/1 label, 14 before the trailing part', (tester) async {
     await tester.pumpWidget(
       themedApp(
         const SettingsGroup(
           label: 'Playback',
           children: [
-            SettingsRow(icon: Icons.tune, title: 'Gapless', trailing: Icon(Icons.chevron_right)),
+            OptionRow(icon: Icons.tune, title: 'Gapless', trailing: Icon(Icons.chevron_right)),
           ],
         ),
       ),
@@ -108,14 +108,14 @@ void main() {
     final textColumnEnd = tester.getTopRight(
       find.ancestor(of: find.text('Gapless'), matching: find.byType(Expanded)).first,
     );
-    expect(tester.getTopLeft(find.byIcon(Icons.chevron_right)).dx - textColumnEnd.dx, 16);
+    expect(tester.getTopLeft(find.byIcon(Icons.chevron_right)).dx - textColumnEnd.dx, 14);
     expect(title.left, greaterThan(0));
   });
 
   testWidgets('a full-width below part spans the row under the icon', (tester) async {
     await tester.pumpWidget(
       themedApp(
-        const SettingsRow(
+        const OptionRow(
           icon: Icons.palette,
           title: 'Colour theme',
           isBelowFullWidth: true,
@@ -123,10 +123,10 @@ void main() {
         ),
       ),
     );
-    final row = tester.getRect(find.byType(SettingsRow));
+    final row = tester.getRect(find.byType(OptionRow));
     final tiles = tester.getRect(find.byKey(const Key('tiles')));
-    expect(tiles.left - row.left, 16);
-    expect(row.right - tiles.right, 16);
+    expect(tiles.left - row.left, 12);
+    expect(row.right - tiles.right, 12);
   });
 
   testWidgets('sheet actions share the row equally, 16 from the sheet sides', (tester) async {

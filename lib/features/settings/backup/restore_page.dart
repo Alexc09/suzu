@@ -78,7 +78,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           SettingsGroup(
             label: '',
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.fileOpen,
                 title: l10n.backupChooseFile,
                 subtitle: l10n.backupChooseFileSubtitle,

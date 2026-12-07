@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
-import 'package:music_player/core/widgets/sort_rows.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 
 import 'styles_sort.dart';
 
@@ -43,26 +43,30 @@ class StylesSortSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final picked = ref.watch(stylesSortProvider);
+    void pick(StylesSort sort) {
+      ref.read(stylesSortProvider.notifier).pick(sort);
+      Navigator.of(context).pop();
+    }
+
     return BottomSheetFrame(
       title: l10n.stylesSortTitle,
       subtitle: l10n.stylesSortSubtitle,
       child: RadioGroup<StylesSort>(
         groupValue: picked,
         onChanged: (sort) {
-          if (sort == null) return;
-          ref.read(stylesSortProvider.notifier).pick(sort);
-          Navigator.of(context).pop();
+          if (sort != null) pick(sort);
         },
-        child: SortRowGroup(
-          bottomGap: 0,
+        child: OptionList(
+          bottom: 0,
           children: [
             for (final sort in StylesSort.values)
-              SortRadioRow<StylesSort>(
+              OptionRadioRow<StylesSort>(
                 value: sort,
                 icon: sort.icon,
                 isPicked: sort == picked,
                 title: sort.label(l10n),
                 subtitle: sort.hint(l10n),
+                onPicked: pick,
               ),
           ],
         ),

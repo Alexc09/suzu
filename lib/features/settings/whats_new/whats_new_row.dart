@@ -16,7 +16,7 @@ class WhatsNewRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.newReleases,
       title: l10n.whatsNewTitle,
       subtitle: newest == null ? null : l10n.whatsNewRowSubtitle(newest.version),

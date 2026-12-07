@@ -7,7 +7,7 @@ import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/core/widgets/sort_rows.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 
 import 'library_providers.dart';
 import 'song_sort.dart';
@@ -91,15 +91,16 @@ class SortSheet extends ConsumerWidget {
             onChanged: (key) {
               if (key != null) notifier.sortBy(key);
             },
-            child: SortRowGroup(
+            child: OptionList(
               children: [
                 for (final key in SongSortKey.values)
-                  SortRadioRow<SongSortKey>(
+                  OptionRadioRow<SongSortKey>(
                     value: key,
                     icon: key.icon,
                     isPicked: key == choice.key,
                     title: key.label(l10n),
                     subtitle: hint(key),
+                    onPicked: notifier.sortBy,
                   ),
               ],
             ),

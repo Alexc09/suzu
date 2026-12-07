@@ -13,9 +13,7 @@ final settingsLyricsFilesProvider = Provider<SongLyricsService?>((ref) => null);
 
 /// Whether `.lrc` files next to songs can be read; false only on Android 10 until the user
 /// picks the music folder.
-final _canReadLyricsFilesProvider = FutureProvider.autoDispose<bool>((
-  ref,
-) async {
+final _canReadLyricsFilesProvider = FutureProvider.autoDispose<bool>((ref) async {
   final files = ref.watch(settingsLyricsFilesProvider);
   return files == null || await files.canReadLyricsFiles();
 });
@@ -59,7 +57,7 @@ class LyricsSection extends ConsumerWidget {
           onChanged: controller.setKaraokeWordByWord,
         ),
         if (!canReadFiles)
-          SettingsRow(
+          OptionRow(
             icon: AppIcons.folder,
             title: l10n.settingsLyricsFiles,
             subtitle: l10n.settingsLyricsFilesSubtitle,

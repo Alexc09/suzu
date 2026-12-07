@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/option_rows.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
@@ -84,17 +85,6 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
   late ShuffleKind _picked = widget.options.firstPick;
   final _reason = _ReasonSnackBar();
 
-  /// `.sgroup` margin (0 16 16) around the rows, and `.sheet-actions` padding (16 16 4).
-  static const EdgeInsets _groupMargin = EdgeInsets.fromLTRB(
-    AppSpacing.listSide,
-    0,
-    AppSpacing.listSide,
-    AppSpacing.lg,
-  );
-
-  /// `.srow + .srow` rule: 1 px of the outline colour at 55%.
-  static const double _dividerOpacity = 0.55;
-
   void _pick(ShuffleKind kind) => setState(() => _picked = kind);
 
   @override
@@ -109,35 +99,39 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
     final options = widget.options;
     final isFromPage = options.place == ShuffleSheetPlace.listPage;
     final similarityText = similarityDetail(l10n, options.similarity);
+    OptionRadioRow<ShuffleKind> kindRow(
+      ShuffleKind kind, {
+      required String title,
+      required String subtitle,
+      bool isEnabled = true,
+      VoidCallback? onDisabledTap,
+    }) => OptionRadioRow(
+      value: kind,
+      isPicked: kind == _picked,
+      tileChild: ShuffleKindIcon(kind: kind, isInTile: true),
+      title: title,
+      subtitle: subtitle,
+      onPicked: isEnabled ? _pick : null,
+      onDisabledTap: onDisabledTap,
+    );
     final rows = [
       if (!isFromPage)
-        _KindRow(
-          kind: ShuffleKind.off,
+        kindRow(ShuffleKind.off,
           title: l10n.shuffleKindOff,
           subtitle: l10n.shuffleKindOffDetail,
-          onPick: _pick,
         ),
-      _KindRow(
-        kind: ShuffleKind.random,
+      kindRow(ShuffleKind.random,
         title: l10n.shuffleKindRandom,
         subtitle: l10n.shuffleKindRandomDetail,
-        onPick: _pick,
       ),
-      _KindRow(
-        kind: ShuffleKind.similarity,
+      kindRow(ShuffleKind.similarity,
         title: l10n.shuffleKindSimilarity,
         subtitle: similarityText,
-        onPick: _pick,
         isEnabled: options.similarity.isAvailable,
         // A greyed row says why in a pop-up (design `shf-pick` on an `aria-disabled` row).
         onDisabledTap: () => _reason.show(context, similarityText),
       ),
     ];
-    final divider = Divider(
-      height: 1,
-      thickness: 1,
-      color: context.colors.outline.withValues(alpha: _dividerOpacity),
-    );
     return BottomSheetFrame(
       footer: SheetActions(
         children: [
@@ -157,19 +151,12 @@ class _ShuffleSheetState extends State<ShuffleSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: _groupMargin,
-            child: RadioGroup<ShuffleKind>(
+          RadioGroup<ShuffleKind>(
               groupValue: _picked,
               onChanged: (kind) {
                 if (kind != null) _pick(kind);
               },
-              child: Column(
-                children: [
-                  for (final (index, row) in rows.indexed) ...[if (index > 0) divider, row],
-                ],
-              ),
-            ),
+              child: OptionList(children: rows),
           ),
           if (_picked != ShuffleKind.off) _CoverNote(options: options),
         ],
@@ -231,90 +218,6 @@ String similarityDetail(AppLocalizations l10n, SimilarityCheck check) => switch 
   ),
   null => l10n.shuffleKindSimilarityDetail,
 };
-
-/// One radio row: kind icon, title and subtitle, radio on the right. A row that can't be
-/// picked shows its title and icon at half strength and the reason as its subtitle.
-class _KindRow extends StatelessWidget {
-  const _KindRow({
-    required this.kind,
-    required this.title,
-    required this.subtitle,
-    required this.onPick,
-    this.isEnabled = true,
-    this.onDisabledTap,
-  });
-
-  final ShuffleKind kind;
-
-  final ValueChanged<ShuffleKind> onPick;
-  final String title;
-  final String subtitle;
-  final bool isEnabled;
-
-  /// A tap on the row while it can't be picked.
-  final VoidCallback? onDisabledTap;
-
-  static const double _minHeight = 64;
-  static const double _verticalPadding = 10;
-
-  /// The design's strength for a row that can't be picked (`.shf-opt[aria-disabled]`).
-  static const double _disabledOpacity = 0.5;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final dimmed = isEnabled ? 1.0 : _disabledOpacity;
-    return MergeSemantics(
-      child: InkWell(
-        onTap: isEnabled ? () => onPick(kind) : onDisabledTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _minHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: _verticalPadding,
-            ),
-            child: Row(
-              children: [
-                Opacity(
-                  opacity: dimmed,
-                  child: ShuffleKindIcon(
-                    kind: kind,
-                    // Shuffle and Shuffle by similarity are always in primary; Off is muted.
-                    color: kind == ShuffleKind.off ? colors.onSurfaceVariant : colors.primary,
-                    badgeColor: colors.primary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Opacity(
-                        opacity: dimmed,
-                        child: Text(
-                          title,
-                          style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Radio<ShuffleKind>(value: kind, enabled: isEnabled),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The muted line under the rows: which songs the shuffle covers.
 class _CoverNote extends StatelessWidget {
