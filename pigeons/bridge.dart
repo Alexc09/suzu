@@ -1183,7 +1183,13 @@ class ServiceQueueReplacement {
 
 /// What the trim page needs to know about a song's file before it shows the waveform.
 class TrimSongInfo {
-  TrimSongInfo({required this.fileType, required this.isSupported, required this.durationMs});
+  TrimSongInfo({
+    required this.fileType,
+    required this.isSupported,
+    required this.durationMs,
+    required this.canChangeFiles,
+    required this.androidVersion,
+  });
 
   /// The file's extension in lower case (`mp3`, `wav`, `m4a`, `flac`…).
   String fileType;
@@ -1193,6 +1199,24 @@ class TrimSongInfo {
 
   /// The song's length as the media store knows it.
   int durationMs;
+
+  /// False on Android 10 and older, where the app can't change files.
+  bool canChangeFiles;
+
+  /// The phone's Android version as people know it (`10`, `16`).
+  String androidVersion;
+}
+
+/// A song's waveform in blocks of about 23 ms: small enough (155 KB for an hour) to cross the
+/// bridge once and stay with the page, which zooms and scrolls without asking again.
+class TrimWaveformData {
+  TrimWaveformData({required this.levels, required this.blockMs});
+
+  /// The loudest sample of each block, 0–255, where 255 is the song's loudest one.
+  Uint8List levels;
+
+  /// How long one block is.
+  double blockMs;
 }
 
 /// Why a trim left the file as it was.
@@ -1252,9 +1276,9 @@ abstract class TrimHostApi {
   @async
   TrimSongInfo readTrimInfo(int mediaStoreId);
 
-  /// The whole song's waveform: the loudest sample (0–1) in each of [binCount] equal slices.
+  /// The whole song's waveform.
   @async
-  Float64List loadPeaks(int mediaStoreId, int binCount);
+  TrimWaveformData loadWaveform(int mediaStoreId);
 
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
   /// to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
@@ -1268,10 +1292,18 @@ abstract class TrimHostApi {
 
   @async
   void stopPreview();
+
+  /// The part of the app's view (in pixels) where a swipe from the side drags a trim handle
+  /// instead of going Back. An empty box gives the sides back to Android.
+  void setHandleArea(int left, int top, int right, int bottom);
 }
 
-/// Kotlin → Flutter: the preview reached its end or failed.
+/// Kotlin → Flutter: what the preview player does.
 @FlutterApi()
 abstract class TrimEvents {
+  /// Sound started or paused at [positionMs] of the song (starting takes a moment).
+  void onPreviewPlaying(bool isPlaying, int positionMs);
+
+  /// The preview reached its end or failed.
   void onPreviewEnded();
 }

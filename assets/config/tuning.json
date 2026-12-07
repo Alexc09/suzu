@@ -157,8 +157,8 @@
     "rareLanguageSongLimit": 30
   },
   "trimSong": {
-    "waveformSlices": 400,
-    "previewLastSeconds": 5,
+    "closestViewSeconds": 5,
+    "previewLastSeconds": 3,
     "smallStepMs": 100,
     "bigStepMs": 1000
   }

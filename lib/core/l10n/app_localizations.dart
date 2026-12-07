@@ -9890,167 +9890,323 @@ abstract class AppLocalizations {
   /// **'Removed. The default cover shows.'**
   String get tagEditorCoverRemoved;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Song ⋮ menu item, next to Edit tags: opens the Trim song page.
+  /// Design wording (tonal-trim.js). Song ⋮ menu item, next to Edit tags: opens the Trim song page.
   ///
   /// In en, this message translates to:
   /// **'Trim song'**
   String get trimSongMenu;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Page title.
+  /// Design wording (tonal-trim.js). Page title.
   ///
   /// In en, this message translates to:
   /// **'Trim song'**
   String get trimSongTitle;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Top bar button; enabled only when a handle moved.
+  /// Design wording (tonal-trim.js). Top bar button; enabled only when a handle moved.
   ///
   /// In en, this message translates to:
   /// **'Save'**
   String get trimSongSave;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Under the song's name, above the waveform.
+  /// Design wording (tonal-trim.js). Under the song's title; type is the file's extension in capitals.
   ///
   /// In en, this message translates to:
-  /// **'Drag the two handles to choose the part to keep.'**
+  /// **'{artist} · {length} · {type}'**
+  String trimSongFacts(String artist, String length, String type);
+
+  /// Design wording (tonal-trim.js). Under the song's name, above the waveform.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the two handles to choose the part to keep. Pinch to zoom in.'**
   String get trimSongHint;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Label of the start time (where the kept part begins).
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get trimSongStart;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Label of the end time (where the kept part ends).
-  ///
-  /// In en, this message translates to:
-  /// **'End'**
-  String get trimSongEnd;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Label of the kept part's length.
-  ///
-  /// In en, this message translates to:
-  /// **'New length'**
-  String get trimSongNewLength;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time this many seconds earlier (“−1 s”, “−0.1 s”; the steps are in assets/config/tuning.json).
-  ///
-  /// In en, this message translates to:
-  /// **'−{seconds} s'**
-  String trimSongStepBack(String seconds);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: moves the time this many seconds later (“+0.1 s”, “+1 s”).
-  ///
-  /// In en, this message translates to:
-  /// **'+{seconds} s'**
-  String trimSongStepForward(String seconds);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of a nudge button, e.g. “Start: −1 s”.
-  ///
-  /// In en, this message translates to:
-  /// **'{edge}: {step}'**
-  String trimSongNudgeLabel(String edge, String step);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of the waveform's start handle.
-  ///
-  /// In en, this message translates to:
-  /// **'Start handle, {time}'**
-  String trimSongStartHandle(String time);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Screen-reader label of the waveform's end handle.
-  ///
-  /// In en, this message translates to:
-  /// **'End handle, {time}'**
-  String trimSongEndHandle(String time);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: plays the kept part from the start handle.
-  ///
-  /// In en, this message translates to:
-  /// **'Play from start'**
-  String get trimSongPlayFromStart;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Button: plays the seconds just before the end handle.
-  ///
-  /// In en, this message translates to:
-  /// **'Play the last {seconds} s'**
-  String trimSongPlayLast(int seconds);
-
-  /// NEW wording, not in the design (Trim song has no design yet). The preview button while it plays.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop'**
-  String get trimSongStop;
-
-  /// NEW wording, not in the design (Trim song has no design yet). While the waveform is worked out.
+  /// Design wording (tonal-trim.js). While the waveform is worked out.
   ///
   /// In en, this message translates to:
   /// **'Reading the song…'**
   String get trimSongReading;
 
-  /// NEW wording, not in the design (Trim song has no design yet). When the waveform could not be worked out.
+  /// Design wording (tonal-trim.js). Instead of the waveform, when it could not be worked out.
   ///
   /// In en, this message translates to:
   /// **'Couldn’t read this song’s sound.'**
   String get trimSongWaveformFailed;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Instead of the waveform; type is the file's extension in capitals, like FLAC.
+  /// Design wording (tonal-trim.js). Under “Couldn’t read this song’s sound.”
+  ///
+  /// In en, this message translates to:
+  /// **'The file may be damaged. The song still plays as before.'**
+  String get trimSongWaveformFailedBody;
+
+  /// Design wording (tonal-trim.js). Button: reads the song again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get trimSongTryAgain;
+
+  /// Design wording (tonal-trim.js). Instead of the waveform; type is the file's extension in capitals.
   ///
   /// In en, this message translates to:
   /// **'Trimming isn’t available for {type} files yet.'**
   String trimSongUnsupported(String type);
 
-  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Confirm sheet title.
+  /// Design wording (tonal-trim.js). Under “Trimming isn’t available for FLAC files yet.”
   ///
   /// In en, this message translates to:
-  /// **'Cut “{title}” to {length}?'**
-  String trimSongConfirmTitle(String title, String length);
+  /// **'MP3, WAV and M4A songs can be trimmed.'**
+  String get trimSongUnsupportedBody;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). No copy is kept.
-  ///
-  /// In en, this message translates to:
-  /// **'The cut parts are removed from the file for good.'**
-  String get trimSongConfirmBody;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Confirm sheet button.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get trimSongCancel;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Confirm sheet button.
-  ///
-  /// In en, this message translates to:
-  /// **'Cut and save'**
-  String get trimSongConfirmCut;
-
-  /// NEW wording, not in the design (Trim song has no design yet). Wording chosen by the user (2026-12-06). Snackbar after saving.
-  ///
-  /// In en, this message translates to:
-  /// **'Trimmed “{title}” · {oldLength} → {newLength}'**
-  String trimSongDone(String title, String oldLength, String newLength);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Snackbar when cutting or checking failed; the old file stays.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn’t trim “{title}”. The file wasn’t changed.'**
-  String trimSongFailed(String title);
-
-  /// NEW wording, not in the design (Trim song has no design yet). Snackbar on Android 10 and older.
+  /// Design wording (tonal-trim.js). Instead of the waveform on Android 10 and older.
   ///
   /// In en, this message translates to:
   /// **'Trimming songs needs Android 11 or newer.'**
   String get trimSongAndroidTooOld;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Snackbar.
+  /// Design wording (tonal-trim.js). Under “Trimming songs needs Android 11 or newer.”
+  ///
+  /// In en, this message translates to:
+  /// **'This phone runs Android {version}. The song still plays as before.'**
+  String trimSongAndroidTooOldBody(String version);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of the waveform's start handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start of the part to keep'**
+  String get trimSongStartHandle;
+
+  /// Design wording (tonal-trim.js). Screen-reader label of the waveform's end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'End of the part to keep'**
+  String get trimSongEndHandle;
+
+  /// Design wording (tonal-trim.js). Screen-reader value of the start handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {time}'**
+  String trimSongStartValue(String time);
+
+  /// Design wording (tonal-trim.js). Screen-reader value of the end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'End {time}'**
+  String trimSongEndValue(String time);
+
+  /// NEW wording, not in the design. Screen-reader only: what a double tap on the waveform does, as a screen reader can't tap a chosen place.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from the middle of the part in view'**
+  String get trimSongPlayFromView;
+
+  /// NEW wording, not in the design. Screen-reader action on the waveform, for dragging the middle of the kept part.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the kept part {seconds, plural, =1{1 second} other{{seconds} seconds}} earlier'**
+  String trimSongKeptEarlier(num seconds);
+
+  /// NEW wording, not in the design. Screen-reader action on the waveform, for dragging the middle of the kept part.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the kept part {seconds, plural, =1{1 second} other{{seconds} seconds}} later'**
+  String trimSongKeptLater(num seconds);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of the button left of the strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get trimSongZoomOut;
+
+  /// Design wording (tonal-trim.js). Screen-reader label of the button right of the strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get trimSongZoomIn;
+
+  /// Design wording (tonal-trim.js). Screen-reader label of the strip with the whole song.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the song in view'**
+  String get trimSongInView;
+
+  /// Design wording (tonal-trim.js). Two times: the part in view (screen reader) and the part kept (confirm sheet).
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String trimSongRange(String start, String end);
+
+  /// Design wording (tonal-trim.js). Where the kept part begins: label of the time and of its fine-tune buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get trimSongStart;
+
+  /// Design wording (tonal-trim.js). Where the kept part ends: label of the time and of its fine-tune buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get trimSongEnd;
+
+  /// Design wording (tonal-trim.js). Label of the kept part's length.
+  ///
+  /// In en, this message translates to:
+  /// **'New length'**
+  String get trimSongNewLength;
+
+  /// Design wording (tonal-trim.js). Under the new length.
+  ///
+  /// In en, this message translates to:
+  /// **'was {length}'**
+  String trimSongOldLength(String length);
+
+  /// Design wording (tonal-trim.js). Button: plays the kept part from its start.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get trimSongPlay;
+
+  /// Design wording (tonal-trim.js). Button: plays the seconds just before the end handle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play the last {seconds} s'**
+  String trimSongPlayLast(int seconds);
+
+  /// Design wording (tonal-trim.js). A play button while it plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get trimSongStop;
+
+  /// Design wording (tonal-trim.js). Under the play buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap inside the kept part to play from there.'**
+  String get trimSongTapTip;
+
+  /// Design wording (tonal-trim.js). Heading above the step buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune'**
+  String get trimSongFineTune;
+
+  /// Design wording (tonal-trim.js). Button: moves the time this many seconds earlier (the steps are in assets/config/tuning.json).
+  ///
+  /// In en, this message translates to:
+  /// **'−{seconds} s'**
+  String trimSongStepBack(num seconds);
+
+  /// Design wording (tonal-trim.js). Button: moves the time this many seconds later.
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds} s'**
+  String trimSongStepForward(num seconds);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of a fine-tune button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the start {seconds, plural, =1{1 second} other{{seconds} seconds}} earlier'**
+  String trimSongStartEarlier(num seconds);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of a fine-tune button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the start {seconds, plural, =1{1 second} other{{seconds} seconds}} later'**
+  String trimSongStartLater(num seconds);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of a fine-tune button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the end {seconds, plural, =1{1 second} other{{seconds} seconds}} earlier'**
+  String trimSongEndEarlier(num seconds);
+
+  /// Design wording (tonal-trim.js). Screen-reader label of a fine-tune button.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the end {seconds, plural, =1{1 second} other{{seconds} seconds}} later'**
+  String trimSongEndLater(num seconds);
+
+  /// Design wording (tonal-trim.js). Confirm sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut “{title}” to {length}?'**
+  String trimSongConfirmTitle(String title, String length);
+
+  /// Design wording (tonal-trim.js). No copy is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'The cut parts are removed from the file for good.'**
+  String get trimSongConfirmBody;
+
+  /// Design wording (tonal-trim.js). Confirm sheet row: the part that stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps'**
+  String get trimSongKeeps;
+
+  /// Design wording (tonal-trim.js). Confirm sheet row: the old and the new length.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get trimSongLength;
+
+  /// Design wording (tonal-trim.js). Confirm sheet, under “Length”.
+  ///
+  /// In en, this message translates to:
+  /// **'{oldLength} → {newLength}'**
+  String trimSongLengthChange(String oldLength, String newLength);
+
+  /// Design wording (tonal-trim.js). Confirm sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get trimSongCancel;
+
+  /// Design wording (tonal-trim.js). Confirm sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut and save'**
+  String get trimSongConfirmCut;
+
+  /// Design wording (tonal-trim.js). The “Cut and save” button while the file is cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimming…'**
+  String get trimSongTrimming;
+
+  /// Design wording (tonal-trim.js). Message after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Trimmed “{title}” · {oldLength} → {newLength}'**
+  String trimSongDone(String title, String oldLength, String newLength);
+
+  /// Design wording (tonal-trim.js). Title of the sheet after a failed cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t trim “{title}”.'**
+  String trimSongFailed(String title);
+
+  /// Design wording (tonal-trim.js). Failure sheet: cutting or checking failed; the old file stays.
+  ///
+  /// In en, this message translates to:
+  /// **'The file wasn’t changed.'**
+  String get trimSongFileUnchanged;
+
+  /// Design wording (tonal-trim.js). Failure sheet.
   ///
   /// In en, this message translates to:
   /// **'Not enough free space on the phone to trim this song safely.'**
   String get trimSongNoSpace;
 
-  /// NEW wording, not in the design (Trim song has no design yet). Snackbar in the rare case the old file had to be rescued (as the tag editor says).
+  /// Design wording (tonal-trim.js). Failure sheet, in the rare case the old file had to be rescued.
   ///
   /// In en, this message translates to:
   /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
   String get trimSongRestoreFailed;
+
+  /// Design wording (tonal-trim.js). Failure sheet button.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get trimSongOk;
 
   /// Settings › What's new: the row and the page title (design set-whatsnew).
   ///

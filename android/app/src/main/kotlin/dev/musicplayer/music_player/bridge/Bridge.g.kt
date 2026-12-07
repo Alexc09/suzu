@@ -2250,7 +2250,11 @@ data class TrimSongInfo (
   /** Whether the app can cut this file without changing its type. */
   val isSupported: Boolean,
   /** The song's length as the media store knows it. */
-  val durationMs: Long
+  val durationMs: Long,
+  /** False on Android 10 and older, where the app can't change files. */
+  val canChangeFiles: Boolean,
+  /** The phone's Android version as people know it (`10`, `16`). */
+  val androidVersion: String
 )
  {
   companion object {
@@ -2258,7 +2262,9 @@ data class TrimSongInfo (
       val fileType = pigeonVar_list[0] as String
       val isSupported = pigeonVar_list[1] as Boolean
       val durationMs = pigeonVar_list[2] as Long
-      return TrimSongInfo(fileType, isSupported, durationMs)
+      val canChangeFiles = pigeonVar_list[3] as Boolean
+      val androidVersion = pigeonVar_list[4] as String
+      return TrimSongInfo(fileType, isSupported, durationMs, canChangeFiles, androidVersion)
     }
   }
   fun toList(): List<Any?> {
@@ -2266,6 +2272,8 @@ data class TrimSongInfo (
       fileType,
       isSupported,
       durationMs,
+      canChangeFiles,
+      androidVersion,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2276,7 +2284,7 @@ data class TrimSongInfo (
       return true
     }
     val other = other as TrimSongInfo
-    return BridgePigeonUtils.deepEquals(this.fileType, other.fileType) && BridgePigeonUtils.deepEquals(this.isSupported, other.isSupported) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs)
+    return BridgePigeonUtils.deepEquals(this.fileType, other.fileType) && BridgePigeonUtils.deepEquals(this.isSupported, other.isSupported) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.canChangeFiles, other.canChangeFiles) && BridgePigeonUtils.deepEquals(this.androidVersion, other.androidVersion)
   }
 
   override fun hashCode(): Int {
@@ -2284,10 +2292,60 @@ data class TrimSongInfo (
     result = 31 * result + BridgePigeonUtils.deepHash(this.fileType)
     result = 31 * result + BridgePigeonUtils.deepHash(this.isSupported)
     result = 31 * result + BridgePigeonUtils.deepHash(this.durationMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.canChangeFiles)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.androidVersion)
     return result
   }
   override fun toString(): String {
-    return "TrimSongInfo(fileType=$fileType, isSupported=$isSupported, durationMs=$durationMs)"
+    return "TrimSongInfo(fileType=$fileType, isSupported=$isSupported, durationMs=$durationMs, canChangeFiles=$canChangeFiles, androidVersion=$androidVersion)"
+  }
+}
+
+/**
+ * A song's waveform in blocks of about 23 ms: small enough (155 KB for an hour) to cross the
+ * bridge once and stay with the page, which zooms and scrolls without asking again.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TrimWaveformData (
+  /** The loudest sample of each block, 0–255, where 255 is the song's loudest one. */
+  val levels: ByteArray,
+  /** How long one block is. */
+  val blockMs: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TrimWaveformData {
+      val levels = pigeonVar_list[0] as ByteArray
+      val blockMs = pigeonVar_list[1] as Double
+      return TrimWaveformData(levels, blockMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      levels,
+      blockMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TrimWaveformData
+    return BridgePigeonUtils.deepEquals(this.levels, other.levels) && BridgePigeonUtils.deepEquals(this.blockMs, other.blockMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + BridgePigeonUtils.deepHash(this.levels)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.blockMs)
+    return result
+  }
+  override fun toString(): String {
+    return "TrimWaveformData(levels=${levels.contentToString()}, blockMs=$blockMs)"
   }
 }
 
@@ -2555,6 +2613,11 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          TrimWaveformData.fromList(it)
+        }
+      }
+      171.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           TrimResult.fromList(it)
         }
       }
@@ -2727,8 +2790,12 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is TrimResult -> {
+      is TrimWaveformData -> {
         stream.write(170)
+        writeValue(stream, value.toList())
+      }
+      is TrimResult -> {
+        stream.write(171)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -4952,8 +5019,8 @@ interface PlaybackSettingsHostApi {
 interface TrimHostApi {
   /** The song's file type, whether it can be cut, and its length. */
   suspend fun readTrimInfo(mediaStoreId: Long): TrimSongInfo
-  /** The whole song's waveform: the loudest sample (0–1) in each of [binCount] equal slices. */
-  suspend fun loadPeaks(mediaStoreId: Long, binCount: Long): DoubleArray
+  /** The whole song's waveform. */
+  suspend fun loadWaveform(mediaStoreId: Long): TrimWaveformData
   /**
    * Asks for write access (one system prompt, not again when already granted), cuts the song
    * to [startMs]–[endMs] through a checked copy in the cache, writes it over the file and has
@@ -4963,6 +5030,11 @@ interface TrimHostApi {
   /** Plays [fromMs]–[toMs] of the song on a small player of its own (not the app's queue). */
   suspend fun startPreview(mediaStoreId: Long, fromMs: Long, toMs: Long)
   suspend fun stopPreview()
+  /**
+   * The part of the app's view (in pixels) where a swipe from the side drags a trim handle
+   * instead of going Back. An empty box gives the sides back to Android.
+   */
+  fun setHandleArea(left: Long, top: Long, right: Long, bottom: Long)
 
   companion object {
     /** The codec used by TrimHostApi. */
@@ -4993,15 +5065,14 @@ interface TrimHostApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.TrimHostApi.loadPeaks$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.TrimHostApi.loadWaveform$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val mediaStoreIdArg = args[0] as Long
-            val binCountArg = args[1] as Long
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.loadPeaks(mediaStoreIdArg, binCountArg))
+                listOf(api.loadWaveform(mediaStoreIdArg))
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
               }
@@ -5073,11 +5144,32 @@ interface TrimHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.TrimHostApi.setHandleArea$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val leftArg = args[0] as Long
+            val topArg = args[1] as Long
+            val rightArg = args[2] as Long
+            val bottomArg = args[3] as Long
+            val wrapped: List<Any?> = try {
+              api.setHandleArea(leftArg, topArg, rightArg, bottomArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              BridgePigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
     }
   }
 }
 /**
- * Kotlin → Flutter: the preview reached its end or failed.
+ * Kotlin → Flutter: what the preview player does.
  *
  * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
  */
@@ -5088,6 +5180,27 @@ class TrimEvents(private val binaryMessenger: BinaryMessenger, private val messa
       BridgePigeonCodec()
     }
   }
+  /** Sound started or paused at [positionMs] of the song (starting takes a moment). */
+  suspend fun onPreviewPlaying(isPlayingArg: Boolean, positionMsArg: Long)
+{
+    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+    return suspendCancellableCoroutine { continuation ->
+      val channelName = "dev.flutter.pigeon.music_player.TrimEvents.onPreviewPlaying$separatedMessageChannelSuffix"
+      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
+      channel.send(listOf(isPlayingArg, positionMsArg)) {
+        if (it is List<*>) {
+          if (it.size > 1) {
+            continuation.resumeWithException(BridgeError(it[0] as String, it[1] as String, it[2] as String?))
+          } else {
+            continuation.resume(Unit)
+          }
+        } else {
+          continuation.resumeWithException(BridgePigeonUtils.createConnectionError(channelName))
+        } 
+      }
+    }
+  }
+  /** The preview reached its end or failed. */
   suspend fun onPreviewEnded()
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""

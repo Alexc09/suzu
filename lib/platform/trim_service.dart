@@ -1,6 +1,14 @@
+import 'dart:typed_data';
+
 /// What the trim page needs to know about a song's file.
 class TrimFileInfo {
-  const TrimFileInfo({required this.fileType, required this.isSupported, required this.durationMs});
+  const TrimFileInfo({
+    required this.fileType,
+    required this.isSupported,
+    required this.durationMs,
+    this.canChangeFiles = true,
+    this.androidVersion = '',
+  });
 
   /// The file's extension in lower case (`mp3`, `wav`, `m4a`, `flac`…).
   final String fileType;
@@ -8,7 +16,24 @@ class TrimFileInfo {
   /// Whether the app can cut this file without changing its type (MP3, WAV, AAC in M4A/MP4).
   final bool isSupported;
   final int durationMs;
+
+  /// False on Android 10 and older, where the app can't change files.
+  final bool canChangeFiles;
+
+  /// The phone's Android version ("10", "16").
+  final String androidVersion;
 }
+
+/// A song's waveform as read from its file: one level (0–255, 255 = the loudest) per [blockMs].
+class TrimWaveformLevels {
+  const TrimWaveformLevels({required this.levels, required this.blockMs});
+
+  final Uint8List levels;
+  final double blockMs;
+}
+
+/// The preview player's sound started or paused at [positionMs] of the song.
+typedef TrimPreviewMoment = ({bool isPlaying, int positionMs});
 
 /// Why a trim left the file as it was.
 enum TrimProblem {
@@ -51,8 +76,8 @@ class TrimOutcome {
 abstract interface class TrimService {
   Future<TrimFileInfo> readInfo(int mediaStoreId);
 
-  /// The loudest sample (0–1) in each of [binCount] equal slices of the whole song.
-  Future<List<double>> loadPeaks(int mediaStoreId, int binCount);
+  /// The whole song's waveform (decodes the file, so it takes a moment).
+  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId);
 
   /// Asks for write access (one system prompt at most), then cuts the file to
   /// [startMs]–[endMs]. An [endMs] at the song's length keeps it to its end.
@@ -62,6 +87,13 @@ abstract interface class TrimService {
   Future<void> startPreview(int mediaStoreId, {required int fromMs, required int toMs});
   Future<void> stopPreview();
 
+  /// Sound starting (a moment after [startPreview]) and pausing.
+  Stream<TrimPreviewMoment> get previewPlaying;
+
   /// The preview reached its end (or failed).
   Stream<void> get previewEnded;
+
+  /// Where (in pixels of the screen) a swipe from the side moves a handle instead of going Back.
+  /// Null gives the sides back to Android.
+  Future<void> setHandleArea(({int left, int top, int right, int bottom})? area);
 }

@@ -59,8 +59,8 @@ void main() {
       expect(t.moreLikeThis.emptyQueueSongCount, 20);
       expect(t.playback.pauseFadeMs, 300);
       expect(t.tagFixes.rareLanguageSongLimit, 30);
-      expect(t.trimSong.waveformSlices, 400);
-      expect(t.trimSong.previewLastSeconds, 5);
+      expect(t.trimSong.closestViewSeconds, 5);
+      expect(t.trimSong.previewLastSeconds, 3);
       expect(t.trimSong.smallStepMs, 100);
       expect(t.trimSong.bigStepMs, 1000);
     });
@@ -90,7 +90,7 @@ void main() {
       expect(t.moreLikeThis.emptyQueueSongCount, d.moreLikeThis.emptyQueueSongCount);
       expect(t.playback.pauseFadeMs, d.playback.pauseFadeMs);
       expect(t.tagFixes.rareLanguageSongLimit, d.tagFixes.rareLanguageSongLimit);
-      expect(t.trimSong.waveformSlices, d.trimSong.waveformSlices);
+      expect(t.trimSong.closestViewSeconds, d.trimSong.closestViewSeconds);
       expect(t.trimSong.previewLastSeconds, d.trimSong.previewLastSeconds);
       expect(t.trimSong.smallStepMs, d.trimSong.smallStepMs);
       expect(t.trimSong.bigStepMs, d.trimSong.bigStepMs);

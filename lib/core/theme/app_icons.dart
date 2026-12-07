@@ -178,6 +178,7 @@ abstract final class AppIcons {
   static const IconData schedule = IconData(0xefd6, fontFamily: fontFamily); // schedule
   static const IconData science = IconData(0xea4b, fontFamily: fontFamily); // science
   static const IconData sdCard = IconData(0xe623, fontFamily: fontFamily); // sd_card
+  static const IconData sdCardAlert = IconData(0xf057, fontFamily: fontFamily); // sd_card_alert
   static const IconData search = IconData(0xef7a, fontFamily: fontFamily); // search
   static const IconData searchOff = IconData(0xea76, fontFamily: fontFamily); // search_off
   static const IconData sell = IconData(0xf05b, fontFamily: fontFamily); // sell
@@ -203,6 +204,7 @@ abstract final class AppIcons {
   static const IconData swapHoriz = IconData(0xe8d4, fontFamily: fontFamily); // swap_horiz
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
+  static const IconData systemUpdate = IconData(0xf072, fontFamily: fontFamily); // system_update
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title
@@ -221,4 +223,6 @@ abstract final class AppIcons {
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
   static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off
+  static const IconData zoomIn = IconData(0xe8ff, fontFamily: fontFamily); // zoom_in
+  static const IconData zoomOut = IconData(0xe900, fontFamily: fontFamily); // zoom_out
 }

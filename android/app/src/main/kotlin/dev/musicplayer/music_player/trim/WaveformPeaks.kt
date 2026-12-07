@@ -1,13 +1,17 @@
 package dev.musicplayer.music_player.trim
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** A song's waveform: one level (0–255) per block of [blockMs]. */
+class Waveform(val levels: ByteArray, val blockMs: Double)
 
 /**
  * Collects a song's waveform while it decodes, without holding the audio: the loudest sample of
- * every block of [framesPerBlock] frames (about 23 ms at 44.1 kHz), then [bins] groups those
- * blocks into the number of slices the page draws.
+ * every block of [framesPerBlock] frames (about 23 ms at 44.1 kHz). An hour is about 155,000
+ * blocks.
  */
-class WaveformPeaks(private val framesPerBlock: Int = DEFAULT_FRAMES_PER_BLOCK) {
+class WaveformPeaks(val framesPerBlock: Int = DEFAULT_FRAMES_PER_BLOCK) {
     private var blockPeaks = FloatArray(INITIAL_BLOCKS)
     private var blockCount = 0
     private var framesInBlock = 0
@@ -25,20 +29,13 @@ class WaveformPeaks(private val framesPerBlock: Int = DEFAULT_FRAMES_PER_BLOCK) 
         }
     }
 
-    /** The loudest sample (0–1) in each of [count] equal slices of the song; zeros when it was silent or empty. */
-    fun bins(count: Int): DoubleArray {
-        require(count > 0) { "At least one slice" }
+    /** Every block's loudest sample as a byte (0–255), scaled so the song's loudest one is 255. */
+    fun levels(): ByteArray {
         if (framesInBlock > 0) closeBlock()
-        val result = DoubleArray(count)
-        if (blockCount == 0) return result
-        for (bin in 0 until count) {
-            val from = (bin.toLong() * blockCount / count).toInt()
-            val to = maxOf(from + 1, ((bin + 1).toLong() * blockCount / count).toInt()).coerceAtMost(blockCount)
-            var peak = 0f
-            for (block in from until to) if (blockPeaks[block] > peak) peak = blockPeaks[block]
-            result[bin] = peak.toDouble().coerceIn(0.0, 1.0)
-        }
-        return result
+        var loudest = 0f
+        for (block in 0 until blockCount) if (blockPeaks[block] > loudest) loudest = blockPeaks[block]
+        if (loudest == 0f) return ByteArray(blockCount)
+        return ByteArray(blockCount) { (blockPeaks[it] / loudest * FULL_LEVEL).roundToInt().toByte() }
     }
 
     private fun closeBlock() {
@@ -50,6 +47,7 @@ class WaveformPeaks(private val framesPerBlock: Int = DEFAULT_FRAMES_PER_BLOCK) 
 
     private companion object {
         const val DEFAULT_FRAMES_PER_BLOCK = 1024
+        const val FULL_LEVEL = 255
         const val INITIAL_BLOCKS = 16_384
     }
 }

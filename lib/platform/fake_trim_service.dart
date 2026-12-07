@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'trim_service.dart';
 
@@ -11,12 +12,23 @@ class FakeTrimService implements TrimService {
   /// The next trims' problem (null saves).
   TrimProblem? nextProblem;
 
-  /// When set, peaks wait for it (to show the loading state).
-  Completer<void>? peaksGate;
+  /// When set, the waveform waits for it (to show the loading state).
+  Completer<void>? waveformGate;
+
+  /// The waveform can't be read.
+  bool isWaveformBroken = false;
+
+  /// When set, a trim waits for it (to show "Trimming…").
+  Completer<void>? trimGate;
+
+  /// How long one block of the made-up waveform is, about the real one's.
+  static const double blockMs = 23;
 
   final List<({int mediaStoreId, int startMs, int endMs})> trims = [];
   final List<({int mediaStoreId, int fromMs, int toMs})> previews = [];
   int stopCount = 0;
+  ({int left, int top, int right, int bottom})? handleArea;
+  final _previewPlaying = StreamController<TrimPreviewMoment>.broadcast();
   final _previewEnded = StreamController<void>.broadcast();
 
   @override
@@ -24,14 +36,20 @@ class FakeTrimService implements TrimService {
       files[mediaStoreId] ?? (throw StateError('No file for $mediaStoreId'));
 
   @override
-  Future<List<double>> loadPeaks(int mediaStoreId, int binCount) async {
-    await peaksGate?.future;
-    return [for (var i = 0; i < binCount; i++) (i % 10) / 10];
+  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId) async {
+    await waveformGate?.future;
+    if (isWaveformBroken) throw Exception('decode-failed');
+    final blockCount = (files[mediaStoreId]!.durationMs / blockMs).ceil();
+    return TrimWaveformLevels(
+      levels: Uint8List.fromList([for (var i = 0; i < blockCount; i++) 25 * (i % 11)]),
+      blockMs: blockMs,
+    );
   }
 
   @override
   Future<TrimOutcome> trim(int mediaStoreId, {required int startMs, required int endMs}) async {
     trims.add((mediaStoreId: mediaStoreId, startMs: startMs, endMs: endMs));
+    await trimGate?.future;
     final file = files[mediaStoreId]!;
     final problem = nextProblem;
     if (problem != null) {
@@ -58,9 +76,20 @@ class FakeTrimService implements TrimService {
   @override
   Future<void> stopPreview() async => stopCount++;
 
+  /// The preview player's sound started at [positionMs] of the song.
+  void beginPreviewSound(int positionMs) =>
+      _previewPlaying.add((isPlaying: true, positionMs: positionMs));
+
   /// The preview player reached its end.
   void endPreview() => _previewEnded.add(null);
 
   @override
+  Stream<TrimPreviewMoment> get previewPlaying => _previewPlaying.stream;
+
+  @override
   Stream<void> get previewEnded => _previewEnded.stream;
+
+  @override
+  Future<void> setHandleArea(({int left, int top, int right, int bottom})? area) async =>
+      handleArea = area;
 }
