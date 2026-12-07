@@ -528,17 +528,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryMusicRoot => '(Music root)';
 
   @override
-  String librarySongsHere(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs here',
-      one: '1 song here',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get libraryPlayNext => 'Play next';
 
   @override
@@ -7816,8 +7805,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String songRescueSavedTitle(String title) {
+    return '“$title” is saved in another folder';
+  }
+
+  @override
   String songRescueCopyAt(String path) {
-    return 'The old song is in $path.';
+    return 'It couldn’t go back to its old place. The whole song is in $path.';
   }
 
   @override
@@ -7939,6 +7933,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String selectionCount(int count) {
     return '$count selected';
   }
+
+  @override
+  String get selectionNone => 'Select songs';
 
   @override
   String get selectionClose => 'Close selection';

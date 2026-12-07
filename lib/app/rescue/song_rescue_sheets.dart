@@ -67,7 +67,8 @@ class _SongRescueSheetState extends State<SongRescueSheet> {
   }
 }
 
-/// "Couldn’t put “Title” back", with where the old song is.
+/// After the old file couldn't be written back: "“Title” is saved in another folder" with the place
+/// of the copy, or "Couldn’t put “Title” back" when the app still keeps it.
 class SongRescueFailedSheet extends StatelessWidget {
   const SongRescueFailedSheet({super.key, required this.title, required this.rescuedPath});
 
@@ -79,7 +80,7 @@ class SongRescueFailedSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final path = rescuedPath;
     return BottomSheetFrame(
-      title: l10n.songRescueFailedTitle(title),
+      title: path == null ? l10n.songRescueFailedTitle(title) : l10n.songRescueSavedTitle(title),
       subtitle: path == null ? l10n.songRescueCopyKept : l10n.songRescueCopyAt(path),
       subtitleMaxLines: _allLines,
       footer: SheetActions(

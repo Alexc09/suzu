@@ -11,7 +11,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_top_bar.dart';
 
 /// Selection mode's contextual top bar (design tonal-select.css `.sel-bar`): ✕, "3 selected"
-/// and Select all / Deselect all, in place of the page's own top bar's buttons. It has no fill, only
+/// ("Select songs" while none is ticked) and Select all / Deselect all, in place of the page's own top bar's buttons. It has no fill, only
 /// a veil that fades out [AppTopBar.veilOverhang] below it; that part is in its size, so it slides
 /// away with it.
 class SelectionTopBar extends ConsumerStatefulWidget {
@@ -97,7 +97,7 @@ class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
                   header: true,
                   liveRegion: true,
                   child: Text(
-                    l10n.selectionCount(shown.count),
+                    shown.count == 0 ? l10n.selectionNone : l10n.selectionCount(shown.count),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: countStyle,
@@ -106,7 +106,7 @@ class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
               ),
               const SizedBox(width: AppSpacing.xs),
               TextButton(
-                onPressed: shown.isAllSelected ? selection.exit : selection.selectAll,
+                onPressed: shown.isAllSelected ? selection.deselectAll : selection.selectAll,
                 style: TextButton.styleFrom(
                   minimumSize: const Size(0, AppSizes.pillButtonHeight),
                   padding: const EdgeInsets.symmetric(horizontal: _selectAllPadding),

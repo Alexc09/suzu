@@ -6,7 +6,6 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
-import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
@@ -26,7 +25,7 @@ import '../../core/shuffle/list_source.dart';
 enum SongListKind { album, artist, folder }
 
 /// The generic song list (spec §4.6), used for an album, an artist or a
-/// folder: large title, "12 songs", a header with Shuffle and Play, then song rows.
+/// folder: large title, "12 songs" under it, Shuffle and Play, then song rows.
 class SongListPage extends ConsumerWidget {
   const SongListPage({super.key, required this.title, required this.songIds, required this.kind});
 
@@ -51,10 +50,17 @@ class SongListPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final songsById = ref.watch(librarySongsByIdProvider);
     final actions = ref.watch(librarySongActionsProvider);
+    // A song may have gone missing since the page opened.
+    final songCount = switch (songsById) {
+      AsyncData(value: final byId) => songIds.where(byId.containsKey).length,
+      _ => 0,
+    };
     return TabPageScaffold(
       title: title,
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(title)),
+        SliverToBoxAdapter(
+          child: LargePageTitle(title, subtitle: songCount == 0 ? null : l10n.songCount(songCount)),
+        ),
         ...switch (songsById) {
           AsyncData(value: final byId) => _songSlivers(context, ref, byId, actions, l10n),
           AsyncError() => [
@@ -102,16 +108,15 @@ class SongListPage extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.textSide,
-            0,
+            AppSpacing.xs,
             AppSpacing.listSide,
             AppSpacing.sm,
           ),
-          child: _ListHeader(
-            songsHere: Text(
-              l10n.librarySongsHere(songs.length),
-              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
-            ),
-            buttons: [
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
               // The design's order (user decision 2026-12-06): an album's Edit tags first (where a
               // playlist has its ⋮), then Shuffle, then the small Play button at the end.
               if (kind == SongListKind.album)
@@ -170,46 +175,6 @@ class SongListPage extends ConsumerWidget {
         ),
       ),
     ];
-  }
-}
-
-/// "12 songs here" and the header buttons. With three buttons (an album page's "Edit tags")
-/// the buttons move under the text when they don't fit (200% text); otherwise one row.
-class _ListHeader extends StatelessWidget {
-  const _ListHeader({required this.songsHere, required this.buttons});
-
-  final Widget songsHere;
-  final List<Widget> buttons;
-
-  static const int _buttonsInOneRow = 2;
-
-  @override
-  Widget build(BuildContext context) {
-    if (buttons.length <= _buttonsInOneRow) {
-      return Row(
-        children: [
-          Expanded(child: songsHere),
-          for (final (index, button) in buttons.indexed) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.xs),
-            button,
-          ],
-        ],
-      );
-    }
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: AppSpacing.xs,
-      children: [
-        songsHere,
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          alignment: WrapAlignment.end,
-          children: buttons,
-        ),
-      ],
-    );
   }
 }
 

@@ -385,6 +385,13 @@ void main() {
         ),
       );
       await settle(tester);
+      // The count has its own line, under the title and above the buttons.
+      final count = tester.getRect(find.text('2 songs'));
+      expect(
+        count.top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Night Market').last).bottom),
+      );
+      expect(count.bottom, lessThan(tester.getRect(find.text('Play')).top));
       // Edit tags, then Shuffle, then a small Play at the end, as in the design (user decision
       // 2026-12-06).
       final playX = tester.getCenter(find.text('Play')).dx;

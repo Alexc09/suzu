@@ -229,6 +229,29 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('⋮ › Select songs: none ticked says so, and unticking all stays', (tester) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    shell.h.container.read(songSelectionProvider.notifier).start((
+      'test',
+      MainTab.home.name,
+    ), shell.songIds);
+    await tester.pumpAndSettle();
+    expect(find.text('Select songs'), findsOneWidget);
+    expect(find.text('0 selected'), findsNothing);
+    await _tap(tester, _row(1));
+    expect(find.text('1 selected'), findsOneWidget);
+    await _tap(tester, _row(1));
+    expect(find.text('Select songs'), findsOneWidget);
+    await _tap(tester, find.text('Select all'));
+    await _tap(tester, find.text('Deselect all'));
+    expect(find.text('Select songs'), findsOneWidget);
+    expect(shell.selection.isActive, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectNotSelecting(shell);
+  });
+
   testWidgets('the count is a live header, inside the named top bar', (tester) async {
     final shell = _Shell();
     await shell.pump(tester);

@@ -842,12 +842,6 @@ abstract class AppLocalizations {
   /// **'(Music root)'**
   String get libraryMusicRoot;
 
-  /// No description provided for @librarySongsHere.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song here} other{{count} songs here}}'**
-  String librarySongsHere(int count);
-
   /// No description provided for @libraryPlayNext.
   ///
   /// In en, this message translates to:
@@ -10628,10 +10622,16 @@ abstract class AppLocalizations {
   /// **'Couldn’t put “{title}” back'**
   String songRescueFailedTitle(String title);
 
-  /// NEW wording, not in the design. Under “Couldn’t put … back”; path is the copy the app saved.
+  /// NEW wording, not in the design. Sheet when the old file couldn't be written back but is safe as a copy; the text under it (songRescueCopyAt) names the place.
   ///
   /// In en, this message translates to:
-  /// **'The old song is in {path}.'**
+  /// **'“{title}” is saved in another folder'**
+  String songRescueSavedTitle(String title);
+
+  /// NEW wording, not in the design. Under “… is saved in another folder”; path is the copy the app saved.
+  ///
+  /// In en, this message translates to:
+  /// **'It couldn’t go back to its old place. The whole song is in {path}.'**
   String songRescueCopyAt(String path);
 
   /// NEW wording, not in the design. Under “Couldn’t put … back”, when the copy couldn't be saved in Music either.
@@ -10795,6 +10795,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} selected'**
   String selectionCount(int count);
+
+  /// Selection mode top bar while no song is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get selectionNone;
 
   /// Selection mode top bar: tooltip of the ✕ button.
   ///
