@@ -13,18 +13,19 @@ class CoverFlight {
 
   CoverSpot? _from;
   late CoverPlace _to;
+
+  /// Where [_to] was last seen.
+  CoverSpot? _aim;
   double _progress = 0;
 
   /// False once a newer flight has taken the cover over.
   bool get isFlying => _from != null && mini.isTakenBy(this);
 
-  /// Where the cover is now. The place it flies to may move meanwhile (tags that load, a turned
-  /// phone), so it is looked up each time.
+  /// Where the cover is now.
   CoverSpot? get spot {
     final from = _from;
-    if (from == null) return null;
-    final to = _to.spot;
-    return to == null ? from : CoverSpot.lerp(from, to, _progress);
+    final aim = _aim;
+    return from == null || aim == null ? from : CoverSpot.lerp(from, aim, _progress);
   }
 
   /// From the mini player, or from where a closing Now playing still has the cover.
@@ -37,6 +38,7 @@ class CoverFlight {
     if (from == null) return end();
     _from = from;
     _to = to;
+    _aim = null;
     _progress = 0;
     mini.take(this, () => spot);
     big.take(this, () => spot);
@@ -45,8 +47,20 @@ class CoverFlight {
   /// With nowhere to land, the cover stays in the page and fades with it.
   void advance(double progress) {
     if (!isFlying) return;
-    if (progress > 0 && _to.spot == null) return end();
+    final aim = _to.spot;
+    if (progress > 0 && aim == null) return end();
+    if (aim != null && _aim != null && aim != _aim) _turnTo(aim);
+    _aim = aim;
     _progress = progress;
+  }
+
+  /// Nearly there, the cover just goes to the new place.
+  static const double _lastTurn = 0.95;
+
+  /// The place it flies to moved meanwhile (the song's tags loaded, the phone was turned): the rest
+  /// of the way leads there from where the cover is, without a jump.
+  void _turnTo(CoverSpot aim) {
+    if (_progress < _lastTurn) _from = CoverSpot.lerp(aim, spot!, 1 / (1 - _progress));
   }
 
   void end() {

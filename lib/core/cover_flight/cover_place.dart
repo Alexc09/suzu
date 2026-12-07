@@ -22,6 +22,13 @@ class CoverSpot {
     rect: Rect.lerp(a.rect, b.rect, t)!,
     radius: lerpDouble(a.radius, b.radius, t)!.clamp(0, double.infinity),
   );
+
+  @override
+  bool operator ==(Object other) =>
+      other is CoverSpot && other.rect == rect && other.radius == radius;
+
+  @override
+  int get hashCode => Object.hash(rect, radius);
 }
 
 /// One end of a cover's flight. [CoverPlaceBox] is the widget that stands there.

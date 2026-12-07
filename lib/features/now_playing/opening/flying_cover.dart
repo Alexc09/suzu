@@ -33,11 +33,15 @@ class FlyingCover extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(spot.radius),
                   boxShadow: context.appColors.shadows,
                 ),
-                child: FittedBox(
-                  child: NowPlayingCover(
-                    songId: songId,
-                    size: size,
-                    radius: spot.radius * size / spot.rect.width,
+                // For the default cover's letter: there is no page around it.
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: FittedBox(
+                    child: NowPlayingCover(
+                      songId: songId,
+                      size: size,
+                      radius: spot.radius * size / spot.rect.width,
+                    ),
                   ),
                 ),
               ),

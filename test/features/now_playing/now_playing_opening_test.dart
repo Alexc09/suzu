@@ -246,7 +246,6 @@ void main() {
     await tester.tap(find.text(madeUpTitles[0]));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(); // The song's tags are in, and the big cover has its size.
     final underway = flying(tester)!;
     await tester.binding.handlePopRoute();
     await tester.pump();
