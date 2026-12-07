@@ -70,6 +70,10 @@ abstract interface class QueueHost {
 
   /// Removes the song at [queueIndex]. Returns the undo.
   Future<QueueUndo> removeAt(int queueIndex);
+
+  /// Takes the "added by you" songs after the current one out in one change. Returns how many
+  /// went and the undo.
+  Future<(int count, QueueUndo undo)> clearAddedByYou();
 }
 
 /// Fails loudly until the app wires the real host.
@@ -94,6 +98,9 @@ class UnwiredQueueHost implements QueueHost {
 
   @override
   Future<QueueUndo> removeAt(int queueIndex) async => _unwired();
+
+  @override
+  Future<(int count, QueueUndo undo)> clearAddedByYou() async => _unwired();
 }
 
 final queueHostProvider = Provider<QueueHost>(

@@ -15,6 +15,7 @@ import '../../platform/models.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
 import 'playback_session.dart';
+import 'clear_added_songs.dart';
 import 'song_queue_items.dart';
 
 export 'playback_session.dart' show PlaybackSession, addedByYouRunLength;
@@ -96,9 +97,7 @@ class PlayerController extends Notifier<PlaybackSession> {
     final leavesEndMarks = state.addedToEndSongIds.contains(current);
     if (!leavesAddedGroup && !leavesEndMarks) return;
     state = state.copyWith(
-      addedByYouSongIds: leavesAddedGroup
-          ? ({...state.addedByYouSongIds}..remove(current))
-          : null,
+      addedByYouSongIds: leavesAddedGroup ? ({...state.addedByYouSongIds}..remove(current)) : null,
       addedToEndSongIds: leavesEndMarks ? ({...state.addedToEndSongIds}..remove(current)) : null,
     );
   }
@@ -462,11 +461,36 @@ class PlayerController extends Notifier<PlaybackSession> {
         if (index < now.queueSongIds.length && now.queueSongIds[index] == songId) {
           await _player.removeItem(index);
           if (!wasMarked) {
-            state = state.copyWith(
-              addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId),
-            );
+            state = state.copyWith(addedToEndSongIds: {...state.addedToEndSongIds}..remove(songId));
           }
         }
+      },
+    );
+  }
+
+  /// Queue › Clear: takes the "added by you" songs after the current one out in one change.
+  /// Returns how many went and the undo.
+  Future<(int count, Future<void> Function() undo)> clearAddedByYou() async {
+    final cleared = await clearAddedSongs(
+      _player,
+      ref.read(libraryRepositoryProvider),
+      state.addedByYouSongIds,
+    );
+    final songIds = cleared.songIds;
+    if (songIds.isEmpty) return (0, () async {});
+    final wereAddedToEnd = state.addedToEndSongIds.intersection(songIds);
+    state = state.copyWith(
+      addedByYouSongIds: state.addedByYouSongIds.difference(songIds),
+      addedToEndSongIds: state.addedToEndSongIds.difference(songIds),
+    );
+    return (
+      songIds.length,
+      () async {
+        if (!await cleared.undo()) return;
+        state = state.copyWith(
+          addedByYouSongIds: {...state.addedByYouSongIds, ...songIds},
+          addedToEndSongIds: {...state.addedToEndSongIds, ...wereAddedToEnd},
+        );
       },
     );
   }

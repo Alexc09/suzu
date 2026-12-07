@@ -87,6 +87,20 @@ class QueueRangeTest {
         assertEquals("the current song must not restart or change", emptyList<MediaItem?>(), transitions)
     }
 
+    /** Queue › Clear and its Undo. */
+    @Test
+    fun dropsSongsAfterTheCurrentOneAndPutsThemBackIntoAnEmptyRange() {
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 0, /* startPositionMs= */ 0L)
+        idle()
+        QueueRange.replace(controller, fromIndex = 1, toIndex = 4, items = emptyList())
+        idle()
+        assertEquals(listOf(1L, 5L), queueIds())
+        QueueRange.replace(controller, fromIndex = 1, toIndex = 1, items = listOf(2L, 3L, 4L).map { songItem(it) })
+        idle()
+        assertEquals(SONG_IDS, queueIds())
+        assertEquals(0, session.player.currentMediaItemIndex)
+    }
+
     @Test
     fun refusesARangeThatHoldsTheCurrentSongOrLeavesTheQueue() {
         controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 2, /* startPositionMs= */ 0L)
