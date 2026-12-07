@@ -5,6 +5,7 @@ import '../../data/providers.dart';
 import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import 'tag_edit_plan.dart';
+import 'tag_editor_seams.dart';
 import 'tag_save_service.dart';
 
 final tagSaveServiceProvider = Provider<TagSaveService>(
@@ -14,6 +15,8 @@ final tagSaveServiceProvider = Provider<TagSaveService>(
     library: ref.watch(libraryRepositoryProvider),
     clock: ref.watch(clockProvider),
     runInBackground: ref.watch(backupBackgroundRunnerProvider),
+    releaseSongs: ref.watch(tagEditorSeamsProvider).releaseSongs,
+    reloadSongs: ref.watch(tagEditorSeamsProvider).reloadSongs,
   ),
 );
 

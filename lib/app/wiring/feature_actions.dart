@@ -43,6 +43,7 @@ import '../shell/main_tab.dart';
 import 'app_navigation.dart';
 import 'lyrics_wiring.dart';
 import 'player_wiring.dart';
+import 'playing_file_release.dart';
 import 'shuffle_wiring.dart';
 import '../../core/shuffle/list_source.dart';
 
@@ -158,6 +159,8 @@ List<Override> featureActionOverrides() => [
   tagEditorSeamsProvider.overrideWith(
     (ref) => TagEditorSeams(
       chooseBackupFolder: () => ref.read(backupViewModelProvider.notifier).chooseFolder(),
+      releaseSongs: ref.read(playingFileReleaseProvider).release,
+      reloadSongs: ref.read(playingFileReleaseProvider).reload,
     ),
   ),
   stylesSongActionsProvider.overrideWith(

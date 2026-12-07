@@ -49,8 +49,8 @@ class TagSaveDone extends TagSaveOutcome {
 }
 
 /// The safe save (decision 2026-12-06): (1) back up the old tags of every song about to change
-/// to `tags-….zip` in the backup folder, else write nothing; (2) ask once for access; (3) write
-/// the files one by one; (4) update the saved songs' rows so the lists show the new tags. AI tags
+/// to `tags-….zip` in the backup folder, else write nothing; (2) ask once for access; (3) have the
+/// player let go of the songs and write the files one by one; (4) update the saved songs' rows so the lists show the new tags. AI tags
 /// and label fixes are not touched. Undo runs the same steps with the old values. A cover change
 /// first reads the file's old pictures byte for byte, so Undo puts back exactly what was there;
 /// a song whose pictures can't be read is not changed.
@@ -61,13 +61,23 @@ class TagSaveService {
     required this._library,
     required this._clock,
     required this._runInBackground,
+    this._releaseSongs = _noPlayer,
+    this._reloadSongs = _noPlayer,
   });
+
+  static Future<void> _noPlayer(Set<int> songIds) async {
+    // No player wired in (tests).
+  }
 
   final TagEditorService _files;
   final BackupFolder _backupFolder;
   final LibraryRepository _library;
   final Clock _clock;
   final BackgroundRunner _runInBackground;
+
+  /// Before the files change and after: see `TagEditorSeams`.
+  final Future<void> Function(Set<int> songIds) _releaseSongs;
+  final Future<void> Function(Set<int> songIds) _reloadSongs;
 
   /// Saves [changes]. [onProgress] gets (files done, files to write) after each file.
   Future<TagSaveOutcome> save(
@@ -99,6 +109,11 @@ class TagSaveService {
     final granted = await _files.requestWriteAccess([
       for (final change in writable) change.song.mediaStoreId,
     ]);
+    final writtenIds = {
+      for (final change in writable)
+        if (granted.contains(change.song.mediaStoreId)) change.song.songId,
+    };
+    if (writtenIds.isNotEmpty) await _releaseSongs(writtenIds);
     final saved = <SongTagChange>[];
     final undo = <SongTagChange>[];
     for (final (index, change) in writable.indexed) {
@@ -120,6 +135,7 @@ class TagSaveService {
       for (final change in saved)
         change.song.songId: songRowFromFileTags(_tagsAfter(change), fileName: change.song.fileName),
     });
+    if (writtenIds.isNotEmpty) await _reloadSongs(writtenIds);
     return TagSaveDone(saved: saved, failed: failed, backupFileName: backupFileName, undo: undo);
   }
 

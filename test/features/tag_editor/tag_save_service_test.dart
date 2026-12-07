@@ -5,6 +5,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/tag_editor/tag_draft.dart';
 import 'package:music_player/features/tag_editor/tag_edit_plan.dart';
 import 'package:music_player/features/tag_editor/tag_editor_providers.dart';
+import 'package:music_player/features/tag_editor/tag_editor_seams.dart';
 import 'package:music_player/features/tag_editor/tag_editor_view_model.dart';
 import 'package:music_player/features/tag_editor/tag_field.dart';
 import 'package:music_player/features/tag_editor/tag_save_service.dart';
@@ -146,6 +147,38 @@ void main() {
     expect((failed as TagSaveNeedsBackupFolder).isFolderUnavailable, isTrue);
     expect(phone.files.calls, ['read 1']);
     expect(phone.files.files[1]!['TITLE'], ['One']);
+  });
+
+  test('the player lets go of the songs before a file changes, and reads them after', () async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    final calls = phone.files.calls;
+    final withPlayer = ProviderContainer(
+      overrides: [
+        ...phone.overrides,
+        tagEditorSeamsProvider.overrideWithValue(
+          TagEditorSeams(
+            releaseSongs: (songIds) async => calls.add('release $songIds'),
+            reloadSongs: (songIds) async => calls.add('reload $songIds'),
+          ),
+        ),
+      ],
+    );
+    addTearDown(withPlayer.dispose);
+    final provider = tagEditorViewModelProvider(TagEditorRequest(ids));
+    withPlayer.listen(provider, (_, _) {});
+    await pumpEventQueue();
+    final editor = withPlayer.read(provider.notifier)..type(TagField.title, 'New');
+    calls.clear();
+    await editor.save();
+    expect(calls.skipWhile((call) => !call.startsWith('release')).map((c) => c.split(' ').first), [
+      'release',
+      'write',
+      'reload',
+    ]);
   });
 
   test('a taken backup name gets -2', () async {
