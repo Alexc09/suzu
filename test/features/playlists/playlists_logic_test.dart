@@ -147,14 +147,14 @@ void main() {
 
     await viewModel.moveDown(0);
     await _settle();
-    expect([for (final s in sub.read().songs) s.songId], [songIds[1], songIds[0], songIds[2]]);
+    expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[0], songIds[2]]);
 
     final removed = await viewModel.removeAt(1);
     await _settle();
-    expect([for (final s in sub.read().songs) s.songId], [songIds[1], songIds[2]]);
+    expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[2]]);
     await viewModel.undoRemove(removed);
     await _settle();
-    expect([for (final s in sub.read().songs) s.songId], [songIds[1], songIds[0], songIds[2]]);
+    expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[0], songIds[2]]);
   });
 
   test('playlist page notices when its playlist is deleted', () async {

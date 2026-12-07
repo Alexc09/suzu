@@ -143,7 +143,6 @@ class PlaylistsViewModel extends Notifier<PlaylistsState> {
       suggestPlaylistName(baseName, numberedName, [for (final p in state.playlists) p.name]);
 
   Future<int> create(String name) => _editor.create(name);
-
 }
 
 final playlistsViewModelProvider = NotifierProvider.autoDispose<PlaylistsViewModel, PlaylistsState>(

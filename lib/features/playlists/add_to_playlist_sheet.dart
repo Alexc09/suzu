@@ -66,7 +66,9 @@ class AddToPlaylistSheet extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OptionList(top: AppSpacing.xs, bottom: 0,
+                OptionList(
+                  top: AppSpacing.xs,
+                  bottom: 0,
                   children: [
                     AddToPlaylistRow(
                       icon: AppIcons.add,

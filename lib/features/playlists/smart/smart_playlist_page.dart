@@ -5,12 +5,15 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
-import '../../../core/widgets/app_menu.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/list_skeleton.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/tab_page_scaffold.dart';
-import '../../../data/providers.dart';
+import '../../../data/queries/library_song.dart';
+import '../playlist_hero.dart';
+import '../playlist_length.dart';
+import '../playlist_menu.dart';
 import '../playlist_widgets.dart';
 import '../playlists_actions.dart';
 import 'smart_navigation.dart';
@@ -19,10 +22,9 @@ import 'smart_widgets.dart';
 import 'smart_wording.dart';
 import '../../../core/shuffle/list_source.dart';
 
-/// A smart playlist's songs (design `tonal-rules.js` `renderList`): its name, "Smart playlist ·
-/// Built from rules you set", its rules as chips, Edit rules, the AI note when a rule uses AI
-/// tags, then the bar (⋮, Shuffle, Play) and the songs by title. Redraws by itself when tags,
-/// fixes, ratings, favourites or plays change; leaves when the playlist is deleted.
+/// A smart playlist: its covers and name (design "Backdrop"), Edit rules and its rules in one row
+/// that scrolls sideways, then its songs by title. Redraws by itself when tags, fixes, ratings,
+/// favourites or plays change; leaves when the playlist is deleted.
 class SmartPlaylistPage extends ConsumerWidget {
   const SmartPlaylistPage({super.key, required this.playlistId});
 
@@ -31,11 +33,13 @@ class SmartPlaylistPage extends ConsumerWidget {
   /// For selection mode and the In-list Undo strip.
   static Object listKeyOf(int playlistId) => 'smart-$playlistId';
 
-  /// `.rules { padding: 0 20px 16px; gap: 8px }`.
-  static const double _rulesBottom = 16;
+  /// Design `.plh-rules { margin-top: -4px; padding: 12px 20px 6px; gap: 6px }`, less the 8 that
+  /// Edit rules' touch area has above and below.
+  static const EdgeInsets _rulesPadding = EdgeInsets.symmetric(horizontal: AppSpacing.textSide);
+  static const double _rulesGap = 6;
 
-  /// `.sp-list-actions { padding: 0 20px 12px }`.
-  static const double _editBottom = 12;
+  /// Design `.plh-note`.
+  static const EdgeInsets _noteMargin = EdgeInsets.fromLTRB(20, 12, 20, 0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,8 +56,47 @@ class SmartPlaylistPage extends ConsumerWidget {
     });
     final data = async.value;
     final name = data?.playlist.playlist.name ?? '';
+    final playlist = data?.playlist;
+    final songs = data?.songs ?? const [];
+    final songIds = [for (final song in songs) song.id];
+    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
+    VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
+      context,
+      shuffleSongs,
+      songIds,
+      listName: name,
+      source: ListSource.smartPlaylist,
+      withOptions: withOptions,
+    );
     return TabPageScaffold(
       title: name,
+      menuEntries: playlist == null
+          ? const []
+          : smartPlaylistMenuEntries(
+              context,
+              ref,
+              playlistId: playlistId,
+              name: name,
+              songCount: songs.length,
+              hasExport: songs.isNotEmpty,
+              pageEntries: songListMenuEntries(
+                l10n,
+                ref,
+                listKey: listKeyOf(playlistId),
+                songIds: songIds,
+                shuffleOptions: shuffle(withOptions: true),
+              ),
+            ),
+      hero: playlistHero(
+        context,
+        name: name,
+        count: playlist == null ? '' : _countText(l10n, playlist.isSoFar, songs),
+        songs: songs,
+        emptyIcon: AppIcons.filterAlt,
+        onPlay: data == null || songs.isEmpty ? null : () => _play(ref, data),
+        onShuffle: shuffle(),
+        onShuffleOptions: shuffle(withOptions: true),
+      ),
       slivers: [
         if (data == null)
           SliverToBoxAdapter(
@@ -62,57 +105,35 @@ class SmartPlaylistPage extends ConsumerWidget {
                 : const ListSkeleton(),
           )
         else ...[
-          SliverToBoxAdapter(child: LargePageTitle(name, subtitle: l10n.smartPageSubtitle)),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.textSide,
-                0,
-                AppSpacing.textSide,
-                _rulesBottom,
-              ),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: _rulesPadding,
+              child: Row(
+                spacing: _rulesGap,
                 children: [
+                  _EditRulesChip(
+                    onPressed: () => openSmartBuilder(context, ref, playlistId: playlistId),
+                  ),
                   for (final rule in data.playlist.playlist.rules)
                     if (rule.isReady) RuleChip(span: wording.ruleSpan(rule)),
                 ],
               ),
             ),
           ),
-          if (data.songs.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.textSide,
-                  0,
-                  AppSpacing.textSide,
-                  _editBottom,
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: _EditRulesButton(playlistId: playlistId),
-                ),
-              ),
-            ),
-            if (data.playlist.playlist.usesAiTags)
-              SliverToBoxAdapter(child: InfoLine(text: l10n.smartUsesAiTags, isOnPage: true)),
-            SliverToBoxAdapter(child: _bar(context, ref, data)),
+          if (songs.isNotEmpty)
             SelectableSongList(
               listKey: listKeyOf(playlistId),
               songIds: data.playlist.songIds,
               child: SliverList.builder(
-                itemCount: data.songs.length,
+                itemCount: songs.length,
                 itemBuilder: (context, index) => PlaylistSongRow(
-                  song: data.songs[index],
+                  song: songs[index],
                   onTap: () => _play(ref, data, startIndex: index),
                 ),
               ),
-            ),
-          ] else ...[
-            if (data.playlist.playlist.usesAiTags)
-              SliverToBoxAdapter(child: InfoLine(text: l10n.smartUsesAiTags, isOnPage: true)),
+            )
+          else
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: AppIcons.filterAltOff,
@@ -121,78 +142,83 @@ class SmartPlaylistPage extends ConsumerWidget {
                 actions: [_EditRulesButton(playlistId: playlistId)],
               ),
             ),
-          ],
+          SliverToBoxAdapter(
+            child: InfoLine(
+              text: data.playlist.playlist.usesAiTags ? l10n.smartNoteAiTags : l10n.smartNote,
+              margin: _noteMargin,
+            ),
+          ),
         ],
       ],
     );
   }
 
-  Widget _bar(BuildContext context, WidgetRef ref, SmartPageData data) {
-    final l10n = AppLocalizations.of(context);
-    final name = data.playlist.playlist.name;
-    final count = data.songs.length;
-    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
-    final export = ref.watch(playlistsActionsProvider).onExportSmartPlaylist;
-    final songIds = [for (final song in data.songs) song.songId];
-    return SongListHeader(
-      label: data.playlist.isSoFar ? l10n.smartMatchCountSoFar(count) : l10n.smartMatchCount(count),
-      buttonLabel: l10n.play,
-      buttonIcon: AppIcons.playArrow,
-      onButton: () => _play(ref, data),
-      onShuffle: shuffleSongs == null
-          ? null
-          : () => shuffleSongs(context, songIds, listName: name, source: ListSource.smartPlaylist),
-      onShuffleOptions: shuffleSongs == null
-          ? null
-          : () => shuffleSongs(
-              context,
-              songIds,
-              listName: name,
-              withOptions: true,
-              source: ListSource.smartPlaylist,
-            ),
-      moreLabel: l10n.playlistsMoreFor(name),
-      onMore: (buttonContext) => showAppMenu(buttonContext, [
-        AppMenuItem(
-          icon: AppIcons.tune,
-          label: l10n.smartEditRules,
-          onSelected: () => openSmartBuilder(context, ref, playlistId: playlistId),
-        ),
-        AppMenuItem(
-          icon: AppIcons.edit,
-          label: l10n.smartRename,
-          onSelected: () => openSmartBuilder(context, ref, playlistId: playlistId, focusName: true),
-        ),
-        if (export != null && count > 0)
-          AppMenuItem(
-            icon: AppIcons.fileExport,
-            label: l10n.playlistsExport,
-            onSelected: () => export(context, playlistId),
-          ),
-        AppMenuItem(
-          icon: AppIcons.delete,
-          label: l10n.smartDelete,
-          onSelected: () => _delete(context, ref),
-        ),
-      ]),
-    );
+  /// "37 songs so far · 2 h 5 min", or "No songs match".
+  String _countText(AppLocalizations l10n, bool isSoFar, List<LibrarySong> songs) {
+    final count = isSoFar
+        ? l10n.smartCardCountSoFar(songs.length)
+        : l10n.smartCardCount(songs.length);
+    return songs.isEmpty
+        ? count
+        : l10n.playlistsCountAndLength(count, playlistLength(l10n, totalDuration(songs)));
   }
 
   void _play(WidgetRef ref, SmartPageData data, {int startIndex = 0}) => ref
       .read(playlistsActionsProvider)
       .onPlaySongs(
-        [for (final song in data.songs) song.songId],
+        [for (final song in data.songs) song.id],
         startIndex: startIndex,
         listName: data.playlist.playlist.name,
         source: ListSource.smartPlaylist,
       );
+}
 
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final repository = ref.read(smartPlaylistRepositoryProvider);
-    final deleted = await repository.delete(playlistId);
-    if (deleted == null || !context.mounted) return;
-    // The page leaves by itself once the playlist is gone (see the listener in build).
-    showSmartDeletedSnackBar(context, repository, deleted);
+/// "Edit rules" in front of the rules (design `.plh-edit`): 32 high with a 1 dp outline, 44 to tap.
+class _EditRulesChip extends StatelessWidget {
+  const _EditRulesChip({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  static const double _iconSize = 18;
+  static const double _iconGap = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: AppRadii.chipRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+          child: Center(
+            widthFactor: 1,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm, end: AppSpacing.md),
+              decoration: BoxDecoration(
+                border: Border.all(color: colors.outlineVariant),
+                borderRadius: AppRadii.chipRadius,
+              ),
+              child: Row(
+                children: [
+                  Icon(AppIcons.tune, size: _iconSize, color: colors.primary),
+                  const SizedBox(width: _iconGap),
+                  Text(
+                    AppLocalizations.of(context).smartEditRules,
+                    style: context.appText.rowSubtitle.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
+import '../../core/selection/song_selection.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -45,6 +46,29 @@ List<AppMenuItem> playlistMenuEntries(
     ),
   ];
 }
+
+/// What the pages of both kinds add to the menu: Select songs, and Shuffle options (the page's
+/// Shuffle has no ▾).
+List<AppMenuItem> songListMenuEntries(
+  AppLocalizations l10n,
+  WidgetRef ref, {
+  required Object listKey,
+  required List<int> songIds,
+  required VoidCallback? shuffleOptions,
+}) => [
+  if (songIds.isNotEmpty)
+    AppMenuItem(
+      icon: AppIcons.checkCircle,
+      label: l10n.playlistsSelectSongs,
+      onSelected: () => ref.read(songSelectionProvider.notifier).start(listKey, songIds),
+    ),
+  if (songIds.length > 1 && shuffleOptions != null)
+    AppMenuItem(
+      icon: AppIcons.shuffle,
+      label: l10n.playlistsShuffleOptions,
+      onSelected: shuffleOptions,
+    ),
+];
 
 /// A smart playlist's own menu: Edit rules, Rename, [pageEntries], Export, Delete.
 List<AppMenuItem> smartPlaylistMenuEntries(

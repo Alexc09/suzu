@@ -2948,23 +2948,47 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}} · Already in'**
   String playlistsCountAlreadyIn(int count);
 
-  /// No description provided for @playlistsMoreFor.
-  ///
-  /// In en, this message translates to:
-  /// **'More for {name}'**
-  String playlistsMoreFor(String name);
-
   /// No description provided for @playlistsRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
   String get playlistsRename;
 
-  /// No description provided for @playlistsEditOrder.
+  /// No description provided for @playlistsReorder.
   ///
   /// In en, this message translates to:
-  /// **'Edit order'**
-  String get playlistsEditOrder;
+  /// **'Reorder'**
+  String get playlistsReorder;
+
+  /// No description provided for @playlistsSelectSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get playlistsSelectSongs;
+
+  /// No description provided for @playlistsShuffleOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle options'**
+  String get playlistsShuffleOptions;
+
+  /// count is smartCardCount or smartCardCountSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {length}'**
+  String playlistsCountAndLength(String count, String length);
+
+  /// No description provided for @smartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. It updates by itself.'**
+  String get smartNote;
+
+  /// No description provided for @smartNoteAiTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when tags change.'**
+  String get smartNoteAiTags;
 
   /// No description provided for @playlistsExport.
   ///
@@ -3200,18 +3224,6 @@ abstract class AppLocalizations {
   /// **'Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String playlistsRemovedSongsFrom(int count, String name);
 
-  /// Under an empty playlist's big title, where a playlist with songs shows its song count and length.
-  ///
-  /// In en, this message translates to:
-  /// **'Your playlist'**
-  String get playlistsYourPlaylist;
-
-  /// The bar above an empty playlist's songs, where a playlist with songs says "12 songs here".
-  ///
-  /// In en, this message translates to:
-  /// **'Empty'**
-  String get playlistsEmptyBar;
-
   /// No description provided for @smartSectionTitle.
   ///
   /// In en, this message translates to:
@@ -3386,12 +3398,6 @@ abstract class AppLocalizations {
   /// **'{number} or more'**
   String smartOrMoreValue(int number);
 
-  /// No description provided for @smartPageSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart playlist · Built from rules you set'**
-  String get smartPageSubtitle;
-
   /// No description provided for @smartEditRules.
   ///
   /// In en, this message translates to:
@@ -3409,24 +3415,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get smartDelete;
-
-  /// No description provided for @smartUsesAiTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses AI tags, with your fixes. It updates by itself when tags change.'**
-  String get smartUsesAiTags;
-
-  /// The bar above a smart playlist's songs.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches} other{{count} songs match}}'**
-  String smartMatchCount(int count);
-
-  /// No description provided for @smartMatchCountSoFar.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches so far} other{{count} songs match so far}}'**
-  String smartMatchCountSoFar(int count);
 
   /// No description provided for @smartEmptyTitle.
   ///

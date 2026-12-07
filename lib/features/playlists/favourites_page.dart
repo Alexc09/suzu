@@ -36,6 +36,14 @@ class FavouritesPage extends ConsumerWidget {
 
     return TabPageScaffold(
       title: title,
+      menuEntries: [
+        if (exportFavourites != null && state.songs.isNotEmpty)
+          AppMenuItem(
+            icon: AppIcons.fileExport,
+            label: l10n.playlistsExport,
+            onSelected: () => exportFavourites(context),
+          ),
+      ],
       slivers: [
         SliverToBoxAdapter(child: LargePageTitle(title)),
         if (state.isLoading)
@@ -76,16 +84,6 @@ class FavouritesPage extends ConsumerWidget {
                       withOptions: true,
                       source: ListSource.favourites,
                     ),
-              moreLabel: l10n.playlistsMoreFor(title),
-              onMore: exportFavourites == null
-                  ? null
-                  : (buttonContext) => showAppMenu(buttonContext, [
-                      AppMenuItem(
-                        icon: AppIcons.fileExport,
-                        label: l10n.playlistsExport,
-                        onSelected: () => exportFavourites(context),
-                      ),
-                    ]),
             ),
           ),
           SelectableSongList(

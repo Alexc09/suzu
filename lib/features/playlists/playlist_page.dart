@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/queries/library_song.dart';
 
 import '../../core/delete/in_list_undo.dart';
 import '../../core/format/artist_name.dart';
@@ -16,24 +17,21 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import 'playlist_hero.dart';
 import 'playlist_length.dart';
 import 'playlist_menu.dart';
-import 'playlist_song.dart';
 import 'playlist_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
 import 'remove_from_playlist.dart';
 import '../../core/shuffle/list_source.dart';
 
-/// A user playlist (spec §4.7, pushed view): name with "12 songs · 48 min" under it, a bar with
-/// "12 songs here" and Play, the songs, and Edit order with ↑, ↓ and remove.
+/// A user playlist: its covers and name (design "Backdrop"), its songs, and Reorder with ↑, ↓ and
+/// remove. Its own menu is the top bar's ⋮.
 class PlaylistPage extends ConsumerStatefulWidget {
-  const PlaylistPage({super.key, required this.playlistId, this.startEditing = false});
+  const PlaylistPage({super.key, required this.playlistId});
 
   final int playlistId;
-
-  /// Opened from the playlist's ⋮ › Edit order on the Playlists page.
-  final bool startEditing;
 
   @override
   ConsumerState<PlaylistPage> createState() => _PlaylistPageState();
@@ -42,16 +40,6 @@ class PlaylistPage extends ConsumerStatefulWidget {
 class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   NotifierProvider<PlaylistViewModel, PlaylistState> get _provider =>
       playlistViewModelProvider(widget.playlistId);
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.startEditing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(_provider.notifier).setEditing(true);
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,54 +53,53 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       }
     });
 
+    final isShown = !state.isLoading && state.loadError == null;
+    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
+    VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
+      context,
+      shuffleSongs,
+      viewModel.songIds,
+      listName: state.name,
+      source: ListSource.playlist,
+      withOptions: withOptions,
+    );
     return TabPageScaffold(
       title: state.name,
+      menuEntries: isShown ? _menuEntries(shuffle(withOptions: true)) : const [],
+      hero: playlistHero(
+        context,
+        name: state.name,
+        count: !isShown
+            ? ''
+            : state.songs.isEmpty
+            ? l10n.playlistsRowSongs(0)
+            : l10n.playlistsSongsAndLength(
+                state.songs.length,
+                playlistLength(l10n, state.duration),
+              ),
+        songs: state.songs,
+        emptyIcon: AppIcons.queueMusic,
+        onPlay: state.songs.isEmpty ? null : viewModel.play,
+        onShuffle: shuffle(),
+        onShuffleOptions: shuffle(withOptions: true),
+      ),
       slivers: [
-        SliverToBoxAdapter(
-          child: state.isLoading || state.loadError != null
-              ? LargePageTitle(state.name)
-              : LargePageTitle(
-                  state.name,
-                  subtitle: state.songs.isEmpty
-                      ? l10n.playlistsYourPlaylist
-                      : l10n.playlistsSongsAndLength(
-                          state.songs.length,
-                          playlistLength(l10n, state.duration),
-                        ),
-                ),
-        ),
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.loadError != null)
           SliverToBoxAdapter(child: LoadFailedState(onRetry: () => ref.invalidate(_provider)))
         else if (state.songs.isEmpty)
-          SliverToBoxAdapter(child: _EmptyPlaylist(onMore: _menuEntries))
+          const SliverToBoxAdapter(child: _EmptyPlaylist())
         else ...[
-          SliverToBoxAdapter(
-            child: state.isEditing
-                ? SongListHeader(
-                    label: l10n.playlistsMoveOrRemove,
-                    buttonLabel: l10n.playlistsDone,
-                    buttonIcon: AppIcons.done,
-                    onButton: () => viewModel.setEditing(false),
-                  )
-                : SongListHeader(
-                    label: l10n.playlistsSongsHere(state.songs.length),
-                    buttonLabel: l10n.play,
-                    buttonIcon: AppIcons.playArrow,
-                    onButton: viewModel.play,
-                    onShuffle: _shuffle(context, viewModel.songIds, state.name),
-                    onShuffleOptions: _shuffle(
-                      context,
-                      viewModel.songIds,
-                      state.name,
-                      withOptions: true,
-                    ),
-                    moreLabel: l10n.playlistsMoreFor(state.name),
-                    onMore: (buttonContext) =>
-                        showAppMenu(buttonContext, _menuEntries(buttonContext)),
-                  ),
-          ),
+          if (state.isEditing)
+            SliverToBoxAdapter(
+              child: SongListHeader(
+                label: l10n.playlistsMoveOrRemove,
+                buttonLabel: l10n.playlistsDone,
+                buttonIcon: AppIcons.done,
+                onButton: () => viewModel.setEditing(false),
+              ),
+            ),
           if (state.isEditing)
             SliverList.builder(
               itemCount: state.songs.length,
@@ -134,7 +121,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   /// The songs outside Edit order: selectable, with the In-list Undo strip where a deleted
   /// song was. A song may be in the playlist twice.
-  Widget _songList(List<PlaylistSongItem> songs, PlaylistViewModel viewModel) {
+  Widget _songList(List<LibrarySong> songs, PlaylistViewModel viewModel) {
     final listKey = playlistListKey(widget.playlistId);
     final songIds = viewModel.songIds;
     final withStrip = SongListWithStrip.of(ref, listKey, songIds);
@@ -157,46 +144,37 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     );
   }
 
-  List<AppMenuItem> _menuEntries(BuildContext menuContext) {
+  List<AppMenuItem> _menuEntries(VoidCallback? shuffleOptions) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.read(_provider);
+    final viewModel = ref.read(_provider.notifier);
+    final songCount = state.songs.length;
     return playlistMenuEntries(
-      menuContext,
+      context,
       ref,
       playlistId: widget.playlistId,
       name: state.name,
-      songCount: state.songs.length,
-      hasExport: state.songs.isNotEmpty,
+      songCount: songCount,
+      hasExport: songCount > 0,
       pageEntries: [
-        if (state.songs.isNotEmpty)
+        if (songCount > 1)
           AppMenuItem(
             icon: AppIcons.swapVert,
-            label: AppLocalizations.of(menuContext).playlistsEditOrder,
-            onSelected: () => ref.read(_provider.notifier).setEditing(true),
+            label: l10n.playlistsReorder,
+            onSelected: () => viewModel.setEditing(true),
           ),
+        ...songListMenuEntries(
+          l10n,
+          ref,
+          listKey: playlistListKey(widget.playlistId),
+          songIds: viewModel.songIds,
+          shuffleOptions: shuffleOptions,
+        ),
       ],
     );
   }
 
-  /// The Shuffle button's action (a plain Shuffle, or the Shuffle sheet [withOptions]), or null
-  /// (no button) while unwired or empty.
-  VoidCallback? _shuffle(
-    BuildContext context,
-    List<int> songIds,
-    String listName, {
-    bool withOptions = false,
-  }) {
-    final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
-    if (shuffleSongs == null || songIds.isEmpty) return null;
-    return () => shuffleSongs(
-      context,
-      songIds,
-      listName: listName,
-      withOptions: withOptions,
-      source: ListSource.playlist,
-    );
-  }
-
-  Future<void> _remove(int index, PlaylistSongItem song) async {
+  Future<void> _remove(int index, LibrarySong song) async {
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(_provider.notifier);
     final removed = await viewModel.removeAt(index);
@@ -209,62 +187,27 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   }
 }
 
-/// An empty playlist: the bar says "Empty" and keeps ⋮ (Rename, Delete), then "No songs yet"
-/// with a small "Go to your songs".
+/// An empty playlist: "No songs yet" with a small "Go to your songs".
 class _EmptyPlaylist extends ConsumerWidget {
-  const _EmptyPlaylist({required this.onMore});
-
-  final List<AppMenuItem> Function(BuildContext) onMore;
+  const _EmptyPlaylist();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final goToSongs = ref.watch(playlistsActionsProvider).onGoToSongs;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Design `.list-head`: padding 4 16 8 20, 13/18 muted.
-        Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.textSide,
-            AppSpacing.xs,
-            AppSpacing.listSide,
-            AppSpacing.sm,
+    return EmptyState(
+      icon: AppIcons.queueMusic,
+      title: l10n.playlistsEmptyTitle,
+      message: l10n.playlistsEmptyText,
+      actions: [
+        if (goToSongs != null)
+          PillButton(
+            label: l10n.playlistsGoToSongs,
+            icon: AppIcons.libraryMusic,
+            style: PillButtonStyle.tonal,
+            isSmall: true,
+            onPressed: () => goToSongs(context),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.playlistsEmptyBar,
-                  style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-                ),
-              ),
-              Builder(
-                builder: (buttonContext) => IconButton(
-                  tooltip: l10n.moreOptions,
-                  icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                  onPressed: () => showAppMenu(buttonContext, onMore(buttonContext)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        EmptyState(
-          icon: AppIcons.queueMusic,
-          title: l10n.playlistsEmptyTitle,
-          message: l10n.playlistsEmptyText,
-          actions: [
-            if (goToSongs != null)
-              PillButton(
-                label: l10n.playlistsGoToSongs,
-                icon: AppIcons.libraryMusic,
-                style: PillButtonStyle.tonal,
-                isSmall: true,
-                onPressed: () => goToSongs(context),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -283,7 +226,7 @@ class _EditRow extends StatelessWidget {
     required this.onRemove,
   });
 
-  final PlaylistSongItem song;
+  final LibrarySong song;
   final bool isFirst;
   final bool isLast;
   final VoidCallback onUp;
@@ -318,7 +261,7 @@ class _EditRow extends StatelessWidget {
           child: Row(
             children: [
               SongCover(
-                art: CoverArt(seedKey: '${song.songId}', title: song.title),
+                art: CoverArt(seedKey: '${song.id}', title: song.title),
                 size: AppSizes.rowCover,
                 radius: AppRadii.cover,
               ),

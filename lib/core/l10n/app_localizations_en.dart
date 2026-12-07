@@ -2070,15 +2070,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistsMoreFor(String name) {
-    return 'More for $name';
-  }
-
-  @override
   String get playlistsRename => 'Rename';
 
   @override
-  String get playlistsEditOrder => 'Edit order';
+  String get playlistsReorder => 'Reorder';
+
+  @override
+  String get playlistsSelectSongs => 'Select songs';
+
+  @override
+  String get playlistsShuffleOptions => 'Shuffle options';
+
+  @override
+  String playlistsCountAndLength(String count, String length) {
+    return '$count · $length';
+  }
+
+  @override
+  String get smartNote => 'Built from rules you set. It updates by itself.';
+
+  @override
+  String get smartNoteAiTags =>
+      'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when tags change.';
 
   @override
   String get playlistsExport => 'Export';
@@ -2225,12 +2238,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Removed $_temp0 from “$name”';
   }
-
-  @override
-  String get playlistsYourPlaylist => 'Your playlist';
-
-  @override
-  String get playlistsEmptyBar => 'Empty';
 
   @override
   String get smartSectionTitle => 'Smart playlists';
@@ -2462,9 +2469,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get smartPageSubtitle => 'Smart playlist · Built from rules you set';
-
-  @override
   String get smartEditRules => 'Edit rules';
 
   @override
@@ -2472,32 +2476,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smartDelete => 'Delete';
-
-  @override
-  String get smartUsesAiTags =>
-      'Uses AI tags, with your fixes. It updates by itself when tags change.';
-
-  @override
-  String smartMatchCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs match',
-      one: '1 song matches',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String smartMatchCountSoFar(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count songs match so far',
-      one: '1 song matches so far',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get smartEmptyTitle => 'No songs match right now';

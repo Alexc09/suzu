@@ -166,12 +166,9 @@ class PlaylistsPage extends ConsumerWidget {
 }
 
 /// Pushes a user playlist page in the current tab.
-void openPlaylistPage(BuildContext context, int playlistId, {bool startEditing = false}) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PlaylistPage(playlistId: playlistId, startEditing: startEditing),
-      ),
-    );
+void openPlaylistPage(BuildContext context, int playlistId) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => PlaylistPage(playlistId: playlistId)));
 
 /// One of the user's playlists: hold it for its menu, tap its cover to play it, tap the rest to
 /// open it.

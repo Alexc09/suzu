@@ -200,6 +200,7 @@ Kotlin owns the sound settings and applies them in the playback service, so the 
 ## Playlists
 - `playlist_menu.dart` builds the menu of a playlist and of a smart playlist, for the hold menu on the tab (`HoldMenu`) and the ⋮ of the page (which adds `pageEntries`).
 - Undo of Delete (`PlaylistRepository.restore`) puts the same rows back with the same ids, so whatever pointed to the playlist still does.
+- The page's top is a `TabPageHero` (`TabPageScaffold.hero`, built by `playlist_hero.dart`). While the top bar and the clock lie on it they take the dark theme's colours (`darkThemeOf`); the bar's menu keeps the page's. While selecting, the veil covers the picture instead.
 
 ## Playlist import (milestone 4)
 - Playlists ⋮ › "Import playlist" (`lib/features/playlists/import/`): Android's file picker (`PlaylistFilePicker`, any file type), then `PlaylistImporter` (`lib/data/playlist_import/`), then the result sheet (imported / nothing imported / couldn't read) with Done, Open playlist, OK and Rename (the usual name sheet).
