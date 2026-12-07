@@ -335,11 +335,13 @@ void main() {
       TrimProblem.restoreFailed,
       AppIcons.errorIcon,
       'Writing failed, and the old file couldn’t be put back. '
-          'A copy of it is kept in the app’s files.',
+          'The old song is in Music/Rescued songs/one.mp3.',
     ),
   ]) {
     testWidgets('${problem.name}: a sheet says why, and the handles stay', (tester) async {
-      files.nextProblem = problem;
+      files
+        ..nextRescuedPath = 'Music/Rescued songs/one.mp3'
+        ..nextProblem = problem;
       await openPage(tester);
       await cutOneSecond(tester);
       await tester.pumpAndSettle();

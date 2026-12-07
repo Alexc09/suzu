@@ -167,10 +167,13 @@ class _InfoRow extends StatelessWidget {
 
 /// "Couldn’t trim “Title”." with the reason and OK.
 class TrimFailedSheet extends StatelessWidget {
-  const TrimFailedSheet({super.key, required this.title, required this.problem});
+  const TrimFailedSheet({super.key, required this.title, required this.problem, this.rescuedPath});
 
   final String title;
   final TrimProblem problem;
+
+  /// Where the old song is after [TrimProblem.restoreFailed].
+  final String? rescuedPath;
 
   static const double _iconSize = 28;
   static const double _textSide = 24;
@@ -184,7 +187,11 @@ class TrimFailedSheet extends StatelessWidget {
       title: l10n.trimSongFailed(title),
       subtitle: switch (problem) {
         TrimProblem.notEnoughSpace => l10n.trimSongNoSpace,
-        TrimProblem.restoreFailed => l10n.trimSongRestoreFailed,
+        TrimProblem.restoreFailed => switch (rescuedPath) {
+          null => l10n.trimSongRestoreKept,
+          final path => l10n.trimSongRestoreFailed(path),
+        },
+        TrimProblem.brokenEarlier => l10n.trimSongBrokenEarlier,
         TrimProblem.androidTooOld => l10n.trimSongAndroidTooOld,
         _ => l10n.trimSongFileUnchanged,
       },

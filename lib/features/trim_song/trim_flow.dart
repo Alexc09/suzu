@@ -31,7 +31,11 @@ Future<void> confirmAndTrim(BuildContext context, int songId) async {
   if (problem != null) {
     await showAppBottomSheet<void>(
       context: context,
-      builder: (_) => TrimFailedSheet(title: result.title, problem: problem),
+      builder: (_) => TrimFailedSheet(
+        title: result.title,
+        problem: problem,
+        rescuedPath: result.outcome.rescuedPath,
+      ),
     );
     return;
   }

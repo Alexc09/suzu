@@ -41,7 +41,7 @@ class PigeonTagEditorService implements TagEditorService {
   }
 
   @override
-  Future<TagFileProblem?> writeTags(
+  Future<TagWriteResult> writeTags(
     int mediaStoreId,
     Map<String, List<String>> newTags, {
     List<FilePicture>? pictures,
@@ -55,7 +55,7 @@ class PigeonTagEditorService implements TagEditorService {
             : [for (final picture in pictures) _pictureToBridge(picture)],
       ),
     );
-    return _problemFromBridge(result.problem);
+    return (problem: _problemFromBridge(result.problem), rescuedPath: result.rescuedPath);
   }
 
   @override
@@ -105,4 +105,5 @@ TagFileProblem? _problemFromBridge(pg.TagFileProblem? problem) => switch (proble
   pg.TagFileProblem.writeFailed => TagFileProblem.writeFailed,
   pg.TagFileProblem.verifyFailed => TagFileProblem.verifyFailed,
   pg.TagFileProblem.restoreFailed => TagFileProblem.restoreFailed,
+  pg.TagFileProblem.brokenEarlier => TagFileProblem.brokenEarlier,
 };

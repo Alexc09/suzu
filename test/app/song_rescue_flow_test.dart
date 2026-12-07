@@ -1,0 +1,149 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/app/rescue/song_rescue_flow.dart';
+import 'package:music_player/app/wiring/app_navigation.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
+import 'package:music_player/platform/fake_library_service.dart';
+import 'package:music_player/platform/fake_player_service.dart';
+import 'package:music_player/platform/fake_song_rescue_service.dart';
+import 'package:music_player/platform/providers.dart';
+import 'package:music_player/platform/song_rescue_service.dart';
+
+import '../data/test_kit.dart';
+
+void main() {
+  late AppDatabase db;
+  late FakePlayerService player;
+  late FakeSongRescueService songs;
+  late ProviderContainer container;
+  late List<int> ids;
+
+  setUp(() async {
+    db = inMemoryDatabase();
+    player = FakePlayerService();
+    songs = FakeSongRescueService()..broken.add((mediaStoreId: 1, fileName: 'one.mp3'));
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        playerServiceProvider.overrideWithValue(player),
+        libraryServiceProvider.overrideWithValue(FakeLibraryService()),
+        songRescueServiceProvider.overrideWithValue(songs),
+      ],
+    );
+    ids = await seedSongs(db, [scannedSong(1, title: 'Long drive'), scannedSong(2)]);
+  });
+  tearDown(() async {
+    container.dispose();
+    player.dispose();
+    await db.close();
+  });
+
+  Future<void> show(
+    WidgetTester tester, {
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+  }) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildAppTheme(AppColorTheme.tonal, brightness),
+          navigatorKey: container.read(rootNavigatorKeyProvider),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const Scaffold(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> start(WidgetTester tester) async {
+    unawaited(container.read(songRescueFlowProvider).askAtStart());
+    await tester.pumpAndSettle();
+  }
+
+  const title = 'The app closed while it was saving “Long drive”';
+
+  for (final brightness in Brightness.values) {
+    testWidgets('the sheet fits at 200% text, ${brightness.name}', (tester) async {
+      await show(tester, brightness: brightness, textScale: 2);
+      await start(tester);
+      expect(find.text(title), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Put the song back: can’t be closed meanwhile, then says so', (tester) async {
+    await show(tester);
+    await start(tester);
+    final gate = songs.gate = Completer<void>();
+    await tester.tap(find.text('Put the song back'));
+    await tester.pump();
+    expect(find.text('Putting it back…'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.fling(find.text(title), const Offset(0, 400), 3000);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(title), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsNothing);
+    expect(find.text('“Long drive” is as it was before'), findsOneWidget);
+    expect(songs.putBackIds, [1]);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  testWidgets('Not now leaves it for the next start', (tester) async {
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(songs.putBackIds, isEmpty);
+    await start(tester);
+    expect(find.text(title), findsOneWidget);
+  });
+
+  testWidgets('a no to Android’s question keeps the sheet open', (tester) async {
+    songs.nextResults.add((outcome: SongPutBackOutcome.accessDenied, rescuedPath: null));
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Put the song back'), findsOneWidget);
+  });
+
+  testWidgets('a song that can’t be put back: says where the old one is', (tester) async {
+    songs.nextResults.add((
+      outcome: SongPutBackOutcome.failed,
+      rescuedPath: 'Music/Rescued songs/one.mp3',
+    ));
+    await show(tester);
+    await start(tester);
+    await tester.tap(find.text('Put the song back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t put “Long drive” back'), findsOneWidget);
+    expect(find.text('The old song is in Music/Rescued songs/one.mp3.'), findsOneWidget);
+  });
+
+  testWidgets('before a save only the songs it is about are asked for', (tester) async {
+    await show(tester);
+    final flow = container.read(songRescueFlowProvider);
+    expect(await flow.askBefore([ids[1]]), isTrue);
+    final isOneWhole = flow.askBefore([ids[0]]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(await isOneWhole, isFalse);
+  });
+}

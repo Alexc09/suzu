@@ -6,6 +6,7 @@ import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
 import 'tag_edit_plan.dart';
 import 'tag_field.dart';
+import 'tag_save_service.dart';
 
 // The tag editor's on-screen words for its states (field names, change lines, reasons).
 
@@ -97,19 +98,24 @@ IconData changeLineIcon(TagChangeLine line) => switch (line.kind) {
 };
 
 /// Why a song's file couldn't be changed, in plain words.
-String tagProblemReason(AppLocalizations l10n, TagFileProblem problem, EditedSong song) =>
-    switch (problem) {
-      TagFileProblem.unsupportedFileType => l10n.tagEditorProblemFileType(_fileType(song)),
-      TagFileProblem.storageNotWritable => l10n.tagEditorProblemStorage,
-      TagFileProblem.androidTooOld => l10n.tagEditorProblemAndroidTooOld,
-      TagFileProblem.notEnoughSpace => l10n.tagEditorProblemSpace,
-      TagFileProblem.accessDenied => l10n.tagEditorProblemAccess,
-      TagFileProblem.fileNotFound => l10n.tagEditorProblemNotFound,
-      TagFileProblem.readFailed => l10n.tagEditorProblemRead,
-      TagFileProblem.writeFailed => l10n.tagEditorProblemWrite,
-      TagFileProblem.verifyFailed => l10n.tagEditorProblemVerify,
-      TagFileProblem.restoreFailed => l10n.tagEditorProblemRestore,
-    };
+String tagProblemReason(AppLocalizations l10n, FailedTagChange failed) => switch (failed.problem) {
+  TagFileProblem.unsupportedFileType => l10n.tagEditorProblemFileType(
+    _fileType(failed.change.song),
+  ),
+  TagFileProblem.storageNotWritable => l10n.tagEditorProblemStorage,
+  TagFileProblem.androidTooOld => l10n.tagEditorProblemAndroidTooOld,
+  TagFileProblem.notEnoughSpace => l10n.tagEditorProblemSpace,
+  TagFileProblem.accessDenied => l10n.tagEditorProblemAccess,
+  TagFileProblem.fileNotFound => l10n.tagEditorProblemNotFound,
+  TagFileProblem.readFailed => l10n.tagEditorProblemRead,
+  TagFileProblem.writeFailed => l10n.tagEditorProblemWrite,
+  TagFileProblem.verifyFailed => l10n.tagEditorProblemVerify,
+  TagFileProblem.restoreFailed => switch (failed.rescuedPath) {
+    null => l10n.tagEditorProblemRestoreKept,
+    final path => l10n.tagEditorProblemRestore(path),
+  },
+  TagFileProblem.brokenEarlier => l10n.tagEditorProblemBrokenEarlier,
+};
 
 IconData tagProblemIcon(TagFileProblem problem) => switch (problem) {
   TagFileProblem.unsupportedFileType => AppIcons.description,
@@ -121,7 +127,7 @@ IconData tagProblemIcon(TagFileProblem problem) => switch (problem) {
   TagFileProblem.readFailed => AppIcons.help,
   TagFileProblem.writeFailed => AppIcons.editOff,
   TagFileProblem.verifyFailed => AppIcons.rule,
-  TagFileProblem.restoreFailed => AppIcons.errorIcon,
+  TagFileProblem.restoreFailed || TagFileProblem.brokenEarlier => AppIcons.errorIcon,
 };
 
 String _fileType(EditedSong song) {

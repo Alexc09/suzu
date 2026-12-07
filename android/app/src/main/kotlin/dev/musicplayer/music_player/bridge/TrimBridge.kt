@@ -83,7 +83,8 @@ class TrimBridge(
         preview.stop()
         val before = withContext(Dispatchers.IO) { facts(mediaStoreId) }
             ?: return TrimResult(TrimProblem.FILE_NOT_FOUND, 0, 0, 0)
-        fun failed(problem: TrimProblem) = TrimResult(problem, before.durationMs, before.sizeBytes, before.dateModifiedSec)
+        fun failed(problem: TrimProblem, rescuedPath: String? = null) =
+            TrimResult(problem, before.durationMs, before.sizeBytes, before.dateModifiedSec, rescuedPath)
         if (!canChangeFiles) return failed(TrimProblem.ANDROID_TOO_OLD)
         val uri = MediaStoreSongFileStore.uriOf(mediaStoreId)
         val isGranted = try {
@@ -97,7 +98,7 @@ class TrimBridge(
         val outcome = withContext(Dispatchers.IO) { safeTrim.trim(mediaStoreId, range) }
         outcome.problem?.let {
             Log.w(TAG, "Trim of song $mediaStoreId failed: $it")
-            return failed(it)
+            return failed(it, outcome.rescuedPath)
         }
         before.path?.let { rescan.rescan(it) }
         val after = withContext(Dispatchers.IO) { facts(mediaStoreId) }

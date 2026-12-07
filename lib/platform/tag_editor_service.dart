@@ -82,10 +82,17 @@ enum TagFileProblem {
   /// The written copy did not read back as expected; the file was left as it was.
   verifyFailed,
 
-  /// Writing failed and putting the old file back failed too; a copy of the old file is kept in
-  /// the app's files folder.
+  /// Writing failed and putting the old file back failed too; see [TagWriteResult].
   restoreFailed,
+
+  /// The app closed during an earlier save of this song, and the song is not put back yet.
+  brokenEarlier,
 }
+
+/// What a write did: no problem when the file was saved. `rescuedPath`, after
+/// [TagFileProblem.restoreFailed]: where the old file is, such as `Music/Rescued songs/Song.mp3`;
+/// null when the app keeps it and offers it again at its next start.
+typedef TagWriteResult = ({TagFileProblem? problem, String? rescuedPath});
 
 /// The editable tags of one song's file, as read from the file.
 @immutable
@@ -137,8 +144,8 @@ abstract interface class TagEditorService {
 
   /// Writes [newTags] into one song's file through a checked copy. Only the given keys change;
   /// an empty list removes the tag. [pictures], when given, become the file's only pictures
-  /// (empty removes every cover); null keeps the pictures. Returns null when the file was saved.
-  Future<TagFileProblem?> writeTags(
+  /// (empty removes every cover); null keeps the pictures.
+  Future<TagWriteResult> writeTags(
     int mediaStoreId,
     Map<String, List<String>> newTags, {
     List<FilePicture>? pictures,

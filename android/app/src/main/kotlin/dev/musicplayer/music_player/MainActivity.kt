@@ -40,6 +40,8 @@ import dev.musicplayer.music_player.trim.SafeTrim
 import dev.musicplayer.music_player.trim.TrimFileTypes
 import dev.musicplayer.music_player.trim.TrimPreview
 import dev.musicplayer.music_player.bridge.QueueEditHostApi
+import dev.musicplayer.music_player.bridge.SongRescueBridge
+import dev.musicplayer.music_player.bridge.SongRescueHostApi
 import dev.musicplayer.music_player.bridge.SongTrashBridge
 import dev.musicplayer.music_player.bridge.SongTrashHostApi
 import dev.musicplayer.music_player.trash.MediaManagement
@@ -66,6 +68,9 @@ import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.sound.SoundEngine
+import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
+import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
@@ -97,6 +102,16 @@ class MainActivity : FlutterActivity() {
     private val tagWriteAccess by lazy { TagWriteAccess(this) }
     private val coverPicker by lazy { CoverPicker(this) }
     private val trashStore by lazy { MediaStoreTrashStore(this) }
+    private val songFiles by lazy {
+        MediaStoreSongFileStore(applicationContext.contentResolver, getSystemService(StorageManager::class.java))
+    }
+    private val songWrite by lazy {
+        SafeSongWrite(
+            songFiles,
+            SongWriteNotes(File(noBackupFilesDir, "song-writes")),
+            MediaStoreRescuedSongs(applicationContext.contentResolver),
+        )
+    }
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
@@ -193,6 +208,11 @@ class MainActivity : FlutterActivity() {
         val trim = trimBridge(TrimEvents(messenger))
         TrimHostApi.setUp(messenger, trim)
         trimBridge = trim
+        // Songs the app's end broke during a tag save or a trim.
+        SongRescueHostApi.setUp(
+            messenger,
+            SongRescueBridge(songWrite, tagWriteAccess, MediaRescan(applicationContext)),
+        )
         // Export: a playlist and its songs in one zip.
         val songZip = songZipBridge(SongZipEvents(messenger))
         SongZipHostApi.setUp(messenger, songZip)
@@ -205,16 +225,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun tagEditorBridge(): TagEditorBridge {
-        val resolver = applicationContext.contentResolver
-        val files = MediaStoreSongFileStore(resolver, getSystemService(StorageManager::class.java))
         val tagLib = TagLibTagWriter()
         val workDir = File(cacheDir, "tag-edit")
-        val safeWrite = SafeTagWrite(files, tagLib, MediaExtractorAudioReader(), workDir, File(filesDir, "tag-rescue")) {
+        val safeWrite = SafeTagWrite(songFiles, tagLib, MediaExtractorAudioReader(), songWrite, workDir) {
             cacheDir.usableSpace
         }
         return TagEditorBridge(
-            resolver,
-            files,
+            applicationContext.contentResolver,
+            songFiles,
             tagLib,
             safeWrite,
             tagWriteAccess,
@@ -231,15 +249,14 @@ class MainActivity : FlutterActivity() {
 
     private fun trimBridge(events: TrimEvents): TrimBridge {
         val resolver = applicationContext.contentResolver
-        val files = MediaStoreSongFileStore(resolver, getSystemService(StorageManager::class.java))
         val audio = DecoderTrimAudio(AudioDecoder(applicationContext))
         val mp4 = Mp4AudioCutter(applicationContext, TagLibTagWriter())
         val safeTrim = SafeTrim(
-            files,
+            songFiles,
             { extension -> TrimFileTypes.cutterFor(extension, mp4) },
             audio,
+            songWrite,
             File(cacheDir, "trim"),
-            File(filesDir, "trim-rescue"),
         ) { cacheDir.usableSpace }
         return TrimBridge(resolver, audio, safeTrim, tagWriteAccess, MediaRescan(applicationContext), events, ::setGestureExclusion) {
             listener -> TrimPreview(applicationContext, listener)
@@ -269,6 +286,7 @@ class MainActivity : FlutterActivity() {
         soundBridge = null
         TagEditorHostApi.setUp(messenger, null)
         SongTrashHostApi.setUp(messenger, null)
+        SongRescueHostApi.setUp(messenger, null)
         TrimHostApi.setUp(messenger, null)
         trimBridge?.release()
         trimBridge = null

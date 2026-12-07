@@ -48,8 +48,11 @@ enum TrimProblem {
   verifyFailed,
   writeFailed,
 
-  /// Writing failed and so did putting the old file back; a copy is kept in the app's files.
+  /// Writing failed and so did putting the old file back; see [TrimOutcome.rescuedPath].
   restoreFailed,
+
+  /// The app closed during an earlier save of this song, and the song is not put back yet.
+  brokenEarlier,
 }
 
 /// What a trim did: [problem] null when the file was cut and saved.
@@ -59,9 +62,15 @@ class TrimOutcome {
     required this.durationMs,
     required this.sizeBytes,
     required this.dateModifiedSec,
+    this.rescuedPath,
   });
 
   final TrimProblem? problem;
+
+  /// After [TrimProblem.restoreFailed]: where the old file is, such as
+  /// `Music/Rescued songs/Song.mp3`; null when the app keeps it and offers it again at its next
+  /// start.
+  final String? rescuedPath;
 
   /// The song's length after the trim (the old one when [problem] is set).
   final int durationMs;

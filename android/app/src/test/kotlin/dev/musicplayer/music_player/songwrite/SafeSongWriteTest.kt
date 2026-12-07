@@ -1,0 +1,171 @@
+package dev.musicplayer.music_player.songwrite
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** The app may end at any moment of a write: the song or a whole copy of it must always be there. */
+class SafeSongWriteTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val original = ByteArray(5000) { it.toByte() }
+    private val new = ByteArray(3000) { (it * 7).toByte() }
+    private val store = FakeSongFileStore(original)
+    private val rescued = FakeRescuedSongs()
+    private var dir = File("")
+
+    private fun songWrite(): SafeSongWrite {
+        if (dir.path.isEmpty()) dir = temp.newFolder("notes")
+        return SafeSongWrite(store, SongWriteNotes(dir), rescued)
+    }
+
+    private fun write(bytes: ByteArray = new) = songWrite().write(store.find(store.mediaStoreId)!!) {
+        temp.newFile().apply { writeBytes(bytes) }
+    }
+
+    /** Ends the app half-way; the next start finds what was on the disk at that moment. */
+    private fun killWhileWriting(bytes: ByteArray = new) {
+        val disk = File(temp.newFolder(), "disk")
+        store.onKilledHalfway = { dir.copyRecursively(disk) }
+        try {
+            write(bytes)
+        } catch (e: AppKilled) {
+            dir = disk
+        }
+    }
+
+    private fun keptCopies() = dir.listFiles()!!.filter { "original" in it.name }.map { it.readBytes() }
+
+    @Test
+    fun aSavedSongLeavesNoCopy() {
+        assertEquals(SongWriteResult.Saved, write())
+        assertArrayEquals(new, store.bytes)
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test
+    fun theAppEndsWhileWriting_theNextStartOffersTheOldSongAndPutsItBack() {
+        killWhileWriting()
+        assertEquals(1500, store.bytes.size)
+        val broken = songWrite().findBroken().single()
+        assertEquals("song.mp3", broken.displayName)
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(broken.mediaStoreId))
+        assertArrayEquals(original, store.bytes)
+        assertTrue(dir.list()!!.isEmpty())
+    }
+
+    @Test
+    fun anotherSaveOfABrokenSongIsRefusedAndKeepsTheGoodCopy() {
+        killWhileWriting()
+        assertEquals(SongWriteResult.BrokenEarlier, write())
+        assertArrayEquals(original, keptCopies().single())
+        assertEquals(1, songWrite().findBroken().size)
+    }
+
+    @Test
+    fun aSongThatIsWholeAfterAllIsTidiedUpWithoutAsking() {
+        for (whole in listOf(original, new)) {
+            store.bytes = original
+            killWhileWriting()
+            store.bytes = whole
+            assertTrue(songWrite().findBroken().isEmpty())
+            assertTrue(dir.list()!!.isEmpty())
+            assertArrayEquals(whole, store.bytes)
+        }
+    }
+
+    @Test
+    fun theAppEndsWhilePuttingBack_theCopyStaysForTheNextTry() {
+        killWhileWriting()
+        val disk = File(temp.newFolder(), "disk")
+        store.onKilledHalfway = { dir.copyRecursively(disk) }
+        try {
+            songWrite().putBack(store.mediaStoreId)
+        } catch (e: AppKilled) {
+            dir = disk
+        }
+        assertEquals(2500, store.bytes.size)
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun noAccessKeepsTheCopy() {
+        killWhileWriting()
+        store.denyWrite = true
+        assertEquals(SongWriteResult.AccessDenied, songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(original, keptCopies().single())
+    }
+
+    @Test
+    fun aSongOnACardThatIsOutWaits() {
+        killWhileWriting()
+        store.isPresent = false
+        store.isWritable = false
+        assertTrue(songWrite().findBroken().isEmpty())
+        store.isPresent = true
+        store.isWritable = true
+        assertEquals(1, songWrite().findBroken().size)
+    }
+
+    @Test
+    fun anotherFileWithTheSongsIdIsNeverWrittenOver() {
+        killWhileWriting()
+        store.displayName = "other.mp3"
+        val other = ByteArray(10)
+        store.bytes = other
+        assertEquals(SongWriteResult.Broken("Music/Rescued songs/song.mp3"), songWrite().putBack(store.mediaStoreId))
+        assertArrayEquals(other, store.bytes)
+        assertArrayEquals(original, rescued.songs["song.mp3"])
+        assertTrue(dir.list()!!.isEmpty())
+    }
+
+    @Test
+    fun theSongIsFoundUnderANewId() {
+        killWhileWriting()
+        val notedId = store.mediaStoreId
+        store.mediaStoreId = 99
+        assertEquals(99L, songWrite().songToPutBack(notedId)!!.mediaStoreId)
+        assertEquals(SongWriteResult.LeftAsItWas, songWrite().putBack(notedId))
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun aCopyWithoutAWholeNoteIsALeftover() {
+        songWrite()
+        File(dir, "42.original.mp3").writeBytes(original)
+        File(dir, "42.note").writeBytes(byteArrayOf(0, 0, 1))
+        assertTrue(songWrite().findBroken().isEmpty())
+        assertTrue(dir.list()!!.isEmpty())
+        assertArrayEquals(original, store.bytes)
+    }
+
+    @Test
+    fun twoRescuedSongsOfOneNameAreBothKept() {
+        repeat(2) {
+            store.bytes = original + it.toByte()
+            store.overwriteCount = 0
+            store.failNextOverwriteHalfway = true
+            store.failAllOverwritesAfterFirst = true
+            val name = if (it == 0) "song.mp3" else "song (1).mp3"
+            assertEquals(SongWriteResult.Broken("Music/Rescued songs/$name"), write())
+            assertArrayEquals(original + it.toByte(), rescued.songs[name])
+        }
+        assertTrue(dir.list()!!.isEmpty())
+    }
+
+    @Test
+    fun aCopyThatCanNotBeRescuedIsOfferedAtTheNextStart() {
+        rescued.isFull = true
+        store.failNextOverwriteHalfway = true
+        store.failAllOverwritesAfterFirst = true
+        assertEquals(SongWriteResult.Broken(null), write())
+        assertArrayEquals(original, keptCopies().single())
+        assertEquals(1, songWrite().findBroken().size)
+    }
+}

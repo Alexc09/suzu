@@ -36,6 +36,7 @@ import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_seams.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../../features/trim_song/trim_song_page.dart';
+import '../rescue/song_rescue_flow.dart';
 import '../trim/song_trim_steps.dart';
 import '../delete/delete_flow.dart';
 import '../shell/main_tab.dart';
@@ -102,21 +103,30 @@ Future<void> _goToSongGroup(Ref ref, BuildContext context, int songId, SongListK
   await openSongGroup(context, kind, kind == SongListKind.album ? song.album : song.artist);
 }
 
-void _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) {
-  if (songIds.isEmpty) return;
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => TagEditorPage(request: TagEditorRequest(songIds, listName: listName)),
-    ),
-  );
+Future<void> _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) =>
+    openTagEditorOn(
+      Navigator.of(context),
+      ProviderScope.containerOf(context, listen: false).read(songRescueFlowProvider),
+      TagEditorRequest(songIds, listName: listName),
+    );
+
+/// A song the app's end broke is put back first, so its tags are read from a whole file.
+Future<void> openTagEditorOn(
+  NavigatorState navigator,
+  SongRescueFlow rescue,
+  TagEditorRequest request,
+) async {
+  if (request.songIds.isEmpty) return;
+  if (!await rescue.askBefore(request.songIds) || !navigator.mounted) return;
+  await navigator.push(MaterialPageRoute<void>(builder: (_) => TagEditorPage(request: request)));
 }
 
 /// Over the whole screen, as in the design: without the mini player and the bottom bar.
-void _openTrimSong(BuildContext context, int songId) {
-  Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
+Future<void> _openTrimSong(BuildContext context, int songId) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final rescue = ProviderScope.containerOf(context, listen: false).read(songRescueFlowProvider);
+  if (!await rescue.askBefore([songId]) || !navigator.mounted) return;
+  await navigator.push(MaterialPageRoute<void>(builder: (_) => TrimSongPage(songId: songId)));
 }
 
 /// Fills the Library, Styles, Playlists, Search, tag editor, Trim song and Delete from phone

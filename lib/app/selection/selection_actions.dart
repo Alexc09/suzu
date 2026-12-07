@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,8 +10,9 @@ import '../../data/providers.dart';
 import '../../features/playlists/add_to_playlist_sheet.dart';
 import '../../features/playlists/playlist_editor.dart';
 import '../../features/playlists/remove_from_playlist.dart';
-import '../../features/tag_editor/tag_editor_page.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
+import '../rescue/song_rescue_flow.dart';
+import '../wiring/feature_actions.dart';
 import '../wiring/player_wiring.dart';
 
 /// What selection mode's action bar does (design tonal-select.js `onBar`). Every action works
@@ -95,8 +98,9 @@ class SelectionActions {
     final songIds = _pickedSongIds;
     if (songIds.isEmpty) return;
     _selection.exit();
-    navigator?.push(
-      MaterialPageRoute<void>(builder: (_) => TagEditorPage(request: TagEditorRequest(songIds))),
+    if (navigator == null) return;
+    unawaited(
+      openTagEditorOn(navigator, _ref.read(songRescueFlowProvider), TagEditorRequest(songIds)),
     );
   }
 }

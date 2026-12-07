@@ -1,18 +1,18 @@
 package dev.musicplayer.music_player.trim
 
 import dev.musicplayer.music_player.bridge.TrimProblem
-import dev.musicplayer.music_player.tageditor.SongFileInfo
-import dev.musicplayer.music_player.tageditor.SongFileStore
+import dev.musicplayer.music_player.songwrite.FakeRescuedSongs
+import dev.musicplayer.music_player.songwrite.FakeSongFileStore
+import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.IOException
 
 /**
  * The write-then-verify procedure with fake files (the song is a byte array) and a real MP3 cut:
@@ -23,12 +23,14 @@ class SafeTrimTest {
     val temp = TemporaryFolder()
 
     private val original = TestMp3.file(TestMp3.id3v2("TIT2 test"), TestMp3.frames(400))
-    private val store = FakeSongFileStore(original)
+    private val store = FakeSongFileStore(original, ID)
     private var decodedMs: Long? = null
     private var decodeCalls = 0
     private var freeBytes = Long.MAX_VALUE
     private val workDir get() = File(temp.root, "work")
-    private val rescueDir get() = File(temp.root, "rescue")
+    private val notesDir get() = File(temp.root, "notes")
+    private val rescued = FakeRescuedSongs()
+    private val songWrite get() = SafeSongWrite(store, SongWriteNotes(notesDir), rescued)
 
     private fun trim(startMs: Long = 2000, endMs: Long? = 8000): SafeTrim.Outcome {
         val procedure = SafeTrim(
@@ -39,8 +41,8 @@ class SafeTrimTest {
                 // Decodes like the real thing: the cut file's frames, unless a test sets a length.
                 decodedMs ?: ((file.length() - TestMp3.id3v2("TIT2 test").size) / TestMp3.FRAME_BYTES * 1152 * 1000 / 44100)
             },
+            songWrite,
             workDir,
-            rescueDir,
         ) { freeBytes }
         return procedure.trim(ID, TrimRange(startMs, endMs))
     }
@@ -48,6 +50,7 @@ class SafeTrimTest {
     private fun assertUntouchedAndClean() {
         assertArrayEquals(original, store.bytes)
         assertTrue(workDir.listFiles().isNullOrEmpty())
+        assertTrue(notesDir.listFiles().isNullOrEmpty())
     }
 
     @Test
@@ -58,6 +61,7 @@ class SafeTrimTest {
         assertTrue(store.bytes.size < original.size)
         assertTrue(outcome.durationMs in 5950..6050)
         assertTrue(workDir.listFiles().isNullOrEmpty())
+        assertTrue(notesDir.listFiles().isNullOrEmpty())
     }
 
     @Test
@@ -70,7 +74,7 @@ class SafeTrimTest {
 
     @Test
     fun aCutCopyThatDoesNotDecodeLeavesTheSong() {
-        val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, workDir, rescueDir) { freeBytes }
+        val procedure = SafeTrim(store, { Mp3Cutter() }, { null }, songWrite, workDir) { freeBytes }
         assertEquals(TrimProblem.VERIFY_FAILED, procedure.trim(ID, TrimRange(2000, 8000)).problem)
         assertUntouchedAndClean()
     }
@@ -81,16 +85,19 @@ class SafeTrimTest {
         assertEquals(TrimProblem.WRITE_FAILED, trim().problem)
         assertEquals(2, store.overwriteCount)
         assertUntouchedAndClean()
-        assertFalse(rescueDir.exists())
+        assertTrue(rescued.songs.isEmpty())
     }
 
     @Test
     fun whenPuttingBackFailsTooTheOldFileIsRescued() {
         store.failNextOverwriteHalfway = true
         store.failAllOverwritesAfterFirst = true
-        assertEquals(TrimProblem.RESTORE_FAILED, trim().problem)
-        assertArrayEquals(original, File(rescueDir, "song.mp3").readBytes())
+        val outcome = trim()
+        assertEquals(TrimProblem.RESTORE_FAILED, outcome.problem)
+        assertEquals("Music/Rescued songs/song.mp3", outcome.rescuedPath)
+        assertArrayEquals(original, rescued.songs["song.mp3"])
         assertTrue(workDir.listFiles().isNullOrEmpty())
+        assertTrue(notesDir.listFiles().isNullOrEmpty())
     }
 
     @Test
@@ -118,37 +125,6 @@ class SafeTrimTest {
         store.bytes = ByteArray(10_000)
         assertEquals(TrimProblem.CUT_FAILED, trim().problem)
         assertEquals(0, store.overwriteCount)
-    }
-
-    private class FakeSongFileStore(var bytes: ByteArray) : SongFileStore {
-        var displayName = "song.mp3"
-        var isWritable = true
-        var isPresent = true
-        var denyWrite = false
-        var failNextOverwriteHalfway = false
-        var failAllOverwritesAfterFirst = false
-        var overwriteCount = 0
-
-        override fun find(mediaStoreId: Long) =
-            if (isPresent) SongFileInfo(mediaStoreId, displayName, "/music/$displayName", bytes.size.toLong()) else null
-
-        override fun isStorageWritable(song: SongFileInfo) = isWritable
-
-        override fun copyInto(song: SongFileInfo, target: File) = target.writeBytes(bytes)
-
-        override fun overwrite(song: SongFileInfo, source: File): Long {
-            if (denyWrite) throw SecurityException("no grant")
-            overwriteCount++
-            if (failAllOverwritesAfterFirst && overwriteCount > 1) throw IOException("storage gone")
-            val incoming = source.readBytes()
-            if (failNextOverwriteHalfway) {
-                failNextOverwriteHalfway = false
-                bytes = incoming.copyOf(incoming.size / 2) // truncated, as a failed "rwt" write leaves it
-                throw IOException("write failed")
-            }
-            bytes = incoming
-            return bytes.size.toLong()
-        }
     }
 
     private companion object {

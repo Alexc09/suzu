@@ -10106,11 +10106,23 @@ abstract class AppLocalizations {
   /// **'The new tags didn’t read back as expected.'**
   String get tagEditorProblemVerify;
 
-  /// NEW wording, not in the design. Why a file couldn't be changed: the rare case where the old file had to be rescued.
+  /// NEW wording, not in the design. Why a song's file couldn't be changed; path is the copy the app saved.
   ///
   /// In en, this message translates to:
-  /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
-  String get tagEditorProblemRestore;
+  /// **'Writing failed, and the old file couldn’t be put back. The old song is in {path}.'**
+  String tagEditorProblemRestore(String path);
+
+  /// NEW wording, not in the design. Why a song's file couldn't be changed, when the copy couldn't be saved in Music either.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing failed, and the old file couldn’t be put back. The app keeps the old song and asks to put it back the next time it opens.'**
+  String get tagEditorProblemRestoreKept;
+
+  /// NEW wording, not in the design. Why a song's file couldn't be changed: an earlier save was cut off.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed while it was saving this song, and the song isn’t put back yet.'**
+  String get tagEditorProblemBrokenEarlier;
 
   /// Design wording (tonal-tageditor.js). The lyrics field's label, and the confirm sheet line's label.
   ///
@@ -10550,11 +10562,83 @@ abstract class AppLocalizations {
   /// **'Not enough free space on the phone to trim this song safely.'**
   String get trimSongNoSpace;
 
-  /// Design wording (tonal-trim.js). Failure sheet, in the rare case the old file had to be rescued.
+  /// NEW wording, not in the design. Under “Couldn’t trim …”; path is the copy the app saved.
   ///
   /// In en, this message translates to:
-  /// **'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.'**
-  String get trimSongRestoreFailed;
+  /// **'Writing failed, and the old file couldn’t be put back. The old song is in {path}.'**
+  String trimSongRestoreFailed(String path);
+
+  /// NEW wording, not in the design. Under “Couldn’t trim …”, when the copy couldn't be saved in Music either.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing failed, and the old file couldn’t be put back. The app keeps the old song and asks to put it back the next time it opens.'**
+  String get trimSongRestoreKept;
+
+  /// NEW wording, not in the design. Under “Couldn’t trim …”: an earlier save was cut off.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed while it was saving this song, and the song isn’t put back yet.'**
+  String get trimSongBrokenEarlier;
+
+  /// NEW wording, not in the design. Sheet at the app's start, or before the song is trimmed or edited, when the app ended while it wrote the song's file.
+  ///
+  /// In en, this message translates to:
+  /// **'The app closed while it was saving “{title}”'**
+  String songRescueTitle(String title);
+
+  /// NEW wording, not in the design. Under “The app closed while it was saving …”.
+  ///
+  /// In en, this message translates to:
+  /// **'The song’s file is cut off. The app still has the whole song as it was before.'**
+  String get songRescueBody;
+
+  /// NEW wording, not in the design. Button: writes the old file back.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the song back'**
+  String get songRescuePutBack;
+
+  /// NEW wording, not in the design. The button while the old file is written back.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting it back…'**
+  String get songRescuePuttingBack;
+
+  /// NEW wording, not in the design. Button: leaves the song as it is; the app asks again at its next start.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get songRescueNotNow;
+
+  /// NEW wording, not in the design. Message after the old file was written back.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is as it was before'**
+  String songRescueDone(String title);
+
+  /// NEW wording, not in the design. Sheet when the old file couldn't be written back.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t put “{title}” back'**
+  String songRescueFailedTitle(String title);
+
+  /// NEW wording, not in the design. Under “Couldn’t put … back”; path is the copy the app saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The old song is in {path}.'**
+  String songRescueCopyAt(String path);
+
+  /// NEW wording, not in the design. Under “Couldn’t put … back”, when the copy couldn't be saved in Music either.
+  ///
+  /// In en, this message translates to:
+  /// **'The app keeps the old song and asks again the next time it opens.'**
+  String get songRescueCopyKept;
+
+  /// NEW wording, not in the design. Button: closes the sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get songRescueOk;
 
   /// Design wording (tonal-trim.js). Failure sheet button.
   ///

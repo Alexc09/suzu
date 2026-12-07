@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.tageditor
 
 import java.io.File
+import java.io.InputStream
 
 /** A song's file as the media store knows it. */
 data class SongFileInfo(
@@ -15,16 +16,18 @@ data class SongFileInfo(
 interface SongFileStore {
     fun find(mediaStoreId: Long): SongFileInfo?
 
+    /** The song whose file is at [dataPath] now. */
+    fun findByPath(dataPath: String): SongFileInfo?
+
     /** Whether the file's storage is mounted and writable now. */
     fun isStorageWritable(song: SongFileInfo): Boolean
 
-    /** Copies the song's bytes into [target]. Throws IOException. */
-    fun copyInto(song: SongFileInfo, target: File)
+    /** The song's bytes. Throws IOException. */
+    fun open(song: SongFileInfo): InputStream
 
     /**
-     * Replaces the song's bytes with [source] (truncate, write, flush, sync) and returns the
-     * file's size afterwards. Throws SecurityException without write access, IOException when
+     * Replaces the song's bytes with [source] (truncate, write, flush, sync). Throws SecurityException without write access, IOException when
      * writing fails.
      */
-    fun overwrite(song: SongFileInfo, source: File): Long
+    fun overwrite(song: SongFileInfo, source: File)
 }

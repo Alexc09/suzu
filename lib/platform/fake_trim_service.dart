@@ -11,6 +11,7 @@ class FakeTrimService implements TrimService {
 
   /// The next trims' problem (null saves).
   TrimProblem? nextProblem;
+  String? nextRescuedPath;
 
   /// When set, the waveform waits for it (to show the loading state).
   Completer<void>? waveformGate;
@@ -58,6 +59,7 @@ class FakeTrimService implements TrimService {
         durationMs: file.durationMs,
         sizeBytes: 1000,
         dateModifiedSec: 1,
+        rescuedPath: nextRescuedPath,
       );
     }
     final newLength = endMs - startMs;

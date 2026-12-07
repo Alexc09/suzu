@@ -1,0 +1,105 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../data/database/app_database.dart';
+import '../../data/providers.dart';
+import '../../features/library_scan/library_scan_view_model.dart';
+import '../../platform/providers.dart';
+import '../../platform/song_rescue_service.dart';
+import '../wiring/app_navigation.dart';
+import '../wiring/playing_file_release.dart';
+import 'song_rescue_sheets.dart';
+
+/// Songs that were cut off because the app closed while a trim or a tag save wrote them: asks to
+/// put the old file back, once at the app's start and before the song is trimmed or edited again.
+class SongRescueFlow {
+  SongRescueFlow(this._ref);
+
+  final Ref _ref;
+
+  /// Asks about each broken song, one after the other.
+  Future<void> askAtStart() async {
+    for (final song in await _findBroken()) {
+      await _ask(song, await _rowOf(song));
+    }
+  }
+
+  /// Asks about the broken ones of [songIds]. False when every one of [songIds] is still broken.
+  Future<bool> askBefore(List<int> songIds) async {
+    var brokenCount = 0;
+    for (final song in await _findBroken()) {
+      final row = await _rowOf(song);
+      if (row == null || !songIds.contains(row.id)) continue;
+      if (!await _ask(song, row)) brokenCount++;
+    }
+    return brokenCount < songIds.length;
+  }
+
+  Future<List<BrokenSong>> _findBroken() async {
+    try {
+      return await _ref.read(songRescueServiceProvider).findBroken();
+    } on Exception catch (error) {
+      // Never in the way of the app; Kotlin refuses to write a broken song, and the next start
+      // looks again.
+      debugPrint('Could not look for broken songs: $error');
+      return const [];
+    }
+  }
+
+  Future<Song?> _rowOf(BrokenSong song) async {
+    final db = _ref.read(databaseProvider);
+    final query = db.select(db.songs)..where((row) => row.mediaStoreId.equals(song.mediaStoreId));
+    return (await query.get()).firstOrNull;
+  }
+
+  /// True when the song is whole again.
+  Future<bool> _ask(BrokenSong song, Song? row) async {
+    final context = _ref.read(rootNavigatorKeyProvider).currentContext;
+    if (context == null || !context.mounted) return false;
+    final title = row?.title ?? song.fileName;
+    final result = await showAppBottomSheet<SongPutBackResult>(
+      context: context,
+      builder: (_) => SongRescueSheet(title: title, onPutBack: () => _putBack(song, row)),
+    );
+    if (result == null || !context.mounted) return false;
+    if (result.outcome == SongPutBackOutcome.putBack) {
+      showAppSnackBar(context, message: AppLocalizations.of(context).songRescueDone(title));
+      return true;
+    }
+    await showAppBottomSheet<void>(
+      context: context,
+      builder: (_) => SongRescueFailedSheet(title: title, rescuedPath: result.rescuedPath),
+    );
+    return false;
+  }
+
+  Future<SongPutBackResult> _putBack(BrokenSong song, Song? row) async {
+    final files = _ref.read(playingFileReleaseProvider);
+    final songIds = {?row?.id};
+    final SongPutBackResult result;
+    try {
+      await files.release(songIds);
+      result = await _ref.read(songRescueServiceProvider).putBack(song.mediaStoreId);
+    } on Exception catch (error) {
+      debugPrint('Could not put a song back: $error');
+      return (outcome: SongPutBackOutcome.failed, rescuedPath: null);
+    }
+    if (result.outcome == SongPutBackOutcome.putBack) {
+      unawaited(_readAgain(songIds));
+    }
+    return result;
+  }
+
+  /// The library gets the song's old length and tags back, and the player its file.
+  Future<void> _readAgain(Set<int> songIds) async {
+    await _ref.read(libraryScanProvider.notifier).scan();
+    await _ref.read(playingFileReleaseProvider).reload(songIds);
+  }
+}
+
+final songRescueFlowProvider = Provider<SongRescueFlow>(SongRescueFlow.new);

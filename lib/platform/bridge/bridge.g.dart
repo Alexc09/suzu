@@ -182,9 +182,12 @@ enum TagFileProblem {
   writeFailed,
   /// The written copy did not read back as expected; the file was left as it was.
   verifyFailed,
-  /// Writing the file failed and putting the old file back failed too. A copy of the old file
-  /// is kept in the app's files folder (`tag-rescue/`).
-  restoreFailed;
+  /// Writing the file failed and putting the old file back failed too. The result's
+  /// `rescuedPath` says where a copy of the old file is.
+  restoreFailed,
+  /// The app closed during an earlier save of this song, and the song is not put back yet
+  /// (`SongRescueHostApi`). The file was left as it is.
+  brokenEarlier;
 }
 
 /// Android 12's "Media management" special app access (`MANAGE_MEDIA`). While it is on,
@@ -220,9 +223,21 @@ enum TrimProblem {
   verifyFailed,
   /// Writing the file failed; the old file was put back.
   writeFailed,
-  /// Writing the file failed and putting the old file back failed too. A copy of the old file
-  /// is kept in the app's files folder (`trim-rescue/`).
-  restoreFailed;
+  /// Writing the file failed and putting the old file back failed too. The result's
+  /// `rescuedPath` says where a copy of the old file is.
+  restoreFailed,
+  /// The app closed during an earlier save of this song, and the song is not put back yet
+  /// (`SongRescueHostApi`). The file was left as it is.
+  brokenEarlier;
+}
+
+enum SongPutBackOutcome {
+  /// The song is as it was before the save.
+  putBack,
+  /// The user did not allow the app to change the file; asked again at the next start.
+  accessDenied,
+  /// The file is gone or can't be written. See [SongPutBackResult.rescuedPath].
+  failed;
 }
 
 /// A folder that holds audio, for the folder picker.
@@ -2105,6 +2120,7 @@ class SongTagWriteResult {
   SongTagWriteResult({
     required this.mediaStoreId,
     this.problem,
+    this.rescuedPath,
   });
 
   int mediaStoreId;
@@ -2112,10 +2128,15 @@ class SongTagWriteResult {
   /// Null when the file was saved.
   TagFileProblem? problem;
 
+  /// After `restoreFailed`: where the old file is, such as `Music/Rescued songs/Song.mp3`. Null
+  /// when it could not be put there: the app keeps it and offers it again at its next start.
+  String? rescuedPath;
+
   List<Object?> _toList() {
     return <Object?>[
       mediaStoreId,
       problem,
+      rescuedPath,
     ];
   }
 
@@ -2127,6 +2148,7 @@ class SongTagWriteResult {
     return SongTagWriteResult(
       mediaStoreId: result[0]! as int,
       problem: result[1] as TagFileProblem?,
+      rescuedPath: result[2] as String?,
     );
   }
 
@@ -2139,7 +2161,7 @@ class SongTagWriteResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(problem, other.problem);
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(problem, other.problem) && _deepEquals(rescuedPath, other.rescuedPath);
   }
 
   @override
@@ -2148,7 +2170,7 @@ class SongTagWriteResult {
 
   @override
   String toString() {
-    return 'SongTagWriteResult(mediaStoreId: $mediaStoreId, problem: $problem)';
+    return 'SongTagWriteResult(mediaStoreId: $mediaStoreId, problem: $problem, rescuedPath: $rescuedPath)';
   }
 }
 
@@ -2474,6 +2496,7 @@ class TrimResult {
     required this.durationMs,
     required this.sizeBytes,
     required this.dateModifiedSec,
+    this.rescuedPath,
   });
 
   /// Null when the file was cut and saved.
@@ -2486,12 +2509,16 @@ class TrimResult {
 
   int dateModifiedSec;
 
+  /// As in [SongTagWriteResult].
+  String? rescuedPath;
+
   List<Object?> _toList() {
     return <Object?>[
       problem,
       durationMs,
       sizeBytes,
       dateModifiedSec,
+      rescuedPath,
     ];
   }
 
@@ -2505,6 +2532,7 @@ class TrimResult {
       durationMs: result[1]! as int,
       sizeBytes: result[2]! as int,
       dateModifiedSec: result[3]! as int,
+      rescuedPath: result[4] as String?,
     );
   }
 
@@ -2517,7 +2545,7 @@ class TrimResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(problem, other.problem) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(dateModifiedSec, other.dateModifiedSec);
+    return _deepEquals(problem, other.problem) && _deepEquals(durationMs, other.durationMs) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(dateModifiedSec, other.dateModifiedSec) && _deepEquals(rescuedPath, other.rescuedPath);
   }
 
   @override
@@ -2526,7 +2554,7 @@ class TrimResult {
 
   @override
   String toString() {
-    return 'TrimResult(problem: $problem, durationMs: $durationMs, sizeBytes: $sizeBytes, dateModifiedSec: $dateModifiedSec)';
+    return 'TrimResult(problem: $problem, durationMs: $durationMs, sizeBytes: $sizeBytes, dateModifiedSec: $dateModifiedSec, rescuedPath: $rescuedPath)';
   }
 }
 
@@ -2649,6 +2677,108 @@ class SongZipRequest {
   }
 }
 
+/// A song that is cut off, whose old file the app still has.
+class BrokenSong {
+  BrokenSong({
+    required this.mediaStoreId,
+    required this.fileName,
+  });
+
+  int mediaStoreId;
+
+  String fileName;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      mediaStoreId,
+      fileName,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static BrokenSong decode(Object result) {
+    result as List<Object?>;
+    return BrokenSong(
+      mediaStoreId: result[0]! as int,
+      fileName: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! BrokenSong || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(fileName, other.fileName);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'BrokenSong(mediaStoreId: $mediaStoreId, fileName: $fileName)';
+  }
+}
+
+class SongPutBackResult {
+  SongPutBackResult({
+    required this.outcome,
+    this.rescuedPath,
+  });
+
+  SongPutBackOutcome outcome;
+
+  /// As in [SongTagWriteResult].
+  String? rescuedPath;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      outcome,
+      rescuedPath,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongPutBackResult decode(Object result) {
+    result as List<Object?>;
+    return SongPutBackResult(
+      outcome: result[0]! as SongPutBackOutcome,
+      rescuedPath: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongPutBackResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(outcome, other.outcome) && _deepEquals(rescuedPath, other.rescuedPath);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongPutBackResult(outcome: $outcome, rescuedPath: $rescuedPath)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2684,113 +2814,122 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TrimProblem) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    }    else if (value is MusicFolder) {
+    }    else if (value is SongPutBackOutcome) {
       buffer.putUint8(138);
-      writeValue(buffer, value.encode());
-    }    else if (value is SongRecord) {
+      writeValue(buffer, value.index);
+    }    else if (value is MusicFolder) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is QueueItem) {
+    }    else if (value is SongRecord) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is PlayerState) {
+    }    else if (value is QueueItem) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is ExportFolder) {
+    }    else if (value is PlayerState) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is TextFile) {
+    }    else if (value is ExportFolder) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is SaveTextFilesResult) {
+    }    else if (value is TextFile) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is FinishedPlay) {
+    }    else if (value is SaveTextFilesResult) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysedStyle) {
+    }    else if (value is FinishedPlay) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisTimings) {
+    }    else if (value is AnalysedStyle) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is SongAnalysisResult) {
+    }    else if (value is AnalysisTimings) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisJobStatus) {
+    }    else if (value is SongAnalysisResult) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is PhoneAnalysisResult) {
+    }    else if (value is AnalysisJobStatus) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is SongExtras) {
+    }    else if (value is PhoneAnalysisResult) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalysisPartVersions) {
+    }    else if (value is SongExtras) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is BatteryHelperInfo) {
+    }    else if (value is AnalysisPartVersions) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is LyricsTimedLine) {
+    }    else if (value is BatteryHelperInfo) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is SongLyricsFound) {
+    }    else if (value is LyricsTimedLine) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is EqPoint) {
+    }    else if (value is SongLyricsFound) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is EqFilter) {
+    }    else if (value is EqPoint) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is OutputSound) {
+    }    else if (value is EqFilter) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    }    else if (value is SoundOutput) {
+    }    else if (value is OutputSound) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is SoundState) {
+    }    else if (value is SoundOutput) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is FolderFileInfo) {
+    }    else if (value is SoundState) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is FilePicture) {
+    }    else if (value is FolderFileInfo) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is SongFileTags) {
+    }    else if (value is FilePicture) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagEdit) {
+    }    else if (value is SongFileTags) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTagWriteResult) {
+    }    else if (value is SongTagEdit) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    }    else if (value is SongTrashResult) {
+    }    else if (value is SongTagWriteResult) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    }    else if (value is PlaybackSettings) {
+    }    else if (value is SongTrashResult) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    }    else if (value is ServiceQueueReplacement) {
+    }    else if (value is PlaybackSettings) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimSongInfo) {
+    }    else if (value is ServiceQueueReplacement) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimWaveformData) {
+    }    else if (value is TrimSongInfo) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimResult) {
+    }    else if (value is TrimWaveformData) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    }    else if (value is ZipSong) {
+    }    else if (value is TrimResult) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    }    else if (value is SongZipRequest) {
+    }    else if (value is ZipSong) {
       buffer.putUint8(173);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongZipRequest) {
+      buffer.putUint8(174);
+      writeValue(buffer, value.encode());
+    }    else if (value is BrokenSong) {
+      buffer.putUint8(175);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongPutBackResult) {
+      buffer.putUint8(176);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2828,77 +2967,84 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : TrimProblem.values[value];
       case 138:
-        return MusicFolder.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : SongPutBackOutcome.values[value];
       case 139:
-        return SongRecord.decode(readValue(buffer)!);
+        return MusicFolder.decode(readValue(buffer)!);
       case 140:
-        return QueueItem.decode(readValue(buffer)!);
+        return SongRecord.decode(readValue(buffer)!);
       case 141:
-        return PlayerState.decode(readValue(buffer)!);
+        return QueueItem.decode(readValue(buffer)!);
       case 142:
-        return ExportFolder.decode(readValue(buffer)!);
+        return PlayerState.decode(readValue(buffer)!);
       case 143:
-        return TextFile.decode(readValue(buffer)!);
+        return ExportFolder.decode(readValue(buffer)!);
       case 144:
-        return SaveTextFilesResult.decode(readValue(buffer)!);
+        return TextFile.decode(readValue(buffer)!);
       case 145:
-        return FinishedPlay.decode(readValue(buffer)!);
+        return SaveTextFilesResult.decode(readValue(buffer)!);
       case 146:
-        return AnalysedStyle.decode(readValue(buffer)!);
+        return FinishedPlay.decode(readValue(buffer)!);
       case 147:
-        return AnalysisTimings.decode(readValue(buffer)!);
+        return AnalysedStyle.decode(readValue(buffer)!);
       case 148:
-        return SongAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisTimings.decode(readValue(buffer)!);
       case 149:
-        return AnalysisJobStatus.decode(readValue(buffer)!);
+        return SongAnalysisResult.decode(readValue(buffer)!);
       case 150:
-        return PhoneAnalysisResult.decode(readValue(buffer)!);
+        return AnalysisJobStatus.decode(readValue(buffer)!);
       case 151:
-        return SongExtras.decode(readValue(buffer)!);
+        return PhoneAnalysisResult.decode(readValue(buffer)!);
       case 152:
-        return AnalysisPartVersions.decode(readValue(buffer)!);
+        return SongExtras.decode(readValue(buffer)!);
       case 153:
-        return BatteryHelperInfo.decode(readValue(buffer)!);
+        return AnalysisPartVersions.decode(readValue(buffer)!);
       case 154:
-        return LyricsTimedLine.decode(readValue(buffer)!);
+        return BatteryHelperInfo.decode(readValue(buffer)!);
       case 155:
-        return SongLyricsFound.decode(readValue(buffer)!);
+        return LyricsTimedLine.decode(readValue(buffer)!);
       case 156:
-        return EqPoint.decode(readValue(buffer)!);
+        return SongLyricsFound.decode(readValue(buffer)!);
       case 157:
-        return EqFilter.decode(readValue(buffer)!);
+        return EqPoint.decode(readValue(buffer)!);
       case 158:
-        return OutputSound.decode(readValue(buffer)!);
+        return EqFilter.decode(readValue(buffer)!);
       case 159:
-        return SoundOutput.decode(readValue(buffer)!);
+        return OutputSound.decode(readValue(buffer)!);
       case 160:
-        return SoundState.decode(readValue(buffer)!);
+        return SoundOutput.decode(readValue(buffer)!);
       case 161:
-        return FolderFileInfo.decode(readValue(buffer)!);
+        return SoundState.decode(readValue(buffer)!);
       case 162:
-        return FilePicture.decode(readValue(buffer)!);
+        return FolderFileInfo.decode(readValue(buffer)!);
       case 163:
-        return SongFileTags.decode(readValue(buffer)!);
+        return FilePicture.decode(readValue(buffer)!);
       case 164:
-        return SongTagEdit.decode(readValue(buffer)!);
+        return SongFileTags.decode(readValue(buffer)!);
       case 165:
-        return SongTagWriteResult.decode(readValue(buffer)!);
+        return SongTagEdit.decode(readValue(buffer)!);
       case 166:
-        return SongTrashResult.decode(readValue(buffer)!);
+        return SongTagWriteResult.decode(readValue(buffer)!);
       case 167:
-        return PlaybackSettings.decode(readValue(buffer)!);
+        return SongTrashResult.decode(readValue(buffer)!);
       case 168:
-        return ServiceQueueReplacement.decode(readValue(buffer)!);
+        return PlaybackSettings.decode(readValue(buffer)!);
       case 169:
-        return TrimSongInfo.decode(readValue(buffer)!);
+        return ServiceQueueReplacement.decode(readValue(buffer)!);
       case 170:
-        return TrimWaveformData.decode(readValue(buffer)!);
+        return TrimSongInfo.decode(readValue(buffer)!);
       case 171:
-        return TrimResult.decode(readValue(buffer)!);
+        return TrimWaveformData.decode(readValue(buffer)!);
       case 172:
-        return ZipSong.decode(readValue(buffer)!);
+        return TrimResult.decode(readValue(buffer)!);
       case 173:
+        return ZipSong.decode(readValue(buffer)!);
+      case 174:
         return SongZipRequest.decode(readValue(buffer)!);
+      case 175:
+        return BrokenSong.decode(readValue(buffer)!);
+      case 176:
+        return SongPutBackResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -5249,5 +5395,61 @@ abstract class SongZipEvents {
         });
       }
     }
+  }
+}
+
+class SongRescueHostApi {
+  /// Constructor for [SongRescueHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  SongRescueHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// The broken songs. Songs that turn out to be whole are tidied up without a word.
+  Future<List<BrokenSong>> findBrokenSongs() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongRescueHostApi.findBrokenSongs$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<BrokenSong>();
+  }
+
+  /// Asks for write access (Android's prompt), writes the old file back and checks it.
+  Future<SongPutBackResult> putSongBack(int mediaStoreId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongRescueHostApi.putSongBack$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as SongPutBackResult;
   }
 }

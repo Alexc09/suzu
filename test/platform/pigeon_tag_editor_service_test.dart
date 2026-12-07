@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
@@ -91,12 +90,12 @@ void main() {
 
   test('writeTags sends one file and returns its problem', () async {
     expect(
-      await service.writeTags(1, {
+      (await service.writeTags(1, {
         'TITLE': ['New'],
-      }),
+      })).problem,
       isNull,
     );
-    expect(await service.writeTags(2, {'GENRE': []}), TagFileProblem.writeFailed);
+    expect((await service.writeTags(2, {'GENRE': []})).problem, TagFileProblem.writeFailed);
     expect(hostApi.calls, ['write 1 {TITLE: [New]}', 'write 2 {GENRE: []}']);
   });
 

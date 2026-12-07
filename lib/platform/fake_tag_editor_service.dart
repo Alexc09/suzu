@@ -63,11 +63,20 @@ class FakeTagEditorService implements TagEditorService {
   }
 
   @override
-  Future<TagFileProblem?> writeTags(
+  Future<TagWriteResult> writeTags(
     int mediaStoreId,
     Map<String, List<String>> newTags, {
     List<FilePicture>? pictures,
-  }) async {
+  }) async => (problem: _write(mediaStoreId, newTags, pictures), rescuedPath: rescuedPath);
+
+  /// Where a song is after a `restoreFailed` in [nextWriteProblems].
+  String? rescuedPath;
+
+  TagFileProblem? _write(
+    int mediaStoreId,
+    Map<String, List<String>> newTags,
+    List<FilePicture>? pictures,
+  ) {
     calls.add('write $mediaStoreId $newTags${pictures == null ? '' : ' pictures $pictures'}');
     final refused = readProblems[mediaStoreId];
     if (refused != null) return refused;

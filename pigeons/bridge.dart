@@ -937,9 +937,13 @@ enum TagFileProblem {
   /// The written copy did not read back as expected; the file was left as it was.
   verifyFailed,
 
-  /// Writing the file failed and putting the old file back failed too. A copy of the old file
-  /// is kept in the app's files folder (`tag-rescue/`).
+  /// Writing the file failed and putting the old file back failed too. The result's
+  /// `rescuedPath` says where a copy of the old file is.
   restoreFailed,
+
+  /// The app closed during an earlier save of this song, and the song is not put back yet
+  /// (`SongRescueHostApi`). The file was left as it is.
+  brokenEarlier,
 }
 
 /// One picture inside a song file (ID3 APIC, MP4 `covr`, FLAC/Ogg PICTURE), byte for byte.
@@ -995,12 +999,16 @@ class SongTagEdit {
 
 /// What happened to one file.
 class SongTagWriteResult {
-  SongTagWriteResult({required this.mediaStoreId, this.problem});
+  SongTagWriteResult({required this.mediaStoreId, this.problem, this.rescuedPath});
 
   int mediaStoreId;
 
   /// Null when the file was saved.
   TagFileProblem? problem;
+
+  /// After `restoreFailed`: where the old file is, such as `Music/Rescued songs/Song.mp3`. Null
+  /// when it could not be put there: the app keeps it and offers it again at its next start.
+  String? rescuedPath;
 }
 
 // Async because each call reads or writes files, or shows the system prompt.
@@ -1245,14 +1253,24 @@ enum TrimProblem {
   /// Writing the file failed; the old file was put back.
   writeFailed,
 
-  /// Writing the file failed and putting the old file back failed too. A copy of the old file
-  /// is kept in the app's files folder (`trim-rescue/`).
+  /// Writing the file failed and putting the old file back failed too. The result's
+  /// `rescuedPath` says where a copy of the old file is.
   restoreFailed,
+
+  /// The app closed during an earlier save of this song, and the song is not put back yet
+  /// (`SongRescueHostApi`). The file was left as it is.
+  brokenEarlier,
 }
 
 /// What a trim did.
 class TrimResult {
-  TrimResult({this.problem, required this.durationMs, required this.sizeBytes, required this.dateModifiedSec});
+  TrimResult({
+    this.problem,
+    required this.durationMs,
+    required this.sizeBytes,
+    required this.dateModifiedSec,
+    this.rescuedPath,
+  });
 
   /// Null when the file was cut and saved.
   TrimProblem? problem;
@@ -1261,6 +1279,9 @@ class TrimResult {
   int durationMs;
   int sizeBytes;
   int dateModifiedSec;
+
+  /// As in [SongTagWriteResult].
+  String? rescuedPath;
 }
 
 // Async because each call decodes or writes files, or shows the system prompt.
@@ -1364,4 +1385,47 @@ abstract class SongZipHostApi {
 abstract class SongZipEvents {
   /// Song bytes copied so far.
   void onZipProgress(int copiedBytes);
+}
+
+// ---------------------------------------------------------------------------
+// Songs the app's end broke while they were trimmed or their tags saved. Kotlin `songwrite/`,
+// docs/architecture.md › "Writing a song's file".
+
+/// A song that is cut off, whose old file the app still has.
+class BrokenSong {
+  BrokenSong({required this.mediaStoreId, required this.fileName});
+
+  int mediaStoreId;
+  String fileName;
+}
+
+enum SongPutBackOutcome {
+  /// The song is as it was before the save.
+  putBack,
+
+  /// The user did not allow the app to change the file; asked again at the next start.
+  accessDenied,
+
+  /// The file is gone or can't be written. See [SongPutBackResult.rescuedPath].
+  failed,
+}
+
+class SongPutBackResult {
+  SongPutBackResult({required this.outcome, this.rescuedPath});
+
+  SongPutBackOutcome outcome;
+
+  /// As in [SongTagWriteResult].
+  String? rescuedPath;
+}
+
+@HostApi()
+abstract class SongRescueHostApi {
+  /// The broken songs. Songs that turn out to be whole are tidied up without a word.
+  @async
+  List<BrokenSong> findBrokenSongs();
+
+  /// Asks for write access (Android's prompt), writes the old file back and checks it.
+  @async
+  SongPutBackResult putSongBack(int mediaStoreId);
 }

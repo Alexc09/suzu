@@ -1,7 +1,8 @@
 package dev.musicplayer.music_player.trim
 
 import dev.musicplayer.music_player.bridge.TrimProblem
-import dev.musicplayer.music_player.tageditor.SongFileInfo
+import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongWriteResult
 import dev.musicplayer.music_player.tageditor.SongFileStore
 import java.io.File
 import java.io.IOException
@@ -14,22 +15,25 @@ fun interface DecodedLength {
 
 /**
  * Cuts one song so the file is either fully cut or left as it was (the user keeps no copy, by
- * their choice, so the procedure must never lose the song): copy it into the cache, cut that copy
- * into a work file, decode the work file and check its length (within [LENGTH_TOLERANCE_MS] of
- * what the cutter expects), write it over the song (same MediaStore id), check the size; on any
- * failure after the song's bytes were touched, write the copy back. Temporary files are always
- * deleted, except a copy that could not be put back, which moves to [rescueDir].
+ * their choice, so the procedure must never lose the song): cut a copy into a work file, decode the
+ * work file and check its length (within [LENGTH_TOLERANCE_MS] of what the cutter expects), then
+ * [SafeSongWrite] writes it over the song.
  */
 class SafeTrim(
     private val files: SongFileStore,
     private val cutterFor: (extension: String) -> SongCutter?,
     private val decodedLength: DecodedLength,
+    private val songWrite: SafeSongWrite,
     private val workDir: File,
-    private val rescueDir: File,
     private val freeBytes: () -> Long,
 ) {
-    /** What [trim] did: null [problem] when saved, with the length the cut file decodes to. */
-    data class Outcome(val problem: TrimProblem?, val durationMs: Long = 0)
+    /**
+     * What [trim] did: null [problem] when saved, with the length the cut file decodes to.
+     * [rescuedPath] is where the old song is after RESTORE_FAILED; null when the app keeps it.
+     */
+    data class Outcome(val problem: TrimProblem?, val durationMs: Long = 0, val rescuedPath: String? = null)
+
+    private class Cut(val durationMs: Long = 0, val problem: TrimProblem? = null)
 
     fun trim(mediaStoreId: Long, range: TrimRange): Outcome {
         val song = files.find(mediaStoreId) ?: return Outcome(TrimProblem.FILE_NOT_FOUND)
@@ -41,57 +45,41 @@ class SafeTrim(
         if (!files.isStorageWritable(song)) return Outcome(TrimProblem.STORAGE_NOT_WRITABLE)
         if (freeBytes() < 2 * song.sizeBytes) return Outcome(TrimProblem.NOT_ENOUGH_SPACE)
         workDir.mkdirs()
-        val original = File(workDir, "original-$mediaStoreId.$extension")
         val work = File(workDir, "work-$mediaStoreId.$extension")
-        var isOriginalNeeded = false
+        var cut = Cut()
         try {
-            try {
-                files.copyInto(song, original)
-            } catch (e: IOException) {
-                return Outcome(TrimProblem.FILE_NOT_FOUND)
+            val result = songWrite.write(song) { original ->
+                cut = cutInto(work, original, cutter, range)
+                work.takeIf { cut.problem == null }
             }
-            val expectedMs = try {
-                cutter.cut(original, work, range)
-            } catch (e: TrimTooShortException) {
-                return Outcome(TrimProblem.BAD_RANGE)
-            } catch (e: TrimCutException) {
-                return Outcome(TrimProblem.CUT_FAILED)
-            } catch (e: IOException) {
-                return Outcome(TrimProblem.CUT_FAILED)
+            return when (result) {
+                SongWriteResult.Saved -> Outcome(null, cut.durationMs)
+                SongWriteResult.NotMade -> Outcome(cut.problem)
+                SongWriteResult.ReadFailed -> Outcome(TrimProblem.FILE_NOT_FOUND)
+                SongWriteResult.AccessDenied -> Outcome(TrimProblem.ACCESS_DENIED)
+                SongWriteResult.LeftAsItWas -> Outcome(TrimProblem.WRITE_FAILED)
+                SongWriteResult.BrokenEarlier -> Outcome(TrimProblem.BROKEN_EARLIER)
+                is SongWriteResult.Broken -> Outcome(TrimProblem.RESTORE_FAILED, rescuedPath = result.rescuedPath)
             }
-            val decodedMs = decodedLength.durationMsOf(work) ?: return Outcome(TrimProblem.VERIFY_FAILED)
-            if (abs(decodedMs - expectedMs) > LENGTH_TOLERANCE_MS) return Outcome(TrimProblem.VERIFY_FAILED)
-            val writtenSize = try {
-                files.overwrite(song, work)
-            } catch (e: SecurityException) {
-                // Opening for writing failed, so the song's bytes were not touched.
-                return Outcome(TrimProblem.ACCESS_DENIED)
-            } catch (e: IOException) {
-                -1L
-            }
-            if (writtenSize == work.length()) return Outcome(null, decodedMs)
-            if (putBack(song, original)) return Outcome(TrimProblem.WRITE_FAILED)
-            isOriginalNeeded = true
-            return Outcome(TrimProblem.RESTORE_FAILED)
         } finally {
             work.delete()
-            if (isOriginalNeeded) {
-                rescueDir.mkdirs()
-                original.renameTo(File(rescueDir, song.displayName))
-            } else {
-                original.delete()
-            }
         }
     }
 
-    private fun putBack(song: SongFileInfo, original: File): Boolean =
-        try {
-            files.overwrite(song, original) == original.length()
+    private fun cutInto(work: File, original: File, cutter: SongCutter, range: TrimRange): Cut {
+        val expectedMs = try {
+            cutter.cut(original, work, range)
+        } catch (e: TrimTooShortException) {
+            return Cut(problem = TrimProblem.BAD_RANGE)
+        } catch (e: TrimCutException) {
+            return Cut(problem = TrimProblem.CUT_FAILED)
         } catch (e: IOException) {
-            false
-        } catch (e: SecurityException) {
-            false
+            return Cut(problem = TrimProblem.CUT_FAILED)
         }
+        val decodedMs = decodedLength.durationMsOf(work)
+        val isAsExpected = decodedMs != null && abs(decodedMs - expectedMs) <= LENGTH_TOLERANCE_MS
+        return if (isAsExpected) Cut(decodedMs) else Cut(problem = TrimProblem.VERIFY_FAILED)
+    }
 
     companion object {
         /** How far the cut file's decoded length may be from the expected one. */

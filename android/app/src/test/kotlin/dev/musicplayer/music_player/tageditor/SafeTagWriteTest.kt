@@ -1,6 +1,10 @@
 package dev.musicplayer.music_player.tageditor
 
 import dev.musicplayer.music_player.bridge.TagFileProblem
+import dev.musicplayer.music_player.songwrite.FakeRescuedSongs
+import dev.musicplayer.music_player.songwrite.FakeSongFileStore
+import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,7 +14,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.IOException
 import java.util.Base64
 
 /**
@@ -24,6 +27,7 @@ class SafeTagWriteTest {
     private val original = "TITLE=Old\n".toByteArray() + ByteArray(64) { it.toByte() }
     private lateinit var store: FakeSongFileStore
     private lateinit var writer: FakeTagWriter
+    private val rescued = FakeRescuedSongs()
     private var freeBytes = Long.MAX_VALUE
 
     // Android's media reader: the original and work copies read as 2-second songs unless a test
@@ -36,18 +40,22 @@ class SafeTagWriteTest {
 
     @Before
     fun setUp() {
-        store = FakeSongFileStore(original)
+        store = FakeSongFileStore(original, ID)
         writer = FakeTagWriter()
     }
 
-    private fun procedure() = SafeTagWrite(store, writer, androidReader, File(temp.root, "work"), File(temp.root, "rescue")) {
-        freeBytes
-    }
+    private fun procedure() = SafeTagWrite(
+        store,
+        writer,
+        androidReader,
+        SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued),
+        File(temp.root, "work"),
+    ) { freeBytes }
 
     private fun write(
         edits: Map<String, List<String>> = mapOf("TITLE" to listOf("New")),
         pictures: List<CoverPicture>? = null,
-    ) = procedure().write(ID, edits, pictures)
+    ) = procedure().write(ID, edits, pictures).problem
 
     private fun picturesInSong(): List<CoverPicture> {
         val file = File(temp.root, "check.mp3").apply { writeBytes(store.bytes) }
@@ -169,42 +177,13 @@ class SafeTagWriteTest {
     }
 
     @Test
-    fun whenPuttingBackFailsTooTheOldFileIsKeptInTheRescueFolder() {
+    fun whenPuttingBackFailsTooTheOldFileIsRescued() {
         store.failNextOverwriteHalfway = true
         store.failAllOverwritesAfterFirst = true
-        assertEquals(TagFileProblem.RESTORE_FAILED, write())
-        assertArrayEquals(original, File(File(temp.root, "rescue"), "song.mp3").readBytes())
-    }
-
-    private class FakeSongFileStore(var bytes: ByteArray) : SongFileStore {
-        var displayName = "song.mp3"
-        var isWritable = true
-        var isPresent = true
-        var denyWrite = false
-        var failNextOverwriteHalfway = false
-        var failAllOverwritesAfterFirst = false
-        var overwriteCount = 0
-
-        override fun find(mediaStoreId: Long) =
-            if (isPresent) SongFileInfo(mediaStoreId, displayName, "/music/$displayName", bytes.size.toLong()) else null
-
-        override fun isStorageWritable(song: SongFileInfo) = isWritable
-
-        override fun copyInto(song: SongFileInfo, target: File) = target.writeBytes(bytes)
-
-        override fun overwrite(song: SongFileInfo, source: File): Long {
-            if (denyWrite) throw SecurityException("no grant")
-            overwriteCount++
-            if (failAllOverwritesAfterFirst && overwriteCount > 1) throw IOException("storage gone")
-            val incoming = source.readBytes()
-            if (failNextOverwriteHalfway) {
-                failNextOverwriteHalfway = false
-                bytes = incoming.copyOf(incoming.size / 2) // truncated, as a failed "rwt" write leaves it
-                throw IOException("write failed")
-            }
-            bytes = incoming
-            return bytes.size.toLong()
-        }
+        val outcome = procedure().write(ID, mapOf("TITLE" to listOf("New")))
+        assertEquals(TagFileProblem.RESTORE_FAILED, outcome.problem)
+        assertEquals("Music/Rescued songs/song.mp3", outcome.rescuedPath)
+        assertArrayEquals(original, rescued.songs["song.mp3"])
     }
 
     /**

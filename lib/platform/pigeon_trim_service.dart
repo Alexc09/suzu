@@ -104,8 +104,10 @@ TrimOutcome trimOutcomeFromBridge(pg.TrimResult result) => TrimOutcome(
     pg.TrimProblem.verifyFailed => TrimProblem.verifyFailed,
     pg.TrimProblem.writeFailed => TrimProblem.writeFailed,
     pg.TrimProblem.restoreFailed => TrimProblem.restoreFailed,
+    pg.TrimProblem.brokenEarlier => TrimProblem.brokenEarlier,
   },
   durationMs: result.durationMs,
   sizeBytes: result.sizeBytes,
   dateModifiedSec: result.dateModifiedSec,
+  rescuedPath: result.rescuedPath,
 );

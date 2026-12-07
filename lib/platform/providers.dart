@@ -21,6 +21,7 @@ import 'pigeon_trim_service.dart';
 import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
+import 'song_rescue_service.dart';
 import 'song_trash_service.dart';
 import 'song_zip_service.dart';
 import 'system_service.dart';
@@ -84,6 +85,9 @@ final trimServiceProvider = Provider<TrimService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Songs a trim or a tag save left broken. Tests override it with a `FakeSongRescueService`.
+final songRescueServiceProvider = Provider<SongRescueService>((ref) => PigeonSongRescueService());
 
 // Delete songs: files go to Android's trash and back. Tests override it with a
 // `FakeSongTrashService`.

@@ -7412,8 +7412,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorProblemVerify => 'The new tags didn’t read back as expected.';
 
   @override
-  String get tagEditorProblemRestore =>
-      'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+  String tagEditorProblemRestore(String path) {
+    return 'Writing failed, and the old file couldn’t be put back. The old song is in $path.';
+  }
+
+  @override
+  String get tagEditorProblemRestoreKept =>
+      'Writing failed, and the old file couldn’t be put back. The app keeps the old song and asks to put it back the next time it opens.';
+
+  @override
+  String get tagEditorProblemBrokenEarlier =>
+      'The app closed while it was saving this song, and the song isn’t put back yet.';
 
   @override
   String get tagEditorFieldLyrics => 'Lyrics';
@@ -7748,8 +7757,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimSongNoSpace => 'Not enough free space on the phone to trim this song safely.';
 
   @override
-  String get trimSongRestoreFailed =>
-      'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+  String trimSongRestoreFailed(String path) {
+    return 'Writing failed, and the old file couldn’t be put back. The old song is in $path.';
+  }
+
+  @override
+  String get trimSongRestoreKept =>
+      'Writing failed, and the old file couldn’t be put back. The app keeps the old song and asks to put it back the next time it opens.';
+
+  @override
+  String get trimSongBrokenEarlier =>
+      'The app closed while it was saving this song, and the song isn’t put back yet.';
+
+  @override
+  String songRescueTitle(String title) {
+    return 'The app closed while it was saving “$title”';
+  }
+
+  @override
+  String get songRescueBody =>
+      'The song’s file is cut off. The app still has the whole song as it was before.';
+
+  @override
+  String get songRescuePutBack => 'Put the song back';
+
+  @override
+  String get songRescuePuttingBack => 'Putting it back…';
+
+  @override
+  String get songRescueNotNow => 'Not now';
+
+  @override
+  String songRescueDone(String title) {
+    return '“$title” is as it was before';
+  }
+
+  @override
+  String songRescueFailedTitle(String title) {
+    return 'Couldn’t put “$title” back';
+  }
+
+  @override
+  String songRescueCopyAt(String path) {
+    return 'The old song is in $path.';
+  }
+
+  @override
+  String get songRescueCopyKept =>
+      'The app keeps the old song and asks again the next time it opens.';
+
+  @override
+  String get songRescueOk => 'OK';
 
   @override
   String get trimSongOk => 'OK';

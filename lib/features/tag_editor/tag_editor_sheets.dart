@@ -330,9 +330,7 @@ class _FailedSongRow extends StatelessWidget {
       title: song.listTitle,
       subtitleSpan: TextSpan(
         children: [
-          TextSpan(
-            text: '${tagProblemReason(AppLocalizations.of(context), failed.problem, song)}\n',
-          ),
+          TextSpan(text: '${tagProblemReason(AppLocalizations.of(context), failed)}\n'),
           TextSpan(
             text: song.filePath,
             style: TagEditorText.filePath.copyWith(color: muted.withValues(alpha: _pathOpacity)),

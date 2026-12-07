@@ -11,8 +11,8 @@ import '../../platform/tag_editor_service.dart';
 import 'edited_song.dart';
 import 'tag_edit_plan.dart';
 
-/// A song that was not changed, and why.
-typedef FailedTagChange = ({SongTagChange change, TagFileProblem problem});
+/// A song that was not changed, and why. `rescuedPath`: see [TagWriteResult].
+typedef FailedTagChange = ({SongTagChange change, TagFileProblem problem, String? rescuedPath});
 
 /// What a save did.
 sealed class TagSaveOutcome {
@@ -76,7 +76,8 @@ class TagSaveService {
   }) async {
     final failed = <FailedTagChange>[
       for (final change in changes)
-        if (change.song.readProblem case final problem?) (change: change, problem: problem),
+        if (change.song.readProblem case final problem?)
+          (change: change, problem: problem, rescuedPath: null),
     ];
     final writable = [
       for (final change in changes)
@@ -102,14 +103,15 @@ class TagSaveService {
     final undo = <SongTagChange>[];
     for (final (index, change) in writable.indexed) {
       final mediaStoreId = change.song.mediaStoreId;
-      final (problem, oldPictures) = granted.contains(mediaStoreId)
+      final (:result, :oldPictures) = granted.contains(mediaStoreId)
           ? await _write(change)
-          : (TagFileProblem.accessDenied, null);
+          : (result: _notWritten(TagFileProblem.accessDenied), oldPictures: null);
+      final problem = result.problem;
       if (problem == null) {
         saved.add(change);
         undo.add(_undoOf(change, oldPictures));
       } else {
-        failed.add((change: change, problem: problem));
+        failed.add((change: change, problem: problem, rescuedPath: result.rescuedPath));
       }
       onProgress?.call(index + 1, writable.length);
     }
@@ -123,23 +125,28 @@ class TagSaveService {
 
   /// Writes one file. With a cover change, its old pictures are read first and returned for
   /// Undo; when they can't be read the file is left alone.
-  Future<(TagFileProblem?, List<FilePicture>?)> _write(SongTagChange change) async {
+  Future<({TagWriteResult result, List<FilePicture>? oldPictures})> _write(
+    SongTagChange change,
+  ) async {
     final mediaStoreId = change.song.mediaStoreId;
     List<FilePicture>? oldPictures;
     if (change.newPictures != null) {
       try {
         oldPictures = await _files.readPictures(mediaStoreId);
       } on PlatformException {
-        return (TagFileProblem.readFailed, null);
+        return (result: _notWritten(TagFileProblem.readFailed), oldPictures: null);
       }
     }
-    final problem = await _files.writeTags(
+    final result = await _files.writeTags(
       mediaStoreId,
       change.newTags,
       pictures: change.newPictures,
     );
-    return (problem, oldPictures);
+    return (result: result, oldPictures: oldPictures);
   }
+
+  static TagWriteResult _notWritten(TagFileProblem problem) =>
+      (problem: problem, rescuedPath: null);
 
   Future<String> _backUp(List<SongTagChange> changes) async {
     if (await _backupFolder.chosen() == null) throw const BackupFolderNotChosenException();

@@ -84,11 +84,11 @@ class TagEditorBridge(
         if (!access.isGranted(MediaStoreSongFileStore.uriOf(id))) {
             return SongTagWriteResult(id, TagFileProblem.ACCESS_DENIED)
         }
-        val problem = withContext(ioDispatcher) { safeWrite.write(id, edit.newTags, pictures) }
+        val (problem, rescuedPath) = withContext(ioDispatcher) { safeWrite.write(id, edit.newTags, pictures) }
         if (problem == null) {
             files.find(id)?.let { rescan.rescan(it.dataPath) }
         }
-        return SongTagWriteResult(id, problem)
+        return SongTagWriteResult(id, problem, rescuedPath)
     }
 
     private companion object {

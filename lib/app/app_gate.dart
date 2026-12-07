@@ -19,6 +19,7 @@ import '../features/settings/playback/playback_settings_view_model.dart';
 import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
 import 'car/car_library_sync.dart';
+import 'rescue/song_rescue_flow.dart';
 import 'shell/app_shell.dart';
 import 'wiring/auto_backup.dart';
 import 'wiring/cover_hue_sync.dart';
@@ -112,6 +113,10 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(coverHueSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.
     ref.read(interruptedZipMessageProvider);
+    // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ref.read(songRescueFlowProvider).askAtStart()),
+    );
     // New songs: looks again each time the app comes back to the front (not after quick switches).
     ref.read(rescanOnResumeProvider);
     // Settings › Playback: sends the saved choices to the player, and keeps the last tab for

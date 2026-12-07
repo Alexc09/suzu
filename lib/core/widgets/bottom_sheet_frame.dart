@@ -8,6 +8,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import 'fading_scroll_edges.dart';
+import 'sheet_lock.dart';
 
 /// The inside of every sheet (spec §2 "Bottom sheet"): a 32 × 4 drag handle in a 36 high area,
 /// a title with a 1–2 line muted subtitle, then [child]. The sheet itself, its glass and its place
@@ -181,7 +182,7 @@ class SheetActions extends StatelessWidget {
 
 /// Opens a sheet: a piece of glass [_SheetPlace.margin] from the screen's edges, at most 86% of the
 /// screen high, over the dimmed page. Drag down or tap the dimmed page to close (Flutter's own
-/// thresholds, close to the prototype's 110 dp / 0.5 dp/ms). Use no other way to open a sheet.
+/// thresholds, close to the prototype's 110 dp / 0.5 dp/ms), unless a [SheetLock] in it says no. Use no other way to open a sheet.
 /// Clears the snackbar first, so it never covers the sheet (design 2026-12-05).
 ///
 /// The sheet opens on the app's top navigator, so it covers the mini player and the bottom
@@ -204,7 +205,7 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
       curve: AppMotion.standard.curve,
       reverseCurve: AppMotion.standard.curve.flipped,
     ),
-    builder: (_) => _SheetPlace(builder: builder),
+    builder: (_) => SheetLockArea(child: _SheetPlace(builder: builder)),
   );
 }
 
