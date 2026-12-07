@@ -88,6 +88,14 @@ flutter:
     - assets/fonts/OFL-RobotoFlex.txt
     - assets/fonts/LICENSE-MaterialSymbols.txt
 
+  # Liquid glass (lib/core/glass/). Keep the file names unique: the engine mixes up two shaders
+  # with the same name, also when they are in different folders.
+  shaders:
+    - shaders/glass_levels.frag
+    - shaders/glass_pane.frag
+    - shaders/glass_lens.frag
+    - shaders/glass_probe.frag
+
   # Fonts are bundled so the app needs no internet. Licences: assets/fonts/LICENSES.md.
   fonts:
     - family: Figtree
