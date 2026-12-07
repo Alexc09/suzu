@@ -1843,7 +1843,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeSeeAllMixes(int count) {
-    return 'See all $count mixes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'See all $count mixes',
+      one: 'See 1 mix',
+    );
+    return '$_temp0';
   }
 
   @override

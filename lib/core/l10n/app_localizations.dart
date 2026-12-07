@@ -2693,7 +2693,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSeeAllMixes.
   ///
   /// In en, this message translates to:
-  /// **'See all {count} mixes'**
+  /// **'{count, plural, =1{See 1 mix} other{See all {count} mixes}}'**
   String homeSeeAllMixes(int count);
 
   /// No description provided for @homeHideRow.

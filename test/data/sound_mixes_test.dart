@@ -181,7 +181,7 @@ void main() {
       expect(scoreOf(pick(now: DateTime(2026, 3, 2, 6)), mixOf(0)), 0);
     });
 
-    test('a mix below homeMinSongs is never shown, even when it scores best', () {
+    test('a mix below minSongs is in no list, even when it scores best or was hidden', () {
       final tiny = SoundMix(
         mixIndex: 9,
         songIds: const [12],
@@ -190,20 +190,23 @@ void main() {
         mood: MixMood.energetic,
         exampleSongIds: const [12],
       );
-      HomeMixPick pickWith(int minSongs) => pickHomeMixes(
+      HomeMixPick pickWith(int minSongs, {List<int> hidden = const []}) => pickHomeMixes(
             mixes: [tiny, ...mixes],
             matrix: threeGroups,
             lastPlayedSongIds: const [12],
             now: DateTime(2026, 3, 1, 15),
             shownYesterdayMixIndexes: const {},
             row1SongId: null,
-            tuning: MixTuning(mixCount: 3, homeMinSongs: minSongs),
+            tuning: MixTuning(mixCount: 3, minSongs: minSongs),
+            hiddenMixIndexes: hidden,
           );
       expect(shown(pickWith(1)).first, 9);
       final p = pickWith(2);
       expect(shown(p), isNot(contains(9)));
       expect(p.shown, hasLength(2));
-      expect([for (final s in p.others) s.mix.mixIndex], contains(9));
+      expect([for (final s in p.others) s.mix.mixIndex], isNot(contains(9)));
+      expect(pickWith(1, hidden: [9]).hidden, hasLength(1));
+      expect(pickWith(2, hidden: [9]).hidden, isEmpty);
     });
 
     test('shown yesterday costs 0.15', () {

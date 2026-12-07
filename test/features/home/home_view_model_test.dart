@@ -310,6 +310,20 @@ void main() {
     expect(state.mixReason, MixReasonKind.recentListeningLateNight);
   });
 
+  test('a few songs that only make mixes under minSongs → no mixes and nothing to see all of', () async {
+    final ids = await seedSongs(db, [
+      for (var i = 0; i < 5; i++) scannedSong(i + 1, title: 'Paper Boat ${i + 1}'),
+    ]);
+    final random = Random(7);
+    for (var i = 0; i < ids.length; i++) {
+      await seedAnalysis(db, ids[i], embedding: axisEmbedding(i, random, noise: 0.1));
+    }
+    final state = await load(container(tuning: const Tuning()));
+    expect(state.analysedSongCount, 5);
+    expect(state.mixRows, isEmpty);
+    expect(state.mixCount, 0);
+  });
+
   test('AI off → no AI rows and analysedSongCount 0', () async {
     await seedLibrary();
     final c = container(isAiOn: false);

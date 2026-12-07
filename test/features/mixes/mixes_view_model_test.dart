@@ -154,6 +154,30 @@ void main() {
       },
     );
 
+    test('mixes with fewer than minSongs songs are left out, and their songs not counted', () async {
+      final extra = await seedSongs(library.db, [
+        scannedSong(50, title: 'Lone Bell'),
+        scannedSong(51, title: 'Lone Drum'),
+      ]);
+      final random = Random(4);
+      for (final id in extra) {
+        await seedAnalysis(library.db, id, embedding: axisEmbedding(3, random, noise: 0.1));
+      }
+      Future<MixesState> withMinSongs(int minSongs) => _container(
+        library.db,
+        tuning: Tuning(mixes: MixTuning(mixCount: 4, minSongs: minSongs)),
+      ).mixes();
+
+      final every = await withMinSongs(2);
+      expect(every.all, hasLength(4));
+      expect(every.groupedSongCount, 20);
+      final state = await withMinSongs(3);
+      expect(state.all, hasLength(3));
+      expect(state.all.expand((mix) => mix.songIds), isNot(contains(extra.first)));
+      expect(state.groupedSongCount, 18);
+      expect((await withMinSongs(7)).isEmpty, isTrue);
+    });
+
     test(
       'names come from the example titles, shortened, two per mix',
       () async {

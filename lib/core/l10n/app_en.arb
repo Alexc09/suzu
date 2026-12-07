@@ -602,7 +602,7 @@
   "homeMixWhyRecent": "Sound close to your last songs, for {partOfDay, select, morning{this morning} afternoon{this afternoon} other{this evening}}.",
   "@homeMixWhyRecent": { "description": "Line under Home's sound mixes when they were picked from the last played songs and no style is shared by most of them.", "placeholders": { "partOfDay": { "type": "String", "example": "evening" } } },
   "homeMixWhyLateNight": "Calmer mixes for late at night, after your last songs.",
-  "homeSeeAllMixes": "See all {count} mixes",
+  "homeSeeAllMixes": "{count, plural, =1{See 1 mix} other{See all {count} mixes}}",
   "@homeSeeAllMixes": { "placeholders": { "count": { "type": "int" } } },
   "homeHideRow": "Hide this row",
   "homeMixHidden": "“{title}” hidden. It won’t come back on Home.",

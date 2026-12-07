@@ -41,7 +41,7 @@ class HomeMixPick {
 /// `lateNightStartHour` until `lateNightEndHour` (− `lateNightEnergeticPenalty` for
 /// energetic ones), − `shownYesterdayPenalty` when the mix was shown
 /// yesterday. The mix that holds [row1SongId] (the song Home's first row is
-/// built from) is never shown, nor a mix with fewer than `homeMinSongs` songs.
+/// built from) is never shown. A mix with fewer than `minSongs` songs is in none of the lists.
 ///
 /// The place of a mix in [hiddenMixIndexes] goes to the best mix that is not hidden: first those
 /// Home would pick at the other time of day (late night or not), then the rest by score.
@@ -60,7 +60,8 @@ HomeMixPick pickHomeMixes({
   final isLateNight = tuning.isLateNight(now.hour);
   List<ScoredMix> ranked({required bool isLateNight}) => [
     for (final mix in mixes)
-      ScoredMix(mix, _score(mix, listening, isLateNight,
+      if (mix.songIds.length >= tuning.minSongs)
+        ScoredMix(mix, _score(mix, listening, isLateNight,
           shownYesterdayMixIndexes.contains(mix.mixIndex), tuning)),
   ]..sort((a, b) {
       final byScore = b.score.compareTo(a.score);
@@ -68,8 +69,7 @@ HomeMixPick pickHomeMixes({
     });
 
   bool canShow(ScoredMix candidate) =>
-      !(row1SongId != null && candidate.mix.songIds.contains(row1SongId)) &&
-      candidate.mix.songIds.length >= tuning.homeMinSongs;
+      row1SongId == null || !candidate.mix.songIds.contains(row1SongId);
 
   final scored = ranked(isLateNight: isLateNight);
   final byIndex = {for (final candidate in scored) candidate.mix.mixIndex: candidate};

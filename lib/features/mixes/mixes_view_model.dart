@@ -67,7 +67,7 @@ class MixesState {
     this.reason = (kind: MixReasonKind.library, recentStyle: null, partOfDay: PartOfDay.evening),
   });
 
-  /// Songs that are in a mix (the analysed ones).
+  /// Songs that are in one of these mixes.
   final int groupedSongCount;
 
   /// The mixes Home shows now, best first.
@@ -134,17 +134,18 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     final hiddenCodes = await ref.watch(hiddenMixesProvider.future);
     final sound = ref.read(soundRepositoryProvider);
     final missingIds = await ref.read(libraryRepositoryProvider).missingSongIds();
-    // The pick below scores the whole mixes (so it matches Home); the pages show their present
-    // part.
+    final tuning = ref.read(tuningProvider);
+    // The pick below scores the whole mixes and leaves out those under `minSongs` (so it matches
+    // Home); the pages show their present part.
     final presentByIndex = {
-      for (final mix in await sound.soundMixes()) mix.mixIndex: ?_presentPart(mix, missingIds),
+      for (final mix in await sound.soundMixes())
+        if (mix.songIds.length >= tuning.mixes.minSongs)
+          mix.mixIndex: ?_presentPart(mix, missingIds),
     };
     final mixes = presentByIndex.values;
     if (mixes.isEmpty) {
       return const MixesState(groupedSongCount: 0, onHome: [], others: []);
     }
-    final matrix = await sound.embeddingMatrix();
-    final tuning = ref.read(tuningProvider);
     // The same Row 1 song and "shown yesterday" mixes as Home, so "On Home now" matches Home.
     final pick = await sound.homeMixes(
       shownYesterdayMixIndexes: await ref.read(shownMixesStoreProvider).shownYesterday(),
@@ -166,7 +167,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
       recentStyle: recentStyleName(recentIds, labels.stylesBySongId),
       partOfDay: partOfDayAt(hour),
     );
-    final facts = await ref.read(songFactsRepositoryProvider).factsForSongs(matrix.songIds);
+    final facts = await ref.read(songFactsRepositoryProvider).factsForSongs([for (final mix in mixes) ...mix.songIds]);
     final singingSongIds = {
       for (final fact in facts.values)
         if (fact.hasVocals) fact.songId,
@@ -216,7 +217,7 @@ class MixesViewModel extends AsyncNotifier<MixesState> {
     }
 
     return MixesState(
-      groupedSongCount: matrix.songIds.where((id) => !missingIds.contains(id)).length,
+      groupedSongCount: mixes.fold(0, (count, mix) => count + mix.songIds.length),
       reason: reason,
       onHome: [
         for (final scored in pick.shown)
