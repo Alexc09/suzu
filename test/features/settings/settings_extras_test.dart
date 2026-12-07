@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
@@ -192,41 +191,20 @@ void main() {
     });
   }
 
-  group('Colour source', () {
-    Future<InMemorySettingsStore> pumpLook(WidgetTester tester, AppColorTheme colorTheme) async {
-      usePhoneWindow(tester);
-      final store = InMemorySettingsStore();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedSettingsStoreProvider.overrideWithValue(store),
-            initialAppSettingsProvider.overrideWithValue(AppSettings(colorTheme: colorTheme)),
-          ],
-          child: themedApp(const Scaffold(body: SingleChildScrollView(child: LookSection()))),
-        ),
-      );
-      await tester.pumpAndSettle();
-      return store;
+  testWidgets('Look has Theme, Colour theme and App language only', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore())],
+        child: themedApp(const Scaffold(body: SingleChildScrollView(child: LookSection()))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final row in ['Theme', 'Colour theme', 'App language']) {
+      expect(find.text(row), findsOneWidget);
     }
-
-    testWidgets('Tonal: picking Material You is saved and changes the note', (tester) async {
-      final store = await pumpLook(tester, AppColorTheme.tonal);
-      expect(find.text('Colours come from the cover of the song playing'), findsOneWidget);
-      await tester.tap(find.text('Material You'));
-      await tester.pumpAndSettle();
-      expect(find.text('Colours come from your wallpaper'), findsOneWidget);
-      expect(store.saved['colourSource'], 'materialYou');
-    });
-
-    testWidgets('a fixed colour theme greys it out and ignores taps', (tester) async {
-      final store = await pumpLook(tester, AppColorTheme.candy);
-      expect(
-        find.text('Not used while the Candy colour theme is on. Pick “Tonal” above to use it.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Material You'));
-      await tester.pumpAndSettle();
-      expect(store.saved['colourSource'], isNot('materialYou'));
-    });
+    expect(find.text('Colours follow the cover of the song playing.'), findsOneWidget);
+    expect(find.text('Colour source'), findsNothing);
+    expect(find.text('Now playing style'), findsNothing);
   });
 }

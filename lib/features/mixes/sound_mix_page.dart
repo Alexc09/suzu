@@ -78,7 +78,9 @@ class SoundMixPage extends ConsumerWidget {
     return TabPageScaffold(
       title: mix.namesTitle(l10n),
       slivers: [
-        SliverToBoxAdapter(child: SoundMixHeader(mix: mix)),
+        SliverToBoxAdapter(
+          child: SoundMixHeader(mix: mix, songCount: songList.length),
+        ),
         SliverToBoxAdapter(
           child: _PlayRow(
             songCount: songList.length,
@@ -128,29 +130,24 @@ class _PlayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 8, AppSpacing.listSide, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.textSide, 4, AppSpacing.listSide, 8),
       child: Row(
         children: [
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.songCount(songCount),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: context.colors.onSurface),
-              ),
+            child: Text(
+              l10n.songCount(songCount),
+              style: context.appText.rowSubtitle.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ),
-          // Play comes before Shuffle, as on playlist, album, style and language pages (R2-F08).
+          // Shuffle first and Play at the end, as on every list page.
+          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
+          const SizedBox(width: AppSpacing.xs),
           PillButton(
             label: l10n.mixesPlay,
             icon: AppIcons.playArrow,
             isSoft: true,
             onPressed: onPlay,
           ),
-          const SizedBox(width: AppSpacing.sm),
-          ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
         ],
       ),
     );

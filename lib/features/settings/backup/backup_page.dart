@@ -57,6 +57,33 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     }
   }
 
+  /// After a failed backup, a new folder gets one at once.
+  Future<void> _chooseFolder() async {
+    final before = ref.read(backupViewModelProvider);
+    if (!await ref.read(backupViewModelProvider.notifier).chooseFolder()) return;
+    if (before.hasFailed) return _backUpNow();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final folder = ref.read(backupViewModelProvider).settings.folder?.label ?? '';
+    showAppSnackBar(
+      context,
+      message: before.settings.folder == null
+          ? l10n.backupFolderPickedSnack(folder)
+          : l10n.backupFolderChangedSnack(folder),
+    );
+  }
+
+  String _automaticSubtitle(AppLocalizations l10n, BackupSettings settings, int keepCount) {
+    final hasFolder = settings.folder != null;
+    if (!settings.isAutomatic) {
+      return hasFolder ? l10n.backupAutoOffSubtitle : l10n.backupAutoOffNoFolderSubtitle;
+    }
+    if (!hasFolder) return l10n.backupAutoNoFolderSubtitle;
+    return settings.interval == BackupInterval.daily
+        ? l10n.backupAutoDailySubtitle(keepCount)
+        : l10n.backupAutoWeeklySubtitle(keepCount);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -71,24 +98,26 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       body: PageListView(
         children: [
           const SizedBox(height: AppSpacing.xs),
-          if (state.isLoaded) _StatusCard(state: state, now: now, onBackUpNow: _backUpNow),
+          if (state.isLoaded)
+            _StatusCard(
+              state: state,
+              now: now,
+              onBackUpNow: _backUpNow,
+              onChooseFolder: _chooseFolder,
+            ),
           SettingsGroup(
             label: l10n.backupAutoHeader,
             children: [
               SettingsSwitchRow(
                 icon: AppIcons.backup,
                 title: l10n.backupAutoSwitch,
-                subtitle: !settings.isAutomatic
-                    ? l10n.backupAutoOffSubtitle
-                    : settings.interval == BackupInterval.daily
-                    ? l10n.backupAutoDailySubtitle(keepCount)
-                    : l10n.backupAutoWeeklySubtitle(keepCount),
+                subtitle: _automaticSubtitle(l10n, settings, keepCount),
                 value: settings.isAutomatic,
                 onChanged: viewModel.setAutomatic,
               ),
               if (settings.isAutomatic)
                 OptionRow(
-                  icon: AppIcons.calendarMonth,
+                  icon: AppIcons.eventRepeat,
                   title: l10n.backupHowOften,
                   below: GlassChoice<BackupInterval>(
                     fillsWidth: false,
@@ -101,19 +130,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                     onPicked: viewModel.setInterval,
                   ),
                 ),
-              OptionRow(
-                icon: state.hasFailed ? AppIcons.folderOff : AppIcons.folder,
-                title: settings.folder?.label ?? l10n.backupFolderNone,
-                subtitle: state.hasFailed ? l10n.backupFolderCantSave : l10n.backupFolderSubtitle,
-                trailing: PillButton(
-                  label: settings.folder == null
-                      ? l10n.backupFolderChoose
-                      : l10n.backupFolderChange,
-                  style: PillButtonStyle.outline,
-                  height: settingsSubPageSmallButtonHeight,
-                  onPressed: viewModel.chooseFolder,
-                ),
-              ),
+              _FolderRow(state: state, onChoose: _chooseFolder),
             ],
           ),
           BackupHeader(l10n.backupHoldsHeader),
@@ -203,6 +220,7 @@ class _BackUpNowButton extends StatelessWidget {
     final button = PillButton(
       label: isBusy ? l10n.backupNowBusy : l10n.backupNow,
       icon: isBusy ? null : AppIcons.backup,
+      isSmall: isSmall,
       height: isSmall ? settingsSubPageSmallButtonHeight : null,
       onPressed: isBusy ? null : onPressed,
     );
@@ -211,20 +229,60 @@ class _BackUpNowButton extends StatelessWidget {
   }
 }
 
-/// The card at the top: failed, no backups yet, backed up, or automatic backup off.
-class _StatusCard extends ConsumerWidget {
-  const _StatusCard({required this.state, required this.now, required this.onBackUpNow});
+/// The backup folder and the button that changes it. With very large text the button moves below
+/// the folder's name (design `.stg-bfolder { flex-wrap: wrap }`).
+class _FolderRow extends StatelessWidget {
+  const _FolderRow({required this.state, required this.onChoose});
+
+  final BackupState state;
+  final VoidCallback onChoose;
+
+  /// From this text scale on the folder's name would be narrower than the design's 130.
+  static const double _wrapsFromTextScale = 1.5;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final folder = state.settings.folder;
+    final button = PillButton(
+      label: folder == null ? l10n.backupFolderChoose : l10n.backupFolderChange,
+      style: PillButtonStyle.outline,
+      isSmall: true,
+      height: settingsSubPageSmallButtonHeight,
+      onPressed: onChoose,
+    );
+    final isWrapped = MediaQuery.textScalerOf(context).scale(1) >= _wrapsFromTextScale;
+    return OptionRow(
+      icon: folder == null || state.hasFailed ? AppIcons.folderOff : AppIcons.folder,
+      title: folder?.label ?? l10n.backupFolderNone,
+      subtitle: state.hasFailed ? l10n.backupFolderCantSave : l10n.backupFolderSubtitle,
+      trailing: isWrapped ? null : button,
+      below: isWrapped ? button : null,
+    );
+  }
+}
+
+/// The card at the top: failed, no folder yet, no backups yet, backed up, or automatic backup off.
+class _StatusCard extends StatelessWidget {
+  const _StatusCard({
+    required this.state,
+    required this.now,
+    required this.onBackUpNow,
+    required this.onChooseFolder,
+  });
 
   final BackupState state;
   final DateTime now;
   final VoidCallback onBackUpNow;
+  final VoidCallback onChooseFolder;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final settings = state.settings;
     final folder = settings.folder?.label ?? '';
+    final hasFolder = settings.folder != null;
     final latest = state.backups.firstOrNull;
     if (state.hasFailed) {
       return BackupCard(
@@ -239,12 +297,14 @@ class _StatusCard extends ConsumerWidget {
             label: l10n.backupChooseFolder,
             icon: AppIcons.folderOpen,
             style: PillButtonStyle.filledError,
+            isSmall: true,
             height: AppSizes.pillButtonErrorCardHeight,
-            onPressed: ref.read(backupViewModelProvider.notifier).chooseFolder,
+            onPressed: onChooseFolder,
           ),
           PillButton(
             label: state.isBackingUp ? l10n.backupNowBusy : l10n.backupTryAgain,
             style: PillButtonStyle.outline,
+            isSmall: true,
             height: AppSizes.pillButtonErrorCardHeight,
             onPressed: state.isBackingUp ? null : onBackUpNow,
           ),
@@ -255,24 +315,34 @@ class _StatusCard extends ConsumerWidget {
       return BackupCard(
         icon: AppIcons.cloudOff,
         title: l10n.backupStatusNoneTitle,
-        body: !settings.isAutomatic
-            ? l10n.backupStatusNoneOffBody
-            : settings.folder == null
+        body: !hasFolder
             ? l10n.backupStatusNoneNoFolderBody
-            : l10n.backupStatusNoneAutoBody,
+            : settings.isAutomatic
+            ? l10n.backupStatusNoneAutoBody
+            : l10n.backupStatusNoneOffBody,
         background: colors.surfaceContainerHigh,
         foreground: colors.onSurface,
         // Design `.stg-none` (tonal-settings-more.css:14-16): muted icon and text.
         iconColor: colors.onSurfaceVariant,
         bodyColor: colors.onSurfaceVariant,
         actions: [
-          _BackUpNowButton(isBusy: state.isBackingUp, onPressed: onBackUpNow, isSmall: true),
+          if (hasFolder)
+            _BackUpNowButton(isBusy: state.isBackingUp, onPressed: onBackUpNow, isSmall: true)
+          else
+            PillButton(
+              label: l10n.backupChooseFolder,
+              icon: AppIcons.folderOpen,
+              isSmall: true,
+              height: settingsSubPageSmallButtonHeight,
+              onPressed: onChooseFolder,
+            ),
         ],
       );
     }
     final madeAt = backupTimeOf(latest.name) ?? latest.modifiedAt ?? now;
     return BackupCard(
       icon: settings.isAutomatic ? AppIcons.verifiedUser : AppIcons.gppMaybe,
+      isIconFilled: true,
       title: settings.isAutomatic ? l10n.backupStatusSafeTitle : l10n.backupStatusOffTitle,
       body: l10n.backupStatusLastBody(backupWhen(context, madeAt, now), folder),
       // Automatic backup off is the amber caution card (design `stg-safe off`).
@@ -282,6 +352,9 @@ class _StatusCard extends ConsumerWidget {
       foreground: settings.isAutomatic
           ? colors.onSecondaryContainer
           : AppColors.of(context).onCautionContainer,
+      iconColor: settings.isAutomatic && Theme.of(context).brightness == Brightness.light
+          ? colors.primary
+          : null,
     );
   }
 }
@@ -299,7 +372,7 @@ class BackupFileRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final madeAt = backupTimeOf(file.name) ?? file.modifiedAt ?? now;
     return OptionRow(
-      icon: AppIcons.description,
+      icon: AppIcons.task,
       title: isBeforeRestoreBackup(file.name)
           ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))
           : backupWhen(context, madeAt, now),

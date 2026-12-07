@@ -8,7 +8,6 @@ import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/features/playlists/add_to_playlist_sheet.dart';
 import 'package:music_player/features/playlists/playlist_page.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
@@ -326,69 +325,6 @@ void main() {
     expect(button.icon, isNotNull);
     await tester.tap(find.text('Go to your songs'));
     expect(opened, 1);
-    await closeDatabase(tester, db);
-  });
-
-  testWidgets('Add to playlist sheet lists Favourites and playlists', (tester) async {
-    usePhoneWindow(tester);
-    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-    await tester.runAsync(() => PlaylistRepository(db, systemClock).create('Study'));
-    await tester.pumpWidget(
-      pageApp(
-        db,
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () =>
-                showAddToPlaylistSheet(context, songId: songIds[0], songTitle: 'Paper Lanterns'),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await settle(tester);
-    await settle(tester);
-    expect(find.text('Add to playlist'), findsOneWidget);
-    expect(find.text('Study'), findsOneWidget);
-    expect(find.text('Tap a playlist again to take the song out.'), findsOneWidget);
-    // Rows have round ticks: none ticked yet, so screen readers hear unchecked checkboxes.
-    expect(
-      tester.getSemantics(find.text('Study')),
-      matchesSemantics(
-        label: 'Study\nNo songs yet',
-        hasCheckedState: true,
-        isChecked: false,
-        hasTapAction: true,
-        hasFocusAction: true,
-        isFocusable: true,
-      ),
-    );
-    await expectAccessibleTapTargets(tester);
-    await closeDatabase(tester, db);
-  });
-
-  testWidgets('Add to playlist sheet: no "tap again" tip while there are no playlists', (
-    tester,
-  ) async {
-    usePhoneWindow(tester);
-    final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
-    await tester.pumpWidget(
-      pageApp(
-        db,
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () =>
-                showAddToPlaylistSheet(context, songId: songIds[0], songTitle: 'Paper Lanterns'),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await settle(tester);
-    await settle(tester);
-    expect(find.text('Favourites'), findsOneWidget);
-    expect(find.text('Tap a playlist again to take the song out.'), findsNothing);
     await closeDatabase(tester, db);
   });
 }

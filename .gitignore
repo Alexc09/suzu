@@ -48,3 +48,6 @@ app.*.map.json
 # Copy them from the music-lora research (research/on-phone-tagging/get_models.sh).
 # The Whisper language model (MIT) also lives there: tool/get_whisper_model.sh downloads it.
 /android/app/src/main/assets/models/
+
+# Pictures of failed golden tests
+test/**/failures/

@@ -44,7 +44,11 @@ class BackupContentsList extends StatelessWidget {
           value: '$favourites',
         ),
         BackupCountRow(icon: AppIcons.star, label: l10n.backupHoldsRatings, value: '$ratings'),
-        BackupCountRow(icon: AppIcons.edit, label: l10n.backupHoldsTagFixes, value: '$tagFixes'),
+        BackupCountRow(
+          icon: AppIcons.editNote,
+          label: l10n.backupHoldsTagFixes,
+          value: '$tagFixes',
+        ),
         if (hasSettings)
           BackupCountRow(
             icon: AppIcons.tune,
@@ -171,7 +175,7 @@ enum BackupCardStyle {
   /// title 650 15/20, text 13/18 6 below, buttons 12 below.
   status,
 
-  /// Design `.stg-card.stg-err` (tonal-dev.css:14-17): margin 4 16 12, padding 16 16 18, a 24 dp
+  /// Design `.stg-card.stg-err` (tonal-settings.css, tonal-settings-more.css): margin 4 16 16, padding 16 16 18, a 24 dp
   /// icon, title Figtree 650 16/22, text 14/20 4 below, buttons 14 below.
   alert,
 
@@ -194,6 +198,7 @@ class BackupCard extends StatelessWidget {
     this.bodyColor,
     this.actions = const [],
     this.style = BackupCardStyle.status,
+    this.isIconFilled = false,
   });
 
   final IconData icon;
@@ -209,6 +214,7 @@ class BackupCard extends StatelessWidget {
   final Color? bodyColor;
   final List<Widget> actions;
   final BackupCardStyle style;
+  final bool isIconFilled;
 
   static const double _gap = 14;
   static const double _iconTop = 1;
@@ -228,7 +234,7 @@ class BackupCard extends StatelessWidget {
       child: Container(
         margin: switch (style) {
           BackupCardStyle.status => const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          BackupCardStyle.alert => const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          BackupCardStyle.alert => const EdgeInsets.fromLTRB(16, 4, 16, 16),
           BackupCardStyle.inSheet => const EdgeInsets.fromLTRB(16, 4, 16, 0),
         },
         padding: isAlert
@@ -240,7 +246,12 @@ class BackupCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: _iconTop),
-              child: Icon(icon, size: isAlert ? 24 : 28, fill: 1, color: iconColor ?? foreground),
+              child: Icon(
+                icon,
+                size: isAlert ? 24 : 28,
+                fill: isIconFilled ? 1 : 0,
+                color: iconColor ?? foreground,
+              ),
             ),
             const SizedBox(width: _gap),
             Expanded(
@@ -252,7 +263,20 @@ class BackupCard extends StatelessWidget {
                   Text(body, style: bodyStyle),
                   if (actions.isNotEmpty) ...[
                     SizedBox(height: isAlert ? 14 : AppSpacing.md),
-                    Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: actions),
+                    // Design `.stg-card .pill-btn { background: var(--bg) }`.
+                    OutlinedButtonTheme(
+                      data: OutlinedButtonThemeData(
+                        style: (OutlinedButtonTheme.of(context).style ?? const ButtonStyle())
+                            .copyWith(
+                              backgroundColor: WidgetStatePropertyAll(context.colors.surface),
+                            ),
+                      ),
+                      child: Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: actions,
+                      ),
+                    ),
                   ],
                 ],
               ),

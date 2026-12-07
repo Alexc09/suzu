@@ -17,7 +17,7 @@ import '../../features/library/song_list_page.dart';
 import '../../features/mixes/mix_wording.dart';
 import '../../features/mixes/mixes_view_model.dart';
 import '../../features/mixes/sound_mix_page.dart';
-import '../../features/now_playing/now_playing_add.dart';
+import '../../features/now_playing/now_playing_menu_seams.dart';
 import '../../features/now_playing/song_info_seams.dart';
 import '../../features/player_bar/player_bar.dart';
 import '../../features/playlists/add_to_playlist_sheet.dart';
@@ -256,6 +256,7 @@ List<Override> featureActionOverrides() => [
   nowPlayingMenuSeamsProvider.overrideWith(
     (ref) => NowPlayingMenuSeams(
       openTagEditor: (context, songId) => _openTagEditor(context, [songId]),
+      openTrimSong: _openTrimSong,
       openAddToPlaylist: (context, songId) => _addToPlaylist(ref, context, [songId]),
     ),
   ),

@@ -70,13 +70,18 @@ void main() {
     late PlaylistRepository repo;
     setUp(() => repo = PlaylistRepository(db, clock.asClock));
 
-    test('playlists holding a song update live', () async {
+    test('playlists holding any of the songs update live', () async {
       final a = await repo.create('A');
       final b = await repo.create('B');
       await repo.addSongs(a, [ids[0]]);
-      final holding = repo.watchPlaylistIdsHolding(ids[0]);
-      expect(await holding.first, {a});
-      final later = expectLater(holding, emitsThrough({a, b}));
+      final holding = repo.watchPlaylistsHoldingAny([ids[0], ids[1]]);
+      expect(await holding.first, {
+        a: {ids[0]},
+      });
+      final later = expectLater(holding, emitsThrough({
+          a: {ids[0]},
+          b: {ids[0]},
+        }));
       await repo.addSongs(b, [ids[0], ids[0]]);
       await later;
     });

@@ -9,32 +9,19 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/lyrics/lyrics_models.dart';
 import '../../../data/lyrics/lyrics_timing.dart';
 
-/// The text style of synced lyric lines below it: [AppLyricsText.line] unless a page sets a
-/// bigger one (Lyrics first: 27/34).
-class LyricLineStyle extends InheritedWidget {
-  const LyricLineStyle({super.key, required this.style, required super.child});
-
-  final TextStyle style;
-
-  static TextStyle of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<LyricLineStyle>()?.style ??
-      AppLyricsText.line;
-
-  @override
-  bool updateShouldNotify(LyricLineStyle oldWidget) => oldWidget.style != style;
-}
-
 /// Where a line is relative to the song (design `.ll`, `.ll.cur`, `.ll.past`).
 enum LyricLinePlace { past, current, upcoming }
 
 /// Line opacities (spec §4.10 Lyrics view; design `--dim`).
 abstract final class LyricLineOpacity {
-  static const double upcoming = 0.34;
-  static const double past = 0.26;
+  static const double upcoming = 0.50;
+  static const double past = 0.42;
 
   /// The not-yet-sung part of a word in the current karaoke line.
-  static const double karaokeUnsung = 0.40;
-  static const double translation = 0.30;
+  static const double karaokeUnsung = 0.50;
+
+  /// Of every line but the current one, whose translation is the muted text colour.
+  static const double translation = 0.72;
 
   /// Gap dots start this lit and fill to fully lit as their third of the gap passes.
   static const double gapDotStart = 0.30;
@@ -106,7 +93,7 @@ class LyricLineView extends StatelessWidget {
             AnimatedDefaultTextStyle(
               duration: duration,
               curve: Curves.easeOut,
-              style: LyricLineStyle.of(context).copyWith(color: textColor),
+              style: AppLyricsText.line.copyWith(color: textColor),
               child: Text(line.text),
             ),
           if (showsTranslation && translation != null) ...[
@@ -166,7 +153,7 @@ class _KaraokeText extends StatelessWidget {
     final onSurface = context.colors.onSurface;
     final unsung = onSurface.withValues(alpha: LyricLineOpacity.karaokeUnsung);
     // Words are painted white and coloured by their mask.
-    final style = LyricLineStyle.of(context).copyWith(color: Colors.white);
+    final style = AppLyricsText.line.copyWith(color: Colors.white);
     return Text.rich(
       TextSpan(
         children: [

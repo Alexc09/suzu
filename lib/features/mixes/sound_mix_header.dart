@@ -14,12 +14,15 @@ import 'mix_wording.dart';
 import 'mixes_view_model.dart';
 
 /// The top of a sound mix page (spec §4.3, design `.smx-hero`): a large fan of 3 covers with the
-/// mood and "On Home now" badges beside it, the title, the singing count, and the "Sounds like"
-/// chips. The song count shows once, beside Play (review R3-A04).
+/// mood and "On Home now" badges beside it, the title, the song and singing counts, and the
+/// "Sounds like" chips.
 class SoundMixHeader extends ConsumerWidget {
-  const SoundMixHeader({super.key, required this.mix});
+  const SoundMixHeader({super.key, required this.mix, required this.songCount});
 
   final MixView mix;
+
+  /// The songs the page lists.
+  final int songCount;
 
   /// `.smx-hero`: padding 8 20 12, 16 between the fan and the badges, badges 10 off the bottom.
   static const EdgeInsets _heroPadding = EdgeInsets.fromLTRB(
@@ -109,7 +112,7 @@ class SoundMixHeader extends ConsumerWidget {
         Padding(
           padding: textSides.copyWith(top: _titleToMeta, bottom: _metaBottom),
           child: Text(
-            l10n.mixesPageMeta(mix.singingCount),
+            l10n.mixesPageMeta(songCount, mix.singingCount),
             style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),

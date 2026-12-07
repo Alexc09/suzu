@@ -82,8 +82,10 @@ abstract final class AppIcons {
   static const IconData elevation = IconData(0xf6e7, fontFamily: fontFamily); // elevation
   static const IconData energy = IconData(0xe9a6, fontFamily: fontFamily); // energy
   static const IconData equalizer = IconData(0xe01d, fontFamily: fontFamily); // equalizer
+  static const IconData editOff = IconData(0xe950, fontFamily: fontFamily); // edit_off
   static const IconData errorIcon = IconData(0xf8b6, fontFamily: fontFamily); // error
   static const IconData expandLess = IconData(0xe5ce, fontFamily: fontFamily); // expand_less
+  static const IconData eventRepeat = IconData(0xeb7b, fontFamily: fontFamily); // event_repeat
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
   static const IconData fastForward = IconData(0xe01f, fontFamily: fontFamily); // fast_forward
   static const IconData favorite = IconData(0xe87e, fontFamily: fontFamily); // favorite
@@ -136,7 +138,6 @@ abstract final class AppIcons {
   // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
-  static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
   static const IconData pauseCircle = IconData(0xe1a2, fontFamily: fontFamily); // pause_circle
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person
@@ -178,8 +179,8 @@ abstract final class AppIcons {
   static const IconData schedule = IconData(0xefd6, fontFamily: fontFamily); // schedule
   static const IconData science = IconData(0xea4b, fontFamily: fontFamily); // science
   static const IconData sdCard = IconData(0xe623, fontFamily: fontFamily); // sd_card
-  static const IconData sdCardAlert = IconData(0xf057, fontFamily: fontFamily); // sd_card_alert
   static const IconData search = IconData(0xef7a, fontFamily: fontFamily); // search
+  static const IconData sdCardAlert = IconData(0xf057, fontFamily: fontFamily); // sd_card_alert
   static const IconData searchOff = IconData(0xea76, fontFamily: fontFamily); // search_off
   static const IconData sell = IconData(0xf05b, fontFamily: fontFamily); // sell
   static const IconData settings = IconData(0xe8b8, fontFamily: fontFamily); // settings
@@ -205,6 +206,8 @@ abstract final class AppIcons {
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
   static const IconData systemUpdate = IconData(0xf072, fontFamily: fontFamily); // system_update
+  static const IconData tag = IconData(0xe9ef, fontFamily: fontFamily); // tag
+  static const IconData task = IconData(0xf075, fontFamily: fontFamily); // task
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title

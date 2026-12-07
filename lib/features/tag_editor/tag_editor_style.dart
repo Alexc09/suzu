@@ -38,11 +38,25 @@ abstract final class TagEditorText {
   /// Lyrics value (`.te-lyr textarea`): 400 15/22.
   static final TextStyle lyricsValue = _style(AppFonts.body, 15, 22, FontWeight.w400);
 
+  /// Material draws a label that sits on the field's line at this size, so the label and its mark
+  /// are made larger to come out at the design's size.
+  static const double floatingLabelScale = 0.75;
+
   /// Floating label (`.te-l`): 12/16.
-  static final TextStyle fieldLabel = _style(AppFonts.body, 12, 16, FontWeight.w400);
+  static final TextStyle fieldLabel = _style(
+    AppFonts.body,
+    12 / floatingLabelScale,
+    16 / floatingLabelScale,
+    FontWeight.w400,
+  );
 
   /// "Changed" mark (`.te-ch`): 600 11/16.
-  static final TextStyle changedMark = _style(AppFonts.body, 11, 16, FontWeight.w600);
+  static final TextStyle changedMark = _style(
+    AppFonts.body,
+    11 / floatingLabelScale,
+    16 / floatingLabelScale,
+    FontWeight.w600,
+  );
 
   /// Help, error and suggestion notes (`.te-help`, `.te-sugg small`): 12/17.
   static final TextStyle help = _style(AppFonts.body, 12, 17, FontWeight.w400);
@@ -58,11 +72,9 @@ abstract final class TagEditorText {
     AppFontWeights.semiBoldPlus,
   ).copyWith(letterSpacing: 0.26);
 
-  /// Info card rows (`.irow-main small`, `.irow-main b`) and result rows (`.srow-main b`).
+  /// Info card rows (`.irow-main small`, `.irow-main b`), and the path of a failed file.
   static final TextStyle infoLabel = _style(AppFonts.body, 12, 16, FontWeight.w400);
   static final TextStyle infoValue = _style(AppFonts.body, 15, 21, FontWeight.w500);
-  static final TextStyle rowTitle = _style(AppFonts.body, 15, 20, FontWeight.w500);
-  static final TextStyle rowBody = _style(AppFonts.body, 13, 18, FontWeight.w400);
   static final TextStyle filePath = _style(AppFonts.body, 12, 16, FontWeight.w400);
 }
 
@@ -89,8 +101,7 @@ class TagGroupHeading extends StatelessWidget {
   );
 }
 
-/// A card of rows with hairlines between them (`.info`, `.sgroup`): the confirm sheet's change
-/// lines, the result sheet's failed songs and the cover choices.
+/// A card of rows with hairlines between them (`.info`): the confirm sheet's change lines.
 class TagRowsCard extends StatelessWidget {
   const TagRowsCard({super.key, required this.children, required this.color, this.margin});
 

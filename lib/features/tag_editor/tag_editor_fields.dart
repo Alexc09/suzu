@@ -12,6 +12,7 @@ import 'tag_editor_view_model.dart';
 import 'tag_editor_wording.dart';
 import 'tag_field.dart';
 import 'tag_field_box.dart';
+import 'tag_rules.dart';
 
 /// The Tags fields (design `fieldHTML` and `auxHTML`): each field, its help line and its
 /// suggestions.
@@ -40,7 +41,7 @@ class TagEditorFields extends ConsumerWidget {
   }
 }
 
-class _Field extends StatelessWidget {
+class _Field extends StatefulWidget {
   const _Field({required this.field, required this.logic, required this.viewModel});
 
   final TagField field;
@@ -48,36 +49,75 @@ class _Field extends StatelessWidget {
   final TagEditorViewModel viewModel;
 
   @override
+  State<_Field> createState() => _FieldState();
+}
+
+class _FieldState extends State<_Field> {
+  bool _isFocused = false;
+
+  TagField get field => widget.field;
+  TagEditLogic get logic => widget.logic;
+  TagEditorViewModel get viewModel => widget.viewModel;
+
+  /// Shows as the user types, but not for "3/" while the second number is still to come.
+  bool get _showsTrackNumberError =>
+      logic.hasTrackNumberError &&
+      !(_isFocused && isHalfTypedTrackNumber(logic.textOf(TagField.trackNumber)));
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (field == TagField.trackNumber && logic.isManySongs) return _trackNumbers(l10n);
     final names = logic.shownNames(field);
     if (names != null) return _namesField(context, l10n, names);
     final isKeptDifferent = logic.isKeptDifferent(field);
     final hasError = switch (field) {
       TagField.year => logic.hasYearError,
-      TagField.trackNumber => logic.hasTrackNumberError,
+      TagField.trackNumber => _showsTrackNumberError,
       _ => false,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TagTextField(
-          field: field,
-          label: tagFieldLabel(l10n, field),
-          text: logic.textOf(field),
-          hint: isKeptDifferent
-              ? l10n.tagEditorKeepDifferent
-              : switch (field) {
-                  TagField.year => l10n.tagEditorNoYear,
-                  TagField.trackNumber => l10n.tagEditorNoTrackNumber,
-                  _ => l10n.tagEditorEmpty,
-                },
-          isChanged: logic.isChanged(field),
-          hasError: hasError,
-          onChanged: (text) => viewModel.type(field, text),
-          onRevert: () => viewModel.revert(field),
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (isFocused) => setState(() => _isFocused = isFocused),
+          child: TagTextField(
+            field: field,
+            label: tagFieldLabel(l10n, field),
+            text: logic.textOf(field),
+            hint: isKeptDifferent
+                ? l10n.tagEditorKeepDifferent
+                : switch (field) {
+                    TagField.year => l10n.tagEditorNoYear,
+                    TagField.trackNumber => l10n.tagEditorNoTrackNumber,
+                    _ => l10n.tagEditorEmpty,
+                  },
+            isChanged: logic.isChanged(field),
+            hasError: hasError,
+            onChanged: (text) => viewModel.type(field, text),
+            onRevert: () => viewModel.revert(field),
+          ),
         ),
         ..._below(context, l10n, isKeptDifferent: isKeptDifferent, hasError: hasError),
+      ],
+    );
+  }
+
+  /// Several songs: the numbers show but can't be typed, because each song has its own.
+  Widget _trackNumbers(AppLocalizations l10n) {
+    final withoutCount = logic.songs.where((song) => song.textOf(field).isEmpty).length;
+    final hasNumbers = withoutCount < logic.songs.length;
+    final note = trackNumbersNote(l10n, logic.summaries[field]!.distinctTexts, withoutCount);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TagReadOnlyField(
+          label: tagFieldLabel(l10n, field),
+          text: hasNumbers ? l10n.tagEditorTrackKeepsOwn : l10n.tagEditorNoTrackNumber,
+        ),
+        TagHelpText(note),
       ],
     );
   }

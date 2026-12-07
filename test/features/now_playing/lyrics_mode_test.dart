@@ -131,6 +131,23 @@ void main() {
     });
   }
 
+  testWidgets('lines, words and translations have their share of the text colour', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester, lrc: madeUpLrc, positionMs: 6500);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    final colors = Theme.of(tester.element(find.byType(LyricLineView).first)).colorScheme;
+    Color? colorOf(String text) =>
+        DefaultTextStyle.of(tester.element(find.text(text))).style.color;
+    expect(colorOf('First made-up line'), colors.onSurface.withValues(alpha: 0.42));
+    expect(colorOf('Third line after a gap'), colors.onSurface.withValues(alpha: 0.50));
+    expect(colorOf('Translated line one'), colors.onSurface.withValues(alpha: 0.72));
+    final word = tester.widget<LyricWordFill>(find.byType(LyricWordFill).first);
+    expect(word.sungColor, colors.onSurface);
+    expect(word.unsungColor, colors.onSurface.withValues(alpha: 0.50));
+    await finish(tester);
+  });
+
   // Review R3-A02: landscape lyrics became one column and pushed every control below the screen.
   for (final (name, lrc) in [('with lyrics', madeUpLrc), ('without lyrics', null)]) {
     testWidgets('landscape on a Galaxy S23 ($name): two columns, every control on screen', (

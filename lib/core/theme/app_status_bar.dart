@@ -19,9 +19,8 @@ SystemUiOverlayStyle statusBarStyleOver(Brightness background) {
 }
 
 /// The app-wide status bar style, from the theme. Flutter only sends a style that some widget
-/// asks for, so without this the light icons of Now playing's Blurred cover style stayed on every
-/// screen after it (design review C01). Pages with their own style (an app bar, the blurred
-/// cover) still win, as they sit above this one.
+/// asks for, so without this one page's icons stayed on every screen after it (design review C01).
+/// Pages with their own style (an app bar) still win, as they sit above this one.
 class AppStatusBarStyle extends StatelessWidget {
   const AppStatusBarStyle({super.key, required this.child});
 

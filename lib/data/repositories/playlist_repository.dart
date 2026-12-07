@@ -74,9 +74,6 @@ class PlaylistRepository {
 
   Stream<List<PlaylistSummary>> watchPlaylists() => _queries.watchPlaylistSummaries();
 
-  /// Ids of the playlists that hold [songId], live (Add to playlist ticks).
-  Stream<Set<int>> watchPlaylistIdsHolding(int songId) => _queries.watchPlaylistIdsHolding(songId);
-
   /// For each playlist holding any of [songIds]: which of them it holds, live.
   Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) =>
       _queries.watchPlaylistsHoldingAny(songIds);
@@ -131,6 +128,32 @@ class PlaylistRepository {
       await _queries.touch(playlistId, _clock());
     });
   }
+
+  /// Takes [songId] out, however often it is in, and returns its entries as they were (for
+  /// [putSongBack]).
+  Future<List<PlaylistSong>> takeSongOut(int playlistId, int songId) => _db.transaction(() async {
+    final taken = [
+      for (final entry in await _queries.entries(playlistId))
+        if (entry.songId == songId) entry,
+    ];
+    await removeEntries(playlistId, [for (final entry in taken) entry.id]);
+    return taken;
+  });
+
+  /// Undo of [takeSongOut]: the song goes back to its old places. Nothing happens when the
+  /// playlist or the song is gone.
+  Future<void> putSongBack(List<PlaylistSong> taken) => _db.transaction(() async {
+    if (taken.isEmpty) return;
+    final PlaylistSong(:playlistId, :songId) = taken.first;
+    if (await _queries.playlistById(playlistId) == null) return;
+    if ((await _queries.existingSongIds({songId})).isEmpty) return;
+    final order = [for (final entry in await _queries.entries(playlistId)) entry.id];
+    final newIds = await addSongsReturningEntryIds(playlistId, [for (final _ in taken) songId]);
+    for (final (index, entry) in taken.indexed) {
+      order.insert(entry.position.clamp(0, order.length), newIds[index]);
+    }
+    await _queries.writePositions(order);
+  });
 
   /// Removes one entry (a song may be in a playlist more than once) and
   /// closes the gap.

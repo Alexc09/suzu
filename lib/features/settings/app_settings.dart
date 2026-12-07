@@ -7,10 +7,6 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 /// drives the analysis job from it.
 enum AnalysisStart { now, onlyWhileCharging, notNow }
 
-/// Where the Tonal colour theme takes its colours from (Settings › Look › Colour source). The
-/// fixed colour themes (Candy, Sky, Cloud) ignore it.
-enum ColourSource { albumArt, materialYou }
-
 /// Every saved setting of milestone 1 (spec §6.24 defaults).
 @immutable
 class AppSettings {
@@ -21,7 +17,6 @@ class AppSettings {
     this.isOnboardingFinished = false,
     this.analysisStart = AnalysisStart.onlyWhileCharging,
     this.appLanguage,
-    this.colourSource = ColourSource.albumArt,
   });
 
   /// Light, Dark, AMOLED black or Follow system.
@@ -37,9 +32,6 @@ class AppSettings {
   /// the phone's language.
   final String? appLanguage;
 
-  /// Album art (the cover of the song playing) or Material You (the wallpaper's colours).
-  final ColourSource colourSource;
-
   // The key is older than AMOLED black: saved "light", "dark" and "system" still read.
   static const _themeKey = 'themeMode';
   static const _colorThemeKey = 'colorTheme';
@@ -48,7 +40,6 @@ class AppSettings {
   static const onboardingKey = 'onboardingFinished';
   static const _analysisKey = 'analysisStart';
   static const _appLanguageKey = 'appLanguage';
-  static const _colourSourceKey = 'colourSource';
 
   /// Reads saved settings; a missing key or a value of the wrong type keeps the default.
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -71,9 +62,6 @@ class AppSettings {
           named(AnalysisStart.values, json[_analysisKey]) ??
           defaults.analysisStart,
       appLanguage: appLanguage is String ? appLanguage : defaults.appLanguage,
-      colourSource:
-          named(ColourSource.values, json[_colourSourceKey]) ??
-          defaults.colourSource,
     );
   }
 
@@ -84,7 +72,6 @@ class AppSettings {
     onboardingKey: isOnboardingFinished,
     _analysisKey: analysisStart.name,
     _appLanguageKey: appLanguage,
-    _colourSourceKey: colourSource.name,
   };
 
   AppSettings copyWith({
@@ -94,7 +81,6 @@ class AppSettings {
     bool? isOnboardingFinished,
     AnalysisStart? analysisStart,
     String? Function()? appLanguage,
-    ColourSource? colourSource,
   }) => AppSettings(
     theme: theme ?? this.theme,
     colorTheme: colorTheme ?? this.colorTheme,
@@ -102,7 +88,6 @@ class AppSettings {
     isOnboardingFinished: isOnboardingFinished ?? this.isOnboardingFinished,
     analysisStart: analysisStart ?? this.analysisStart,
     appLanguage: appLanguage == null ? this.appLanguage : appLanguage(),
-    colourSource: colourSource ?? this.colourSource,
   );
 
   @override
@@ -113,8 +98,7 @@ class AppSettings {
       other.isAiEnabled == isAiEnabled &&
       other.isOnboardingFinished == isOnboardingFinished &&
       other.analysisStart == analysisStart &&
-      other.appLanguage == appLanguage &&
-      other.colourSource == colourSource;
+      other.appLanguage == appLanguage;
 
   @override
   int get hashCode => Object.hash(
@@ -124,6 +108,5 @@ class AppSettings {
     isOnboardingFinished,
     analysisStart,
     appLanguage,
-    colourSource,
   );
 }

@@ -82,7 +82,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   Acoustic become moods, a one-mood fix replaces only the first four moods, a rule on Electronic
   becomes the Electronic style family ("party or electronic" becomes the mood Party only), and Electronic pins and fixes are left out.
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
-  New settings are included automatically.
+  New settings are included automatically. Settings the app no longer has (`nowPlaying.style`,
+  `colourSource`; `retiredSettingsKeys`) are left out of a restore.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's
   own file, `sound_settings.json`, as the playback service keeps it: each output's equalizer,
   AutoEq model, preamp and loudness levelling (Phone speaker, Wired, USB, and each Bluetooth or
