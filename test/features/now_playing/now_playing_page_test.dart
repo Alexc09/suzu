@@ -669,6 +669,11 @@ void main() {
     expect(find.text('Change'), findsOneWidget);
     await tester.ensureVisible(find.text('Change'));
     await tester.tap(find.text('Change'));
+    await tester.pump();
+    // The fix view takes Song info's place in the same sheet, and goes back to it.
+    expect(find.text('Wrong?'), findsNothing);
+    await tester.tap(find.text(fakeFixViewBack));
+    await tester.pump();
     await tester.ensureVisible(find.text('Wrong?').first);
     await tester.tap(find.text('Wrong?').first);
     expect(host.wrongTagCalls, [(ids[0], LabelField.style), (ids[0], LabelField.vocals)]);
@@ -683,11 +688,13 @@ void main() {
       for (final (field, value) in [
         (LabelField.bpm, '80'),
         (LabelField.key, 'D minor'),
-        (LabelField.mood, 'happy'),
       ]) {
         await labels.addFix(
           UserLabelFix(songId: ids[0], field: field, action: LabelFixAction.set, value: value),
         );
+      }
+      for (final fix in familyFixesFor(ids[0], TagFamily.mood, ['sad', 'acoustic'])) {
+        await labels.addTagFamilyFix(fix);
       }
     });
     await tester.pumpWidget(app());
@@ -696,12 +703,43 @@ void main() {
 
     expect(find.text('80 BPM (slow)'), findsOneWidget);
     expect(find.text('D minor'), findsOneWidget);
-    expect(find.text('Happy'), findsOneWidget);
+    expect(find.text('Sad\u00a0· Acoustic'), findsOneWidget);
     expect(find.text('Fixed by you'), findsNWidgets(3));
     expect(find.text('Change'), findsNWidgets(3));
-    // No seam wired: the rows show no Undo and there is no "Edit tags".
-    expect(find.text('Undo'), findsNothing);
+    // No seam wired for the tempo and key rows, so only Mood has Undo (through the host), and
+    // there is no "Edit tags".
+    await tester.ensureVisible(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    expect(host.undoFamilyCalls, [(ids[0], TagFamily.mood)]);
     expect(find.text('Edit tags'), findsNothing);
+    await finish(tester);
+  });
+
+  testWidgets('Back from "Wrong?" returns to Song info where it was; Back again closes it', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    final wrongMood = find.bySemanticsLabel('Mood is wrong? Change it');
+    await tester.ensureVisible(wrongMood);
+    await tester.pump();
+    final place = tester.getTopLeft(find.text('Mood'));
+    await tester.tap(wrongMood);
+    await tester.pump();
+    expect(host.wrongFamilyCalls, [(ids[0], TagFamily.mood, null)]);
+    expect(find.text('Mood'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(fakeFixViewBack), findsNothing);
+    expect(tester.getTopLeft(find.text('Mood')), place);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Mood'), findsNothing);
     await finish(tester);
   });
 

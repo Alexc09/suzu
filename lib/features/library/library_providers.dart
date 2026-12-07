@@ -18,6 +18,11 @@ final librarySongsByIdProvider = Provider<AsyncValue<Map<int, LibrarySong>>>(
   (ref) => ref.watch(librarySongsProvider).whenData((songs) => {for (final s in songs) s.id: s}),
 );
 
+/// Stars (1–5) by song id, live; songs without a rating are left out.
+final songRatingsProvider = StreamProvider<Map<int, int>>(
+  (ref) => ref.watch(favouritesRepositoryProvider).watchRatings(),
+);
+
 /// Loads [ref] again when songs, tags or the user's fixes change (a scan, Delete from phone and
 /// its Undo, a fix), so tag-based views follow. A direct subscription, because watching a
 /// `StreamProvider<void>` of these ticks reloaded only on the first change

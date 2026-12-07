@@ -224,7 +224,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     final rows = await _presentOnly([
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
       a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
-      ..._soundInstrumentColumns,
+      ..._moodInstrumentColumns,
     ]).get();
     return [
       for (final row in rows)
@@ -238,25 +238,30 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
           hasVocals: row.read(a.hasVocals)!,
           languageCode: row.read(a.languageCode),
           languageProbability: row.read(a.languageProbability),
-          soundInstrument: _soundInstrumentOf(row),
+          scores: _moodInstrumentOf(row),
         ),
     ];
   }
 
-  List<Expression<Object>> get _soundInstrumentColumns => [
+  List<Expression<Object>> get _moodInstrumentColumns => [
+    songAnalysis.moodRelaxed,
+    songAnalysis.moodHappy,
+    songAnalysis.moodSad,
+    songAnalysis.moodAggressive,
     songAnalysis.soundParty,
     songAnalysis.soundAcoustic,
-    songAnalysis.soundElectronic,
     songAnalysis.instrumentScoresJson,
   ];
 
-  SoundInstrumentScores _soundInstrumentOf(TypedResult row) =>
-      SoundInstrumentScores(
-        party: row.read(songAnalysis.soundParty),
-        acoustic: row.read(songAnalysis.soundAcoustic),
-        electronic: row.read(songAnalysis.soundElectronic),
-        instrumentScoresJson: row.read(songAnalysis.instrumentScoresJson),
-      );
+  MoodInstrumentScores _moodInstrumentOf(TypedResult row) => MoodInstrumentScores(
+    relaxed: row.read(songAnalysis.moodRelaxed),
+    happy: row.read(songAnalysis.moodHappy),
+    sad: row.read(songAnalysis.moodSad),
+    aggressive: row.read(songAnalysis.moodAggressive),
+    party: row.read(songAnalysis.soundParty),
+    acoustic: row.read(songAnalysis.soundAcoustic),
+    instrumentScoresJson: row.read(songAnalysis.instrumentScoresJson),
+  );
 
   /// Label, mood and tempo columns of present analysed songs (all of them,
   /// or only [songIds]), in one query. No embeddings.
@@ -267,8 +272,8 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     final query = _presentOnly([
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
       a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
-      a.bpm, a.danceability, a.moodHappy, a.moodSad, a.moodRelaxed, //
-      a.moodAggressive, a.musicalKey, ..._soundInstrumentColumns,
+      a.bpm, a.danceability, a.musicalKey, //
+      ..._moodInstrumentColumns,
     ]);
     if (songIds != null) query.where(a.songId.isIn(songIds));
     return [
@@ -284,14 +289,10 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
             hasVocals: row.read(a.hasVocals)!,
             languageCode: row.read(a.languageCode),
             languageProbability: row.read(a.languageProbability),
-            soundInstrument: _soundInstrumentOf(row),
+            scores: _moodInstrumentOf(row),
           ),
           bpm: row.read(a.bpm),
           danceability: row.read(a.danceability)!,
-          moodHappy: row.read(a.moodHappy)!,
-          moodSad: row.read(a.moodSad)!,
-          moodRelaxed: row.read(a.moodRelaxed)!,
-          moodAggressive: row.read(a.moodAggressive)!,
           musicalKey: row.read(a.musicalKey),
         ),
     ];
@@ -311,7 +312,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
     required bool hasVocals,
     required String? languageCode,
     required double? languageProbability,
-    required SoundInstrumentScores soundInstrument,
+    required MoodInstrumentScores scores,
   }) {
     final present = [
       for (final (label, score) in guesses)
@@ -324,7 +325,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
       hasVocals: hasVocals,
       languageCode: languageCode,
       languageProbability: languageProbability,
-      soundInstrument: soundInstrument,
+      scores: scores,
     );
   }
 
@@ -350,11 +351,13 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
   }
 }
 
-/// The Sound and Instrument scores of one stored analysis row.
-SoundInstrumentScores soundInstrumentScoresOf(SongAnalysisRow row) =>
-    SoundInstrumentScores(
-      party: row.soundParty,
-      acoustic: row.soundAcoustic,
-      electronic: row.soundElectronic,
-      instrumentScoresJson: row.instrumentScoresJson,
-    );
+/// The mood and instrument scores of one stored analysis row.
+MoodInstrumentScores moodInstrumentScoresOf(SongAnalysisRow row) => MoodInstrumentScores(
+  relaxed: row.moodRelaxed,
+  happy: row.moodHappy,
+  sad: row.moodSad,
+  aggressive: row.moodAggressive,
+  party: row.soundParty,
+  acoustic: row.soundAcoustic,
+  instrumentScoresJson: row.instrumentScoresJson,
+);

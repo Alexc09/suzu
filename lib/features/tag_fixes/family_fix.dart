@@ -2,14 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/database/enums.dart';
 
-/// What the user picked in a "Wrong sound tag?" or "Wrong instrument?"
-/// sheet. Tags are named by their enum name (`party`, `violin`).
+/// What the user picked in "Wrong instrument?". Tags are named by
+/// their enum name (`violin`).
 @immutable
 sealed class FamilyPick {
   const FamilyPick();
 }
 
-/// "Not Party" / "No violin".
+/// "No violin".
 final class RemoveFamilyTag extends FamilyPick {
   const RemoveFamilyTag(this.tag);
   final String tag;
@@ -58,25 +58,24 @@ List<String> removableTags(List<String> current, String? tappedTag) => [
 
 /// "Party" or "Piano".
 String familyTagName(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
-  TagFamily.sound => l10n.soundTagName(tag),
+  TagFamily.mood => l10n.moodName(tag),
   TagFamily.instrument => l10n.instrumentTagName(tag),
 };
 
-/// "Party · Electronic", or "None" for no tags.
+/// "Happy · Party", or "None" for no tags.
 String familyTagsText(AppLocalizations l10n, TagFamily family, List<String> tags) => tags.isEmpty
     ? l10n.tagFamilyNone
     : [
         for (final tag in tags) familyTagName(l10n, family, tag),
       ].join(l10n.nowPlayingStyleSeparator);
 
-/// "Not Party" or "No violin".
-String removeTagText(AppLocalizations l10n, TagFamily family, String tag) => switch (family) {
-  TagFamily.sound => l10n.soundNotTag(l10n.soundTagName(tag)),
-  TagFamily.instrument => l10n.instrumentNoTag(l10n.instrumentTagNameLower(tag)),
-};
+/// "Mood set to Sad · Acoustic", or "Mood tags removed" when none is on.
+String moodFixDoneText(AppLocalizations l10n, List<String> moods) => moods.isEmpty
+    ? l10n.tagFamilyRemoved(TagFamily.mood.name)
+    : l10n.tagFixMoodSet(familyTagsText(l10n, TagFamily.mood, moods));
 
-/// The snackbar after a fix (design): "Party removed", "Violin added", or
-/// "Sound tags removed" after "None of these".
+/// The snackbar after an instrument fix (design): "Violin removed", "Violin added", or
+/// "Instrument tags removed" after "None of these".
 String familyFixDoneText(AppLocalizations l10n, TagFamily family, FamilyPick pick) =>
     switch (pick) {
       RemoveFamilyTag(:final tag) => l10n.tagFixFamilyTagRemoved(familyTagName(l10n, family, tag)),

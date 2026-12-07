@@ -91,7 +91,7 @@ void main() {
       expect(first.styles, {'Pop---K-pop'});
       expect(first.hasVocals, isTrue);
       expect(first.languageCode, 'ko');
-      expect(first.mood, SongMood.relaxed);
+      expect(first.moods, {SongMood.relaxed});
       expect(first.bpm, 128);
       expect(first.tempo, SongTempo.medium);
       expect(first.energyWord, SongEnergy.calm);
@@ -101,7 +101,7 @@ void main() {
       expect(second.hasVocals, isFalse);
       expect(second.languageCode, isNull);
       expect(second.aiLanguageCode, 'ja');
-      expect(second.mood, SongMood.happy);
+      expect(second.moods, {SongMood.happy});
       expect(second.bpm, isNull);
       expect(second.energyWord, SongEnergy.energetic);
     });
@@ -109,11 +109,9 @@ void main() {
     test("the user's fixes win, the latest one last", () async {
       await fix(ids[0], LabelField.vocals, LabelFixAction.set,
           VocalsValue.instrumental);
-      await fix(ids[0], LabelField.mood, LabelFixAction.set, 'sad');
       await fix(ids[0], LabelField.bpm, LabelFixAction.set, '140');
       await fix(ids[1], LabelField.vocals, LabelFixAction.set,
           VocalsValue.voice);
-      await fix(ids[1], LabelField.mood, LabelFixAction.clear);
       await fix(ids[1], LabelField.bpm, LabelFixAction.set, '70');
       await fix(ids[1], LabelField.bpm, LabelFixAction.clear);
 
@@ -121,28 +119,26 @@ void main() {
       final first = facts[ids[0]]!;
       expect(first.hasVocals, isFalse);
       expect(first.languageCode, isNull);
-      expect(first.mood, SongMood.sad);
       expect(first.bpm, 140);
       expect(first.tempo, SongTempo.fast);
       expect(first.energyWord, SongEnergy.calm); // Fixes keep the AI energy.
       expect(first.fixedFields,
-          {LabelField.vocals, LabelField.mood, LabelField.bpm});
+          {LabelField.vocals, LabelField.bpm});
       final second = facts[ids[1]]!;
       expect(second.hasVocals, isTrue);
-      expect(second.mood, isNull);
       expect(second.bpm, isNull);
     });
 
     test('facts for some songs only read those songs', () async {
-      await fix(ids[1], LabelField.mood, LabelFixAction.set, 'sad');
+      await fix(ids[1], LabelField.key, LabelFixAction.set, 'G minor');
       final facts = await repo.factsForSongs([ids[1], ids[2], 999]);
       expect(facts.keys, [ids[1]]);
-      expect(facts[ids[1]]!.mood, SongMood.sad);
+      expect(facts[ids[1]]!.musicalKey, 'G minor');
       expect(await repo.factsForSongs(const []), isEmpty);
     });
 
     test('LabelsRepository.allFixes returns every fix oldest first', () async {
-      await fix(ids[1], LabelField.mood, LabelFixAction.set, 'sad');
+      await fix(ids[1], LabelField.key, LabelFixAction.set, 'G minor');
       await fix(ids[0], LabelField.bpm, LabelFixAction.clear);
       final container = dataTestContainer(db);
       addTearDown(container.dispose);

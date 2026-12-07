@@ -155,9 +155,10 @@ StylesState _buildState(
   }
   for (final fix in input.familyFixes) {
     final value = fix.value;
-    if (value == null) continue; // "Don't tag" names no label.
+    // "Don't tag" names no label; a mood one can name a part of the moods (`MoodPart`).
+    if (value == null || fix.action == LabelFixAction.clear) continue;
     final kind = switch (fix.family) {
-      TagFamily.sound => LabelKind.sound,
+      TagFamily.mood => LabelKind.mood,
       TagFamily.instrument => LabelKind.instrument,
     };
     note(LabelKey(kind, value), fix.action, fix.songId, fix.id, fix.family);
@@ -206,7 +207,7 @@ class StylesActions {
   }
 
   /// Saves a fix of [key] with [action]: a style or language fix, or a
-  /// Sound or Instrument fix.
+  /// Mood or Instrument fix.
   Future<int> _addFix(LabelKey key, LabelFixAction action, int? songId) {
     if (key.field case final field?) {
       return _labels.addFix(

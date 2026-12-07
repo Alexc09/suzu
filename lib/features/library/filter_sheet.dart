@@ -17,6 +17,7 @@ import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/logic/search.dart';
 import 'package:music_player/data/providers.dart' show tuningProvider;
 
+import 'filter_rating.dart';
 import 'filter_words.dart';
 import 'library_providers.dart';
 import 'song_filter.dart';
@@ -49,8 +50,9 @@ abstract final class _FilterSizes {
 Future<void> showFilterSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const FilterSheet());
 
-/// "Filter songs" (spec §4.28, rules §6.22): style, language, voice, mood,
-/// sound, instrument and tempo chips with live counts, and a footer that says how many songs match.
+/// "Filter songs" (spec §4.28, rules §6.22): the rating's stars, then style, language, voice, mood,
+/// instrument and tempo chips with live counts (only with AI tags), and a footer that says how many
+/// songs match.
 class FilterSheet extends ConsumerStatefulWidget {
   const FilterSheet({super.key});
 
@@ -77,36 +79,46 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tags = ref.watch(libraryTagsProvider);
-    final songCount = ref.watch(librarySongsProvider).value?.length ?? 0;
-    final selection = ref.watch(songFilterProvider);
-    return switch (tags) {
-      AsyncData(:final value) => _content(context, l10n, value, selection, songCount),
-      _ => BottomSheetFrame(
+    final hasTagGroups = ref.watch(libraryTagFiltersAvailableProvider);
+    final songs = ref.watch(librarySongsProvider);
+    final stars = ref.watch(songRatingsProvider);
+    final selection = ref.watch(activeSongFilterProvider);
+    if (hasTagGroups.isLoading && !hasTagGroups.hasValue || !songs.hasValue || !stars.hasValue) {
+      return BottomSheetFrame(
         title: l10n.libraryFilterSheetTitle,
         child: const ListSkeleton(rowCount: 3),
+      );
+    }
+    final tags = hasTagGroups.value ?? false ? ref.watch(libraryTagsProvider).value : null;
+    return _content(
+      context,
+      l10n,
+      tags: tags,
+      selection: selection,
+      songCount: songs.requireValue.length,
+      counts: countFilterChips(
+        songIds: [for (final song in songs.requireValue) song.id],
+        tagsBySongId: tags?.filterTags ?? const {},
+        starsBySongId: stars.requireValue,
+        selection: selection,
       ),
-    };
+    );
   }
 
+  /// [tags] null: only the rating can be picked.
   Widget _content(
     BuildContext context,
-    AppLocalizations l10n,
-    LibraryTags tags,
-    FilterSelection selection,
-    int songCount,
-  ) {
+    AppLocalizations l10n, {
+    required LibraryTags? tags,
+    required FilterSelection selection,
+    required int songCount,
+    required FilterCounts counts,
+  }) {
     final notifier = ref.read(songFilterProvider.notifier);
-    final counts = countFilterChips(tags.filterTags, selection);
-    final chipsAtOpen = _styleChipsAtOpen ??= styleChipsAtOpen(
-      allStyles: [for (final c in tags.labels.styleCounts) c.label],
-      counts: counts.styleCounts,
-      picked: selection.styles,
-      biggestCount: _biggestStylesShown,
-    );
     // "The rest join when analysis finishes" is only true while analysis runs or waits for
     // charging.
     final isAnalysing =
+        tags != null &&
         tags.analysedSongCount < songCount &&
         (ref.watch(analysisProgressProvider).value?.isActive ?? false);
     return Column(
@@ -121,90 +133,21 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
             removeBottom: true,
             child: BottomSheetFrame(
               title: l10n.libraryFilterSheetTitle,
-              subtitle: l10n.libraryFilterSheetSubtitle,
+              // It explains how several groups work together.
+              subtitle: tags == null ? null : l10n.libraryFilterSheetSubtitle,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (isAnalysing)
                     _Note(icon: AppIcons.info, text: l10n.libraryFilterAnalysingNote),
-                  _GroupLabel(l10n.libraryFilterStyle),
-                  _StyleChips(
-                    query: _styleQuery,
-                    labels: tags.labels,
-                    chipsAtOpen: chipsAtOpen,
-                    counts: counts.styleCounts,
-                    selection: selection,
-                    onToggle: notifier.toggleStyle,
-                    onQueryChanged: () => setState(() {}),
+                  _GroupLabel(l10n.libraryFilterRating),
+                  FilterRatingPicker(
+                    minStars: selection.minStars,
+                    counts: counts,
+                    onTapStar: notifier.tapStar,
+                    onClear: notifier.clearStars,
                   ),
-                  _GroupLabel(l10n.libraryFilterLanguage),
-                  _ChipWrap(
-                    children: [
-                      for (final language in _languagesAtOpen ??= _languagesByCount(
-                        counts.languageCounts,
-                        tags.labels,
-                        l10n,
-                      ))
-                        _CountChip(
-                          label: languageName(language, l10n),
-                          count: counts.languageCounts[language] ?? 0,
-                          isSelected: selection.languages.contains(language),
-                          onTap: () => notifier.toggleLanguage(language),
-                        ),
-                    ],
-                  ),
-                  _GroupLabel(l10n.libraryFilterVoice),
-                  _ChipWrap(
-                    children: [
-                      for (final voice in SongVoice.values)
-                        _CountChip(
-                          label: voice.label(l10n),
-                          count: counts.voiceCounts[voice]!,
-                          isSelected: selection.voices.contains(voice),
-                          onTap: () => notifier.toggleVoice(voice),
-                        ),
-                    ],
-                  ),
-                  _GroupLabel(l10n.libraryFilterMood),
-                  _ChipWrap(
-                    children: [
-                      for (final mood in SongMood.values)
-                        _CountChip(
-                          label: mood.label(l10n),
-                          count: counts.moodCounts[mood]!,
-                          isSelected: selection.moods.contains(mood),
-                          onTap: () => notifier.toggleMood(mood),
-                        ),
-                    ],
-                  ),
-                  _GroupLabel(l10n.libraryFilterSound),
-                  _ChipWrap(
-                    children: [
-                      for (final tag in SoundTag.values)
-                        _CountChip(
-                          label: tag.label(l10n),
-                          count: counts.soundCounts[tag]!,
-                          isSelected: selection.sounds.contains(tag),
-                          onTap: () => notifier.toggleSound(tag),
-                        ),
-                    ],
-                  ),
-                  _GroupLabel(l10n.libraryFilterInstruments),
-                  _ChipWrap(
-                    children: [
-                      for (final tag in InstrumentTag.values)
-                        _CountChip(
-                          label: tag.label(l10n),
-                          count: counts.instrumentCounts[tag]!,
-                          isSelected: selection.instruments.contains(tag),
-                          onTap: () => notifier.toggleInstrument(tag),
-                        ),
-                    ],
-                  ),
-                  if (tags.bpmBounds case final bounds?) ...[
-                    _GroupLabel(l10n.libraryFilterTempo),
-                    _TempoPicker(bounds: bounds, selected: selection.bpm, notifier: notifier),
-                  ],
+                  if (tags != null) ..._tagGroups(l10n, tags, selection, counts),
                 ],
               ),
             ),
@@ -213,6 +156,90 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         _Footer(selection: selection, matchCount: counts.matchCount, songCount: songCount),
       ],
     );
+  }
+
+  /// The groups that use the AI's tags.
+  List<Widget> _tagGroups(
+    AppLocalizations l10n,
+    LibraryTags tags,
+    FilterSelection selection,
+    FilterCounts counts,
+  ) {
+    final notifier = ref.read(songFilterProvider.notifier);
+    final chipsAtOpen = _styleChipsAtOpen ??= styleChipsAtOpen(
+      allStyles: [for (final c in tags.labels.styleCounts) c.label],
+      counts: counts.styleCounts,
+      picked: selection.styles,
+      biggestCount: _biggestStylesShown,
+    );
+    return [
+      _GroupLabel(l10n.libraryFilterStyle),
+      _StyleChips(
+        query: _styleQuery,
+        labels: tags.labels,
+        chipsAtOpen: chipsAtOpen,
+        counts: counts.styleCounts,
+        selection: selection,
+        onToggle: notifier.toggleStyle,
+        onQueryChanged: () => setState(() {}),
+      ),
+      _GroupLabel(l10n.libraryFilterLanguage),
+      _ChipWrap(
+        children: [
+          for (final language in _languagesAtOpen ??= _languagesByCount(
+            counts.languageCounts,
+            tags.labels,
+            l10n,
+          ))
+            _CountChip(
+              label: languageName(language, l10n),
+              count: counts.languageCounts[language] ?? 0,
+              isSelected: selection.languages.contains(language),
+              onTap: () => notifier.toggleLanguage(language),
+            ),
+        ],
+      ),
+      _GroupLabel(l10n.libraryFilterVoice),
+      _ChipWrap(
+        children: [
+          for (final voice in SongVoice.values)
+            _CountChip(
+              label: voice.label(l10n),
+              count: counts.voiceCounts[voice]!,
+              isSelected: selection.voices.contains(voice),
+              onTap: () => notifier.toggleVoice(voice),
+            ),
+        ],
+      ),
+      _GroupLabel(l10n.libraryFilterMood),
+      _ChipWrap(
+        children: [
+          for (final mood in SongMood.values)
+            _CountChip(
+              label: mood.label(l10n),
+              count: counts.moodCounts[mood]!,
+              isSelected: selection.moods.contains(mood),
+              onTap: () => notifier.toggleMood(mood),
+            ),
+        ],
+      ),
+      _GroupLabel(l10n.libraryFilterInstruments),
+      _ChipWrap(
+        children: [
+          for (final tag in InstrumentTag.values)
+            _CountChip(
+              label: tag.label(l10n),
+              count: counts.instrumentCounts[tag]!,
+              isSelected: selection.instruments.contains(tag),
+              onTap: () => notifier.toggleInstrument(tag),
+            ),
+        ],
+      ),
+      if (tags.bpmBounds case final bounds?) ...[
+        _GroupLabel(l10n.libraryFilterTempo),
+        _TempoPicker(bounds: bounds, selected: selection.bpm, notifier: notifier),
+      ],
+    ];
   }
 
   /// Every language any song shows, most songs (with the picks at open) first.

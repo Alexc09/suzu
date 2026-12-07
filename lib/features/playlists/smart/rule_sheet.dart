@@ -82,7 +82,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
   List<SmartValueCount> _valuesOf(SmartLibrary library) {
     if (!identical(library, _valuesFrom)) {
       _valuesFrom = library;
-      _values = smartValueCounts(_field, library);
+      _values = smartValueCounts(_field, library, picked: widget.rule.values);
     }
     return _values;
   }
@@ -154,7 +154,16 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
               ),
             ),
           ...switch (_field.kind) {
-            SmartValueKind.choice => [_choiceCard(wording)],
+            SmartValueKind.choice => [
+              _choiceCard(wording),
+              if (_draft.showsNeedsAll)
+                _AnyOrAll(
+                  needsAll: _draft.rule.needsAll,
+                  onChanged: _draft.canPickNeedsAll
+                      ? (needsAll) => setState(() => _draft = _draft.withNeedsAll(needsAll))
+                      : null,
+                ),
+            ],
             SmartValueKind.list => _listValues(wording, library),
             SmartValueKind.number => [_numbers(l10n)],
           },
@@ -308,6 +317,46 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
               ],
             )
           : first,
+    );
+  }
+}
+
+/// "Songs with [Any of these | All of these]" under the moods (design `.sp-join`: padding
+/// 14 24 2). Dimmed while [onChanged] is null.
+class _AnyOrAll extends StatelessWidget {
+  const _AnyOrAll({required this.needsAll, required this.onChanged});
+
+  final bool needsAll;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final onChanged = this.onChanged;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 14, AppSpacing.xl, 2),
+      child: Wrap(
+        spacing: AppSpacing.md,
+        runSpacing: AppSpacing.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            l10n.smartSongsWith,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+          ),
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: Text(l10n.smartAnyOfThese)),
+              ButtonSegment(value: true, label: Text(l10n.smartAllOfThese)),
+            ],
+            selected: {needsAll},
+            onSelectionChanged: onChanged == null ? null : (picked) => onChanged(picked.single),
+          ),
+        ],
+      ),
     );
   }
 }

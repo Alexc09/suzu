@@ -23,12 +23,12 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 
-/// Sound and Instrument labels on the Styles tab, label pages, Pick labels
+/// Mood and Instrument labels on the Styles tab, label pages, Pick labels
 /// and Filter songs, on three made-up songs.
 void main() {
   late AppDatabase db;
   late List<int> ids;
-  const electronicSound = LabelKey(LabelKind.sound, 'electronic');
+  const acousticMood = LabelKey(LabelKind.mood, 'acoustic');
   const piano = LabelKey(LabelKind.instrument, 'piano');
 
   setUpAll(loadAppFonts);
@@ -48,9 +48,9 @@ void main() {
         id,
         embedding: axisEmbedding(index, random),
         styles: [
-          index < 2 ? ('Electronic---Electro', 0.6) : ('Pop---K-pop', 0.6),
+          index < 2 ? ('Rock---Acoustic', 0.6) : ('Pop---K-pop', 0.6),
         ],
-        soundElectronic: 0.9,
+        soundAcoustic: 0.9,
         soundParty: index == 0 ? 0.8 : 0.1,
         // Violin is never in a song's top 3 of 40, so it is never a tag.
         instrumentScores: instruments({
@@ -108,7 +108,7 @@ void main() {
   );
 
   for (final variant in themeVariants) {
-    testWidgets('Styles tab: "Sound and instruments" chips (${variant.name})', (
+    testWidgets('Styles tab: "Moods and instruments" chips (${variant.name})', (
       tester,
     ) async {
       await show(
@@ -122,7 +122,7 @@ void main() {
           textScale: variant.textScale,
         ),
       );
-      final heading = find.text('Sound and instruments');
+      final heading = find.text('Moods and instruments');
       await tester.scrollUntilVisible(
         heading,
         200,
@@ -131,11 +131,11 @@ void main() {
       await tester.pump();
       expect(heading, findsOneWidget);
       // Each chip shows its name and, smaller, its song count.
-      for (final label in ['Electronic  3', 'Party  1', 'Piano  2']) {
+      for (final label in ['Acoustic  3', 'Party  1', 'Piano  2']) {
         expect(chipLabelled(label, StylesTagChip), findsOneWidget, reason: label);
       }
       expect(
-        find.bySemanticsLabel('Electronic, Sound, 3 songs'),
+        find.bySemanticsLabel('Acoustic, Mood, 3 songs'),
         findsOneWidget,
       );
       await expectAccessibleTapTargets(tester);
@@ -144,8 +144,8 @@ void main() {
 
   // The "why" line ("Guessed on your phone…") was dropped from the design on 2026-12-06.
   testWidgets('label pages show the kind and count, with no "why" line', (tester) async {
-    await show(tester, app(const LabelPage(labelKey: electronicSound)));
-    expect(find.text('Sound · 3 songs'), findsOneWidget);
+    await show(tester, app(const LabelPage(labelKey: acousticMood)));
+    expect(find.text('Mood · 3 songs'), findsOneWidget);
     expect(find.textContaining('Guessed on your phone'), findsNothing);
 
     await tester.pumpWidget(app(const LabelPage(labelKey: piano)));
@@ -155,9 +155,8 @@ void main() {
     expect(find.text('Quiet Harbour'), findsNothing);
   });
 
-  testWidgets('"Not Piano", Put back, Hide and Pin work for an instrument', (
-    tester,
-  ) async {
+  for (final (name, key) in [('an instrument', piano), ('a mood', acousticMood)]) {
+    testWidgets('"Not …", Put back, Hide and Pin work for $name', (tester) async {
     await show(tester, app(const SizedBox()));
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SizedBox)),
@@ -170,45 +169,43 @@ void main() {
         })
         .then((s) => s!);
 
-    await tester.runAsync(() => actions.removeSong(ids[0], piano));
+    final all = (await state()).songIdsOf(key);
+    await tester.runAsync(() => actions.removeSong(ids[0], key));
     var now = await state();
-    expect(now.songIdsOf(piano), [ids[1]]);
-    final removed = now.removedByLabel[piano]!.single;
+    expect(now.songIdsOf(key), all.skip(1));
+    final removed = now.removedByLabel[key]!.single;
     expect(removed.songId, ids[0]);
     await tester.runAsync(() => actions.putBack(removed));
-    expect((await state()).songIdsOf(piano), [ids[0], ids[1]]);
+    expect((await state()).songIdsOf(key), all);
 
-    await tester.runAsync(() => actions.pin(piano));
-    expect((await state()).pinned, [piano]);
-    final undoHide = await tester.runAsync(() => actions.hide(piano));
+    await tester.runAsync(() => actions.pin(key));
+    expect((await state()).pinned, [key]);
+    final undoHide = await tester.runAsync(() => actions.hide(key));
     now = await state();
-    expect(now.isHidden(piano), isTrue);
+    expect(now.isHidden(key), isTrue);
     expect(now.pinned, isEmpty);
     await tester.runAsync(() async => undoHide!());
     now = await state();
-    expect(now.isHidden(piano), isFalse);
-    expect(now.pinned, [piano]);
+    expect(now.isHidden(key), isFalse);
+    expect(now.pinned, [key]);
   });
+  }
 
-  testWidgets('Pick labels marks each row Style or Sound', (tester) async {
+  testWidgets('Pick labels marks each row Style or Mood', (tester) async {
     await show(tester, app(opener(showLabelPickerSheet)));
     await tester.tap(find.text('Open'));
     await settle(tester);
-    await tester.enterText(find.byType(TextField), 'elec');
+    await tester.enterText(find.byType(TextField), 'acou');
     await settle(tester);
-    expect(find.text('Sound · How it sounds, not a style'), findsOneWidget);
-    expect(find.text('Style · Electronic'), findsOneWidget);
-    final sound = tester.getTopLeft(
-      find.text('Sound · How it sounds, not a style'),
-    );
-    final style = tester.getTopLeft(find.text('Style · Electronic'));
-    expect(sound.dy, lessThan(style.dy)); // Sound has 3 songs, Electro 2.
+    final mood = tester.getTopLeft(find.text('Mood'));
+    final style = tester.getTopLeft(find.text('Style · Rock'));
+    expect(mood.dy, lessThan(style.dy)); // The mood has 3 songs, the style 2.
     await expectAccessibleTapTargets(tester);
   });
 
   for (final variant in themeVariants) {
     testWidgets(
-      'Filter songs: Sound and Instruments groups (${variant.name})',
+      'Filter songs: Mood and Instruments groups (${variant.name})',
       (tester) async {
         await show(
           tester,
@@ -222,7 +219,7 @@ void main() {
         await settle(tester);
         Finder shown(String text) =>
             text.contains('  ') ? chipLabelled(text, FilterChip) : find.text(text);
-        for (final text in ['Sound', 'Instruments', 'Party  1', 'Piano  2']) {
+        for (final text in ['Mood', 'Instruments', 'Party  1', 'Piano  2']) {
           await tester.scrollUntilVisible(
             shown(text),
             100,

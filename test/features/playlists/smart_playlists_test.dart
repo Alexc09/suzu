@@ -386,7 +386,7 @@ void main() {
       await settleSmart(tester);
       expect(
         find.text(
-          'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals '
+          'AI features are off, so rules on style, mood, instruments, tempo, key, vocals '
           'and language can’t be added or changed.',
         ),
         findsOneWidget,
@@ -402,7 +402,7 @@ void main() {
         find.text('AI features are off. Turn them on in Settings to use these rules.'),
         findsOneWidget,
       );
-      expect(find.text('Off while AI features are off'), findsNWidgets(9));
+      expect(find.text('Off while AI features are off'), findsNWidgets(8));
       await tester.tap(find.text('Style'));
       await settleSmart(tester);
       expect(find.text('Songs must match every rule.'), findsOneWidget, reason: 'still open');
@@ -431,12 +431,12 @@ void main() {
       await settleSmart(tester);
       await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
       await settleSmart(tester);
-      expect(find.text('The song’s strongest mood.'), findsOneWidget);
+      expect(find.text('A song can have several moods, like happy and party.'), findsOneWidget);
       expect(find.text('Mood is'), findsOneWidget);
       expect(find.text('Mood is not'), findsOneWidget);
       final ticked = find.byIcon(AppIcons.checkBox);
       expect(ticked, findsOneWidget);
-      expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNWidgets(3));
+      expect(find.byIcon(AppIcons.checkBoxOutlineBlank), findsNWidgets(5));
       // Value rows are the design's 56 dp (design review B03: a Checkbox made them 68).
       final row = find.ancestor(of: ticked, matching: find.byType(InkWell)).first;
       expect(tester.getSize(row).height, 56);
@@ -450,6 +450,49 @@ void main() {
       expect(find.bySemanticsLabel('Change rule: Mood is not relaxed'), findsOneWidget);
       expect(find.text('No songs match'), findsWidgets); // the count and the empty state
       expect(find.text('Remove a rule, or pick more values in one.'), findsOneWidget);
+      await closeDatabase(tester, db);
+    });
+
+    testWidgets('moods: "Any of these" or "All of these" with two or more, not for "is not"', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final (db, _) = await seeded(
+        tester,
+        smart: {
+          'Calm band': [relaxed],
+        },
+      );
+      await tester.pumpWidget(builderApp(db));
+      await settleSmart(tester);
+      await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
+      await settleSmart(tester);
+      SegmentedButton<bool> anyOrAll() =>
+          tester.widget(find.byWidgetPredicate((w) => w is SegmentedButton<bool>));
+      expect(find.text('Songs with'), findsOneWidget);
+      expect(anyOrAll().selected, {false});
+      expect(anyOrAll().onSelectionChanged, isNull, reason: 'one mood needs no choice');
+
+      await tester.ensureVisible(find.text('Party'));
+      await tester.tap(find.text('Party'));
+      await tester.pump();
+      expect(find.text('2 songs match with this rule'), findsOneWidget);
+      await tester.ensureVisible(find.text('All of these'));
+      await tester.tap(find.text('All of these'));
+      await tester.pump();
+      expect(anyOrAll().selected, {true});
+      expect(find.text('No songs match with this rule'), findsOneWidget);
+      await expectAccessibleTapTargets(tester);
+
+      await tester.ensureVisible(find.text('Mood is not'));
+      await tester.tap(find.text('Mood is not'));
+      await tester.pump();
+      expect(find.text('Songs with'), findsNothing);
+      await tester.tap(find.text('Mood is'));
+      await tester.pump();
+      await tester.tap(find.text('Done'));
+      await settleSmart(tester);
+      expect(find.bySemanticsLabel('Change rule: Mood is relaxed and party'), findsOneWidget);
       await closeDatabase(tester, db);
     });
 

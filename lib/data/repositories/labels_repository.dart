@@ -53,7 +53,7 @@ class LabelsRepository {
   /// Undoes a fix.
   Future<void> removeFix(int fixId) => _db.labelQueries.deleteFix(fixId);
 
-  /// Saves a Sound or Instrument fix ("Not Party", "No violin", adding a
+  /// Saves a Mood or Instrument fix ("Not Party", "No violin", adding a
   /// missing tag, "don't tag", "Hide this label"). Same rules as [addFix].
   Future<int> addTagFamilyFix(TagFamilyFix fix) {
     _checkSongId(fix.action, fix.songId);
@@ -79,13 +79,11 @@ class LabelsRepository {
     });
   }
 
-  /// Undoes a Sound or Instrument fix.
-  Future<void> removeTagFamilyFix(int fixId) =>
-      _db.tagFamilyFixQueries.deleteFix(fixId);
+  /// Undoes a Mood or Instrument fix.
+  Future<void> removeTagFamilyFix(int fixId) => _db.tagFamilyFixQueries.deleteFix(fixId);
 
-  /// Every Sound and Instrument fix with its id, oldest first.
-  Future<List<TagFamilyFixRow>> allTagFamilyFixes() =>
-      _db.tagFamilyFixQueries.allFixes();
+  /// Every Mood and Instrument fix with its id, oldest first.
+  Future<List<TagFamilyFixRow>> allTagFamilyFixes() => _db.tagFamilyFixQueries.allFixes();
 
   Future<List<TagFamilyFixRow>> tagFamilyFixesForSong(int songId) =>
       _db.tagFamilyFixQueries.fixesForSong(songId);
@@ -103,10 +101,8 @@ class LabelsRepository {
   }
 
   static bool _isKnownTag(TagFamilyFix fix) => switch (fix.family) {
-    TagFamily.sound => SoundTag.values.asNameMap().containsKey(fix.value),
-    TagFamily.instrument => InstrumentTag.values.asNameMap().containsKey(
-      fix.value,
-    ),
+    TagFamily.mood => SongMood.values.asNameMap().containsKey(fix.value),
+    TagFamily.instrument => InstrumentTag.values.asNameMap().containsKey(fix.value),
   };
 
   /// Every fix with its id, oldest first (later fixes win when applied in
@@ -159,10 +155,6 @@ UserLabelFix userLabelFixOf(LabelFix row) => UserLabelFix(
   value: row.value,
 );
 
-/// A stored Sound or Instrument fix as the rules take it.
-TagFamilyFix tagFamilyFixOf(TagFamilyFixRow row) => TagFamilyFix(
-  songId: row.songId,
-  family: row.family,
-  action: row.action,
-  value: row.value,
-);
+/// A stored Mood or Instrument fix as the rules take it.
+TagFamilyFix tagFamilyFixOf(TagFamilyFixRow row) =>
+    TagFamilyFix(songId: row.songId, family: row.family, action: row.action, value: row.value);

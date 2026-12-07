@@ -13,25 +13,25 @@ import 'styles_state.dart';
 String labelSongCountText(AppLocalizations l10n, int count, {required bool isAnalysing}) =>
     isAnalysing ? l10n.stylesSongsSoFar(count) : l10n.songCount(count);
 
-/// "K-pop", "Japanese", or the translated Sound or Instrument name ("Party",
+/// "K-pop", "Japanese", or the translated Mood or Instrument name ("Party",
 /// "Piano").
 String labelName(AppLocalizations l10n, LabelKey key) => switch (key.kind) {
   LabelKind.style || LabelKind.language => labelDisplayName(key.kind, key.label),
-  LabelKind.sound => l10n.soundTagName(key.label),
+  LabelKind.mood => l10n.moodName(key.label),
   LabelKind.instrument => l10n.instrumentTagName(key.label),
 };
 
-/// "Style", "Language", "Sound" or "Instrument": tells Electronic the Sound
-/// tag from the Electronic style group.
+/// "Style", "Language", "Mood" or "Instrument": tells the mood Acoustic
+/// from a style with the same name.
 String labelKindText(AppLocalizations l10n, LabelKind kind) => l10n.tagKindName(kind.name);
 
-/// "Pop · 84 songs", "Language sung · 84 songs" or "Sound · 84 songs".
+/// "Pop · 84 songs", "Language sung · 84 songs" or "Mood · 84 songs".
 String labelMetaText(AppLocalizations l10n, LabelKey key, int count, {required bool isAnalysing}) {
   final songs = labelSongCountText(l10n, count, isAnalysing: isAnalysing);
   final group = switch (key.kind) {
     LabelKind.style => key.styleGroup,
     LabelKind.language => l10n.stylesLanguageSung,
-    LabelKind.sound || LabelKind.instrument => labelKindText(l10n, key.kind),
+    LabelKind.mood || LabelKind.instrument => labelKindText(l10n, key.kind),
   };
   return group == null ? songs : l10n.stylesLabelMeta(group, songs);
 }
@@ -39,7 +39,7 @@ String labelMetaText(AppLocalizations l10n, LabelKey key, int count, {required b
 IconData labelIcon(LabelKind kind) => switch (kind) {
   LabelKind.style => AppIcons.graphicEq,
   LabelKind.language => AppIcons.translate,
-  LabelKind.sound => AppIcons.surroundSound,
+  LabelKind.mood => AppIcons.mood,
   LabelKind.instrument => AppIcons.piano,
 };
 

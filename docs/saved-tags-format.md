@@ -64,14 +64,14 @@ One UTF-8 JSON object:
 | `key` | no | Key name (`C major`, `F# minor` …) and strength 0–1. |
 | `danceability` | yes | 0–1. |
 | `moods` | yes | `happy`, `sad`, `relaxed`, `aggressive`, each 0–1. |
-| `party`, `acoustic`, `electronic` | no | Sound scores, each 0–1 (Essentia's party, acoustic and electronic classifiers). Missing means the song has no Sound tags. |
+| `party`, `acoustic`, `electronic` | no | Scores, each 0–1 (Essentia's party, acoustic and electronic classifiers). Party and acoustic are moods; electronic is saved but not shown. Missing means the AI gives the song neither mood. |
 | `instruments` | no | All 40 Jamendo instrument labels with their score, 0–1 (3 decimals). Missing means the song has no Instrument tags. |
 | `embedding` | yes | `embedding.size` float32 values, encoded as `embedding.encoding` says. |
 
 ## How the app reads it
 - **Matching:** a song on the phone matches an entry when the file names are equal and the song's folder ends with the entry's `relativePath`, by whole folder names (`Music/K-Pop/` ends with `K-Pop/`, not with `Pop/`). Case, Latin accents and Unicode composition are ignored, because macOS often stores names decomposed. If several entries fit a song, the one with the longest `relativePath` wins. An entry that fits two songs equally well is not used, so a wrong song never gets tags.
 - **Writing:** matched songs get a `song_analysis` row with `source = imported`. A second import replaces earlier imported rows. Songs tagged on the phone (`source = phone`) keep their tags, and the user's label fixes are never touched.
-- **Sound and Instruments:** the raw scores are stored, so the rules can be retuned later (`labels` in `assets/config/tuning.json`). A Sound tag (Party, Acoustic, Electronic) shows when its score is at least 0.7; a song can have none, one or several. An Instrument tag shows when its label is among the song's 3 highest of the 40 scores and scores at least 0.3: `piano` is Piano, `synthesizer` Synth, `drums` Drums, `violin` Violin, and `guitar`, `electricguitar`, `acousticguitar` and `classicalguitar` are all Guitar (shown once). Other labels show nothing. The user's fixes win over these rules.
+- **Moods and instruments:** the raw scores are stored, so the rules can be retuned later (`labels` in `assets/config/tuning.json`). A mood (relaxed, happy, sad, aggressive, party, acoustic) shows when its score is at least 0.7, and the strongest of the first four always shows; a song can have several. An Instrument tag shows when its label is among the song's 3 highest of the 40 scores and scores at least 0.3: `piano` is Piano, `synthesizer` Synth, `drums` Drums, `violin` Violin, and `guitar`, `electricguitar`, `acousticguitar` and `classicalguitar` are all Guitar (shown once). Other labels show nothing. The user's fixes win over these rules.
 - **Report:** entries in the file, songs matched, entries with no song, entries that fit several songs, malformed entries skipped (with the first reasons), and songs that kept their phone tags.
 - **Errors:** a file that is not JSON, has another `format`, a higher `version`, or another embedding size or encoding is refused with a message. A malformed song entry is skipped and counted; the rest still import.
 

@@ -51,18 +51,6 @@ final class VoiceChoice extends TagChoice {
   LabelField get field => LabelField.vocals;
 }
 
-/// One of the four moods by name ("happy"), or null for "don't tag".
-final class MoodChoice extends TagChoice {
-  const MoodChoice(this.mood);
-  final String? mood;
-  @override
-  bool operator ==(Object other) => other is MoodChoice && other.mood == mood;
-  @override
-  int get hashCode => Object.hash(MoodChoice, mood);
-  @override
-  LabelField get field => LabelField.mood;
-}
-
 /// Tempo in BPM, or null for "don't tag".
 final class TempoChoice extends TagChoice {
   const TempoChoice(this.bpm);
@@ -94,7 +82,7 @@ bool removesTag(TagChoice choice) => switch (choice) {
   StyleChoice(:final styleLabel) => styleLabel == null,
   LanguageChoice(:final languageCode) => languageCode == null,
   VoiceChoice(:final hasSinging) => hasSinging == false,
-  MoodChoice() || TempoChoice() || KeyChoice() => false,
+  TempoChoice() || KeyChoice() => false,
 };
 
 /// The fixes that make [choice] true for [songId], in the order to save
@@ -163,11 +151,6 @@ bool removesTag(TagChoice choice) => switch (choice) {
           if (hasSinging != true) LabelField.language,
         },
       );
-    case MoodChoice(:final mood):
-      return (
-        fixes: [setOrClear(LabelField.mood, mood)],
-        fields: {LabelField.mood},
-      );
     case TempoChoice(:final bpm):
       return (
         fixes: [setOrClear(LabelField.bpm, bpm?.toString())],
@@ -208,7 +191,6 @@ TagChoice? currentChoice(LabelField field, List<UserLabelFix> fixes) {
     LabelField.vocals => VoiceChoice(
       hasSinging: value == null ? null : value == VocalsValue.voice,
     ),
-    LabelField.mood => MoodChoice(value),
     LabelField.bpm => TempoChoice(value == null ? null : int.tryParse(value)),
     LabelField.key => KeyChoice(value),
   };

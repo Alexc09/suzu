@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
@@ -11,25 +13,32 @@ import 'tag_fix_actions.dart';
 import 'tag_fix_wording.dart';
 import 'wrong_tag_sheet.dart';
 
-/// Opens "Wrong tag?" for [field] of [songId] over the current screen (spec
-/// §4.12) and runs the whole fix: saves the pick with a snackbar and Undo,
-/// then offers "Fix similar songs too?" when the fix removed a wrong tag
-/// (§4.13, §6.9). Returns when the user is back on the screen that opened it.
+/// "Wrong tag?" for [field] of [songId] (spec §4.12), shown inside the Song info sheet instead of
+/// Song info. [onClose] goes back to Song info: the back arrow, or a pick, which is then saved.
+/// [sheetContext] is the sheet's own context, which stays when the view goes.
 ///
 /// This is the seam Song info uses: `lib/app` passes this function to Now
 /// playing, because features never import each other.
-Future<void> showWrongTagSheet(
-  BuildContext context, {
+Widget wrongTagView(
+  BuildContext sheetContext, {
   required int songId,
   required LabelField field,
-}) async {
+  required VoidCallback onClose,
+}) => WrongTagSheet(
+  songId: songId,
+  field: field,
+  onBack: onClose,
+  onPick: (pick) {
+    onClose();
+    unawaited(_saveTagFix(sheetContext, songId, pick));
+  },
+);
+
+/// Saves [pick] with a snackbar and Undo, then offers "Fix similar songs too?" when the fix
+/// removed a wrong tag (§4.13, §6.9).
+Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) async {
   final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
-  final pick = await showAppBottomSheet<WrongTagPick>(
-    context: context,
-    builder: (_) => WrongTagSheet(songId: songId, field: field),
-  );
-  if (pick == null) return; // Closed without a pick: back to Song info.
   final (:choice, :before) = pick;
   final undo = await actions.apply(songId, choice);
   if (!context.mounted) return;
@@ -60,8 +69,8 @@ Future<void> showWrongTagSheet(
   }
 }
 
-/// "Undo" on a fixed Song info row (Style, Voice, Language, Tempo, Key,
-/// Mood): the AI's guess shows again, with "Back to the AI’s guess" and no
+/// "Undo" on a fixed Song info row (Style, Voice, Language, Tempo,
+/// Key): the AI's guess shows again, with "Back to the AI’s guess" and no
 /// Undo action (design). This is the seam Song info uses; `lib/app` passes
 /// it to Now playing.
 Future<void> backToTagAiGuess(

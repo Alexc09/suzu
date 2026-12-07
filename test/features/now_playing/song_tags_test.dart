@@ -80,8 +80,6 @@ void main() {
     expect(words.styleMaybeFrom, 0.20);
     expect(words.tempoMediumFromBpm, 90);
     expect(words.tempoFastFromBpm, 130);
-    expect(words.moodVeryFrom, 0.90);
-    expect(words.moodPlainFrom, 0.70);
     expect(words.energyCalmBelow, 0.0);
     expect(words.energyEnergeticAbove, 0.25);
   });
@@ -123,20 +121,6 @@ void main() {
       final tags = tagsOf(analysis(bpm: null));
       expect(tags.tempo, isNull);
       expect(tags.tempoValue(l10n), isNull);
-    });
-  });
-
-  group('mood level', () {
-    MoodLevel at(double happy) => tagsOf(analysis(happy: happy, relaxed: 0.1)).moodLevel;
-
-    test('Very from 0.90, plain just below', () {
-      expect(at(0.90), MoodLevel.very);
-      expect(at(0.89), MoodLevel.plain);
-    });
-
-    test('plain from 0.70, A bit just below', () {
-      expect(at(0.70), MoodLevel.plain);
-      expect(at(0.69), MoodLevel.aBit);
     });
   });
 
@@ -182,8 +166,6 @@ void main() {
       styleMaybeFrom: 0.6,
       tempoMediumFromBpm: 100,
       tempoFastFromBpm: 160,
-      moodVeryFrom: 0.95,
-      moodPlainFrom: 0.85,
       energyCalmBelow: 0.2,
       energyEnergeticAbove: 0.5,
     );
@@ -195,7 +177,6 @@ void main() {
     );
     expect(tags.styleConfidence, StyleConfidence.maybe); // default: sure
     expect(tags.tempo, Tempo.medium); // default: fast
-    expect(tags.moodLevel, MoodLevel.plain); // default: very
     expect(tags.energy, closeTo(0.4, 1e-9));
     expect(tags.energyWord, EnergyWord.steady); // default: energetic
 
@@ -305,17 +286,26 @@ void main() {
       expect(tagsOf(analysis(bpm: 140)).tempoValue(l10n), '140 BPM (fast)');
     });
 
-    test('mood: "Relaxed, also happy", "Very …", "A bit …"', () {
-      expect(tagsOf(analysis(relaxed: 0.75, happy: 0.5)).moodValue(l10n), 'Relaxed, also happy');
-      expect(tagsOf(analysis(sad: 0.95, relaxed: 0.4)).moodValue(l10n), 'Very sad, also relaxed');
-      expect(
-        tagsOf(analysis(aggressive: 0.5, happy: 0.3)).moodValue(l10n),
-        'A bit aggressive, also happy',
+    test('moods in a row; no line starts with the dot; "Not tagged" and what the AI said', () {
+      final song = analysis(
+        relaxed: 0.75,
+        happy: 0.9,
+      ).copyWith(soundParty: const Value(0.8), soundAcoustic: const Value(0.2));
+      SongTags withMoods(List<TagFamilyFix> fixes) => songTags(
+        song,
+        const [],
+        const LabelTuning(),
+        const SongTagTuning(),
+        familyFixes: fixes,
       );
+      expect(withMoods(const []).moodValue(l10n), 'Happy\u00a0· Relaxed\u00a0· Party');
+      final cleared = withMoods(familyFixesFor(1, TagFamily.mood, const []));
+      expect(cleared.moodValue(l10n), 'Not tagged');
+      expect(cleared.aiSaidMoods(l10n), 'Happy\u00a0· Relaxed\u00a0· Party');
     });
   });
 
-  test('Sound and Instruments come from the scores and the song\'s fixes', () {
+  test('Moods and instruments come from the scores and the song\'s fixes', () {
     final row = analysis().copyWith(
       soundParty: const Value(0.82),
       soundAcoustic: const Value(0.1),
@@ -329,48 +319,43 @@ void main() {
       const SongTagTuning(),
       familyFixes: familyFixesFor(1, TagFamily.instrument, ['piano']),
     );
-    expect(tags.sounds!.tags, ['party']);
-    expect(tags.sounds!.isFixed, isFalse);
+    expect(tags.moods.tags, contains('party'));
+    expect(tags.moods.isFixed, isFalse);
     expect(tags.instruments!.aiTags, ['synth', 'drums']);
     expect(tags.instruments!.tags, ['piano']);
     expect(tags.instruments!.isFixed, isTrue);
   });
 
-  group('Song info after the user\'s tempo, key and mood fixes (design 2026-12-06c)', () {
-    test('a tempo, key and mood fix show instead of the AI\'s guess', () {
+  group('Song info after the user\'s tempo and key fixes (design 2026-12-06c)', () {
+    test('a tempo and key fix show instead of the AI\'s guess', () {
       final tags = tagsOf(
         analysis(bpm: 140, musicalKey: 'C major', happy: 0.9, aggressive: 0.3),
         fixes: [
           fix(LabelField.bpm, LabelFixAction.set, '80'),
           fix(LabelField.key, LabelFixAction.set, 'D minor'),
-          fix(LabelField.mood, LabelFixAction.set, 'sad'),
         ],
       );
       expect(tags.tempoValue(l10n), '80 BPM (slow)');
       expect(tags.keyValue(l10n), 'D minor');
-      expect(tags.moodValue(l10n), 'Sad');
-      for (final field in [LabelField.bpm, LabelField.key, LabelField.mood]) {
+      for (final field in [LabelField.bpm, LabelField.key]) {
         expect(tags.isFixed(field), isTrue, reason: '$field');
       }
       expect(tags.aiSaid(l10n, LabelField.bpm), '140 BPM');
       expect(tags.aiSaid(l10n, LabelField.key), 'C major');
-      expect(tags.aiSaid(l10n, LabelField.mood), 'Very happy, also aggressive');
     });
 
-    test('"don\'t tag" shows "Not tagged" for voice, tempo, key and mood', () {
+    test('"don\'t tag" shows "Not tagged" for voice, tempo and key', () {
       final tags = tagsOf(
         analysis(),
         fixes: [
           fix(LabelField.vocals, LabelFixAction.clear, null),
           fix(LabelField.bpm, LabelFixAction.clear, null),
           fix(LabelField.key, LabelFixAction.clear, null),
-          fix(LabelField.mood, LabelFixAction.clear, null),
         ],
       );
       expect(tags.voiceValue(l10n), 'Not tagged');
       expect(tags.tempoValue(l10n), 'Not tagged');
       expect(tags.keyValue(l10n), 'Not tagged');
-      expect(tags.moodValue(l10n), 'Not tagged');
     });
 
     test('no fix: the AI\'s values and no "Fixed by you"', () {

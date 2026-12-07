@@ -17,8 +17,8 @@ import '../../features/player_bar/player_bar.dart';
 import '../../features/queue/queue_host.dart';
 import '../../features/queue/queue_page.dart';
 import '../../features/sound/sound_page.dart';
-import '../../features/tag_fixes/family_fix_flow.dart';
-import '../../features/tag_fixes/tag_fix_flow.dart';
+import '../../features/tag_fixes/family_fix_flow.dart' as tag_fixes;
+import '../../features/tag_fixes/tag_fix_flow.dart' as tag_fixes;
 import '../../platform/providers.dart';
 import 'app_navigation.dart';
 import 'shuffle_wiring.dart';
@@ -101,20 +101,31 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
   void openSound(BuildContext context) => Navigator.of(context).push(SoundPage.route());
 
   @override
-  void openWrongTag(BuildContext context, int songId, LabelField field) =>
-      showWrongTagSheet(context, songId: songId, field: field);
+  Widget wrongTagView(
+    BuildContext sheetContext,
+    int songId,
+    LabelField field, {
+    required VoidCallback onClose,
+  }) => tag_fixes.wrongTagView(sheetContext, songId: songId, field: field, onClose: onClose);
 
   @override
-  void openWrongFamilyTag(
-    BuildContext context,
+  Widget wrongFamilyTagView(
+    BuildContext sheetContext,
     int songId,
     TagFamily family, {
+    required VoidCallback onClose,
     String? tappedTag,
-  }) => showWrongFamilySheet(context, songId: songId, family: family, tappedTag: tappedTag);
+  }) => tag_fixes.wrongFamilyTagView(
+    sheetContext,
+    songId: songId,
+    family: family,
+    onClose: onClose,
+    tappedTag: tappedTag,
+  );
 
   @override
   void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
-      backToFamilyAiGuess(context, songId: songId, family: family);
+      tag_fixes.backToFamilyAiGuess(context, songId: songId, family: family);
 
   @override
   Future<Future<void> Function()> removeAt(int queueIndex) => _controller.removeAt(queueIndex);

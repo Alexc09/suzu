@@ -10,17 +10,15 @@ import '../../core/theme/app_icons.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
-import '../../core/widgets/dashed_border.dart';
 import '../../core/widgets/list_skeleton.dart';
-import '../../core/widgets/min_touch_target.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/database/enums.dart';
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
-import 'song_family_rows.dart';
 import 'song_info_parts.dart';
 import 'song_info_seams.dart';
+import 'song_instrument_rows.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
@@ -31,10 +29,11 @@ Future<void> showSongInfoSheet(BuildContext context, int songId) => showAppBotto
 );
 
 /// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
-/// Each tag row's "Wrong?" (or "Change" once fixed) opens the tag-fix sheet through the host.
+/// Each tag row's "Wrong?" (or "Change" once fixed) swaps the sheet's content for the host's fix
+/// view; its back arrow and the phone's Back return to Song info, where it was scrolled to.
 ///
 /// Ends with "Delete from phone" (Now playing has no song ⋮ in the design, so it lives here).
-class SongInfoSheet extends ConsumerWidget {
+class SongInfoSheet extends ConsumerStatefulWidget {
   const SongInfoSheet({super.key, required this.songId, required this.openerContext});
 
   final int songId;
@@ -44,7 +43,55 @@ class SongInfoSheet extends ConsumerWidget {
   final BuildContext openerContext;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SongInfoSheet> createState() => _SongInfoSheetState();
+}
+
+class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
+  /// The "Wrong tag?" view that shows instead of Song info; null shows Song info.
+  Widget? _fixView;
+
+  int get songId => widget.songId;
+
+  void _closeFixView() => setState(() => _fixView = null);
+
+  void _fixTag(LabelField field) => setState(
+    () => _fixView = ref
+        .read(nowPlayingHostProvider)
+        .wrongTagView(context, songId, field, onClose: _closeFixView),
+  );
+
+  void _fixFamily(TagFamily family, {String? tappedTag}) => setState(
+    () => _fixView = ref
+        .read(nowPlayingHostProvider)
+        .wrongFamilyTagView(context, songId, family, tappedTag: tappedTag, onClose: _closeFixView),
+  );
+
+  void _undoFamilyFix(TagFamily family) =>
+      ref.read(nowPlayingHostProvider).undoFamilyFix(context, songId, family);
+
+  @override
+  Widget build(BuildContext context) {
+    final fixView = _fixView;
+    return PopScope(
+      canPop: fixView == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeFixView();
+      },
+      child: Stack(
+        children: [
+          // Kept while hidden, so it comes back scrolled to the same row.
+          Visibility(
+            visible: fixView == null,
+            maintainState: true,
+            child: ExcludeFocus(excluding: fixView != null, child: _songInfo(context)),
+          ),
+          ?fixView,
+        ],
+      ),
+    );
+  }
+
+  Widget _songInfo(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
@@ -77,7 +124,7 @@ class SongInfoSheet extends ConsumerWidget {
               if (tags == null)
                 _InfoBlock(
                   rows: [
-                    _InfoRow(
+                    SongInfoRow(
                       icon: AppIcons.autoAwesome,
                       label: l10n.nowPlayingTagsLabel,
                       value: l10n.nowPlayingNotAnalysed,
@@ -90,15 +137,16 @@ class SongInfoSheet extends ConsumerWidget {
                     ..._tagRows(
                       l10n,
                       tags,
-                      onWrong: (field) =>
-                          ref.read(nowPlayingHostProvider).openWrongTag(context, songId, field),
+                      onWrong: _fixTag,
                       onUndo: undoTagFix == null
                           ? null
                           : (field) => undoTagFix(context, songId, field),
                     ),
-                    ..._familyRows(context, ref, tags),
+                    _moodRow(l10n, tags),
+                    ?_instrumentsRow(tags),
+                    _EnergyRow(tags: tags),
                   ],
-                  footer: _addLinks(context, ref, tags),
+                  footer: _addInstrument(tags),
                 ),
               // Design `.sty-edit`: under the AI card, at the end, 4 below.
               if (editTags != null)
@@ -119,12 +167,12 @@ class SongInfoSheet extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
             _InfoBlock(
               rows: [
-                _InfoRow(
+                SongInfoRow(
                   icon: AppIcons.description,
                   label: l10n.nowPlayingFile,
                   value: '${song.relativePath}${song.fileName}',
                 ),
-                _InfoRow(
+                SongInfoRow(
                   icon: AppIcons.schedule,
                   label: l10n.nowPlayingLength,
                   value: formatSongDuration(Duration(milliseconds: song.durationMs)),
@@ -138,7 +186,7 @@ class SongInfoSheet extends ConsumerWidget {
                 onPressed: () {
                   final deleteSongs = ref.read(deleteSongsProvider);
                   Navigator.of(context).pop();
-                  deleteSongs(openerContext, [songId]);
+                  deleteSongs(widget.openerContext, [songId]);
                 },
                 style: TextButton.styleFrom(
                   foregroundColor: colors.error,
@@ -160,7 +208,7 @@ class SongInfoSheet extends ConsumerWidget {
     required void Function(LabelField field) onWrong,
     required void Function(LabelField field)? onUndo,
   }) {
-    _InfoRow row(
+    SongInfoRow row(
       LabelField field,
       IconData icon,
       String label,
@@ -169,7 +217,7 @@ class SongInfoSheet extends ConsumerWidget {
       bool isHintStrong = false,
     }) {
       final isFixed = tags.isFixed(field);
-      return _InfoRow(
+      return SongInfoRow(
         icon: icon,
         label: label,
         value: value,
@@ -203,36 +251,36 @@ class SongInfoSheet extends ConsumerWidget {
       ),
       if (tempo != null) row(LabelField.bpm, AppIcons.speed, l10n.nowPlayingTempoLabel, tempo),
       if (key != null) row(LabelField.key, AppIcons.musicNote, l10n.nowPlayingKeyLabel, key),
-      row(LabelField.mood, AppIcons.mood, l10n.nowPlayingMoodLabel, tags.moodValue(l10n)),
     ];
   }
 
-  /// "Sound" and "Instruments" after Mood, then Energy (design 2026-12-04).
-  List<Widget> _familyRows(BuildContext context, WidgetRef ref, SongTags tags) {
-    final host = ref.read(nowPlayingHostProvider);
-    final views = [?tags.sounds, ?tags.instruments];
-    return [
-      for (final view in views)
-        ?songFamilyRow(
-          family: view.family,
-          view: view,
-          onWrong: (tappedTag) =>
-              host.openWrongFamilyTag(context, songId, view.family, tappedTag: tappedTag),
-          onUndo: () => host.undoFamilyFix(context, songId, view.family),
-        ),
-      _EnergyRow(tags: tags),
-    ];
-  }
-
-  /// "Add a sound tag" / "Add an instrument" at the end of the card, with no
-  /// line above (design `.sty-addtags`).
-  Widget? _addLinks(BuildContext context, WidgetRef ref, SongTags tags) {
-    final host = ref.read(nowPlayingHostProvider);
-    return addFamilyTagLinks(
-      views: [?tags.sounds, ?tags.instruments],
-      onAdd: (family) => host.openWrongFamilyTag(context, songId, family),
+  Widget _moodRow(AppLocalizations l10n, SongTags tags) {
+    final isFixed = tags.moods.isFixed;
+    return SongInfoRow(
+      icon: AppIcons.mood,
+      label: l10n.nowPlayingMoodLabel,
+      value: tags.moodValue(l10n),
+      keepsWordsWhole: true,
+      isFixed: isFixed,
+      aiSaid: isFixed ? tags.aiSaidMoods(l10n) : null,
+      onUndo: () => _undoFamilyFix(TagFamily.mood),
+      onWrong: () => _fixFamily(TagFamily.mood),
     );
   }
+
+  Widget? _instrumentsRow(SongTags tags) => switch (tags.instruments) {
+    final view? => songInstrumentsRow(
+      view: view,
+      onWrong: (tappedTag) => _fixFamily(TagFamily.instrument, tappedTag: tappedTag),
+      onUndo: () => _undoFamilyFix(TagFamily.instrument),
+    ),
+    null => null,
+  };
+
+  Widget? _addInstrument(SongTags tags) => switch (tags.instruments) {
+    final view? => addInstrumentLink(view: view, onAdd: () => _fixFamily(TagFamily.instrument)),
+    null => null,
+  };
 }
 
 /// Stars are 30 (spec §2 "Star rating").
@@ -338,117 +386,6 @@ class _Block extends StatelessWidget {
     decoration: BoxDecoration(color: context.colors.surface, borderRadius: AppRadii.cardRadius),
     child: child,
   );
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.hint,
-    this.isHintStrong = false,
-    this.isFixed = false,
-    this.aiSaid,
-    this.onUndo,
-    this.onWrong,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final String? hint;
-  final bool isHintStrong;
-  final bool isFixed;
-
-  /// "AI said: …" on a fixed row.
-  final String? aiSaid;
-
-  /// "Undo" on a fixed row; null hides it.
-  final VoidCallback? onUndo;
-
-  /// "Wrong?" (or "Change" on a fixed row); null hides the button.
-  final VoidCallback? onWrong;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final wrong = onWrong;
-    // The row's padding gives "Wrong?" and Undo room for 48 dp touch areas.
-    return MinTouchTargetArea(
-      child: Padding(
-        padding: wrong == null ? songInfoRowPadding : songInfoTagRowPadding,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: songInfoRowIconSize, color: colors.onSurfaceVariant),
-            ),
-            const SizedBox(width: songInfoRowIconGap),
-            Expanded(
-              child: MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: songInfoLabelStyle(context)),
-                    Text(value, style: songInfoValueStyle(context, isFixed: isFixed)),
-                    if (hint != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: _HintBadge(text: hint!, isStrong: isHintStrong),
-                      ),
-                    if (isFixed) SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo),
-                  ],
-                ),
-              ),
-            ),
-            if (wrong != null)
-              SongInfoWrongButton(
-                isFixed: isFixed,
-                semanticLabel: l10n.songInfoRowWrongLabel(label),
-                onPressed: wrong,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Spec §2 "Hint badge": strong is filled, weak has a dashed border and muted text.
-class _HintBadge extends StatelessWidget {
-  const _HintBadge({required this.text, required this.isStrong});
-
-  final String text;
-  final bool isStrong;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final label = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: isStrong ? colors.onSecondaryContainer : colors.onSurfaceVariant,
-        ),
-      ),
-    );
-    if (!isStrong) {
-      return CustomPaint(
-        painter: DashedBorderPainter(color: colors.outlineVariant, radius: songInfoBadgeCorner),
-        child: label,
-      );
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer,
-        borderRadius: songInfoBadgeRadius,
-      ),
-      child: label,
-    );
-  }
 }
 
 /// Spec §2 "Energy scale": a gradient track with a ringed dot, ends "Calm" and "Energetic".

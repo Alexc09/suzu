@@ -5,7 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/language_name.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../data/config/tuning.dart' show SongTagTuning;
-import '../../../data/logic/labels.dart' show shortStyleName, styleGroupSeparator;
+import '../../../data/logic/labels.dart' show shortStyleName, styleFamilyName, styleGroupSeparator;
 import '../../../data/smart_playlist_providers.dart';
 
 /// Each field's icon (design `tonal-rules.js` FIELDS).
@@ -13,7 +13,6 @@ IconData smartFieldIcon(SmartField field) => switch (field) {
   SmartField.style => AppIcons.graphicEq,
   SmartField.mood => AppIcons.mood,
   SmartField.energy => AppIcons.bolt,
-  SmartField.sound => AppIcons.speaker,
   SmartField.instrument => AppIcons.piano,
   SmartField.bpm => AppIcons.speed,
   SmartField.key => AppIcons.musicNote,
@@ -54,10 +53,9 @@ class SmartWording {
   /// A value as the rule sheet lists it: "Relaxed", "Yes, has singing", "Japanese",
   /// "Music (top folder)", "4 stars or more".
   String valueLabel(SmartField field, String value) => switch (field) {
-    SmartField.style => shortStyleName(value),
-    SmartField.mood => l10n.smartMoodValue(value),
+    SmartField.style => styleFamilyName(value) ?? shortStyleName(value),
+    SmartField.mood => l10n.moodName(value),
     SmartField.energy => l10n.smartEnergyValue(value),
-    SmartField.sound => l10n.soundTagName(value),
     SmartField.instrument => l10n.instrumentTagName(value),
     SmartField.vocals => value == SmartYesNo.yes ? l10n.smartVocalsYes : l10n.smartVocalsNo,
     SmartField.language => languageName(value, l10n),
@@ -69,12 +67,11 @@ class SmartWording {
     SmartField.bpm || SmartField.year || SmartField.plays => value,
   };
 
-  /// A value inside a rule: mood, energy, sound and instrument words are lower case ("Mood is
+  /// A value inside a rule: mood, energy and instrument words are lower case ("Mood is
   /// relaxed"); Vocals and Favourite say yes or no; Rating "any" or "none".
   String ruleValue(SmartField field, String value) => switch (field) {
-    SmartField.mood => l10n.smartMoodValueLower(value),
+    SmartField.mood => l10n.moodNameLower(value),
     SmartField.energy => l10n.smartEnergyValueLower(value),
-    SmartField.sound => l10n.soundTagNameLower(value),
     SmartField.instrument => l10n.instrumentTagNameLower(value),
     SmartField.vocals || SmartField.liked => value == SmartYesNo.yes ? l10n.smartYes : l10n.smartNo,
     SmartField.rating => l10n.smartRatingRuleValue(value),
@@ -89,8 +86,10 @@ class SmartWording {
     return trimmed.isEmpty || trimmed == '.' ? l10n.smartTopFolder : trimmed;
   }
 
-  /// The style group a style sits in ("Electronic" for "Electronic---House"), or null.
+  /// The style group a style sits in ("Electronic" for "Electronic---House"), or null. A whole
+  /// family ("Electronic---") sits in none.
   static String? styleGroup(String styleLabel) {
+    if (styleFamilyName(styleLabel) != null) return null;
     final at = styleLabel.indexOf(styleGroupSeparator);
     return at <= 0 ? null : styleLabel.substring(0, at);
   }
@@ -113,11 +112,13 @@ class SmartWording {
     return (
       name: name,
       op: opWord(rule.op),
-      value: [for (final v in rule.values) ruleValue(field, v)].join(l10n.smartValuesOr),
+      value: [
+        for (final v in rule.values) ruleValue(field, v),
+      ].join(rule.matchesAll ? l10n.smartValuesAnd : l10n.smartValuesOr),
     );
   }
 
-  /// "Language is Japanese or Korean".
+  /// "Language is Japanese or Korean", "Mood is happy and party".
   String ruleText(SmartRule rule) {
     final p = parts(rule);
     return [p.name, p.op, p.value].where((part) => part.isNotEmpty).join(' ');

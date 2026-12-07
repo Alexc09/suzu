@@ -42,12 +42,6 @@ WrongTagData tagData({
   aiHasVocals: true,
   aiLanguageCode: languageCode,
   aiLanguageProbability: 0.41,
-  moodScores: const {
-    Mood.happy: 0.5,
-    Mood.sad: 0.1,
-    Mood.relaxed: 0.8,
-    Mood.aggressive: 0.1,
-  },
   aiBpm: 123,
   aiMusicalKey: 'C# major',
   fixes: const [],
@@ -200,7 +194,6 @@ void main() {
 
     test('the AI guess lines follow the honesty rules', () {
       final data = tagData();
-      expect(aiGuessText(l10n, data, LabelField.mood), 'Relaxed, also happy');
       expect(aiGuessText(l10n, data, LabelField.bpm), 'Tempo 123 BPM (medium)');
       expect(aiGuessText(l10n, data, LabelField.key), 'Key: C# major');
       expect(aiGuessText(l10n, data, LabelField.style), 'K-pop');

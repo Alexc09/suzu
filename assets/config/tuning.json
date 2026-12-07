@@ -31,7 +31,7 @@
     "styleTopGuesses": 3,
     "styleMinScore": 0.1,
     "languageMinConfidence": 0.7,
-    "soundMinScore": 0.7,
+    "moodMinScore": 0.7,
     "instrumentTopRank": 3,
     "instrumentMinScore": 0.3
   },
@@ -49,8 +49,6 @@
     "styleMaybeFrom": 0.20,
     "tempoMediumFromBpm": 90,
     "tempoFastFromBpm": 130,
-    "moodVeryFrom": 0.90,
-    "moodPlainFrom": 0.70,
     "energyCalmBelow": 0.0,
     "energyEnergeticAbove": 0.25,
     "matchVeryCloseFrom": 0.85,

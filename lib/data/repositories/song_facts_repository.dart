@@ -6,13 +6,12 @@ import '../logic/labels.dart';
 import '../logic/song_facts.dart';
 import 'labels_repository.dart' show tagFamilyFixOf, userLabelFixOf;
 
-export '../logic/song_facts.dart'
-    show LibraryFacts, SongEnergy, SongFacts, SongMood, SongTempo;
-export '../logic/sound_instrument_tags.dart'
-    show FamilyLabelCount, InstrumentTag, SoundTag, TagFamilyFix;
+export '../logic/song_facts.dart' show LibraryFacts, SongEnergy, SongFacts, SongTempo;
+export '../logic/mood_instrument_tags.dart'
+    show FamilyLabelCount, InstrumentTag, SongMood, TagFamilyFix;
 
-/// Every song's tags after the user's fixes (style, vocals, language, mood,
-/// tempo, energy, Sound, Instruments), for the Filter sheet, the Search chips and "Fix similar
+/// Every song's tags after the user's fixes (style, vocals, language, moods,
+/// tempo, energy, instruments), for the Filter sheet, the Search chips and "Fix similar
 /// songs too?". One query for the tags and one for the fixes; the rules run
 /// in a background isolate.
 class SongFactsRepository {

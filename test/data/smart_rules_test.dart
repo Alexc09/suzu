@@ -7,7 +7,7 @@ import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/queries/library_song.dart';
 
-/// Smart playlists' rules: the JSON codec and the matching of all 16 fields (made-up songs).
+/// Smart playlists' rules: the JSON codec and the matching of all 15 fields (made-up songs).
 
 LibrarySong _song(
   int id,
@@ -33,10 +33,9 @@ SongFacts _facts(
   Set<String> styles = const {},
   bool hasVocals = true,
   String? language,
-  SongMood? mood,
+  Set<SongMood> moods = const {},
   int? bpm,
   SongEnergy energyWord = SongEnergy.steady,
-  Set<SoundTag> sounds = const {},
   Set<InstrumentTag> instruments = const {},
   String? key,
 }) => SongFacts(
@@ -44,7 +43,7 @@ SongFacts _facts(
   styles: styles,
   hasVocals: hasVocals,
   languageCode: language,
-  mood: mood,
+  moods: moods,
   bpm: bpm,
   tempo: null,
   energy: 0,
@@ -53,7 +52,6 @@ SongFacts _facts(
   aiLanguageCode: language,
   aiLanguageProbability: null,
   fixedFields: const {},
-  sounds: sounds,
   instruments: instruments,
   musicalKey: key,
 );
@@ -77,10 +75,9 @@ SmartLibrary _library() => SmartLibrary(
       1,
       styles: {'Pop---K-pop'},
       language: 'ko',
-      mood: SongMood.happy,
+      moods: {SongMood.happy, SongMood.party},
       bpm: 128,
       energyWord: SongEnergy.energetic,
-      sounds: {SoundTag.party, SoundTag.electronic},
       instruments: {InstrumentTag.synth},
       key: 'C major',
     ),
@@ -88,7 +85,7 @@ SmartLibrary _library() => SmartLibrary(
       2,
       styles: {'Electronic---K-pop'},
       language: 'ja',
-      mood: SongMood.relaxed,
+      moods: {SongMood.relaxed, SongMood.party},
       bpm: 100,
       instruments: {InstrumentTag.piano},
       key: 'A minor',
@@ -161,19 +158,46 @@ void main() {
       );
     });
 
-    test('Sound: any of the picked tags', () {
+    test('Mood: any of the picked ones, or all of them', () {
+      SmartRule moods(List<String> values, {bool needsAll = false, SmartOp op = SmartOp.isAny}) =>
+          SmartRule(field: SmartField.mood, op: op, values: values, needsAll: needsAll);
       expect(
         _match([
-          _list(SmartField.sound, ['acoustic', 'party']),
+          moods(['happy', 'party']),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          moods(['happy', 'party'], needsAll: true),
         ]),
         [1],
       );
       expect(
         _match([
-          _list(SmartField.sound, ['party'], op: SmartOp.isNot),
+          moods(['happy', 'sad'], needsAll: true),
+        ]),
+        isEmpty,
+      );
+      // With one mood, and for "is not", "all" says nothing.
+      expect(
+        _match([
+          moods(['party'], needsAll: true),
+        ]),
+        [2, 1],
+      );
+      expect(
+        _match([
+          moods(['happy', 'sad'], needsAll: true, op: SmartOp.isNot),
         ]),
         [2, 3],
       );
+    });
+
+    test('Style can name a whole family', () {
+      final electronic = [styleFamilyValue('Electronic')];
+      expect(_match([_list(SmartField.style, electronic)]), [2]);
+      expect(_match([_list(SmartField.style, electronic, op: SmartOp.isNot)]), [1, 3]);
     });
 
     test('Instrument has / has no', () {
@@ -522,12 +546,158 @@ void main() {
       ]);
     });
 
+    test('"All of these" is stored only where it says something', () {
+      const all = SmartRule(
+        field: SmartField.mood,
+        op: SmartOp.isAny,
+        values: ['happy', 'party'],
+        needsAll: true,
+      );
+      expect(smartRulesToJson([all]).single, {
+        'field': 'mood',
+        'op': 'is',
+        'values': ['happy', 'party'],
+        'all': true,
+      });
+      expect(smartRulesFromJsonText(smartRulesToJsonText([all])), [all]);
+      expect(
+        smartRulesToJson([
+          all.copyWith(values: ['happy']),
+        ]).single,
+        isNot(contains('all')),
+      );
+      // Rules saved before the choice existed mean any.
+      expect(
+        smartRulesFromJson([
+          {
+            'field': 'mood',
+            'op': 'is',
+            'values': ['happy', 'party'],
+          },
+        ]).single.needsAll,
+        isFalse,
+      );
+    });
+
     test('a bare list and broken text are read too', () {
       expect(smartRulesFromJsonText('[{"field":"artist","op":"isNot","values":["Kim"]}]'), [
         _list(SmartField.artist, ['Kim'], op: SmartOp.isNot),
       ]);
       expect(smartRulesFromJsonText('{oops'), isEmpty);
     });
+  });
+
+  group('old Sound rules', () {
+    Map<String, Object> old(String field, List<String> values, [String op = 'is']) => {
+      'field': field,
+      'op': op,
+      'values': values,
+    };
+    SmartRule mood(List<String> values, {bool all = false, SmartOp op = SmartOp.isAny}) =>
+        SmartRule(field: SmartField.mood, op: op, values: values, needsAll: all);
+    SmartRule style(List<String> values, {SmartOp op = SmartOp.isAny}) =>
+        SmartRule(field: SmartField.style, op: op, values: values);
+    const electronicFamily = 'Electronic---';
+
+    final cases = <String, (List<Map<String, Object>>, List<SmartRule>)>{
+      'party or acoustic are moods': (
+        [
+          old('sound', ['party', 'acoustic']),
+        ],
+        [
+          mood(['party', 'acoustic']),
+        ],
+      ),
+      'electronic is the Electronic styles': (
+        [
+          old('sound', ['electronic']),
+        ],
+        [
+          style([electronicFamily]),
+        ],
+      ),
+      'party or electronic keeps party only: never more songs than before': (
+        [
+          old('sound', ['party', 'electronic']),
+        ],
+        [
+          mood(['party']),
+        ],
+      ),
+      'not party and not electronic keeps both': (
+        [
+          old('sound', ['party', 'electronic'], 'isNot'),
+        ],
+        [
+          mood(['party'], op: SmartOp.isNot),
+          style([electronicFamily], op: SmartOp.isNot),
+        ],
+      ),
+      'one sound and one mood become "all of these"': (
+        [
+          old('sound', ['party']),
+          old('mood', ['happy']),
+        ],
+        [
+          mood(['happy', 'party'], all: true),
+        ],
+      ),
+      'several moods and a sound stay two rules, because both must match': (
+        [
+          old('mood', ['happy', 'sad']),
+          old('sound', ['party']),
+        ],
+        [
+          mood(['happy', 'sad']),
+          mood(['party']),
+        ],
+      ),
+      'two "is not" rules become one': (
+        [
+          old('mood', ['sad'], 'isNot'),
+          old('sound', ['party'], 'isNot'),
+        ],
+        [
+          mood(['sad', 'party'], op: SmartOp.isNot),
+        ],
+      ),
+      '"is" and "is not" stay two rules': (
+        [
+          old('mood', ['sad'], 'isNot'),
+          old('sound', ['party']),
+        ],
+        [
+          mood(['sad'], op: SmartOp.isNot),
+          mood(['party']),
+        ],
+      ),
+      'electronic next to a style rule stays a second rule, so it never adds songs': (
+        [
+          old('style', ['Pop---K-pop']),
+          old('sound', ['electronic']),
+        ],
+        [
+          style(['Pop---K-pop']),
+          style([electronicFamily]),
+        ],
+      ),
+      'a broken one is dropped, the others stay': (
+        [
+          old('sound', ['loud']),
+          old('mood', ['sad']),
+        ],
+        [
+          mood(['sad']),
+        ],
+      ),
+    };
+    for (final MapEntry(key: name, value: (before, after)) in cases.entries) {
+      test(name, () {
+        final read = smartRulesFromJson(before);
+        expect(read, after);
+        expect(smartRulesFromJson(smartRulesToJson(read)), after, reason: 'saved again');
+      });
+    }
   });
 
   test('new rules start as the design says', () {
@@ -551,10 +721,6 @@ void main() {
       ),
       bpm: 100,
       danceability: 0.5,
-      moodHappy: 0.5,
-      moodSad: 0.1,
-      moodRelaxed: 0.2,
-      moodAggressive: 0.1,
       musicalKey: 'C major',
     );
     final facts = computeLibraryFacts(

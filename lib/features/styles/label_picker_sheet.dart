@@ -8,7 +8,6 @@ import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
-import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/search.dart';
 
 import 'label_row.dart';
@@ -77,10 +76,9 @@ class _LabelPickerSheetState extends ConsumerState<LabelPickerSheet> {
                     AppSpacing.xl,
                     AppSpacing.sm,
                   ),
-                  // The field needs a label for screen readers, not only a hint.
-                  child: Semantics(
-                    label: l10n.stylesPickerSearch,
-                    textField: true,
+                  // One node named by the hint, as big as the bar: the field inside it is only 40
+                  // high.
+                  child: MergeSemantics(
                     child: SearchBar(
                       controller: _query,
                       hintText: l10n.stylesPickerSearch,
@@ -154,7 +152,6 @@ class _PickerRow extends ConsumerWidget {
     final details = [
       labelKindText(l10n, key.kind),
       ?key.styleGroup,
-      if (key.kind == LabelKind.sound) l10n.stylesSoundNotStyle,
       if (isPinned) l10n.stylesPinned,
       if (state.isHidden(key)) l10n.stylesHiddenByYou,
     ].reduce(l10n.libraryJoined);

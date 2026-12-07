@@ -19,7 +19,7 @@ const double _smallIconSize = 18;
 const EdgeInsets searchEmptyPadding = EdgeInsets.fromLTRB(28, 40, 28, AppSpacing.lg);
 
 /// "Songs that are J-pop or K-pop, and sung in Japanese · 12 songs" (design `.sq-say`), and with
-/// one style, language, sound or instrument block "Open J-pop page ›".
+/// one style, language, mood or instrument block "Open J-pop page ›".
 class SearchBlocksSentence extends StatelessWidget {
   const SearchBlocksSentence({
     super.key,

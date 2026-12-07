@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/smart_rules.dart';
 import 'package:music_player/data/migrations/migrations.dart';
 
 import 'generated/schema.dart';
@@ -303,6 +304,119 @@ void main() {
         ),
       );
       expect(await db.smartPlaylistQueries.all(), isEmpty);
+      await db.close();
+    });
+  });
+
+  group('v6 to v7 (moods replace the Sound tags)', () {
+    /// Songs 1 to 4, every kind of old fix, pins with Electronic in the middle, and a smart
+    /// playlist with a Sound rule.
+    Future<AppDatabase> migratedFromV6() async {
+      final schema = await verifier.schemaAt(6);
+      final raw = schema.rawDatabase;
+      for (var id = 1; id <= 4; id++) {
+        raw.execute(
+          'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+          'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+          "date_modified_sec) VALUES ($id, 1$id, '/m/$id.mp3', 'Music/', '$id.mp3', 'Song $id', "
+          "'Artist A', 'Album A', 'Artist A', 5, 200000, 4000000, 'audio/mpeg', 1700000000, "
+          '1700000000)',
+        );
+      }
+      void labelFix(int songId, String field, String action, String? value) => raw.execute(
+        'INSERT INTO label_fixes (song_id, field, action, value, created_at) VALUES (?, ?, ?, ?, ?)',
+        [songId, field, action, value, 1700000000 + songId],
+      );
+      void familyFix(int? songId, String family, String action, String? value) => raw.execute(
+        'INSERT INTO tag_family_fixes (song_id, family, action, value, created_at) '
+        'VALUES (?, ?, ?, ?, 1700000000)',
+        [songId, family, action, value],
+      );
+      labelFix(1, 'mood', 'set', 'sad');
+      labelFix(2, 'mood', 'clear', null);
+      labelFix(2, 'bpm', 'set', '120');
+      familyFix(1, 'sound', 'remove', 'party');
+      familyFix(3, 'sound', 'clear', null);
+      familyFix(3, 'sound', 'set', 'acoustic');
+      familyFix(3, 'sound', 'set', 'electronic');
+      familyFix(4, 'instrument', 'clear', null);
+      familyFix(null, 'sound', 'hide', 'party');
+      for (final (position, (kind, label)) in [
+        ('style', 'Pop---K-pop'),
+        ('sound', 'electronic'),
+        ('sound', 'acoustic'),
+        ('instrument', 'piano'),
+      ].indexed) {
+        raw.execute('INSERT INTO pinned_labels (kind, label, position) VALUES (?, ?, ?)', [
+          kind,
+          label,
+          position,
+        ]);
+      }
+      raw.execute(
+        'INSERT INTO smart_playlists (name, rules_json, created_at, updated_at) '
+        "VALUES ('Dance', ?, 1700000000, 1700000000)",
+        [
+          '{"version":1,"rules":[{"field":"sound","op":"is","values":["party"]},'
+              '{"field":"mood","op":"is","values":["happy"]}]}',
+        ],
+      );
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      return db;
+    }
+
+    test('fixes keep their meaning', () async {
+      final db = await migratedFromV6();
+      final fixes = await (db.select(
+        db.tagFamilyFixes,
+      )..orderBy([(f) => OrderingTerm.asc(f.id)])).get();
+      List<(String, String, String?)> of(int? songId) => [
+        for (final f in fixes)
+          if (f.songId == songId) (f.family.name, f.action.name, f.value),
+      ];
+      // The one mood replaces the first four only; Party keeps its own fix.
+      expect(of(1), [
+        ('mood', 'clear', 'firstFour'),
+        ('mood', 'set', 'sad'),
+        ('mood', 'remove', 'party'),
+      ]);
+      expect(of(2), [('mood', 'clear', 'firstFour')]);
+      // "Don't tag" a sound never touched the first four. Electronic is gone.
+      expect(of(3), [('mood', 'clear', 'partyAndAcoustic'), ('mood', 'set', 'acoustic')]);
+      expect(of(4), [('instrument', 'clear', null)]);
+      expect(of(null), [('mood', 'hide', 'party')]);
+      expect(
+        fixes.firstWhere((f) => f.songId == 1).createdAt,
+        DateTime.fromMillisecondsSinceEpoch(1700000001 * 1000),
+      );
+      final labelFix = (await db.select(db.labelFixes).get()).single;
+      expect((labelFix.songId, labelFix.field, labelFix.value), (2, LabelField.bpm, '120'));
+      await db.close();
+    });
+
+    test('pins keep their order without Electronic, and no gap', () async {
+      final db = await migratedFromV6();
+      final pins = await (db.select(
+        db.pinnedLabels,
+      )..orderBy([(p) => OrderingTerm.asc(p.position)])).get();
+      expect(
+        [for (final p in pins) (p.position, p.kind, p.label)],
+        [
+          (0, LabelKind.style, 'Pop---K-pop'),
+          (1, LabelKind.mood, 'acoustic'),
+          (2, LabelKind.instrument, 'piano'),
+        ],
+      );
+      await db.close();
+    });
+
+    test('a smart playlist with a Sound and a Mood rule asks for both moods', () async {
+      final db = await migratedFromV6();
+      final playlist = (await db.smartPlaylistQueries.all()).single;
+      final rule = smartRulesFromJsonText(playlist.rulesJson).single;
+      expect((rule.field, rule.matchesAll), (SmartField.mood, true));
+      expect(rule.values, ['happy', 'party']);
       await db.close();
     });
   });

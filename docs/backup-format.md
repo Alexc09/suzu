@@ -51,24 +51,32 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - `playlists[].songs` is the playlist in order; a song may appear more than once.
 - `playEvents[].outcome` is `completed` or `skipped`; `playKey` is missing for plays saved before
   the playback service gave keys.
-- Fixes: `field` is one of `style`, `language`, `vocals`, `mood`, `bpm`, `key`; `family` is
-  `sound` or `instrument`; `action` is `remove`, `set`, `clear` or `hide`. `song` is missing for
+- Fixes: `field` is one of `style`, `language`, `vocals`, `bpm`, `key`; `family` is
+  `mood` or `instrument`; `action` is `remove`, `set`, `clear` or `hide`. `song` is missing for
   library-wide fixes ("Hide this label"); `value` is missing only for `clear`.
-- `pinnedLabels` is in the user's order; `kind` is `style`, `language`, `sound` or `instrument`.
+  A mood `clear` may have the value `firstFour` (relaxed, happy, sad, aggressive) or
+  `partyAndAcoustic`: it then clears only those moods.
+- `pinnedLabels` is in the user's order; `kind` is `style`, `language`, `mood` or `instrument`.
 - `smartPlaylists` (optional, added with smart playlists) holds each smart playlist's name, times
   and rules, in creation order, but no songs: its songs are worked out from the rules on the phone
-  that restores it. A rule is `field` + `op` and either `values` (any of them matches), `number`,
+  that restores it. A rule is `field` + `op` and either `values` (any of them matches; with
+  `"all": true`, on `mood` rules only, all of them must), `number`,
   or `from` and `to` (both included) for `between`. Fields and their operators: `style`, `mood`,
-  `energy`, `sound`, `language`, `key`, `artist`, `album` (`is`, `isNot`); `instrument` (`has`,
+  `energy`, `language`, `key`, `artist`, `album` (`is`, `isNot`); `instrument` (`has`,
   `hasNo`); `folder` (`isIn`, `isNotIn`); `vocals`, `liked`, `rating` (`is`, one value); `bpm`
   (`below`, `orMore`, `between`); `year` (`before`, `from`, `between`); `plays` (`moreThan`,
-  `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`), languages
-  codes (`ja`), Sound and Instrument tags their names (`party`, `violin`), moods `happy`, `sad`,
-  `relaxed`, `aggressive`, energy `calm`, `steady`, `energetic`, keys like `C major`, folders a
+  `fewerThan`). Values never name a song: styles are full labels (`Classical---Baroque`) or a
+  whole family (`Electronic---`), languages
+  codes (`ja`), instruments their names (`violin`), moods `relaxed`, `happy`, `sad`,
+  `aggressive`, `party`, `acoustic`, energy `calm`, `steady`, `energetic`, keys like `C major`, folders a
   song's `relativePath` (`Music/K-Pop/`), `vocals` and `liked` `yes` or `no`, `rating` one of
   `fiveStars`, `fourOrMore`, `threeOrMore`, `twoOrMore`, `rated`, `notRated`. A rule this version
   does not know is dropped; a smart playlist left with no rule is skipped. The same rule JSON is
   stored in the app's database (`smart_playlists.rules_json`, inside `{"version": 1, "rules": […]}`).
+- Backups made before 2026-12-07 have a `sound` kind (`party`, `acoustic`, `electronic`) in fixes,
+  pins and rules, and `mood` as a fix `field` (one mood per song). They still restore: Party and
+  Acoustic become moods, a one-mood fix replaces only the first four moods, a rule on Electronic
+  becomes the Electronic style family ("party or electronic" becomes the mood Party only), and Electronic pins and fixes are left out.
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically.
 - `soundSettings` (optional, added after the first release of the format) is the sound engine's

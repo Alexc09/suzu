@@ -136,13 +136,12 @@ void main() {
       Set<String> styles = const {},
       String? language,
       int? bpm = 100,
-      SongMood mood = SongMood.relaxed,
     }) => SongFacts(
       songId: 0,
       styles: styles,
       hasVocals: true,
       languageCode: language,
-      mood: mood,
+      moods: const {SongMood.relaxed},
       bpm: bpm,
       tempo: null,
       energy: 0,
@@ -158,9 +157,9 @@ void main() {
           .toggleStyle('A')
           .toggleStyle('B')
           .toggleLanguage('ja');
-      expect(passesFilter(tags(styles: {'B'}, language: 'ja'), selection), isTrue);
-      expect(passesFilter(tags(styles: {'B'}, language: 'ko'), selection), isFalse);
-      expect(passesFilter(null, selection), isFalse);
+      expect(passesFilter(tags(styles: {'B'}, language: 'ja'), null, selection), isTrue);
+      expect(passesFilter(tags(styles: {'B'}, language: 'ko'), null, selection), isFalse);
+      expect(passesFilter(null, null, selection), isFalse);
     });
 
     test('chip counts leave out their own group', () {
@@ -168,7 +167,12 @@ void main() {
         1: tags(styles: {'A'}, language: 'ja'),
         2: tags(styles: {'B'}, language: 'ko'),
       };
-      final counts = countFilterChips(all, const FilterSelection().toggleStyle('A'));
+      final counts = countFilterChips(
+        songIds: all.keys,
+        tagsBySongId: all,
+        starsBySongId: const {},
+        selection: const FilterSelection().toggleStyle('A'),
+      );
       expect(counts.matchCount, 1);
       expect(counts.styleCounts, {'A': 1, 'B': 1});
       expect(counts.languageCounts, {'ja': 1});

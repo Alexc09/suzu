@@ -11,7 +11,7 @@ import 'sort_text.dart';
 /// in a background isolate; `SmartPlaylistRepository.loadLibrary` gathers the inputs.
 ///
 /// - Every finished rule must match; unfinished rules are ignored. No finished rule: every song.
-/// - Inside a rule any value is enough. "is not", "has no" and "is not in" match the songs that
+/// - Inside a rule any value is enough, unless it asks for all of them ([SmartRule.matchesAll]). "is not", "has no" and "is not in" match the songs that
 ///   have none of the values.
 /// - A rule on AI tags only matches analysed songs (negative ones too).
 /// - A song with no value for a number rule (no BPM, no year) never matches it. Play counts
@@ -81,8 +81,17 @@ class SmartRuleMatcher {
   SmartRuleMatcher(this.rule, this.library)
     : _wanted = rule.values.toSet(),
       _wantedStyles = rule.field == SmartField.style
-          ? {for (final v in rule.values) shortStyleName(v)}
+          ? {
+              for (final v in rule.values)
+                if (styleFamilyName(v) == null) shortStyleName(v),
+            }
           : const {},
+      _wantedFamilies = rule.field == SmartField.style
+          ? [
+              for (final v in rule.values)
+                if (styleFamilyName(v) != null) v,
+            ]
+          : const [],
       _folders = rule.field == SmartField.folder
           ? [for (final v in rule.values) _folderPrefix(v)]
           : const [],
@@ -94,6 +103,7 @@ class SmartRuleMatcher {
   final SmartLibrary library;
   final Set<String> _wanted;
   final Set<String> _wantedStyles;
+  final List<String> _wantedFamilies;
   final List<String> _folders;
   final List<SmartRating> _ratings;
 
@@ -110,13 +120,14 @@ class SmartRuleMatcher {
   bool _hasAnyValue(LibrarySong song, SongFacts? facts) {
     switch (rule.field) {
       case SmartField.style:
-        return facts!.styles.any((s) => _wantedStyles.contains(shortStyleName(s)));
+        return facts!.styles.any(
+          (s) => _wantedStyles.contains(shortStyleName(s)) || _wantedFamilies.any(s.startsWith),
+        );
       case SmartField.mood:
-        return _wanted.contains(facts!.mood?.name);
+        final moods = {for (final mood in facts!.moods) mood.name};
+        return rule.matchesAll ? moods.containsAll(_wanted) : _wanted.any(moods.contains);
       case SmartField.energy:
         return _wanted.contains(facts!.energyWord.name);
-      case SmartField.sound:
-        return facts!.sounds.any((t) => _wanted.contains(t.name));
       case SmartField.instrument:
         return facts!.instruments.any((t) => _wanted.contains(t.name));
       case SmartField.key:
@@ -228,11 +239,23 @@ class SmartValueCount {
 /// fixed order (values no song has count 0). List fields hold only values some song has, most
 /// songs first, then by value; styles are the merged short names of the Styles tab (hidden ones
 /// left out), languages only songs where a language shows, empty artists and albums left out.
-/// Number fields have no values.
-List<SmartValueCount> smartValueCounts(SmartField field, SmartLibrary library) {
+/// Number fields have no values. A style family in [picked] comes first, so it can be unticked.
+List<SmartValueCount> smartValueCounts(
+  SmartField field,
+  SmartLibrary library, {
+  List<String> picked = const [],
+}) {
   if (field.kind == SmartValueKind.number) return const [];
   if (field == SmartField.style) {
     return [
+      for (final value in picked)
+        if (styleFamilyName(value) != null)
+          SmartValueCount(
+            value,
+            library.factsBySongId.values
+                .where((f) => f.styles.any((s) => s.startsWith(value)))
+                .length,
+          ),
       for (final count in library.labels.styleCounts) SmartValueCount(count.label, count.songCount),
     ];
   }
@@ -269,11 +292,9 @@ Iterable<String> _valuesOf(SmartField field, LibrarySong song, SmartLibrary libr
   if (field.ai && facts == null) return;
   switch (field) {
     case SmartField.mood:
-      if (facts!.mood case final mood?) yield mood.name;
+      yield* facts!.moods.map((mood) => mood.name);
     case SmartField.energy:
       yield facts!.energyWord.name;
-    case SmartField.sound:
-      yield* facts!.sounds.map((t) => t.name);
     case SmartField.instrument:
       yield* facts!.instruments.map((t) => t.name);
     case SmartField.key:

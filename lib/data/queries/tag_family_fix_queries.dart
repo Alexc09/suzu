@@ -5,7 +5,7 @@ import '../database/tables.dart';
 
 part 'tag_family_fix_queries.g.dart';
 
-/// The user's Sound and Instrument tag fixes (`tag_family_fixes`).
+/// The user's Mood and Instrument tag fixes (`tag_family_fixes`).
 @DriftAccessor(tables: [TagFamilyFixes])
 class TagFamilyFixQueries extends DatabaseAccessor<AppDatabase>
     with _$TagFamilyFixQueriesMixin {

@@ -2,22 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
-import 'package:music_player/features/now_playing/song_family_rows.dart';
+import 'package:music_player/features/now_playing/song_instrument_rows.dart';
 
 import '../../core/ui_test_kit.dart';
 
-/// Song info's "Sound" and "Instruments" rows and the "Add …" links.
+/// Song info's "Instruments" row and "Add an instrument".
 void main() {
   setUpAll(loadAppFonts);
 
-  SongFamilyTagView view(
-    TagFamily family, {
+  SongFamilyTagView view({
     List<String> aiTags = const [],
     List<String> tags = const [],
     bool isFixed = false,
     bool hasScores = true,
   }) => SongFamilyTagView(
-    family: family,
+    family: TagFamily.instrument,
     hasScores: hasScores,
     aiTags: aiTags,
     tags: tags,
@@ -27,7 +26,7 @@ void main() {
 
   Future<List<String?>> show(
     WidgetTester tester,
-    List<SongFamilyTagView> views, {
+    SongFamilyTagView view, {
     Brightness brightness = Brightness.light,
     double textScale = 1,
   }) async {
@@ -39,17 +38,12 @@ void main() {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              for (final v in views)
-                ?songFamilyRow(
-                  family: v.family,
-                  view: v,
-                  onWrong: (tag) => taps.add('${v.family.name}:$tag'),
-                  onUndo: () => taps.add('undo:${v.family.name}'),
-                ),
-              ?addFamilyTagLinks(
-                views: views,
-                onAdd: (family) => taps.add('add:${family.name}'),
+              ?songInstrumentsRow(
+                view: view,
+                onWrong: (tag) => taps.add('wrong:$tag'),
+                onUndo: () => taps.add('undo'),
               ),
+              ?addInstrumentLink(view: view, onAdd: () => taps.add('add')),
             ],
           ),
         ),
@@ -61,79 +55,47 @@ void main() {
   }
 
   for (final variant in themeVariants) {
-    testWidgets('tags are chips; the row has Wrong? (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('instruments are chips; the row has Wrong? (${variant.name})', (tester) async {
       final taps = await show(
         tester,
-        [
-          view(
-            TagFamily.sound,
-            aiTags: ['party', 'electronic'],
-            tags: ['party', 'electronic'],
-          ),
-          view(
-            TagFamily.instrument,
-            aiTags: ['synth', 'drums'],
-            tags: ['synth', 'drums'],
-          ),
-        ],
+        view(aiTags: ['synth', 'drums'], tags: ['synth', 'drums']),
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
-      expect(find.text('Sound'), findsOneWidget);
       expect(find.text('Instruments'), findsOneWidget);
-      for (final name in ['Party', 'Electronic', 'Synth', 'Drums']) {
-        expect(find.text(name), findsOneWidget);
-      }
-      expect(find.text('Wrong?'), findsNWidgets(2));
-      expect(find.text('Add a sound tag'), findsNothing);
+      expect(find.text('Synth'), findsOneWidget);
+      expect(find.text('Add an instrument'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
       await tester.tap(find.text('Drums'));
-      await tester.tap(find.text('Wrong?').first);
-      expect(taps, ['instrument:drums', 'sound:null']);
-      expect(find.bySemanticsLabel('Party. Wrong? Change it'), findsOneWidget);
+      await tester.tap(find.text('Wrong?'));
+      expect(taps, ['wrong:drums', 'wrong:null']);
+      expect(find.bySemanticsLabel('Synth. Wrong? Change it'), findsOneWidget);
+      expect(find.bySemanticsLabel('Instruments are wrong? Change it'), findsOneWidget);
     });
   }
 
-  testWidgets('no tag hides the row and offers "Add …" instead', (
-    tester,
-  ) async {
-    final taps = await show(tester, [
-      view(TagFamily.sound),
-      view(TagFamily.instrument, aiTags: ['piano'], tags: ['piano']),
-    ]);
-    expect(find.text('Sound'), findsNothing);
-    expect(find.text('Piano'), findsOneWidget);
-    expect(find.text('Add an instrument'), findsNothing);
-    await tester.tap(find.text('Add a sound tag'));
-    expect(taps, ['add:sound']);
+  testWidgets('no instrument hides the row and offers "Add an instrument"', (tester) async {
+    final taps = await show(tester, view());
+    expect(find.text('Instruments'), findsNothing);
+    await tester.tap(find.text('Add an instrument'));
+    expect(taps, ['add']);
   });
 
   testWidgets('a song without scores offers nothing to add', (tester) async {
-    await show(tester, [
-      view(TagFamily.sound, hasScores: false),
-      view(TagFamily.instrument, hasScores: false),
-    ]);
+    await show(tester, view(hasScores: false));
     expect(find.byType(TextButton), findsNothing);
   });
 
-  testWidgets('a fix that emptied the row shows None, Fixed by you and Undo', (
-    tester,
-  ) async {
-    final taps = await show(tester, [
-      view(TagFamily.sound, aiTags: ['party'], isFixed: true),
-      view(TagFamily.instrument),
-    ]);
+  testWidgets('a fix that emptied the row shows None, Fixed by you and Undo', (tester) async {
+    final taps = await show(tester, view(aiTags: ['piano'], isFixed: true));
     expect(find.text('None'), findsOneWidget);
     expect(find.text('Fixed by you'), findsOneWidget);
-    expect(find.text('AI said: Party'), findsOneWidget);
+    expect(find.text('AI said: Piano'), findsOneWidget);
     expect(find.text('Change'), findsOneWidget);
-    expect(find.text('Add a sound tag'), findsNothing);
-    expect(find.text('Add an instrument'), findsOneWidget);
+    expect(find.text('Add an instrument'), findsNothing);
     await tester.tap(find.text('Undo'));
-    expect(taps, ['undo:sound']);
+    expect(taps, ['undo']);
   });
 
   group('touch areas are 48 dp while the look stays 32 dp', () {
@@ -153,27 +115,21 @@ void main() {
     }
 
     testWidgets('a tag chip', (tester) async {
-      final taps = await show(tester, [
-        view(TagFamily.sound, aiTags: ['party'], tags: ['party']),
-      ]);
-      final chip = find.ancestor(of: find.text('Party'), matching: find.byType(Material)).first;
+      final taps = await show(tester, view(aiTags: ['piano'], tags: ['piano']));
+      final chip = find.ancestor(of: find.text('Piano'), matching: find.byType(Material)).first;
       final (above, below) = await tapsAbove(tester, chip, taps);
       expect((above, below), (1, 1));
     });
 
     testWidgets('Wrong?', (tester) async {
-      final taps = await show(tester, [
-        view(TagFamily.sound, aiTags: ['party'], tags: ['party']),
-      ]);
+      final taps = await show(tester, view(aiTags: ['piano'], tags: ['piano']));
       final button = find.ancestor(of: find.text('Wrong?'), matching: find.byType(TextButton));
       final (above, below) = await tapsAbove(tester, button, taps);
       expect((above, below), (1, 1));
     });
 
     testWidgets('Undo', (tester) async {
-      final taps = await show(tester, [
-        view(TagFamily.sound, aiTags: ['party'], isFixed: true),
-      ]);
+      final taps = await show(tester, view(aiTags: ['piano'], isFixed: true));
       final button = find.ancestor(of: find.text('Undo'), matching: find.byType(TextButton));
       final (above, below) = await tapsAbove(tester, button, taps);
       expect((above, below), (1, 1));

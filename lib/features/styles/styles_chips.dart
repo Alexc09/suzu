@@ -32,7 +32,7 @@ abstract final class _ChipSizes {
   static const Duration fadeOut = Duration(milliseconds: 200);
 }
 
-/// The chips under "Languages sung" (hold one to hide it) and "Sound and instruments", 8 dp
+/// The chips under "Languages sung" (hold one to hide it) and "Moods and instruments", 8 dp
 /// apart with 20 dp sides.
 class StylesChipBlock extends StatelessWidget {
   const StylesChipBlock({super.key, required this.children});
@@ -124,8 +124,8 @@ class _ChipFace extends StatelessWidget {
   }
 }
 
-/// A Sound or Instrument chip: icon, name and song count. Screen readers also hear the kind, so
-/// Electronic the sound is told from the style.
+/// A Mood or Instrument chip: icon, name and song count. Screen readers also hear the kind, so
+/// the mood Acoustic is told from a style.
 class StylesTagChip extends StatelessWidget {
   const StylesTagChip({
     super.key,

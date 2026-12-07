@@ -35,7 +35,6 @@ class WrongTagPicker extends StatelessWidget {
     LabelField.style ||
     LabelField.language => _SearchPicker(data: data, field: field, onChoose: onChoose),
     LabelField.vocals => _VoicePicker(data: data, onChoose: onChoose),
-    LabelField.mood => _MoodPicker(data: data, onChoose: onChoose),
     LabelField.bpm => _TempoPicker(data: data, onChoose: onChoose),
     LabelField.key => _KeyPicker(data: data, onChoose: onChoose),
   };
@@ -251,36 +250,6 @@ class _VoicePicker extends StatelessWidget {
           isSelected: current == const VoiceChoice(hasSinging: false),
           onTap: () => onChoose(const VoiceChoice(hasSinging: false)),
         ),
-      ],
-    );
-  }
-}
-
-class _MoodPicker extends StatelessWidget {
-  const _MoodPicker({required this.data, required this.onChoose});
-
-  final WrongTagData data;
-  final ValueChanged<TagChoice> onChoose;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final current = data.choiceFor(LabelField.mood);
-    // The header names two moods ("Relaxed, also sad"), so both are marked (R1-A09).
-    final [strongest, second, ...] = data.moodsByStrength;
-    return ChoiceGroup(
-      children: [
-        for (final mood in Mood.values)
-          ChoiceRow(
-            title: l10n.tagFixMood(mood.name),
-            subtitle: mood == strongest
-                ? l10n.tagFixTheAisGuess
-                : mood == second
-                ? l10n.tagFixTheAisSecondGuess
-                : null,
-            isSelected: current == MoodChoice(mood.name),
-            onTap: () => onChoose(MoodChoice(mood.name)),
-          ),
       ],
     );
   }

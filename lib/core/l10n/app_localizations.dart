@@ -539,8 +539,50 @@ abstract class AppLocalizations {
   /// No description provided for @libraryFilterAnalysingNote.
   ///
   /// In en, this message translates to:
-  /// **'Only the songs analysed so far can be found by these filters. The rest join when analysis finishes.'**
+  /// **'Only the songs analysed so far have a style, mood, tempo and other tags. The rest join when analysis finishes.'**
   String get libraryFilterAnalysingNote;
+
+  /// No description provided for @libraryFilterRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get libraryFilterRating;
+
+  /// Screen reader label of the five stars in Filter songs.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating, at least'**
+  String get libraryFilterRatingGroup;
+
+  /// Under the stars in Filter songs: no stars picked, and the button that clears them.
+  ///
+  /// In en, this message translates to:
+  /// **'Any rating'**
+  String get libraryFilterRatingAny;
+
+  /// Filter songs: at least this many stars (1 to 4). Also the chip of the active filter.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars, plural, =1{1 star or more} other{{stars} stars or more}}'**
+  String libraryFilterStars(int stars);
+
+  /// Filter songs: five stars picked. There is no more than five, so no 'or more'.
+  ///
+  /// In en, this message translates to:
+  /// **'5 stars'**
+  String get libraryFilterFiveStars;
+
+  /// After the bold '4 stars or more' under the stars in Filter songs.
+  ///
+  /// In en, this message translates to:
+  /// **' · {count, plural, =0{no songs} =1{1 song} other{{count} songs}}'**
+  String libraryFilterRatingCount(int count);
+
+  /// Filter songs: shown instead of the stars when no song in the list has a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No rated songs here yet. Give a song stars in Song info.'**
+  String get libraryFilterRatingNone;
 
   /// No description provided for @libraryFilterStyle.
   ///
@@ -596,35 +638,23 @@ abstract class AppLocalizations {
   /// **'Instrumental'**
   String get libraryFilterInstrumental;
 
+  /// One of the six moods. A song can have several.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, relaxed{Relaxed} happy{Happy} sad{Sad} aggressive{Aggressive} party{Party} other{Acoustic}}'**
+  String moodName(String mood);
+
+  /// A mood inside a smart playlist rule: Mood is relaxed or party.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, relaxed{relaxed} happy{happy} sad{sad} aggressive{aggressive} party{party} other{acoustic}}'**
+  String moodNameLower(String mood);
+
   /// No description provided for @libraryFilterMood.
   ///
   /// In en, this message translates to:
   /// **'Mood'**
   String get libraryFilterMood;
-
-  /// No description provided for @libraryMoodRelaxed.
-  ///
-  /// In en, this message translates to:
-  /// **'Relaxed'**
-  String get libraryMoodRelaxed;
-
-  /// No description provided for @libraryMoodHappy.
-  ///
-  /// In en, this message translates to:
-  /// **'Happy'**
-  String get libraryMoodHappy;
-
-  /// No description provided for @libraryMoodSad.
-  ///
-  /// In en, this message translates to:
-  /// **'Sad'**
-  String get libraryMoodSad;
-
-  /// No description provided for @libraryMoodAggressive.
-  ///
-  /// In en, this message translates to:
-  /// **'Aggressive'**
-  String get libraryMoodAggressive;
 
   /// No description provided for @libraryFilterTempo.
   ///
@@ -2051,7 +2081,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCreditEssentiaModelsText.
   ///
   /// In en, this message translates to:
-  /// **'Style, singing, mood, danceability, sound (party, acoustic, electronic) and instruments. CC BY-NC-SA 4.0'**
+  /// **'Style, singing, mood, danceability, party, acoustic, electronic and instruments. CC BY-NC-SA 4.0'**
   String get settingsCreditEssentiaModelsText;
 
   /// No description provided for @settingsCreditEssentiaLibrary.
@@ -2219,7 +2249,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsReanalyseBody.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{The app listens to your 1 song again and makes new guesses for style, language, mood, sound, instruments, tempo and key.} other{The app listens to all {count} songs again and makes new guesses for style, language, mood, sound, instruments, tempo and key.}}'**
+  /// **'{count, plural, =1{The app listens to your 1 song again and makes new guesses for style, language, mood, instruments, tempo and key.} other{The app listens to all {count} songs again and makes new guesses for style, language, mood, instruments, tempo and key.}}'**
   String settingsReanalyseBody(int count);
 
   /// No description provided for @settingsReanalyseFactTime.
@@ -3128,6 +3158,12 @@ abstract class AppLocalizations {
   /// **' · '**
   String get smartRulesJoin;
 
+  /// Between the moods of a rule that asks for all of them: Mood is happy and party.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get smartValuesAnd;
+
   /// Between two values of one rule: Language is Japanese or Korean.
   ///
   /// In en, this message translates to:
@@ -3137,13 +3173,13 @@ abstract class AppLocalizations {
   /// A smart playlist rule's field, as the Add a rule sheet and the rule sheet's title name it.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} sound{Sound} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{Tempo (BPM)} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Release year} plays{Play count} liked{Favourite} other{Rating}}'**
   String smartFieldName(String field);
 
   /// A rule's field at the start of the rule in plain words (BPM below 100, Played more than 10 times) and on the operator chips.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style} mood{Mood} energy{Energy} sound{Sound} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
+  /// **'{field, select, style{Style} mood{Mood} energy{Energy} instrument{Instrument} bpm{BPM} key{Key} vocals{Vocals} language{Language} artist{Artist} album{Album} folder{Folder} year{Year} plays{Played} liked{Favourite} other{Rating}}'**
   String smartFieldWord(String field);
 
   /// How a rule matches, shown in bold inside the rule (Mood is not sad).
@@ -3161,20 +3197,8 @@ abstract class AppLocalizations {
   /// The line under each field on the Add a rule sheet.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Like K-pop or Baroque} mood{Happy, sad, relaxed, aggressive} energy{Calm, steady or energetic} sound{Party, acoustic, electronic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
+  /// **'{field, select, style{Like K-pop or Baroque} mood{Relaxed, happy, sad, aggressive, party, acoustic} energy{Calm, steady or energetic} instrument{Piano, synth, drums, guitar, violin} bpm{Like below 100, or 120 or more} key{Like C major} vocals{Has singing, or instrumental} language{Language sung, like Japanese} artist{One or more artists} album{One or more albums} folder{Where the files are} year{Like from 2015} plays{Like more than 10 times} liked{Liked or not} other{Like 4 stars or more}}'**
   String smartFieldSub(String field);
-
-  /// No description provided for @smartMoodValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
-  String smartMoodValue(String mood);
-
-  /// A mood inside a rule: Mood is relaxed.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
-  String smartMoodValueLower(String mood);
 
   /// No description provided for @smartEnergyValue.
   ///
@@ -3335,7 +3359,7 @@ abstract class AppLocalizations {
   /// No description provided for @smartAiOffNote.
   ///
   /// In en, this message translates to:
-  /// **'AI features are off, so rules on style, mood, sound, instruments, tempo, key, vocals and language can’t be added or changed.'**
+  /// **'AI features are off, so rules on style, mood, instruments, tempo, key, vocals and language can’t be added or changed.'**
   String get smartAiOffNote;
 
   /// No description provided for @smartRulesHeading.
@@ -3509,7 +3533,7 @@ abstract class AppLocalizations {
   /// The rule sheet's hint for a field; empty for fields without one.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, mood{The song’s strongest mood.} energy{From danceability and mood, on a Calm to Energetic scale.} language{Language sung. Shown only when the AI is sure.} folder{Songs in sub-folders count too.} other{}}'**
+  /// **'{field, select, mood{A song can have several moods, like happy and party.} energy{From danceability and mood, on a Calm to Energetic scale.} language{Language sung. Shown only when the AI is sure.} folder{Songs in sub-folders count too.} other{}}'**
   String smartHint(String field);
 
   /// The Tempo (BPM) rule sheet's hint. The numbers are the song info tempo words' cut-offs (tuning.json songTags), 90 and 130 by default.
@@ -3637,6 +3661,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type a number first'**
   String get smartTypeNumber;
+
+  /// Mood rule sheet, before the choice 'Any of these' or 'All of these'.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs with'**
+  String get smartSongsWith;
+
+  /// No description provided for @smartAnyOfThese.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of these'**
+  String get smartAnyOfThese;
+
+  /// No description provided for @smartAllOfThese.
+  ///
+  /// In en, this message translates to:
+  /// **'All of these'**
+  String get smartAllOfThese;
 
   /// No description provided for @smartHowItMatches.
   ///
@@ -4055,7 +4097,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchBlockKind.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, style{style} language{language} voice{voice} sound{sound} other{instrument}}'**
+  /// **'{kind, select, style{style} language{language} voice{voice} mood{mood} other{instrument}}'**
   String searchBlockKind(String kind);
 
   /// No description provided for @searchRemoveBlock.
@@ -4082,11 +4124,23 @@ abstract class AppLocalizations {
   /// **'instrumental'**
   String get searchPhraseInstrumental;
 
-  /// No description provided for @searchPhraseSound.
+  /// A mood inside 'Songs that are J-pop and good for a party'.
   ///
   /// In en, this message translates to:
-  /// **'{tag, select, party{with a Party sound} acoustic{with an Acoustic sound} other{with an Electronic sound}}'**
-  String searchPhraseSound(String tag);
+  /// **'{mood, select, relaxed{relaxed} happy{happy} sad{sad} aggressive{aggressive} party{good for a party} other{acoustic}}'**
+  String searchPhraseMood(String mood);
+
+  /// A mood after 'with': 'Songs with piano and a sad feel'.
+  ///
+  /// In en, this message translates to:
+  /// **'{mood, select, relaxed{a relaxed feel} happy{a happy feel} sad{a sad feel} aggressive{an aggressive feel} party{a party feel} other{an acoustic feel}}'**
+  String searchPhraseMoodFeel(String mood);
+
+  /// 'Songs with piano and J-pop and with a sad feel'.
+  ///
+  /// In en, this message translates to:
+  /// **'with {feel}'**
+  String searchPhraseWithFeel(String feel);
 
   /// No description provided for @searchPhraseInstrument.
   ///
@@ -4229,7 +4283,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchPickerField.
   ///
   /// In en, this message translates to:
-  /// **'Find a style, language, sound…'**
+  /// **'Find a style, language, mood…'**
   String get searchPickerField;
 
   /// No description provided for @searchPickerFieldLabel.
@@ -4241,7 +4295,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchPickerSection.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, style{Styles} language{Languages sung} voice{Voice} sound{Sound} other{Instruments}}'**
+  /// **'{kind, select, style{Styles} language{Languages sung} voice{Voice} mood{Mood} other{Instruments}}'**
   String searchPickerSection(String kind);
 
   /// No description provided for @searchPickerStylesCapped.
@@ -4573,36 +4627,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{bpm} BPM ({speed, select, slow{slow} medium{medium} other{fast}})'**
   String nowPlayingTempo(int bpm, String speed);
-
-  /// No description provided for @nowPlayingMoodName.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
-  String nowPlayingMoodName(String mood);
-
-  /// No description provided for @nowPlayingMoodNameStart.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
-  String nowPlayingMoodNameStart(String mood);
-
-  /// No description provided for @nowPlayingMoodVery.
-  ///
-  /// In en, this message translates to:
-  /// **'Very {mood}'**
-  String nowPlayingMoodVery(String mood);
-
-  /// No description provided for @nowPlayingMoodABit.
-  ///
-  /// In en, this message translates to:
-  /// **'A bit {mood}'**
-  String nowPlayingMoodABit(String mood);
-
-  /// No description provided for @nowPlayingMoodWithSecond.
-  ///
-  /// In en, this message translates to:
-  /// **'{first}, also {second}'**
-  String nowPlayingMoodWithSecond(String first, String second);
 
   /// No description provided for @nowPlayingEnergyCalm.
   ///
@@ -4949,7 +4973,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFixTitle.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Wrong style?} language{Wrong language?} vocals{Singing or instrumental?} mood{Wrong mood?} bpm{Wrong tempo?} other{Wrong key?}}'**
+  /// **'{field, select, style{Wrong style?} language{Wrong language?} vocals{Singing or instrumental?} bpm{Wrong tempo?} other{Wrong key?}}'**
   String tagFixTitle(String field);
 
   /// No description provided for @tagFixSongLine.
@@ -5023,36 +5047,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instrumental'**
   String get tagFixInstrumental;
-
-  /// No description provided for @tagFixMood.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{Happy} sad{Sad} relaxed{Relaxed} other{Aggressive}}'**
-  String tagFixMood(String mood);
-
-  /// No description provided for @tagFixMoodLower.
-  ///
-  /// In en, this message translates to:
-  /// **'{mood, select, happy{happy} sad{sad} relaxed{relaxed} other{aggressive}}'**
-  String tagFixMoodLower(String mood);
-
-  /// No description provided for @tagFixMoodVery.
-  ///
-  /// In en, this message translates to:
-  /// **'Very {mood}'**
-  String tagFixMoodVery(String mood);
-
-  /// No description provided for @tagFixMoodABit.
-  ///
-  /// In en, this message translates to:
-  /// **'A bit {mood}'**
-  String tagFixMoodABit(String mood);
-
-  /// No description provided for @tagFixMoodAlso.
-  ///
-  /// In en, this message translates to:
-  /// **'{first}, also {second}'**
-  String tagFixMoodAlso(String first, String second);
 
   /// No description provided for @tagFixTempoGuess.
   ///
@@ -5213,7 +5207,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFixNoneDetail.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{The song shows under no style} language{No language is shown} vocals{Voice is not shown} mood{No mood is shown} bpm{No tempo is shown} other{No key is shown}}'**
+  /// **'{field, select, style{The song shows under no style} language{No language is shown} vocals{Voice is not shown} bpm{No tempo is shown} other{No key is shown}}'**
   String tagFixNoneDetail(String field);
 
   /// No description provided for @tagFixStaysInApp.
@@ -5255,7 +5249,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFixTagRemoved.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Style tag removed} language{Language removed} vocals{Voice tag removed} mood{Mood tag removed} bpm{Tempo tag removed} other{Key tag removed}}'**
+  /// **'{field, select, style{Style tag removed} language{Language removed} vocals{Voice tag removed} bpm{Tempo tag removed} other{Key tag removed}}'**
   String tagFixTagRemoved(String field);
 
   /// No description provided for @tagFixMarkedInstrumental.
@@ -5966,18 +5960,6 @@ abstract class AppLocalizations {
   /// **'Language code {code}'**
   String languageCodeFallback(String code);
 
-  /// A Sound tag. A song can have none, one or several.
-  ///
-  /// In en, this message translates to:
-  /// **'{tag, select, party{Party} acoustic{Acoustic} other{Electronic}}'**
-  String soundTagName(String tag);
-
-  /// User fix that takes a Sound tag off a song, like 'Not Party'.
-  ///
-  /// In en, this message translates to:
-  /// **'Not {tag}'**
-  String soundNotTag(String tag);
-
   /// An Instrument tag. Guitar covers every kind of guitar.
   ///
   /// In en, this message translates to:
@@ -5996,10 +5978,10 @@ abstract class AppLocalizations {
   /// **'No {instrument}'**
   String instrumentNoTag(String instrument);
 
-  /// What kind of label a search result is, so 'Electronic' the Sound tag is told apart from the Electronic style group.
+  /// What kind of label a search result is, so the mood 'Acoustic' is told apart from a style with the same name.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, style{Style} language{Language} sound{Sound} other{Instrument}}'**
+  /// **'{kind, select, style{Style} language{Language} mood{Mood} other{Instrument}}'**
   String tagKindName(String kind);
 
   /// Button on a Song info tag row: opens the sheet to fix that tag.
@@ -6518,19 +6500,13 @@ abstract class AppLocalizations {
   /// **'AI features off, so Shuffle by similarity is now plain Shuffle'**
   String get shuffleAiOffFallback;
 
-  /// A Sound tag inside a sentence, like 'it sounds acoustic'.
+  /// Title of the sheet that fixes a song's Mood tags or Instrument tags.
   ///
   /// In en, this message translates to:
-  /// **'{tag, select, party{party} acoustic{acoustic} other{electronic}}'**
-  String soundTagNameLower(String tag);
-
-  /// Title of the sheet that fixes a song's Sound tags or Instrument tags.
-  ///
-  /// In en, this message translates to:
-  /// **'{family, select, sound{Wrong sound tag?} other{Wrong instrument?}}'**
+  /// **'{family, select, mood{Wrong mood?} other{Wrong instrument?}}'**
   String tagFamilyFixTitle(String family);
 
-  /// In 'The AI guessed': this Sound or Instrument tag shows on the song.
+  /// In 'The AI guessed': this Mood or Instrument tag shows on the song.
   ///
   /// In en, this message translates to:
   /// **'Shown'**
@@ -6542,11 +6518,23 @@ abstract class AppLocalizations {
   /// **'Not shown'**
   String get tagFamilyNotShown;
 
-  /// No description provided for @tagFamilySoundRule.
+  /// No description provided for @tagFamilyMoodRule.
   ///
   /// In en, this message translates to:
-  /// **'A sound tag shows when the AI is at least {percent}% sure.'**
-  String tagFamilySoundRule(int percent);
+  /// **'A mood shows when the AI is at least {percent}% sure. The strongest of the first four always shows.'**
+  String tagFamilyMoodRule(int percent);
+
+  /// Wrong mood? sheet: heading above the six switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on every mood that fits'**
+  String get tagFamilyTurnOnMoods;
+
+  /// No description provided for @tagFixSaveMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mood'**
+  String get tagFixSaveMood;
 
   /// No description provided for @tagFamilyInstrumentRule.
   ///
@@ -6560,7 +6548,7 @@ abstract class AppLocalizations {
   /// **'Removes {tag} from this song'**
   String tagFamilyRemovesTag(String tag);
 
-  /// Heading above the Sound or Instrument tags the song does not show yet.
+  /// Heading above the Mood or Instrument tags the song does not show yet.
   ///
   /// In en, this message translates to:
   /// **'Add a missing one'**
@@ -6575,26 +6563,20 @@ abstract class AppLocalizations {
   /// No description provided for @tagFamilyNoneDetail.
   ///
   /// In en, this message translates to:
-  /// **'{family, select, sound{No sound tag is shown} other{No instrument is shown}}'**
+  /// **'{family, select, mood{No mood is shown} other{No instrument is shown}}'**
   String tagFamilyNoneDetail(String family);
 
   /// Snackbar after a fix left the song with no tag of this kind.
   ///
   /// In en, this message translates to:
-  /// **'{family, select, sound{Sound tags removed} other{Instrument tags removed}}'**
+  /// **'{family, select, mood{Mood tags removed} other{Instrument tags removed}}'**
   String tagFamilyRemoved(String family);
 
-  /// Song info's Sound or Instruments row after the user removed every tag; also 'AI said: None'.
+  /// Song info's Mood or Instruments row after the user removed every tag; also 'AI said: None'.
   ///
   /// In en, this message translates to:
   /// **'None'**
   String get tagFamilyNone;
-
-  /// Song info row with the song's Sound tags (Party, Acoustic, Electronic).
-  ///
-  /// In en, this message translates to:
-  /// **'Sound'**
-  String get songInfoSoundLabel;
 
   /// Song info row with the song's Instrument tags.
   ///
@@ -6602,23 +6584,35 @@ abstract class AppLocalizations {
   /// **'Instruments'**
   String get songInfoInstrumentsLabel;
 
-  /// Quiet link on Song info when the song shows no tag of this kind.
-  ///
-  /// In en, this message translates to:
-  /// **'{family, select, sound{Add a sound tag} other{Add an instrument}}'**
-  String songInfoAddTag(String family);
-
-  /// Screen reader label of a Sound or Instrument tag button on Song info.
+  /// Screen reader label of a Mood or Instrument tag button on Song info.
   ///
   /// In en, this message translates to:
   /// **'{tag}. Wrong? Change it'**
   String songInfoTagChipLabel(String tag);
 
-  /// Screen reader label of the row's Wrong? button.
+  /// Quiet link on Song info when the song shows no instrument.
   ///
   /// In en, this message translates to:
-  /// **'{family, select, sound{Sound is wrong? Change it} other{Instruments are wrong? Change it}}'**
-  String songInfoTagRowWrongLabel(String family);
+  /// **'Add an instrument'**
+  String get songInfoAddInstrument;
+
+  /// Styles tab section with the Mood and Instrument labels.
+  ///
+  /// In en, this message translates to:
+  /// **'Moods and instruments'**
+  String get stylesMoodsAndInstruments;
+
+  /// Between the moods in Song info. The space before the dot does not break, so no line starts with a dot.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get songInfoMoodSeparator;
+
+  /// Screen reader label of the Instruments row's Wrong? button.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruments are wrong? Change it'**
+  String get songInfoInstrumentsWrongLabel;
 
   /// Song info value after the user picked 'None of these / don't tag' for Voice, Tempo, Key or Mood.
   ///
@@ -6674,13 +6668,13 @@ abstract class AppLocalizations {
   /// **'{label} is wrong? Change it'**
   String songInfoRowWrongLabel(String label);
 
-  /// Snackbar after removing one Sound or Instrument tag, like 'Party removed'.
+  /// Snackbar after removing one Mood or Instrument tag, like 'Party removed'.
   ///
   /// In en, this message translates to:
   /// **'{tag} removed'**
   String tagFixFamilyTagRemoved(String tag);
 
-  /// Snackbar after adding one Sound or Instrument tag, like 'Violin added'.
+  /// Snackbar after adding one Mood or Instrument tag, like 'Violin added'.
   ///
   /// In en, this message translates to:
   /// **'{tag} added'**
@@ -6692,29 +6686,11 @@ abstract class AppLocalizations {
   /// **'The AI’s guess. Also removes the language ({language})'**
   String tagFixAiGuessAlsoRemovesLanguage(String language);
 
-  /// Styles tab section with the Sound and Instrument labels.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound and instruments'**
-  String get stylesSoundAndInstruments;
-
-  /// Pick labels: under a Sound label, so 'Electronic' the sound is not mistaken for the style group.
-  ///
-  /// In en, this message translates to:
-  /// **'How it sounds, not a style'**
-  String get stylesSoundNotStyle;
-
-  /// Screen reader label of a Sound or Instrument chip on the Styles tab.
+  /// Screen reader label of a Mood or Instrument chip on the Styles tab.
   ///
   /// In en, this message translates to:
   /// **'{label}, {kind}, {songs}'**
   String stylesTagChipLabel(String label, String kind, String songs);
-
-  /// Filter songs group: Party, Acoustic, Electronic.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound'**
-  String get libraryFilterSound;
 
   /// Filter songs group: Piano, Synth, Drums, Guitar, Violin.
   ///
@@ -9317,7 +9293,7 @@ abstract class AppLocalizations {
   /// Design wording (tonal-tageditor.js), except “Wrong?”, the app's real button label (the design says “Wrong tag?”). Note at the end of the page.
   ///
   /// In en, this message translates to:
-  /// **'AI tags (style, mood, sound, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.'**
+  /// **'AI tags (style, mood, instruments, language) are not edited here. Tap one in Now playing › Song info and use “Wrong?”.'**
   String get tagEditorAiNote;
 
   /// Design wording (tonal-tageditor.js). Sheet on Back with unsaved changes.
@@ -10201,12 +10177,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsure'**
   String get nowPlayingStyleUnsure;
-
-  /// Wrong mood? sheet: under the mood the AI named second ("Relaxed, also sad").
-  ///
-  /// In en, this message translates to:
-  /// **'The AI’s second guess'**
-  String get tagFixTheAisSecondGuess;
 
   /// No description provided for @onboardingAnalysisFactChargingHint.
   ///

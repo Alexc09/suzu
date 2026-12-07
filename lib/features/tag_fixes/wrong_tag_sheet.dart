@@ -17,19 +17,26 @@ import 'wrong_tag_frame.dart';
 import 'wrong_tag_data.dart';
 import 'wrong_tag_pickers.dart';
 
-/// What the user picked in a "Wrong tag?" sheet, with the song's tags as
+/// What the user picked in "Wrong tag?", with the song's tags as
 /// they were just before.
 typedef WrongTagPick = ({TagChoice choice, WrongTagData before});
 
 /// "Wrong tag?" (spec §4.12) for one AI tag of one song. Shows the AI's
-/// guess and the answers; picking one closes the sheet with a [WrongTagPick]
-/// (the flow in `tag_fix_flow.dart` saves it). The back arrow returns to
-/// Song info.
+/// guess and the answers inside the Song info sheet; picking one calls [onPick]
+/// (the flow in `tag_fix_flow.dart` saves it), and the back arrow [onBack].
 class WrongTagSheet extends ConsumerWidget {
-  const WrongTagSheet({super.key, required this.songId, required this.field});
+  const WrongTagSheet({
+    super.key,
+    required this.songId,
+    required this.field,
+    required this.onBack,
+    required this.onPick,
+  });
 
   final int songId;
   final LabelField field;
+  final VoidCallback onBack;
+  final ValueChanged<WrongTagPick> onPick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,8 +47,9 @@ class WrongTagSheet extends ConsumerWidget {
     return WrongTagFrame(
       title: l10n.tagFixTitle(field.name),
       subtitle: data == null ? null : l10n.tagFixSongLine(data.title, artist),
+      onBack: onBack,
       child: switch (state) {
-        AsyncValue(:final value?) => _Body(data: value, field: field),
+        AsyncValue(:final value?) => _Body(data: value, field: field, onPick: onPick),
         AsyncError() => EmptyState(icon: AppIcons.errorIcon, title: l10n.tagFixLoadError),
         _ => const ListSkeleton(rowCount: 4),
       },
@@ -50,16 +58,16 @@ class WrongTagSheet extends ConsumerWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.data, required this.field});
+  const _Body({required this.data, required this.field, required this.onPick});
 
   final WrongTagData data;
   final LabelField field;
+  final ValueChanged<WrongTagPick> onPick;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    void choose(TagChoice choice) =>
-        Navigator.of(context).pop<WrongTagPick>((choice: choice, before: data));
+    void choose(TagChoice choice) => onPick((choice: choice, before: data));
     final current = data.choiceFor(field);
     final none = _noneChoice(field);
     return Column(
@@ -91,7 +99,6 @@ TagChoice _noneChoice(LabelField field) => switch (field) {
   LabelField.style => const StyleChoice(null),
   LabelField.language => const LanguageChoice(null),
   LabelField.vocals => const VoiceChoice(hasSinging: null),
-  LabelField.mood => const MoodChoice(null),
   LabelField.bpm => const TempoChoice(null),
   LabelField.key => const KeyChoice(null),
 };
@@ -144,7 +151,7 @@ class _GuessBlock extends StatelessWidget {
                 : l10n.tagFixLanguageTooUnsure(percentOf(probability)),
           ),
         ];
-      case LabelField.vocals || LabelField.mood || LabelField.bpm || LabelField.key:
+      case LabelField.vocals || LabelField.bpm || LabelField.key:
         return [AiGuessValue(aiGuessText(l10n, data, field))];
     }
   }

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
+import '../logic/old_sound_tags.dart';
 
 /// The current schema version. Bump it with every schema change, add a step
 /// below, dump the new schema (see `test/data/migrations/README.md`) and add
@@ -14,7 +15,9 @@ import '../database/app_database.dart';
 /// - 4: `play_events.play_key` and its unique index (plays recorded by the playback service).
 /// - 5: `song_analysis.loudness_lufs` and `loudness_version` (loudness measured on the phone).
 /// - 6: the `smart_playlists` table.
-const int currentSchemaVersion = 6;
+/// - 7: moods replace the Sound tags: same tables, but Sound fixes and pins and the one-mood fixes
+///   are rewritten as mood fixes and pins. (Smart playlist rules are read in the old form too.)
+const int currentSchemaVersion = 7;
 
 /// Builds the migration strategy for [db].
 ///
@@ -33,6 +36,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 5) await _addLoudness(db, migrator);
       // createTable is CREATE TABLE IF NOT EXISTS, so this is safe when the table is there.
       if (from < 6) await migrator.createTable(db.smartPlaylists);
+      if (from < 7) await _moveSoundTagsToMoods(db);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -100,6 +104,70 @@ Future<void> _addLoudness(AppDatabase db, Migrator migrator) async {
       await migrator.addColumn(analysis, column);
     }
   }
+}
+
+/// Version 7. Reads the old rows as text, because the code no longer knows their names. Nothing is
+/// left to move when it runs again.
+Future<void> _moveSoundTagsToMoods(AppDatabase db) async {
+  // Both tables in one list would not change the result: one-mood fixes only touch the first four
+  // moods, Sound fixes only Party and Acoustic.
+  await _moveFixes(db, 'label_fixes', 'field', oldMoodFieldName, moodFixesOfOldMoodFix);
+  await _moveFixes(db, 'tag_family_fixes', 'family', oldSoundKindName, moodFixesOfOldSoundFix);
+
+  final pins = await db
+      .customSelect('SELECT id, kind, label FROM pinned_labels ORDER BY position')
+      .get();
+  var position = 0;
+  for (final pin in pins) {
+    final id = pin.read<int>('id');
+    var label = pin.read<String>('label');
+    var kind = pin.read<String>('kind');
+    if (kind == oldSoundKindName) {
+      final mood = moodOfOldSoundTag(label);
+      if (mood == null) {
+        await db.customStatement('DELETE FROM pinned_labels WHERE id = ?', [id]);
+        continue;
+      }
+      (kind, label) = (LabelKind.mood.name, mood.name);
+    }
+    // Every position is written: a removed Electronic pin would leave a gap.
+    await db.customStatement(
+      'UPDATE pinned_labels SET kind = ?, label = ?, position = ? WHERE id = ?',
+      [kind, label, position++, id],
+    );
+  }
+}
+
+Future<void> _moveFixes(
+  AppDatabase db,
+  String table,
+  String kindColumn,
+  String oldKind,
+  List<MoodFixStep> Function(LabelFixAction action, String? value) moodFixesOf,
+) async {
+  final old = await db
+      .customSelect(
+        'SELECT song_id, "action", value, created_at FROM $table WHERE $kindColumn = ? ORDER BY id',
+        variables: [Variable.withString(oldKind)],
+      )
+      .get();
+  for (final fix in old) {
+    final action = LabelFixAction.values.byName(fix.read<String>('action'));
+    for (final step in moodFixesOf(action, fix.readNullable<String>('value'))) {
+      await db.customStatement(
+        'INSERT INTO tag_family_fixes (song_id, family, "action", value, created_at) '
+        'VALUES (?, ?, ?, ?, ?)',
+        [
+          fix.readNullable<int>('song_id'),
+          TagFamily.mood.name,
+          step.action.name,
+          step.value,
+          fix.read<int>('created_at'),
+        ],
+      );
+    }
+  }
+  await db.customStatement('DELETE FROM $table WHERE $kindColumn = ?', [oldKind]);
 }
 
 Future<bool> _indexExists(AppDatabase db, String indexName) async {

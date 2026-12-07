@@ -41,7 +41,7 @@ abstract final class _TabSizes {
 }
 
 /// Library › Styles (spec §4.4 Styles tab): the analysis card, pinned labels in the user's
-/// order, more styles, languages, sound and instruments, and hidden labels. A sliver for the
+/// order, more styles, languages, moods and instruments, and hidden labels. A sliver for the
 /// Library page's scroll view.
 class StylesTabSliver extends ConsumerStatefulWidget {
   const StylesTabSliver({super.key});
@@ -102,7 +102,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
         .where((l) => !state.isPinned(l.key))
         .toList();
     final unpinnedTags = [
-      for (final kind in const [LabelKind.sound, LabelKind.instrument])
+      for (final kind in const [LabelKind.mood, LabelKind.instrument])
         ...state.visible(kind).where((l) => !state.isPinned(l.key)),
     ];
     final hidden = state.hiddenFixIdByLabel.keys.toList()
@@ -165,7 +165,7 @@ class _StylesTabSliverState extends ConsumerState<StylesTabSliver> {
           const SliverToBoxAdapter(child: HoldToHideNote()),
         ],
         if (unpinnedTags.isNotEmpty) ...[
-          SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesSoundAndInstruments)),
+          SliverToBoxAdapter(child: _SectionTitle(title: l10n.stylesMoodsAndInstruments)),
           SliverToBoxAdapter(
             child: StylesChipBlock(
               children: [

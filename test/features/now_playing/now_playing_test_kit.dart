@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -114,18 +114,32 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   void openSound(BuildContext context) => openSoundCount++;
 
   @override
-  void openWrongTag(BuildContext context, int songId, LabelField field) =>
-      wrongTagCalls.add((songId, field));
+  Widget wrongTagView(
+    BuildContext sheetContext,
+    int songId,
+    LabelField field, {
+    required VoidCallback onClose,
+  }) {
+    wrongTagCalls.add((songId, field));
+    return TextButton(onPressed: onClose, child: const Text(fakeFixViewBack));
+  }
 
   @override
-  void openWrongFamilyTag(
-    BuildContext context,
+  Widget wrongFamilyTagView(
+    BuildContext sheetContext,
     int songId,
     TagFamily family, {
+    required VoidCallback onClose,
     String? tappedTag,
-  }) => wrongFamilyCalls.add((songId, family, tappedTag));
+  }) {
+    wrongFamilyCalls.add((songId, family, tappedTag));
+    return TextButton(onPressed: onClose, child: const Text(fakeFixViewBack));
+  }
 
   @override
   void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
       undoFamilyCalls.add((songId, family));
 }
+
+/// The button of the fake "Wrong tag?" views, which goes back to Song info.
+const String fakeFixViewBack = 'fake fix view: back';
