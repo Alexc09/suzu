@@ -43,6 +43,10 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
   /// Where the thumb is while the user drags it; null when not dragging.
   double? _dragMs;
 
+  /// The song the drag began in. When another one starts meanwhile, the drag is over: the new song
+  /// must not jump to a place meant for the old one.
+  int? _dragSongId;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -54,11 +58,12 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
       nowPlayingPlayerStateProvider.select((s) => s.value?.durationMs ?? 0),
     );
     final maxMs = durationMs <= 0 ? 1.0 : durationMs.toDouble();
-    final shownMs = (_dragMs ?? positionMs.toDouble()).clamp(0.0, maxMs);
+    final songId = ref.watch(nowPlayingSongIdProvider);
+    final dragMs = songId == _dragSongId ? _dragMs : null;
+    final shownMs = (dragMs ?? positionMs.toDouble()).clamp(0.0, maxMs);
     final position = formatSongDuration(Duration(milliseconds: shownMs.round()));
     // The length the Library and Song info show (review R1-A04: the player's own length can be
     // a few ms shorter, so a 40 s song read 0:39 here and 0:40 there).
-    final songId = ref.watch(nowPlayingSongIdProvider);
     final libraryMs = songId == null
         ? null
         : ref.watch(nowPlayingSongProvider(songId).select((s) => s.value?.song.durationMs));
@@ -69,7 +74,7 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final isDragging = _dragMs != null;
+    final isDragging = dragMs != null;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -106,9 +111,11 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
             child: GlassSlider.songLength(
               value: shownMs,
               max: maxMs,
+              onChangeStart: (_) => _dragSongId = songId,
               onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
               onChangeEnd: (value) {
                 setState(() => _dragMs = null);
+                if (ref.read(nowPlayingSongIdProvider) != _dragSongId) return;
                 ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
               },
             ),
