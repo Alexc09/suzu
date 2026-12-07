@@ -72,6 +72,11 @@ SmartLibrary _library() => SmartLibrary(
       LabelCount(LabelKind.language, 'ja', 1),
       LabelCount(LabelKind.language, 'ko', 1),
     ],
+    // Punk is hidden by the user.
+    allStyleCounts: [
+      LabelCount(LabelKind.style, 'Pop---K-pop', 2),
+      LabelCount(LabelKind.style, 'Rock---Punk', 1),
+    ],
     allLanguageCounts: [
       LabelCount(LabelKind.language, 'ja', 1),
       LabelCount(LabelKind.language, 'ko', 1),
@@ -430,6 +435,13 @@ void main() {
         SmartValueCount('Pop---K-pop', 2),
       ]);
       expect(smartValueCounts(SmartField.year, library), isEmpty);
+    });
+
+    test('a hidden style is listed only while the rule has it, so it can be unticked', () {
+      expect(smartValueCounts(SmartField.style, _library(), picked: ['Rock---Punk']), const [
+        SmartValueCount('Pop---K-pop', 2),
+        SmartValueCount('Rock---Punk', 1),
+      ]);
     });
 
     test('songs with no artist are one "Unknown artist" value, and the rule finds them (B05)', () {

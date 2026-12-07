@@ -237,10 +237,10 @@ class SmartValueCount {
 
 /// The values the rule sheet lists for [field], with song counts. Choice fields keep their
 /// fixed order (values no song has count 0). List fields hold only values some song has, most
-/// songs first, then by value; styles are the merged short names of the Styles tab (hidden ones
-/// left out), languages only songs where a language shows, empty artists and albums left out.
+/// songs first, then by value; styles are the merged short names of the Styles tab, languages
+/// only songs where a language shows, empty artists and albums left out.
 /// Number fields have no values. A style family in [picked] comes first, so it can be unticked.
-/// A language hidden by the user is offered only while it is in [picked]: as in Filter and Search,
+/// A style or language hidden by the user is offered only while it is in [picked]: as in Search,
 /// hiding takes away the choice, and a saved rule on it keeps its songs.
 List<SmartValueCount> smartValueCounts(
   SmartField field,
@@ -258,16 +258,11 @@ List<SmartValueCount> smartValueCounts(
                 .where((f) => f.styles.any((s) => s.startsWith(value)))
                 .length,
           ),
-      for (final count in library.labels.styleCounts) SmartValueCount(count.label, count.songCount),
+      ..._shownOrPicked(library.labels.styleCounts, library.labels.allStyleCounts, picked),
     ];
   }
   if (field == SmartField.language) {
-    final shown = {for (final count in library.labels.languageCounts) count.label};
-    return [
-      for (final count in library.labels.allLanguageCounts)
-        if (shown.contains(count.label) || picked.contains(count.label))
-          SmartValueCount(count.label, count.songCount),
-    ];
+    return _shownOrPicked(library.labels.languageCounts, library.labels.allLanguageCounts, picked);
   }
   final counts = <String, int>{};
   for (final song in library.songs) {
@@ -285,6 +280,19 @@ List<SmartValueCount> smartValueCounts(
     return byCount != 0 ? byCount : compareSortText(sortText(a.value), sortText(b.value));
   });
   return list;
+}
+
+/// The labels of [all] that are in [shown] (not hidden by the user) or in [picked].
+List<SmartValueCount> _shownOrPicked(
+  List<LabelCount> shown,
+  List<LabelCount> all,
+  List<String> picked,
+) {
+  final offered = {for (final count in shown) count.label, ...picked};
+  return [
+    for (final count in all)
+      if (offered.contains(count.label)) SmartValueCount(count.label, count.songCount),
+  ];
 }
 
 /// The Artist rule's value for [artist]: songs with no artist (blank or a "no artist" tag such as
