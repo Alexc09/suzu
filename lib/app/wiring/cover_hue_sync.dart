@@ -36,10 +36,8 @@ Future<Uint8List?> decodeCoverPixels(Uint8List cover) async {
   }
 }
 
-/// Makes the Tonal theme follow the playing song's cover (Settings › Look › Colour source
-/// "Album art"): the hue the cover is mostly made of, or the hue of its default cover when it has
-/// no picture or no colour. Calls [ThemeSettingsNotifier.setTonalHue]; the notifier only uses it
-/// while the colour source is Album art. Read once by the main shell.
+/// Makes the Tonal theme follow the playing song's cover: the hue the cover is mostly made of, or
+/// the hue of its default cover when it has no picture or no colour. Read once by the main shell.
 class CoverHueSync {
   CoverHueSync(this._ref);
 

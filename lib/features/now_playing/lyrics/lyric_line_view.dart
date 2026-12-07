@@ -9,21 +9,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/lyrics/lyrics_models.dart';
 import '../../../data/lyrics/lyrics_timing.dart';
 
-/// The text style of synced lyric lines below it: [AppLyricsText.line] unless a page sets a
-/// bigger one (Lyrics first: 27/34).
-class LyricLineStyle extends InheritedWidget {
-  const LyricLineStyle({super.key, required this.style, required super.child});
-
-  final TextStyle style;
-
-  static TextStyle of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<LyricLineStyle>()?.style ??
-      AppLyricsText.line;
-
-  @override
-  bool updateShouldNotify(LyricLineStyle oldWidget) => oldWidget.style != style;
-}
-
 /// Where a line is relative to the song (design `.ll`, `.ll.cur`, `.ll.past`).
 enum LyricLinePlace { past, current, upcoming }
 
@@ -106,7 +91,7 @@ class LyricLineView extends StatelessWidget {
             AnimatedDefaultTextStyle(
               duration: duration,
               curve: Curves.easeOut,
-              style: LyricLineStyle.of(context).copyWith(color: textColor),
+              style: AppLyricsText.line.copyWith(color: textColor),
               child: Text(line.text),
             ),
           if (showsTranslation && translation != null) ...[
@@ -166,7 +151,7 @@ class _KaraokeText extends StatelessWidget {
     final onSurface = context.colors.onSurface;
     final unsung = onSurface.withValues(alpha: LyricLineOpacity.karaokeUnsung);
     // Words are painted white and coloured by their mask.
-    final style = LyricLineStyle.of(context).copyWith(color: Colors.white);
+    final style = AppLyricsText.line.copyWith(color: Colors.white);
     return Text.rich(
       TextSpan(
         children: [

@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/queries/library_song.dart';
 
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
 import 'playlist_editor.dart';
-import 'playlist_song.dart';
+import 'playlist_length.dart';
 import 'playlists_actions.dart';
 import '../../core/shuffle/list_source.dart';
 
@@ -32,7 +33,7 @@ class PlaylistState {
 
   /// The songs in the playlist's order (a song may appear twice). Missing songs (file gone or
   /// deleted from the phone) are left out; their entries stay in the playlist.
-  final List<PlaylistSongItem> songs;
+  final List<LibrarySong> songs;
 
   /// For each row of [songs], its entry's place in the whole playlist (hidden entries
   /// included), so edits change the right entry.
@@ -48,7 +49,7 @@ class PlaylistState {
     Object? loadError,
     bool? isGone,
     String? name,
-    List<PlaylistSongItem>? songs,
+    List<LibrarySong>? songs,
     List<int>? entryPositions,
     bool? isEditing,
   }) => PlaylistState(
@@ -68,7 +69,7 @@ class PlaylistState {
       other.loadError == loadError &&
       other.isGone == isGone &&
       other.name == name &&
-      const ListEquality<PlaylistSongItem>().equals(other.songs, songs) &&
+      const ListEquality<LibrarySong>().equals(other.songs, songs) &&
       const ListEquality<int>().equals(other.entryPositions, entryPositions) &&
       other.isEditing == isEditing;
 
@@ -112,11 +113,12 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
   }
 
   void _onEntries(List<PlaylistEntrySong> entries) {
-    final songs = <PlaylistSongItem>[];
+    final songs = <LibrarySong>[];
     final positions = <int>[];
     for (var i = 0; i < entries.length; i++) {
-      if (!entries[i].isPresent) continue;
-      songs.add(PlaylistSongItem.fromEntry(entries[i]));
+      final song = entries[i].song;
+      if (song == null) continue;
+      songs.add(song);
       positions.add(i);
     }
     state = state.copyWith(isLoading: false, songs: songs, entryPositions: positions);
@@ -124,7 +126,7 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
 
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
-  List<int> get songIds => [for (final s in state.songs) s.songId];
+  List<int> get songIds => [for (final s in state.songs) s.id];
 
   void play({int startIndex = 0}) {
     if (state.songs.isEmpty) return;
@@ -158,10 +160,6 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
       _editor.removeAt(playlistId, state.entryPositions[index]);
 
   Future<void> undoRemove(RemovedEntry removed) => _editor.restoreEntry(removed);
-
-  Future<void> rename(String name) => _editor.rename(playlistId, name);
-
-  Future<DeletedPlaylist> delete() => _editor.delete(playlistId, state.name);
 }
 
 final playlistViewModelProvider = NotifierProvider.autoDispose

@@ -1,5 +1,10 @@
 import 'settings_store.dart';
 
+/// Keys of settings the app no longer has: Now playing style and Colour source (design
+/// 2026-12-07). They are dropped when the file is read and when an old backup is restored, so the
+/// next write leaves none behind.
+const Set<String> retiredSettingsKeys = {'nowPlaying.style', 'colourSource'};
+
 /// Typed keys on top of one [SettingsStore]. The store is read once, on the
 /// first use; every change writes the whole map, one write at a time, and
 /// keeps keys it does not know (so several stores can share one file).
@@ -11,7 +16,12 @@ class KeyValueSettings {
   Future<void> _lastWrite = Future.value();
 
   Future<Map<String, Object?>> _loaded() =>
-      _values ??= _store.read().then((saved) => {...saved});
+      _values ??= _store.read().then(_withoutRetired);
+
+  static Map<String, Object?> _withoutRetired(Map<String, Object?> values) => {
+    for (final MapEntry(:key, :value) in values.entries)
+      if (!retiredSettingsKeys.contains(key)) key: value,
+  };
 
   Future<Object?> read(String key) async => (await _loaded())[key];
 
@@ -24,7 +34,7 @@ class KeyValueSettings {
     await writeAll({
       for (final key in current.keys)
         if (!values.containsKey(key)) key: null,
-      ...values,
+      ..._withoutRetired(values),
     });
   }
 

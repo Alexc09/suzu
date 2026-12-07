@@ -58,10 +58,7 @@ class AddToPlaylistState {
       other is AddToPlaylistState &&
       other.isLoading == isLoading &&
       other.loadError == loadError &&
-      const ListEquality<PlaylistRowItem>().equals(
-        other.playlists,
-        playlists,
-      ) &&
+      const ListEquality<PlaylistRowItem>().equals(other.playlists, playlists) &&
       const SetEquality<int>().equals(other.holdingIds, holdingIds) &&
       other.isFavourite == isFavourite &&
       other.favouriteCount == favouriteCount &&
@@ -149,10 +146,7 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
       // No saved pick counts as Favourites.
     }
     if (!ref.mounted) return;
-    state = state.copyWith(
-      isLoading: _isLoadingAfter('lastUsed'),
-      lastUsedPlaylistId: id,
-    );
+    state = state.copyWith(isLoading: _isLoadingAfter('lastUsed'), lastUsedPlaylistId: id);
   }
 
   bool _isLoadingAfter(String part) {
@@ -164,18 +158,12 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
     isLoading: _isLoadingAfter('playlists'),
     playlists: [
       for (final s in summaries)
-        PlaylistRowItem(
-          id: s.playlist.id,
-          name: s.playlist.name,
-          songCount: s.songCount,
-        ),
+        PlaylistRowItem(id: s.playlist.id, name: s.playlist.name, songCount: s.songCount),
     ],
   );
 
-  void _onHolding(Set<int> ids) => state = state.copyWith(
-    isLoading: _isLoadingAfter('holding'),
-    holdingIds: ids,
-  );
+  void _onHolding(Set<int> ids) =>
+      state = state.copyWith(isLoading: _isLoadingAfter('holding'), holdingIds: ids);
 
   void _onFavourites(List<int> ids) => state = state.copyWith(
     isLoading: _isLoadingAfter('favourites'),
@@ -183,15 +171,10 @@ class AddToPlaylistViewModel extends Notifier<AddToPlaylistState> {
     favouriteCount: ids.length,
   );
 
-  void _onError(Object error) =>
-      state = state.copyWith(isLoading: false, loadError: error);
+  void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
-  String suggestName(
-    String baseName,
-    String Function(int number) numberedName,
-  ) => suggestPlaylistName(baseName, numberedName, [
-    for (final p in state.playlists) p.name,
-  ]);
+  String suggestName(String baseName, String Function(int number) numberedName) =>
+      suggestPlaylistName(baseName, numberedName, [for (final p in state.playlists) p.name]);
 
   /// Adds the song, or takes it out when the playlist already holds it.
   Future<PlaylistToggle> togglePlaylist(PlaylistRowItem playlist) async {
@@ -235,6 +218,4 @@ Future<void> undoPlaylistToggle(
 };
 
 final addToPlaylistViewModelProvider = NotifierProvider.autoDispose
-    .family<AddToPlaylistViewModel, AddToPlaylistState, int>(
-      AddToPlaylistViewModel.new,
-    );
+    .family<AddToPlaylistViewModel, AddToPlaylistState, int>(AddToPlaylistViewModel.new);

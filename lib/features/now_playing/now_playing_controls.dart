@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/duration_format.dart';
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_kind_icon.dart';
@@ -11,35 +10,32 @@ import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pressable.dart';
 import '../../platform/models.dart';
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 
-/// The seek bar with times below (spec §2 "Seek bar"). Announces "1:11 of 5:41".
+/// The song length bar (design §1f "Glass drop") with the times below. Announces "1:11 of 5:41".
 class NowPlayingSeekBar extends ConsumerStatefulWidget {
-  const NowPlayingSeekBar({super.key, this.isThin = false, this.gapAbove = 14});
+  const NowPlayingSeekBar({super.key, this.gapAbove = 14});
 
-  /// The space above the track (`.seek` padding-top): 14, 28 in Minimal, 6 in lyrics mode. The
+  /// The space above the track (`.seek` padding-top): 14, or 6 in lyrics mode. The
   /// seek bar's touch area reaches into it.
   final double gapAbove;
-
-  /// Minimal style: a 3 high track and a 16 high thumb (`.player.st-minimal .seek-*`).
-  final bool isThin;
 
   @override
   ConsumerState<NowPlayingSeekBar> createState() => _NowPlayingSeekBarState();
 }
 
 class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
-  /// Spec §2 "Seek bar": the track is 6 high in a 24 high area, the thumb 4 × 24.
-  static const double _trackHeight = 6;
-  static const double _thinTrackHeight = 3;
+  /// `.seek-track`: the line's area.
   static const double _areaHeight = 24;
-  static const double _thumbWidth = 4;
-  static const double _thinThumbHeight = 16;
 
-  /// `.seek { padding: 14px 8px 0 }`: the bar sits 8 inside the page padding.
+  /// `.seek { padding: 14px 8px 0 }`: the line sits 8 inside the page padding.
   static const double _sideInset = AppSpacing.sm;
+
+  /// The drop's centre is the exact place in the song, so it reaches half its width past the line.
+  static final double _sliderSide = _sideInset - GlassSliderValues.drop.width / 2;
 
   /// `.seek-times { margin-top: 4px }`.
   static const double _timesGap = AppSpacing.xs;
@@ -73,148 +69,172 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final trackTop = widget.gapAbove;
-    // The slider takes taps over at least 48 dp: from the gap above down over the times.
-    final sliderHeight = max(trackTop + _areaHeight, AppSizes.minTouchTarget);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _sideInset),
-      child: Stack(
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: EdgeInsets.only(top: trackTop + _areaHeight + _timesGap),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(position, style: timeStyle),
-                  Text(duration, style: timeStyle),
-                ],
-              ),
+    final isDragging = _dragMs != null;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ExcludeSemantics(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              _sideInset,
+              widget.gapAbove + _areaHeight + _timesGap,
+              _sideInset,
+              0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  position,
+                  style: isDragging
+                      ? timeStyle?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700)
+                      : timeStyle,
+                ),
+                Text(duration, style: timeStyle),
+              ],
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: sliderHeight,
-            child: Semantics(
-              label: l10n.nowPlayingSeek,
-              value: l10n.nowPlayingSeekValue(position, duration),
-              // The 2024 Material 3 look: a 4 dp vertical bar thumb, as spec §2 "Seek bar" draws.
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  year2023: false,
-                  trackHeight: widget.isThin ? _thinTrackHeight : _trackHeight,
-                  padding: EdgeInsets.only(
-                    top: trackTop,
-                    bottom: sliderHeight - trackTop - _areaHeight,
-                  ),
-                  thumbSize: WidgetStatePropertyAll(
-                    Size(_thumbWidth, widget.isThin ? _thinThumbHeight : _areaHeight),
-                  ),
-                ),
-                child: Slider(
-                  value: shownMs,
-                  max: maxMs,
-                  onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
-                  onChangeEnd: (value) {
-                    setState(() => _dragMs = null);
-                    ref
-                        .read(nowPlayingActionsProvider)
-                        .seekTo(Duration(milliseconds: value.round()));
-                  },
-                ),
-              ),
+        ),
+        Positioned(
+          // The slider is 48 high, with the line in its middle.
+          top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
+          left: _sliderSide,
+          right: _sliderSide,
+          child: Semantics(
+            label: l10n.nowPlayingSeek,
+            value: l10n.nowPlayingSeekValue(position, duration),
+            child: GlassSlider.songLength(
+              value: shownMs,
+              max: maxMs,
+              onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
+              onChangeEnd: (value) {
+                setState(() => _dragMs = null);
+                ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
+              },
             ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Shuffle · Previous · Play/Pause · Next · Repeat in one capsule of glass (design `.lq
+/// .np-controls`). Play is solid and stands out of it above and below.
+class NowPlayingControls extends ConsumerWidget {
+  const NowPlayingControls({super.key});
+
+  static const double _height = 72;
+  static const double _sidePadding = 8;
+  static const double _skipSize = 64;
+  static const double _skipIconSize = 32;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // Read at tap time: the actions provider is auto-dispose, so a copy kept from build is gone.
+    NowPlayingActions actions() => ref.read(nowPlayingActionsProvider);
+    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
+    Widget skip(IconData icon, String tooltip, VoidCallback onPressed) => Flexible(
+      flex: _skipSize.round(),
+      child: SizedBox(
+        width: _skipSize,
+        height: _skipSize,
+        child: IconButton(
+          onPressed: onPressed,
+          tooltip: tooltip,
+          // A narrow screen takes a few dp off the button, not off the icon.
+          padding: EdgeInsets.zero,
+          icon: Icon(icon, size: _skipIconSize, fill: 1, color: context.colors.onSurface),
+        ),
+      ),
+    );
+    return GlassPane(
+      kind: GlassKind.playerControls,
+      child: SizedBox(
+        height: _height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _ShuffleButton(
+                kind: shuffleKind,
+                onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
+                onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
+              ),
+              skip(AppIcons.skipPrevious, l10n.previous, () => actions().previous()),
+              Flexible(
+                flex: _PlayButton.size.width.round(),
+                child: _PlayButton(onTap: () => actions().playPause()),
+              ),
+              skip(AppIcons.skipNext, l10n.next, () => actions().next()),
+              _RepeatButton(onTap: () => actions().cycleRepeat()),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// How the play controls look in each Now playing style.
-enum NowPlayingControlsLook {
-  /// Previous and Next on a tonal circle (Big cover, Blurred cover).
-  normal,
+/// The circle behind Shuffle and Repeat while they are on (design `#npRepeat.on`).
+Color _onCircle(BuildContext context) => context.colors.primary.withValues(alpha: 0.2);
 
-  /// Minimal: Previous and Next without the circle.
-  plain,
+/// Play or Pause (design `.lq .play-btn`): solid primary, wider and flatter while held.
+class _PlayButton extends ConsumerWidget {
+  const _PlayButton({required this.onTap});
 
-  /// Lyrics first, in lyrics mode: 56 circles with 28 icons and an 84 × 60 Play.
-  compact,
-}
+  final VoidCallback onTap;
 
-/// Shuffle · Previous · Play/Pause · Next · Repeat (spec §4.10 item 6), spread over the width
-/// (`.np-controls { justify-content: space-between }`).
-class NowPlayingControls extends ConsumerWidget {
-  const NowPlayingControls({super.key, this.look = NowPlayingControlsLook.normal});
-
-  final NowPlayingControlsLook look;
-
-  static const double _skipSize = 64;
-  static const double _skipIconSize = 32;
-  static const double _playWidth = 96;
-  static const double _playHeight = 72;
-  static const double _playIconSize = 38;
-  static const double _compactSkipSize = 56;
-  static const double _compactSkipIconSize = 28;
-  static const double _compactPlayWidth = 84;
-  static const double _compactPlayHeight = 60;
-  static const double _playRadiusPlaying = 22;
-  static const double _playRadiusPaused = 36;
+  static const Size size = Size(92, 80);
+  static const BorderRadius _radius = BorderRadius.all(Radius.circular(40));
+  static const double _iconSize = 38;
+  static const Size _pressedScale = Size(1.05, 0.92);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    // Read at tap time: the actions provider is auto-dispose, so a copy kept from build is gone.
-    NowPlayingActions actions() => ref.read(nowPlayingActionsProvider);
     final isPlaying = ref.watch(
       nowPlayingPlayerStateProvider.select((s) => s.value?.isPlaying ?? false),
     );
-    final repeatMode = ref.watch(
-      nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
-    );
-    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
-    final isCompact = look == NowPlayingControlsLook.compact;
-    final skipSize = isCompact ? _compactSkipSize : _skipSize;
-    final skipIconSize = isCompact ? _compactSkipIconSize : _skipIconSize;
-    final skipColor = look == NowPlayingControlsLook.plain
-        ? Colors.transparent
-        : colors.surfaceContainer;
-    final isRepeatOn = repeatMode != RepeatMode.off;
-    final buttons = [
-      _ShuffleButton(
-        kind: shuffleKind,
-        onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
-        onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
-      ),
-      _CircleButton(
-        size: skipSize,
-        color: skipColor,
-        tooltip: l10n.previous,
-        icon: Icon(AppIcons.skipPrevious, size: skipIconSize, fill: 1, color: colors.onSurface),
-        onPressed: () => actions().previous(),
-      ),
-      Semantics(
-        button: true,
-        label: isPlaying ? l10n.pause : l10n.play,
-        excludeSemantics: true,
-        child: Material(
-          color: colors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(isPlaying ? _playRadiusPlaying : _playRadiusPaused),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => actions().playPause(),
-            child: SizedBox(
-              width: isCompact ? _compactPlayWidth : _playWidth,
-              height: isCompact ? _compactPlayHeight : _playHeight,
+    return SizedBox(
+      width: size.width,
+      child: OverflowBox(
+        minHeight: size.height,
+        maxHeight: size.height,
+        child: Semantics(
+          button: true,
+          label: isPlaying ? l10n.pause : l10n.play,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: Pressable(
+            onTap: onTap,
+            borderRadius: _radius,
+            pressedScale: _pressedScale.height,
+            pressedWidthScale: _pressedScale.width,
+            // Not an Ink: it would cut off the shadow.
+            child: Container(
+              height: size.height,
+              decoration: BoxDecoration(
+                color: colors.primary,
+                borderRadius: _radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.primary.withValues(alpha: 0.34),
+                    offset: const Offset(0, 4),
+                    blurRadius: 16,
+                  ),
+                  BoxShadow(
+                    color: GlassTone.of(colors.brightness).hairline(colors),
+                    spreadRadius: 0.5,
+                  ),
+                ],
+              ),
               child: Icon(
                 isPlaying ? AppIcons.pause : AppIcons.playArrow,
-                size: _playIconSize,
+                size: _iconSize,
                 fill: 1,
                 color: colors.onPrimary,
               ),
@@ -222,69 +242,39 @@ class NowPlayingControls extends ConsumerWidget {
           ),
         ),
       ),
-      _CircleButton(
-        size: skipSize,
-        color: skipColor,
-        tooltip: l10n.next,
-        icon: Icon(AppIcons.skipNext, size: skipIconSize, fill: 1, color: colors.onSurface),
-        onPressed: () => actions().next(),
-      ),
-      IconButton(
-        onPressed: () => actions().cycleRepeat(),
-        tooltip: switch (repeatMode) {
-          RepeatMode.off => l10n.nowPlayingRepeatOff,
-          RepeatMode.all => l10n.nowPlayingRepeatAll,
-          RepeatMode.one => l10n.nowPlayingRepeatOne,
-        },
-        style: IconButton.styleFrom(backgroundColor: isRepeatOn ? colors.secondaryContainer : null),
-        icon: Icon(
-          repeatMode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
-          color: isRepeatOn ? colors.onSecondaryContainer : colors.onSurface,
-        ),
-      ),
-    ];
-    final playWidth = isCompact ? _compactPlayWidth : _playWidth;
-    final widths = [AppSizes.iconButton, skipSize, playWidth, skipSize, AppSizes.iconButton];
-    // Each button may take its share of the width by its own width; spare width goes between
-    // them. On a column narrower than the buttons (landscape) each one shrinks to fit.
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (final (index, button) in buttons.indexed)
-          Flexible(
-            flex: widths[index].round(),
-            child: FittedBox(fit: BoxFit.scaleDown, child: button),
-          ),
-      ],
     );
   }
 }
 
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({
-    required this.size,
-    required this.color,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
+class _RepeatButton extends ConsumerWidget {
+  const _RepeatButton({required this.onTap});
 
-  final double size;
-  final Color color;
-  final String tooltip;
-  final Widget icon;
-  final VoidCallback onPressed;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      style: IconButton.styleFrom(backgroundColor: color),
-      icon: icon,
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final mode = ref.watch(
+      nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
+    );
+    return IconButton(
+      onPressed: onTap,
+      tooltip: switch (mode) {
+        RepeatMode.off => l10n.nowPlayingRepeatOff,
+        RepeatMode.all => l10n.nowPlayingRepeatAll,
+        RepeatMode.one => l10n.nowPlayingRepeatOne,
+      },
+      style: IconButton.styleFrom(
+        backgroundColor: mode == RepeatMode.off ? null : _onCircle(context),
+      ),
+      icon: Icon(
+        mode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
+        color: mode == RepeatMode.off
+            ? context.colors.onSurface
+            : context.colors.onSecondaryContainer,
+      ),
+    );
+  }
 }
 
 /// Now playing's shuffle button (design 2026-12-05, `#npShuffle`): a tap turns plain Shuffle
@@ -317,7 +307,7 @@ class _ShuffleButton extends StatelessWidget {
       label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
       onLongPressHint: l10n.shuffleMoreWays,
       child: Material(
-        color: isOn ? colors.secondaryContainer : Colors.transparent,
+        color: isOn ? _onCircle(context) : Colors.transparent,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

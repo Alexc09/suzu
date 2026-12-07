@@ -34,6 +34,17 @@ void main() {
       expect(store.saved, {'themeMode': 'dark', 'a': 1, 'b': ['x']});
     });
 
+    test('settings the app no longer has are gone after the next write, and a restore', () async {
+      const retired = {'nowPlaying.style': 'minimal', 'colourSource': 'materialYou'};
+      final store = InMemorySettingsStore({...retired, 'themeMode': 'dark'});
+      final settings = KeyValueSettings(store);
+      expect(await settings.readAll(), {'themeMode': 'dark'});
+      await settings.write('a', 1);
+      expect(store.saved, {'themeMode': 'dark', 'a': 1});
+      await settings.replaceAll({...retired, 'themeMode': 'light'});
+      expect(store.saved, {'themeMode': 'light'});
+    });
+
     test('writes land in call order; null removes a key', () async {
       final store = InMemorySettingsStore();
       final settings = KeyValueSettings(store);

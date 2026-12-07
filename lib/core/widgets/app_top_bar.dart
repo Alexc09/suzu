@@ -7,6 +7,7 @@ import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import '../theme/dark_theme_of.dart';
 import 'app_menu.dart';
 import 'glass_top_buttons.dart';
 import 'overhang.dart';
@@ -105,6 +106,7 @@ class AppTopBar extends StatelessWidget {
     this.isTitleVisible = false,
     this.hasFixedTitle = false,
     this.isScrolled = false,
+    this.isOverPicture = false,
     this.onBack,
     this.buttons = TopBarButtons.none,
     this.menuEntries = const [],
@@ -119,6 +121,10 @@ class AppTopBar extends StatelessWidget {
   final bool isTitleVisible;
   final bool hasFixedTitle;
   final bool isScrolled;
+
+  /// The bar lies on a page's dark picture, so it takes the dark theme's colours. While the
+  /// selection bar is in its place, the veil hides the picture instead.
+  final bool isOverPicture;
 
   /// Null hides the back button (main tabs).
   final VoidCallback? onBack;
@@ -148,16 +154,21 @@ class AppTopBar extends StatelessWidget {
     final header = this.header;
     final isCovered = AppTopBarHost.maybeOf(context)?.isCovered ?? false;
     final statusBar = MediaQuery.paddingOf(context).top;
+    final isDark = isOverPicture && !isCovered;
+    // [context] keeps the page's own theme, for the menu.
     final bar = SizedBox(
       height: statusBar + AppSizes.topBarHeight,
       child: Padding(
         padding: EdgeInsets.only(top: statusBar),
-        child: Visibility.maintain(visible: !isCovered, child: _items(context)),
+        child: Visibility.maintain(
+          visible: !isCovered,
+          child: Builder(builder: (barContext) => _items(context, barContext)),
+        ),
       ),
     );
-    return TopBarVeil(
+    final veil = TopBarVeil(
       kind: header == null ? GlassKind.topVeil : GlassKind.tabsVeil,
-      isShown: isScrolled,
+      isShown: isScrolled || (isOverPicture && isCovered),
       child: header == null
           ? bar
           : Column(
@@ -169,9 +180,11 @@ class AppTopBar extends StatelessWidget {
               ],
             ),
     );
+    // The Theme is always there, so the buttons keep their state when the colours change.
+    return Theme(data: isDark ? darkThemeOf(context) : Theme.of(context), child: veil);
   }
 
-  Widget _items(BuildContext context) {
+  Widget _items(BuildContext context, BuildContext barContext) {
     final onBack = this.onBack;
     final endButtons = _endButtons(context);
     return Padding(
@@ -201,7 +214,7 @@ class AppTopBar extends StatelessWidget {
                     : _titleStartAfterBack - GlassTopButtons.touchMargin(1),
                 end: _titleEnd,
               ),
-              child: _title(context),
+              child: _title(barContext),
             ),
           ),
           if (endButtons.isNotEmpty) GlassTopButtons(buttons: endButtons),
@@ -250,7 +263,7 @@ class AppTopBar extends StatelessWidget {
         TopButton(
           icon: AppIcons.moreVert,
           tooltip: l10n.topBarMore,
-          onPressed: (button) => showAppMenu(button, _menu(context)),
+          onPressed: (button) => showAppMenu(button, _menu(context), themeContext: context),
         ),
     ];
   }

@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/shuffle/list_source.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pressable.dart';
 import '../../../data/smart_playlist_providers.dart';
+import '../playlist_menu.dart';
+import '../playlist_row_gestures.dart';
+import '../playlists_actions.dart';
 import 'cover_stack.dart';
 import 'smart_navigation.dart';
 import 'smart_playlist_data.dart';
@@ -77,7 +81,8 @@ class SmartPlaylistsSection extends ConsumerWidget {
 }
 
 /// One smart playlist on the Playlists tab (design `.mix`): two covers, the name, its rules in
-/// plain words and its count. Tapping opens its songs. No ⋮ (design).
+/// plain words and its count. Hold it for its menu, tap its covers to play it, tap the rest to open
+/// it.
 class SmartPlaylistCard extends ConsumerWidget {
   const SmartPlaylistCard({super.key, required this.playlist});
 
@@ -92,6 +97,11 @@ class SmartPlaylistCard extends ConsumerWidget {
   static const double _nameSize = 16;
   static const double _nameLineHeight = 21;
   static const double _rulesTop = 2;
+
+  /// Design `.pm-wrap > .pm-cover`: 72 × 72, 22 from the side of the screen (6 from the card's).
+  static const double _playStart = 6;
+  static const Size _playSize = Size(72, 72);
+
   static const double _countTop = 6;
 
   @override
@@ -110,66 +120,87 @@ class SmartPlaylistCard extends ConsumerWidget {
         AppSpacing.listSide,
         _bottomMargin,
       ),
-      child: Material(
-        color: colors.surfaceContainer,
-        borderRadius: AppRadii.cardRadius,
-        child: Pressable(
-          onTap: () => openSmartPlaylistPage(context, playlist.playlist.id),
+      child: HoldMenu(
+        entries: (_) => smartPlaylistMenuEntries(
+          context,
+          ref,
+          playlistId: playlist.playlist.id,
+          name: playlist.playlist.name,
+          songCount: count,
+        ),
+        coverStart: _playStart,
+        cover: CoverPlayButton(
+          name: playlist.playlist.name,
+          size: _playSize,
+          onPlay: () => playWholePlaylist(
+            context,
+            ref.read(playlistsActionsProvider).onPlaySongs,
+            playlist.songIds,
+            name: playlist.playlist.name,
+            source: ListSource.smartPlaylist,
+          ),
+        ),
+        child: Material(
+          color: colors.surfaceContainer,
           borderRadius: AppRadii.cardRadius,
-          child: Padding(
-            padding: const EdgeInsets.all(_padding),
-            child: Row(
-              children: [
-                if (count == 0)
-                  Container(
-                    width: CoverStackSizes.smartCard.box,
-                    height: CoverStackSizes.smartCard.box,
-                    decoration: BoxDecoration(
-                      color: colors.secondaryContainer,
-                      borderRadius: BorderRadius.circular(AppRadii.cover),
+          child: Pressable(
+            onTap: () => openSmartPlaylistPage(context, playlist.playlist.id),
+            borderRadius: AppRadii.cardRadius,
+            child: Padding(
+              padding: const EdgeInsets.all(_padding),
+              child: Row(
+                children: [
+                  if (count == 0)
+                    Container(
+                      width: CoverStackSizes.smartCard.box,
+                      height: CoverStackSizes.smartCard.box,
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(AppRadii.cover),
+                      ),
+                      child: Icon(AppIcons.filterAlt, color: colors.onSecondaryContainer),
+                    )
+                  else
+                    CoverStack(
+                      songs: [for (final id in playlist.songIds.take(8)) ?songsById[id]],
+                      sizes: CoverStackSizes.smartCard,
+                      ringColor: colors.surfaceContainer,
                     ),
-                    child: Icon(AppIcons.filterAlt, color: colors.onSecondaryContainer),
-                  )
-                else
-                  CoverStack(
-                    songs: [for (final id in playlist.songIds.take(8)) ?songsById[id]],
-                    sizes: CoverStackSizes.smartCard,
-                    ringColor: colors.surfaceContainer,
-                  ),
-                const SizedBox(width: _gap),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        playlist.playlist.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontSize: _nameSize,
-                          height: _nameLineHeight / _nameSize,
-                          color: colors.onSurface,
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          playlist.playlist.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontSize: _nameSize,
+                            height: _nameLineHeight / _nameSize,
+                            color: colors.onSurface,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: _rulesTop),
-                      Text(
-                        wording.rulesText(playlist.playlist.rules),
-                        style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: _countTop),
-                      Text(
-                        playlist.isSoFar
-                            ? l10n.smartCardCountSoFar(count)
-                            : l10n.smartCardCount(count),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: _rulesTop),
+                        Text(
+                          wording.rulesText(playlist.playlist.rules),
+                          style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: _countTop),
+                        Text(
+                          playlist.isSoFar
+                              ? l10n.smartCardCountSoFar(count)
+                              : l10n.smartCardCount(count),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

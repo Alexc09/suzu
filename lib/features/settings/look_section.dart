@@ -1,25 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/theme/app_typography.dart';
-import 'package:music_player/core/widgets/now_playing_style_picker.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
-import 'package:music_player/data/settings/now_playing_style.dart';
 
 import 'app_language_page.dart';
 import 'app_languages.dart';
-import 'app_settings.dart';
 import 'app_settings_view_model.dart';
 import 'theme_sheet.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// Settings › Look: the Theme row (opens the Theme sheet), the colour theme tiles, Colour source
-/// and the App language row.
+/// Settings › Look: the Theme row (opens the Theme sheet), the colour theme tiles and the App
+/// language row.
 class LookSection extends ConsumerWidget {
   const LookSection({super.key});
 
@@ -48,16 +44,6 @@ class LookSection extends ConsumerWidget {
         _ColourThemeRow(
           picked: colorTheme,
           onPick: (theme) => _pickColourTheme(context, ref, from: colorTheme, to: theme),
-        ),
-        _ColourSourceRow(colorTheme: colorTheme),
-        OptionRow(
-          icon: AppIcons.smartphone,
-          title: l10n.nowPlayingStylePickerTitle,
-          subtitle: l10n.settingsNowPlayingStyleNote,
-          below: NowPlayingStylePicker(
-            picked: ref.watch(nowPlayingStyleProvider),
-            onPick: ref.read(nowPlayingStyleProvider.notifier).choose,
-          ),
         ),
         OptionRow(
           icon: AppIcons.translate,
@@ -181,42 +167,6 @@ class _ColourThemeRow extends StatelessWidget {
             },
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// "Colour source" (design `set-colour-source`, tonal-app.js:487-488): Album art or Material You
-/// for the Tonal theme; greyed out while a fixed colour theme is on.
-class _ColourSourceRow extends ConsumerWidget {
-  const _ColourSourceRow({required this.colorTheme});
-
-  final AppColorTheme colorTheme;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final source = ref.watch(appSettingsProvider.select((s) => s.colourSource));
-    final isUsed = colorTheme == AppColorTheme.tonal;
-    final note = !isUsed
-        ? l10n.settingsColourSourceFixedNote(colorThemeName(l10n, colorTheme))
-        : switch (source) {
-            ColourSource.albumArt => l10n.settingsColourSourceAlbumArtNote,
-            ColourSource.materialYou => l10n.settingsColourSourceWallpaperNote,
-          };
-    return OptionRow(
-      icon: AppIcons.palette,
-      title: l10n.settingsColourSource,
-      subtitle: note,
-      below: GlassChoice<ColourSource>(
-        fillsWidth: false,
-        semanticLabel: l10n.settingsColourSource,
-        options: [
-          (ColourSource.albumArt, l10n.settingsColourSourceAlbumArt),
-          (ColourSource.materialYou, l10n.settingsColourSourceMaterialYou),
-        ],
-        picked: source,
-        onPicked: isUsed ? ref.read(appSettingsProvider.notifier).setColourSource : null,
       ),
     );
   }

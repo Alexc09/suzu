@@ -20,7 +20,7 @@ class SongSelectionState {
   /// The ticked songs, in the order they were ticked.
   final List<int> selectedIds;
 
-  bool get isActive => selectedIds.isNotEmpty;
+  bool get isActive => listKey != null;
 
   bool isSelected(int songId) => selectedIds.contains(songId);
 
@@ -51,6 +51,10 @@ class SongSelectionState {
 class SongSelection extends Notifier<SongSelectionState> {
   @override
   SongSelectionState build() => const SongSelectionState();
+
+  /// ⋮ › Select songs: selection mode with nothing ticked yet.
+  void start(Object listKey, List<int> listSongIds) =>
+      state = SongSelectionState(listKey: listKey, listSongIds: listSongIds);
 
   /// A long-press on [songId] in the list [listKey]: starts selection there with that song
   /// ticked, or toggles it when this list is already selecting. Another list starts afresh.

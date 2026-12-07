@@ -138,7 +138,6 @@ abstract final class AppIcons {
   // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
-  static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
   static const IconData pauseCircle = IconData(0xe1a2, fontFamily: fontFamily); // pause_circle
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person

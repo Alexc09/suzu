@@ -48,12 +48,12 @@ void main() {
     await settle();
 
     await setMissing([b], true);
-    expect([for (final s in sub.read().songs) s.songId], [a, c]);
+    expect([for (final s in sub.read().songs) s.id], [a, c]);
     expect(sub.read().entryPositions, [0, 2]);
     expect(await entrySongIds(id), [a, b, c], reason: 'the entry stays while the song is hidden');
 
     await setMissing([b], false);
-    expect([for (final s in sub.read().songs) s.songId], [a, b, c]);
+    expect([for (final s in sub.read().songs) s.id], [a, b, c]);
   });
 
   test('a deleted song leaves Favourites and comes back after Undo', () async {
@@ -66,10 +66,10 @@ void main() {
     expect(sub.read().songs, hasLength(2));
 
     await setMissing([a], true);
-    expect([for (final s in sub.read().songs) s.songId], [b]);
+    expect([for (final s in sub.read().songs) s.id], [b]);
 
     await setMissing([a], false);
-    expect({for (final s in sub.read().songs) s.songId}, {a, b});
+    expect({for (final s in sub.read().songs) s.id}, {a, b});
   });
 
   test('playlist summaries and the Favourites count leave out deleted songs, live', () async {
@@ -121,14 +121,14 @@ void main() {
       sub = container.listen(playlistViewModelProvider(playlistId), (_, _) {});
       viewModel = container.read(playlistViewModelProvider(playlistId).notifier);
       await settle();
-      expect([for (final s in sub.read().songs) s.songId], [ids[0], ids[2], ids[3]]);
+      expect([for (final s in sub.read().songs) s.id], [ids[0], ids[2], ids[3]]);
     });
 
     test('move up swaps with the row above; the hidden song keeps its place', () async {
       await viewModel.moveUp(1); // c above a
       await settle();
       expect(await entrySongIds(playlistId), [ids[2], ids[1], ids[0], ids[3]]);
-      expect([for (final s in sub.read().songs) s.songId], [ids[2], ids[0], ids[3]]);
+      expect([for (final s in sub.read().songs) s.id], [ids[2], ids[0], ids[3]]);
     });
 
     test('move down swaps with the row below; the hidden song keeps its place', () async {
@@ -144,7 +144,7 @@ void main() {
       final removed = await viewModel.removeAt(1); // c
       await settle();
       expect(await entrySongIds(playlistId), [ids[0], ids[1], ids[3]]);
-      expect([for (final s in sub.read().songs) s.songId], [ids[0], ids[3]]);
+      expect([for (final s in sub.read().songs) s.id], [ids[0], ids[3]]);
 
       await viewModel.undoRemove(removed);
       await settle();

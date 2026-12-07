@@ -34,6 +34,8 @@ class SelectionActionBar extends ConsumerWidget {
     final isPlaylist = ref.watch(
       songSelectionProvider.select((state) => playlistIdOfListKey(state.listKey) != null),
     );
+    // ⋮ › Select songs starts with nothing ticked.
+    final hasTicked = ref.watch(songSelectionProvider.select((s) => s.selectedIds.isNotEmpty));
     return Semantics(
       container: true,
       label: l10n.selectionActionsLabel,
@@ -42,43 +44,46 @@ class SelectionActionBar extends ConsumerWidget {
         kind: GlassKind.bottomBar,
         child: Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _ActionButton(
-                    icon: AppIcons.playlistAdd,
-                    label: l10n.selectionAddToPlaylist,
-                    color: colors.onSurface,
-                    onTap: () => actions.addToPlaylist(shellContext),
+          child: _DimmedWhen(
+            isDimmed: !hasTicked,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _ActionButton(
+                      icon: AppIcons.playlistAdd,
+                      label: l10n.selectionAddToPlaylist,
+                      color: colors.onSurface,
+                      onTap: () => actions.addToPlaylist(shellContext),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: isPlaylist
-                      ? _ActionButton(
-                          icon: AppIcons.removeCircleOutline,
-                          label: l10n.selectionRemove,
-                          color: colors.onSurface,
-                          onTap: () => actions.removeFromPlaylist(shellContext),
-                        )
-                      : _ActionButton(
-                          icon: AppIcons.delete,
-                          label: l10n.selectionDelete,
-                          color: colors.error,
-                          onTap: () => actions.delete(shellContext),
-                        ),
-                ),
-                Expanded(
-                  child: _MoreButton(
-                    label: l10n.selectionMore,
-                    onPlayNext: () => actions.queue(isPlayNext: true),
-                    onAddToEnd: () => actions.queue(isPlayNext: false),
-                    onEditTags: () => actions.editTags(tabNavigator()),
-                    onDeleteFromPhone: isPlaylist ? () => actions.delete(shellContext) : null,
+                  Expanded(
+                    child: isPlaylist
+                        ? _ActionButton(
+                            icon: AppIcons.removeCircleOutline,
+                            label: l10n.selectionRemove,
+                            color: colors.onSurface,
+                            onTap: () => actions.removeFromPlaylist(shellContext),
+                          )
+                        : _ActionButton(
+                            icon: AppIcons.delete,
+                            label: l10n.selectionDelete,
+                            color: colors.error,
+                            onTap: () => actions.delete(shellContext),
+                          ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: _MoreButton(
+                      label: l10n.selectionMore,
+                      onPlayNext: () => actions.queue(isPlayNext: true),
+                      onAddToEnd: () => actions.queue(isPlayNext: false),
+                      onEditTags: () => actions.editTags(tabNavigator()),
+                      onDeleteFromPhone: isPlaylist ? () => actions.delete(shellContext) : null,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -194,4 +199,23 @@ class _MoreButton extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// The actions look and are off while no song is ticked.
+class _DimmedWhen extends StatelessWidget {
+  const _DimmedWhen({required this.isDimmed, required this.child});
+
+  final bool isDimmed;
+  final Widget child;
+
+  static const double _opacity = 0.5;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: isDimmed,
+    child: ExcludeSemantics(
+      excluding: isDimmed,
+      child: Opacity(opacity: isDimmed ? _opacity : 1, child: child),
+    ),
+  );
 }

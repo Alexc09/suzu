@@ -58,6 +58,15 @@ void main() {
     expect(settings, const AppSettings());
   });
 
+  test('a saved wallpaper colour source and Now playing style are ignored', () {
+    final settings = AppSettings.fromJson({
+      'colorTheme': 'tonal',
+      'colourSource': 'materialYou',
+      'nowPlaying.style': 'lyricsFirst',
+    });
+    expect(settings, const AppSettings());
+  });
+
   test('every change is saved, in order', () async {
     final store = InMemorySettingsStore();
     final container = ProviderContainer(

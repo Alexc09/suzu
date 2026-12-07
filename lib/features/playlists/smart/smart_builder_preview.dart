@@ -7,7 +7,6 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/smart_playlist_providers.dart';
-import '../playlist_song.dart';
 import '../playlist_widgets.dart';
 import '../playlists_actions.dart';
 
@@ -60,7 +59,7 @@ class SmartBuilderPreview extends ConsumerWidget {
     final byId = {for (final song in library.songs) song.id: song};
     final shown = [
       for (final id in matches.take(previewCount))
-        if (byId[id] case final song?) PlaylistSongItem.fromSong(song),
+        ?byId[id],
     ];
     final muted = textTheme.bodyMedium?.copyWith(
       fontSize: _countSize,

@@ -2039,7 +2039,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsColourThemeTonalNote.
   ///
   /// In en, this message translates to:
-  /// **'Colours follow the cover of the song playing, or your wallpaper.'**
+  /// **'Colours follow the cover of the song playing.'**
   String get settingsColourThemeTonalNote;
 
   /// No description provided for @settingsColourThemeCandyNote.
@@ -2359,48 +2359,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Re-analysis stopped. Songs it did not reach yet keep their tags.'**
   String get settingsReanalyseStopped;
-
-  /// No description provided for @settingsColourSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour source'**
-  String get settingsColourSource;
-
-  /// No description provided for @settingsColourSourceAlbumArt.
-  ///
-  /// In en, this message translates to:
-  /// **'Album art'**
-  String get settingsColourSourceAlbumArt;
-
-  /// No description provided for @settingsColourSourceMaterialYou.
-  ///
-  /// In en, this message translates to:
-  /// **'Material You'**
-  String get settingsColourSourceMaterialYou;
-
-  /// No description provided for @settingsColourSourceAlbumArtNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Colours come from the cover of the song playing'**
-  String get settingsColourSourceAlbumArtNote;
-
-  /// No description provided for @settingsColourSourceWallpaperNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Colours come from your wallpaper'**
-  String get settingsColourSourceWallpaperNote;
-
-  /// No description provided for @settingsColourSourceFixedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Not used while the {theme} colour theme is on. Pick “Tonal” above to use it.'**
-  String settingsColourSourceFixedNote(String theme);
-
-  /// No description provided for @settingsNowPlayingStyleNote.
-  ///
-  /// In en, this message translates to:
-  /// **'How the player screen looks'**
-  String get settingsNowPlayingStyleNote;
 
   /// No description provided for @settingsThemeAmoled.
   ///
@@ -2858,11 +2816,107 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No songs yet} =1{1 song} other{{count} songs}}'**
   String playlistsRowSongs(int count);
 
-  /// No description provided for @playlistsSongsAndLength.
+  /// length is playlistsMinutes or playlistsHoursMinutes.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song} other{{count} songs}} · {minutes} min'**
-  String playlistsSongsAndLength(int count, int minutes);
+  /// **'{count, plural, =1{1 song} other{{count} songs}} · {length}'**
+  String playlistsSongsAndLength(int count, String length);
+
+  /// No description provided for @playlistsMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String playlistsMinutes(int minutes);
+
+  /// No description provided for @playlistsHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String playlistsHoursMinutes(int hours, int minutes);
+
+  /// Screen reader: the cover of a playlist on the Playlists tab, which plays it.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {name}'**
+  String playlistsPlay(String name);
+
+  /// No description provided for @playlistsPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing “{name}”'**
+  String playlistsPlaying(String name);
+
+  /// No description provided for @playlistsNoSongsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs in “{name}” yet'**
+  String playlistsNoSongsIn(String name);
+
+  /// Screen reader: what holding a playlist does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open menu'**
+  String get playlistsOpenMenu;
+
+  /// No description provided for @playlistsAddSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs'**
+  String get playlistsAddSongs;
+
+  /// No description provided for @addSongsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs to “{name}”'**
+  String addSongsTitle(String name);
+
+  /// No description provided for @addSongsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}} in it now'**
+  String addSongsCount(int count);
+
+  /// No description provided for @addSongsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your songs'**
+  String get addSongsSearch;
+
+  /// No description provided for @addSongsAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{artist} · Already in'**
+  String addSongsAlreadyIn(String artist);
+
+  /// No description provided for @addSongsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No songs match “{query}”.'**
+  String addSongsNone(String query);
+
+  /// No description provided for @addSongsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {count} songs. Type to find more.'**
+  String addSongsMore(int shown, int count);
+
+  /// No description provided for @addSongsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 song} other{{count} songs}} to “{name}”'**
+  String addSongsDone(int count, String name);
+
+  /// No description provided for @addSongsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick songs to add'**
+  String get addSongsPick;
+
+  /// No description provided for @addSongsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 song} other{Add {count} songs}}'**
+  String addSongsAdd(int count);
 
   /// No description provided for @playlistsSongsHere.
   ///
@@ -2882,23 +2936,47 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song} other{{count} songs}} · Already in'**
   String playlistsCountAlreadyIn(int count);
 
-  /// No description provided for @playlistsMoreFor.
-  ///
-  /// In en, this message translates to:
-  /// **'More for {name}'**
-  String playlistsMoreFor(String name);
-
   /// No description provided for @playlistsRename.
   ///
   /// In en, this message translates to:
   /// **'Rename'**
   String get playlistsRename;
 
-  /// No description provided for @playlistsEditOrder.
+  /// No description provided for @playlistsReorder.
   ///
   /// In en, this message translates to:
-  /// **'Edit order'**
-  String get playlistsEditOrder;
+  /// **'Reorder'**
+  String get playlistsReorder;
+
+  /// No description provided for @playlistsSelectSongs.
+  ///
+  /// In en, this message translates to:
+  /// **'Select songs'**
+  String get playlistsSelectSongs;
+
+  /// No description provided for @playlistsShuffleOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle options'**
+  String get playlistsShuffleOptions;
+
+  /// count is smartCardCount or smartCardCountSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {length}'**
+  String playlistsCountAndLength(String count, String length);
+
+  /// No description provided for @smartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. It updates by itself.'**
+  String get smartNote;
+
+  /// No description provided for @smartNoteAiTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from rules you set. Uses AI tags, with your fixes, and updates by itself when tags change.'**
+  String get smartNoteAiTags;
 
   /// No description provided for @playlistsExport.
   ///
@@ -2927,7 +3005,7 @@ abstract class AppLocalizations {
   /// No description provided for @playlistsDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Deleted “{name}”'**
+  /// **'Deleted playlist “{name}”'**
   String playlistsDeleted(String name);
 
   /// No description provided for @playlistsRemoved.
@@ -3134,18 +3212,6 @@ abstract class AppLocalizations {
   /// **'Removed {count, plural, =1{1 song} other{{count} songs}} from “{name}”'**
   String playlistsRemovedSongsFrom(int count, String name);
 
-  /// Under an empty playlist's big title, where a playlist with songs shows its song count and length.
-  ///
-  /// In en, this message translates to:
-  /// **'Your playlist'**
-  String get playlistsYourPlaylist;
-
-  /// The bar above an empty playlist's songs, where a playlist with songs says "12 songs here".
-  ///
-  /// In en, this message translates to:
-  /// **'Empty'**
-  String get playlistsEmptyBar;
-
   /// No description provided for @smartSectionTitle.
   ///
   /// In en, this message translates to:
@@ -3320,12 +3386,6 @@ abstract class AppLocalizations {
   /// **'{number} or more'**
   String smartOrMoreValue(int number);
 
-  /// No description provided for @smartPageSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Smart playlist · Built from rules you set'**
-  String get smartPageSubtitle;
-
   /// No description provided for @smartEditRules.
   ///
   /// In en, this message translates to:
@@ -3344,24 +3404,6 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get smartDelete;
 
-  /// No description provided for @smartUsesAiTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses AI tags, with your fixes. It updates by itself when tags change.'**
-  String get smartUsesAiTags;
-
-  /// The bar above a smart playlist's songs.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches} other{{count} songs match}}'**
-  String smartMatchCount(int count);
-
-  /// No description provided for @smartMatchCountSoFar.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 song matches so far} other{{count} songs match so far}}'**
-  String smartMatchCountSoFar(int count);
-
   /// No description provided for @smartEmptyTitle.
   ///
   /// In en, this message translates to:
@@ -3379,12 +3421,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Analysis is still running, so more songs may match later.'**
   String get smartAnalysisRunning;
-
-  /// No description provided for @smartDeleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Deleted “{name}”'**
-  String smartDeleted(String name);
 
   /// No description provided for @smartBuilderEditTitle.
   ///
@@ -4669,24 +4705,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More options'**
   String get nowPlayingMenuLabel;
-
-  /// No description provided for @nowPlayingStylePickerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Now playing style'**
-  String get nowPlayingStylePickerTitle;
-
-  /// No description provided for @nowPlayingStylePickerSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Also in Settings › Look.'**
-  String get nowPlayingStylePickerSubtitle;
-
-  /// The name of a Now playing style.
-  ///
-  /// In en, this message translates to:
-  /// **'{style, select, bigCover{Big cover} blurredCover{Blurred cover} minimal{Minimal} other{Lyrics first}}'**
-  String nowPlayingStyleName(String style);
 
   /// Quick action under the player: one tap adds the song to the last-used playlist.
   ///

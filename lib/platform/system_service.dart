@@ -22,8 +22,4 @@ abstract interface class SystemService {
   /// Opens the system share sheet with [files] attached. Throws
   /// [FileExportException], also when [files] is empty.
   Future<void> shareTextFiles(List<TextFile> files);
-
-  /// The wallpaper's accent colour as an ARGB number (Android 12 and later), or null when the
-  /// phone does not offer one.
-  Future<int?> wallpaperAccentColor();
 }

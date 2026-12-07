@@ -18,6 +18,7 @@ class BottomSheetFrame extends StatelessWidget {
     required this.title,
     required this.child,
     this.subtitle,
+    this.pinned,
     this.footer,
     this.keepsEndInView = false,
     this.subtitleMaxLines = 2,
@@ -33,6 +34,9 @@ class BottomSheetFrame extends StatelessWidget {
   /// A longer intro in the normal text colour at 14 / 20 instead of the muted 13 / 18 (design
   /// `.sty-simp`, Fix similar songs: 4 lines).
   final bool isSubtitleProminent;
+
+  /// Stays between the title and the scrolling content (a search field).
+  final Widget? pinned;
 
   /// The sheet's content. Scrolls when it is taller than the space left.
   final Widget child;
@@ -93,6 +97,7 @@ class BottomSheetFrame extends StatelessWidget {
               children: [
                 handle,
                 header,
+                ?pinned,
                 Flexible(
                   child: FadingScrollEdges(
                     hasTop: true,

@@ -14,6 +14,7 @@ class Pressable extends StatefulWidget {
     this.onLongPress,
     this.borderRadius,
     this.pressedScale = AppMotion.pressScale,
+    this.pressedWidthScale,
     this.semanticLabel,
     this.overlayColor,
   });
@@ -23,6 +24,10 @@ class Pressable extends StatefulWidget {
   final VoidCallback? onLongPress;
   final BorderRadius? borderRadius;
   final double pressedScale;
+
+  /// The width while held, when it differs from the height: Now playing's Play gets wider as it gets
+  /// flatter. Null uses [pressedScale].
+  final double? pressedWidthScale;
   final String? semanticLabel;
 
   /// The pressed and pointed-at colour. Null uses the theme's.
@@ -51,6 +56,17 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
     _scale.animateWith(SpringSimulation(AppMotion.bouncy.description, _scale.value, 1, 0));
   }
 
+  Widget _scaled(BuildContext context, Widget? child) {
+    final widthScale = widget.pressedWidthScale;
+    if (widthScale == null) return Transform.scale(scale: _scale.value, child: child);
+    final pressedShare = (1 - _scale.value) / (1 - widget.pressedScale);
+    return Transform.scale(
+      scaleX: 1 + (widthScale - 1) * pressedShare,
+      scaleY: _scale.value,
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isEnabled = widget.onTap != null || widget.onLongPress != null;
@@ -58,7 +74,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       label: widget.semanticLabel,
       child: AnimatedBuilder(
         animation: _scale,
-        builder: (context, child) => Transform.scale(scale: _scale.value, child: child),
+        builder: _scaled,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(

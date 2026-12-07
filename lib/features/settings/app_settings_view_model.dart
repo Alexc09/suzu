@@ -35,9 +35,6 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
   Future<void> setColorTheme(AppColorTheme colorTheme) =>
       _update(state.copyWith(colorTheme: colorTheme));
 
-  Future<void> setColourSource(ColourSource colourSource) =>
-      _update(state.copyWith(colourSource: colourSource));
-
   Future<void> setAiEnabled(bool isEnabled) =>
       _update(state.copyWith(isAiEnabled: isEnabled));
 

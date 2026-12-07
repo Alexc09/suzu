@@ -8,11 +8,9 @@ import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
-import 'package:music_player/features/now_playing/lyrics/lyrics_mode_layout.dart';
 import 'package:music_player/features/now_playing/now_playing_add.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
-import 'package:music_player/data/settings/now_playing_style.dart';
 import 'package:music_player/data/settings/now_playing_add_target_store.dart';
 import 'package:music_player/features/now_playing/sleep_timer/sleep_timer.dart';
 import 'package:music_player/platform/fake_library_service.dart';
@@ -23,8 +21,7 @@ import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'now_playing_test_kit.dart';
 
-/// The ⋮ menu (Now playing style, Sleep timer, Song info, Edit tags), the four styles, the
-/// sleep timer and the Add quick action.
+/// The ⋮ menu (Sleep timer, Song info, Edit tags), the sleep timer and the Add quick action.
 void main() {
   late AppDatabase db;
   late List<int> ids;
@@ -94,14 +91,14 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the ⋮ menu lists style, sleep timer, Song info and Edit tags', (tester) async {
+  testWidgets('the ⋮ menu lists Sleep timer, Song info and Edit tags', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
     await tester.tap(find.byTooltip('More options'));
     await settle(tester);
-    for (final item in ['Now playing style', 'Sleep timer', 'Edit tags']) {
+    for (final item in ['Sleep timer', 'Edit tags']) {
       expect(find.text(item), findsOneWidget);
     }
     // The menu's Song info, over the page's Song info button.
@@ -109,63 +106,6 @@ void main() {
     await tester.tap(find.text('Edit tags'));
     await settle(tester);
     expect(tagEditorCalls, [ids[0]]);
-    await finish(tester);
-  });
-
-  for (final variant in themeVariants) {
-    testWidgets('every Now playing style and the style sheet in ${variant.name}', (tester) async {
-      usePhoneWindow(tester);
-      await start(tester);
-      await tester.pumpWidget(app(brightness: variant.brightness, textScale: variant.textScale));
-      await settle(tester);
-      await openMenuItem(tester, 'Now playing style');
-      expect(find.text('Also in Settings › Look.'), findsOneWidget);
-      for (final name in ['Big cover', 'Blurred cover', 'Minimal', 'Lyrics first']) {
-        expect(find.text(name), findsOneWidget);
-      }
-      await expectAccessibleTapTargets(tester);
-      expect(tester.takeException(), isNull);
-
-      for (final name in ['Blurred cover', 'Minimal', 'Lyrics first', 'Big cover']) {
-        if (find.text(name).evaluate().isEmpty) await openMenuItem(tester, 'Now playing style');
-        await tester.tap(find.text(name));
-        await settle(tester);
-        expect(find.text('Paper Lanterns'), findsWidgets, reason: name);
-        expect(tester.takeException(), isNull, reason: name);
-      }
-      await finish(tester);
-    });
-  }
-
-  testWidgets('Minimal hides the pills; Lyrics first opens on the lyrics; the pick is saved', (
-    tester,
-  ) async {
-    usePhoneWindow(tester);
-    await start(tester);
-    await tester.pumpWidget(app());
-    await settle(tester);
-    expect(find.text('Song info'), findsOneWidget);
-
-    await openMenuItem(tester, 'Now playing style');
-    await tester.tap(find.text('Minimal'));
-    await settle(tester);
-    expect(find.text('Song info'), findsNothing);
-    expect(settings.saved[NowPlayingStyleStore.key], 'minimal');
-
-    await openMenuItem(tester, 'Now playing style');
-    await tester.tap(find.text('Lyrics first'));
-    await settle(tester);
-    expect(find.byType(LyricsModeLayout), findsOneWidget);
-    expect(settings.saved[NowPlayingStyleStore.key], 'lyricsFirst');
-    await finish(tester);
-  });
-
-  testWidgets('a saved Lyrics first style opens Now playing on the lyrics', (tester) async {
-    usePhoneWindow(tester);
-    await start(tester, saved: {NowPlayingStyleStore.key: 'lyricsFirst'});
-    await tester.pumpWidget(app());
-    await settle(tester);
-    expect(find.byType(LyricsModeLayout), findsOneWidget);
     await finish(tester);
   });
 

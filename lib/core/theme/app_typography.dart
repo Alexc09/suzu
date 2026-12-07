@@ -243,13 +243,6 @@ abstract final class NowPlayingText {
   /// `.np-artist`: 15/21, weight 400.
   static final TextStyle artist = _body(15, 21, FontWeight.w400);
 
-  /// Minimal style: title 38/44, −0.015 em; artist 18/26.
-  static final TextStyle minimalTitle = _display(38, 44, FontWeight.w700, letterSpacing: -0.57);
-  static final TextStyle minimalArtist = _body(18, 26, FontWeight.w400);
-
-  /// Lyrics first: the title beside the 52 cover, 16/21.
-  static final TextStyle dockTitle = _display(16, 21, FontWeight.w700);
-
   /// `.np-from b`: the list name, Figtree 600 14/19.
   static final TextStyle listName = _display(14, 19, FontWeight.w600);
 
@@ -258,7 +251,4 @@ abstract final class NowPlayingText {
 
   /// The Karaoke and Translation chips' labels, 13 px weight 400 (`.np-ltools .chip`).
   static final TextStyle chipLabel = _body(13, 18, FontWeight.w400);
-
-  /// Lyrics first: lyric lines 27/34 (`.player.st-lyrics.lyrmode .ll`).
-  static final TextStyle largeLyricLine = _display(27, 34, FontWeight.w700, letterSpacing: -0.135);
 }

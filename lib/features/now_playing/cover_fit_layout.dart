@@ -8,7 +8,8 @@ import 'package:flutter/widgets.dart';
 /// page fits the screen without scrolling (on a Galaxy S23 with 3-button navigation the quick
 /// actions were below the edge, 2026-12-06). It is never larger than the width or [maxCoverSize],
 /// and never smaller than [minCoverSize]: on a very small screen or at a big font size the column
-/// grows past [viewportHeight] and the page scrolls. Extra height goes below [bottom].
+/// grows past [viewportHeight] and the page scrolls. With extra height [bottom] stays at the
+/// bottom, and the cover stands in the middle of its room (design `.np-cover-wrap`).
 class CoverFitLayout extends MultiChildRenderObjectWidget {
   CoverFitLayout({
     super.key,
@@ -134,7 +135,12 @@ class RenderCoverFitLayout extends RenderBox
     }
 
     place(top, top.size, gapBelow: _gapAboveCover);
-    place(cover, Size.square(coverSize), gapBelow: _gapBelowCover);
+    final spare = max(
+      0.0,
+      _viewportHeight - y - coverSize - _gapBelowCover - bottom.size.height,
+    );
+    y += spare / 2;
+    place(cover, Size.square(coverSize), gapBelow: _gapBelowCover + spare / 2);
     place(bottom, bottom.size);
     size = constraints.constrain(Size(width, max(y, _viewportHeight)));
   }
