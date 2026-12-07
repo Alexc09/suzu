@@ -71,7 +71,7 @@ class BatteryHelperViewModel extends Notifier<BatteryHelperState> {
         .read(batteryHelperStoreProvider)
         .readPickedMaker();
     _pickedMaker ??= phoneMakerNamed(pickedName);
-    await refresh();
+    if (ref.mounted) await refresh();
   }
 
   /// Reads the battery state again (it changes while the user is in the Settings app).

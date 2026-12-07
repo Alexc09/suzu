@@ -212,6 +212,9 @@ class _LanguageHoldChipState extends ConsumerState<LanguageHoldChip> {
   Future<void> _finish() async {
     final run = _run;
     if (run == null) return;
+    // The page may close during the fade.
+    final actions = ref.read(stylesActionsProvider);
+    final key = widget.label.key;
     if (!AppMotion.isReduced(context)) {
       setState(() => _isGone = true);
       await Future<void>.delayed(_ChipSizes.fadeOut);
@@ -220,7 +223,7 @@ class _LanguageHoldChipState extends ConsumerState<LanguageHoldChip> {
       if (mounted) setState(() => _isGone = false);
       return;
     }
-    run.undoHide = await ref.read(stylesActionsProvider).hide(widget.label.key);
+    run.undoHide = await actions.hide(key);
     if (run.isUndone) run.undoHide?.call();
   }
 

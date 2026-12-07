@@ -8,7 +8,7 @@ import 'package:music_player/platform/music_folder_rules.dart';
 
 import 'music_folder_label.dart';
 import 'music_folder_picker_state.dart';
-import 'music_folder_picker_view_model.dart';
+import 'music_place_changes.dart';
 
 /// How a place reads on screen: `Audio/Old CDs/` gives "Audio › Old CDs".
 String musicPlaceName(AppLocalizations l10n, String place) {
@@ -19,15 +19,15 @@ String musicPlaceName(AppLocalizations l10n, String place) {
 /// Settings › Music folders › "Places to look for music" (design M8): Music, Download, every
 /// added folder with a × and Undo, and "Add a folder" (Android's folder picker). A place change
 /// scans the library again at once.
-class MusicPlacesGroup extends ConsumerWidget {
+class MusicPlacesGroup extends StatelessWidget {
   const MusicPlacesGroup({super.key, required this.loaded});
 
   final MusicFolderPickerLoaded loaded;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final actions = _PlaceActions(context, ref, isFirstStart: false);
+    final actions = _PlaceActions(context, isFirstStart: false);
     String songs(String place) {
       final count = loaded.songsInPlace(place);
       return count == 0 ? l10n.musicPlacesInternalNone : l10n.musicPlacesInternalSongs(count);
@@ -66,15 +66,15 @@ class MusicPlacesGroup extends ConsumerWidget {
 
 /// First start › Pick music folders › "Other places" (design M9): the folders the user added,
 /// each with a × and Undo, and "Add folder".
-class OtherPlacesGroup extends ConsumerWidget {
+class OtherPlacesGroup extends StatelessWidget {
   const OtherPlacesGroup({super.key, required this.loaded});
 
   final MusicFolderPickerLoaded loaded;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final actions = _PlaceActions(context, ref, isFirstStart: true);
+    final actions = _PlaceActions(context, isFirstStart: true);
     return SettingsGroup(
       label: l10n.musicPlacesOtherHeader,
       children: [
@@ -126,22 +126,24 @@ class _AddedPlaceRow extends StatelessWidget {
   }
 }
 
-/// What the rows do: pick a folder, remove one, and the snackbars that say so (with Undo).
+/// What the rows do: pick a folder, remove one, and the snackbars that say so (with Undo). A
+/// message outlives the page, so all it needs is read now: the app-wide changes, and the
+/// navigator's context, which stays.
 class _PlaceActions {
-  _PlaceActions(this._context, this._ref, {required this.isFirstStart});
+  _PlaceActions(BuildContext context, {required this.isFirstStart})
+    : _hostContext = Navigator.of(context).context,
+      _changes = ProviderScope.containerOf(context, listen: false).read(musicPlaceChangesProvider);
 
-  final BuildContext _context;
-  final WidgetRef _ref;
+  final BuildContext _hostContext;
+  final MusicPlaceChanges _changes;
 
-  /// At the first start nothing is scanned yet, so a change does not rescan.
+  /// At the first start the message says only what was found in the folder.
   final bool isFirstStart;
 
-  MusicFolderPickerViewModel get _picker => _ref.read(musicFolderPickerProvider.notifier);
-
   Future<void> add() async {
-    final l10n = AppLocalizations.of(_context);
-    final pick = await _picker.pickPlace(rescan: !isFirstStart);
-    if (!_context.mounted) return;
+    final pick = await _changes.pick();
+    if (!_hostContext.mounted) return;
+    final l10n = AppLocalizations.of(_hostContext);
     switch (pick.outcome) {
       case PlacePickOutcome.cancelled:
         return;
@@ -153,30 +155,30 @@ class _PlaceActions {
         final place = pick.place!;
         final name = musicPlaceName(l10n, place);
         showAppSnackBar(
-          _context,
+          _hostContext,
           message: isFirstStart
               ? l10n.musicPlacesAddedSnackFirstStart(name, pick.songCount)
               : l10n.musicPlacesAddedSnack(name, pick.songCount),
-          onUndo: () => _picker.removePlace(place, rescan: !isFirstStart),
+          onUndo: () => _changes.remove(place),
         );
     }
   }
 
   void _sayPickAgain(String message) => showAppSnackBar(
-    _context,
+    _hostContext,
     message: message,
-    actionLabel: AppLocalizations.of(_context).musicPlacesPickAgain,
+    actionLabel: AppLocalizations.of(_hostContext).musicPlacesPickAgain,
     onUndo: add,
   );
 
   Future<void> remove(String place) async {
-    final l10n = AppLocalizations.of(_context);
-    await _picker.removePlace(place, rescan: !isFirstStart);
-    if (!_context.mounted) return;
+    await _changes.remove(place);
+    if (!_hostContext.mounted) return;
+    final l10n = AppLocalizations.of(_hostContext);
     showAppSnackBar(
-      _context,
+      _hostContext,
       message: l10n.musicPlacesStoppedSnack(musicPlaceName(l10n, place)),
-      onUndo: () => _picker.addPlace(place, rescan: !isFirstStart),
+      onUndo: () => _changes.add(place),
     );
   }
 }

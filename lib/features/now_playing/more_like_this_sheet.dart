@@ -15,6 +15,7 @@ import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart' show Song;
 import '../../data/providers.dart';
 import '../../platform/artwork_cache.dart';
+import '../../platform/providers.dart';
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 
@@ -74,8 +75,10 @@ class MoreLikeThisSheet extends ConsumerWidget {
                 pressedScale: 1,
                 semanticLabel: l10n.nowPlayingPlaySong(row.song.title),
                 onTap: () async {
+                  // Read first: the sheet may be closed before the song is in the queue.
+                  final player = ref.read(playerServiceProvider);
                   await host.playAllNext([row.song.id]);
-                  await ref.read(nowPlayingActionsProvider).next();
+                  await player.skipToNext();
                   if (context.mounted) Navigator.of(context).pop();
                 },
                 child: _MoreLikeRow(

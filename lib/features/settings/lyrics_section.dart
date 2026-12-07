@@ -75,6 +75,6 @@ class LyricsSection extends ConsumerWidget {
     } on StateError {
       return; // The folder picker is already open.
     }
-    ref.invalidate(_canReadLyricsFilesProvider);
+    if (ref.context.mounted) ref.invalidate(_canReadLyricsFilesProvider);
   }
 }

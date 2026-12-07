@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
+import 'package:music_player/features/playlists/playlist_editor.dart';
 import 'package:music_player/features/playlists/favourites_view_model.dart';
 import 'package:music_player/features/playlists/order/playlist_order.dart';
 import 'package:music_player/features/playlists/playlist_view_model.dart';
@@ -148,7 +149,7 @@ void main() {
       expect(await entrySongIds(playlistId), [ids[0], ids[1], ids[3]]);
       expect([for (final s in sub.read().songs) s.id], [ids[0], ids[3]]);
 
-      await viewModel.undoRemove(removed);
+      await container.read(playlistEditorProvider).restoreEntry(removed);
       await settle();
       expect(await entrySongIds(playlistId), ids);
     });

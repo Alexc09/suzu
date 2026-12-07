@@ -19,13 +19,18 @@ import 'sound_view_model.dart';
 /// The Sound page's taps that need a sheet, a menu or a snackbar with Undo. The view model does
 /// the work; this only asks and tells.
 class SoundActions {
-  SoundActions(this.context, this.ref);
+  SoundActions(this._pageContext)
+    : context = Navigator.of(_pageContext).context,
+      _container = ProviderScope.containerOf(_pageContext, listen: false);
 
+  final BuildContext _pageContext;
+
+  /// The navigator's, which stays when the page closes, as the messages do.
   final BuildContext context;
-  final WidgetRef ref;
+  final ProviderContainer _container;
 
-  SoundViewModel get _viewModel => ref.read(soundViewModelProvider.notifier);
-  SoundPageState get _state => ref.read(soundViewModelProvider);
+  SoundViewModel get _viewModel => _container.read(soundViewModelProvider.notifier);
+  SoundPageState get _state => _container.read(soundViewModelProvider);
   AppLocalizations get _l10n => AppLocalizations.of(context);
   SoundFormat get _format => SoundFormat(_l10n);
 
@@ -52,7 +57,7 @@ class SoundActions {
     if (_viewModel.addPoint(hz, db)) {
       HapticFeedback.selectionClick();
     } else {
-      _snack(_l10n.soundMaxPoints(ref.read(tuningProvider).sound.maxPoints));
+      _snack(_l10n.soundMaxPoints(_container.read(tuningProvider).sound.maxPoints));
     }
   }
 
@@ -101,13 +106,23 @@ class SoundActions {
   }
 
   /// "`device` connected. It starts flat, with its own settings." with Copy settings.
-  void announceNewDevice(SoundOutput output) {
-    showAppSnackBar(
+  /// The page's state is kept until the message has gone and its sheet is done, so Copy settings
+  /// also works after the page has closed.
+  Future<void> announceNewDevice(SoundOutput output) async {
+    final pageState = _container.listen(soundViewModelProvider, (_, _) {});
+    Future<void>? copying;
+    final message = showAppSnackBar(
       context,
       message: _l10n.soundNewDevice(_format.outputName(output)),
       actionLabel: _l10n.soundCopySettings,
-      onUndo: () => openCopySettings(output.id),
+      onUndo: () => copying = openCopySettings(output.id),
     );
+    try {
+      await message.closed;
+      await copying;
+    } finally {
+      pageState.close();
+    }
   }
 
   Future<void> openCopySettings(String toId) async {
@@ -118,7 +133,7 @@ class SoundActions {
       context,
       sound: sound,
       target: target,
-      targets: ref.read(tuningProvider).sound.loudnessTargetsLufs,
+      targets: _container.read(tuningProvider).sound.loudnessTargetsLufs,
     );
     final from = fromId == null ? null : sound.outputById(fromId);
     if (from == null || !context.mounted) return;
@@ -135,7 +150,7 @@ class SoundActions {
         icon: AppIcons.restartAlt,
         label: _l10n.soundResetOutput,
         onSelected: () {
-          if (context.mounted) resetOutput(output);
+          if (_pageContext.mounted) resetOutput(output);
         },
       ),
       if (canForget)
@@ -143,7 +158,7 @@ class SoundActions {
           icon: AppIcons.bluetoothDisabled,
           label: _l10n.soundForgetDevice,
           onSelected: () {
-            if (context.mounted) unawaited(forgetOutput(output));
+            if (_pageContext.mounted) unawaited(forgetOutput(output));
           },
         ),
     ]);

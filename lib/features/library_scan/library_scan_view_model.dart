@@ -63,6 +63,13 @@ class LibraryScanViewModel extends Notifier<LibraryScanState> {
   /// Scans the picked folders. A call while a scan runs joins that scan.
   Future<void> scan() => _runningScan ??= _scan().whenComplete(() => _runningScan = null);
 
+  /// After the places or the ticked folders changed. A scan that runs now may have read the old
+  /// ones already, so another one follows it.
+  Future<void> scanAfterChange() async {
+    await _runningScan;
+    await scan();
+  }
+
   Future<void> _scan() async {
     final songCount = state.songCount;
     state = LibraryScanRunning(phase: LibraryScanPhase.findingSongs, songCount: songCount);

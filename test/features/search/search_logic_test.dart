@@ -441,6 +441,22 @@ void main() {
       );
     });
 
+    test('Undo of clearing the recent searches works after Search has closed', () async {
+      final provider = searchViewModelProvider('Favourites');
+      final sub = container.listen(provider, (_, _) {});
+      await _settle();
+      final viewModel = container.read(provider.notifier)
+        ..setQuery('glass')
+        ..rememberQuery();
+      final cleared = viewModel.clearRecent();
+      sub.close();
+      await _settle();
+      expect(container.read(provider.exists), isFalse);
+      viewModel.restoreRecent(cleared);
+      await _settle();
+      expect(await container.read(savedRecentSearchesProvider).load(), ['glass']);
+    });
+
     test('recent searches clear with Undo', () async {
       final provider = searchViewModelProvider('Favourites');
       final sub = container.listen(provider, (_, _) {});

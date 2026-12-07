@@ -152,11 +152,10 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
 
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
 
-  /// Removes the entry of row [index]; Undo puts it back in the same place.
+  /// Removes the entry of row [index]. `PlaylistEditor.restoreEntry` puts it back in the same
+  /// place, also after the page has closed.
   Future<RemovedEntry> removeAt(int index) =>
       _editor.removeAt(playlistId, state.entryPositions[index]);
-
-  Future<void> undoRemove(RemovedEntry removed) => _editor.restoreEntry(removed);
 }
 
 final playlistViewModelProvider = NotifierProvider.autoDispose

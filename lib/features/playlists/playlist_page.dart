@@ -19,6 +19,7 @@ import '../../shared/song_lists/sort_sheet.dart';
 import 'order/playlist_order.dart';
 import 'playlist_hero.dart';
 import 'playlist_count.dart';
+import 'playlist_editor.dart';
 import 'playlist_menu.dart';
 import 'playlist_songs.dart';
 import 'playlist_view_model.dart';
@@ -230,13 +231,15 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     // The playlist changed while the row's menu was open: that place holds another song now.
     if (ref.read(_provider).songs.elementAtOrNull(index)?.id != song.id) return;
     final l10n = AppLocalizations.of(context);
-    final viewModel = ref.read(_provider.notifier);
-    final removed = await viewModel.removeAt(index);
-    if (!mounted) return;
+    // The message and its Undo outlive the page.
+    final hostContext = Navigator.of(context).context;
+    final editor = ref.read(playlistEditorProvider);
+    final removed = await ref.read(_provider.notifier).removeAt(index);
+    if (!hostContext.mounted) return;
     showAppSnackBar(
-      context,
+      hostContext,
       message: l10n.playlistsRemoved(song.title),
-      onUndo: () => viewModel.undoRemove(removed),
+      onUndo: () => editor.restoreEntry(removed),
     );
   }
 }

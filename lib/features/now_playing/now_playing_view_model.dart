@@ -130,10 +130,10 @@ class SongRatingNotifier extends AsyncNotifier<int?> {
     final favourites = ref.read(favouritesRepositoryProvider);
     if (state.value == stars) {
       await favourites.clearRating(songId);
-      state = const AsyncData(null);
+      if (ref.mounted) state = const AsyncData(null);
     } else {
       await favourites.setRating(songId, stars);
-      state = AsyncData(stars);
+      if (ref.mounted) state = AsyncData(stars);
     }
   }
 }

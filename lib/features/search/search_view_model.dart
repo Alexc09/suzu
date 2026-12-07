@@ -72,7 +72,7 @@ class SearchViewModel extends Notifier<SearchState> {
   SearchBackend get _backend => ref.read(searchBackendProvider);
   SearchTuning get _tuning => ref.read(tuningProvider).search;
 
-  SavedRecentSearches get _recentStore => ref.read(savedRecentSearchesProvider);
+  late SavedRecentSearches _recentStore;
 
   /// Saves run one after another, so a later change never lands before an earlier one.
   Future<void> _lastSave = Future.value();
@@ -89,6 +89,7 @@ class SearchViewModel extends Notifier<SearchState> {
     _main = null;
     _lyrics = null;
     _isRecentChanged = false;
+    _recentStore = ref.read(savedRecentSearchesProvider);
     _loadRecent();
     final subscriptions = [
       ref.watch(libraryRepositoryProvider).watchPresentSongs().listen(_onSongs, onError: _onError),
@@ -457,6 +458,7 @@ class SearchViewModel extends Notifier<SearchState> {
     return cleared;
   }
 
+  /// Undo of [clearRecent]. Its message outlives the page: then the searches are only saved.
   void restoreRecent(List<String> recent) => _setRecent(recent);
 
   void _setRecent(List<String> recent) {
@@ -472,7 +474,7 @@ class SearchViewModel extends Notifier<SearchState> {
 
   void _showRecent(List<String> recent) {
     _isRecentChanged = true;
-    state = state.copyWith(recent: recent);
+    if (ref.mounted) state = state.copyWith(recent: recent);
   }
 
   void _save(Future<void> Function(SavedRecentSearches store) change) {
