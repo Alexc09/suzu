@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -11,7 +12,6 @@ import '../../core/widgets/undo_snackbar.dart';
 import 'add_many_view_model.dart';
 import 'add_many_writer.dart';
 import 'add_to_playlist_rows.dart';
-import 'sheet_list_card.dart';
 import 'add_to_playlist_sheet.dart';
 import 'playlist_name_sheet.dart';
 import 'playlist_widgets.dart';
@@ -90,7 +90,7 @@ class AddManySheet extends ConsumerWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SheetListCard(
+                OptionList(top: AppSpacing.xs, bottom: 0,
                   children: [
                     AddToPlaylistRow(
                       icon: AppIcons.add,

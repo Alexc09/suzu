@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/app_settings.dart';
@@ -57,13 +58,13 @@ void main() {
   AnalysisStart savedStart() => AppSettings.fromJson(store.saved).analysisStart;
 
   bool chargingSwitch(WidgetTester tester) => tester
-      .widget<Switch>(
+      .widget<GlassSwitch>(
         find.descendant(
           of: find.ancestor(
             of: find.text('Analyse only while charging'),
             matching: find.byType(MergeSemantics),
           ),
-          matching: find.byType(Switch),
+          matching: find.byType(GlassSwitch),
         ),
       )
       .value;

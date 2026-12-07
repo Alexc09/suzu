@@ -53,9 +53,10 @@ class _SleepTimerSheet extends ConsumerWidget {
     }) => Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isPicked,
-      child: SettingsRow(
+      child: OptionRow(
         icon: icon,
         title: title,
+        isPicked: isPicked,
         trailing: isPicked ? Icon(AppIcons.check, color: colors.primary) : null,
         onTap: onTap,
       ),
@@ -87,7 +88,7 @@ class _SleepTimerSheet extends ConsumerWidget {
             },
           ),
           if (timer.isOn)
-            SettingsRow(
+            OptionRow(
               icon: AppIcons.timerOff,
               title: l10n.sleepTimerTurnOff,
               onTap: () {

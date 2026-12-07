@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/sound/autoeq_index.dart';
@@ -107,15 +108,17 @@ void main() {
     });
   }
 
-  testWidgets('design sizes: 86 dp sliders, 36 dp presets, 48 dp Simple/Advanced pill', (tester) async {
+  testWidgets('design sizes: 90 dp sliders, 36 dp presets, Simple/Advanced 48 to touch', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());
     await settle(tester);
 
-    // S.css `.snd-sl`: 8 + 20 + 48 − 6 + 14 + 2.
+    // S.css `.snd-sl`: 8 + 20 + 48 − 4 + 16 + 2.
     final bass = find.widgetWithText(SoundSlider, 'Bass');
     await tester.scrollUntilVisible(bass, 200, scrollable: _page.first);
-    expect(tester.getSize(bass).height, 86);
+    expect(tester.getSize(bass).height, 90);
     expect(tester.getSize(find.byType(SoundPresetChip).first).height, 36);
     expect(tester.getSize(find.byType(SoundViewSwitch)).height, 48);
     // The design's own pills, not Material's segmented buttons or chips.
@@ -126,8 +129,36 @@ void main() {
     final preamp = find.widgetWithText(SoundSlider, 'Preamp');
     expect(tester.getSize(find.byType(SoundAutoToggle)).height, 32);
     // The Auto toggle (32) makes the name line 32 high instead of 20.
-    expect(tester.getSize(preamp).height, 86 + 12);
+    expect(tester.getSize(preamp).height, 90 + 12);
+    // Preamp goes from −15 to +6, so its 0 is not in the middle.
+    final zero = find.descendant(of: preamp, matching: find.text('0'));
+    final line = tester.getRect(find.descendant(of: preamp, matching: find.byType(GlassSlider)));
+    expect(
+      tester.getCenter(zero).dx,
+      moreOrLessEquals(line.left + 14 + (line.width - 28) * 15 / 21, epsilon: 0.5),
+    );
+    expect(tester.getRect(zero).top, line.bottom - 4);
     expect(tester.takeException(), isNull);
+    await finish(tester);
+  });
+
+  testWidgets('a drag to Custom moves nothing, and a picked preset has no tick', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    final bass = find.widgetWithText(SoundSlider, 'Bass');
+    await tester.scrollUntilVisible(bass, 200, scrollable: _page.first);
+    final before = tester.getRect(bass);
+    final preset = find.byType(SoundPresetChip);
+    expect(find.descendant(of: preset, matching: find.byType(Icon)), findsNothing);
+
+    await tester.drag(
+      find.descendant(of: bass, matching: find.byType(GlassSlider)),
+      const Offset(60, 0),
+    );
+    await settle(tester);
+    expect(find.widgetWithText(SoundPresetChip, 'Custom').hitTestable(), findsOneWidget);
+    expect(tester.getRect(bass), before);
     await finish(tester);
   });
 
@@ -137,9 +168,8 @@ void main() {
     await settle(tester);
 
     Color accent() => tester.widget<SoundAccentScope>(find.byType(SoundAccentScope)).color;
-    Rect pill() => tester.getRect(
-      find.descendant(of: find.byType(AnimatedPositioned), matching: find.byType(DecoratedBox)),
-    );
+    Rect pill() =>
+        tester.getRect(find.byWidgetPredicate((w) => w is GlassDropTarget && w.isPicked).first);
     Rect chip(String name) =>
         tester.getRect(find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first);
 
@@ -203,6 +233,9 @@ void main() {
       await gesture.moveBy(const Offset(0, -2));
       await tester.pump(const Duration(milliseconds: 40));
     }
+    // The bubble and the card below name the same level (the bubble was one step behind).
+    final card = tester.widgetList<Text>(find.textContaining(' · Q ')).first.data!;
+    expect(find.text(card.substring(0, card.indexOf(' · Q '))), findsOneWidget);
     await gesture.up();
     await settle(tester);
 
@@ -265,14 +298,14 @@ void main() {
     final position = tester.state<ScrollableState>(_page.first).position;
     expect(position.pixels, greaterThan(0));
 
-    await tester.tap(find.byType(Switch).last);
+    await tester.tap(find.byType(GlassSwitch).last);
     await settle(tester);
 
     expect(engine.saved.last.sound.isLevellingOn, isFalse);
     // The page only gives back the space the target choice took; it never jumps to the top.
     expect(position.pixels, greaterThan(0));
     expect(position.pixels, moreOrLessEquals(position.maxScrollExtent));
-    expect(tester.getRect(find.byType(Switch).last).bottom, lessThan(2340 / 2.625));
+    expect(tester.getRect(find.byType(GlassSwitch).last).bottom, lessThan(2340 / 2.625));
     await finish(tester);
   });
 
@@ -322,18 +355,14 @@ void main() {
       useS23Window(tester);
       await tester.pumpWidget(app(textScale: scale));
       await settle(tester); // Levelling is on, so the targets show.
-      for (final target in ['Quiet\n−18', 'Normal\n−14', 'Loud\n−11']) {
-        final label = find.text(target, findRichText: true);
+      for (final target in ['Quiet −18', 'Normal −14', 'Loud −11']) {
+        // At large text the number goes under the word.
+        final label = find.text(scale > 1 ? target.replaceFirst(' ', '\n') : target);
         await tester.scrollUntilVisible(label, 200, scrollable: _page.first);
         expectTextWhole(
           tester,
           label,
           within: find.ancestor(of: label, matching: find.byType(InkWell)).first,
-        );
-        // S.css `.snd-tseg button`: 44 high.
-        expect(
-          tester.getSize(find.ancestor(of: label, matching: find.byType(InkWell)).first).height,
-          44,
         );
       }
       expect(tester.takeException(), isNull);

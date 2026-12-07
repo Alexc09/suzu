@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -152,7 +153,11 @@ class _LevellingGroupState extends State<LevellingGroup> with SingleTickerProvid
                           ),
                         ),
                         const SizedBox(width: _rowGap),
-                        Switch(value: sound.isLevellingOn, onChanged: widget.onLevelling),
+                        GlassSwitch(
+                          value: sound.isLevellingOn,
+                          onChanged: widget.onLevelling,
+                          surface: colors.surfaceContainer,
+                        ),
                       ],
                     ),
                   ),

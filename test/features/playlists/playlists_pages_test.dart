@@ -189,7 +189,7 @@ void main() {
       expect(subtitle.top - title.bottom, moreOrLessEquals(6, epsilon: 0.5));
       // The bar: ⋮, then Play at the end (user decision 2026-12-06), Play small (40 high).
       final play = find.widgetWithText(PillButton, 'Play');
-      expect(tester.widget<PillButton>(play).isSmall, isTrue);
+      expect(tester.widget<PillButton>(play).isSoft, isTrue);
       expect(
         tester.getCenter(find.byTooltip('More for Road trip')).dx,
         lessThan(tester.getCenter(play).dx),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/theme/app_color_theme.dart';
 import '../../core/theme/oklch.dart';
 import '../../platform/models.dart';
 
@@ -10,12 +11,10 @@ import '../../platform/models.dart';
 abstract final class SoundSizes {
   static const double gap = 12;
   static const double mainCardMinHeight = 76;
-  static const double viewSwitchHeight = 48;
   static const double presetChipHeight = 36;
   static const double smallToggleHeight = 32;
   static const double sourceChipHeight = 32;
   static const double sourceRemoveHeight = 28;
-  static const double targetButtonHeight = 44;
   static const double iconTile = 48;
   static const double iconTileRadius = 14;
   static const double pointBadge = 28;
@@ -87,7 +86,13 @@ abstract final class SoundAccent {
   };
 
   /// The line colour for the theme whose `primary` is [primary], shifted by [hueOffset].
+  /// Candy, Sky and Cloud have their own colours: there the line is the theme's `primary`, the same
+  /// for every output.
   static Color lineColor(Color primary, Brightness brightness, double hueOffset) {
+    final isFixedTheme = AppColorTheme.values.any(
+      (theme) => !theme.followsCover && theme.palette(brightness).primary == primary,
+    );
+    if (isFixedTheme) return primary;
     final hue = oklchHueOf(primary) + hueOffset;
     return brightness == Brightness.dark
         ? oklch(_darkLineLightness, _darkLineChroma, hue)

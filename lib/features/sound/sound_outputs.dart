@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
@@ -32,14 +33,6 @@ class SoundOutputsSection extends StatefulWidget {
 
 class _SoundOutputsSectionState extends State<SoundOutputsSection> {
   final Map<String, GlobalKey> _chipKeys = {};
-  final GlobalKey _rowKey = GlobalKey();
-
-  /// The selection pill's place and width under the chosen chip (design `.snd-outs-pill`);
-  /// null until the chips are laid out.
-  Rect? _pill;
-
-  /// The first placement jumps; later ones spring (design `movePill`).
-  bool _isPillPlaced = false;
 
   static const double _chipHeight = 40;
   static const double _trackPadding = 4;
@@ -65,22 +58,6 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
     if (oldWidget.selectedId != widget.selectedId) _scrollToSelected(animate: true);
   }
 
-  /// Moves the pill under the chosen chip after layout (text size or names may change widths).
-  void _placePill() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final row = _rowKey.currentContext?.findRenderObject() as RenderBox?;
-      final chip = _chipKeys[widget.selectedId]?.currentContext?.findRenderObject() as RenderBox?;
-      if (row == null || chip == null || !row.hasSize || !chip.hasSize) return;
-      final rect = chip.localToGlobal(Offset.zero, ancestor: row) & chip.size;
-      if (rect == _pill) return;
-      setState(() {
-        _isPillPlaced = _pill != null;
-        _pill = rect;
-      });
-    });
-  }
-
   /// The chosen chip is scrolled to the middle (design `movePill`).
   void _scrollToSelected({required bool animate}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -101,11 +78,8 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
     final l10n = AppLocalizations.of(context);
     final format = SoundFormat(l10n);
     final colors = context.colors;
-    final isReduced = AppMotion.isReduced(context);
     final noteStyle = context.appText.caption.copyWith(color: colors.onSurfaceVariant);
     final boldStyle = TextStyle(color: colors.onSurface, fontWeight: FontWeight.w600);
-    final pill = _pill;
-    _placePill();
     final active = widget.sound.activeOutput;
     final selected = widget.sound.outputById(widget.selectedId);
     return Column(
@@ -148,35 +122,16 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
               clipBehavior: Clip.none,
               child: Container(
                 padding: const EdgeInsets.all(_trackPadding),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainer,
-                  borderRadius: AppRadii.pillRadius,
-                ),
-                child: Stack(
-                  children: [
-                    if (pill != null)
-                      AnimatedPositioned(
-                        left: pill.left,
-                        top: pill.top,
-                        width: pill.width,
-                        height: pill.height,
-                        duration: _isPillPlaced && !isReduced
-                            ? AppMotion.bouncy.settleDuration
-                            : Duration.zero,
-                        curve: AppMotion.bouncy.curve,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.secondaryContainer,
-                            borderRadius: AppRadii.pillRadius,
-                          ),
-                        ),
-                      ),
-                    Row(
-                      key: _rowKey,
-                      children: [
-                        for (final (index, output) in widget.sound.outputs.indexed) ...[
-                          if (index > 0) const SizedBox(width: _chipGap),
-                          _OutputChip(
+                decoration: GlassChoiceWell.decorationOf(context),
+                child: GlassDropField(
+                  kind: GlassDropKind.choice,
+                  child: Row(
+                    children: [
+                      for (final (index, output) in widget.sound.outputs.indexed) ...[
+                        if (index > 0) const SizedBox(width: _chipGap),
+                        GlassDropTarget(
+                          isPicked: output.id == widget.selectedId,
+                          child: _OutputChip(
                             key: _chipKeys.putIfAbsent(output.id, GlobalKey.new),
                             name: format.outputName(output),
                             icon: SoundFormat.outputIcon(output.kind),
@@ -188,10 +143,10 @@ class _SoundOutputsSectionState extends State<SoundOutputsSection> {
                                 ? null
                                 : (chipContext) => widget.onShowOptions(output, chipContext),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

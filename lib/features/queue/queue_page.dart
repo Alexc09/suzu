@@ -191,29 +191,21 @@ class _ShuffleRow extends StatelessWidget {
       ShuffleKind.random => (l10n.shuffleRowOn, l10n.shuffleKindRandomDetail),
       ShuffleKind.similarity => (l10n.shuffleRowSimilarityOn, l10n.shuffleRowSimilarityDetail),
     };
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.sm),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surfaceContainer, borderRadius: AppRadii.cardRadius),
-      child: Material(
-        type: MaterialType.transparency,
-        child: SettingsRow(
-          icon: AppIcons.shuffle,
-          leading: ShuffleKindIcon(
-            // Off still shows the shuffle icon, muted; on is in primary.
+    return OptionList(
+      bottom: AppSpacing.sm,
+      children: [
+        OptionRow(
+          tileChild: ShuffleKindIcon(
+            // Off still shows the shuffle icon.
             kind: kind == ShuffleKind.off ? ShuffleKind.random : kind,
-            color: kind == ShuffleKind.off ? colors.onSurfaceVariant : colors.primary,
+            isInTile: true,
           ),
           title: title,
           subtitle: subtitle,
-          // The row puts 12 before it; the design has 16 (`.srow` gap).
-          trailing: Padding(
-            padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
-            child: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
-          ),
+          trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
           onTap: onTap,
         ),
-      ),
+      ],
     );
   }
 }

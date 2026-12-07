@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_color_theme.dart';
-import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/theme/app_theme_choice.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 
@@ -66,31 +65,7 @@ class ThemeSheet extends StatelessWidget {
         onChanged: (choice) {
           if (choice != null) onPicked(choice);
         },
-        // Design `.sgroup.th-list` (tonal-app.css:270, 494): the options in a rounded group on
-        // the page colour, split by 55% dividers.
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(
-            AppSpacing.listSide,
-            0,
-            AppSpacing.listSide,
-            AppSpacing.lg,
-          ),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: context.colors.surface,
-            borderRadius: AppRadii.cardRadius,
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              children: [
-                for (final (index, choice) in AppThemeChoice.values.indexed) ...[
-                  if (index > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: context.colors.outlineVariant.withValues(alpha: 0.55),
-                    ),
+        child: OptionList(children: [for (final choice in AppThemeChoice.values)
                   _ThemeRow(
                     choice: choice,
                     isPicked: choice == current,
@@ -109,16 +84,7 @@ class ThemeSheet extends StatelessWidget {
                             ? l10n.settingsThemeSystemNoteNowDark
                             : l10n.settingsThemeSystemNoteNowLight,
                     },
-                    onTap: () => onPicked(choice),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+                    onTap: () => onPicked(choice),),],),),);}
 }
 
 class _ThemeRow extends StatelessWidget {
@@ -138,12 +104,6 @@ class _ThemeRow extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
 
-  static const double _minHeight = 64;
-  static const double _verticalPadding = 10;
-
-  /// Design `.th-opt { gap: 14px }` (tonal-app.css:495).
-  static const double _gap = 14;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -151,55 +111,17 @@ class _ThemeRow extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: isPicked,
       child: MergeSemantics(
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: _verticalPadding,
-              ),
-              child: Row(
-                children: [
-                  // A 24 dp radio icon, `primary` when picked (design `.th-radio`).
-                  Icon(
-                    isPicked ? AppIcons.radioButtonChecked : AppIcons.radioButtonUnchecked,
-                    fill: isPicked ? 1 : 0,
-                    color: isPicked ? colors.primary : colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: _gap),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: context.appText.rowTitle.copyWith(
-                            color: colors.onSurface,
-                            fontWeight: isPicked ? AppFontWeights.semiBoldPlus : null,
-                          ),
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle!,
-                            style: context.appText.rowSubtitle.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: _gap),
-                  ExcludeSemantics(
-                    child: _ThemeSwatch(choice: choice, colorTheme: colorTheme),
-                  ),
-                ],
-              ),
-            ),
+        child: OptionRow(
+          mark: Icon(
+            isPicked ? AppIcons.radioButtonChecked : AppIcons.radioButtonUnchecked,
+            fill: isPicked ? 1 : 0,
+            color: isPicked ? colors.primary : colors.onSurfaceVariant,
           ),
+          title: title,
+          subtitle: subtitle,
+          isPicked: isPicked,
+          onTap: onTap,
+          trailing: ExcludeSemantics(child: _ThemeSwatch(choice: choice, colorTheme: colorTheme)),
         ),
       ),
     );

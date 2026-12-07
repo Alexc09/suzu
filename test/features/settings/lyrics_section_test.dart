@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/about_page.dart';
@@ -63,7 +64,7 @@ void main() {
   ) async {
     await tester.pumpWidget(app(section()));
     await tester.pumpAndSettle();
-    final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+    final switches = tester.widgetList<GlassSwitch>(find.byType(GlassSwitch)).toList();
     expect([for (final s in switches) s.value], [false, true, true]);
 
     await tester.tap(find.text('Find lyrics online'));

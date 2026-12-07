@@ -267,7 +267,7 @@ void main() {
           expectTextWhole(
             tester,
             label,
-            within: find.ancestor(of: label, matching: find.byType(TextButton)),
+            within: find.ancestor(of: label, matching: find.byType(InkWell)).first,
           );
         }
         expect(tester.takeException(), isNull);

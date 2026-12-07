@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -38,20 +39,21 @@ class PlaybackPage extends ConsumerWidget {
                       value: settings.isGapless,
                       onChanged: viewModel.setGapless,
                     ),
-                    SettingsRow(
+                    OptionRow(
                       icon: AppIcons.blurLinear,
                       title: l10n.playbackSongFade,
                       subtitle: _fadeSubtitle(l10n, settings.songFade),
                       isTopAligned: true,
-                      below: _Segments<SongFade>(
-                        label: l10n.playbackSongFade,
-                        selected: settings.songFade,
-                        options: {
-                          SongFade.off: l10n.playbackSongFadeOff,
-                          SongFade.short: l10n.playbackSongFadeShort,
-                          SongFade.long: l10n.playbackSongFadeLong,
-                        },
-                        onSelected: viewModel.setSongFade,
+                      below: GlassChoice<SongFade>(
+                        fillsWidth: false,
+                        semanticLabel: l10n.playbackSongFade,
+                        picked: settings.songFade,
+                        options: [
+                          (SongFade.off, l10n.playbackSongFadeOff),
+                          (SongFade.short, l10n.playbackSongFadeShort),
+                          (SongFade.long, l10n.playbackSongFadeLong),
+                        ],
+                        onPicked: viewModel.setSongFade,
                       ),
                     ),
                     SettingsSwitchRow(
@@ -66,19 +68,20 @@ class PlaybackPage extends ConsumerWidget {
                 SettingsGroup(
                   label: l10n.playbackGroupStartStop,
                   children: [
-                    SettingsRow(
+                    OptionRow(
                       icon: AppIcons.home,
                       title: l10n.playbackStartPage,
                       isTopAligned: true,
-                      below: _Segments<StartPage>(
-                        label: l10n.playbackStartPage,
-                        selected: settings.startPage,
-                        options: {
-                          StartPage.home: l10n.playbackStartHome,
-                          StartPage.library: l10n.playbackStartLibrary,
-                          StartPage.last: l10n.playbackStartLast,
-                        },
-                        onSelected: (page) => _setStartPage(context, ref, page),
+                      below: GlassChoice<StartPage>(
+                        fillsWidth: false,
+                        semanticLabel: l10n.playbackStartPage,
+                        picked: settings.startPage,
+                        options: [
+                          (StartPage.home, l10n.playbackStartHome),
+                          (StartPage.library, l10n.playbackStartLibrary),
+                          (StartPage.last, l10n.playbackStartLast),
+                        ],
+                        onPicked: (page) => _setStartPage(context, ref, page),
                       ),
                     ),
                     SettingsSwitchRow(
@@ -134,45 +137,4 @@ class PlaybackPage extends ConsumerWidget {
       },
     );
   }
-}
-
-/// The design's `.seg` on Settings sub-pages: buttons 44 high, 12 at the sides, at least 48
-/// wide, a tick on the picked one (tonal-settings.css:9, 73; tonal-app.css:282-286).
-class _Segments<T> extends StatelessWidget {
-  const _Segments({
-    required this.label,
-    required this.selected,
-    required this.options,
-    required this.onSelected,
-  });
-
-  final String label;
-  final T selected;
-  final Map<T, String> options;
-  final ValueChanged<T> onSelected;
-
-  static const double _height = 44;
-  static const double _minWidth = 48;
-  static const double _tickSize = 18;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: label,
-    child: SegmentedButton<T>(
-      segments: [
-        for (final MapEntry(:key, :value) in options.entries)
-          ButtonSegment(value: key, label: Text(value, maxLines: 1, softWrap: false)),
-      ],
-      selected: {selected},
-      showSelectedIcon: true,
-      selectedIcon: const Icon(AppIcons.check, size: _tickSize),
-      style: SegmentedButton.styleFrom(
-        minimumSize: const Size(_minWidth, _height),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.standard,
-      ),
-      onSelectionChanged: (picked) => onSelected(picked.single),
-    ),
-  );
 }

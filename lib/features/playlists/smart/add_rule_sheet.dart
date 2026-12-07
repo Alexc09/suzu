@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/settings/ai_enabled.dart';
 import '../../../core/theme/app_dimensions.dart';
@@ -71,12 +72,6 @@ class _FieldGroup extends StatelessWidget {
   /// "AI features are off …", under the heading.
   final String? note;
 
-  static const EdgeInsets _margin = EdgeInsets.fromLTRB(
-    AppSpacing.listSide,
-    AppSpacing.xs,
-    AppSpacing.listSide,
-    AppSpacing.lg,
-  );
   static const EdgeInsets _headingPadding = EdgeInsets.fromLTRB(
     AppSpacing.textSide,
     AppSpacing.md,
@@ -93,51 +88,37 @@ class _FieldGroup extends StatelessWidget {
   );
   static const double _headingIconSize = 16;
   static const double _headingIconGap = 6;
-  static const double _dividerOpacity = 0.55;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final headingStyle = context.appText.groupLabel.copyWith(color: colors.primary);
-    final divider = Divider(
-      height: 1,
-      thickness: 1,
-      color: colors.outlineVariant.withValues(alpha: _dividerOpacity),
-    );
-    return Container(
-      margin: _margin,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surface, borderRadius: AppRadii.cardRadius),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: _headingPadding,
-              child: Semantics(
-                header: true,
-                child: Row(
-                  children: [
-                    if (isAi) ...[
-                      Icon(
-                        AppIcons.autoAwesome,
-                        size: _headingIconSize,
-                        fill: 1,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: _headingIconGap),
-                    ],
-                    Flexible(child: Text(title, style: headingStyle)),
-                  ],
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: _headingPadding,
+          child: Semantics(
+            header: true,
+            child: Row(
+              children: [
+                if (isAi) ...[
+                  Icon(
+                    AppIcons.autoAwesome,
+                    size: _headingIconSize,
+                    fill: 1,
+                    color: colors.primary,
+                  ),
+                  const SizedBox(width: _headingIconGap),
+                ],
+                Flexible(child: Text(title, style: headingStyle)),
+              ],
             ),
-            if (note != null) InfoLine(text: note!, margin: _noteMargin),
-            for (final (index, row) in rows.indexed) ...[if (index > 0) divider, row],
-          ],
+          ),
         ),
-      ),
+        if (note != null) InfoLine(text: note!, margin: _noteMargin),
+        OptionList(children: rows),
+      ],
     );
   }
 }
@@ -152,59 +133,29 @@ class _FieldRow extends StatelessWidget {
   final bool isInUse;
 
   /// `.srow`: min 64, padding 10 16, gap 16.
-  static const double _minHeight = 64;
-  static const EdgeInsets _padding = EdgeInsets.symmetric(
-    horizontal: AppSpacing.listSide,
-    vertical: 10,
-  );
   static const double _offOpacity = 0.5;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final text = context.appText;
     final wording = SmartWording(l10n);
     final sub = isOff
         ? l10n.smartFieldOffAi
         : isInUse
         ? l10n.smartFieldInUse
         : l10n.smartFieldSub(field.name);
-    final content = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _minHeight),
-      child: Padding(
-        padding: _padding,
-        child: Row(
-          children: [
-            Icon(smartFieldIcon(field), color: colors.onSurfaceVariant),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    wording.fieldName(field),
-                    style: text.rowTitle.copyWith(color: colors.onSurface),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(sub, style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant)),
-                ],
-              ),
-            ),
-          ],
+    return Semantics(
+      button: isOff ? null : true,
+      enabled: !isOff,
+      child: Opacity(
+        opacity: isOff ? _offOpacity : 1,
+        child: OptionRow(
+          icon: smartFieldIcon(field),
+          title: wording.fieldName(field),
+          subtitle: sub,
+          onTap: isOff ? null : () => Navigator.of(context).pop(field),
         ),
       ),
-    );
-    if (isOff) {
-      return Semantics(
-        enabled: false,
-        child: Opacity(opacity: _offOpacity, child: content),
-      );
-    }
-    return Semantics(
-      button: true,
-      child: InkWell(onTap: () => Navigator.of(context).pop(field), child: content),
     );
   }
 }

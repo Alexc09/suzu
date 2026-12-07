@@ -5374,17 +5374,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsListeningTime => 'Listening time';
 
   @override
-  String statsLastWeeks(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Last $count weeks',
-      one: 'Last 7 days',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String statsWeekAgo(int weeks) {
     String _temp0 = intl.Intl.pluralLogic(
       weeks,
@@ -5407,15 +5396,134 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String statsWeekBar(String week, String time) {
-    return '$week: $time';
+  String statsHours(int hours) {
+    return '$hours h';
   }
 
   @override
-  String get statsMostPlayedSongs => 'Most played songs';
+  String statsChartValue(String name, String time) {
+    return '$name: $time';
+  }
 
   @override
-  String get statsTopArtists => 'Top artists';
+  String statsTotalWeeks(int weeks, String biggest) {
+    return 'Over the last $weeks weeks. $biggest';
+  }
+
+  @override
+  String statsBiggestWeek(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Your biggest week was $weeks weeks ago.',
+      one: 'Last week was your biggest.',
+      zero: 'This week was your biggest.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsPerDay(String time) {
+    return 'That is about $time a day over the last 7 days.';
+  }
+
+  @override
+  String get statsDaysChart => 'Time played each day';
+
+  @override
+  String get statsTimeOfDay => 'Time of day';
+
+  @override
+  String statsBusiestHour(String time) {
+    return 'your busiest hour, $time';
+  }
+
+  @override
+  String get statsHoursChart => 'Time played in each hour of the day';
+
+  @override
+  String statsUntil(String time, String end) {
+    return '$time until $end';
+  }
+
+  @override
+  String statsHourRange(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String get statsMornings => 'Mornings are when you listen most.';
+
+  @override
+  String get statsAfternoons => 'Afternoons are when you listen most.';
+
+  @override
+  String get statsEvenings => 'Evenings are when you listen most.';
+
+  @override
+  String get statsLateNights => 'Late nights are when you listen most.';
+
+  @override
+  String get statsDayOfWeek => 'Day of the week';
+
+  @override
+  String statsInWeeks(String time, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks',
+      one: 'the last 7 days',
+    );
+    return '$time in $_temp0';
+  }
+
+  @override
+  String get statsWeekdaysChart => 'Time played on each weekday';
+
+  @override
+  String statsWeekdayShare(String day, int percent) {
+    return '$day alone is $percent% of your listening.';
+  }
+
+  @override
+  String get statsTopSong => 'Top song';
+
+  @override
+  String statsTopSongPlays(int count, int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You played it $count times',
+      one: 'You played it once',
+    );
+    return '$_temp0 in $weeks weeks.';
+  }
+
+  @override
+  String get statsTopArtist => 'Top artist';
+
+  @override
+  String statsTopArtistPlays(String plays) {
+    return '$plays.';
+  }
+
+  @override
+  String statsTopArtistLead(String plays, int more, String artist) {
+    return '$plays, $more more than $artist.';
+  }
+
+  @override
+  String statsTopArtistTie(String plays, String artist) {
+    return '$plays, as many as $artist.';
+  }
+
+  @override
+  String get statsChooseCard => 'Choose a card';
+
+  @override
+  String statsCardOf(int number, int count) {
+    return 'Card $number of $count';
+  }
 
   @override
   String get statsListeningEmptyTitle => 'Most played, top artists, time per week';
@@ -5759,6 +5867,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get soundAxisHertz => 'Hz';
+
+  @override
   String soundAxisKilohertz(String value) {
     return '${value}k';
   }
@@ -5979,6 +6090,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String autoEqNoMatch(String query) {
     return 'No headphones match “$query”';
   }
+
+  @override
+  String get autoEqNoMatchHint => 'Check the spelling, or search for the brand.';
 
   @override
   String autoEqShowingFirst(int count) {

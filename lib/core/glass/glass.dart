@@ -8,4 +8,5 @@ export 'glass_pane.dart' show GlassPane, GlassVeilPane;
 export 'glass_scope.dart' show GlassHost, GlassScope;
 export 'glass_slider.dart';
 export 'glass_switch.dart';
-export 'glass_values.dart' show GlassDropSizes, GlassKind, GlassSwitchValues, GlassTone, GlassVeil;
+export 'glass_values.dart'
+    show GlassDropSizes, GlassKind, GlassSliderValues, GlassSwitchValues, GlassTone, GlassVeil;

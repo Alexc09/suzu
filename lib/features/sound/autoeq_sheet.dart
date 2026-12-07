@@ -152,6 +152,14 @@ class _Results extends StatelessWidget {
               textAlign: TextAlign.center,
               style: context.appText.emptyStateTitle.copyWith(color: colors.onSurface),
             ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.autoEqNoMatchHint,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+            ),
           ],
         ),
       );

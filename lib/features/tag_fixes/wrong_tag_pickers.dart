@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -520,13 +521,11 @@ class _KeyPickerState extends State<_KeyPicker> {
             0,
           ),
           child: Center(
-            child: SegmentedButton<KeyScale>(
-              segments: [
-                for (final scale in KeyScale.values)
-                  ButtonSegment(value: scale, label: Text(l10n.tagFixScale(scale.name))),
-              ],
-              selected: {_scale},
-              onSelectionChanged: (picked) => setState(() => _scale = picked.single),
+            child: GlassChoice<KeyScale>(
+              fillsWidth: false,
+              options: [for (final scale in KeyScale.values) (scale, l10n.tagFixScale(scale.name))],
+              picked: _scale,
+              onPicked: (scale) => setState(() => _scale = scale),
             ),
           ),
         ),

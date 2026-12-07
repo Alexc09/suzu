@@ -107,8 +107,9 @@ void main() {
     test('with no plays it is empty, with four zero weeks', () async {
       final empty = await stats();
       expect(empty.hasPlays, isFalse);
-      expect(empty.playedMsPerWeek, [0, 0, 0, 0]);
-      expect(empty.totalPlayedMs, 0);
+      expect(empty.table.msPerWeek, [0, 0, 0, 0]);
+      expect(empty.table.totalMs, 0);
+      expect(empty.topArtistSongId, isNull);
     });
 
     test(
@@ -148,10 +149,18 @@ void main() {
           ),
         ]);
         final listening = await stats();
-        expect(listening.playedMsPerWeek, [65000, 120000, 0, 30000]);
-        expect(listening.totalPlayedMs, 215000);
+        expect(listening.table.msPerWeek, [30000, 0, 120000, 65000]);
+        expect(listening.table.totalMs, 215000);
       },
     );
+
+    test('a tag that only says "Unknown Artist" is not a top artist', () async {
+      final ids = await seedSongs(db, [scannedSong(90, artist: 'Unknown Artist')]);
+      await history.savePlays([
+        finished('u', ids.single, clock.now.subtract(const Duration(days: 1))),
+      ]);
+      expect((await stats()).topArtists, isEmpty);
+    });
 
     test('most played songs and top artists count plays by the rule', () async {
       final now = clock.now;
@@ -178,6 +187,7 @@ void main() {
         ArtistPlayCount('Made-up Band', 3),
         ArtistPlayCount('Solo Singer', 1),
       ]);
+      expect(listening.topArtistSongId, songIds[0], reason: 'the artist\'s most played song');
     });
   });
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -207,7 +209,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
     );
   }
 
-  Widget _choiceCard(SmartWording wording) => _ValueCard(
+  Widget _choiceCard(SmartWording wording) => OptionList(top: AppSpacing.xs, bottom: 0,
     children: [
       for (final value in _field.choices!)
         _ValueRow(
@@ -246,7 +248,7 @@ class _RuleSheetState extends ConsumerState<RuleSheet> {
           ),
         )
       else
-        _ValueCard(
+        OptionList(top: AppSpacing.xs, bottom: 0,
           children: [
             for (final value in listed.rows)
               _ValueRow(
@@ -346,52 +348,14 @@ class _AnyOrAll extends StatelessWidget {
               context,
             ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
           ),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: false, label: Text(l10n.smartAnyOfThese)),
-              ButtonSegment(value: true, label: Text(l10n.smartAllOfThese)),
-            ],
-            selected: {needsAll},
-            onSelectionChanged: onChanged == null ? null : (picked) => onChanged(picked.single),
+          GlassChoice<bool>(
+            fillsWidth: false,
+            semanticLabel: l10n.smartSongsWith,
+            options: [(false, l10n.smartAnyOfThese), (true, l10n.smartAllOfThese)],
+            picked: needsAll,
+            onPicked: onChanged,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The values' card (design `.sgroup.sp-vals`: page background, 4 above, 16 from the sides).
-class _ValueCard extends StatelessWidget {
-  const _ValueCard({required this.children});
-
-  final List<Widget> children;
-
-  static const double _dividerOpacity = 0.55;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, AppSpacing.xs, AppSpacing.listSide, 0),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: colors.surface, borderRadius: AppRadii.cardRadius),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, child) in children.indexed) ...[
-              if (index > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colors.outlineVariant.withValues(alpha: _dividerOpacity),
-                ),
-              child,
-            ],
-          ],
-        ),
       ),
     );
   }
@@ -419,53 +383,27 @@ class _ValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final text = context.appText;
     return Semantics(
       checked: isRadio ? null : isPicked,
       selected: isRadio ? isPicked : null,
       inMutuallyExclusiveGroup: isRadio ? true : null,
-      child: InkWell(
+      child: OptionRow(
+        title: label,
+        subtitle: sub,
+        isPicked: isRadio && isPicked,
+        minHeight: _minHeight,
         onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _minHeight),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label, style: text.rowTitle.copyWith(color: colors.onSurface)),
-                      if (sub != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            sub!,
-                            style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                // A 24 dp icon, not a Checkbox: its own 48 dp tap area made rows 68 dp, not 56
-                // (design `.pl-check`; design review B03). The whole row takes the tap.
-                ExcludeSemantics(
-                  child: Icon(
-                    switch ((isRadio, isPicked)) {
-                      (true, true) => AppIcons.radioButtonChecked,
-                      (true, false) => AppIcons.radioButtonUnchecked,
-                      (false, true) => AppIcons.checkBox,
-                      (false, false) => AppIcons.checkBoxOutlineBlank,
-                    },
-                    fill: !isRadio && isPicked ? 1 : 0,
-                    color: isPicked ? colors.primary : colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+        // A 24 dp icon: the whole row takes the tap.
+        trailing: ExcludeSemantics(
+          child: Icon(
+            switch ((isRadio, isPicked)) {
+              (true, true) => AppIcons.radioButtonChecked,
+              (true, false) => AppIcons.radioButtonUnchecked,
+              (false, true) => AppIcons.checkBox,
+              (false, false) => AppIcons.checkBoxOutlineBlank,
+            },
+            fill: !isRadio && isPicked ? 1 : 0,
+            color: isPicked ? colors.primary : colors.onSurfaceVariant,
           ),
         ),
       ),
