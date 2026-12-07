@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
-import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,10 +11,12 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/tab_page_scaffold.dart';
 import '../../../data/queries/library_song.dart';
 import '../playlist_hero.dart';
-import '../playlist_length.dart';
+import '../playlist_count.dart';
 import '../playlist_menu.dart';
+import '../playlist_songs.dart';
 import '../playlist_widgets.dart';
 import '../playlists_actions.dart';
+import '../shown_songs.dart';
 import 'smart_navigation.dart';
 import 'smart_playlist_data.dart';
 import 'smart_widgets.dart';
@@ -23,7 +24,7 @@ import 'smart_wording.dart';
 import '../../../core/shuffle/list_source.dart';
 
 /// A smart playlist: its covers and name (design "Backdrop"), Edit rules and its rules in one row
-/// that scrolls sideways, then its songs by title. Redraws by itself when tags, fixes, ratings,
+/// that scrolls sideways, then its songs with Sort and Filter. Redraws by itself when tags, fixes, ratings,
 /// favourites or plays change; leaves when the playlist is deleted.
 class SmartPlaylistPage extends ConsumerWidget {
   const SmartPlaylistPage({super.key, required this.playlistId});
@@ -57,8 +58,10 @@ class SmartPlaylistPage extends ConsumerWidget {
     final data = async.value;
     final name = data?.playlist.playlist.name ?? '';
     final playlist = data?.playlist;
-    final songs = data?.songs ?? const [];
-    final songIds = [for (final song in songs) song.id];
+    final key = (isSmart: true, id: playlistId);
+    final shown = ref.watch(shownSongsProvider(key)).value;
+    final songs = data?.songs ?? const <LibrarySong>[];
+    final songIds = shown?.songIds ?? const [];
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
     VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
       context,
@@ -90,15 +93,18 @@ class SmartPlaylistPage extends ConsumerWidget {
       hero: playlistHero(
         context,
         name: name,
-        count: playlist == null ? '' : _countText(l10n, playlist.isSoFar, songs),
+        count: playlist == null || shown == null
+            ? ''
+            : _countText(l10n, playlist.isSoFar, songs.length, shown),
         songs: songs,
         emptyIcon: AppIcons.filterAlt,
-        onPlay: data == null || songs.isEmpty ? null : () => _play(ref, data),
+        onPlay: songIds.isEmpty ? null : () => _play(ref, name, songIds),
+        hasShuffle: shuffleSongs != null,
         onShuffle: shuffle(),
         onShuffleOptions: shuffle(withOptions: true),
       ),
       slivers: [
-        if (data == null)
+        if (data == null || shown == null)
           SliverToBoxAdapter(
             child: async.hasError
                 ? LoadFailedState(onRetry: () => ref.invalidate(smartPageDataProvider(playlistId)))
@@ -122,16 +128,11 @@ class SmartPlaylistPage extends ConsumerWidget {
             ),
           ),
           if (songs.isNotEmpty)
-            SelectableSongList(
+            PlaylistSongsSliver(
+              playlist: key,
               listKey: listKeyOf(playlistId),
-              songIds: data.playlist.songIds,
-              child: SliverList.builder(
-                itemCount: songs.length,
-                itemBuilder: (context, index) => PlaylistSongRow(
-                  song: songs[index],
-                  onTap: () => _play(ref, data, startIndex: index),
-                ),
-              ),
+              shown: shown,
+              onPlay: (index) => _play(ref, name, songIds, startIndex: index),
             )
           else
             SliverToBoxAdapter(
@@ -154,21 +155,17 @@ class SmartPlaylistPage extends ConsumerWidget {
   }
 
   /// "37 songs so far · 2 h 5 min", or "No songs match".
-  String _countText(AppLocalizations l10n, bool isSoFar, List<LibrarySong> songs) {
-    final count = isSoFar
-        ? l10n.smartCardCountSoFar(songs.length)
-        : l10n.smartCardCount(songs.length);
-    return songs.isEmpty
-        ? count
-        : l10n.playlistsCountAndLength(count, playlistLength(l10n, totalDuration(songs)));
+  String _countText(AppLocalizations l10n, bool isSoFar, int total, ShownSongs shown) {
+    if (total > 0) return playlistCountText(l10n, total: total, shown: shown, isSoFar: isSoFar);
+    return isSoFar ? l10n.smartCardCountSoFar(0) : l10n.smartCardCount(0);
   }
 
-  void _play(WidgetRef ref, SmartPageData data, {int startIndex = 0}) => ref
+  void _play(WidgetRef ref, String name, List<int> songIds, {int startIndex = 0}) => ref
       .read(playlistsActionsProvider)
       .onPlaySongs(
-        [for (final song in data.songs) song.id],
+        songIds,
         startIndex: startIndex,
-        listName: data.playlist.playlist.name,
+        listName: name,
         source: ListSource.smartPlaylist,
       );
 }

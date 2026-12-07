@@ -5,12 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/queries/library_song.dart';
 
+import '../../data/logic/song_sort.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/playlist_repository.dart';
 import 'playlist_editor.dart';
-import 'playlist_length.dart';
-import 'playlists_actions.dart';
-import '../../core/shuffle/list_source.dart';
 
 @immutable
 class PlaylistState {
@@ -19,17 +17,23 @@ class PlaylistState {
     this.loadError,
     this.isGone = false,
     this.name = '',
+    this.savedSort,
     this.songs = const [],
     this.entryPositions = const [],
     this.isEditing = false,
   });
 
+  /// Until both the playlist's row and its songs are read, so the page never shows the songs in
+  /// another sort than the saved one.
   final bool isLoading;
   final Object? loadError;
 
   /// The playlist was deleted (here or elsewhere): the page closes.
   final bool isGone;
   final String name;
+
+  /// Null until the user picks a sort.
+  final SongSortChoice? savedSort;
 
   /// The songs in the playlist's order (a song may appear twice). Missing songs (file gone or
   /// deleted from the phone) are left out; their entries stay in the playlist.
@@ -42,13 +46,12 @@ class PlaylistState {
   /// "Edit order" mode: ↑, ↓ and remove on each row (spec §4.7).
   final bool isEditing;
 
-  Duration get duration => totalDuration(songs);
-
   PlaylistState copyWith({
     bool? isLoading,
     Object? loadError,
     bool? isGone,
     String? name,
+    SongSortChoice? savedSort,
     List<LibrarySong>? songs,
     List<int>? entryPositions,
     bool? isEditing,
@@ -57,6 +60,7 @@ class PlaylistState {
     loadError: loadError ?? this.loadError,
     isGone: isGone ?? this.isGone,
     name: name ?? this.name,
+    savedSort: savedSort ?? this.savedSort,
     songs: songs ?? this.songs,
     entryPositions: entryPositions ?? this.entryPositions,
     isEditing: isEditing ?? this.isEditing,
@@ -69,6 +73,7 @@ class PlaylistState {
       other.loadError == loadError &&
       other.isGone == isGone &&
       other.name == name &&
+      other.savedSort == savedSort &&
       const ListEquality<LibrarySong>().equals(other.songs, songs) &&
       const ListEquality<int>().equals(other.entryPositions, entryPositions) &&
       other.isEditing == isEditing;
@@ -79,24 +84,30 @@ class PlaylistState {
     loadError,
     isGone,
     name,
+    savedSort,
     Object.hashAll(songs),
     Object.hashAll(entryPositions),
     isEditing,
   );
 }
 
-/// A user playlist page (spec §4.7): its songs, Play, Edit order (move up or down, remove with
-/// Undo), Rename and Delete. Rows are the present songs; every edit goes to the row's entry,
-/// so hidden (missing) entries keep their places.
+/// A user playlist (spec §4.7): its songs in the user's order, and Edit order (move up or down,
+/// remove with Undo). Rows are the present songs; every edit goes to the row's entry, so hidden
+/// (missing) entries keep their places. What the page shows of them: `shownSongsProvider`.
 class PlaylistViewModel extends Notifier<PlaylistState> {
   PlaylistViewModel(this.playlistId);
 
   final int playlistId;
 
+  bool _hasRow = false;
+  bool _hasEntries = false;
+
   PlaylistEditor get _editor => ref.read(playlistEditorProvider);
 
   @override
   PlaylistState build() {
+    _hasRow = false;
+    _hasEntries = false;
     final repository = ref.watch(playlistRepositoryProvider);
     final names = repository.watchPlaylists().listen(_onPlaylists, onError: _onError);
     final entries = repository.watchEntrySongs(playlistId).listen(_onEntries, onError: _onError);
@@ -109,7 +120,14 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
 
   void _onPlaylists(List<PlaylistSummary> summaries) {
     final mine = summaries.firstWhereOrNull((s) => s.playlist.id == playlistId);
-    state = mine == null ? state.copyWith(isGone: true) : state.copyWith(name: mine.playlist.name);
+    _hasRow = true;
+    state = mine == null
+        ? state.copyWith(isLoading: !_hasEntries, isGone: true)
+        : state.copyWith(
+            isLoading: !_hasEntries,
+            name: mine.playlist.name,
+            savedSort: mine.playlist.sort,
+          );
   }
 
   void _onEntries(List<PlaylistEntrySong> entries) {
@@ -121,24 +139,11 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
       songs.add(song);
       positions.add(i);
     }
-    state = state.copyWith(isLoading: false, songs: songs, entryPositions: positions);
+    _hasEntries = true;
+    state = state.copyWith(isLoading: !_hasRow, songs: songs, entryPositions: positions);
   }
 
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
-
-  List<int> get songIds => [for (final s in state.songs) s.id];
-
-  void play({int startIndex = 0}) {
-    if (state.songs.isEmpty) return;
-    ref
-        .read(playlistsActionsProvider)
-        .onPlaySongs(
-          songIds,
-          startIndex: startIndex,
-          listName: state.name,
-          source: ListSource.playlist,
-        );
-  }
 
   void setEditing(bool isEditing) => state = state.copyWith(isEditing: isEditing);
 

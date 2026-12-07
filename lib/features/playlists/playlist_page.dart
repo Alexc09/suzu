@@ -1,32 +1,30 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/logic/song_sort.dart';
 import '../../data/queries/library_song.dart';
 
-import '../../core/delete/in_list_undo.dart';
-import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
-import '../../core/selection/selectable_song_list.dart';
-import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
-import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import 'playlist_edit_row.dart';
 import 'playlist_hero.dart';
-import 'playlist_length.dart';
+import 'playlist_count.dart';
 import 'playlist_menu.dart';
+import 'playlist_songs.dart';
 import 'playlist_view_model.dart';
 import 'playlist_widgets.dart';
 import 'playlists_actions.dart';
 import 'remove_from_playlist.dart';
+import 'shown_songs.dart';
 import '../../core/shuffle/list_source.dart';
 
-/// A user playlist: its covers and name (design "Backdrop"), its songs, and Reorder with ↑, ↓ and
+/// A user playlist: its covers and name (design "Backdrop"), its songs with Sort and
+/// Filter, and Reorder with ↑, ↓ and
 /// remove. Its own menu is the top bar's ⋮.
 class PlaylistPage extends ConsumerStatefulWidget {
   const PlaylistPage({super.key, required this.playlistId});
@@ -41,6 +39,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   NotifierProvider<PlaylistViewModel, PlaylistState> get _provider =>
       playlistViewModelProvider(widget.playlistId);
 
+  PlaylistKey get _playlist => (isSmart: false, id: widget.playlistId);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -53,41 +53,42 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       }
     });
 
-    final isShown = !state.isLoading && state.loadError == null;
+    final shown = ref.watch(shownSongsProvider(_playlist)).value;
+    final isShown = !state.isLoading && state.loadError == null && shown != null;
+    final songs = isShown ? state.songs : const <LibrarySong>[];
+    final songIds = shown?.songIds ?? const [];
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
     VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
       context,
       shuffleSongs,
-      viewModel.songIds,
+      songIds,
       listName: state.name,
       source: ListSource.playlist,
       withOptions: withOptions,
     );
     return TabPageScaffold(
       title: state.name,
-      menuEntries: isShown ? _menuEntries(shuffle(withOptions: true)) : const [],
+      menuEntries: isShown ? _menuEntries(songIds, shuffle(withOptions: true)) : const [],
       hero: playlistHero(
         context,
         name: state.name,
         count: !isShown
             ? ''
-            : state.songs.isEmpty
+            : songs.isEmpty
             ? l10n.playlistsRowSongs(0)
-            : l10n.playlistsSongsAndLength(
-                state.songs.length,
-                playlistLength(l10n, state.duration),
-              ),
-        songs: state.songs,
+            : playlistCountText(l10n, total: songs.length, shown: shown),
+        songs: songs,
         emptyIcon: AppIcons.queueMusic,
-        onPlay: state.songs.isEmpty ? null : viewModel.play,
+        onPlay: songIds.isEmpty ? null : () => _play(songIds),
+        hasShuffle: shuffleSongs != null,
         onShuffle: shuffle(),
         onShuffleOptions: shuffle(withOptions: true),
       ),
       slivers: [
-        if (state.isLoading)
-          const SliverToBoxAdapter(child: ListSkeleton())
-        else if (state.loadError != null)
+        if (state.loadError != null)
           SliverToBoxAdapter(child: LoadFailedState(onRetry: () => ref.invalidate(_provider)))
+        else if (!isShown)
+          const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.songs.isEmpty)
           const SliverToBoxAdapter(child: _EmptyPlaylist())
         else ...[
@@ -103,7 +104,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           if (state.isEditing)
             SliverList.builder(
               itemCount: state.songs.length,
-              itemBuilder: (context, index) => _EditRow(
+              itemBuilder: (context, index) => PlaylistEditRow(
                 song: state.songs[index],
                 isFirst: index == 0,
                 isLast: index == state.songs.length - 1,
@@ -113,41 +114,37 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               ),
             )
           else
-            _songList(state.songs, viewModel),
+            PlaylistSongsSliver(
+              playlist: _playlist,
+              listKey: playlistListKey(widget.playlistId),
+              shown: shown,
+              onPlay: (index) => _play(songIds, startIndex: index),
+              onRemove: (entry) => _remove(shown.placeInPlaylist(entry), entry.song),
+            ),
         ],
       ],
     );
   }
 
-  /// The songs outside Edit order: selectable, with the In-list Undo strip where a deleted
-  /// song was. A song may be in the playlist twice.
-  Widget _songList(List<LibrarySong> songs, PlaylistViewModel viewModel) {
-    final listKey = playlistListKey(widget.playlistId);
-    final songIds = viewModel.songIds;
-    final withStrip = SongListWithStrip.of(ref, listKey, songIds);
-    final undo = ref.watch(inListUndoProvider);
-    return SelectableSongList(
-      listKey: listKey,
-      songIds: songIds,
-      child: SliverList.builder(
-        itemCount: withStrip.itemCount,
-        itemBuilder: (context, itemIndex) {
-          if (withStrip.isStrip(itemIndex)) return InListUndoStrip(undo: undo!);
-          final index = withStrip.songIndex(itemIndex);
-          return PlaylistSongRow(
-            song: songs[index],
-            onTap: () => viewModel.play(startIndex: index),
-            onRemoveFromPlaylist: () => _remove(index, songs[index]),
-          );
-        },
-      ),
-    );
+  void _play(List<int> songIds, {int startIndex = 0}) => ref
+      .read(playlistsActionsProvider)
+      .onPlaySongs(
+        songIds,
+        startIndex: startIndex,
+        listName: ref.read(_provider).name,
+        source: ListSource.playlist,
+      );
+
+  /// Songs move only in the user's own order, with every song on the page.
+  void _reorder() {
+    ref.read(playlistSortProvider(_playlist).notifier).pick(const SongSortChoice.myOrder());
+    ref.read(playlistFilterProvider(_playlist).notifier).clear();
+    ref.read(_provider.notifier).setEditing(true);
   }
 
-  List<AppMenuItem> _menuEntries(VoidCallback? shuffleOptions) {
+  List<AppMenuItem> _menuEntries(List<int> shownSongIds, VoidCallback? shuffleOptions) {
     final l10n = AppLocalizations.of(context);
     final state = ref.read(_provider);
-    final viewModel = ref.read(_provider.notifier);
     final songCount = state.songs.length;
     return playlistMenuEntries(
       context,
@@ -158,23 +155,22 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       hasExport: songCount > 0,
       pageEntries: [
         if (songCount > 1)
-          AppMenuItem(
-            icon: AppIcons.swapVert,
-            label: l10n.playlistsReorder,
-            onSelected: () => viewModel.setEditing(true),
-          ),
+          AppMenuItem(icon: AppIcons.swapVert, label: l10n.playlistsReorder, onSelected: _reorder),
         ...songListMenuEntries(
           l10n,
           ref,
           listKey: playlistListKey(widget.playlistId),
-          songIds: viewModel.songIds,
+          songIds: shownSongIds,
           shuffleOptions: shuffleOptions,
         ),
       ],
     );
   }
 
+  /// Takes out the song at [index] of the whole playlist.
   Future<void> _remove(int index, LibrarySong song) async {
+    // The playlist changed while the row's menu was open: that place holds another song now.
+    if (ref.read(_provider).songs.elementAtOrNull(index)?.id != song.id) return;
     final l10n = AppLocalizations.of(context);
     final viewModel = ref.read(_provider.notifier);
     final removed = await viewModel.removeAt(index);
@@ -209,110 +205,6 @@ class _EmptyPlaylist extends ConsumerWidget {
             onPressed: () => goToSongs(context),
           ),
       ],
-    );
-  }
-}
-
-/// A song row in Edit order (spec §2 "Song row (edit mode)", design `.pl-edit-row`): cover,
-/// title over artist, ↑, ↓ and remove (20 dp icons, 6 apart, 8 from the end). The first row's ↑
-/// and the last row's ↓ are disabled.
-class _EditRow extends StatelessWidget {
-  const _EditRow({
-    required this.song,
-    required this.isFirst,
-    required this.isLast,
-    required this.onUp,
-    required this.onDown,
-    required this.onRemove,
-  });
-
-  final LibrarySong song;
-  final bool isFirst;
-  final bool isLast;
-  final VoidCallback onUp;
-  final VoidCallback onDown;
-  final VoidCallback onRemove;
-
-  static const double _coverGap = 14;
-  static const double _buttonGap = 6;
-  static const double _iconSize = 20;
-
-  /// `.row-sub { margin-top: 1px }`.
-  static const double _artistGap = 1;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return Semantics(
-      customSemanticsActions: {
-        if (!isFirst) CustomSemanticsAction(label: l10n.playlistsMoveUp(song.title)): onUp,
-        if (!isLast) CustomSemanticsAction(label: l10n.playlistsMoveDown(song.title)): onDown,
-      },
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppSpacing.listSide,
-            AppSpacing.sm,
-            AppSpacing.sm,
-            AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              SongCover(
-                art: CoverArt(seedKey: '${song.id}', title: song.title),
-                size: AppSizes.rowCover,
-                radius: AppRadii.cover,
-              ),
-              const SizedBox(width: _coverGap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      song.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                    ),
-                    const SizedBox(height: _artistGap),
-                    Text(
-                      shownArtist(song.artist, l10n.unknownArtist),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: _buttonGap),
-              IconButton(
-                tooltip: l10n.playlistsMoveUp(song.title),
-                onPressed: isFirst ? null : onUp,
-                iconSize: _iconSize,
-                color: colors.onSurfaceVariant,
-                icon: const Icon(AppIcons.arrowUpward),
-              ),
-              const SizedBox(width: _buttonGap),
-              IconButton(
-                tooltip: l10n.playlistsMoveDown(song.title),
-                onPressed: isLast ? null : onDown,
-                iconSize: _iconSize,
-                color: colors.onSurfaceVariant,
-                icon: const Icon(AppIcons.arrowDownward),
-              ),
-              const SizedBox(width: _buttonGap),
-              IconButton(
-                tooltip: l10n.playlistsRemoveSong(song.title),
-                onPressed: onRemove,
-                iconSize: _iconSize,
-                icon: Icon(AppIcons.removeCircleOutline, color: colors.error),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -2,7 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/data/providers.dart';
+import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/features/playlists/playlist_names.dart';
 import 'package:music_player/features/playlists/playlist_view_model.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
@@ -95,22 +97,28 @@ void main() {
     );
   });
 
-  test('delete then Undo brings everything back: id, name, times, order, missing songs', () async {
-    final playlists = container.read(playlistRepositoryProvider);
-    final id = await playlists.create('Road trip');
-    await playlists.addSongs(id, [songIds[2], songIds[0], songIds[2]]);
-    await (db.update(
-      db.songs,
-    )..where((s) => s.id.equals(songIds[0]))).write(const SongsCompanion(isMissing: Value(true)));
-    final before = (await playlists.playlistById(id), await playlists.entries(id));
+  test(
+    'delete then Undo brings everything back: id, name, times, order, sort, missing songs',
+    () async {
+      final playlists = container.read(playlistRepositoryProvider);
+      final id = await playlists.create('Road trip');
+      await playlists.addSongs(id, [songIds[2], songIds[0], songIds[2]]);
+      await (db.update(
+        db.songs,
+      )..where((s) => s.id.equals(songIds[0]))).write(const SongsCompanion(isMissing: Value(true)));
+      const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);
+      await playlists.saveSort(id, byYear);
+      final before = (await playlists.playlistById(id), await playlists.entries(id));
 
-    final deleted = await playlists.delete(id);
-    expect(await playlists.playlistById(id), isNull);
-    await playlists.restore(deleted!);
+      final deleted = await playlists.delete(id);
+      expect(await playlists.playlistById(id), isNull);
+      await playlists.restore(deleted!);
 
-    expect(await playlists.playlistById(id), before.$1);
-    expect(await playlists.entries(id), before.$2);
-  });
+      expect(await playlists.playlistById(id), before.$1);
+      expect((await playlists.playlistById(id))!.sort, byYear);
+      expect(await playlists.entries(id), before.$2);
+    },
+  );
 
   test('Undo of a delete leaves out a song that left the library since', () async {
     final playlists = container.read(playlistRepositoryProvider);
@@ -122,7 +130,7 @@ void main() {
     expect([for (final e in await playlists.entries(id)) e.songId], [songIds[0]]);
   });
 
-  test('playlist page: play, move, remove and Undo to the same place', () async {
+  test('playlist page: move, remove and Undo to the same place', () async {
     final repo = container.read(playlistRepositoryProvider);
     final id = await repo.create('Road trip');
     await repo.addSongs(id, [songIds[0], songIds[1], songIds[2]]);
@@ -134,15 +142,8 @@ void main() {
       [for (final s in sub.read().songs) s.title],
       ['Paper Lanterns', 'Glass River', 'Éclair de lune'],
     );
-    expect(sub.read().duration, const Duration(milliseconds: 180000 + 181000 + 182000));
 
     final viewModel = container.read(provider.notifier);
-    viewModel.play(startIndex: 1);
-    final (ids, startIndex, shuffle) = played.single;
-    expect(ids, [songIds[0], songIds[1], songIds[2]]);
-    expect((startIndex, shuffle), (1, false));
-    expect(playedFrom.single, 'Road trip'); // "Playing from Road trip"
-
     await viewModel.moveDown(0);
     await _settle();
     expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[0], songIds[2]]);

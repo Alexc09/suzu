@@ -4,20 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/theme/app_dimensions.dart';
-import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/dark_theme_of.dart';
 import '../../core/theme/oklch.dart';
-import '../../core/widgets/pressable.dart';
-import '../../core/widgets/soft_buttons.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../data/queries/library_song.dart';
 import '../../platform/artwork_cache.dart';
+import 'playlist_edge_buttons.dart';
 
 abstract final class _HeroSizes {
   /// Design tonal-plhead.css `.plh-hero`.
@@ -35,17 +32,13 @@ abstract final class _HeroSizes {
   static const double countLine = 20;
   static const double countTextShare = 0.88;
 
-  static const double playSize = 64;
-  static const double playRadius = 22;
-  static const double playIcon = 34;
-  static const double shuffleSize = 48;
-  static const double buttonGap = 12;
   static const double emptyIcon = 84;
   static const double emptyIconTop = 110;
 }
 
 /// The top of a playlist's page (design "Backdrop"): its covers behind the clock and the top bar,
-/// its name on them, and Shuffle and Play on their lower edge. [onPlay] null: no buttons.
+/// its name on them, and Shuffle and Play on their lower edge. [songs] is the whole playlist; without
+/// any there are no buttons. [onPlay] null: none of them is shown, so the buttons are off.
 TabPageHero playlistHero(
   BuildContext context, {
   required String name,
@@ -53,6 +46,7 @@ TabPageHero playlistHero(
   required List<LibrarySong> songs,
   required IconData emptyIcon,
   required VoidCallback? onPlay,
+  bool hasShuffle = false,
   VoidCallback? onShuffle,
   VoidCallback? onShuffleOptions,
 }) {
@@ -84,11 +78,12 @@ TabPageHero playlistHero(
               ),
             ),
           ),
-          if (onPlay != null)
+          if (songs.isNotEmpty)
             PositionedDirectional(
               end: AppSpacing.listSide,
-              top: height - _HeroSizes.playSize / 2,
-              child: _EdgeButtons(
+              top: height - PlaylistEdgeButtons.playSize / 2,
+              child: PlaylistEdgeButtons(
+                hasShuffle: hasShuffle,
                 onPlay: onPlay,
                 onShuffle: onShuffle,
                 onShuffleOptions: onShuffleOptions,
@@ -313,93 +308,6 @@ class _CoversState extends ConsumerState<_Covers> {
       height: double.infinity,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => letter,
-    );
-  }
-}
-
-class _EdgeButtons extends StatelessWidget {
-  const _EdgeButtons({required this.onPlay, this.onShuffle, this.onShuffleOptions});
-
-  final VoidCallback onPlay;
-  final VoidCallback? onShuffle;
-  final VoidCallback? onShuffleOptions;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return Row(
-      children: [
-        if (onShuffle != null) ...[
-          _button(
-            context,
-            label: l10n.shuffleTitle,
-            size: _HeroSizes.shuffleSize,
-            radius: SoftButtonSizes.radius,
-            color: colors.secondaryContainer,
-            icon: Icon(
-              AppIcons.shuffle,
-              size: SoftButtonSizes.icon,
-              color: colors.onSecondaryContainer,
-            ),
-            onTap: onShuffle!,
-            onLongPress: onShuffleOptions,
-            longPressHint: l10n.shuffleMoreWays,
-          ),
-          const SizedBox(width: _HeroSizes.buttonGap),
-        ],
-        _button(
-          context,
-          label: l10n.play,
-          size: _HeroSizes.playSize,
-          radius: _HeroSizes.playRadius,
-          color: colors.primary,
-          icon: Icon(
-            AppIcons.playArrow,
-            fill: 1,
-            size: _HeroSizes.playIcon,
-            color: colors.onPrimary,
-          ),
-          onTap: onPlay,
-        ),
-      ],
-    );
-  }
-
-  Widget _button(
-    BuildContext context, {
-    required String label,
-    required double size,
-    required double radius,
-    required Color color,
-    required Widget icon,
-    required VoidCallback onTap,
-    VoidCallback? onLongPress,
-    String? longPressHint,
-  }) {
-    final corners = BorderRadius.circular(radius);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        label: label,
-        onLongPressHint: onLongPress == null ? null : longPressHint,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: corners,
-            boxShadow: context.appColors.shadows,
-          ),
-          child: Pressable(
-            onTap: onTap,
-            onLongPress: onLongPress,
-            borderRadius: corners,
-            child: SizedBox.square(
-              dimension: size,
-              child: Center(child: icon),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
