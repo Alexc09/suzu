@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/widgets/song_row.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
@@ -76,6 +77,7 @@ class _QueueRowState extends State<QueueRow> {
     final row = Material(
       color: colors.surface,
       child: InkWell(
+        overlayColor: WidgetStatePropertyAll(rowHighlightOf(context)),
         onTap: widget.onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
