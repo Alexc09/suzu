@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -138,7 +139,7 @@ void main() {
       );
       expect(find.text('Turn on every mood that fits'), findsOneWidget);
       expect(
-        [for (final s in tester.widgetList<Switch>(find.byType(Switch))) s.value],
+        [for (final s in tester.widgetList<GlassSwitch>(find.byType(GlassSwitch))) s.value],
         [false, true, false, false, true, false],
       );
       expect(find.text('The AI: 82% sure'), findsOneWidget);
@@ -194,7 +195,7 @@ void main() {
     expect(await savedFixes(tester), isEmpty);
 
     await tapText(tester, 'None of these / don’t tag');
-    expect(tester.widgetList<Switch>(find.byType(Switch)).any((s) => s.value), isFalse);
+    expect(tester.widgetList<GlassSwitch>(find.byType(GlassSwitch)).any((s) => s.value), isFalse);
     await tapText(tester, 'Sad');
     await tapText(tester, 'Acoustic');
     await tapText(tester, 'Save mood');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/features/settings/car_section.dart';
 import 'package:music_player/platform/fake_car_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -23,7 +24,7 @@ void main() {
     ),
   );
 
-  Switch autoPlaySwitch(WidgetTester tester) => tester.widget<Switch>(find.byType(Switch));
+  GlassSwitch autoPlaySwitch(WidgetTester tester) => tester.widget<GlassSwitch>(find.byType(GlassSwitch));
 
   for (final variant in themeVariants) {
     testWidgets('Car and Bluetooth in ${variant.name}', (tester) async {

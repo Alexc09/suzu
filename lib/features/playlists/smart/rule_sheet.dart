@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -346,14 +347,12 @@ class _AnyOrAll extends StatelessWidget {
               context,
             ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
           ),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: false, label: Text(l10n.smartAnyOfThese)),
-              ButtonSegment(value: true, label: Text(l10n.smartAllOfThese)),
-            ],
-            selected: {needsAll},
-            onSelectionChanged: onChanged == null ? null : (picked) => onChanged(picked.single),
+          GlassChoice<bool>(
+            fillsWidth: false,
+            semanticLabel: l10n.smartSongsWith,
+            options: [(false, l10n.smartAnyOfThese), (true, l10n.smartAllOfThese)],
+            picked: needsAll,
+            onPicked: onChanged,
           ),
         ],
       ),

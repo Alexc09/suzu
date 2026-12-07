@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../glass/glass.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 
@@ -196,16 +198,19 @@ class SettingsSwitchRow extends StatelessWidget {
   /// See [SettingsRow.isTopAligned].
   final bool isTopAligned;
 
-  /// Material 3's switch track height; it sits in the middle of a 48 dp touch box.
-  static const double _switchTrackHeight = 32;
-  static const double _trackTopInTouchBox = (AppSizes.minTouchTarget - _switchTrackHeight) / 2;
+  static final double _trackTopInTouchBox =
+      (AppSizes.minTouchTarget - GlassSwitchValues.track.height) / 2;
 
   /// Design `.stg-media .switch { margin-top: 4px }`: the track starts 4 below the row's text top.
   static const double _topAlignedTrackTop = 4;
 
   @override
   Widget build(BuildContext context) {
-    final toggle = Switch(value: value, onChanged: onChanged);
+    final toggle = GlassSwitch(
+      value: value,
+      onChanged: onChanged,
+      surface: context.colors.surfaceContainer,
+    );
     return MergeSemantics(
       child: SettingsRow(
         icon: icon,
@@ -215,7 +220,7 @@ class SettingsSwitchRow extends StatelessWidget {
         onTap: () => onChanged(!value),
         trailing: isTopAligned
             ? Transform.translate(
-                offset: const Offset(0, _topAlignedTrackTop - _trackTopInTouchBox),
+                offset: Offset(0, _topAlignedTrackTop - _trackTopInTouchBox),
                 child: toggle,
               )
             : toggle,

@@ -125,7 +125,7 @@ class AppTextStyles extends ThemeExtension<AppTextStyles> {
     statsBigNumber: _display(34, 37.4, FontWeight.w700),
     caption: _body(12, 17, FontWeight.w400),
     body13: _body(13, 19, FontWeight.w400),
-    sliderEnds: _body(11, 14, FontWeight.w400).copyWith(fontFeatures: AppFonts.tabularFigures),
+    sliderEnds: _body(12, 16, FontWeight.w400).copyWith(fontFeatures: AppFonts.tabularFigures),
     tag: _body(11, 16, FontWeight.w600),
     groupHeading: _display(18, 22.5, FontWeight.w700),
     searchField: _body(16, 20, FontWeight.w400),

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -237,7 +238,7 @@ void main() {
     );
     expect(tester.getSize(titleRow).height, 64);
     final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    final order = find.byType(SegmentedButton<SortDirection>);
+    final order = find.byType(GlassChoice<SortDirection>);
     expect(tester.getRect(order).bottom, lessThan(tester.getRect(find.text('Done')).top));
     expect(tester.getRect(order).bottom, lessThan(screenHeight));
   });

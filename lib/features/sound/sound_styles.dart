@@ -10,12 +10,10 @@ import '../../platform/models.dart';
 abstract final class SoundSizes {
   static const double gap = 12;
   static const double mainCardMinHeight = 76;
-  static const double viewSwitchHeight = 48;
   static const double presetChipHeight = 36;
   static const double smallToggleHeight = 32;
   static const double sourceChipHeight = 32;
   static const double sourceRemoveHeight = 28;
-  static const double targetButtonHeight = 44;
   static const double iconTile = 48;
   static const double iconTileRadius = 14;
   static const double pointBadge = 28;

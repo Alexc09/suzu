@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -121,16 +122,14 @@ class SortSheet extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-            child: SegmentedButton<SortDirection>(
-              segments: [
+            child: GlassChoice<SortDirection>(
+              semanticLabel: l10n.librarySortOrder,
+              options: [
                 for (final direction in SortDirection.values)
-                  ButtonSegment(
-                    value: direction,
-                    label: Text(choice.key.directionName(l10n, direction)),
-                  ),
+                  (direction, choice.key.directionName(l10n, direction)),
               ],
-              selected: {choice.direction},
-              onSelectionChanged: (picked) => notifier.setDirection(picked.single),
+              picked: choice.direction,
+              onPicked: notifier.setDirection,
             ),
           ),
         ],

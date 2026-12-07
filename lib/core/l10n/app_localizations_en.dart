@@ -5981,6 +5981,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get autoEqNoMatchHint => 'Check the spelling, or search for the brand.';
+
+  @override
   String autoEqShowingFirst(int count) {
     return 'Showing the first $count. Type more to narrow the list.';
   }

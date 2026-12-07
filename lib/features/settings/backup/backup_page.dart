@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/clock.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
@@ -90,19 +91,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 SettingsRow(
                   icon: AppIcons.calendarMonth,
                   title: l10n.backupHowOften,
-                  below: SegmentedButton<BackupInterval>(
-                    segments: [
-                      ButtonSegment(value: BackupInterval.daily, label: Text(l10n.backupEveryDay)),
-                      ButtonSegment(
-                        value: BackupInterval.weekly,
-                        label: Text(l10n.backupEveryWeek),
-                      ),
+                  below: GlassChoice<BackupInterval>(
+                    fillsWidth: false,
+                    semanticLabel: l10n.backupHowOften,
+                    options: [
+                      (BackupInterval.daily, l10n.backupEveryDay),
+                      (BackupInterval.weekly, l10n.backupEveryWeek),
                     ],
-                    selected: {settings.interval},
-                    style: settingsSegmentedButtonStyle,
-                    showSelectedIcon: true,
-                    selectedIcon: const Icon(AppIcons.check),
-                    onSelectionChanged: (picked) => viewModel.setInterval(picked.single),
+                    picked: settings.interval,
+                    onPicked: viewModel.setInterval,
                   ),
                 ),
               SettingsRow(

@@ -2011,6 +2011,8 @@
   "@autoEqApplied": {"description": "Badge on the model that is applied now."},
   "autoEqNoMatch": "No headphones match “{query}”",
   "@autoEqNoMatch": {"description": "Shown when the search finds nothing.", "placeholders": {"query": {"type": "String", "example": "HD 6000"}}},
+  "autoEqNoMatchHint": "Check the spelling, or search for the brand.",
+  "@autoEqNoMatchHint": {"description": "Under autoEqNoMatch."},
   "autoEqShowingFirst": "Showing the first {count}. Type more to narrow the list.",
   "@autoEqShowingFirst": {"description": "Shown under the results when there are more than fit.", "placeholders": {"count": {"type": "int"}}},
   "autoEqLoading": "Loading headphone models",

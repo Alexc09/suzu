@@ -8270,6 +8270,12 @@ abstract class AppLocalizations {
   /// **'No headphones match “{query}”'**
   String autoEqNoMatch(String query);
 
+  /// Under autoEqNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling, or search for the brand.'**
+  String get autoEqNoMatchHint;
+
   /// Shown under the results when there are more than fit.
   ///
   /// In en, this message translates to:

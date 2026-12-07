@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../data/analysis/analysis_running.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
@@ -398,7 +399,8 @@ class _TempoPicker extends ConsumerWidget {
             ],
           ),
           if (hasRange)
-            RangeSlider(
+            GlassRangeSlider(
+              surface: context.colors.surfaceContainer,
               min: bounds.low.toDouble(),
               max: bounds.high.toDouble(),
               divisions: bounds.high - bounds.low,
