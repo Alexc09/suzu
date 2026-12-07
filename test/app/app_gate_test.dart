@@ -15,6 +15,7 @@ import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_providers.dart';
@@ -28,6 +29,7 @@ import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/platform/fake_analysis_job_service.dart';
+import 'package:music_player/platform/fake_contrast_service.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -65,6 +67,8 @@ class _App {
 
   final FakeAutomaticBackupService automaticBackup = FakeAutomaticBackupService();
 
+  final FakeContrastService contrast = FakeContrastService();
+
   Future<void> pump(WidgetTester tester) async {
     usePhoneWindow(tester);
     addTearDown(() async {
@@ -82,6 +86,7 @@ class _App {
           libraryServiceProvider.overrideWithValue(library),
           playerServiceProvider.overrideWithValue(player),
           systemServiceProvider.overrideWithValue(FakeSystemService()),
+          contrastServiceProvider.overrideWithValue(contrast),
           carServiceProvider.overrideWithValue(car),
           automaticBackupServiceProvider.overrideWithValue(automaticBackup),
           playbackSettingsServiceProvider.overrideWithValue(FakePlaybackSettingsService()),
@@ -125,6 +130,16 @@ void main() {
   // when the app starts) never finishes once that test's fake clock is gone, so the next test
   // would wait on it forever: Search would stay on its loading shimmer and never settle.
   setUp(rootBundle.clear);
+
+  testWidgets('"High contrast text" makes the glass solid at once', (tester) async {
+    final app = _App(isOnboardingFinished: true);
+    await app.pump(tester);
+    bool isSolid() => tester.widget<GlassHost>(find.byType(GlassHost)).isTransparencyReduced;
+    expect(isSolid(), isFalse);
+    app.contrast.turn(isOn: true);
+    await app.settle(tester);
+    expect(isSolid(), isTrue);
+  });
 
   group('onboarding gate', () {
     testWidgets('a fresh install shows onboarding, not the main screens', (tester) async {

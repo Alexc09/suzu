@@ -9,6 +9,7 @@ import '../core/theme/app_status_bar.dart';
 import '../core/theme/app_theme.dart';
 import '../features/settings/app_languages.dart';
 import '../features/settings/app_settings_view_model.dart';
+import '../platform/providers.dart';
 import 'app_gate.dart';
 import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
@@ -23,6 +24,7 @@ class MusicPlayerApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(themeSettingsProvider);
     final appLanguage = ref.watch(appSettingsProvider.select((settings) => settings.appLanguage));
+    final isHighContrastText = ref.watch(highContrastTextProvider).value ?? false;
     ref.listen<bool>(aiEnabledProvider, (wasOn, isOn) {
       if (wasOn == true && !isOn) ref.read(shuffleFlowProvider).onAiTurnedOff();
     });
@@ -45,7 +47,9 @@ class MusicPlayerApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       // Null follows the phone's language (Settings › Look › App language).
       locale: pickedAppLanguage(appLanguage),
-      builder: (context, child) => AppStatusBarStyle(child: GlassHost(child: child!)),
+      builder: (context, child) => AppStatusBarStyle(
+        child: GlassHost(isTransparencyReduced: isHighContrastText, child: child!),
+      ),
       home: const AppGate(),
     );
   }

@@ -5,11 +5,13 @@ import 'automatic_backup_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
 import 'car_service.dart';
+import 'contrast_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_car_service.dart';
+import 'pigeon_contrast_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
@@ -73,6 +75,18 @@ final soundServiceProvider = Provider<SoundService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Android's "High contrast text". Tests override it with a `FakeContrastService`.
+final contrastServiceProvider = Provider<ContrastService>((ref) {
+  final service = PigeonContrastService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Whether "High contrast text" is on now; false until the phone has answered.
+final highContrastTextProvider = StreamProvider<bool>(
+  (ref) => ref.watch(contrastServiceProvider).watchHighContrastText(),
+);
 
 /// Reads and safely changes the tags inside song files. Tests override it with a
 /// `FakeTagEditorService`.

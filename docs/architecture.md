@@ -39,6 +39,7 @@ Every Pigeon API, with where it is described below. Host APIs are Flutter → Ko
 - Analysis: `AnalysisHostApi`, `AnalysisEvents` (Song analysis on the phone).
 - Lyrics: `LyricsHostApi` (Lyrics on the phone).
 - Sound: `SoundHostApi`, `SoundEvents` (`onSoundStateChanged`; Sound engine).
+- High contrast text: `ContrastHostApi`, `ContrastEvents` (Glass).
 - Backup: `BackupFolderHostApi`, `AutomaticBackupHostApi`, `BackgroundBackupJobHostApi` (`reportFinished`, called by the screenless backup engine) (Backup and restore).
 - Files: `TagEditorHostApi` (Tag editor), `TrimHostApi`, `TrimEvents` (Trim song), `SongRescueHostApi` (Writing a song's file), `SongTrashHostApi` (Delete songs).
 - Car: `CarHostApi` (Android Auto).
@@ -290,7 +291,7 @@ Liquid glass for everything that floats: bars, mini player, menus, sheets, messa
 - One picture per scope: when something in the scope changed, its layers are built once without the glass and drawn into a picture at a third of the size (`Scene.toImageSync`), then built again with the glass, in the same frame. `glass_levels.frag` makes the smaller copies the blur is read from, and `glass_pane.frag` draws a whole piece. `GlassContentRecord` compares the page with the last time, so moving glass over a still page takes no new picture. No visible piece: no picture.
 - Glass over glass: a scope inside another is ordinary content of the outer one. Menus and sheets open on the top navigator, so they belong to the host's scope, and their picture shows the page with its bars and the scrim. A scrolling page takes 1 picture per frame, and 2 if it moves while a menu or sheet is open over it.
 - Drops: `GlassDropField` with `GlassDropTarget`s moves the drop behind the picked word. `GlassSwitch`, `GlassSlider`, `GlassSlider.songLength` and `GlassRangeSlider` are plain paint at rest. In use, `glass_lens.frag` works out the bent line itself, without a picture.
-- Solid instead of glass: `GlassHost.isTransparencyReduced`, no host, no Impeller, OpenGL ES instead of Vulkan (`glass_probe.frag` tells), or any failure while loading or drawing. Android has no public setting for reduced transparency that Flutter reports, so the app has to pass it in. Don't use `isCrossWindowBlurEnabled` for it: it is also false in battery saver.
+- Solid instead of glass: `GlassHost.isTransparencyReduced`, no host, no Impeller, OpenGL ES instead of Vulkan (`glass_probe.frag` tells), or any failure while loading or drawing. Android has no setting for reduced transparency. Its "High contrast text" is the nearest, but Flutter's engine marks high contrast as not supported on Android, so `MediaQuery.highContrastOf` is always false there. The app reads the setting itself (Kotlin `HighContrastText`, `highContrastTextProvider`) and passes it in; a change applies at once. Don't use `isCrossWindowBlurEnabled` for it: it is also false in battery saver.
 - Flutter upgrades: `GlassContentRecord` implements `ui.SceneBuilder`, so a new method there stops the build until it is added.
 
 ## Shell, top bar and menus

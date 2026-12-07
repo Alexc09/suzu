@@ -11,6 +11,9 @@ import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.CarBridge
 import dev.musicplayer.music_player.bridge.CarHostApi
+import dev.musicplayer.music_player.bridge.ContrastBridge
+import dev.musicplayer.music_player.bridge.ContrastEvents
+import dev.musicplayer.music_player.bridge.ContrastHostApi
 import dev.musicplayer.music_player.bridge.LibraryBridge
 import dev.musicplayer.music_player.bridge.LibraryHostApi
 import dev.musicplayer.music_player.bridge.LyricsBridge
@@ -74,6 +77,7 @@ import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import dev.musicplayer.music_player.system.BackupFolderFiles
 import dev.musicplayer.music_player.system.ExportFolderPicker
 import dev.musicplayer.music_player.system.ExportFolderWriter
+import dev.musicplayer.music_player.system.HighContrastText
 import dev.musicplayer.music_player.system.TextFileSharer
 import dev.musicplayer.music_player.tageditor.CoverPicker
 import dev.musicplayer.music_player.tageditor.MediaExtractorAudioReader
@@ -117,6 +121,7 @@ class MainActivity : FlutterActivity() {
     private var soundBridge: SoundBridge? = null
     private var trimBridge: TrimBridge? = null
     private var songZipBridge: SongZipBridge? = null
+    private var contrastBridge: ContrastBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -217,6 +222,9 @@ class MainActivity : FlutterActivity() {
         val songZip = songZipBridge(SongZipEvents(messenger))
         SongZipHostApi.setUp(messenger, songZip)
         songZipBridge = songZip
+        val contrast = ContrastBridge(HighContrastText(applicationContext.contentResolver), ContrastEvents(messenger))
+        ContrastHostApi.setUp(messenger, contrast)
+        contrastBridge = contrast
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
@@ -293,6 +301,9 @@ class MainActivity : FlutterActivity() {
         SongZipHostApi.setUp(messenger, null)
         songZipBridge?.release()
         songZipBridge = null
+        ContrastHostApi.setUp(messenger, null)
+        contrastBridge?.release()
+        contrastBridge = null
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null

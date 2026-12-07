@@ -1429,3 +1429,18 @@ abstract class SongRescueHostApi {
   @async
   SongPutBackResult putSongBack(int mediaStoreId);
 }
+
+// ---------------------------------------------------------------------------
+// Android's "High contrast text". Flutter's engine does not report it on Android
+// (`MediaQuery.highContrastOf` is always false there).
+
+@HostApi()
+abstract class ContrastHostApi {
+  bool isHighContrastText();
+}
+
+/// Kotlin → Flutter: the user turned the setting on or off.
+@FlutterApi()
+abstract class ContrastEvents {
+  void onHighContrastTextChanged(bool isOn);
+}
