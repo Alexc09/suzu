@@ -9,14 +9,15 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
+import 'stats_card.dart';
 import 'stats_library.dart';
 import 'stats_library_cards.dart';
-import 'stats_listening_cards.dart';
+import 'stats_listening_row.dart';
 import 'stats_view_model.dart';
 
-/// Your stats (spec: Stats, a small personal "Wrapped" with real numbers only): Your library
-/// (song total; vocals, styles and languages from the AI tags, hidden when AI is off), then
-/// Listening.
+/// Your stats (real numbers only): Listening, one chart per card (design "Cards", tonal-stats),
+/// then Your library (song total; vocals, styles and languages from the AI tags, hidden when AI is
+/// off).
 class StatsPage extends ConsumerWidget {
   const StatsPage({super.key});
 
@@ -31,6 +32,31 @@ class StatsPage extends ConsumerWidget {
       hasLargeTitle: false,
       buttons: TopBarButtons.settingsOnly,
       slivers: [
+        SliverToBoxAdapter(child: _SectionHeading(l10n.statsListening)),
+        // `value` stays while a new play reloads the numbers, so the page does not flash.
+        ...switch ((listening.value, listening.hasError)) {
+          (final value?, _) when !value.hasPlays => [
+            const SliverToBoxAdapter(child: _ListeningEmptyCard()),
+          ],
+          (final value?, _) => [SliverToBoxAdapter(child: ListeningCardRow(listening: value))],
+          (null, true) => [
+            SliverToBoxAdapter(
+              child: EmptyState(
+                icon: AppIcons.errorIcon,
+                title: l10n.statsLoadError,
+                actions: [
+                  PillButton(
+                    label: l10n.homeTryAgain,
+                    icon: AppIcons.refresh,
+                    style: PillButtonStyle.tonal,
+                    onPressed: () => ref.invalidate(statsListeningProvider),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          _ => const <Widget>[],
+        },
         if (library != null) ...[
           SliverToBoxAdapter(child: _SectionHeading(l10n.statsYourLibrary)),
           SliverToBoxAdapter(child: LibraryTotalCard(songCount: library.songCount)),
@@ -52,40 +78,6 @@ class StatsPage extends ConsumerWidget {
             ),
           ],
         ],
-        SliverToBoxAdapter(child: _SectionHeading(l10n.statsListening)),
-        // `value` stays while a new play reloads the numbers, so the page does not flash.
-        ...switch ((listening.value, listening.hasError)) {
-          (final value?, _) when value.isEmpty => [
-            const SliverToBoxAdapter(child: _ListeningEmptyCard()),
-          ],
-          (final value?, _) => [
-            SliverToBoxAdapter(child: ListeningTimeCard(listening: value)),
-            SliverToBoxAdapter(
-              child: MostPlayedSongsCard(songs: value.mostPlayed),
-            ),
-            if (value.topArtists.isNotEmpty)
-              SliverToBoxAdapter(
-                child: TopArtistsCard(artists: value.topArtists),
-              ),
-          ],
-          (null, true) => [
-            SliverToBoxAdapter(
-              child: EmptyState(
-                icon: AppIcons.errorIcon,
-                title: l10n.statsLoadError,
-                actions: [
-                  PillButton(
-                    label: l10n.homeTryAgain,
-                    icon: AppIcons.refresh,
-                    style: PillButtonStyle.tonal,
-                    onPressed: () => ref.invalidate(statsListeningProvider),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          _ => const <Widget>[],
-        },
         const SliverToBoxAdapter(
           child: SizedBox(height: AppSizes.scrollEndGap),
         ),

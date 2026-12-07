@@ -6,7 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/dashed_border.dart';
 import 'stats_library.dart';
-import 'stats_listening_cards.dart';
+import 'stats_card.dart';
 
 /// `.st-card.hero`: the song total in big numbers on `secondaryContainer`.
 class LibraryTotalCard extends StatelessWidget {
