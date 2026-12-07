@@ -28,6 +28,7 @@ Map<String, Object?> record({
   bool instrumental = false,
   String? plain = 'Paper boats along the river',
   String? synced = '[00:01.00]Paper boats along the river',
+  String? wordTimed,
 }) => {
   'id': id,
   'name': trackName,
@@ -36,11 +37,21 @@ Map<String, Object?> record({
   'albumName': 'Harbour Songs',
   'duration': duration,
   'instrumental': instrumental,
-  'hasWordSync': false,
+  'hasWordSync': wordTimed != null,
   'plainLyrics': plain,
   'syncedLyrics': synced,
-  'lyricsfile': 'version: 1.0',
+  'lyricsfile': wordTimed ?? "version: '1.0'",
 };
+
+const wordTimedLyricsfile = '''
+version: '1.0'
+lines:
+- text: Paper boats
+  start_ms: 1000
+  words:
+  - {text: 'Paper ', start_ms: 1000}
+  - {text: boats, start_ms: 1500}
+''';
 
 const notFoundBody = '{"message":"Failed to find specified track","name":"TrackNotFound","statusCode":404}';
 
@@ -207,6 +218,25 @@ void main() {
         maxDurationDifferenceSec: 3,
       );
       expect(best!.id, 4);
+    });
+
+    LrclibRecord? best(List<Map<String, Object?>> maps) =>
+        bestSearchMatch(records(maps), track, maxDurationDifferenceSec: 3);
+
+    test('word times beat a closer length, but not a closer title', () {
+      final wordTimed = record(id: 2, duration: 203, wordTimed: wordTimedLyricsfile);
+      expect(best([record(id: 1), wordTimed])!.id, 2);
+      final otherTitle = record(id: 3, trackName: 'Paper Boats Again', wordTimed: wordTimedLyricsfile);
+      expect(best([record(id: 1), otherTitle])!.id, 1);
+    });
+
+    test('a Lyricsfile that gives no word times earns no preference', () {
+      expect(best([record(id: 1), record(id: 2, duration: 203, wordTimed: 'lines: [')])!.id, 1);
+    });
+
+    test('lyrics that are only in the Lyricsfile count as synced', () {
+      final onlyLyricsfile = record(id: 2, plain: null, synced: null, wordTimed: wordTimedLyricsfile);
+      expect(best([record(id: 1, synced: null), onlyLyricsfile])!.id, 2);
     });
 
     test('a record with lyrics beats an instrumental one', () {

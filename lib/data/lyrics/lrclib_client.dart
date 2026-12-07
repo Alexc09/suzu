@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 
 import '../clock.dart';
@@ -89,7 +90,7 @@ class LrclibClient {
       case _NotAnswered(:final failure):
         return failure;
       case _Answered(response: LyricsHttpResponse(statusCode: 200, :final body)):
-        final record = LrclibRecord.fromJson(_decode(body));
+        final record = (await _readRecords([_decode(body)])).firstOrNull;
         if (record == null) return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad record');
         if (record.isInstrumental) return const LrclibNothing(isInstrumental: true);
         return record.hasLyrics ? LrclibFound(record) : null;
@@ -114,9 +115,7 @@ class LrclibClient {
         if (decoded is! List) {
           return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad search answer');
         }
-        final records = [
-          for (final item in decoded) ?LrclibRecord.fromJson(item),
-        ];
+        final records = await _readRecords(decoded);
         final best = bestSearchMatch(
           records,
           track,
@@ -199,6 +198,13 @@ class LrclibClient {
     _queueTail = done.future;
     return previous.then((_) => job()).whenComplete(done.complete);
   }
+}
+
+/// The records in [items], broken ones left out. Converting Lyricsfiles (YAML) takes too long
+/// for the UI thread, so records that have one are read in the background.
+Future<List<LrclibRecord>> _readRecords(List<Object?> items) async {
+  List<LrclibRecord> read() => [for (final item in items) ?LrclibRecord.fromJson(item)];
+  return items.any(LrclibRecord.hasLyricsfileToConvert) ? Isolate.run(read) : read();
 }
 
 sealed class _SendResult {

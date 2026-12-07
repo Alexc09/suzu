@@ -63,7 +63,8 @@ class LyricsRepository {
   /// found"), without asking LRCLIB. Null when nothing is stored or it is out of date.
   Future<OnlineLyricsResult?> savedOnlineResult(LyricsTrack track) => _cache.read(track);
 
-  /// Looks [track] up on LRCLIB ("Find lyrics online"). Saved lyrics are answered from the
+  /// Looks [track] up on LRCLIB ("Find lyrics online"). Word times are preferred, then line
+  /// times, then plain text. Saved lyrics are answered from the
   /// phone; a remembered "not found" too, unless [bypassNotFound] ("Search again"). Found
   /// lyrics and "not found" are saved; network trouble is not.
   Future<OnlineLyricsResult> findOnline(
@@ -77,11 +78,10 @@ class LyricsRepository {
 
     switch (await _lrclib.lookUp(track)) {
       case LrclibFound(:final record):
-        final synced = record.hasSyncedLyrics
-            ? parseLrc(record.syncedLyrics!, source: LyricsSource.lrclib, gaps: _gaps)
-            : null;
-        if (synced != null) {
-          await _cache.saveFound(track, text: record.syncedLyrics!, isSynced: true);
+        for (final lrcText in [?record.wordSyncedLyrics, ?record.syncedLyrics]) {
+          final synced = parseLrc(lrcText, source: LyricsSource.lrclib, gaps: _gaps);
+          if (synced == null) continue;
+          await _cache.saveFound(track, text: lrcText, isSynced: true);
           _savedChanges.add(null);
           return OnlineLyricsFound(synced);
         }

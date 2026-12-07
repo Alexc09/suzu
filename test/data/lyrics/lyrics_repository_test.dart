@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/lyrics/lyrics_cache.dart';
 import 'package:music_player/data/lyrics/lyrics_config.dart';
 import 'package:music_player/data/lyrics/lyrics_http.dart';
 import 'package:music_player/data/lyrics/lyrics_models.dart';
@@ -29,7 +30,12 @@ const track = LyricsTrack(
   durationMs: 150000,
 );
 
-String lrclibRecord({String? synced, String? plain, bool instrumental = false}) => jsonEncode({
+String lrclibRecord({
+  String? synced,
+  String? plain,
+  bool instrumental = false,
+  String? wordTimed,
+}) => jsonEncode({
   'id': 11,
   'trackName': 'Lanterns',
   'artistName': 'The Made Up Band',
@@ -38,7 +44,22 @@ String lrclibRecord({String? synced, String? plain, bool instrumental = false}) 
   'instrumental': instrumental,
   'plainLyrics': plain,
   'syncedLyrics': synced,
+  'hasWordSync': wordTimed != null,
+  'lyricsfile': wordTimed ?? "version: '1.0'",
 });
+
+const wordTimedLyricsfile = '''
+version: '1.0'
+lines:
+- text: Lanterns glow
+  start_ms: 2000
+  end_ms: 3200
+  words:
+  - {text: 'Lanterns ', start_ms: 2000}
+  - {text: glow, start_ms: 2750}
+- text: over the water
+  start_ms: 4000
+''';
 
 void main() {
   late Directory folder;
@@ -144,6 +165,44 @@ void main() {
       expect(await repo.findOnline(track), found);
       expect(http.requests, hasLength(1));
       expect(await repo.allStoredLines(), hasLength(1));
+    });
+
+    test('word times are used, saved and read back, and Search gets clean lines', () async {
+      http.answer(200, lrclibRecord(
+        synced: '[00:02.00]Lanterns glow\n[00:04.00]over the water',
+        plain: 'Lanterns glow',
+        wordTimed: wordTimedLyricsfile,
+      ));
+      final repo = await repository();
+      final found = await repo.findOnline(track) as OnlineLyricsFound;
+      expect(found.lyrics.hasWordTiming, isTrue);
+      expect((found.lyrics as SyncedLyrics).lines.first.words, const [
+        LyricWord(text: 'Lanterns ', startMs: 2000, endMs: 2750),
+        LyricWord(text: 'glow', startMs: 2750, endMs: 3200),
+      ]);
+      expect(await repo.lyricsFor(track), found.lyrics);
+      expect(await repo.allStoredLines(), const [
+        StoredLyricLine(songId: 5, text: 'Lanterns glow', startMs: 2000),
+        StoredLyricLine(songId: 5, text: 'over the water', startMs: 4000),
+      ]);
+      expect(http.requests, hasLength(1));
+    });
+
+    test('lyrics that are only in the Lyricsfile are found without a search', () async {
+      http.answer(200, lrclibRecord(wordTimed: wordTimedLyricsfile));
+      final found = await (await repository()).findOnline(track) as OnlineLyricsFound;
+      expect(found.lyrics.hasWordTiming, isTrue);
+    });
+
+    test('a broken Lyricsfile falls back to line times, then to plain', () async {
+      final repo = await repository();
+      http.answer(200, lrclibRecord(synced: '[00:02.00]Lanterns', wordTimed: 'lines: ['));
+      final synced = await repo.findOnline(track) as OnlineLyricsFound;
+      expect((synced.isSynced, synced.lyrics.hasWordTiming), (true, false));
+
+      folder.listSync().single.deleteSync();
+      http.answer(200, lrclibRecord(plain: 'Lanterns', wordTimed: 'lines: ['));
+      expect((await repo.findOnline(track) as OnlineLyricsFound).isSynced, isFalse);
     });
 
     test('plain lyrics when LRCLIB has no timing', () async {

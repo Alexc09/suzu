@@ -44,6 +44,8 @@ dependencies:
   package_info_plus: ^10.2.2
   # Backup files are zips (lib/data/backup/backup_zip.dart). MIT, pure Dart.
   archive: ^4.7.1
+  # LRCLIB's word-timed lyrics are YAML (lib/data/lyrics/lyricsfile_converter.dart). MIT, pure Dart.
+  yaml: ^3.1.4
 
 dev_dependencies:
   flutter_test:

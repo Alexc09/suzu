@@ -46,8 +46,9 @@ Future<Directory> defaultLyricsCacheFolder() async =>
 ///
 /// File fields: `format` (1), `signature` (title, artist and length the lookup used, see
 /// [LyricsTrack.signature]), `savedAtMs`, `result` (`synced`, `plain`, `notFound` or
-/// `instrumental`), and `text` (the LRCLIB lyrics as sent) for found lyrics. Text is parsed
-/// when read, so parser fixes reach old files.
+/// `instrumental`), and `text` for found lyrics: LRCLIB's LRC or plain lyrics as sent, or the
+/// enhanced LRC made from its Lyricsfile when that has word times. Text is parsed when read,
+/// so parser fixes reach old files.
 ///
 /// A file whose signature differs from the song's tags now is a miss (an edited tag looks the
 /// song up again). "Not found" is remembered for [LyricsCacheConfig.notFoundRememberDays].
@@ -90,7 +91,7 @@ class LyricsCache {
     }
   }
 
-  /// Saves lyrics LRCLIB sent: [text] is LRC when [isSynced], else plain.
+  /// Saves lyrics found on LRCLIB: [text] is LRC when [isSynced], else plain.
   Future<void> saveFound(LyricsTrack track, {required String text, required bool isSynced}) async {
     final entry = {
       'format': formatVersion,

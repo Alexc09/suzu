@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'lyrics_models.dart';
+import 'lyricsfile_converter.dart';
 
 /// One LRCLIB lyrics record (https://lrclib.net/docs › Lyrics record fields), only the fields
 /// this app reads.
@@ -15,6 +16,7 @@ class LrclibRecord {
     required this.isInstrumental,
     this.plainLyrics,
     this.syncedLyrics,
+    this.wordSyncedLyrics,
   });
 
   final int id;
@@ -28,8 +30,18 @@ class LrclibRecord {
   final String? plainLyrics;
   final String? syncedLyrics;
 
-  bool get hasSyncedLyrics => !isInstrumental && _hasText(syncedLyrics);
+  /// Enhanced LRC made from the record's `lyricsfile`; null unless that has usable word times.
+  final String? wordSyncedLyrics;
+
+  bool get hasWordSyncedLyrics => !isInstrumental && _hasText(wordSyncedLyrics);
+  bool get hasSyncedLyrics =>
+      hasWordSyncedLyrics || (!isInstrumental && _hasText(syncedLyrics));
   bool get hasLyrics => hasSyncedLyrics || (!isInstrumental && _hasText(plainLyrics));
+
+  /// Whether [fromJson] has a Lyricsfile to convert for [json], which is slow (see
+  /// `LrclibClient`).
+  static bool hasLyricsfileToConvert(Object? json) =>
+      json is Map<String, Object?> && json['hasWordSync'] == true && json['lyricsfile'] is String;
 
   /// Reads one record. Null when [json] is not a record (a broken answer).
   static LrclibRecord? fromJson(Object? json) {
@@ -48,6 +60,9 @@ class LrclibRecord {
       isInstrumental: json['instrumental'] == true,
       plainLyrics: plain is String ? plain : null,
       syncedLyrics: synced is String ? synced : null,
+      wordSyncedLyrics: hasLyricsfileToConvert(json)
+          ? lyricsfileToEnhancedLrc(json['lyricsfile']! as String)
+          : null,
     );
   }
 
@@ -60,8 +75,8 @@ class LrclibRecord {
 /// - when the song has an artist, the artist must match the same way;
 /// - when both lengths are known, they may differ by at most [maxDurationDifferenceSec];
 /// - records with lyrics beat instrumental ones, synced beats plain, then the closer title and
-///   artist, then the closer length, then the lower LRCLIB id (so the pick never changes
-///   between runs).
+///   artist, then word times, then the closer length, then the lower LRCLIB id (so the pick
+///   never changes between runs).
 LrclibRecord? bestSearchMatch(
   List<LrclibRecord> records,
   LyricsTrack track, {
@@ -92,6 +107,7 @@ LrclibRecord? bestSearchMatch(
       byFlag((r) => r.hasLyrics),
       byFlag((r) => r.hasSyncedLyrics),
       b.closeness - a.closeness,
+      byFlag((r) => r.hasWordSyncedLyrics),
       a.durationGap.compareTo(b.durationGap),
       a.record.id.compareTo(b.record.id),
     ]) {

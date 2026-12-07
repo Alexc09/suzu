@@ -183,6 +183,9 @@ void main() {
       await tester.scrollUntilVisible(find.text('AutoEq'), 300);
       expect(find.textContaining('oratory1990 and crinacle'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Open source (GPL-3.0)'), 300);
+      // Built is not yet on screen: how far the row is depends on the number of libraries.
+      await tester.ensureVisible(find.text('Open source (GPL-3.0)'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Open source (GPL-3.0)'));
       await tester.pumpAndSettle();
       expect(find.text('Free and open source'), findsOneWidget);
