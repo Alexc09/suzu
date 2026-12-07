@@ -6,9 +6,8 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/undo_snackbar.dart';
 import '../../data/playback/speed_pitch_controller.dart';
-import 'now_playing_add.dart';
+import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'speed_pitch_sheet.dart';
 
@@ -39,7 +38,8 @@ class NowPlayingQuickActions extends ConsumerWidget {
             icon: AppIcons.playlistAdd,
             label: l10n.nowPlayingAdd,
             semanticLabel: l10n.nowPlayingAddLabel,
-            onTap: () => _add(context, ref),
+            onTap: () =>
+                ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
           ),
           _QuickAction(
             icon: AppIcons.queueMusic,
@@ -60,24 +60,6 @@ class NowPlayingQuickActions extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-
-  /// Add (design `addToLast`): one tap adds the song to the last-used playlist; the pop-up's
-  /// Change opens "Add to playlist".
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final openAddToPlaylist = ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist;
-    final result = await ref.read(nowPlayingAddProvider)(songId);
-    if (!context.mounted) return;
-    final name = result.playlistName ?? l10n.nowPlayingFavourites;
-    showAppSnackBar(
-      context,
-      message: result.wasAlreadyThere
-          ? l10n.nowPlayingAlreadyIn(name)
-          : l10n.nowPlayingAddedTo(name),
-      actionLabel: l10n.nowPlayingAddChange,
-      onUndo: openAddToPlaylist == null ? null : () => openAddToPlaylist(context, songId),
     );
   }
 }

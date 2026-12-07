@@ -8,7 +8,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
-import 'now_playing_add.dart';
+import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'sleep_timer/sleep_timer.dart';
 import 'sleep_timer/sleep_timer_sheet.dart';

@@ -4,14 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/data/repositories/favourites_repository.dart';
-import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
-import 'package:music_player/features/now_playing/now_playing_add.dart';
+import 'package:music_player/features/now_playing/now_playing_menu_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
-import 'package:music_player/data/settings/now_playing_add_target_store.dart';
 import 'package:music_player/features/now_playing/sleep_timer/sleep_timer.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -192,43 +189,15 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('Add puts the song in Favourites; again says "Already in"; Change opens the sheet', (
-    tester,
-  ) async {
+  testWidgets('Add opens the sheet at once and adds nothing by itself', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
     await tester.tap(find.text('Add'));
-    await settle(tester);
-    expect(find.text('Added to Favourites'), findsOneWidget);
-    final favourites = FavouritesRepository(db, clock.asClock);
-    expect(await tester.runAsync(() => favourites.isFavourite(ids[0])), isTrue);
-    expect(find.byTooltip('Remove from Favourites'), findsOneWidget);
-
-    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
-    await tester.pump();
-    await tester.tap(find.text('Add'));
-    await settle(tester);
-    expect(find.text('Already in Favourites'), findsOneWidget);
-    await tester.tap(find.text('Change'));
     await settle(tester);
     expect(addSheetCalls, [ids[0]]);
-    await finish(tester);
-  });
-
-  testWidgets('Add uses the saved playlist when it still exists', (tester) async {
-    usePhoneWindow(tester);
-    await start(tester);
-    final playlistId = await tester.runAsync(
-      () => PlaylistRepository(db, clock.asClock).create('Road Trip'),
-    );
-    settings.saved[NowPlayingAddTargetStore.key] = playlistId;
-    await tester.pumpWidget(app());
-    await settle(tester);
-    await tester.tap(find.text('Add'));
-    await settle(tester);
-    expect(find.text('Added to Road Trip'), findsOneWidget);
+    expect(find.byTooltip('Add to Favourites'), findsOneWidget);
     await finish(tester);
   });
 }

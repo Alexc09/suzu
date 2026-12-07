@@ -18,6 +18,17 @@ class FavouritesRepository {
   Future<void> removeFavourite(int songId) =>
       _db.favouriteQueries.removeFavourite(songId);
 
+  /// Removes it and returns when it was added (for [putBack]), or null when it was no favourite.
+  Future<DateTime?> takeOut(int songId) => _db.transaction(() async {
+    final addedAt = await _db.favouriteQueries.addedAt(songId);
+    await removeFavourite(songId);
+    return addedAt;
+  });
+
+  /// Undo of [takeOut]: the song is a favourite again, at its old place in the list.
+  Future<void> putBack(int songId, DateTime addedAt) =>
+      _db.favouriteQueries.addFavourite(songId, addedAt);
+
   Future<bool> isFavourite(int songId) =>
       _db.favouriteQueries.isFavourite(songId);
 

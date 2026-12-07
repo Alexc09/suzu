@@ -1,91 +1,70 @@
 import 'package:flutter/material.dart';
 
-import 'package:music_player/core/widgets/option_rows.dart';
-import '../../core/theme/app_dimensions.dart';
+import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/option_rows.dart';
+import 'add_to_playlist_view_model.dart';
+import 'add_to_playlist_writer.dart';
 
-/// What a playlist row's round tick says: all the songs are in, some are, or none.
-enum AddToPlaylistTick { none, some, all }
-
-/// One row of an Add to playlist sheet:
-/// the name over a muted line, and a round tick at the end ([tick] null: no tick, as on New
-/// playlist). Screen readers hear a ticked row as a checked checkbox, and "some in" as mixed.
+/// Favourites or a playlist in the Add to playlist sheet: "13 songs · Already in" and a round tick
+/// at the end. Screen readers hear a checkbox, "mixed" when only some of the songs are in.
 class AddToPlaylistRow extends StatelessWidget {
   const AddToPlaylistRow({
     super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.tick,
-    this.isIconPrimary = false,
+    required this.target,
+    required this.name,
+    required this.songCount,
+    required this.state,
+    required this.onToggle,
   });
 
-  final IconData icon;
+  final AddTarget target;
+  final String name;
 
-  /// Favourites' heart is filled and in `primary`; other icons are muted.
-  final bool isIconPrimary;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final AddToPlaylistTick? tick;
+  /// How many songs the list has.
+  final int songCount;
+  final AddToPlaylistState state;
+  final ValueChanged<AddTarget> onToggle;
+
+  String _subtitle(AppLocalizations l10n) {
+    final songs = l10n.playlistsRowSongs(songCount);
+    final inCount = state.inCountOf(target);
+    if (inCount == 0) return songs;
+    if (state.songCount == 1) return l10n.playlistsCountAlreadyIn(songCount);
+    return l10n.libraryJoined(
+      songs,
+      state.holdsAll(target)
+          ? l10n.addManyAllIn(state.songCount)
+          : l10n.addManySomeIn(inCount, state.songCount),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final tick = this.tick;
-    final isAllIn = tick == AddToPlaylistTick.all;
+    final isTicked = state.isTicked(target);
+    final canChange = state.canChange(target);
+    final isFavourites = target == null;
     return MergeSemantics(
       child: Semantics(
-        checked: tick == null ? null : isAllIn,
-        mixed: tick == AddToPlaylistTick.some ? true : null,
+        checked: isTicked,
+        mixed: !isTicked && state.inCountOf(target) > 0 && !state.holdsAll(target) ? true : null,
+        enabled: canChange,
         child: OptionRow(
-          tileChild: Icon(icon, fill: isIconPrimary ? 1 : 0),
-          title: title,
-          subtitle: subtitle,
-          onTap: onTap,
-          trailing: tick == null
-              ? null
-              : Icon(
-                  isAllIn ? AppIcons.checkCircle : AppIcons.radioButtonUnchecked,
-                  fill: isAllIn ? 1 : 0,
-                  color: isAllIn ? colors.primary : colors.onSurfaceVariant,
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The muted tip under the card, with an info icon (design `.why.pl-tip`: margin 12 24 4,
-/// icon 18, gap 10, 13/18).
-class AddToPlaylistTip extends StatelessWidget {
-  const AddToPlaylistTip(this.text, {super.key});
-
-  final String text;
-
-  static const double _iconSize = 18;
-  static const double _iconGap = 10;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = context.colors.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.md,
-        AppSpacing.xl,
-        AppSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          Icon(AppIcons.info, size: _iconSize, color: muted),
-          const SizedBox(width: _iconGap),
-          Expanded(
-            child: Text(text, style: context.appText.note.copyWith(color: muted)),
+          tileChild: Icon(
+            isFavourites ? AppIcons.favorite : AppIcons.queueMusic,
+            fill: isFavourites ? 1 : 0,
           ),
-        ],
+          title: name,
+          subtitle: _subtitle(AppLocalizations.of(context)),
+          onTap: canChange ? () => onToggle(target) : null,
+          trailing: Icon(
+            isTicked ? AppIcons.checkCircle : AppIcons.radioButtonUnchecked,
+            fill: isTicked ? 1 : 0,
+            color: isTicked ? colors.primary : colors.onSurfaceVariant,
+          ),
+        ),
       ),
     );
   }

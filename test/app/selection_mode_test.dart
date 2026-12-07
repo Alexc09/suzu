@@ -355,6 +355,29 @@ void main() {
     await tester.tap(find.text('Create'));
     await shell.settleAsync(tester);
     _expectNotSelecting(shell);
+    expect(find.text('Added 2 songs to “New playlist”'), findsOneWidget);
+  });
+
+  testWidgets('Add to playlist: adding leaves selection mode, only taking a song out does not', (
+    tester,
+  ) async {
+    final shell = _Shell();
+    await shell.pump(tester);
+    for (final (button, message) in [
+      ('Add to 1 playlist', 'Added to Favourites'),
+      ('Remove from 1 playlist', 'Removed from Favourites'),
+    ]) {
+      await _longPress(tester, 1);
+      await tester.tap(find.descendant(of: _actionBar, matching: find.text('Add to playlist')));
+      await shell.settleAsync(tester);
+      await tester.tap(find.text('Favourites'));
+      await tester.pump();
+      await tester.tap(find.text(button));
+      await shell.settleAsync(tester);
+      expect(find.text(message), findsOneWidget);
+      if (message.startsWith('Added')) _expectNotSelecting(shell);
+    }
+    _expectSelecting(tester, 1);
   });
 
   testWidgets('switching tab leaves', (tester) async {

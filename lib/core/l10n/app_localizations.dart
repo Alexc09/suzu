@@ -2918,12 +2918,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 song here} other{{count} songs here}}'**
   String playlistsSongsHere(int count);
 
-  /// The row Now playing's Add uses; songs is playlistsRowSongs or playlistsCountAlreadyIn (design tonal-export.js openAdd favSub).
-  ///
-  /// In en, this message translates to:
-  /// **'Last used · {songs}'**
-  String playlistsLastUsed(String songs);
-
   /// No description provided for @playlistsCountAlreadyIn.
   ///
   /// In en, this message translates to:
@@ -3181,24 +3175,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name it, then this song goes in first'**
   String get playlistsAddNewHint;
-
-  /// No description provided for @playlistsTapAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a playlist again to take the song out.'**
-  String get playlistsTapAgain;
-
-  /// No description provided for @playlistsAddedTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to “{name}”'**
-  String playlistsAddedTo(String name);
-
-  /// No description provided for @playlistsRemovedFrom.
-  ///
-  /// In en, this message translates to:
-  /// **'Removed from “{name}”'**
-  String playlistsRemovedFrom(String name);
 
   /// Snackbar after removing the ticked songs from a playlist in selection mode (the files stay on the phone).
   ///
@@ -4700,7 +4676,7 @@ abstract class AppLocalizations {
   /// **'More options'**
   String get nowPlayingMenuLabel;
 
-  /// Quick action under the player: one tap adds the song to the last-used playlist.
+  /// Quick action under the player: opens Add to playlist.
   ///
   /// In en, this message translates to:
   /// **'Add'**
@@ -4711,30 +4687,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to playlist'**
   String get nowPlayingAddLabel;
-
-  /// No description provided for @nowPlayingAddedTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Added to {playlist}'**
-  String nowPlayingAddedTo(String playlist);
-
-  /// No description provided for @nowPlayingAlreadyIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Already in {playlist}'**
-  String nowPlayingAlreadyIn(String playlist);
-
-  /// No description provided for @nowPlayingAddChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Change'**
-  String get nowPlayingAddChange;
-
-  /// No description provided for @nowPlayingFavourites.
-  ///
-  /// In en, this message translates to:
-  /// **'Favourites'**
-  String get nowPlayingFavourites;
 
   /// No description provided for @sleepTimerTitle.
   ///
@@ -10484,18 +10436,6 @@ abstract class AppLocalizations {
   /// **'{inCount} of {count} already in'**
   String addManySomeIn(int inCount, int count);
 
-  /// Add to playlist sheet for several songs: the tip at the bottom.
-  ///
-  /// In en, this message translates to:
-  /// **'Songs already in a playlist are not added twice.'**
-  String get addManyTip;
-
-  /// Message when every picked song is already in the chosen playlist.
-  ///
-  /// In en, this message translates to:
-  /// **'All {count} songs are already in {name}'**
-  String addManyAllAlreadyIn(int count, String name);
-
   /// Message after adding several songs to a playlist (Undo button next to it).
   ///
   /// In en, this message translates to:
@@ -10507,6 +10447,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added {count, plural, =1{1 song} other{{count} songs}} to {name} · {already} already in'**
   String addManyAddedSomeIn(int count, String name, int already);
+
+  /// New playlist sheet opened for several songs: the subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {count} songs you picked go in first.'**
+  String addManyNameSubtitle(int count);
+
+  /// Add to playlist sheet: the button while nothing was changed (off).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a playlist'**
+  String get addToPlaylistPick;
+
+  /// Add to playlist sheet: the button when lists were ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {count, plural, =1{1 playlist} other{{count} playlists}}'**
+  String addToPlaylistAddTo(int count);
+
+  /// Add to playlist sheet: the button when lists were unticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from {count, plural, =1{1 playlist} other{{count} playlists}}'**
+  String addToPlaylistRemoveFrom(int count);
+
+  /// Add to playlist sheet: the button when lists were ticked and others unticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get addToPlaylistSaveChanges;
+
+  /// Message after adding one song; where is addToPlaylistQuoted, Favourites, addToPlaylistTwo or addToPlaylistCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to {where}'**
+  String addToPlaylistAdded(String where);
+
+  /// Message after taking one song out; where is as in addToPlaylistAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from {where}'**
+  String addToPlaylistRemoved(String where);
+
+  /// A playlist's name inside a message.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”'**
+  String addToPlaylistQuoted(String name);
+
+  /// Two lists inside a message: “Road trip” and Favourites.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String addToPlaylistTwo(String first, String second);
+
+  /// Three or more lists inside a message.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} playlists'**
+  String addToPlaylistCount(int count);
 
   /// Snackbar when a song can't be played (broken or unreadable file) and the player moved on to the next song.
   ///

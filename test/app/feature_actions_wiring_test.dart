@@ -9,7 +9,7 @@ import 'package:music_player/data/smart_playlist_providers.dart';
 import 'package:music_player/features/home/home_library_links.dart';
 import 'package:music_player/features/library/library_page.dart';
 import 'package:music_player/features/mixes/mixes_view_model.dart';
-import 'package:music_player/features/now_playing/now_playing_add.dart';
+import 'package:music_player/features/now_playing/now_playing_menu_seams.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/search/search_actions.dart';

@@ -18,8 +18,12 @@ class FavouriteQueries extends DatabaseAccessor<AppDatabase> with _$FavouriteQue
   Future<int> removeFavourite(int songId) =>
       (delete(favourites)..where((f) => f.songId.equals(songId))).go();
 
-  Future<bool> isFavourite(int songId) async =>
-      await (select(favourites)..where((f) => f.songId.equals(songId))).getSingleOrNull() != null;
+  Future<bool> isFavourite(int songId) async => await addedAt(songId) != null;
+
+  /// When [songId] became a favourite, or null when it is none.
+  Future<DateTime?> addedAt(int songId) async => (await (select(
+    favourites,
+  )..where((f) => f.songId.equals(songId))).getSingleOrNull())?.addedAt;
 
   /// Favourite song ids, newest first. Songs that are missing (file gone or deleted from the
   /// phone) are left out but stay favourites, so they come back with the song. Re-emitted when
