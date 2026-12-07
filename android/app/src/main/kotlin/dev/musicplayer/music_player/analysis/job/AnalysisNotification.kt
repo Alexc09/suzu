@@ -2,12 +2,15 @@ package dev.musicplayer.music_player.analysis.job
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 
 /**
@@ -50,6 +53,7 @@ class AnalysisNotification(private val context: Context) {
                 .setProgress(progress.total, progress.done, false)
         }
         val notification = builder
+            .setContentIntent(openApp())
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -66,6 +70,13 @@ class AnalysisNotification(private val context: Context) {
             ForegroundInfo(NOTIFICATION_ID, notification)
         }
     }
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        context,
+        0,
+        Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
