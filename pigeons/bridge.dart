@@ -1301,3 +1301,67 @@ abstract class TrimEvents {
   /// The preview reached its end or failed.
   void onPreviewEnded();
 }
+
+// ---------------------------------------------------------------------------
+// Export › "Playlist and its songs": one .zip with the playlist file and copies of the song
+// files. Kotlin `zip/`; error codes: see SongZipBridge.
+
+/// One song file to put in the zip.
+class ZipSong {
+  ZipSong({required this.mediaStoreId, required this.nameInZip});
+
+  int mediaStoreId;
+
+  /// A plain file name without folders; no two in one zip are the same.
+  String nameInZip;
+}
+
+class SongZipRequest {
+  SongZipRequest({
+    required this.zipName,
+    required this.playlistFileName,
+    required this.playlistText,
+    required this.songs,
+    this.treeUri,
+  });
+
+  /// `Long drive.zip`. When the folder has that name, Android adds a number.
+  String zipName;
+  String playlistFileName;
+  String playlistText;
+  List<ZipSong> songs;
+
+  /// The folder from `SystemHostApi.pickExportFolder`; null for Download.
+  String? treeUri;
+}
+
+@HostApi()
+abstract class SongZipHostApi {
+  /// Whether the app may write into Download without asking (Android 10 and newer). Otherwise
+  /// the user picks a folder.
+  bool canSaveToDownload();
+
+  /// The size of each song's file now, in the order given; null for a file that can't be read.
+  @async
+  List<int?> songFileSizes(List<int> mediaStoreIds);
+
+  /// Writes the zip and returns the name it got. On any failure, and on [cancelZip], no file is
+  /// left behind.
+  @async
+  String saveZip(SongZipRequest request);
+
+  /// Stops [saveZip], which then fails with `zip-cancelled`.
+  void cancelZip();
+
+  /// The name of a zip that was not finished because the app closed, once; its half file is
+  /// deleted. Null when there is none.
+  @async
+  String? takeInterruptedZip();
+}
+
+/// Kotlin → Flutter, while [SongZipHostApi.saveZip] runs.
+@FlutterApi()
+abstract class SongZipEvents {
+  /// Song bytes copied so far.
+  void onZipProgress(int copiedBytes);
+}

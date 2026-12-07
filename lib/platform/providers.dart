@@ -13,6 +13,7 @@ import 'pigeon_car_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
+import 'pigeon_song_zip_service.dart';
 import 'pigeon_sound_service.dart';
 import 'pigeon_system_service.dart';
 import 'pigeon_tag_editor_service.dart';
@@ -21,6 +22,7 @@ import 'player_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'song_trash_service.dart';
+import 'song_zip_service.dart';
 import 'system_service.dart';
 import 'tag_editor_service.dart';
 import 'trim_service.dart';
@@ -90,3 +92,6 @@ final songTrashServiceProvider = Provider<SongTrashService>((ref) => PigeonSongT
 /// Android Auto's browse tree and the Bluetooth auto-play switch (milestone 6). Tests override it
 /// with a `FakeCarService`.
 final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());
+
+/// Export › "Playlist and its songs". Tests override it with a `FakeSongZipService`.
+final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipService());

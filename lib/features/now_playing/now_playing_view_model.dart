@@ -25,11 +25,16 @@ final nowPlayingPlayerStateProvider = StreamProvider.autoDispose<PlayerState>((
 });
 
 /// The current song's id, or null when the queue is empty.
-final nowPlayingSongIdProvider = Provider.autoDispose<int?>(
-  (ref) => ref.watch(
-    nowPlayingPlayerStateProvider.select((s) => s.value?.currentSongId),
-  ),
-);
+final nowPlayingSongIdProvider = Provider.autoDispose<int?>((ref) {
+  // Before the stream's first value the player itself is asked, so that the page opens with its
+  // cover in place.
+  final player = ref.read(playerServiceProvider);
+  return ref.watch(
+    nowPlayingPlayerStateProvider.select(
+      (s) => (s.value ?? player.state).currentSongId,
+    ),
+  );
+});
 
 /// One song's details for Now playing and Song info.
 @immutable

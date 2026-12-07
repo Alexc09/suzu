@@ -34,9 +34,7 @@ class SystemPlaylistFileExporter implements PlaylistFileExporter {
 
   @override
   Future<ExportFolder?> pickFolder({required ExportFolder initial}) async {
-    final picked = await _system.pickExportFolder(
-      initialRelativePath: initial.relativePath,
-    );
+    final picked = await _system.pickExportFolder(initialRelativePath: initial.relativePath);
     return picked == null ? null : exportFolderOf(picked);
   }
 
@@ -50,12 +48,10 @@ class SystemPlaylistFileExporter implements PlaylistFileExporter {
   }
 
   @override
-  Future<void> shareFiles(List<PlaylistFile> files) =>
-      _system.shareTextFiles(_textFiles(files));
+  Future<void> shareFiles(List<PlaylistFile> files) => _system.shareTextFiles(_textFiles(files));
 
   List<platform.TextFile> _textFiles(List<PlaylistFile> files) => [
-    for (final file in files)
-      platform.TextFile(fileName: file.fileName, utf8Text: file.text),
+    for (final file in files) platform.TextFile(fileName: file.fileName, utf8Text: file.text),
   ];
 }
 
@@ -66,9 +62,7 @@ ExportFolder exportFolderOf(platform.ExportFolder picked) {
   final volume = picked.storageRoot;
   final relativePath = picked.relativePath;
   return ExportFolder(
-    label: relativePath == null || relativePath.isEmpty
-        ? picked.label
-        : relativePath,
+    label: relativePath == null || relativePath.isEmpty ? picked.label : relativePath,
     storageRoot: switch (volume) {
       null => null,
       _primaryVolumeId => primaryStorageRoot,

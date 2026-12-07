@@ -29,9 +29,8 @@ import '../../core/shuffle/list_source.dart';
 /// Label page sizes from the design (tonal-app.css `.large-sub`, `.sec-title`, `.why`;
 /// tonal-styles.css `.sty-actions`, `.sty-pinchip`, `.sty-tip`, `.sty-removed`).
 abstract final class _PageSizes {
-  static const double metaBottom = 18;
-  static const EdgeInsetsDirectional actionsPadding = EdgeInsetsDirectional.fromSTEB(20, 0, 12, 4);
-  static const double pinChipHeight = AppSizes.pillButtonSmallHeight;
+  static const EdgeInsetsDirectional actionsPadding = EdgeInsetsDirectional.fromSTEB(20, 0, 16, 4);
+  static const double pinChipHeight = SoftButtonSizes.headHeight;
   static const double pinChipSide = 16;
   static const double pinChipPinnedStart = 12;
   static const double pinChipIcon = 18;
@@ -51,8 +50,8 @@ void openLabelPage(BuildContext context, LabelKey key) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LabelPage(labelKey: key)));
 }
 
-/// A style or language page (spec §4.5): title, "Pop · 84 songs", Play, the
-/// Pin chip and ⋮, the info line, the songs, and the songs the user took out.
+/// A style or language page (spec §4.5): title, "Pop · 84 songs", the Pin chip, Shuffle and Play
+/// (right-most, as on every list page), the info line, the songs, and the songs the user took out.
 class LabelPage extends ConsumerWidget {
   const LabelPage({super.key, required this.labelKey});
 
@@ -68,8 +67,25 @@ class LabelPage extends ConsumerWidget {
     final state = ref.watch(stylesStateProvider);
     return TabPageScaffold(
       title: name,
+      menuEntries: [
+        if (state.value case final loaded? when loaded.hasAnalysisStarted)
+          ..._menuEntries(context, ref, l10n, loaded),
+      ],
       slivers: [
-        SliverToBoxAdapter(child: LargePageTitle(name)),
+        SliverToBoxAdapter(
+          child: LargePageTitle(
+            name,
+            subtitle: switch (state.value) {
+              final loaded? when loaded.hasAnalysisStarted => labelMetaText(
+                l10n,
+                labelKey,
+                loaded.songIdsOf(labelKey).length,
+                isAnalysing: ref.watch(isAnalysisRunningProvider),
+              ),
+              _ => null,
+            },
+          ),
+        ),
         ...switch (state) {
           AsyncValue(:final value?) => _content(context, ref, l10n, value),
           AsyncError() => [
@@ -81,6 +97,37 @@ class LabelPage extends ConsumerWidget {
         },
       ],
     );
+  }
+
+  List<AppMenuEntry> _menuEntries(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    StylesState state,
+  ) {
+    final actions = ref.read(stylesActionsProvider);
+    return [
+      AppMenuItem(
+        icon: AppIcons.pushPin,
+        label: state.isPinned(labelKey) ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles,
+        onSelected: () => actions.togglePin(labelKey),
+      ),
+      AppMenuItem(
+        icon: AppIcons.visibilityOff,
+        label: l10n.stylesHideLabel,
+        onSelected: () async {
+          final undo = await actions.hide(labelKey);
+          if (!context.mounted) return;
+          // The snackbar lives above the navigator, so it stays after going back.
+          showAppSnackBar(
+            context,
+            message: l10n.stylesHidden(labelName(l10n, labelKey)),
+            onUndo: undo,
+          );
+          Navigator.of(context).pop();
+        },
+      ),
+    ];
   }
 
   List<Widget> _content(
@@ -116,22 +163,6 @@ class LabelPage extends ConsumerWidget {
     final isAnalysing = ref.watch(isAnalysisRunningProvider);
 
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.textSide,
-            0,
-            AppSpacing.textSide,
-            _PageSizes.metaBottom,
-          ),
-          child: Text(
-            labelMetaText(l10n, labelKey, songIds.length, isAnalysing: isAnalysing),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
-          ),
-        ),
-      ),
       SliverToBoxAdapter(
         child: _ActionsRow(labelKey: labelKey, state: state, songIds: shownIds),
       ),
@@ -306,8 +337,17 @@ class _ActionsRow extends ConsumerWidget {
         );
     return Padding(
       padding: _PageSizes.actionsPadding,
-      child: Row(
+      // On two lines at a large text size.
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
         children: [
+          _PinChip(isPinned: isPinned, onTap: () => actions.togglePin(labelKey)),
+          ShuffleSplitButton(
+            onShuffle: songIds.isEmpty ? null : () => shuffle(),
+            onOptions: songIds.isEmpty ? null : () => shuffle(withOptions: true),
+          ),
           PillButton(
             label: l10n.play,
             icon: AppIcons.playArrow,
@@ -322,49 +362,13 @@ class _ActionsRow extends ConsumerWidget {
                         source: _sourceOf(labelKey),
                       ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          ShuffleSplitButton(
-            onShuffle: songIds.isEmpty ? null : () => shuffle(),
-            onOptions: songIds.isEmpty ? null : () => shuffle(withOptions: true),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          _PinChip(isPinned: isPinned, onTap: () => actions.togglePin(labelKey)),
-          const Spacer(),
-          Builder(
-            builder: (buttonContext) => IconButton(
-              tooltip: l10n.stylesMoreFor(labelName(l10n, labelKey)),
-              icon: const Icon(AppIcons.moreVert),
-              onPressed: () => showAppMenu(buttonContext, [
-                AppMenuItem(
-                  icon: AppIcons.pushPin,
-                  label: isPinned ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles,
-                  onSelected: () => actions.togglePin(labelKey),
-                ),
-                AppMenuItem(
-                  icon: AppIcons.visibilityOff,
-                  label: l10n.stylesHideLabel,
-                  onSelected: () async {
-                    final undo = await actions.hide(labelKey);
-                    if (!context.mounted) return;
-                    // The snackbar lives above the navigator, so it stays after going back.
-                    showAppSnackBar(
-                      context,
-                      message: l10n.stylesHidden(labelName(l10n, labelKey)),
-                      onUndo: undo,
-                    );
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ]),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// The Pin chip: a 40 dp outlined pill "Pin", or filled "✓ Pinned".
+/// The Pin chip: an outlined button as high as Shuffle and Play, "Pin", or filled "✓ Pinned".
 class _PinChip extends StatelessWidget {
   const _PinChip({required this.isPinned, required this.onTap});
 

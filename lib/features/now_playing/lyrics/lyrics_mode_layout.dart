@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
-import '../../../core/widgets/song_cover.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../core/theme/app_typography.dart';
 import '../cover_swap.dart';
-import '../now_playing_body.dart';
-import '../now_playing_view_model.dart';
+import '../now_playing_cover.dart';
+import '../now_playing_gaps.dart';
+import '../opening/opening_part.dart';
 import '../snack_bar_place.dart';
 import 'lyrics_pane.dart';
 import 'lyrics_view_model.dart';
@@ -86,7 +86,6 @@ class LyricsModeLayout extends StatelessWidget {
   /// Design `.player.lyrmode` rows: 72 for the cover and title.
   static const double _titleRowHeight = 72;
 
-
   Widget _titleWithCover() => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: _titleRowHeight),
     child: Row(
@@ -106,12 +105,20 @@ class LyricsModeLayout extends StatelessWidget {
     ),
   );
 
+  Widget _toolChips() => OpeningPart(
+    index: OpeningPart.title,
+    child: swap.late(LyricsToolChips(songId: songId)),
+  );
+
   Widget _lyrics({required double minHeight}) => Expanded(
     child: _IntrinsicFloor(
       minHeight: minHeight,
       child: RectReporter(
         onRect: onLyricsRect ?? _ignore,
-        child: swap.late(LyricsPane(songId: songId)),
+        child: OpeningPart(
+          index: OpeningPart.title,
+          child: swap.late(LyricsPane(songId: songId)),
+        ),
       ),
     ),
   );
@@ -127,7 +134,7 @@ class LyricsModeLayout extends StatelessWidget {
       children: [
         side(head),
         side(_titleWithCover()),
-        side(swap.late(LyricsToolChips(songId: songId))),
+        side(_toolChips()),
         _lyrics(minHeight: _minLyricsHeight),
         side(seekBar),
         const SizedBox(height: NowPlayingGaps.controls),
@@ -148,7 +155,7 @@ class LyricsModeLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             head,
-            swap.late(LyricsToolChips(songId: songId)),
+            _toolChips(),
             _lyrics(minHeight: _landscapeMinLyricsHeight),
             const SizedBox(height: AppSpacing.sm),
             quickActions,
@@ -177,7 +184,7 @@ class LyricsModeLayout extends StatelessWidget {
 
 /// The cover at 64 dp, radius 12, beside the title in lyrics mode. It is drawn at about the big
 /// cover's size and scaled down, so it is sharp while it flies and needs no new decoding.
-class _SmallCover extends ConsumerWidget {
+class _SmallCover extends StatelessWidget {
   const _SmallCover({required this.songId});
 
   final int songId;
@@ -193,22 +200,21 @@ class _SmallCover extends ConsumerWidget {
   );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final details = ref.watch(nowPlayingSongProvider(songId)).value;
+  Widget build(BuildContext context) {
     final drawnSize =
         MediaQuery.sizeOf(context).shortestSide -
         2 * (NowPlayingGaps.pageSide + NowPlayingGaps.coverSide);
-    return SizedBox.square(
-      dimension: _size,
-      child: FittedBox(
-        child: SongCover(
-          art: CoverArt(
-            seedKey: '$songId',
-            title: details?.song.title ?? '',
-            artworkBytes: details?.artwork,
+    return BigCoverPlace(
+      radius: AppRadii.cover,
+      drawnSize: drawnSize,
+      child: SizedBox.square(
+        dimension: _size,
+        child: FittedBox(
+          child: NowPlayingCover(
+            songId: songId,
+            size: drawnSize,
+            radius: AppRadii.cover * drawnSize / _size,
           ),
-          size: drawnSize,
-          radius: AppRadii.cover * drawnSize / _size,
         ),
       ),
     );

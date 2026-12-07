@@ -48,9 +48,7 @@ void main() {
         db,
         id,
         embedding: axisEmbedding(index, random),
-        styles: [
-          index < 2 ? ('Rock---Acoustic', 0.6) : ('Pop---K-pop', 0.6),
-        ],
+        styles: [index < 2 ? ('Rock---Acoustic', 0.6) : ('Pop---K-pop', 0.6)],
         soundAcoustic: 0.9,
         soundParty: index == 0 ? 0.8 : 0.1,
         // Violin is never in a song's top 3 of 40, so it is never a tag.
@@ -65,29 +63,22 @@ void main() {
     }
   }
 
-  Widget app(
-    Widget page, {
-    Brightness brightness = Brightness.light,
-    double textScale = 1,
-  }) => ProviderScope(
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      libraryServiceProvider.overrideWithValue(
-        FakeLibraryService(isPermissionGranted: true),
-      ),
-      playerServiceProvider.overrideWithValue(FakePlayerService()),
-      sharedSettingsStoreProvider.overrideWithValue(
-        InMemorySettingsStore({DefaultPinsSeeder.isSeededKey: true}),
-      ),
-    ],
-    child: themedApp(page, brightness: brightness, textScale: textScale),
-  );
+  Widget app(Widget page, {Brightness brightness = Brightness.light, double textScale = 1}) =>
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          libraryServiceProvider.overrideWithValue(FakeLibraryService(isPermissionGranted: true)),
+          playerServiceProvider.overrideWithValue(FakePlayerService()),
+          sharedSettingsStoreProvider.overrideWithValue(
+            InMemorySettingsStore({DefaultPinsSeeder.isSeededKey: true}),
+          ),
+        ],
+        child: themedApp(page, brightness: brightness, textScale: textScale),
+      );
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 300));
     }
   }
@@ -101,44 +92,29 @@ void main() {
 
   Widget opener(Future<void> Function(BuildContext) onOpen) => Builder(
     builder: (context) => Center(
-      child: TextButton(
-        onPressed: () => onOpen(context),
-        child: const Text('Open'),
-      ),
+      child: TextButton(onPressed: () => onOpen(context), child: const Text('Open')),
     ),
   );
 
   for (final variant in themeVariants) {
-    testWidgets('Styles tab: "Moods and instruments" chips (${variant.name})', (
-      tester,
-    ) async {
+    testWidgets('Styles tab: "Moods and instruments" chips (${variant.name})', (tester) async {
       await show(
         tester,
         app(
-          const LibraryPage(
-            stylesTab: StylesTabSliver(),
-            initialTab: LibraryTab.styles,
-          ),
+          const LibraryPage(stylesTab: StylesTabSliver(), initialTab: LibraryTab.styles),
           brightness: variant.brightness,
           textScale: variant.textScale,
         ),
       );
       final heading = find.text('Moods and instruments');
-      await tester.scrollUntilVisible(
-        heading,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.scrollUntilVisible(heading, 200, scrollable: find.byType(Scrollable).first);
       await tester.pump();
       expect(heading, findsOneWidget);
       // Each chip shows its name and, smaller, its song count.
       for (final label in ['Acoustic  3', 'Party  1', 'Piano  2']) {
         expect(chipLabelled(label, StylesTagChip), findsOneWidget, reason: label);
       }
-      expect(
-        find.bySemanticsLabel('Acoustic, Mood, 3 songs'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Acoustic, Mood, 3 songs'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
     });
   }
@@ -158,38 +134,36 @@ void main() {
 
   for (final (name, key) in [('an instrument', piano), ('a mood', acousticMood)]) {
     testWidgets('"Not …", Put back, Hide and Pin work for $name', (tester) async {
-    await show(tester, app(const SizedBox()));
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(SizedBox)),
-    );
-    final actions = container.read(stylesActionsProvider);
-    Future<StylesState> state() => tester
-        .runAsync(() async {
-          container.invalidate(stylesStateProvider);
-          return container.read(stylesStateProvider.future);
-        })
-        .then((s) => s!);
+      await show(tester, app(const SizedBox()));
+      final container = ProviderScope.containerOf(tester.element(find.byType(SizedBox)));
+      final actions = container.read(stylesActionsProvider);
+      Future<StylesState> state() => tester
+          .runAsync(() async {
+            container.invalidate(stylesStateProvider);
+            return container.read(stylesStateProvider.future);
+          })
+          .then((s) => s!);
 
-    final all = (await state()).songIdsOf(key);
-    await tester.runAsync(() => actions.removeSong(ids[0], key));
-    var now = await state();
-    expect(now.songIdsOf(key), all.skip(1));
-    final removed = now.removedByLabel[key]!.single;
-    expect(removed.songId, ids[0]);
-    await tester.runAsync(() => actions.putBack(removed));
-    expect((await state()).songIdsOf(key), all);
+      final all = (await state()).songIdsOf(key);
+      await tester.runAsync(() => actions.removeSong(ids[0], key));
+      var now = await state();
+      expect(now.songIdsOf(key), all.skip(1));
+      final removed = now.removedByLabel[key]!.single;
+      expect(removed.songId, ids[0]);
+      await tester.runAsync(() => actions.putBack(removed));
+      expect((await state()).songIdsOf(key), all);
 
-    await tester.runAsync(() => actions.pin(key));
-    expect((await state()).pinned, [key]);
-    final undoHide = await tester.runAsync(() => actions.hide(key));
-    now = await state();
-    expect(now.isHidden(key), isTrue);
-    expect(now.pinned, isEmpty);
-    await tester.runAsync(() async => undoHide!());
-    now = await state();
-    expect(now.isHidden(key), isFalse);
-    expect(now.pinned, [key]);
-  });
+      await tester.runAsync(() => actions.pin(key));
+      expect((await state()).pinned, [key]);
+      final undoHide = await tester.runAsync(() => actions.hide(key));
+      now = await state();
+      expect(now.isHidden(key), isTrue);
+      expect(now.pinned, isEmpty);
+      await tester.runAsync(() async => undoHide!());
+      now = await state();
+      expect(now.isHidden(key), isFalse);
+      expect(now.pinned, [key]);
+    });
   }
 
   testWidgets('Pick labels marks each row Style or Mood', (tester) async {
@@ -199,47 +173,40 @@ void main() {
     await tester.enterText(find.byType(TextField), 'acou');
     await settle(tester);
     final mood = tester.getTopLeft(find.text('Mood'));
-    final style = tester.getTopLeft(find.text('Style · Rock'));
+    final style = tester.getTopLeft(find.text('Style'));
     expect(mood.dy, lessThan(style.dy)); // The mood has 3 songs, the style 2.
     await expectAccessibleTapTargets(tester);
   });
 
   for (final variant in themeVariants) {
-    testWidgets(
-      'Filter songs: Mood and Instruments groups (${variant.name})',
-      (tester) async {
-        await show(
-          tester,
-          app(
-            opener((context) => showFilterSheet(context, librarySongFilterScope)),
-            brightness: variant.brightness,
-            textScale: variant.textScale,
-          ),
-        );
-        await tester.tap(find.text('Open'));
-        await settle(tester);
-        Finder shown(String text) =>
-            text.contains('  ') ? chipLabelled(text, FilterChip) : find.text(text);
-        for (final text in ['Mood', 'Instruments', 'Party  1', 'Piano  2']) {
-          await tester.scrollUntilVisible(
-            shown(text),
-            100,
-            scrollable: find.byType(Scrollable).last,
-          );
-          expect(shown(text), findsOneWidget);
-        }
-        expect(shown('Violin  0'), findsOneWidget);
-        await tester.tap(shown('Party  1'));
-        await tester.pump();
-        // Inside the Instruments group the counts now follow the Party pick.
-        expect(shown('Piano  1'), findsOneWidget);
-        // A tall window shows the whole sheet, so no chip is cut off by the
-        // scroll edge when the touch targets are checked.
-        usePhoneWindow(tester, size: const Size(412, 3000));
-        await tester.pump();
-        await expectAccessibleTapTargets(tester);
-      },
-    );
+    testWidgets('Filter songs: Mood and Instruments groups (${variant.name})', (tester) async {
+      await show(
+        tester,
+        app(
+          opener((context) => showFilterSheet(context, librarySongFilterScope)),
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await settle(tester);
+      Finder shown(String text) =>
+          text.contains('  ') ? chipLabelled(text, FilterChip) : find.text(text);
+      for (final text in ['Mood', 'Instruments', 'Party  1', 'Piano  2']) {
+        await tester.scrollUntilVisible(shown(text), 100, scrollable: find.byType(Scrollable).last);
+        expect(shown(text), findsOneWidget);
+      }
+      expect(shown('Violin  0'), findsOneWidget);
+      await tester.tap(shown('Party  1'));
+      await tester.pump();
+      // Inside the Instruments group the counts now follow the Party pick.
+      expect(shown('Piano  1'), findsOneWidget);
+      // A tall window shows the whole sheet, so no chip is cut off by the
+      // scroll edge when the touch targets are checked.
+      usePhoneWindow(tester, size: const Size(412, 3000));
+      await tester.pump();
+      await expectAccessibleTapTargets(tester);
+    });
   }
 }
 

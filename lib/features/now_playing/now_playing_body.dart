@@ -5,19 +5,21 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/pill_button.dart';
-import '../../core/widgets/song_cover.dart';
+import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
 import 'lyrics/lyrics_mode_layout.dart';
 import 'more_like_this_sheet.dart';
 import 'now_playing_controls.dart';
+import 'now_playing_cover.dart';
+import 'now_playing_gaps.dart';
 import 'now_playing_head.dart';
 import 'now_playing_quick_actions.dart';
 import 'now_playing_title.dart';
 import 'now_playing_view_model.dart';
+import 'opening/opening_part.dart';
 import 'snack_bar_place.dart';
 import 'song_info_sheet.dart';
 import 'song_tags_wording.dart';
@@ -70,7 +72,8 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
 
   @override
   Widget build(BuildContext context) {
-    final quickActions = _swap.late(
+    final quickActions = _part(
+      OpeningPart.quickActions,
       NowPlayingQuickActions(
         songId: widget.songId,
         isLyricsMode: widget.isLyricsMode,
@@ -82,9 +85,12 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         songId: widget.songId,
         swap: _swap,
         head: _head(),
-        titleRow: _swap.late(NowPlayingTitle(songId: widget.songId, isCompact: true)),
-        seekBar: _swap.late(const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek)),
-        controls: const NowPlayingControls(),
+        titleRow: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId, isCompact: true)),
+        seekBar: _part(
+          OpeningPart.seekBar,
+          const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek),
+        ),
+        controls: _controls,
         quickActions: quickActions,
         landscapeLeftShare: _landscapeLeftShare,
         onLyricsRect: widget.onLyricsRect,
@@ -93,11 +99,24 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     return _coverMode(context, quickActions);
   }
 
-  Widget _head() => NowPlayingHead(
-    menuButton: NowPlayingMenuButton(
-      songId: widget.songId,
-      isLyricsMode: widget.isLyricsMode,
-      onToggleLyrics: widget.onToggleLyrics,
+  /// Comes in with the opening page, and late when the cover and the lyrics change places.
+  Widget _part(int index, Widget child) => OpeningPart(index: index, child: _swap.late(child));
+
+  /// Glass only moves.
+  static const Widget _controls = OpeningPart(
+    index: OpeningPart.controls,
+    fades: false,
+    child: NowPlayingControls(),
+  );
+
+  Widget _head() => OpeningPart(
+    index: OpeningPart.head,
+    child: NowPlayingHead(
+      menuButton: NowPlayingMenuButton(
+        songId: widget.songId,
+        isLyricsMode: widget.isLyricsMode,
+        onToggleLyrics: widget.onToggleLyrics,
+      ),
     ),
   );
 
@@ -107,7 +126,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         _swap.coverRect = rect;
         widget.onCoverRect(rect);
       },
-      child: _Cover(songId: widget.songId),
+      child: NowPlayingBigCover(songId: widget.songId),
     ),
   );
 
@@ -117,7 +136,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     final tags = ref.watch(nowPlayingSongProvider(songId)).value?.tags;
     final isAiOn = ref.watch(aiEnabledProvider);
     final tagChip = isAiOn && tags != null
-        ? _ClearerBorders(
+        ? ClearerBorders(
             child: AiTagChip(
               confidence: tags.chipConfidence,
               styleNames: tags.styleNames,
@@ -133,7 +152,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           style: PillButtonStyle.tonal,
           onPressed: () => showMoreLikeThisSheet(this.context, songId),
         ),
-      _ClearerBorders(
+      ClearerBorders(
         child: PillButton(
           label: l10n.nowPlayingSongInfo,
           icon: AppIcons.info,
@@ -187,7 +206,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
             AppSpacing.xs,
             0,
           ),
-          child: _swap.late(NowPlayingTitle(songId: widget.songId)),
+          child: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId)),
         ),
         if (tagChip != null)
           Padding(
@@ -195,9 +214,13 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
               start: NowPlayingGaps.partInset,
               top: NowPlayingGaps.tagTouch,
             ),
-            child: Align(alignment: AlignmentDirectional.centerStart, child: _swap.late(tagChip)),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _part(OpeningPart.title, tagChip),
+            ),
           ),
-        _swap.late(
+        _part(
+          OpeningPart.seekBar,
           NowPlayingSeekBar(
             gapAbove: tagChip == null
                 ? NowPlayingGaps.seek
@@ -205,9 +228,10 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
           ),
         ),
         const SizedBox(height: NowPlayingGaps.controls),
-        const NowPlayingControls(),
+        _controls,
         const SizedBox(height: NowPlayingGaps.pills),
-        _swap.late(
+        _part(
+          OpeningPart.pills,
           Row(
             children: [
               for (final (index, pill) in pills.indexed) ...[
@@ -261,11 +285,12 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
             child: Column(
               children: [
                 const SizedBox(height: AppSpacing.sm),
-                _swap.late(NowPlayingTitle(songId: widget.songId)),
+                _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId)),
                 const SizedBox(height: AppSpacing.xs),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: _swap.late(
+                  child: _part(
+                    OpeningPart.title,
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: AppSpacing.sm,
@@ -275,9 +300,12 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
                   ),
                 ),
                 const Spacer(),
-                _swap.late(const NowPlayingSeekBar(gapAbove: NowPlayingGaps.landscapeSeek)),
+                _part(
+                  OpeningPart.seekBar,
+                  const NowPlayingSeekBar(gapAbove: NowPlayingGaps.landscapeSeek),
+                ),
                 const SizedBox(height: NowPlayingGaps.landscapeControls),
-                const NowPlayingControls(),
+                _controls,
                 const SizedBox(height: AppSpacing.md),
               ],
             ),
@@ -286,95 +314,4 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
       ),
     ),
   );
-}
-
-/// Now playing's gaps from the design (tonal-app.css `.np-*`, tonal-liquid.css, tonal-nowplaying.css).
-abstract final class NowPlayingGaps {
-  /// `.np-content` side padding.
-  static const double pageSide = 16;
-
-  /// The title, tags and seek bar sit 8 inside the page padding (`.np-meta`, `.np-tags`, `.seek`).
-  static const double partInset = 8;
-
-  /// `.np-cover-wrap { padding: 8px 8px 0 }`.
-  static const double coverSide = 8;
-
-  /// `.np-meta { padding-top: 20px }`.
-  static const double title = 20;
-
-  /// `.np-tags { padding-top: 8px }`, which the chip's own touch room takes up.
-  static const double tagTouch = 8 - AiTagChip.touchRoom;
-
-  /// `.seek { padding-top: 14px }`; lyrics mode 6.
-  static const double seek = 14;
-  static const double lyricsSeek = 6;
-
-  /// Room for a finger above the line.
-  static const double landscapeSeek = 12;
-
-  /// `.lq .np-controls { margin-top: 16px }`. Play stands 4 out of the capsule on both sides.
-  static const double controls = 16;
-  static const double landscapeControls = 10;
-
-  /// `.np-actions { padding-top: 14px }`, `.np-quick { padding-top: 10px }`, and 10 below the
-  /// quick actions.
-  static const double pills = 14;
-  static const double quick = 10;
-  static const double bottom = 10;
-}
-
-/// On the soft cover, the lines around "Song info" and the dashed tag are 34% text colour
-/// (tonal-liquid.css `.lq .player :is(.pill-btn.outline, .tag-chip)`).
-class _ClearerBorders extends StatelessWidget {
-  const _ClearerBorders({required this.child});
-
-  final Widget child;
-
-  static const double _share = 0.34;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurface.withValues(alpha: _share);
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(outlineVariant: color),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: theme.outlinedButtonTheme.style?.copyWith(
-            side: WidgetStatePropertyAll(BorderSide(color: color)),
-          ),
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// The square cover, as big as [CoverFitLayout] makes it.
-class _Cover extends ConsumerWidget {
-  const _Cover({required this.songId});
-
-  final int songId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    return LayoutBuilder(
-      builder: (context, constraints) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadii.large),
-          boxShadow: context.appColors.shadows,
-        ),
-        child: SongCover(
-          art: CoverArt(
-            seedKey: '$songId',
-            title: details?.song.title ?? '',
-            artworkBytes: details?.artwork,
-          ),
-          size: constraints.biggest.shortestSide,
-          radius: AppRadii.large,
-        ),
-      ),
-    );
-  }
 }

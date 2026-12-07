@@ -13,10 +13,10 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
+import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
-import 'package:music_player/features/now_playing/snack_bar_place.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -586,7 +586,7 @@ void main() {
         expect(shown.overlaps(at), isFalse, reason: '$control is under the snackbar');
       }
       final cover = tester.getRect(
-        find.descendant(of: find.byType(AnimatedSlide), matching: find.byType(RectReporter)).first,
+        find.byType(NowPlayingBigCover),
       );
       expect(
         shown.bottom,

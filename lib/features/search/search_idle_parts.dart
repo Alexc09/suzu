@@ -11,7 +11,7 @@ import 'search_view_model.dart';
 import 'search_widgets.dart';
 
 /// What Search shows before typing (spec §4.9; design tonal-search.js `browse`): recent
-/// searches, Browse by (AI), and the tip.
+/// searches and Browse by (AI).
 
 /// Sizes from design tonal-search.css (`.ss-rec-main`, `.ss-quiet`, `.ss-browse`).
 const double _recentRowMinHeight = 52;

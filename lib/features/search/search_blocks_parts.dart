@@ -6,20 +6,21 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/min_touch_target.dart';
 import 'search_block_words.dart';
 import 'search_blocks.dart';
 
 /// The picked blocks under Search's filter buttons (design tonal-search-query.js / .css).
 
-/// Chip box sizes (design `.sq-block`, `.sq-op`): 32 high, with a taller
-/// touch area around them.
-/// The design gives blocks a 44 touch area (`.sq-block::after`); the app's rule is 48, so rows
-/// of blocks sit 16 apart instead of 12, and 8 above the results instead of 6.
-const double _blockTouchHeight = AppSizes.minTouchTarget;
+/// Chip sizes (design `.sq-block`, `.sq-op`): 32 high. Their touch areas reach into the space
+/// around them ([MinTouchTarget]), so rows sit 12 apart as drawn.
 const double _kindIconSize = 16;
 const double _smallIconSize = 18;
 const double _opMinWidth = 36;
 const double _kindIconOpacity = 0.8;
+
+/// The kind icon stands 2 closer to the chip's edge (`.sq-kind` margin-left).
+const double _kindIconPull = 2;
 
 /// The blocks with their "and" / "or" buttons and (2 or more) "Clear all", wrapping.
 class SearchBlocksRow extends StatelessWidget {
@@ -55,27 +56,29 @@ class SearchBlocksRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 12 between rows of chips, 6 between chips; 12 above, 6 below (design `.sq-row`).
-    const touchOverhang = (_blockTouchHeight - AppSizes.chipHeight) / 2;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.listSide,
-        AppSpacing.md - touchOverhang,
-        AppSpacing.listSide,
-        0,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Wrap(
-          spacing: _rowChipGap,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (var i = 0; i < blocks.length; i++) ...[
-              if (i > 0) _JoinButton(join: blocks[i].join, onTap: () => onFlip(i)),
-              _BlockChip(blockKey: blocks[i].key, onTap: () => onRemove(blocks[i].key)),
+    return MinTouchTargetArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.listSide,
+          AppSpacing.md,
+          AppSpacing.listSide,
+          _rowBottom,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            spacing: _rowChipGap,
+            runSpacing: AppSpacing.md,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < blocks.length; i++) ...[
+                if (i > 0) _JoinButton(join: blocks[i].join, onTap: () => onFlip(i)),
+                _BlockChip(blockKey: blocks[i].key, onTap: () => onRemove(blocks[i].key)),
+              ],
+              if (blocks.length >= 2 &&
+                  hasRoomForClear(context, blocks, constraints.maxWidth + 2 * AppSpacing.listSide))
+                SearchClearBlocksButton(onTap: onClear),
             ],
-            if (blocks.length >= 2 &&
-                hasRoomForClear(context, blocks, constraints.maxWidth + 2 * AppSpacing.listSide))
-              SearchClearBlocksButton(onTap: onClear),
-          ],
+          ),
         ),
       ),
     );
@@ -83,6 +86,7 @@ class SearchBlocksRow extends StatelessWidget {
 }
 
 const double _rowChipGap = 6;
+const double _rowBottom = 6;
 
 double _textWidth(BuildContext context, String text, TextStyle? style) {
   final painter = TextPainter(
@@ -96,10 +100,9 @@ double _textWidth(BuildContext context, String text, TextStyle? style) {
   return width;
 }
 
-/// A tap area [touchHeight] high around a 32 high chip.
+/// A 32 high chip that takes taps in the space around it too.
 class _ChipTouch extends StatelessWidget {
   const _ChipTouch({
-    required this.touchHeight,
     required this.onTap,
     required this.decoration,
     required this.child,
@@ -108,7 +111,6 @@ class _ChipTouch extends StatelessWidget {
     this.radius = AppRadii.chipRadius,
   });
 
-  final double touchHeight;
   final VoidCallback onTap;
   final Decoration? decoration;
   final Widget child;
@@ -117,33 +119,24 @@ class _ChipTouch extends StatelessWidget {
   final BorderRadius radius;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: semanticsLabel,
-    excludeSemantics: semanticsLabel != null,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => MinTouchTarget(
+    child: Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: semanticsLabel != null,
       onTap: onTap,
-      child: SizedBox(
-        height: touchHeight,
-        // widthFactor 1: inside the blocks' Wrap a plain Center would take the whole row width,
-        // so every block stood on its own line (design review A04).
-        child: Center(
-          widthFactor: 1,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: onTap,
-              excludeFromSemantics: true,
-              borderRadius: radius,
-              child: Ink(
-                height: AppSizes.chipHeight,
-                decoration: decoration,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: minWidth),
-                  child: child,
-                ),
-              ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          borderRadius: radius,
+          child: Ink(
+            height: AppSizes.chipHeight,
+            decoration: decoration,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: minWidth),
+              child: child,
             ),
           ),
         ),
@@ -165,7 +158,7 @@ class _BlockChip extends StatelessWidget {
 
   static double widthOf(BuildContext context, SearchBlockKey key) =>
       _startPadding +
-      (_kindIconOf(key.kind) == null ? 0 : _kindIconSize + _gap) +
+      (_kindIconOf(key.kind) == null ? 0 : _kindIconSize - _kindIconPull + _gap) +
       _textWidth(
         context,
         AppLocalizations.of(context).searchBlockName(key),
@@ -191,7 +184,6 @@ class _BlockChip extends StatelessWidget {
     final iconColor = colors.onSecondaryContainer.withValues(alpha: _kindIconOpacity);
     final kindIcon = _kindIconOf(blockKey.kind);
     return _ChipTouch(
-      touchHeight: _blockTouchHeight,
       onTap: onTap,
       semanticsLabel: l10n.searchRemoveBlock(name, l10n.searchBlockKindWord(blockKey.kind)),
       decoration: BoxDecoration(
@@ -199,15 +191,15 @@ class _BlockChip extends StatelessWidget {
         borderRadius: AppRadii.chipRadius,
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: _startPadding, end: _endPadding),
+        padding: EdgeInsetsDirectional.only(
+          start: _startPadding - (kindIcon == null ? 0 : _kindIconPull),
+          end: _endPadding,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (kindIcon != null) ...[
-              Transform.translate(
-                offset: const Offset(-2, 0),
-                child: Icon(kindIcon, size: _kindIconSize, color: iconColor),
-              ),
+              Icon(kindIcon, size: _kindIconSize, color: iconColor),
               const SizedBox(width: _gap),
             ],
             Flexible(
@@ -251,7 +243,6 @@ class _JoinButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     return _ChipTouch(
-      touchHeight: _blockTouchHeight,
       onTap: onTap,
       minWidth: _opMinWidth - 2 * _borderWidth,
       radius: AppRadii.pillRadius,
@@ -294,7 +285,6 @@ class SearchClearBlocksButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return _ChipTouch(
-      touchHeight: _blockTouchHeight,
       onTap: onTap,
       decoration: null,
       child: Padding(

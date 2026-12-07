@@ -205,6 +205,12 @@ Kotlin owns the sound settings and applies them in the playback service, so the 
 - From a shown row to its entry: `ShownSongs.placeInPlaylist` gives the place in `PlaylistState.songs`, and `PlaylistState.entryPositions` from there the place among all entries. Never look a row up by song id: a song may be in a playlist twice.
 - Add to playlist (`add_to_playlist_*.dart`): `showAddSongsToPlaylistSheet` is the only way to it, for one song or several. The view model holds the ticks, `AddToPlaylistWriter` saves them in one transaction and returns what Undo needs. Hearts (player, widget, notification) follow the favourites table.
 
+## Export
+- `showExportSheet` (`lib/features/export/export_choice_sheet.dart`) asks "Playlist file only" (`ExportSheet`) or "Playlist and its songs" (`ZipExportSheet`) for a playlist, smart playlist, Favourites or sound mix. "Export all playlists" goes straight to `ExportSheet`.
+- The zip: `ZipExportViewModel` measures the song files (`SongZipService.songFileSizes`; a file that can't be read is left out, and the sheet says so), `zip_names.dart` gives each file a plain, unique name, and the `.m3u8` inside lists those names. Nothing is compressed.
+- Kotlin `zip/`: `SongZipWriter` streams the files through `java.util.zip` (deflate level 0; ZIP64 by itself). `SongZipExport` leaves a whole file or none. Target: Download through the media store (`IS_PENDING` until it is whole); before Android 10 a folder the user picks. Android adds a number when the name is taken, so no earlier zip is replaced.
+- `UnfinishedZip` remembers the file being written. Closing the app's screen stops the export; the next start deletes what is left and says so (`interrupted_zip_message.dart`).
+
 ## Playlist import (milestone 4)
 - Playlists ⋮ › "Import playlist" (`lib/features/playlists/import/`): Android's file picker (`PlaylistFilePicker`, any file type), then `PlaylistImporter` (`lib/data/playlist_import/`), then the result sheet (imported / nothing imported / couldn't read) with Done, Open playlist, OK and Rename (the usual name sheet).
 - Reading (pure, unit tested): `decodePlaylistBytes` (UTF-8, UTF-16 LE/BE by byte order mark, else UTF-8, else Windows-1252), `parsePlaylistText` (song lines in file order, `#EXTINF` length and title), `playlistLocationOf` (`file://` percent-decoding, backslashes, `.` and `..`; http and other URLs never match).
@@ -289,6 +295,8 @@ Liquid glass for everything that floats: bars, mini player, menus, sheets, messa
 ## Now playing
 - `NowPlayingPage` has its own `GlassScope`, around its `Scaffold`, because messages are glass too. `NowPlayingBody` lays out the parts with the cover, `LyricsModeLayout` with the lyrics; each has one column, or two in landscape. `CoverFitLayout` keeps the controls at the bottom and the cover in the middle of the room that is left.
 - `NowPlayingBackground`: the soft cover behind the page colour is drawn once into a small picture per song, colours and screen size, so showing it needs no blur. Without glass it is a plain fade.
+- Opening and closing (`opening/`): `NowPlayingRoute` draws the cover's flight itself, over the page. `OpeningMotion` has the times and curves of every part, as plain functions of the route's time; `OpeningPart` puts one around a part; `CoverFlight` goes from where the cover is to where it belongs. The two ends are `CoverPlace`s (`lib/core/cover_flight/`): the mini player's is shared through `miniCoverPlaceProvider`, so neither feature knows the other. A place that is not on the screen has no spot, and then the page only fades. Not a `Hero`: that measures the size it flies to only once, and the big cover gets its final size when the song's tags are loaded.
+- The route is opaque only when it is open and at rest, so the pages behind draw (and take glass pictures) only during both motions and while the page is pulled down (`PageDrag`). The whole page fades, around its `GlassScope`: its glass shows its own background, never the page behind. Under "Remove animations" that fade (200 ms) is all.
 - `CoverSwap` is the change between cover and lyrics: the cover flies to its new place, the rest fades in late, and the head and the glass controls only change their place (glass must not fade).
 
 ## Search filters
