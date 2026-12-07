@@ -48,8 +48,9 @@ class SongZipExportTest {
 
     private fun save(
         songs: List<ZipSource> = listOf(ZipSource("a.mp3") { ByteArrayInputStream(song) }),
+        beforeFinish: () -> Unit = {},
         onCopied: (Long) -> Unit = {},
-    ) = export().save(DownloadZipTarget(resolver), "List.zip", "List.m3u8", "#EXTM3U\n", songs, song.size.toLong(), onCopied)
+    ) = export().save(DownloadZipTarget(resolver), "List.zip", "List.m3u8", "#EXTM3U\n", songs, song.size.toLong(), beforeFinish, onCopied)
 
     @Test
     fun aWholeZipShowsInDownloadUnderTheNameItGot() {
@@ -59,6 +60,16 @@ class SongZipExportTest {
         ZipFile(store.file).use { assertArrayEquals(song, it.getInputStream(it.getEntry("a.mp3")).readBytes()) }
         assertNull(export().takeInterrupted())
         assertTrue(store.file.exists())
+    }
+
+    @Test
+    fun aCancelAfterTheLastSongStillLeavesNoFile() {
+        var copied = 0L
+        assertThrows(CancellationException::class.java) {
+            save(beforeFinish = { throw CancellationException() }) { copied = it }
+        }
+        assertEquals(song.size.toLong(), copied)
+        assertTrue(!store.file.exists())
     }
 
     @Test

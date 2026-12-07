@@ -1371,7 +1371,7 @@ abstract class SongZipHostApi {
   @async
   String saveZip(SongZipRequest request);
 
-  /// Stops [saveZip], which then fails with `zip-cancelled`.
+  /// Stops [saveZip], which then fails with `zip-cancelled`; too late, and it ends as saved.
   void cancelZip();
 
   /// The name of a zip that was not finished because the app closed, once; its half file is

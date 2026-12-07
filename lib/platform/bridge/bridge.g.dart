@@ -5322,7 +5322,7 @@ class SongZipHostApi {
     return pigeonVar_replyValue! as String;
   }
 
-  /// Stops [saveZip], which then fails with `zip-cancelled`.
+  /// Stops [saveZip], which then fails with `zip-cancelled`; too late, and it ends as saved.
   Future<void> cancelZip() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.cancelZip$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

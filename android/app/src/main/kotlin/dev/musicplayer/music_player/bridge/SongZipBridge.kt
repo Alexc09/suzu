@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 
 /** Export › "Playlist and its songs". Main thread; the songs are only read. */
 class SongZipBridge(
@@ -51,11 +52,17 @@ class SongZipBridge(
     override suspend fun saveZip(request: SongZipRequest): String {
         if (running?.isActive == true) throw BridgeError(BUSY_CODE, "A zip is being saved", null)
         // In this bridge's own scope: closing the app cancels it, and the half file is deleted.
-        val job = scope.async(Dispatchers.IO) { oneAtATime.withLock { save(request, coroutineContext[Job]!!) } }
+        val saved = AtomicReference<String>()
+        val job = scope.async(Dispatchers.IO) {
+            oneAtATime.withLock { saved.set(save(request, coroutineContext[Job]!!)) }
+        }
         running = job
         try {
-            return job.await()
+            job.await()
+            return saved.get()
         } catch (e: CancellationException) {
+            // Cancelled too late: the zip is whole and in its folder, so it counts as saved.
+            saved.get()?.let { return it }
             if (scope.coroutineContext[Job]?.isActive == true) unfinished.forget()
             throw BridgeError(CANCELLED_CODE, "Cancelled", null)
         } catch (e: ZipFailedException) {
@@ -87,6 +94,7 @@ class SongZipBridge(
             playlistText = request.playlistText,
             songs = request.songs.map { song -> ZipSource(song.nameInZip) { open(song.mediaStoreId) } },
             expectedBytes = total,
+            beforeFinish = { job.ensureActive() },
         ) { copied ->
             job.ensureActive()
             if (copied - told >= step) {

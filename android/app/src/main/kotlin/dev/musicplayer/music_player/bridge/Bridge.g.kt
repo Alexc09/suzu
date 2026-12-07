@@ -5485,7 +5485,7 @@ interface SongZipHostApi {
    * left behind.
    */
   suspend fun saveZip(request: SongZipRequest): String
-  /** Stops [saveZip], which then fails with `zip-cancelled`. */
+  /** Stops [saveZip], which then fails with `zip-cancelled`; too late, and it ends as saved. */
   fun cancelZip()
   /**
    * The name of a zip that was not finished because the app closed, once; its half file is

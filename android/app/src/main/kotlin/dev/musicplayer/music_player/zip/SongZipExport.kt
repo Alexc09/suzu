@@ -25,8 +25,9 @@ class SongZipExport(
     private val freeBytes: (ParcelFileDescriptor) -> Long? = ::freeBytesOf,
 ) {
     /**
-     * Returns the name the zip got. [onCopied] may throw [CancellationException] to stop, which
-     * comes out of here after the half file is deleted.
+     * Returns the name the zip got. [onCopied] and [beforeFinish] may throw [CancellationException]
+     * to stop, which comes out of here after the half file is deleted. After [beforeFinish] the zip
+     * counts as saved.
      */
     fun save(
         target: ZipTarget,
@@ -35,6 +36,7 @@ class SongZipExport(
         playlistText: String,
         songs: List<ZipSource>,
         expectedBytes: Long,
+        beforeFinish: () -> Unit = {},
         onCopied: (Long) -> Unit,
     ): String {
         val file = create(target, zipName)
@@ -47,6 +49,7 @@ class SongZipExport(
                 val output = ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
                 writer.write(SyncOnClose(output), playlistFileName, playlistText, songs, onCopied)
             }
+            beforeFinish()
             // Before finish: a zip that other apps can see must never be deleted as a half file.
             unfinished.forget()
             target.finish(file)
