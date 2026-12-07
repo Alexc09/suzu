@@ -29,7 +29,7 @@ class StatsPage extends ConsumerWidget {
     return TabPageScaffold(
       title: l10n.pageStats,
       hasLargeTitle: false,
-      buttons: TopBarButtons.settingsOnly,
+      hasAppButtons: false,
       slivers: [
         if (library != null) ...[
           SliverToBoxAdapter(child: _SectionHeading(l10n.statsYourLibrary)),

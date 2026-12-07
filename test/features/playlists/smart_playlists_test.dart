@@ -323,7 +323,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await settleSmart(tester);
       // The test app's only Scaffold is under the song page, so its snackbar counts as offstage.
-      expect(find.text('Saved “Calm”', skipOffstage: false), findsOneWidget);
+      // Both pages show it while one leaves: here neither lies in the shell's Scaffold.
+      expect(find.text('Saved “Calm”', skipOffstage: false), findsWidgets);
       expect(find.text('Calm'), findsWidgets); // the song page's new title
       await closeDatabase(tester, db);
     });

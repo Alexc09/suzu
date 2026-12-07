@@ -4,6 +4,7 @@ import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
 import 'package:music_player/core/widgets/song_row.dart';
@@ -87,11 +88,37 @@ void main() {
     );
   });
 
-  testWidgets('top bar hides the buttons it gets no callback for', (tester) async {
-    await tester.pumpWidget(themedApp(AppTopBar(onSettings: () {})));
-    expect(find.byTooltip('Settings'), findsOneWidget);
-    expect(find.byTooltip('Your stats'), findsNothing);
+  testWidgets('a list has Search in its top bar, and ⋮ only with choices of its own', (tester) async {
+    await tester.pumpWidget(themedApp(const AppTopBar(buttons: TopBarButtons.list)));
+    expect(find.byTooltip('Search'), findsOneWidget);
+    expect(find.byTooltip('More options'), findsNothing);
     expect(find.byTooltip('Back'), findsNothing);
+  });
+
+  testWidgets('⋮ has the page\'s own choices first, then Rescan library, Stats and Settings', (
+    tester,
+  ) async {
+    var rescans = 0;
+    await tester.pumpWidget(
+      themedApp(
+        AppTopBarHost(
+          onRescan: (_) => rescans++,
+          child: AppTopBar(
+            buttons: TopBarButtons.main,
+            menuEntries: [AppMenuItem(icon: Icons.add, label: 'Own', onSelected: () {})],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    final labels = tester
+        .widgetList<AppMenuChoice>(find.byType(AppMenuChoice))
+        .map((choice) => choice.item.label);
+    expect(labels, ['Own', 'Rescan library', 'Stats', 'Settings']);
+    await tester.tap(find.text('Rescan library'));
+    await tester.pumpAndSettle();
+    expect(rescans, 1);
   });
 
   testWidgets('bottom navigation reports taps and marks the selected tab', (tester) async {
@@ -99,22 +126,19 @@ void main() {
     await tester.pumpWidget(
       themedApp(
         AppBottomNav(
-          items: const [
-            AppNavItem(icon: Icons.home, label: 'Home'),
-            AppNavItem(icon: Icons.search, label: 'Search'),
-          ],
+          labels: const ['Home', 'Library'],
           selectedIndex: 1,
           onSelected: taps.add,
         ),
       ),
     );
     await tester.tap(find.text('Home'));
-    await tester.tap(find.text('Search'));
+    await tester.tap(find.text('Library'));
     expect(taps, [0, 1]);
     final handle = tester.ensureSemantics();
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Search')),
-      isSemantics(label: 'Search', isButton: true, isSelected: true),
+      tester.getSemantics(find.bySemanticsLabel('Library')),
+      isSemantics(label: 'Library', isButton: true, isSelected: true),
     );
     handle.dispose();
   });

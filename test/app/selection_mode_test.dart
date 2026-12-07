@@ -359,7 +359,7 @@ void main() {
     final shell = _Shell();
     await shell.pump(tester);
     await _longPress(tester, 0);
-    shell.h.container.read(currentTabProvider.notifier).select(MainTab.search);
+    shell.h.container.read(currentTabProvider.notifier).select(MainTab.library);
     await tester.pumpAndSettle();
     _expectNotSelecting(shell);
   });
@@ -617,7 +617,7 @@ void main() {
       expect(actionBar.bottom, screen.bottom);
       if (variant.textScale == 1) {
         expect(topBar.height, statusBar + 64);
-        expect(actionBar.height, gestureBar + 80);
+        expect(actionBar.height, gestureBar + 72);
       }
       final context = tester.element(_topBar);
       expect(

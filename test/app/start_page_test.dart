@@ -21,9 +21,12 @@ void main() {
   test('the start tab is read from the saved settings', () async {
     final store = InMemorySettingsStore({
       PlaybackSettings.startPageKey: 'last',
-      lastTabKey: 'search',
+      lastTabKey: 'playlists',
     });
-    expect(await loadStartTab(store), MainTab.search);
+    expect(await loadStartTab(store), MainTab.playlists);
+    // Saved by a version that had a Search tab.
+    await store.write({PlaybackSettings.startPageKey: 'last', lastTabKey: 'search'});
+    expect(await loadStartTab(store), MainTab.home);
     expect(await loadStartTab(InMemorySettingsStore()), MainTab.home);
   });
 

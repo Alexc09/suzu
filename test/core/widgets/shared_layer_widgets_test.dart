@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/widgets/page_bar.dart';
@@ -83,16 +84,17 @@ void main() {
     });
   }
 
-  testWidgets('a pinned header stays under the top bar and tints with it', (tester) async {
+  testWidgets('a header stays under the top bar, on one veil that shows after a scroll', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     const fieldKey = Key('search field');
     await tester.pumpWidget(
       themedApp(
         TabPageScaffold(
           title: 'Search',
+          header: const SizedBox(key: fieldKey, height: 56),
           slivers: [
-            const SliverToBoxAdapter(child: LargePageTitle('Search')),
-            const TabPagePinnedHeader(child: SizedBox(key: fieldKey, height: 56)),
             SliverList.builder(
               itemCount: 60,
               itemBuilder: (_, index) => SizedBox(height: 56, child: Text('Song $index')),
@@ -101,31 +103,45 @@ void main() {
         ),
       ),
     );
-    final topBefore = tester.getTopLeft(find.byKey(fieldKey)).dy;
-    final colors = Theme.of(tester.element(find.byKey(fieldKey))).colorScheme;
-    Color? headerColor() =>
-        (tester
-                    .widget<AnimatedContainer>(
-                      find.ancestor(
-                        of: find.byKey(fieldKey),
-                        matching: find.byType(AnimatedContainer),
-                      ),
-                    )
-                    .decoration
-                as BoxDecoration?)
-            ?.color;
-    expect(headerColor(), colors.surface);
+    bool isVeilShown() => tester.widget<GlassVeilPane>(find.byType(GlassVeilPane)).isShown;
+    final field = tester.getRect(find.byKey(fieldKey));
+    expect(field.top, AppSizes.topBarHeight);
+    expect(tester.getTopLeft(find.text('Song 0')).dy, field.bottom);
+    expect(isVeilShown(), isFalse);
 
     await tester.drag(find.text('Song 3'), const Offset(0, -1500));
     await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(fieldKey)), field);
+    expect(isVeilShown(), isTrue);
+  });
 
-    final topAfter = tester.getTopLeft(find.byKey(fieldKey)).dy;
-    final safeTop = MediaQuery.paddingOf(tester.element(find.byType(TabPageScaffold))).top;
-    final topBarBottom = safeTop + AppSizes.topBarHeight;
-    expect(topAfter, lessThan(topBefore), reason: 'it scrolled up with the title first');
-    expect(topAfter, topBarBottom, reason: 'then it stopped right under the top bar');
-    expect(find.text('Song 0'), findsNothing);
-    expect(headerColor(), colors.surfaceContainer, reason: 'tinted like the scrolled top bar');
+  testWidgets('new content comes in around the middle of the screen, not of the list', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    Widget page(String tab) => themedApp(
+      TabPageScaffold(
+        title: 'Library',
+        contentKey: tab,
+        slivers: [
+          SliverList.builder(
+            itemCount: 1000,
+            itemBuilder: (_, index) => SizedBox(height: 72, child: Text('$tab $index')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(page('Song'));
+    await tester.pumpAndSettle();
+    final rest = tester.getTopLeft(find.text('Song 0')).dy;
+    await tester.pumpWidget(page('Album'));
+    expect(find.byType(RawImage), findsOneWidget, reason: 'the old content leaves');
+    final start = tester.getTopLeft(find.text('Album 0')).dy;
+    expect(start, lessThan(rest));
+    expect(rest - start, lessThan(14), reason: '3% of half the screen');
+    await tester.pumpAndSettle();
+    expect(find.byType(RawImage), findsNothing);
+    expect(tester.getTopLeft(find.text('Album 0')).dy, rest);
   });
 
   // Review R1-B13: with a sheet open over the Library root, the top bar swapped its title for a

@@ -99,9 +99,9 @@ void main() {
     final rail = tester.getRect(find.byType(AppNavRail));
     expect(tester.getRect(find.byType(SnackBar)).left, greaterThanOrEqualTo(rail.right));
     // The rail's last item stays visible and tappable.
-    final search = find.descendant(of: find.byType(AppNavRail), matching: find.text('Search'));
-    final hits = tester.hitTestOnBinding(tester.getCenter(search)).path.map((e) => e.target);
-    expect(hits.toSet().intersection(tester.renderObjectList(search).toSet()), isNotEmpty);
+    final lastItem = find.descendant(of: find.byType(AppNavRail), matching: find.text('Playlists'));
+    final hits = tester.hitTestOnBinding(tester.getCenter(lastItem)).path.map((e) => e.target);
+    expect(hits.toSet().intersection(tester.renderObjectList(lastItem).toSet()), isNotEmpty);
   });
 
   testWidgets('a menu opened low on the screen shows every item whole', (tester) async {

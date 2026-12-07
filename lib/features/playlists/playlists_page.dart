@@ -43,30 +43,19 @@ class PlaylistsPage extends ConsumerWidget {
 
     return TabPageScaffold(
       title: l10n.navPlaylists,
-      topBarActions: [
-        Builder(
-          builder: (buttonContext) => IconButton(
-            tooltip: l10n.playlistsMoreOptions,
-            icon: const Icon(AppIcons.moreVert),
-            onPressed: () => showAppMenu(buttonContext, [
-              AppMenuItem(
-                icon: AppIcons.fileOpen,
-                label: l10n.playlistImportMenu,
-                onSelected: () => importPlaylist(
-                  context,
-                  ref,
-                  openPlaylist: (id) => openPlaylistPage(context, id),
-                ),
-              ),
-              if (exportAll != null && state.canExportAll)
-                AppMenuItem(
-                  icon: AppIcons.fileExport,
-                  label: l10n.playlistsExportAll,
-                  onSelected: () => exportAll(context),
-                ),
-            ]),
-          ),
+      menuEntries: [
+        AppMenuItem(
+          icon: AppIcons.fileOpen,
+          label: l10n.playlistImportMenu,
+          onSelected: () =>
+              importPlaylist(context, ref, openPlaylist: (id) => openPlaylistPage(context, id)),
         ),
+        if (exportAll != null && state.canExportAll)
+          AppMenuItem(
+            icon: AppIcons.fileExport,
+            label: l10n.playlistsExportAll,
+            onSelected: () => exportAll(context),
+          ),
       ],
       slivers: [
         SliverToBoxAdapter(

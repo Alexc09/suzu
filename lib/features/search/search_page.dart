@@ -28,7 +28,7 @@ import 'search_result_rows.dart';
 import 'search_view_model.dart';
 import 'search_widgets.dart';
 
-/// The Search tab (spec §4.9): the search field, pinned under the top bar
+/// The Search page, opened from the top bar (spec §4.9): the search field, pinned under the top bar
 /// (which holds the title), then recent searches or results.
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
@@ -100,43 +100,43 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
     return TabPageScaffold(
       title: l10n.navSearch,
-      slivers: [
-        // The field and the building-blocks row stay under the top bar while results scroll
-        // (design `.search-top`: sticky, 12 above the field, 4 below the row).
-        TabPagePinnedHeader(
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _SearchField(
-                  controller: _text,
-                  focusNode: _fieldFocus,
-                  canFocus: _fieldCanFocus,
-                  onChanged: viewModel.setQuery,
-                  onSubmitted: viewModel.rememberQuery,
-                  onClear: () => _setText(''),
-                ),
-                if (state.isAiEnabled && labelSets != null)
-                  SearchBlocksRow(
-                    blocks: state.blocks,
-                    quickKeys: [
-                      for (final key in searchQuickBlocks)
-                        if (!labelSets.isHidden(key)) key,
-                    ],
-                    onAdd: viewModel.addBlock,
-                    onRemove: viewModel.removeBlock,
-                    onFlip: viewModel.flipJoin,
-                    onClear: viewModel.clearBlocks,
-                    onOpenPicker: () {
-                      _fieldFocus.unfocus();
-                      showSearchPickerSheet(context, _provider);
-                    },
-                  ),
-              ],
+      hasLargeTitle: false,
+      hasAppButtons: false,
+      // The field and the filter row stay under the top bar while results scroll (design
+      // `.search-top`: 12 above the field, 4 below the row).
+      header: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SearchField(
+              controller: _text,
+              focusNode: _fieldFocus,
+              canFocus: _fieldCanFocus,
+              onChanged: viewModel.setQuery,
+              onSubmitted: viewModel.rememberQuery,
+              onClear: () => _setText(''),
             ),
-          ),
+            if (state.isAiEnabled && labelSets != null)
+              SearchBlocksRow(
+                blocks: state.blocks,
+                quickKeys: [
+                  for (final key in searchQuickBlocks)
+                    if (!labelSets.isHidden(key)) key,
+                ],
+                onAdd: viewModel.addBlock,
+                onRemove: viewModel.removeBlock,
+                onFlip: viewModel.flipJoin,
+                onClear: viewModel.clearBlocks,
+                onOpenPicker: () {
+                  _fieldFocus.unfocus();
+                  showSearchPickerSheet(context, _provider);
+                },
+              ),
+          ],
         ),
+      ),
+      slivers: [
         if (state.isLoading)
           const SliverToBoxAdapter(child: ListSkeleton(rowCount: 4))
         else if (state.loadError != null)

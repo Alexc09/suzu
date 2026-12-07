@@ -53,13 +53,6 @@ abstract final class AppMotion {
     settleDuration: Duration(milliseconds: 296),
   );
 
-  /// Changing main tab.
-  static const soft = AppSpring(
-    stiffness: 300,
-    dampingRatio: 1.0,
-    settleDuration: Duration(milliseconds: 492),
-  );
-
   /// Cover shared element (mini player ↔ Now playing), lyrics-mode cover morph.
   static const flight = AppSpring(
     stiffness: 420,
@@ -78,12 +71,6 @@ abstract final class AppMotion {
   static const double pressScale = 0.96;
   static const double miniPlayerPressScale = 0.98;
   static const Duration pressDown = Duration(milliseconds: 90);
-
-  /// Main tab change: old view fades out, new one fades in after a delay and rises.
-  static const Duration tabFadeOut = Duration(milliseconds: 90);
-  static const Duration tabFadeIn = Duration(milliseconds: 210);
-  static const Duration tabFadeInDelay = Duration(milliseconds: 60);
-  static const double tabRise = 12;
 
   /// A pushed view slides in this far from the right while fading in.
   static const double pushSlide = 56;

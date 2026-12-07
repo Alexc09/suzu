@@ -223,15 +223,55 @@ void main() {
       (label: 'Home', tab: MainTab.home, page: HomePage),
       (label: 'Library', tab: MainTab.library, page: LibraryPage),
       (label: 'Playlists', tab: MainTab.playlists, page: PlaylistsPage),
-      (label: 'Search', tab: MainTab.search, page: SearchPage),
     ];
 
-    testWidgets('the bottom navigation has the 4 tabs, left to right', (tester) async {
+    testWidgets('the bottom navigation has the 3 tabs, left to right', (tester) async {
       await _App(isOnboardingFinished: true).pump(tester);
       final navButtons = find.descendant(of: _nav, matching: find.byType(InkWell));
-      expect(navButtons, findsNWidgets(4));
+      expect(navButtons, findsNWidgets(3));
       final lefts = [for (final tab in tabs) tester.getCenter(_navButton(tab.label)).dx];
       expect(lefts, orderedEquals([...lefts]..sort()));
+    });
+
+    testWidgets('Search opens from the top bar as a page; Back returns to the same tab', (
+      tester,
+    ) async {
+      await _App(isOnboardingFinished: true).pump(tester);
+      await tester.tap(_navButton('Playlists'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Search').hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(_nav, findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchPage), findsNothing);
+      expect(find.byType(PlaylistsPage).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Back on Playlists leaves the app; it does not go to Home', (tester) async {
+      await _App(isOnboardingFinished: true).pump(tester);
+      await tester.tap(_navButton('Playlists'));
+      await tester.pumpAndSettle();
+      var exits = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+        call,
+      ) async {
+        if (call.method == 'SystemNavigator.pop') exits++;
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(exits, 1);
+      expect(find.byType(PlaylistsPage).hitTestable(), findsOneWidget);
     });
 
     testWidgets('each tab shows its own page and marks itself selected', (tester) async {

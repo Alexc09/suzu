@@ -10,6 +10,7 @@ import 'package:music_player/data/logic/song_facts.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/library/library_tabs_row.dart';
 import 'package:music_player/features/library/songs_toolbar_buttons.dart';
 import 'package:music_player/features/library/library_seams.dart';
 import 'package:music_player/features/library/song_list_page.dart';
@@ -105,7 +106,7 @@ void main() {
 
       final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
       for (final name in ['Songs', 'Albums', 'Artists', 'Folders', 'Styles']) {
-        final tab = find.widgetWithText(Tab, name);
+        final tab = find.widgetWithText(InkWell, name);
         final rect = tester.getRect(tab);
         expect(rect.left, greaterThanOrEqualTo(0), reason: '$name starts on screen');
         expect(rect.right, lessThanOrEqualTo(screenWidth), reason: '$name ends on screen');
@@ -116,7 +117,7 @@ void main() {
   }
 
   int shownTabIndex(WidgetTester tester) =>
-      tester.widget<TabBar>(find.byType(TabBar)).controller!.index;
+      tester.widget<LibraryTabsRow>(find.byType(LibraryTabsRow)).pickedIndex;
 
   testWidgets('a tab request made before the page shows opens that tab, then clears', (
     tester,

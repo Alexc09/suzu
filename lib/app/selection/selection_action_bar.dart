@@ -121,7 +121,7 @@ class _ActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
+          constraints: const BoxConstraints(minHeight: AppSizes.selectionBarHeight),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Column(

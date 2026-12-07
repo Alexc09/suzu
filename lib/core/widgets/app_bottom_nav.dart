@@ -1,136 +1,115 @@
 import 'package:flutter/material.dart';
 
+import '../glass/glass.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_theme.dart';
 
-/// One destination in [AppBottomNav].
-@immutable
-class AppNavItem {
-  const AppNavItem({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-}
-
-/// The bottom navigation, "Flat" look (user's pick 2026-12-06; design tonal-navbar.css): page
-/// colour with a 1 dp hairline on top (outline 70%), equal items, labels always shown, no pill.
-/// Icons are 27 dp outlines (weight 300) in a 48 × 30 box, 3 above the 12/16 label; the picked
-/// tab's icon (weight 400) and bold label are `primary`, the others muted. Sits above the gesture
-/// area.
+/// The bottom bar (design "Glass strip"): full width, 52 high above the gesture area, words only,
+/// with a drop behind the picked word.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
-    required this.items,
+    required this.labels,
     required this.selectedIndex,
     required this.onSelected,
   });
 
-  final List<AppNavItem> items;
+  final List<String> labels;
   final int selectedIndex;
 
   /// Called for every tap, also on the current item (the shell scrolls it to the top).
   final ValueChanged<int> onSelected;
 
-  static const double _hairline = 1;
-  static const double _hairlineAlpha = 0.7;
-
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Material(
-      color: colors.surface,
-      shape: Border(
-        top: BorderSide(
-          color: colors.outline.withValues(alpha: _hairlineAlpha),
-          width: _hairline,
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
+  Widget build(BuildContext context) => GlassPane(
+    kind: GlassKind.bottomBar,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: GlassDropField(
+        kind: GlassDropKind.bottomBar,
         child: Row(
           children: [
-            for (var i = 0; i < items.length; i++)
+            for (final (index, label) in labels.indexed)
               Expanded(
-                child: _NavButton(
-                  item: items[i],
-                  isSelected: i == selectedIndex,
-                  onTap: () => onSelected(i),
+                child: AppNavWord(
+                  label: label,
+                  isSelected: index == selectedIndex,
+                  onTap: () => onSelected(index),
                 ),
               ),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// One Flat item: the icon box and label centred in an 80 high (at least) tap area.
-class _NavButton extends StatelessWidget {
-  const _NavButton({required this.item, required this.isSelected, required this.onTap});
+/// One word of the bottom bar or the landscape rail, inside a [GlassDropField].
+class AppNavWord extends StatelessWidget {
+  const AppNavWord({super.key, required this.label, required this.isSelected, required this.onTap});
 
-  final AppNavItem item;
+  final String label;
   final bool isSelected;
   final VoidCallback onTap;
 
-  static const double _iconBoxWidth = 48;
-  static const double _iconBoxHeight = 30;
-  static const double _iconSize = 27;
-  static const double _iconWeight = 300;
-  static const double _pickedIconWeight = 400;
-  static const double _labelGap = 3;
+  static const double _fontSize = 15;
+  static const double _lineHeight = 20;
+  static const double _weight = 560;
+  static const double _pickedWeight = 750;
+
+  /// Grey can't stay readable over moving covers, so every word has nearly the full text colour.
+  static const double _textShare = 0.88;
   static const double _edgeRoom = 4;
   static const Duration _colorChange = Duration(milliseconds: 200);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final color = isSelected ? colors.primary : colors.onSurfaceVariant;
-    final labelStyle = Theme.of(context).textTheme.labelMedium!.copyWith(
-      color: color,
-      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-    );
+    final weight = isSelected ? _pickedWeight : _weight;
     return Semantics(
       container: true,
       button: true,
       selected: isSelected,
-      label: item.label,
+      label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: AppSizes.navBarHeight),
-          // Keeps large text off the edges; at normal size the content is centred (icon box
-          // top 15.5, design `.nav-item` centred column).
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: _edgeRoom),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: _iconBoxWidth,
-                  height: _iconBoxHeight,
-                  child: Center(
-                    child: TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: color),
-                      duration: _colorChange,
-                      builder: (context, animated, _) => Icon(
-                        item.icon,
-                        size: _iconSize,
-                        fill: 0,
-                        weight: isSelected ? _pickedIconWeight : _iconWeight,
-                        color: animated,
+            child: Center(
+              heightFactor: 1,
+              child: GlassDropTarget(
+                isPicked: isSelected,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: GlassDropSizes.tabHeight),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: GlassDropSizes.wordRoom),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AnimatedDefaultTextStyle(
+                          duration: _colorChange,
+                          style: Theme.of(context).textTheme.labelLarge!.copyWith(
+                            fontSize: _fontSize,
+                            height: _lineHeight / _fontSize,
+                            fontWeight: FontWeight(weight.round()),
+                            fontVariations: [FontVariation.weight(weight)],
+                            color: isSelected
+                                ? colors.onSurface
+                                : Color.lerp(colors.onSurfaceVariant, colors.onSurface, _textShare),
+                          ),
+                          child: Text(label, maxLines: 1),
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: _labelGap),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(item.label, maxLines: 1, style: labelStyle),
-                ),
-              ],
+              ),
             ),
           ),
         ),

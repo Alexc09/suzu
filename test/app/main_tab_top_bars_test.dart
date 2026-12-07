@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/wordmark_slot.dart';
@@ -13,6 +14,7 @@ import 'package:music_player/features/home/home_page.dart';
 import 'package:music_player/features/home/home_state.dart';
 import 'package:music_player/features/home/home_view_model.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/library/library_tabs_row.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_page.dart';
 import 'package:music_player/features/search/search_page.dart';
@@ -25,7 +27,7 @@ import '../features/home/home_test_kit.dart';
 import '../features/playlists/playlist_test_kit.dart';
 import '../features/search/search_test_kit.dart';
 
-/// The 4 main tabs have the small top bar (design change 2026-12-05): the title (Home: the
+/// The main tabs and Search have the small top bar (design change 2026-12-05): the title (Home: the
 /// wordmark) is always in the bar at 22 dp, there is no large title, and the content starts
 /// right under the bar.
 
@@ -47,7 +49,11 @@ final _topBar = find.byType(AppTopBar);
 
 Finder _inTopBar(Finder finder) => find.descendant(of: _topBar, matching: finder);
 
-double _topBarBottom(WidgetTester tester) => tester.getBottomLeft(_topBar).dy;
+/// The bar itself, without the tabs or the search box that stay under it.
+double _topBarBottom(WidgetTester tester) =>
+    tester.getTopLeft(_topBar).dy +
+    MediaQuery.paddingOf(tester.element(_topBar)).top +
+    AppSizes.topBarHeight;
 
 /// The bar shows [title] at 22 dp as a heading, and no page has a large title.
 void _expectSmallTopBar(WidgetTester tester, String title) {
@@ -133,7 +139,7 @@ void main() {
       );
       await _settleWithIsolates(tester);
       _expectSmallTopBar(tester, 'Library');
-      expect(tester.getTopLeft(find.byType(TabBar)).dy, _topBarBottom(tester));
+      expect(tester.getTopLeft(find.byType(LibraryTabsRow)).dy, _topBarBottom(tester));
       expect(find.text('Paper Lanterns'), findsOneWidget);
 
       await expectAccessibleTapTargets(tester);
@@ -145,7 +151,7 @@ void main() {
       await _settleScroll(tester);
       expect(tester.getTopLeft(find.text('Paper Lanterns')).dy, lessThan(songBefore));
       expect(
-        tester.getTopLeft(find.byType(TabBar)).dy,
+        tester.getTopLeft(find.byType(LibraryTabsRow)).dy,
         _topBarBottom(tester),
         reason: 'the tabs stay under the bar',
       );
@@ -181,12 +187,12 @@ void main() {
       );
       await settle(tester);
       _expectSmallTopBar(tester, 'Playlists');
-      final more = _inTopBar(find.byTooltip('More options for Playlists'));
+      final more = _inTopBar(find.byTooltip('More options'));
       expect(more, findsOneWidget);
       expect(
         tester.getCenter(more).dx,
-        greaterThan(tester.getCenter(_inTopBar(find.byTooltip('Settings'))).dx),
-        reason: 'right of Settings',
+        greaterThan(tester.getCenter(_inTopBar(find.byTooltip('Search'))).dx),
+        reason: 'right of Search',
       );
       final newPlaylist = tester.getTopLeft(find.text('New playlist')).dy;
       expect(newPlaylist - _topBarBottom(tester), lessThan(40 * variant.textScale));
@@ -282,7 +288,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LargePageTitle), findsNothing);
     final title = _inTopBar(find.text('Your stats'));
-    expect(tester.widget<Text>(title).style?.fontSize, 22);
+    expect(tester.widget<Text>(title).style?.fontSize, 20);
     expect(
       find.ancestor(of: title, matching: find.byType(AnimatedOpacity)),
       findsNothing,

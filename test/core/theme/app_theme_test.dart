@@ -67,7 +67,7 @@ void main() {
   });
 
   test('springs settle at 1 and the bouncy one overshoots like the spec says', () {
-    for (final spring in [AppMotion.bouncy, AppMotion.standard, AppMotion.soft, AppMotion.flight]) {
+    for (final spring in [AppMotion.bouncy, AppMotion.standard, AppMotion.flight]) {
       expect(spring.curve.transform(1), 1);
       expect(spring.curve.transform(0), 0);
     }
