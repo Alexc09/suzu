@@ -110,7 +110,9 @@ class _PlaylistSongsSliverState extends ConsumerState<PlaylistSongsSliver> {
         ),
         if (shown.isFilterActive) SliverToBoxAdapter(child: ActiveFilterChips(scope: filterScope)),
         if (shown.songIds.isEmpty)
-          SliverToBoxAdapter(child: NoSongsMatchFilters(scope: filterScope))
+          SliverToBoxAdapter(
+            child: NoSongsMatchFilters(scope: filterScope, listKey: widget.listKey),
+          )
         else if (widget.onHold case final onHold?)
           MovableSongs(
             playlistId: playlist.id,
