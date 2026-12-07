@@ -7628,6 +7628,18 @@ abstract class AppLocalizations {
   /// **'{title} · {time}'**
   String searchLyricSongAndTime(String title, String time);
 
+  /// Now playing ⋮ menu item while the cover shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Show lyrics'**
+  String get nowPlayingShowLyrics;
+
+  /// Now playing ⋮ menu item while the lyrics show.
+  ///
+  /// In en, this message translates to:
+  /// **'Show cover'**
+  String get nowPlayingShowCover;
+
   /// Now playing quick action that shows or hides the lyrics.
   ///
   /// In en, this message translates to:

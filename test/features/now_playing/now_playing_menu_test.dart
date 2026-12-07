@@ -21,7 +21,7 @@ import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
 import 'now_playing_test_kit.dart';
 
-/// The ⋮ menu (Sleep timer, Song info, Edit tags), the sleep timer and the Add quick action.
+/// The ⋮ menu items, the sleep timer and the Add quick action.
 void main() {
   late AppDatabase db;
   late List<int> ids;
@@ -29,6 +29,7 @@ void main() {
   late InMemorySettingsStore settings;
   final clock = FixedClock(DateTime(2026, 3, 1, 15));
   final tagEditorCalls = <int>[];
+  final trimCalls = <int>[];
   final addSheetCalls = <int>[];
 
   setUpAll(loadAppFonts);
@@ -40,6 +41,7 @@ void main() {
     player = idlePlayer();
     settings = InMemorySettingsStore(saved);
     tagEditorCalls.clear();
+    trimCalls.clear();
     addSheetCalls.clear();
     await player.setQueue([
       for (var i = 0; i < 3; i++) queueItem(ids[i], title: madeUpTitles[i]),
@@ -58,6 +60,7 @@ void main() {
       nowPlayingMenuSeamsProvider.overrideWithValue(
         NowPlayingMenuSeams(
           openTagEditor: (context, songId) => tagEditorCalls.add(songId),
+          openTrimSong: (context, songId) => trimCalls.add(songId),
           openAddToPlaylist: (context, songId) async => addSheetCalls.add(songId),
         ),
       ),
@@ -91,21 +94,40 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the ⋮ menu lists Sleep timer, Song info and Edit tags', (tester) async {
+  testWidgets('the ⋮ menu has Show lyrics, Sleep timer, Song info, Edit tags and Trim song', (
+    tester,
+  ) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
     await tester.tap(find.byTooltip('More options'));
     await settle(tester);
-    for (final item in ['Sleep timer', 'Edit tags']) {
-      expect(find.text(item), findsOneWidget);
-    }
-    // The menu's Song info, over the page's Song info button.
-    expect(find.text('Song info'), findsNWidgets(2));
+    // `.last`: the page has a Song info button too.
+    final tops = [
+      for (final item in ['Show lyrics', 'Sleep timer', 'Song info', 'Edit tags', 'Trim song'])
+        tester.getTopLeft(find.text(item).last).dy,
+    ];
+    expect(tops, [...tops]..sort());
     await tester.tap(find.text('Edit tags'));
     await settle(tester);
     expect(tagEditorCalls, [ids[0]]);
+    await openMenuItem(tester, 'Trim song');
+    expect(trimCalls, [ids[0]]);
+    await finish(tester);
+  });
+
+  testWidgets('Show lyrics does what the Lyrics button does; then it is Show cover', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await openMenuItem(tester, 'Show lyrics');
+    expect(find.text('No lyrics for this song'), findsOneWidget);
+    await openMenuItem(tester, 'Show cover');
+    expect(find.text('No lyrics for this song'), findsNothing);
     await finish(tester);
   });
 

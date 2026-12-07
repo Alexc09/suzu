@@ -13,8 +13,7 @@ import 'now_playing_head.dart';
 import 'now_playing_view_model.dart';
 import 'snack_bar_place.dart';
 
-/// Now playing (spec §4.10): the big cover, its lyrics mode and the ⋮ menu (sleep timer, Song
-/// info, Edit tags).
+/// Now playing (spec §4.10): the big cover, its lyrics mode and the ⋮ menu.
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key, this.startsInLyrics = false});
 

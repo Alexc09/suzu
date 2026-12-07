@@ -256,6 +256,7 @@ List<Override> featureActionOverrides() => [
   nowPlayingMenuSeamsProvider.overrideWith(
     (ref) => NowPlayingMenuSeams(
       openTagEditor: (context, songId) => _openTagEditor(context, [songId]),
+      openTrimSong: _openTrimSong,
       openAddToPlaylist: (context, songId) => _addToPlaylist(ref, context, [songId]),
     ),
   ),

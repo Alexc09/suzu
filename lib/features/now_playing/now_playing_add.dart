@@ -8,10 +8,13 @@ import '../../data/settings/now_playing_add_target_store.dart';
 /// the app. Null parts are not wired yet: their menu item or pop-up button is left out.
 @immutable
 class NowPlayingMenuSeams {
-  const NowPlayingMenuSeams({this.openTagEditor, this.openAddToPlaylist});
+  const NowPlayingMenuSeams({this.openTagEditor, this.openTrimSong, this.openAddToPlaylist});
 
   /// ⋮ › Edit tags: opens the tag editor for one song.
   final void Function(BuildContext context, int songId)? openTagEditor;
+
+  /// ⋮ › Trim song: opens Trim song for one song over the player.
+  final void Function(BuildContext context, int songId)? openTrimSong;
 
   /// Add's pop-up › Change: opens "Add to playlist" for one song.
   final Future<void> Function(BuildContext context, int songId)? openAddToPlaylist;

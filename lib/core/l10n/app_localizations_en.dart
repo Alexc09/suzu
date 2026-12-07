@@ -5658,6 +5658,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nowPlayingShowLyrics => 'Show lyrics';
+
+  @override
+  String get nowPlayingShowCover => 'Show cover';
+
+  @override
   String get nowPlayingLyrics => 'Lyrics';
 
   @override
