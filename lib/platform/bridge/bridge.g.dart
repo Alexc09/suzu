@@ -2348,6 +2348,8 @@ class TrimSongInfo {
     required this.fileType,
     required this.isSupported,
     required this.durationMs,
+    required this.canChangeFiles,
+    required this.androidVersion,
   });
 
   /// The file's extension in lower case (`mp3`, `wav`, `m4a`, `flac`…).
@@ -2359,11 +2361,19 @@ class TrimSongInfo {
   /// The song's length as the media store knows it.
   int durationMs;
 
+  /// False on Android 10 and older, where the app can't change files.
+  bool canChangeFiles;
+
+  /// The phone's Android version as people know it (`10`, `16`).
+  String androidVersion;
+
   List<Object?> _toList() {
     return <Object?>[
       fileType,
       isSupported,
       durationMs,
+      canChangeFiles,
+      androidVersion,
     ];
   }
 
@@ -2376,6 +2386,8 @@ class TrimSongInfo {
       fileType: result[0]! as String,
       isSupported: result[1]! as bool,
       durationMs: result[2]! as int,
+      canChangeFiles: result[3]! as bool,
+      androidVersion: result[4]! as String,
     );
   }
 
@@ -2388,7 +2400,7 @@ class TrimSongInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(fileType, other.fileType) && _deepEquals(isSupported, other.isSupported) && _deepEquals(durationMs, other.durationMs);
+    return _deepEquals(fileType, other.fileType) && _deepEquals(isSupported, other.isSupported) && _deepEquals(durationMs, other.durationMs) && _deepEquals(canChangeFiles, other.canChangeFiles) && _deepEquals(androidVersion, other.androidVersion);
   }
 
   @override
@@ -2397,7 +2409,61 @@ class TrimSongInfo {
 
   @override
   String toString() {
-    return 'TrimSongInfo(fileType: $fileType, isSupported: $isSupported, durationMs: $durationMs)';
+    return 'TrimSongInfo(fileType: $fileType, isSupported: $isSupported, durationMs: $durationMs, canChangeFiles: $canChangeFiles, androidVersion: $androidVersion)';
+  }
+}
+
+/// A song's waveform in blocks of about 23 ms: small enough (155 KB for an hour) to cross the
+/// bridge once and stay with the page, which zooms and scrolls without asking again.
+class TrimWaveformData {
+  TrimWaveformData({
+    required this.levels,
+    required this.blockMs,
+  });
+
+  /// The loudest sample of each block, 0–255, where 255 is the song's loudest one.
+  Uint8List levels;
+
+  /// How long one block is.
+  double blockMs;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      levels,
+      blockMs,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static TrimWaveformData decode(Object result) {
+    result as List<Object?>;
+    return TrimWaveformData(
+      levels: result[0]! as Uint8List,
+      blockMs: result[1]! as double,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TrimWaveformData || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(levels, other.levels) && _deepEquals(blockMs, other.blockMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TrimWaveformData(levels: $levels, blockMs: $blockMs)';
   }
 }
 
@@ -2595,8 +2661,11 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TrimSongInfo) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is TrimResult) {
+    }    else if (value is TrimWaveformData) {
       buffer.putUint8(170);
+      writeValue(buffer, value.encode());
+    }    else if (value is TrimResult) {
+      buffer.putUint8(171);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2698,6 +2767,8 @@ class _PigeonCodec extends StandardMessageCodec {
       case 169:
         return TrimSongInfo.decode(readValue(buffer)!);
       case 170:
+        return TrimWaveformData.decode(readValue(buffer)!);
+      case 171:
         return TrimResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -4766,15 +4837,15 @@ class TrimHostApi {
     return pigeonVar_replyValue! as TrimSongInfo;
   }
 
-  /// The whole song's waveform: the loudest sample (0–1) in each of [binCount] equal slices.
-  Future<Float64List> loadPeaks(int mediaStoreId, int binCount) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.loadPeaks$pigeonVar_messageChannelSuffix';
+  /// The whole song's waveform.
+  Future<TrimWaveformData> loadWaveform(int mediaStoreId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.loadWaveform$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId, binCount]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -4782,7 +4853,7 @@ class TrimHostApi {
         isNullValid: false,
     )
     ;
-    return pigeonVar_replyValue! as Float64List;
+    return pigeonVar_replyValue! as TrimWaveformData;
   }
 
   /// Asks for write access (one system prompt, not again when already granted), cuts the song
@@ -4840,12 +4911,35 @@ class TrimHostApi {
     )
     ;
   }
+
+  /// The part of the app's view (in pixels) where a swipe from the side drags a trim handle
+  /// instead of going Back. An empty box gives the sides back to Android.
+  Future<void> setHandleArea(int left, int top, int right, int bottom) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.TrimHostApi.setHandleArea$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[left, top, right, bottom]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
-/// Kotlin → Flutter: the preview reached its end or failed.
+/// Kotlin → Flutter: what the preview player does.
 abstract class TrimEvents {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
+  /// Sound started or paused at [positionMs] of the song (starting takes a moment).
+  void onPreviewPlaying(bool isPlaying, int positionMs);
+
+  /// The preview reached its end or failed.
   void onPreviewEnded();
 
   static void setUp(TrimEvents? api, {
@@ -4854,6 +4948,28 @@ abstract class TrimEvents {
   }) 
 {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.TrimEvents.onPreviewPlaying$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final bool arg_isPlaying = args[0]! as bool;
+          final int arg_positionMs = args[1]! as int;
+          try {
+            api.onPreviewPlaying(arg_isPlaying, arg_positionMs);
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
           'dev.flutter.pigeon.music_player.TrimEvents.onPreviewEnded$messageChannelSuffix', pigeonChannelCodec,

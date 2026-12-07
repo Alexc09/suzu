@@ -11,11 +11,13 @@ import java.io.File
  */
 class DecoderTrimAudio(private val decoder: AudioDecoder) : DecodedLength {
 
-    /** The song's waveform in [binCount] slices. Throws [AudioDecodeException]. */
-    fun peaks(uri: Uri, binCount: Int): DoubleArray {
+    /** The song's waveform. Throws [AudioDecodeException]. */
+    fun waveform(uri: Uri): Waveform {
         val peaks = WaveformPeaks()
-        decoder.decode(uri, onFormat = {}, onMono = { _, _ -> }, onInterleaved = peaks::add)
-        return peaks.bins(binCount)
+        val sampleRate = decoder.decode(uri, onFormat = {}, onMono = { _, _ -> }, onInterleaved = peaks::add)
+        val levels = peaks.levels()
+        if (sampleRate <= 0 || levels.isEmpty()) throw AudioDecodeException("The song has no sound")
+        return Waveform(levels, peaks.framesPerBlock * MS_PER_SECOND.toDouble() / sampleRate)
     }
 
     override fun durationMsOf(file: File): Long? {

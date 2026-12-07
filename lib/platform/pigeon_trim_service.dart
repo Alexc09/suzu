@@ -9,10 +9,11 @@ import 'trim_service.dart';
 /// [TrimService] backed by the Kotlin TrimBridge.
 class PigeonTrimService implements TrimService {
   PigeonTrimService({pg.TrimHostApi? hostApi}) : _hostApi = hostApi ?? pg.TrimHostApi() {
-    pg.TrimEvents.setUp(_TrimEventsReceiver(() => _previewEnded.add(null)));
+    pg.TrimEvents.setUp(_TrimEventsReceiver(_previewPlaying.add, () => _previewEnded.add(null)));
   }
 
   final pg.TrimHostApi _hostApi;
+  final _previewPlaying = StreamController<TrimPreviewMoment>.broadcast();
   final _previewEnded = StreamController<void>.broadcast();
 
   @override
@@ -22,12 +23,16 @@ class PigeonTrimService implements TrimService {
       fileType: info.fileType,
       isSupported: info.isSupported,
       durationMs: info.durationMs,
+      canChangeFiles: info.canChangeFiles,
+      androidVersion: info.androidVersion,
     );
   }
 
   @override
-  Future<List<double>> loadPeaks(int mediaStoreId, int binCount) async =>
-      List.unmodifiable(await _hostApi.loadPeaks(mediaStoreId, binCount));
+  Future<TrimWaveformLevels> loadWaveform(int mediaStoreId) async {
+    final data = await _hostApi.loadWaveform(mediaStoreId);
+    return TrimWaveformLevels(levels: data.levels, blockMs: data.blockMs);
+  }
 
   @override
   Future<TrimOutcome> trim(int mediaStoreId, {required int startMs, required int endMs}) async {
@@ -55,18 +60,31 @@ class PigeonTrimService implements TrimService {
   Future<void> stopPreview() => _hostApi.stopPreview();
 
   @override
+  Stream<TrimPreviewMoment> get previewPlaying => _previewPlaying.stream;
+
+  @override
   Stream<void> get previewEnded => _previewEnded.stream;
+
+  @override
+  Future<void> setHandleArea(({int left, int top, int right, int bottom})? area) =>
+      _hostApi.setHandleArea(area?.left ?? 0, area?.top ?? 0, area?.right ?? 0, area?.bottom ?? 0);
 
   void dispose() {
     pg.TrimEvents.setUp(null);
+    _previewPlaying.close();
     _previewEnded.close();
   }
 }
 
 class _TrimEventsReceiver implements pg.TrimEvents {
-  _TrimEventsReceiver(this._onEnded);
+  _TrimEventsReceiver(this._onPlaying, this._onEnded);
 
+  final ValueChanged<TrimPreviewMoment> _onPlaying;
   final void Function() _onEnded;
+
+  @override
+  void onPreviewPlaying(bool isPlaying, int positionMs) =>
+      _onPlaying((isPlaying: isPlaying, positionMs: positionMs));
 
   @override
   void onPreviewEnded() => _onEnded();

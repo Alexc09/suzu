@@ -7141,7 +7141,102 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimSongSave => 'Save';
 
   @override
-  String get trimSongHint => 'Drag the two handles to choose the part to keep.';
+  String trimSongFacts(String artist, String length, String type) {
+    return '$artist · $length · $type';
+  }
+
+  @override
+  String get trimSongHint => 'Drag the two handles to choose the part to keep. Pinch to zoom in.';
+
+  @override
+  String get trimSongReading => 'Reading the song…';
+
+  @override
+  String get trimSongWaveformFailed => 'Couldn’t read this song’s sound.';
+
+  @override
+  String get trimSongWaveformFailedBody =>
+      'The file may be damaged. The song still plays as before.';
+
+  @override
+  String get trimSongTryAgain => 'Try again';
+
+  @override
+  String trimSongUnsupported(String type) {
+    return 'Trimming isn’t available for $type files yet.';
+  }
+
+  @override
+  String get trimSongUnsupportedBody => 'MP3, WAV and M4A songs can be trimmed.';
+
+  @override
+  String get trimSongAndroidTooOld => 'Trimming songs needs Android 11 or newer.';
+
+  @override
+  String trimSongAndroidTooOldBody(String version) {
+    return 'This phone runs Android $version. The song still plays as before.';
+  }
+
+  @override
+  String get trimSongStartHandle => 'Start of the part to keep';
+
+  @override
+  String get trimSongEndHandle => 'End of the part to keep';
+
+  @override
+  String trimSongStartValue(String time) {
+    return 'Start $time';
+  }
+
+  @override
+  String trimSongEndValue(String time) {
+    return 'End $time';
+  }
+
+  @override
+  String get trimSongPlayFromView => 'Play from the middle of the part in view';
+
+  @override
+  String trimSongKeptEarlier(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the kept part $_temp0 earlier';
+  }
+
+  @override
+  String trimSongKeptLater(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the kept part $_temp0 later';
+  }
+
+  @override
+  String get trimSongZoomOut => 'Zoom out';
+
+  @override
+  String get trimSongZoomIn => 'Zoom in';
+
+  @override
+  String get trimSongInView => 'Part of the song in view';
+
+  @override
+  String trimSongRange(String start, String end) {
+    return '$start to $end';
+  }
 
   @override
   String get trimSongStart => 'Start';
@@ -7153,50 +7248,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimSongNewLength => 'New length';
 
   @override
-  String trimSongStepBack(String seconds) {
-    return '−$seconds s';
+  String trimSongOldLength(String length) {
+    return 'was $length';
   }
 
   @override
-  String trimSongStepForward(String seconds) {
-    return '+$seconds s';
-  }
-
-  @override
-  String trimSongNudgeLabel(String edge, String step) {
-    return '$edge: $step';
-  }
-
-  @override
-  String trimSongStartHandle(String time) {
-    return 'Start handle, $time';
-  }
-
-  @override
-  String trimSongEndHandle(String time) {
-    return 'End handle, $time';
-  }
-
-  @override
-  String get trimSongPlayFromStart => 'Play from start';
+  String get trimSongPlay => 'Play';
 
   @override
   String trimSongPlayLast(int seconds) {
-    return 'Play the last $seconds s';
+    return 'Play the last $seconds s';
   }
 
   @override
   String get trimSongStop => 'Stop';
 
   @override
-  String get trimSongReading => 'Reading the song…';
+  String get trimSongTapTip => 'Tap inside the kept part to play from there.';
 
   @override
-  String get trimSongWaveformFailed => 'Couldn’t read this song’s sound.';
+  String get trimSongFineTune => 'Fine-tune';
 
   @override
-  String trimSongUnsupported(String type) {
-    return 'Trimming isn’t available for $type files yet.';
+  String trimSongStepBack(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '−$secondsString s';
+  }
+
+  @override
+  String trimSongStepForward(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    return '+$secondsString s';
+  }
+
+  @override
+  String trimSongStartEarlier(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the start $_temp0 earlier';
+  }
+
+  @override
+  String trimSongStartLater(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the start $_temp0 later';
+  }
+
+  @override
+  String trimSongEndEarlier(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the end $_temp0 earlier';
+  }
+
+  @override
+  String trimSongEndLater(num seconds) {
+    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String secondsString = secondsNumberFormat.format(seconds);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: '$secondsString seconds',
+      one: '1 second',
+    );
+    return 'Move the end $_temp0 later';
   }
 
   @override
@@ -7208,10 +7350,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trimSongConfirmBody => 'The cut parts are removed from the file for good.';
 
   @override
+  String get trimSongKeeps => 'Keeps';
+
+  @override
+  String get trimSongLength => 'Length';
+
+  @override
+  String trimSongLengthChange(String oldLength, String newLength) {
+    return '$oldLength → $newLength';
+  }
+
+  @override
   String get trimSongCancel => 'Cancel';
 
   @override
   String get trimSongConfirmCut => 'Cut and save';
+
+  @override
+  String get trimSongTrimming => 'Trimming…';
 
   @override
   String trimSongDone(String title, String oldLength, String newLength) {
@@ -7220,11 +7376,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String trimSongFailed(String title) {
-    return 'Couldn’t trim “$title”. The file wasn’t changed.';
+    return 'Couldn’t trim “$title”.';
   }
 
   @override
-  String get trimSongAndroidTooOld => 'Trimming songs needs Android 11 or newer.';
+  String get trimSongFileUnchanged => 'The file wasn’t changed.';
 
   @override
   String get trimSongNoSpace => 'Not enough free space on the phone to trim this song safely.';
@@ -7232,6 +7388,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trimSongRestoreFailed =>
       'Writing failed, and the old file couldn’t be put back. A copy of it is kept in the app’s files.';
+
+  @override
+  String get trimSongOk => 'OK';
 
   @override
   String get whatsNewTitle => 'What’s new';
