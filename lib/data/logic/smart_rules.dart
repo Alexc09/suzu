@@ -6,6 +6,7 @@ import 'labels.dart' show styleFamilyValue;
 import 'mood_instrument_tags.dart';
 import 'old_sound_tags.dart';
 import 'song_facts.dart';
+import 'song_sort.dart';
 
 /// Smart playlists' rules (design `tonal-rules.js`): the model and its JSON codec. A song must
 /// match every rule; one rule may hold several values, and then any of them is enough
@@ -268,6 +269,7 @@ class SmartPlaylist {
     required this.rules,
     required this.createdAt,
     required this.updatedAt,
+    this.sort,
   });
 
   final int id;
@@ -275,6 +277,9 @@ class SmartPlaylist {
   final List<SmartRule> rules;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// How its page is sorted; null until the user picks one.
+  final SongSortChoice? sort;
 
   bool get usesAiTags => smartRulesUseAiTags(rules);
 
@@ -285,10 +290,11 @@ class SmartPlaylist {
       other.name == name &&
       listEquals(other.rules, rules) &&
       other.createdAt == createdAt &&
-      other.updatedAt == updatedAt;
+      other.updatedAt == updatedAt &&
+      other.sort == sort;
 
   @override
-  int get hashCode => Object.hash(id, name, Object.hashAll(rules), createdAt, updatedAt);
+  int get hashCode => Object.hash(id, name, Object.hashAll(rules), createdAt, updatedAt, sort);
 
   @override
   String toString() => 'SmartPlaylist($id, $name, $rules)';

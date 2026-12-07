@@ -1,3 +1,4 @@
+import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import 'backup_document.dart';
 import 'backup_song_matcher.dart';
@@ -17,7 +18,16 @@ class RestorePlan {
     this.smartPlaylists,
   });
 
-  final List<({String name, DateTime createdAt, DateTime updatedAt, List<int> songIds})>? playlists;
+  final List<
+    ({
+      String name,
+      DateTime createdAt,
+      DateTime updatedAt,
+      List<int> songIds,
+      SongSortChoice? sort,
+    })
+  >?
+  playlists;
   final List<({int songId, DateTime addedAt})>? favourites;
   final List<({int songId, int stars, DateTime ratedAt})>? ratings;
 
@@ -88,6 +98,7 @@ class RestoreSkips {
       createdAt: playlist.createdAt,
       updatedAt: playlist.updatedAt,
       songIds: songIds,
+      sort: playlist.sort,
     );
   }).toList();
 

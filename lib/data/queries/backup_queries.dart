@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../logic/song_sort.dart';
 import '../backup/backup_document.dart';
 import '../backup/backup_restore_plan.dart';
 import '../backup/backup_song_matcher.dart';
@@ -125,6 +126,7 @@ extension BackupQueries on AppDatabase {
             createdAt: p.createdAt,
             updatedAt: p.updatedAt,
             songs: songsByPlaylist[p.id] ?? const [],
+            sort: SongSortChoice.fromSaved(p.sortKey, isDescending: p.isSortDescending),
           ),
       ],
       favourites: [
@@ -174,6 +176,7 @@ extension BackupQueries on AppDatabase {
             createdAt: p.createdAt,
             updatedAt: p.updatedAt,
             rules: smartRulesFromJsonText(p.rulesJson),
+            sort: SongSortChoice.fromSaved(p.sortKey, isDescending: p.isSortDescending),
           ),
       ],
     );
@@ -220,6 +223,8 @@ extension BackupQueries on AppDatabase {
             name: playlist.name,
             createdAt: playlist.createdAt,
             updatedAt: playlist.updatedAt,
+            sortKey: Value(playlist.sort?.key.name),
+            isSortDescending: Value(playlist.sort?.isDescending),
           ),
         );
         await batch(
@@ -298,6 +303,8 @@ extension BackupQueries on AppDatabase {
               rulesJson: smartRulesToJsonText(p.rules),
               createdAt: p.createdAt,
               updatedAt: p.updatedAt,
+              sortKey: Value(p.sort?.key.name),
+              isSortDescending: Value(p.sort?.isDescending),
             ),
         ]),
       );

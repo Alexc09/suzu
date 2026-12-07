@@ -17,7 +17,9 @@ import '../logic/old_sound_tags.dart';
 /// - 6: the `smart_playlists` table.
 /// - 7: moods replace the Sound tags: same tables, but Sound fixes and pins and the one-mood fixes
 ///   are rewritten as mood fixes and pins. (Smart playlist rules are read in the old form too.)
-const int currentSchemaVersion = 7;
+/// - 8: `sort_key` and `is_sort_descending` in `playlists` and `smart_playlists` (the sort of each
+///   playlist's page).
+const int currentSchemaVersion = 8;
 
 /// Builds the migration strategy for [db].
 ///
@@ -37,6 +39,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       // createTable is CREATE TABLE IF NOT EXISTS, so this is safe when the table is there.
       if (from < 6) await migrator.createTable(db.smartPlaylists);
       if (from < 7) await _moveSoundTagsToMoods(db);
+      if (from < 8) await _addPlaylistSorts(db, migrator);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');
@@ -168,6 +171,20 @@ Future<void> _moveFixes(
     }
   }
   await db.customStatement('DELETE FROM $table WHERE $kindColumn = ?', [oldKind]);
+}
+
+/// Version 8. Existing playlists keep null: no sort picked yet.
+Future<void> _addPlaylistSorts(AppDatabase db, Migrator migrator) async {
+  Future<void> addTo(TableInfo table, List<GeneratedColumn> columns) async {
+    // From before version 6, smart_playlists was just made with these columns.
+    final existing = await _columnNames(db, table.actualTableName);
+    for (final column in columns) {
+      if (!existing.contains(column.name)) await migrator.addColumn(table, column);
+    }
+  }
+
+  await addTo(db.playlists, [db.playlists.sortKey, db.playlists.isSortDescending]);
+  await addTo(db.smartPlaylists, [db.smartPlaylists.sortKey, db.smartPlaylists.isSortDescending]);
 }
 
 Future<bool> _indexExists(AppDatabase db, String indexName) async {

@@ -421,6 +421,42 @@ void main() {
     });
   });
 
+  group('v7 to v8 (the sort of each playlist)', () {
+    Future<AppDatabase> migratedFromV7({bool hasPartOfTheChange = false}) async {
+      final schema = await verifier.schemaAt(7);
+      final raw = schema.rawDatabase;
+      raw.execute(
+        'INSERT INTO playlists (id, name, created_at, updated_at) '
+        "VALUES (3, 'Evening', 1700000000, 1700000001)",
+      );
+      raw.execute(
+        'INSERT INTO smart_playlists (id, name, rules_json, created_at, updated_at) '
+        "VALUES (4, 'Liked', ?, 1700000000, 1700000001)",
+        ['{"version":1,"rules":[{"field":"liked","op":"is","values":["yes"]}]}'],
+      );
+      if (hasPartOfTheChange) raw.execute('ALTER TABLE playlists ADD COLUMN sort_key TEXT NULL');
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, currentSchemaVersion);
+      return db;
+    }
+
+    for (final hasPartOfTheChange in [false, true]) {
+      test('keeps the playlists, with no sort picked (part of the change there: '
+          '$hasPartOfTheChange)', () async {
+        final db = await migratedFromV7(hasPartOfTheChange: hasPartOfTheChange);
+        final playlist = (await db.select(db.playlists).get()).single;
+        expect((playlist.id, playlist.name), (3, 'Evening'));
+        expect((playlist.sortKey, playlist.isSortDescending), (null, null));
+        expect(playlist.updatedAt, DateTime.fromMillisecondsSinceEpoch(1700000001 * 1000));
+        final smart = (await db.smartPlaylistQueries.all()).single;
+        expect((smart.id, smart.name), (4, 'Liked'));
+        expect((smart.sortKey, smart.isSortDescending), (null, null));
+        expect(smartRulesFromJsonText(smart.rulesJson).single.field, SmartField.liked);
+        await db.close();
+      });
+    }
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);

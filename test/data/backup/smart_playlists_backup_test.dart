@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/backup/backup_codec.dart';
 import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/logic/song_sort.dart';
+import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/data/repositories/smart_playlist_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 
@@ -64,6 +66,42 @@ void main() {
     final undone = await smartOf(newPhone);
     expect(undone.single.$1, 'Old one');
     expect(undone.single.$2, kim);
+  });
+
+  group('the sort of a playlist', () {
+    const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);
+    const byLength = SongSortChoice(SongSortKey.length, SortDirection.ascending);
+
+    Future<Map<String, Object?>> backupWithSorts() async {
+      final playlists = PlaylistRepository(oldPhone.db, oldPhone.clock.asClock);
+      await playlists.saveSort(await playlists.create('Evening'), byYear);
+      await repoOf(
+        oldPhone,
+      ).saveSort(await repoOf(oldPhone).create('Quiet focus', quiet), byLength);
+      return backupToJson(await oldPhone.service.snapshot());
+    }
+
+    Future<(SongSortChoice?, SongSortChoice?)> restoredSorts(Map<String, Object?> json) async {
+      await newPhone.service.restore(backupFromJson(json));
+      final playlist = (await newPhone.db.playlistQueries.allPlaylists()).single;
+      return (playlist.sort, (await repoOf(newPhone).all()).single.sort);
+    }
+
+    Map<String, Object?> entryOf(Map<String, Object?> json, String key) =>
+        (json[key]! as List).single as Map<String, Object?>;
+
+    test('goes through a backup', () async {
+      final json = await backupWithSorts();
+      expect(entryOf(json, 'playlists')['sort'], {'by': 'year', 'descending': true});
+      expect(await restoredSorts(json), (byYear, byLength));
+    });
+
+    test('is none from an older backup, or when this version does not know it', () async {
+      final json = await backupWithSorts();
+      entryOf(json, 'playlists').remove('sort');
+      entryOf(json, 'smartPlaylists')['sort'] = {'by': 'loudness', 'descending': true};
+      expect(await restoredSorts(json), (null, null));
+    });
   });
 
   test('a backup without the key leaves smart playlists as they are', () async {

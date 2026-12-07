@@ -159,6 +159,10 @@ class Playlists extends Table {
   TextColumn get name => text()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  /// How its page is sorted (`SongSortKey.name`) and which way; null until the user picks one.
+  TextColumn get sortKey => text().nullable()();
+  BoolColumn get isSortDescending => boolean().nullable()();
 }
 
 /// Ordered songs of a playlist. A song may appear more than once.
@@ -236,4 +240,8 @@ class SmartPlaylists extends Table {
   TextColumn get rulesJson => text()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  /// How its page is sorted (`SongSortKey.name`) and which way; null until the user picks one.
+  TextColumn get sortKey => text().nullable()();
+  BoolColumn get isSortDescending => boolean().nullable()();
 }

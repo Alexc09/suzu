@@ -7,6 +7,7 @@ import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../logic/smart_rule_matching.dart';
 import '../logic/smart_rules.dart';
+import '../logic/song_sort.dart';
 import 'song_facts_repository.dart';
 
 export '../logic/smart_rule_matching.dart';
@@ -70,6 +71,16 @@ class SmartPlaylistRepository {
     SmartPlaylistsCompanion(name: Value(_checkedName(name)), rulesJson: Value(_rulesText(rules))),
   );
 
+  /// Remembers how the playlist's page is sorted. Leaves `updatedAt` alone: the playlist itself
+  /// does not change.
+  Future<void> saveSort(int id, SongSortChoice sort) => _db.smartPlaylistQueries.updateRow(
+    id,
+    SmartPlaylistsCompanion(
+      sortKey: Value(sort.key.name),
+      isSortDescending: Value(sort.isDescending),
+    ),
+  );
+
   Future<void> _update(int id, SmartPlaylistsCompanion changes) async {
     final updated = await _db.smartPlaylistQueries.updateRow(
       id,
@@ -85,7 +96,7 @@ class SmartPlaylistRepository {
     return playlist;
   });
 
-  /// Puts [playlist] back exactly as it was: same id, name, rules and times, so it returns to
+  /// Puts [playlist] back exactly as it was: same id, name, rules, times and sort, so it returns to
   /// its place. Undo of Delete, and of "Saved" after editing (it replaces the edited one).
   Future<void> restore(SmartPlaylist playlist) => _db
       .into(_db.smartPlaylists)
@@ -96,6 +107,8 @@ class SmartPlaylistRepository {
           rulesJson: smartRulesToJsonText(playlist.rules),
           createdAt: playlist.createdAt,
           updatedAt: playlist.updatedAt,
+          sortKey: Value(playlist.sort?.key.name),
+          isSortDescending: Value(playlist.sort?.isDescending),
         ),
         mode: InsertMode.insertOrReplace,
       );
@@ -180,6 +193,7 @@ class SmartPlaylistRepository {
     rules: smartRulesFromJsonText(row.rulesJson),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+    sort: SongSortChoice.fromSaved(row.sortKey, isDescending: row.isSortDescending),
   );
 
   static String _rulesText(List<SmartRule> rules) =>

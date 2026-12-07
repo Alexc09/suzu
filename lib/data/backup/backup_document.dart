@@ -1,3 +1,4 @@
+import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/smart_rules.dart';
 
@@ -94,6 +95,7 @@ class BackupPlaylist {
     required this.createdAt,
     required this.updatedAt,
     required this.songs,
+    this.sort,
   });
 
   final String name;
@@ -102,6 +104,10 @@ class BackupPlaylist {
 
   /// Places in [BackupDocument.songs], in playlist order. A song may appear more than once.
   final List<int> songs;
+
+  /// How its page is sorted; null when none was picked, and in backups from before playlists
+  /// could be sorted.
+  final SongSortChoice? sort;
 }
 
 class BackupFavourite {
@@ -183,10 +189,14 @@ class BackupSmartPlaylist {
     required this.createdAt,
     required this.updatedAt,
     required this.rules,
+    this.sort,
   });
 
   final String name;
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<SmartRule> rules;
+
+  /// See [BackupPlaylist.sort].
+  final SongSortChoice? sort;
 }

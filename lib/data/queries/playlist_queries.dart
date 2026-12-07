@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../database/tables.dart';
+import '../logic/song_sort.dart';
 import 'library_song.dart';
 
 part 'playlist_queries.g.dart';
@@ -63,6 +64,15 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
   Future<int> renamePlaylist(int playlistId, String name, DateTime now) =>
       (update(playlists)..where((p) => p.id.equals(playlistId))).write(
         PlaylistsCompanion(name: Value(name), updatedAt: Value(now)),
+      );
+
+  /// Leaves `updatedAt` alone: the playlist itself does not change.
+  Future<void> saveSort(int playlistId, SongSortChoice sort) =>
+      (update(playlists)..where((p) => p.id.equals(playlistId))).write(
+        PlaylistsCompanion(
+          sortKey: Value(sort.key.name),
+          isSortDescending: Value(sort.isDescending),
+        ),
       );
 
   Future<void> touch(int playlistId, DateTime now) => (update(

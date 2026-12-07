@@ -1,5 +1,6 @@
 import '../clock.dart';
 import '../database/app_database.dart';
+import '../logic/song_sort.dart';
 import '../queries/playlist_queries.dart';
 
 export '../queries/playlist_queries.dart'
@@ -10,6 +11,11 @@ class DeletedPlaylist {
   const DeletedPlaylist(this.playlist, this.entries);
   final Playlist playlist;
   final List<PlaylistSong> entries;
+}
+
+extension PlaylistSort on Playlist {
+  /// The page's sort; null until the user picks one.
+  SongSortChoice? get sort => SongSortChoice.fromSaved(sortKey, isDescending: isSortDescending);
 }
 
 /// Playlists and their ordered songs.
@@ -29,6 +35,10 @@ class PlaylistRepository {
     final updated = await _queries.renamePlaylist(playlistId, _checkedName(name), _clock());
     if (updated == 0) throw StateError('No playlist with id $playlistId.');
   }
+
+  /// Remembers how the playlist's page is sorted. The playlist's own order stays as it is.
+  Future<void> saveSort(int playlistId, SongSortChoice sort) =>
+      _queries.saveSort(playlistId, sort);
 
   /// Deletes it and returns it as it was (for [restore]), or null when there was none.
   Future<DeletedPlaylist?> delete(int playlistId) => _db.transaction(() async {

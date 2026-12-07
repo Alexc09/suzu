@@ -3996,8 +3996,40 @@ class $PlaylistsTable extends Playlists
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sortKeyMeta = const VerificationMeta(
+    'sortKey',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
+  late final GeneratedColumn<String> sortKey = GeneratedColumn<String>(
+    'sort_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isSortDescendingMeta = const VerificationMeta(
+    'isSortDescending',
+  );
+  @override
+  late final GeneratedColumn<bool> isSortDescending = GeneratedColumn<bool>(
+    'is_sort_descending',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_sort_descending" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    createdAt,
+    updatedAt,
+    sortKey,
+    isSortDescending,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4037,6 +4069,21 @@ class $PlaylistsTable extends Playlists
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('sort_key')) {
+      context.handle(
+        _sortKeyMeta,
+        sortKey.isAcceptableOrUnknown(data['sort_key']!, _sortKeyMeta),
+      );
+    }
+    if (data.containsKey('is_sort_descending')) {
+      context.handle(
+        _isSortDescendingMeta,
+        isSortDescending.isAcceptableOrUnknown(
+          data['is_sort_descending']!,
+          _isSortDescendingMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4062,6 +4109,14 @@ class $PlaylistsTable extends Playlists
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      sortKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sort_key'],
+      ),
+      isSortDescending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_sort_descending'],
+      ),
     );
   }
 
@@ -4076,11 +4131,17 @@ class Playlist extends DataClass implements Insertable<Playlist> {
   final String name;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// How its page is sorted (`SongSortKey.name`) and which way; null until the user picks one.
+  final String? sortKey;
+  final bool? isSortDescending;
   const Playlist({
     required this.id,
     required this.name,
     required this.createdAt,
     required this.updatedAt,
+    this.sortKey,
+    this.isSortDescending,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4089,6 +4150,12 @@ class Playlist extends DataClass implements Insertable<Playlist> {
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || sortKey != null) {
+      map['sort_key'] = Variable<String>(sortKey);
+    }
+    if (!nullToAbsent || isSortDescending != null) {
+      map['is_sort_descending'] = Variable<bool>(isSortDescending);
+    }
     return map;
   }
 
@@ -4098,6 +4165,12 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       name: Value(name),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      sortKey: sortKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortKey),
+      isSortDescending: isSortDescending == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isSortDescending),
     );
   }
 
@@ -4111,6 +4184,8 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      sortKey: serializer.fromJson<String?>(json['sortKey']),
+      isSortDescending: serializer.fromJson<bool?>(json['isSortDescending']),
     );
   }
   @override
@@ -4121,6 +4196,8 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'sortKey': serializer.toJson<String?>(sortKey),
+      'isSortDescending': serializer.toJson<bool?>(isSortDescending),
     };
   }
 
@@ -4129,11 +4206,17 @@ class Playlist extends DataClass implements Insertable<Playlist> {
     String? name,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> sortKey = const Value.absent(),
+    Value<bool?> isSortDescending = const Value.absent(),
   }) => Playlist(
     id: id ?? this.id,
     name: name ?? this.name,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    sortKey: sortKey.present ? sortKey.value : this.sortKey,
+    isSortDescending: isSortDescending.present
+        ? isSortDescending.value
+        : this.isSortDescending,
   );
   Playlist copyWithCompanion(PlaylistsCompanion data) {
     return Playlist(
@@ -4141,6 +4224,10 @@ class Playlist extends DataClass implements Insertable<Playlist> {
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      sortKey: data.sortKey.present ? data.sortKey.value : this.sortKey,
+      isSortDescending: data.isSortDescending.present
+          ? data.isSortDescending.value
+          : this.isSortDescending,
     );
   }
 
@@ -4150,13 +4237,16 @@ class Playlist extends DataClass implements Insertable<Playlist> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('isSortDescending: $isSortDescending')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
+  int get hashCode =>
+      Object.hash(id, name, createdAt, updatedAt, sortKey, isSortDescending);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4164,7 +4254,9 @@ class Playlist extends DataClass implements Insertable<Playlist> {
           other.id == this.id &&
           other.name == this.name &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.sortKey == this.sortKey &&
+          other.isSortDescending == this.isSortDescending);
 }
 
 class PlaylistsCompanion extends UpdateCompanion<Playlist> {
@@ -4172,17 +4264,23 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
   final Value<String> name;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> sortKey;
+  final Value<bool?> isSortDescending;
   const PlaylistsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.sortKey = const Value.absent(),
+    this.isSortDescending = const Value.absent(),
   });
   PlaylistsCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.sortKey = const Value.absent(),
+    this.isSortDescending = const Value.absent(),
   }) : name = Value(name),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
@@ -4191,12 +4289,16 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     Expression<String>? name,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? sortKey,
+    Expression<bool>? isSortDescending,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (sortKey != null) 'sort_key': sortKey,
+      if (isSortDescending != null) 'is_sort_descending': isSortDescending,
     });
   }
 
@@ -4205,12 +4307,16 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     Value<String>? name,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? sortKey,
+    Value<bool?>? isSortDescending,
   }) {
     return PlaylistsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      sortKey: sortKey ?? this.sortKey,
+      isSortDescending: isSortDescending ?? this.isSortDescending,
     );
   }
 
@@ -4229,6 +4335,12 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (sortKey.present) {
+      map['sort_key'] = Variable<String>(sortKey.value);
+    }
+    if (isSortDescending.present) {
+      map['is_sort_descending'] = Variable<bool>(isSortDescending.value);
+    }
     return map;
   }
 
@@ -4238,7 +4350,9 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('isSortDescending: $isSortDescending')
           ..write(')'))
         .toString();
   }
@@ -5778,6 +5892,31 @@ class $SmartPlaylistsTable extends SmartPlaylists
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sortKeyMeta = const VerificationMeta(
+    'sortKey',
+  );
+  @override
+  late final GeneratedColumn<String> sortKey = GeneratedColumn<String>(
+    'sort_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isSortDescendingMeta = const VerificationMeta(
+    'isSortDescending',
+  );
+  @override
+  late final GeneratedColumn<bool> isSortDescending = GeneratedColumn<bool>(
+    'is_sort_descending',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_sort_descending" IN (0, 1))',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5785,6 +5924,8 @@ class $SmartPlaylistsTable extends SmartPlaylists
     rulesJson,
     createdAt,
     updatedAt,
+    sortKey,
+    isSortDescending,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5833,6 +5974,21 @@ class $SmartPlaylistsTable extends SmartPlaylists
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('sort_key')) {
+      context.handle(
+        _sortKeyMeta,
+        sortKey.isAcceptableOrUnknown(data['sort_key']!, _sortKeyMeta),
+      );
+    }
+    if (data.containsKey('is_sort_descending')) {
+      context.handle(
+        _isSortDescendingMeta,
+        isSortDescending.isAcceptableOrUnknown(
+          data['is_sort_descending']!,
+          _isSortDescendingMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5862,6 +6018,14 @@ class $SmartPlaylistsTable extends SmartPlaylists
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      sortKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sort_key'],
+      ),
+      isSortDescending: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_sort_descending'],
+      ),
     );
   }
 
@@ -5878,12 +6042,18 @@ class SmartPlaylistRow extends DataClass
   final String rulesJson;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// How its page is sorted (`SongSortKey.name`) and which way; null until the user picks one.
+  final String? sortKey;
+  final bool? isSortDescending;
   const SmartPlaylistRow({
     required this.id,
     required this.name,
     required this.rulesJson,
     required this.createdAt,
     required this.updatedAt,
+    this.sortKey,
+    this.isSortDescending,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5893,6 +6063,12 @@ class SmartPlaylistRow extends DataClass
     map['rules_json'] = Variable<String>(rulesJson);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || sortKey != null) {
+      map['sort_key'] = Variable<String>(sortKey);
+    }
+    if (!nullToAbsent || isSortDescending != null) {
+      map['is_sort_descending'] = Variable<bool>(isSortDescending);
+    }
     return map;
   }
 
@@ -5903,6 +6079,12 @@ class SmartPlaylistRow extends DataClass
       rulesJson: Value(rulesJson),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
+      sortKey: sortKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sortKey),
+      isSortDescending: isSortDescending == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isSortDescending),
     );
   }
 
@@ -5917,6 +6099,8 @@ class SmartPlaylistRow extends DataClass
       rulesJson: serializer.fromJson<String>(json['rulesJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      sortKey: serializer.fromJson<String?>(json['sortKey']),
+      isSortDescending: serializer.fromJson<bool?>(json['isSortDescending']),
     );
   }
   @override
@@ -5928,6 +6112,8 @@ class SmartPlaylistRow extends DataClass
       'rulesJson': serializer.toJson<String>(rulesJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'sortKey': serializer.toJson<String?>(sortKey),
+      'isSortDescending': serializer.toJson<bool?>(isSortDescending),
     };
   }
 
@@ -5937,12 +6123,18 @@ class SmartPlaylistRow extends DataClass
     String? rulesJson,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Value<String?> sortKey = const Value.absent(),
+    Value<bool?> isSortDescending = const Value.absent(),
   }) => SmartPlaylistRow(
     id: id ?? this.id,
     name: name ?? this.name,
     rulesJson: rulesJson ?? this.rulesJson,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    sortKey: sortKey.present ? sortKey.value : this.sortKey,
+    isSortDescending: isSortDescending.present
+        ? isSortDescending.value
+        : this.isSortDescending,
   );
   SmartPlaylistRow copyWithCompanion(SmartPlaylistsCompanion data) {
     return SmartPlaylistRow(
@@ -5951,6 +6143,10 @@ class SmartPlaylistRow extends DataClass
       rulesJson: data.rulesJson.present ? data.rulesJson.value : this.rulesJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      sortKey: data.sortKey.present ? data.sortKey.value : this.sortKey,
+      isSortDescending: data.isSortDescending.present
+          ? data.isSortDescending.value
+          : this.isSortDescending,
     );
   }
 
@@ -5961,13 +6157,23 @@ class SmartPlaylistRow extends DataClass
           ..write('name: $name, ')
           ..write('rulesJson: $rulesJson, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('isSortDescending: $isSortDescending')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, rulesJson, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    rulesJson,
+    createdAt,
+    updatedAt,
+    sortKey,
+    isSortDescending,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5976,7 +6182,9 @@ class SmartPlaylistRow extends DataClass
           other.name == this.name &&
           other.rulesJson == this.rulesJson &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.sortKey == this.sortKey &&
+          other.isSortDescending == this.isSortDescending);
 }
 
 class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
@@ -5985,12 +6193,16 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
   final Value<String> rulesJson;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
+  final Value<String?> sortKey;
+  final Value<bool?> isSortDescending;
   const SmartPlaylistsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.rulesJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.sortKey = const Value.absent(),
+    this.isSortDescending = const Value.absent(),
   });
   SmartPlaylistsCompanion.insert({
     this.id = const Value.absent(),
@@ -5998,6 +6210,8 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
     required String rulesJson,
     required DateTime createdAt,
     required DateTime updatedAt,
+    this.sortKey = const Value.absent(),
+    this.isSortDescending = const Value.absent(),
   }) : name = Value(name),
        rulesJson = Value(rulesJson),
        createdAt = Value(createdAt),
@@ -6008,6 +6222,8 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
     Expression<String>? rulesJson,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<String>? sortKey,
+    Expression<bool>? isSortDescending,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6015,6 +6231,8 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
       if (rulesJson != null) 'rules_json': rulesJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (sortKey != null) 'sort_key': sortKey,
+      if (isSortDescending != null) 'is_sort_descending': isSortDescending,
     });
   }
 
@@ -6024,6 +6242,8 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
     Value<String>? rulesJson,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
+    Value<String?>? sortKey,
+    Value<bool?>? isSortDescending,
   }) {
     return SmartPlaylistsCompanion(
       id: id ?? this.id,
@@ -6031,6 +6251,8 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
       rulesJson: rulesJson ?? this.rulesJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      sortKey: sortKey ?? this.sortKey,
+      isSortDescending: isSortDescending ?? this.isSortDescending,
     );
   }
 
@@ -6052,6 +6274,12 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (sortKey.present) {
+      map['sort_key'] = Variable<String>(sortKey.value);
+    }
+    if (isSortDescending.present) {
+      map['is_sort_descending'] = Variable<bool>(isSortDescending.value);
+    }
     return map;
   }
 
@@ -6062,7 +6290,9 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
           ..write('name: $name, ')
           ..write('rulesJson: $rulesJson, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('sortKey: $sortKey, ')
+          ..write('isSortDescending: $isSortDescending')
           ..write(')'))
         .toString();
   }
@@ -9067,6 +9297,8 @@ typedef $$PlaylistsTableCreateCompanionBuilder =
       required String name,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String?> sortKey,
+      Value<bool?> isSortDescending,
     });
 typedef $$PlaylistsTableUpdateCompanionBuilder =
     PlaylistsCompanion Function({
@@ -9074,6 +9306,8 @@ typedef $$PlaylistsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String?> sortKey,
+      Value<bool?> isSortDescending,
     });
 
 final class $$PlaylistsTableReferences
@@ -9125,6 +9359,16 @@ class $$PlaylistsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9182,6 +9426,16 @@ class $$PlaylistsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PlaylistsTableAnnotationComposer
@@ -9204,6 +9458,14 @@ class $$PlaylistsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sortKey =>
+      $composableBuilder(column: $table.sortKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
+    builder: (column) => column,
+  );
 
   Expression<T> playlistSongsRefs<T extends Object>(
     Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
@@ -9263,11 +9525,15 @@ class $$PlaylistsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> sortKey = const Value.absent(),
+                Value<bool?> isSortDescending = const Value.absent(),
               }) => PlaylistsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sortKey: sortKey,
+                isSortDescending: isSortDescending,
               ),
           createCompanionCallback:
               ({
@@ -9275,11 +9541,15 @@ class $$PlaylistsTableTableManager
                 required String name,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> sortKey = const Value.absent(),
+                Value<bool?> isSortDescending = const Value.absent(),
               }) => PlaylistsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sortKey: sortKey,
+                isSortDescending: isSortDescending,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10764,6 +11034,8 @@ typedef $$SmartPlaylistsTableCreateCompanionBuilder =
       required String rulesJson,
       required DateTime createdAt,
       required DateTime updatedAt,
+      Value<String?> sortKey,
+      Value<bool?> isSortDescending,
     });
 typedef $$SmartPlaylistsTableUpdateCompanionBuilder =
     SmartPlaylistsCompanion Function({
@@ -10772,6 +11044,8 @@ typedef $$SmartPlaylistsTableUpdateCompanionBuilder =
       Value<String> rulesJson,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
+      Value<String?> sortKey,
+      Value<bool?> isSortDescending,
     });
 
 class $$SmartPlaylistsTableFilterComposer
@@ -10805,6 +11079,16 @@ class $$SmartPlaylistsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10842,6 +11126,16 @@ class $$SmartPlaylistsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sortKey => $composableBuilder(
+    column: $table.sortKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SmartPlaylistsTableAnnotationComposer
@@ -10867,6 +11161,14 @@ class $$SmartPlaylistsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sortKey =>
+      $composableBuilder(column: $table.sortKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get isSortDescending => $composableBuilder(
+    column: $table.isSortDescending,
+    builder: (column) => column,
+  );
 }
 
 class $$SmartPlaylistsTableTableManager
@@ -10911,12 +11213,16 @@ class $$SmartPlaylistsTableTableManager
                 Value<String> rulesJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> sortKey = const Value.absent(),
+                Value<bool?> isSortDescending = const Value.absent(),
               }) => SmartPlaylistsCompanion(
                 id: id,
                 name: name,
                 rulesJson: rulesJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sortKey: sortKey,
+                isSortDescending: isSortDescending,
               ),
           createCompanionCallback:
               ({
@@ -10925,12 +11231,16 @@ class $$SmartPlaylistsTableTableManager
                 required String rulesJson,
                 required DateTime createdAt,
                 required DateTime updatedAt,
+                Value<String?> sortKey = const Value.absent(),
+                Value<bool?> isSortDescending = const Value.absent(),
               }) => SmartPlaylistsCompanion.insert(
                 id: id,
                 name: name,
                 rulesJson: rulesJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
+                sortKey: sortKey,
+                isSortDescending: isSortDescending,
               ),
           withReferenceMapper: (p0) => p0
               .map(

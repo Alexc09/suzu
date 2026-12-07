@@ -1,3 +1,4 @@
+import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/old_sound_tags.dart';
 import '../logic/smart_rules.dart';
@@ -38,6 +39,7 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
           'createdAt': _time(playlist.createdAt),
           'updatedAt': _time(playlist.updatedAt),
           'songs': playlist.songs,
+          if (playlist.sort case final sort?) 'sort': _sortToJson(sort),
         },
     ],
   if (document.favourites case final favourites?)
@@ -95,6 +97,7 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
           'createdAt': _time(playlist.createdAt),
           'updatedAt': _time(playlist.updatedAt),
           'rules': smartRulesToJson(playlist.rules),
+          if (playlist.sort case final sort?) 'sort': _sortToJson(sort),
         },
     ],
   'settings': ?document.settings,
@@ -123,6 +126,11 @@ BackupDocument backupFromJson(Object? json) {
     throw BackupFileException(BackupFileProblem.damaged, e.message);
   }
 }
+
+Map<String, Object?> _sortToJson(SongSortChoice sort) => {
+  'by': sort.key.name,
+  'descending': sort.isDescending,
+};
 
 String _time(DateTime time) => time.toUtc().toIso8601String();
 
@@ -191,6 +199,7 @@ class _Reader {
       createdAt: _timeOf(e['createdAt'], 'playlist createdAt'),
       updatedAt: _timeOf(e['updatedAt'], 'playlist updatedAt'),
       songs: [for (final song in songs) _songIndex(song)],
+      sort: _sort(e['sort']),
     );
   }
 
@@ -206,8 +215,18 @@ class _Reader {
       createdAt: _timeOf(e['createdAt'], 'smart playlist createdAt'),
       updatedAt: _timeOf(e['updatedAt'], 'smart playlist updatedAt'),
       rules: known,
+      sort: _sort(e['sort']),
     );
   }
+
+  /// A sort this version does not know counts as none, so the playlist itself still restores.
+  static SongSortChoice? _sort(Object? sort) => switch (sort) {
+    {'by': final String by, 'descending': final bool isDescending} => SongSortChoice.fromSaved(
+      by,
+      isDescending: isDescending,
+    ),
+    _ => null,
+  };
 
   BackupFavourite _favourite(Map<String, Object?> e) => BackupFavourite(
     song: _songIndex(e['song']),

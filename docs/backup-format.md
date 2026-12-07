@@ -49,6 +49,10 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - `songs` lists each song something refers to, once. Other entries name a song by its place in
   this list (`"song": 0`). A song is never named by database id, because ids differ per phone.
 - `playlists[].songs` is the playlist in order; a song may appear more than once.
+- `playlists[].sort` and `smartPlaylists[].sort` (optional, added 2026-12-07): how the playlist's page
+  is sorted, `{"by": "year", "descending": true}`. `by` is `myOrder` (only `playlists`), `title`,
+  `artist`, `album`, `dateAdded`, `year` or `length`. Missing or unknown: no sort was picked, so the
+  page starts in the playlist's own order, or by title for a smart playlist.
 - `playEvents[].outcome` is `completed` or `skipped`; `playKey` is missing for plays saved before
   the playback service gave keys.
 - Fixes: `field` is one of `style`, `language`, `vocals`, `bpm`, `key`; `family` is

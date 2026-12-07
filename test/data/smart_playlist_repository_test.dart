@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -66,7 +67,9 @@ void main() {
 
     test('delete returns the playlist, and restore puts it back in its place (Undo)', () async {
       final a = await repo.create('A', [kim]);
+      const byYear = SongSortChoice(SongSortKey.year, SortDirection.descending);
       clock.now = clock.now.add(const Duration(minutes: 1));
+      await repo.saveSort(a, byYear);
       await repo.create('B', [relaxed]);
       final deleted = (await repo.delete(a))!;
       expect([for (final p in await repo.all()) p.name], ['B']);
@@ -75,6 +78,8 @@ void main() {
       await repo.restore(deleted);
       expect(await repo.all(), [deleted, (await repo.all())[1]]);
       expect((await repo.all()).first, deleted);
+      expect(deleted.sort, byYear);
+      expect(deleted.updatedAt, deleted.createdAt, reason: 'sorting is not a change');
     });
 
     test('restore also undoes an edit (old name and rules come back)', () async {
