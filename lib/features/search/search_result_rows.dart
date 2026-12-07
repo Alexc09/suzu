@@ -10,7 +10,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/song_menu.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../data/logic/fuzzy_search.dart';
 import '../../data/logic/search.dart';
 import '../../platform/artwork_cache.dart';
@@ -266,7 +266,7 @@ class SearchResultTile extends ConsumerWidget {
       },
       onMore: (rowContext) {
         onMenuOpening();
-        showSongMenu(
+        showRowMenu(
           rowContext,
           searchSongMenuItems(
             pageContext: pageContext,

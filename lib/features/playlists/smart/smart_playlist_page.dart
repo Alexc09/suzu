@@ -5,6 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/selection/selectable_song_list.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
+import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/list_skeleton.dart';
 import '../../../core/widgets/pill_button.dart';
@@ -151,24 +152,28 @@ class SmartPlaylistPage extends ConsumerWidget {
               source: ListSource.smartPlaylist,
             ),
       moreLabel: l10n.playlistsMoreFor(name),
-      onMore: (buttonContext) => showAnchoredMenu(buttonContext, [
-        (
+      onMore: (buttonContext) => showAppMenu(buttonContext, [
+        AppMenuItem(
           icon: AppIcons.tune,
           label: l10n.smartEditRules,
           onSelected: () => openSmartBuilder(context, ref, playlistId: playlistId),
         ),
-        (
+        AppMenuItem(
           icon: AppIcons.edit,
           label: l10n.smartRename,
           onSelected: () => openSmartBuilder(context, ref, playlistId: playlistId, focusName: true),
         ),
         if (export != null && count > 0)
-          (
+          AppMenuItem(
             icon: AppIcons.fileExport,
             label: l10n.playlistsExport,
             onSelected: () => export(context, playlistId),
           ),
-        (icon: AppIcons.delete, label: l10n.smartDelete, onSelected: () => _delete(context, ref)),
+        AppMenuItem(
+          icon: AppIcons.delete,
+          label: l10n.smartDelete,
+          onSelected: () => _delete(context, ref),
+        ),
       ]),
     );
   }

@@ -230,8 +230,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     return PopScope(
       canPop: !isSelecting,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop || ref.read(selectionMenuProvider.notifier).closeIfOpen()) return;
-        _leaveSelection();
+        if (!didPop) _leaveSelection();
       },
       child: hasRail
           // The rail sits outside the Scaffold, so snackbars and the mini player start right of

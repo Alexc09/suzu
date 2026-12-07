@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/app_menu.dart';
 import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -82,34 +83,31 @@ class _QueueRowState extends State<QueueRow> {
             padding: const EdgeInsetsDirectional.only(end: QueueRowSizes.handleEndMargin),
             child: Row(
               children: [
-                Expanded(child: QueueSongMain(song: song, hasAddedTag: entry.hasAddedTag)),
-                PopupMenuButton<VoidCallback>(
-                  tooltip: l10n.songMoreFor(song.title),
-                  icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                  onSelected: (action) => action(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: widget.onPlayNext,
-                      child: ListTile(
-                        leading: const Icon(AppIcons.playlistPlay),
-                        title: Text(l10n.queuePlayNext),
+                Expanded(
+                  child: QueueSongMain(song: song, hasAddedTag: entry.hasAddedTag),
+                ),
+                Builder(
+                  builder: (buttonContext) => IconButton(
+                    tooltip: l10n.songMoreFor(song.title),
+                    icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+                    onPressed: () => showAppMenu(buttonContext, [
+                      AppMenuItem(
+                        icon: AppIcons.playlistPlay,
+                        label: l10n.queuePlayNext,
+                        onSelected: widget.onPlayNext,
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: widget.onRemove,
-                      child: ListTile(
-                        leading: const Icon(AppIcons.removeCircleOutline),
-                        title: Text(l10n.queueRemove),
+                      AppMenuItem(
+                        icon: AppIcons.removeCircleOutline,
+                        label: l10n.queueRemove,
+                        onSelected: widget.onRemove,
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: widget.onDelete,
-                      child: ListTile(
-                        leading: const Icon(AppIcons.delete),
-                        title: Text(l10n.deleteFromPhone),
+                      AppMenuItem(
+                        icon: AppIcons.delete,
+                        label: l10n.deleteFromPhone,
+                        onSelected: widget.onDelete,
                       ),
-                    ),
-                  ],
+                    ]),
+                  ),
                 ),
                 ReorderableDragStartListener(
                   index: widget.index,
@@ -132,7 +130,9 @@ class _QueueRowState extends State<QueueRow> {
       child: Dismissible(
         key: ValueKey('dismiss-${entry.queueIndex}-${song.id}'),
         direction: DismissDirection.endToStart,
-        dismissThresholds: const {DismissDirection.endToStart: AppGestures.queueSwipeRemoveFraction},
+        dismissThresholds: const {
+          DismissDirection.endToStart: AppGestures.queueSwipeRemoveFraction,
+        },
         onUpdate: (details) => _swipe.value = details,
         onDismissed: (_) => widget.onRemove(),
         background: _SwipeBackground(swipe: _swipe),
@@ -169,9 +169,7 @@ class QueueSongMain extends ConsumerWidget {
               seedKey: '${song.id}',
               title: song.title,
               artworkBytes: ref
-                  .watch(
-                    artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: queueArtworkPx)),
-                  )
+                  .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: queueArtworkPx)))
                   .value,
             ),
             size: AppSizes.queueCover,
@@ -200,9 +198,7 @@ class QueueSongMain extends ConsumerWidget {
                         artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.appText.rowSubtitle.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ),
                   ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
@@ -22,7 +23,7 @@ class DeleteRecorder {
 
 /// The open popup menu's item labels, top to bottom.
 List<String> openMenuLabels() => [
-  for (final item in find.byWidgetPredicate((widget) => widget is PopupMenuItem).evaluate())
+  for (final item in find.byWidgetPredicate((widget) => widget is AppMenuChoice).evaluate())
     [
       for (final text
           in find

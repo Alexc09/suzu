@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/widgets/app_menu.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -125,42 +128,24 @@ class SoundActions {
 
   /// The output menu (page bar ⋮, or press and hold a device chip): Reset, and Forget for a
   /// Bluetooth or other device that does not play now.
-  Future<void> showOutputMenu(SoundOutput output, BuildContext anchor) async {
-    final box = anchor.findRenderObject()! as RenderBox;
-    final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
-    final position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        box.localToGlobal(Offset.zero, ancestor: overlay),
-        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
-      ),
-      Offset.zero & overlay.size,
-    );
+  Future<void> showOutputMenu(SoundOutput output, BuildContext anchor) {
     final canForget = !output.isFixed && output.id != _state.sound?.activeOutputId;
-    final picked = await showMenu<_OutputMenuItem>(
-      context: context,
-      position: position,
-      items: [
-        _menuItem(_OutputMenuItem.reset, AppIcons.restartAlt, _l10n.soundResetOutput),
-        if (canForget)
-          _menuItem(_OutputMenuItem.forget, AppIcons.bluetoothDisabled, _l10n.soundForgetDevice),
-      ],
-    );
-    if (!context.mounted) return;
-    switch (picked) {
-      case _OutputMenuItem.reset:
-        resetOutput(output);
-      case _OutputMenuItem.forget:
-        await forgetOutput(output);
-      case null:
-        break;
-    }
+    return showAppMenu(anchor, [
+      AppMenuItem(
+        icon: AppIcons.restartAlt,
+        label: _l10n.soundResetOutput,
+        onSelected: () {
+          if (context.mounted) resetOutput(output);
+        },
+      ),
+      if (canForget)
+        AppMenuItem(
+          icon: AppIcons.bluetoothDisabled,
+          label: _l10n.soundForgetDevice,
+          onSelected: () {
+            if (context.mounted) unawaited(forgetOutput(output));
+          },
+        ),
+    ]);
   }
-
-  PopupMenuItem<_OutputMenuItem> _menuItem(_OutputMenuItem item, IconData icon, String label) =>
-      PopupMenuItem(
-        value: item,
-        child: Row(children: [Icon(icon), const SizedBox(width: 12), Text(label)]),
-      );
 }
-
-enum _OutputMenuItem { reset, forget }

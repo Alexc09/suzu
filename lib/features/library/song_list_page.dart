@@ -228,46 +228,46 @@ Future<void> showLibrarySongMenu(
   final hasArtist = !isUnknownArtist(song.artist) && from != SongListKind.artist;
   final deleteSongs = ref.read(deleteSongsProvider);
   final place = SelectableSongList.readPlaceOf(rowContext);
-  return showSongMenu(rowContext, [
-    SongMenuItem(
+  return showRowMenu(rowContext, [
+    AppMenuItem(
       icon: AppIcons.playlistPlay,
       label: l10n.libraryPlayNext,
       onSelected: () => actions.playNext([song.id]),
     ),
-    SongMenuItem(
+    AppMenuItem(
       icon: AppIcons.queueMusic,
       label: l10n.libraryAddToEndOfQueue,
       onSelected: () => actions.addToEndOfQueue([song.id]),
     ),
-    SongMenuItem(
+    AppMenuItem(
       icon: AppIcons.playlistAdd,
       label: l10n.libraryAddToPlaylist,
       onSelected: () => actions.addToPlaylist(rowContext, [song.id]),
     ),
     if (hasAlbum)
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.album,
         label: l10n.libraryGoToAlbum,
         onSelected: () => openGroupPage(rowContext, ref, SongListKind.album, song.album.trim()),
       ),
     if (hasArtist)
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.person,
         label: l10n.libraryGoToArtist,
         onSelected: () => openGroupPage(rowContext, ref, SongListKind.artist, song.artist.trim()),
       ),
-    SongMenuItem(
+    AppMenuItem(
       icon: AppIcons.edit,
       label: l10n.tagEditorMenuItem,
       onSelected: () => actions.editTags(rowContext, [song.id]),
     ),
     if (actions.trimSong case final trimSong?)
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.contentCut,
         label: l10n.trimSongMenu,
         onSelected: () => trimSong(rowContext, song.id),
       ),
-    SongMenuItem(
+    AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
       onSelected: () => deleteSongs(rowContext, [song.id], place: place),

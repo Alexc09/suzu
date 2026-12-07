@@ -6,6 +6,7 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
@@ -47,8 +48,8 @@ class PlaylistsPage extends ConsumerWidget {
           builder: (buttonContext) => IconButton(
             tooltip: l10n.playlistsMoreOptions,
             icon: const Icon(AppIcons.moreVert),
-            onPressed: () => showAnchoredMenu(buttonContext, [
-              (
+            onPressed: () => showAppMenu(buttonContext, [
+              AppMenuItem(
                 icon: AppIcons.fileOpen,
                 label: l10n.playlistImportMenu,
                 onSelected: () => importPlaylist(
@@ -58,7 +59,7 @@ class PlaylistsPage extends ConsumerWidget {
                 ),
               ),
               if (exportAll != null && state.canExportAll)
-                (
+                AppMenuItem(
                   icon: AppIcons.fileExport,
                   label: l10n.playlistsExportAll,
                   onSelected: () => exportAll(context),
@@ -169,7 +170,7 @@ void openPlaylistPage(BuildContext context, int playlistId, {bool startEditing =
     );
 
 /// The menu of one playlist (spec §3 "Playlist ⋮"): Rename · Edit order · Export · Delete.
-List<MenuEntry> playlistMenuEntries(
+List<AppMenuItem> playlistMenuEntries(
   BuildContext context,
   WidgetRef ref, {
   required int playlistId,
@@ -182,16 +183,16 @@ List<MenuEntry> playlistMenuEntries(
   final l10n = AppLocalizations.of(context);
   final export = ref.read(playlistsActionsProvider).onExportPlaylist;
   return [
-    (icon: AppIcons.edit, label: l10n.playlistsRename, onSelected: onRename),
+    AppMenuItem(icon: AppIcons.edit, label: l10n.playlistsRename, onSelected: onRename),
     if (songCount > 0)
-      (icon: AppIcons.swapVert, label: l10n.playlistsEditOrder, onSelected: onEditOrder),
+      AppMenuItem(icon: AppIcons.swapVert, label: l10n.playlistsEditOrder, onSelected: onEditOrder),
     if (export != null && songCount > 0)
-      (
+      AppMenuItem(
         icon: AppIcons.fileExport,
         label: l10n.playlistsExport,
         onSelected: () => export(context, playlistId),
       ),
-    (icon: AppIcons.delete, label: l10n.playlistsDelete, onSelected: onDelete),
+    AppMenuItem(icon: AppIcons.delete, label: l10n.playlistsDelete, onSelected: onDelete),
   ];
 }
 
@@ -223,7 +224,7 @@ class _PlaylistRow extends ConsumerWidget {
         builder: (buttonContext) => IconButton(
           tooltip: l10n.playlistsMoreFor(playlist.name),
           icon: const Icon(AppIcons.moreVert),
-          onPressed: () => showAnchoredMenu(
+          onPressed: () => showAppMenu(
             buttonContext,
             playlistMenuEntries(
               context,

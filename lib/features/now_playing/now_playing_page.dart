@@ -19,7 +19,7 @@ import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/song_menu.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import 'cover_fit_layout.dart';
@@ -564,8 +564,8 @@ class _MenuButton extends ConsumerWidget {
         final isTimerOn = ref.read(sleepTimerProvider).isOn;
         final openTagEditor = ref.read(nowPlayingMenuSeamsProvider).openTagEditor;
         final details = ref.read(nowPlayingSongProvider(songId)).value;
-        showSongMenu(context, [
-          SongMenuItem(
+        showAppMenu(context, [
+          AppMenuItem(
             icon: AppIcons.smartphone,
             label: l10n.nowPlayingStylePickerTitle,
             onSelected: () => showNowPlayingStyleSheet(
@@ -577,18 +577,18 @@ class _MenuButton extends ConsumerWidget {
               ),
             ),
           ),
-          SongMenuItem(
+          AppMenuItem(
             icon: AppIcons.bedtime,
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
             onSelected: () => showSleepTimerSheet(context),
           ),
-          SongMenuItem(
+          AppMenuItem(
             icon: AppIcons.info,
             label: l10n.nowPlayingSongInfo,
             onSelected: () => showSongInfoSheet(context, songId),
           ),
           if (openTagEditor != null)
-            SongMenuItem(
+            AppMenuItem(
               icon: AppIcons.edit,
               label: l10n.tagEditorMenuItem,
               onSelected: () => openTagEditor(context, songId),

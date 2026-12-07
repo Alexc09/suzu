@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/selection/song_selection.dart';
 import '../../features/playlists/remove_from_playlist.dart';
 import 'selection_actions.dart';
@@ -146,29 +147,9 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// The More menu's controller once it has opened, so the shell's Back closes an open menu
-/// first and keeps the selection (review R2-G02). A menu is not a route, so Back can't reach it.
-class SelectionMenu extends Notifier<MenuController?> {
-  @override
-  MenuController? build() => null;
-
-  set menu(MenuController controller) => state = controller;
-
-  /// Closes the menu if it is open; true when it was.
-  bool closeIfOpen() {
-    final menu = state;
-    if (menu == null || !menu.isOpen) return false;
-    menu.close();
-    return true;
-  }
-}
-
-final selectionMenuProvider = NotifierProvider<SelectionMenu, MenuController?>(SelectionMenu.new);
-
 /// More: a menu with Play next, Add to end of queue and Edit tags (and Delete from phone on a
-/// playlist page). It flips above the bar because there is no room below (design: "lift it
-/// above the action bar"), and keeps 16 dp from the screen's edge, like the Save pill.
-class _MoreButton extends ConsumerStatefulWidget {
+/// playlist page). It opens above the bar, where there is room.
+class _MoreButton extends StatelessWidget {
   const _MoreButton({
     required this.label,
     required this.onPlayNext,
@@ -184,58 +165,32 @@ class _MoreButton extends ConsumerStatefulWidget {
   final VoidCallback? onDeleteFromPhone;
 
   @override
-  ConsumerState<_MoreButton> createState() => _MoreButtonState();
-}
-
-class _MoreButtonState extends ConsumerState<_MoreButton> {
-  // Same look as the song ⋮ menu (core/widgets/song_menu.dart).
-  static const double _menuMinWidth = 196;
-  static const double _menuIconSize = 20;
-
-  /// Moves the menu from the button's start edge to end AppSpacing.lg before the button's end
-  /// edge, which is the screen's (review B18, like the Save pill). Set when the menu opens: the
-  /// bar sizes itself from its buttons, so the width can't be read while it lays out.
-  double _menuShift = 0;
-
-  void _toggle(MenuController controller, BuildContext buttonContext) {
-    if (controller.isOpen) {
-      controller.close();
-      return;
-    }
-    final buttonWidth = buttonContext.size?.width ?? _menuMinWidth;
-    setState(() => _menuShift = buttonWidth - _menuMinWidth - AppSpacing.lg);
-    ref.read(selectionMenuProvider.notifier).menu = controller;
-    controller.open();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    MenuItemButton item(IconData icon, String text, VoidCallback onPressed) => MenuItemButton(
-      onPressed: onPressed,
-      style: MenuItemButton.styleFrom(
-        minimumSize: const Size(_menuMinWidth, AppSizes.minTouchTarget),
-      ),
-      leadingIcon: Icon(icon, size: _menuIconSize, color: colors.onSurfaceVariant),
-      child: Text(text),
-    );
-    final deleteFromPhone = widget.onDeleteFromPhone;
-    return MenuAnchor(
-      alignmentOffset: Offset(_menuShift, 0),
-      style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh)),
-      menuChildren: [
-        item(AppIcons.playlistPlay, l10n.libraryPlayNext, widget.onPlayNext),
-        item(AppIcons.queueMusic, l10n.libraryAddToEndOfQueue, widget.onAddToEnd),
-        item(AppIcons.edit, l10n.tagEditorMenuItem, widget.onEditTags),
-        if (deleteFromPhone != null) item(AppIcons.delete, l10n.deleteFromPhone, deleteFromPhone),
-      ],
-      builder: (buttonContext, controller, _) => _ActionButton(
-        icon: AppIcons.moreVert,
-        label: widget.label,
-        color: colors.onSurface,
-        onTap: () => _toggle(controller, buttonContext),
-      ),
+    final deleteFromPhone = onDeleteFromPhone;
+    return _ActionButton(
+      icon: AppIcons.moreVert,
+      label: label,
+      color: context.colors.onSurface,
+      onTap: () => showAppMenu(context, [
+        AppMenuItem(
+          icon: AppIcons.playlistPlay,
+          label: l10n.libraryPlayNext,
+          onSelected: onPlayNext,
+        ),
+        AppMenuItem(
+          icon: AppIcons.queueMusic,
+          label: l10n.libraryAddToEndOfQueue,
+          onSelected: onAddToEnd,
+        ),
+        AppMenuItem(icon: AppIcons.edit, label: l10n.tagEditorMenuItem, onSelected: onEditTags),
+        if (deleteFromPhone != null)
+          AppMenuItem(
+            icon: AppIcons.delete,
+            label: l10n.deleteFromPhone,
+            onSelected: deleteFromPhone,
+          ),
+      ]),
     );
   }
 }
