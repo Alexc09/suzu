@@ -1112,12 +1112,6 @@ abstract class AppLocalizations {
   /// **'You took them all out. Put any back below.'**
   String get stylesEmptyText;
 
-  /// No description provided for @stylesMoreFor.
-  ///
-  /// In en, this message translates to:
-  /// **'More for {label}'**
-  String stylesMoreFor(String label);
-
   /// No description provided for @stylesSortTitle.
   ///
   /// In en, this message translates to:

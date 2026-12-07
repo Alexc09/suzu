@@ -245,8 +245,6 @@
   "stylesNotStartedTitle": "Analysing…",
   "stylesNotStartedText": "Songs show here once the app has listened to them.",
   "stylesEmptyText": "You took them all out. Put any back below.",
-  "stylesMoreFor": "More for {label}",
-  "@stylesMoreFor": { "placeholders": { "label": { "type": "String" } } },
   "stylesSortTitle": "Sort styles",
   "stylesSortSubtitle": "For More styles on the Styles tab",
   "stylesSortMost": "Most songs",

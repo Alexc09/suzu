@@ -169,6 +169,27 @@ void main() {
     });
   }
 
+  testWidgets('a style page: Pin, Shuffle, then Play at the end, 44 high; its ⋮ is at the top', (
+    tester,
+  ) async {
+    await show(tester, app(const LabelPage(labelKey: kpop)));
+    final pin = tester.getCenter(find.bySemanticsLabel('Pin'));
+    final shuffle = tester.getCenter(find.bySemanticsLabel('Shuffle'));
+    final play = find.widgetWithText(FilledButton, 'Play');
+    expect(pin.dx, lessThan(shuffle.dx));
+    expect(shuffle.dx, lessThan(tester.getCenter(play).dx));
+    // The button itself; 48 can be tapped.
+    expect(
+      tester.getSize(find.descendant(of: play, matching: find.byType(Material)).first).height,
+      44,
+    );
+
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Hide this label'), findsOneWidget);
+  });
+
   testWidgets('label page: "Not K-pop" moves the song to "Removed by you" with Undo', (
     tester,
   ) async {

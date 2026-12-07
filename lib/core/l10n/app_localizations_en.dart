@@ -718,11 +718,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stylesEmptyText => 'You took them all out. Put any back below.';
 
   @override
-  String stylesMoreFor(String label) {
-    return 'More for $label';
-  }
-
-  @override
   String get stylesSortTitle => 'Sort styles';
 
   @override
