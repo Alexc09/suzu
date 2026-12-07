@@ -64,6 +64,71 @@ void main() {
     await page.close();
   });
 
+  group('the app goes to the background', () {
+    Future<void> background(WidgetTester tester) async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    }
+
+    Future<void> comeBack(WidgetTester tester) async {
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+    }
+
+    testWidgets('each time it saves, the mode stays on, and one Undo takes all back', (
+      tester,
+    ) async {
+      final page = await OrderPage.open(tester);
+      await page.moveFirstDown();
+      await background(tester);
+      expect(await page.saved(), [1, 0, 2, 3, 4]);
+      await comeBack(tester);
+      expect(page.isOn, isTrue);
+      expect(find.text('New order saved'), findsNothing);
+
+      final finger = await page.hold(2);
+      await page.drag(finger, 70);
+      await page.drop(finger);
+      await background(tester);
+      final second = await page.saved();
+      expect(second, isNot([1, 0, 2, 3, 4]));
+      await comeBack(tester);
+      expect(find.text('New order saved'), findsNothing);
+
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(page.isOn, isFalse);
+      expect(await page.saved(), second);
+      expect(find.text('New order saved'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await page.saved(), [0, 1, 2, 3, 4]);
+      expect(page.top(0), lessThan(page.top(1)));
+      await page.close();
+    });
+
+    testWidgets('songs moved back to where they were: nothing to tell', (tester) async {
+      final page = await OrderPage.open(tester);
+      await page.moveFirstDown();
+      await background(tester);
+      await comeBack(tester);
+      final finger = await page.hold(1);
+      await page.drag(finger, 70);
+      await page.drop(finger);
+      await tester.tap(find.text('Done'));
+      await settle(tester);
+      expect(await page.saved(), [0, 1, 2, 3, 4]);
+      expect(find.text('New order saved'), findsNothing);
+      await page.close();
+    });
+  });
+
   testWidgets('Undo puts the old order back on the page and keeps songs added since', (
     tester,
   ) async {

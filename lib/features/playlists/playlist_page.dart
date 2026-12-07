@@ -49,6 +49,20 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   PlaylistKey get _playlist => (isSmart: false, id: widget.playlistId);
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: () => ref.read(_order.notifier).saveForNow());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
