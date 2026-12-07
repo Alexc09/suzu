@@ -203,7 +203,7 @@ abstract class AppLocalizations {
   /// Sound mix card: how many songs, and how many of them have singing.
   ///
   /// In en, this message translates to:
-  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{No singing} other{{singingCount} with singing}}'**
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{no singing} other{{singingCount} with singing}}'**
   String mixMeta(int songCount, int singingCount);
 
   /// No description provided for @mixMoodCalm.
@@ -1310,11 +1310,11 @@ abstract class AppLocalizations {
   /// **'Sounds like {styles} · mostly {language}'**
   String mixesGuessStylesAndLanguage(String styles, String language);
 
-  /// Under a sound mix page's title. The song count shows once, beside Play (review R3-A04).
+  /// Under a sound mix page's title.
   ///
   /// In en, this message translates to:
-  /// **'{singingCount, plural, =0{No singing} other{{singingCount} with singing}} · picked by sound'**
-  String mixesPageMeta(int singingCount);
+  /// **'{songCount, plural, =1{1 song} other{{songCount} songs}} · {singingCount, plural, =0{no singing} other{{singingCount} with singing}} · picked by sound'**
+  String mixesPageMeta(int songCount, int singingCount);
 
   /// No description provided for @mixesSoundsLike.
   ///
@@ -1649,8 +1649,14 @@ abstract class AppLocalizations {
   /// Snackbar when the picked folder has no path (a cloud drive or a whole storage volume).
   ///
   /// In en, this message translates to:
-  /// **'That folder can\'t be used. Pick a folder on phone storage or an SD card.'**
+  /// **'That folder can’t be used. Pick a folder on phone storage or an SD card.'**
   String get musicPlacesNotSupported;
+
+  /// Button of the message after a folder that can’t be added: opens the folder picker again.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick again'**
+  String get musicPlacesPickAgain;
 
   /// First-start folders step: group label above the folders the user added.
   ///
@@ -7073,7 +7079,7 @@ abstract class AppLocalizations {
   /// No description provided for @playbackHeadphonesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Wired and USB headphones. Bluetooth is under Car and Bluetooth.'**
+  /// **'Wired and USB headphones'**
   String get playbackHeadphonesSubtitle;
 
   /// Settings › Playback group label.
@@ -8618,16 +8624,16 @@ abstract class AppLocalizations {
   /// **'No backups yet'**
   String get backupStatusNoneTitle;
 
-  /// NEW wording, not in the design. Replaces the design's “tonight while the phone charges”: backups are made when the app opens.
+  /// Status card body: no backup yet, automatic backup on.
   ///
   /// In en, this message translates to:
-  /// **'The first one is made the next time you open the app. Or make one now.'**
+  /// **'The app makes the first one by itself. Or make one now.'**
   String get backupStatusNoneAutoBody;
 
-  /// NEW wording, not in the design. No backup and no folder chosen yet, automatic backup on.
+  /// Status card body: no backup and no folder chosen yet.
   ///
   /// In en, this message translates to:
-  /// **'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.'**
+  /// **'Choose a folder on this phone first. Your backups are saved there.'**
   String get backupStatusNoneNoFolderBody;
 
   /// Status card body: no backup, automatic backup off.
@@ -8636,7 +8642,7 @@ abstract class AppLocalizations {
   /// **'Automatic backup is off. Make one now to keep your playlists and settings safe.'**
   String get backupStatusNoneOffBody;
 
-  /// NEW wording, not in the design. Replaces the design's “Last night’s backup failed”: backups are not made at night.
+  /// Failed card title.
   ///
   /// In en, this message translates to:
   /// **'The last backup failed'**
@@ -8645,7 +8651,7 @@ abstract class AppLocalizations {
   /// Failed card body.
   ///
   /// In en, this message translates to:
-  /// **'The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
+  /// **'Couldn’t back up. The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
   String backupStatusFailedBody(String folder);
 
   /// Button in the failed card: pick the backup folder again.
@@ -8701,6 +8707,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off. Use “Back up now” to make one.'**
   String get backupAutoOffSubtitle;
+
+  /// Under “Back up automatically” when it is on and no folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts when you choose a folder'**
+  String get backupAutoNoFolderSubtitle;
+
+  /// Under “Back up automatically” when it is off and no folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get backupAutoOffNoFolderSubtitle;
 
   /// Row with the Every day / Every week choice.
   ///
@@ -8876,6 +8894,24 @@ abstract class AppLocalizations {
   /// **'Couldn’t back up. The app can’t save to {folder}.'**
   String backupFailedSnack(String folder);
 
+  /// Message on Restore from backup after a folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the backups in {folder}'**
+  String backupFolderShownSnack(String folder);
+
+  /// Message after another backup folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'New backups go to {folder}. Old ones stay where they are.'**
+  String backupFolderChangedSnack(String folder);
+
+  /// Message after the first backup folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups go to {folder}'**
+  String backupFolderPickedSnack(String folder);
+
   /// Restore page intro.
   ///
   /// In en, this message translates to:
@@ -8918,11 +8954,29 @@ abstract class AppLocalizations {
   /// **'No backup folder chosen yet'**
   String get backupRestoreNoFolderTitle;
 
+  /// Restore from backup, no folder chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder your backups are in, or one backup file.'**
+  String get backupRestoreNoFolderBody;
+
   /// NEW wording, not in the design. Restore page when the folder can't be listed.
   ///
   /// In en, this message translates to:
-  /// **'The app can’t open {folder}. Choose a backup file instead.'**
+  /// **'The app can’t open {folder}'**
   String backupRestoreListFailed(String folder);
+
+  /// Button of the same card.
+  ///
+  /// In en, this message translates to:
+  /// **'Change folder'**
+  String get backupChangeFolder;
+
+  /// Red card on Restore from backup when the folder can’t be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file instead.'**
+  String get backupRestoreListFailedBody;
 
   /// Confirm sheet title.
   ///
@@ -9188,10 +9242,10 @@ abstract class AppLocalizations {
   /// **'Before any file changes, the old tags are copied to {folder}. You can also undo right after saving.'**
   String tagEditorBackupNoteBody(String folder);
 
-  /// NEW wording, not in the design. The same note when no backup folder is chosen yet.
+  /// The note at the top of the page when no backup folder is chosen yet.
   ///
   /// In en, this message translates to:
-  /// **'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.'**
+  /// **'Before any file changes, the old tags are copied to your backup folder. You choose that folder when you save. You can also undo right after saving.'**
   String get tagEditorBackupNoteNoFolder;
 
   /// Design wording (tonal-tageditor.js). Header over the fields.
@@ -9313,6 +9367,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No track number'**
   String get tagEditorNoTrackNumber;
+
+  /// In the Track number box with several songs, which can’t be typed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Each song keeps its own'**
+  String get tagEditorTrackKeepsOwn;
+
+  /// Under the Track number box with several songs: the numbers they have.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {values}.'**
+  String tagEditorTrackNow(String values);
+
+  /// Under the Track number box with several songs, when some have no track number.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {values} ({count} without one).'**
+  String tagEditorTrackNowSomeWithout(String values, int count);
+
+  /// Under the Track number box with several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'To change a track number, edit that song alone.'**
+  String get tagEditorTrackAlone;
 
   /// Design wording (tonal-tageditor.js). Hint in an empty field.
   ///
@@ -9590,17 +9668,17 @@ abstract class AppLocalizations {
   /// **'Undone. {count} files have their old tags again.'**
   String tagEditorUndoneMany(int count);
 
-  /// NEW wording, not in the design. Snackbar when Undo could not change every file back.
+  /// Message when Undo could not change every file back.
   ///
   /// In en, this message translates to:
-  /// **'Undone on {done} of {total} files. The others keep their new tags.'**
-  String tagEditorUndonePartly(int done, int total);
+  /// **'{left, plural, =1{Undone on {done} of {total} files. The other keeps its new tags.} other{Undone on {done} of {total} files. The others keep their new tags.}}'**
+  String tagEditorUndonePartly(int left, int done, int total);
 
-  /// NEW wording, not in the design. Snackbar when Undo changed no file (for example the backup folder is gone).
+  /// Message when Undo changed no file (for example the backup folder is gone).
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t undo. The files keep their new tags.'**
-  String get tagEditorUndoFailed;
+  /// **'{count, plural, =1{Couldn’t undo. The file keeps its new tags.} other{Couldn’t undo. The files keep their new tags.}}'**
+  String tagEditorUndoFailed(int count);
 
   /// Design wording (tonal-tageditor.js). Result sheet when some files couldn't be changed.
   ///
@@ -9656,10 +9734,10 @@ abstract class AppLocalizations {
   /// **'Choose a backup folder first'**
   String get tagEditorNoFolderTitle;
 
-  /// NEW wording, not in the design.
+  /// Text of the sheet that asks for a backup folder before saving.
   ///
   /// In en, this message translates to:
-  /// **'The old tags are backed up before any file changes. Choose a folder for backups, then save again.'**
+  /// **'The old tags are copied there before any file changes, so you can put them back.'**
   String get tagEditorNoFolderBody;
 
   /// NEW wording, not in the design. Sheet on Save when the backup folder can't be written.
@@ -9845,7 +9923,7 @@ abstract class AppLocalizations {
   /// NEW wording, not in the design (the design names its sample image here). Under “Choose an image…” after an image is picked.
   ///
   /// In en, this message translates to:
-  /// **'New image picked. Tap to pick another.'**
+  /// **'Picked from your photos'**
   String get tagEditorImagePicked;
 
   /// Design wording (tonal-tageditor.js). Cover choice, shown when a song has a cover.

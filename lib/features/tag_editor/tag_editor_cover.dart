@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dashed_border.dart';
+import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/song_cover.dart';
 import 'tag_draft.dart';
 import 'tag_editor_head.dart';
@@ -17,7 +18,9 @@ const double _previewSize = 88;
 const double _previewRadius = 16;
 
 /// The choices card needs this width beside the preview, else it moves below it.
-const double _optionsMinWidth = 220;
+const double _optionsMinWidth = 220 + 2 * OptionList.side;
+
+enum _CoverChoice { keep, newImage, remove }
 
 /// The Cover section (design `coverHTMLs`): the "Cover" heading, an 88 preview and three
 /// radio rows: keep, "Choose an image…" (Android's photo picker) and "Remove the cover" (only
@@ -38,44 +41,68 @@ class TagCoverSection extends ConsumerWidget {
     final cover = state.draft.cover;
     final withCover = logic.coverSongCount;
     final isMany = logic.isManySongs;
+    final picked = switch (cover) {
+      null => _CoverChoice.keep,
+      NewCover() => _CoverChoice.newImage,
+      RemovedCover() => _CoverChoice.remove,
+    };
+    void pick(_CoverChoice choice) => switch (choice) {
+      _CoverChoice.keep => viewModel.keepCover(),
+      _CoverChoice.newImage => viewModel.pickCover(),
+      _CoverChoice.remove => viewModel.removeCover(),
+    };
+    Widget option(
+      _CoverChoice choice, {
+      required IconData icon,
+      required String title,
+      required String body,
+    }) => OptionRadioRow<_CoverChoice>(
+      value: choice,
+      isPicked: choice == picked,
+      icon: icon,
+      title: title,
+      subtitle: body,
+      onPicked: pick,
+    );
     final options = Semantics(
       label: l10n.tagEditorCoverHeader,
       container: true,
       explicitChildNodes: true,
-      child: TagRowsCard(
-        color: context.colors.surfaceContainer,
-        children: [
-          _CoverOption(
-            icon: AppIcons.image,
-            title: isMany
-                ? l10n.tagEditorKeepEachCover
-                : withCover > 0
-                ? l10n.tagEditorCoverInFile
-                : l10n.tagEditorNoCoverInFile,
-            body: isMany
-                ? l10n.tagEditorCoverCount(withCover, songs.length)
-                : withCover > 0
-                ? l10n.tagEditorCoverInFileBody
-                : l10n.tagEditorNoCoverInFileBody,
-            isOn: cover == null,
-            onTap: viewModel.keepCover,
-          ),
-          _CoverOption(
-            icon: AppIcons.addPhotoAlternate,
-            title: l10n.tagEditorChooseImage,
-            body: cover is NewCover ? l10n.tagEditorImagePicked : l10n.tagEditorChooseImageBody,
-            isOn: cover is NewCover,
-            onTap: viewModel.pickCover,
-          ),
-          if (withCover > 0)
-            _CoverOption(
-              icon: AppIcons.hideImage,
-              title: l10n.tagEditorRemoveCover,
-              body: l10n.tagEditorRemoveCoverBody,
-              isOn: cover is RemovedCover,
-              onTap: viewModel.removeCover,
+      child: RadioGroup<_CoverChoice>(
+        groupValue: picked,
+        onChanged: (choice) => pick(choice!),
+        child: OptionList(
+          bottom: 0,
+          children: [
+            option(
+              _CoverChoice.keep,
+              icon: AppIcons.image,
+              title: isMany
+                  ? l10n.tagEditorKeepEachCover
+                  : withCover > 0
+                  ? l10n.tagEditorCoverInFile
+                  : l10n.tagEditorNoCoverInFile,
+              body: isMany
+                  ? l10n.tagEditorCoverCount(withCover, songs.length)
+                  : withCover > 0
+                  ? l10n.tagEditorCoverInFileBody
+                  : l10n.tagEditorNoCoverInFileBody,
             ),
-        ],
+            option(
+              _CoverChoice.newImage,
+              icon: AppIcons.addPhotoAlternate,
+              title: l10n.tagEditorChooseImage,
+              body: cover is NewCover ? l10n.tagEditorImagePicked : l10n.tagEditorChooseImageBody,
+            ),
+            if (withCover > 0)
+              option(
+                _CoverChoice.remove,
+                icon: AppIcons.hideImage,
+                title: l10n.tagEditorRemoveCover,
+                body: l10n.tagEditorRemoveCoverBody,
+              ),
+          ],
+        ),
       ),
     );
     final preview = Padding(
@@ -164,95 +191,5 @@ class _Preview extends StatelessWidget {
       null when songs.length > 1 => TagCoverStack(songs: songs, width: _previewSize),
       null => TagSongCover(first, _previewSize, radius: _previewRadius),
     };
-  }
-}
-
-/// One radio row of the cover choices (`.te-opt`): icon, title, note, radio.
-class _CoverOption extends StatelessWidget {
-  const _CoverOption({
-    required this.icon,
-    required this.title,
-    required this.body,
-    required this.isOn,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-  final bool isOn;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: isOn,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 60),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-            child: Row(
-              children: [
-                Icon(icon, color: colors.onSurfaceVariant),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, style: TagEditorText.rowTitle.copyWith(color: colors.onSurface)),
-                      const SizedBox(height: 2),
-                      Text(
-                        body,
-                        style: TagEditorText.rowBody.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                _RadioDot(isOn: isOn),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The design's radio (`.xp-radio`): a 20 ring, 2 wide, with a 10 dot when on.
-class _RadioDot extends StatelessWidget {
-  const _RadioDot({required this.isOn});
-
-  final bool isOn;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      width: 20,
-      height: 20,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: isOn ? colors.primary : colors.onSurfaceVariant, width: 2),
-      ),
-      child: AnimatedScale(
-        scale: isOn ? 1 : 0,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        curve: Curves.easeOutBack,
-        child: Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: colors.primary),
-        ),
-      ),
-    );
   }
 }

@@ -83,7 +83,7 @@ class AppLocalizationsEn extends AppLocalizations {
       singingCount,
       locale: localeName,
       other: '$singingCount with singing',
-      zero: 'No singing',
+      zero: 'no singing',
     );
     return '$_temp0 · $_temp1';
   }
@@ -858,14 +858,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String mixesPageMeta(int singingCount) {
+  String mixesPageMeta(int songCount, int singingCount) {
     String _temp0 = intl.Intl.pluralLogic(
+      songCount,
+      locale: localeName,
+      other: '$songCount songs',
+      one: '1 song',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       singingCount,
       locale: localeName,
       other: '$singingCount with singing',
-      zero: 'No singing',
+      zero: 'no singing',
     );
-    return '$_temp0 · picked by sound';
+    return '$_temp0 · $_temp1 · picked by sound';
   }
 
   @override
@@ -1168,7 +1174,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicPlacesNotSupported =>
-      'That folder can\'t be used. Pick a folder on phone storage or an SD card.';
+      'That folder can’t be used. Pick a folder on phone storage or an SD card.';
+
+  @override
+  String get musicPlacesPickAgain => 'Pick again';
 
   @override
   String get musicPlacesOtherHeader => 'Other places';
@@ -5275,8 +5284,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackHeadphones => 'Play when headphones are plugged in';
 
   @override
-  String get playbackHeadphonesSubtitle =>
-      'Wired and USB headphones. Bluetooth is under Car and Bluetooth.';
+  String get playbackHeadphonesSubtitle => 'Wired and USB headphones';
 
   @override
   String get playbackGroupAdvanced => 'Advanced';
@@ -6271,12 +6279,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupStatusNoneTitle => 'No backups yet';
 
   @override
-  String get backupStatusNoneAutoBody =>
-      'The first one is made the next time you open the app. Or make one now.';
+  String get backupStatusNoneAutoBody => 'The app makes the first one by itself. Or make one now.';
 
   @override
   String get backupStatusNoneNoFolderBody =>
-      'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.';
+      'Choose a folder on this phone first. Your backups are saved there.';
 
   @override
   String get backupStatusNoneOffBody =>
@@ -6287,7 +6294,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
+    return 'Couldn’t back up. The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
   }
 
   @override
@@ -6320,6 +6327,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoOffSubtitle => 'Off. Use “Back up now” to make one.';
+
+  @override
+  String get backupAutoNoFolderSubtitle => 'Starts when you choose a folder';
+
+  @override
+  String get backupAutoOffNoFolderSubtitle => 'Off';
 
   @override
   String get backupHowOften => 'How often';
@@ -6431,6 +6444,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String backupFolderShownSnack(String folder) {
+    return 'Showing the backups in $folder';
+  }
+
+  @override
+  String backupFolderChangedSnack(String folder) {
+    return 'New backups go to $folder. Old ones stay where they are.';
+  }
+
+  @override
+  String backupFolderPickedSnack(String folder) {
+    return 'Backups go to $folder';
+  }
+
+  @override
   String get backupRestoreIntro => 'Pick a backup. You see what it holds before anything changes.';
 
   @override
@@ -6457,9 +6485,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupRestoreNoFolderTitle => 'No backup folder chosen yet';
 
   @override
+  String get backupRestoreNoFolderBody =>
+      'Choose the folder your backups are in, or one backup file.';
+
+  @override
   String backupRestoreListFailed(String folder) {
-    return 'The app can’t open $folder. Choose a backup file instead.';
+    return 'The app can’t open $folder';
   }
+
+  @override
+  String get backupChangeFolder => 'Change folder';
+
+  @override
+  String get backupRestoreListFailedBody => 'Choose a backup file instead.';
 
   @override
   String get backupRestoreConfirmTitle => 'Restore this backup?';
@@ -6644,7 +6682,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorBackupNoteNoFolder =>
-      'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.';
+      'Before any file changes, the old tags are copied to your backup folder. You choose that folder when you save. You can also undo right after saving.';
 
   @override
   String get tagEditorTagsHeader => 'Tags';
@@ -6737,6 +6775,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorNoTrackNumber => 'No track number';
+
+  @override
+  String get tagEditorTrackKeepsOwn => 'Each song keeps its own';
+
+  @override
+  String tagEditorTrackNow(String values) {
+    return 'Now: $values.';
+  }
+
+  @override
+  String tagEditorTrackNowSomeWithout(String values, int count) {
+    return 'Now: $values ($count without one).';
+  }
+
+  @override
+  String get tagEditorTrackAlone => 'To change a track number, edit that song alone.';
 
   @override
   String get tagEditorEmpty => 'Empty';
@@ -6970,12 +7024,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String tagEditorUndonePartly(int done, int total) {
-    return 'Undone on $done of $total files. The others keep their new tags.';
+  String tagEditorUndonePartly(int left, int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Undone on $done of $total files. The others keep their new tags.',
+      one: 'Undone on $done of $total files. The other keeps its new tags.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tagEditorUndoFailed => 'Couldn’t undo. The files keep their new tags.';
+  String tagEditorUndoFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Couldn’t undo. The files keep their new tags.',
+      one: 'Couldn’t undo. The file keeps its new tags.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String tagEditorResultTitle(int saved, int total) {
@@ -7040,7 +7108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorNoFolderBody =>
-      'The old tags are backed up before any file changes. Choose a folder for backups, then save again.';
+      'The old tags are copied there before any file changes, so you can put them back.';
 
   @override
   String get tagEditorFolderFailedTitle => 'Couldn’t back up the old tags';
@@ -7151,7 +7219,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorChooseImageBody => 'From your photos';
 
   @override
-  String get tagEditorImagePicked => 'New image picked. Tap to pick another.';
+  String get tagEditorImagePicked => 'Picked from your photos';
 
   @override
   String get tagEditorRemoveCover => 'Remove the cover';

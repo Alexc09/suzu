@@ -76,7 +76,7 @@ Future<void> _showSaveResult(
   );
   if (!context.mounted) return;
   if (isUndo ?? false) {
-    await _undo(context, container);
+    await _undo(context, container, outcome.saved.length);
   } else if (outcome.saved.isNotEmpty) {
     _showSavedSnack(context, container, outcome.saved.length);
   }
@@ -87,11 +87,11 @@ void _showSavedSnack(BuildContext context, ProviderContainer container, int save
   showAppSnackBar(
     context,
     message: savedCount == 1 ? l10n.tagEditorSavedOne : l10n.tagEditorSavedMany(savedCount),
-    onUndo: () => _undo(context, container),
+    onUndo: () => _undo(context, container, savedCount),
   );
 }
 
-Future<void> _undo(BuildContext context, ProviderContainer container) async {
+Future<void> _undo(BuildContext context, ProviderContainer container, int savedCount) async {
   final outcome = await container.read(tagUndoProvider.notifier).undo();
   if (outcome == null || !context.mounted) return;
   final l10n = AppLocalizations.of(context);
@@ -99,10 +99,11 @@ Future<void> _undo(BuildContext context, ProviderContainer container) async {
     TagSaveDone(:final saved, :final failed) when saved.isNotEmpty && failed.isEmpty =>
       saved.length == 1 ? l10n.tagEditorUndoneOne : l10n.tagEditorUndoneMany(saved.length),
     TagSaveDone(:final saved, :final total) when saved.isNotEmpty => l10n.tagEditorUndonePartly(
+      total - saved.length,
       saved.length,
       total,
     ),
-    _ => l10n.tagEditorUndoFailed,
+    _ => l10n.tagEditorUndoFailed(savedCount),
   };
   showAppSnackBar(context, message: message);
 }

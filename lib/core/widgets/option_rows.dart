@@ -87,6 +87,7 @@ class OptionRow extends StatelessWidget {
     this.onTap,
     this.isPicked = false,
     this.isDimmed = false,
+    this.isAction = false,
     this.isTopAligned = false,
     this.isBelowFullWidth = false,
     this.minHeight = defaultMinHeight,
@@ -117,6 +118,10 @@ class OptionRow extends StatelessWidget {
 
   /// Title and tile at half strength, for a row that can't be picked.
   final bool isDimmed;
+
+  /// A row that does something to its list, like "Show all 12": the title in `primary` (design
+  /// `.stg-more`, `.stg-add`).
+  final bool isAction;
 
   /// Lines the icon and the trailing part up with the title instead of centring them on the
   /// text, for rows whose subtitle runs several lines (design `.stg-media`).
@@ -164,8 +169,12 @@ class OptionRow extends StatelessWidget {
                 title,
                 locale: titleLocale,
                 style: context.appText.rowTitle.copyWith(
-                  color: colors.onSurface.withValues(alpha: strength),
-                  fontWeight: isPicked ? AppFontWeights.semiBoldPlus : null,
+                  color: (isAction ? colors.primary : colors.onSurface).withValues(alpha: strength),
+                  fontWeight: isPicked
+                      ? AppFontWeights.semiBoldPlus
+                      : isAction
+                      ? FontWeight.w600
+                      : null,
                 ),
               ),
               if (subtitleSpan != null) ...[

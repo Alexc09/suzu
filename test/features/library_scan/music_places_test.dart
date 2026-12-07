@@ -261,9 +261,16 @@ void main() {
       await settle(tester);
       await tester.pumpAndSettle();
       expect(
-        find.text("That folder can't be used. Pick a folder on phone storage or an SD card."),
+        find.text('That folder can’t be used. Pick a folder on phone storage or an SD card.'),
         findsOneWidget,
       );
+
+      library.pickedPlaces.add('Empty/');
+      await tester.tap(find.text('Pick again'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Empty is already one of the places.'), findsOneWidget);
+      expect(find.text('Pick again'), findsOneWidget);
     });
   });
 

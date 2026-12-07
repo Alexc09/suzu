@@ -78,13 +78,15 @@ class _Phone {
   };
 }
 
-/// A backup zip made on another "phone": two songs in a playlist, dark theme.
-Future<Uint8List> _otherPhoneBackup() async {
+/// A backup zip made on another "phone": a playlist of one song this phone has and [goneTitles],
+/// dark theme.
+Future<Uint8List> _otherPhoneBackup([List<String> goneTitles = const ['Gone song']]) async {
   final other = _Phone(settings: {'themeMode': 'dark', 'lyrics.onlineLookup': true});
   final container = ProviderContainer(overrides: other.overrides);
   final ids = await seedSongs(other.db, [
     scannedSong(1, title: 'First song'),
-    scannedSong(2, title: 'Gone song', artist: 'Nobody'),
+    for (final (index, title) in goneTitles.indexed)
+      scannedSong(index + 2, title: title, artist: 'Nobody'),
   ]);
   await seedPlaylist(other.db, 'Evening', ids);
   final document = await container.read(backupServiceProvider).snapshot();
@@ -198,10 +200,7 @@ void main() {
     testWidgets('Backup page: no backups yet, then Back up now lists the new one', (tester) async {
       await show(tester, const BackupPage());
       expect(find.text('No backups yet'), findsOneWidget);
-      expect(
-        find.text('The first one is made the next time you open the app. Or make one now.'),
-        findsOneWidget,
-      );
+      expect(find.text('The app makes the first one by itself. Or make one now.'), findsOneWidget);
       expect(
         find.text('Once a day, also while the app is closed. The last 10 backups are kept.'),
         findsOneWidget,
@@ -213,6 +212,49 @@ void main() {
       // The phone's clock is on 12-hour time here (the test default), like the S23 in review
       // R2-F06; Settings › Rescan says "Checked at 2:29 PM." the same way.
       expect(find.text('Today, 9:30 AM'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: without a folder the card and the row ask for one', (tester) async {
+      addTearDown(phone.db.close);
+      phone = _Phone();
+      await show(tester, const BackupPage());
+      expect(
+        find.text('Choose a folder on this phone first. Your backups are saved there.'),
+        findsOneWidget,
+      );
+      expect(find.text('Starts when you choose a folder'), findsOneWidget);
+      expect(find.text('No folder chosen yet'), findsOneWidget);
+      expect(find.text('Back up now'), findsNothing);
+
+      await tester.tap(find.text('Back up automatically'));
+      await tester.pumpAndSettle();
+      expect(find.text('Off'), findsOneWidget);
+
+      await tester.tap(find.text('Choose folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backups go to Backups'), findsOneWidget);
+      expect(find.text('Off. Use “Back up now” to make one.'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: every week, and another folder', (tester) async {
+      await show(tester, const BackupPage());
+      await tester.tap(find.text('Every week'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Once a week, also while the app is closed. The last 10 backups are kept.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      expect(find.text('New backups go to Backups. Old ones stay where they are.'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: a new folder after a failed backup gets one at once', (tester) async {
+      phone.store.saved[BackupSettingsStore.lastFailedAtKey] = '2026-12-06T01:00:00.000Z';
+      await show(tester, const BackupPage());
+      await tester.tap(find.text('Choose folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Backed up to Backups/backup-2026-12-06-0930.zip'), findsOneWidget);
     });
 
     testWidgets('Backup page: times follow a phone set to 24-hour time', (tester) async {
@@ -247,7 +289,8 @@ void main() {
     testWidgets('Settings row says when the last backup failed', (tester) async {
       phone.store.saved[BackupSettingsStore.lastFailedAtKey] = '2026-12-06T01:00:00.000Z';
       await show(tester, const BackupSettingsGroup());
-      expect(find.text('Last backup failed. Tap to fix.'), findsOneWidget);
+      expect(find.textContaining('Last backup failed. Tap to fix.'), findsOneWidget);
+      expect(find.text('To a folder you can see'), findsNothing);
     });
 
     testWidgets('Restore page: the empty state offers a file', (tester) async {
@@ -255,6 +298,55 @@ void main() {
       expect(find.text('No backups in Backups'), findsOneWidget);
       expect(find.text('Choose a backup file…'), findsOneWidget);
     });
+
+    testWidgets('Restore page: without a folder, choose the folder or one file', (tester) async {
+      addTearDown(phone.db.close);
+      phone = _Phone();
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      await show(tester, const RestorePage());
+      expect(find.text('No backup folder chosen yet'), findsOneWidget);
+      expect(find.text('Choose a backup file…'), findsOneWidget);
+      await tester.tap(find.text('Choose folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Showing the backups in Backups'), findsOneWidget);
+      expect(find.text('Yesterday, 3:00 AM'), findsOneWidget);
+    });
+
+    testWidgets('Restore page: a folder that can’t be opened', (tester) async {
+      phone.folder.unavailableFolders.add(_folderUri);
+      await show(tester, const RestorePage());
+      expect(find.text('The app can’t open Backups'), findsOneWidget);
+      expect(find.text('Choose a backup file instead.'), findsOneWidget);
+      phone.folder.unavailableFolders.clear();
+      await tester.tap(find.text('Change folder'));
+      await tester.pumpAndSettle();
+      expect(find.text('No backups in Backups'), findsOneWidget);
+    });
+
+    for (final (count, shownFirst) in [(5, 5), (12, 3)]) {
+      testWidgets('Restore done: $count missing songs, $shownFirst at first', (tester) async {
+        final bytes = (await tester.runAsync(
+          () => _otherPhoneBackup([for (var i = 1; i <= count; i++) 'Missing $i']),
+        ))!;
+        phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', bytes);
+        await show(tester, const RestorePage());
+        await tester.tap(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+        final rows = find.textContaining('Missing ', skipOffstage: false);
+        expect(rows, findsNWidgets(shownFirst));
+        final showAll = find.text('Show all $count', skipOffstage: false);
+        expect(showAll, shownFirst < count ? findsOneWidget : findsNothing);
+        if (shownFirst == count) return;
+        await tester.ensureVisible(showAll);
+        await tester.pumpAndSettle();
+        await tester.tap(showAll);
+        await tester.pumpAndSettle();
+        expect(rows, findsNWidgets(count));
+        expect(showAll, findsNothing);
+      });
+    }
 
     testWidgets('restore from the folder: confirm, done with what was left out, then Undo', (
       tester,
