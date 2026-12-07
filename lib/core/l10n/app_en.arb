@@ -11,9 +11,13 @@
   "navPlaylists": "Playlists",
   "navSearch": "Search",
 
-  "topBarStats": "Your stats",
-  "@topBarStats": { "description": "Label of the bar-chart button in the top bar; also the Stats page title." },
   "topBarSettings": "Settings",
+  "topBarMenuStats": "Stats",
+  "@topBarMenuStats": { "description": "Item of the top bar's ⋮ menu on Home, Library and Playlists: opens the Stats page." },
+  "topBarMore": "More options",
+  "@topBarMore": { "description": "Screen reader name of the ⋮ button in the top bar." },
+  "topBarRescanStarted": "Checking your music folders…",
+  "@topBarRescanStarted": { "description": "Message after a tap on ⋮ › Rescan library." },
   "back": "Back",
   "close": "Close",
   "moreOptions": "More options",
@@ -621,7 +625,6 @@
   "homeTileFolderCount": "{count, plural, =1{1 folder} other{{count} folders}}",
   "@homeTileFolderCount": { "placeholders": { "count": { "type": "int" } } },
 
-  "playlistsMoreOptions": "More options for Playlists",
   "playlistsExportAll": "Export all playlists",
   "playlistsNew": "New playlist",
   "@playlistsNew": { "description": "The New playlist row, and the default name of a new playlist (\"New playlist 2\" when taken)." },

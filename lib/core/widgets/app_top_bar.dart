@@ -1,21 +1,59 @@
 import 'package:flutter/material.dart';
 
+import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
+import '../navigation/shell_routes.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
+import 'glass_top_buttons.dart';
+import 'overhang.dart';
 import 'wordmark_slot.dart';
 
-/// The main shell's top bar (spec §2 "Top app bar"): 64 high under the status bar, a title,
-/// and the Stats and Settings buttons. It turns `surfaceContainer` once the content has
-/// scrolled.
+/// What the shell does for the top bars of the pages inside it.
+class AppTopBarHost extends InheritedWidget {
+  const AppTopBarHost({
+    super.key,
+    required this.onRescan,
+    this.isCovered = false,
+    required super.child,
+  });
+
+  /// ⋮ › Rescan library.
+  final ValueChanged<BuildContext> onRescan;
+
+  /// The selection bar, which is see-through, takes the top bar's place.
+  final bool isCovered;
+
+  static AppTopBarHost? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppTopBarHost>();
+
+  @override
+  bool updateShouldNotify(AppTopBarHost oldWidget) =>
+      isCovered != oldWidget.isCovered || onRescan != oldWidget.onRescan;
+}
+
+/// The buttons at the end of a top bar.
+enum TopBarButtons {
+  /// Home, Library and Playlists: Search, and ⋮ with the page's own choices, then Rescan library,
+  /// Stats and Settings.
+  main,
+
+  /// A list: Search, and ⋮ with the list's own choices, if it has any.
+  list,
+
+  /// Search, Stats and Settings.
+  none,
+}
+
+/// The top bar that floats over a page: 64 high under the status bar, with no fill at rest. Once
+/// the page has scrolled, a veil fades in behind it and fades out 28 below it.
 ///
-/// Without a back button it is a main tab's small top bar: the title (or Home's wordmark) is
-/// always shown, at 22 dp, and is the page's heading. Pushed views have a back button and a
-/// 20 dp title that fades in after scrolling, once their large title has moved away (design
-/// change 2026-12-05: the main tabs have no large title). A pushed view without a large title
-/// (Stats) sets [hasFixedTitle] and shows its title like a main tab, next to the back button.
+/// Without a back button it is a main tab's bar: the title (or Home's wordmark) always shows, at
+/// 22, and is the page's heading. Pushed views have a back button and a 20 title that fades in once
+/// their large title has scrolled away; with [hasFixedTitle] it always shows.
 class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
@@ -25,118 +63,190 @@ class AppTopBar extends StatelessWidget {
     this.hasFixedTitle = false,
     this.isScrolled = false,
     this.onBack,
-    this.onStats,
-    this.onSettings,
-    this.actions = const [],
+    this.buttons = TopBarButtons.none,
+    this.menuEntries = const [],
+    this.header,
   });
 
-  /// Shown once [isTitleVisible] on pushed views, always on main tabs. Ignored when [showsWordmark] (Home).
+  /// Ignored when [showsWordmark] (Home).
   final String? title;
-
-  /// Home: the title slot holds the small wordmark instead of text.
   final bool showsWordmark;
 
-  /// Pushed views only: the title fades in once their large title has scrolled away.
+  /// Pushed views only: their large title has scrolled away.
   final bool isTitleVisible;
-
-  /// A pushed view with no large title: its title is always shown, as on a main tab.
   final bool hasFixedTitle;
   final bool isScrolled;
 
   /// Null hides the back button (main tabs).
   final VoidCallback? onBack;
+  final TopBarButtons buttons;
 
-  /// Null hides the Stats button (on Stats and Settings).
-  final VoidCallback? onStats;
+  /// The page's own choices, first in the ⋮ menu.
+  final List<AppMenuEntry> menuEntries;
 
-  /// Null hides the Settings button (on Settings).
-  final VoidCallback? onSettings;
+  /// A part that stays under the bar on the same veil (the Library tabs, the search box).
+  final Widget? header;
 
-  /// Page buttons after Settings, such as the Playlists tab's "More options" button.
-  final List<Widget> actions;
-
-  /// Main tabs, and pushed views without a large title: the title is always shown.
   bool get _isTitleFixed => onBack == null || hasFixedTitle;
 
-  /// The tint fade when the content starts or stops scrolling under the bar.
-  static const Duration tintChange = Duration(milliseconds: 250);
+  /// How far the veil reaches past the bar.
+  static const double veilOverhang = GlassVeil.fadeHeight - 16;
 
-  /// The title rises about 6 dp (a quarter of its 24 dp line) as it fades in.
+  static const double _sidePadding = 12;
+  static const double _titleStartOnMainTab = 8;
+  static const double _titleStartAfterBack = 14;
+  static const double _titleEnd = 12;
+
+  /// The title rises about 6 (a quarter of its 24 line) as it fades in.
   static const double _titleRiseFraction = 0.25;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
+    final header = this.header;
+    final isCovered = AppTopBarHost.maybeOf(context)?.isCovered ?? false;
     final statusBar = MediaQuery.paddingOf(context).top;
-    final isReduced = AppMotion.isReduced(context);
+    final bar = SizedBox(
+      height: statusBar + AppSizes.topBarHeight,
+      child: Padding(
+        padding: EdgeInsets.only(top: statusBar),
+        child: Visibility.maintain(visible: !isCovered, child: _items(context)),
+      ),
+    );
+    return Overhang(
+      bottom: veilOverhang,
+      child: GlassVeilPane(
+        kind: header == null ? GlassKind.topVeil : GlassKind.tabsVeil,
+        isShown: isScrolled,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: veilOverhang),
+          // A tap beside the buttons must not press the row under the bar.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: () {},
+            child: header == null
+                ? bar
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      bar,
+                      MediaQuery.removePadding(context: context, removeTop: true, child: header),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 
-    final Widget titleContent = showsWordmark
+  Widget _items(BuildContext context) {
+    final onBack = this.onBack;
+    final endButtons = _endButtons(context);
+    return Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: onBack == null ? _sidePadding : _sidePadding - GlassTopButtons.touchMargin(1),
+        end: endButtons.isEmpty
+            ? _sidePadding
+            : _sidePadding - GlassTopButtons.touchMargin(endButtons.length),
+      ),
+      child: Row(
+        children: [
+          if (onBack != null)
+            GlassTopButtons(
+              buttons: [
+                TopButton(
+                  icon: AppIcons.arrowBack,
+                  tooltip: AppLocalizations.of(context).back,
+                  onPressed: (_) => onBack(),
+                ),
+              ],
+            ),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: onBack == null
+                    ? _titleStartOnMainTab
+                    : _titleStartAfterBack - GlassTopButtons.touchMargin(1),
+                end: _titleEnd,
+              ),
+              child: _title(context),
+            ),
+          ),
+          if (endButtons.isNotEmpty) GlassTopButtons(buttons: endButtons),
+        ],
+      ),
+    );
+  }
+
+  Widget _title(BuildContext context) {
+    final isReduced = AppMotion.isReduced(context);
+    final Widget title = showsWordmark
         ? const Align(
             alignment: AlignmentDirectional.centerStart,
             child: WordmarkSlot(isSmall: true),
           )
         : Text(
-            title ?? '',
+            this.title ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: (_isTitleFixed ? context.appText.mainTabTitle : context.appText.topBarTitle)
-                .copyWith(color: colors.onSurface),
+            style: (onBack == null ? context.appText.mainTabTitle : context.appText.topBarTitle)
+                .copyWith(color: context.colors.onSurface),
           );
-
-    return AnimatedContainer(
-      duration: isReduced ? Duration.zero : tintChange,
-      color: isScrolled ? colors.surfaceContainer : colors.surface,
-      padding: EdgeInsets.only(
-        top: statusBar,
-        left: AppSizes.topBarSidePadding,
-        right: AppSizes.topBarSidePadding,
-      ),
-      height: statusBar + AppSizes.topBarHeight,
-      child: Row(
-        children: _withGaps([
-          if (onBack != null)
-            IconButton(onPressed: onBack, tooltip: l10n.back, icon: const Icon(AppIcons.arrowBack)),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(start: onBack == null ? 12 : 0),
-              child: _isTitleFixed
-                  ? Semantics(header: true, child: titleContent)
-                  : AnimatedOpacity(
-                      opacity: isTitleVisible ? 1 : 0,
-                      duration: AppMotion.reducedMotionFade,
-                      child: AnimatedSlide(
-                        offset: Offset(0, isTitleVisible || isReduced ? 0 : _titleRiseFraction),
-                        duration: AppMotion.standard.settleDuration,
-                        curve: AppMotion.standard.curve,
-                        child: ExcludeSemantics(excluding: !isTitleVisible, child: titleContent),
-                      ),
-                    ),
-            ),
-          ),
-          if (onStats != null)
-            IconButton(
-              onPressed: onStats,
-              tooltip: l10n.topBarStats,
-              icon: const Icon(AppIcons.barChart),
-            ),
-          if (onSettings != null)
-            IconButton(
-              onPressed: onSettings,
-              tooltip: l10n.topBarSettings,
-              icon: const Icon(AppIcons.settings),
-            ),
-          ...actions,
-        ]),
+    if (_isTitleFixed) return Semantics(header: true, child: title);
+    return AnimatedOpacity(
+      opacity: isTitleVisible ? 1 : 0,
+      duration: AppMotion.reducedMotionFade,
+      child: AnimatedSlide(
+        offset: Offset(0, isTitleVisible || isReduced ? 0 : _titleRiseFraction),
+        duration: AppMotion.standard.settleDuration,
+        curve: AppMotion.standard.curve,
+        child: ExcludeSemantics(excluding: !isTitleVisible, child: title),
       ),
     );
   }
 
-  /// Design `.topbar { gap: 4px }`: 4 between back, title, Stats, Settings and page actions.
-  static List<Widget> _withGaps(List<Widget> items) => [
-    for (final (index, item) in items.indexed) ...[
-      if (index > 0) const SizedBox(width: AppSizes.topBarItemGap),
-      item,
-    ],
-  ];
+  List<TopButton> _endButtons(BuildContext context) {
+    if (buttons == TopBarButtons.none) return const [];
+    final l10n = AppLocalizations.of(context);
+    return [
+      TopButton(
+        icon: AppIcons.search,
+        tooltip: l10n.navSearch,
+        onPressed: (_) => Navigator.of(context).pushNamed(ShellRoutes.search),
+      ),
+      if (buttons == TopBarButtons.main || menuEntries.isNotEmpty)
+        TopButton(
+          icon: AppIcons.moreVert,
+          tooltip: l10n.topBarMore,
+          onPressed: (button) => showAppMenu(button, _menu(context)),
+        ),
+    ];
+  }
+
+  List<AppMenuEntry> _menu(BuildContext context) {
+    if (buttons != TopBarButtons.main) return menuEntries;
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final host = AppTopBarHost.maybeOf(context);
+    return [
+      if (menuEntries.isNotEmpty) ...[...menuEntries, const AppMenuDivider()],
+      if (host != null)
+        AppMenuItem(
+          icon: AppIcons.sync,
+          label: l10n.libraryScanRescan,
+          onSelected: () => host.onRescan(navigator.context),
+        ),
+      AppMenuItem(
+        icon: AppIcons.barChart,
+        label: l10n.topBarMenuStats,
+        onSelected: () => navigator.pushNamed(ShellRoutes.stats),
+      ),
+      AppMenuItem(
+        icon: AppIcons.settings,
+        label: l10n.topBarSettings,
+        onSelected: () => navigator.pushNamed(ShellRoutes.settings),
+      ),
+    ];
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/app_menu.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -133,22 +134,22 @@ class HomeAiRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: _headerGap),
-              PopupMenuButton<VoidCallback>(
-                tooltip: l10n.homeRowMoreFor(title),
-                icon: Icon(
-                  AppIcons.moreVert,
-                  size: _buttonIconSize,
-                  color: colors.onSurfaceVariant,
-                ),
-                onSelected: (action) => action(),
-                itemBuilder: (context) => [
-                  _menuItem(
-                    context,
-                    value: onHide,
-                    icon: AppIcons.visibilityOff,
-                    label: l10n.homeHideRow,
+              Builder(
+                builder: (buttonContext) => IconButton(
+                  tooltip: l10n.homeRowMoreFor(title),
+                  icon: Icon(
+                    AppIcons.moreVert,
+                    size: _buttonIconSize,
+                    color: colors.onSurfaceVariant,
                   ),
-                ],
+                  onPressed: () => showAppMenu(buttonContext, [
+                    AppMenuItem(
+                      icon: AppIcons.visibilityOff,
+                      label: l10n.homeHideRow,
+                      onSelected: onHide,
+                    ),
+                  ]),
+                ),
               ),
             ],
           ),
@@ -169,27 +170,4 @@ class HomeAiRow extends StatelessWidget {
   }
 
   /// The design's menu item (`.menu button`): 48 high, padding 0 16, icon 20 muted, 12 gap, 14 dp.
-  static PopupMenuItem<VoidCallback> _menuItem(
-    BuildContext context, {
-    required VoidCallback value,
-    required IconData icon,
-    required String label,
-  }) {
-    final colors = context.colors;
-    return PopupMenuItem(
-      value: value,
-      height: AppSizes.minTouchTarget,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Row(
-        children: [
-          Icon(icon, size: _buttonIconSize, color: colors.onSurfaceVariant),
-          const SizedBox(width: AppSpacing.md),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
-          ),
-        ],
-      ),
-    );
-  }
 }

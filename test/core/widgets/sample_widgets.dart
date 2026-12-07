@@ -93,16 +93,10 @@ final Map<String, Widget Function()> sharedWidgetSamples = {
     isTitleVisible: true,
     isScrolled: true,
     onBack: () {},
-    onStats: () {},
-    onSettings: () {},
+    buttons: TopBarButtons.main,
   ),
   'bottom navigation': () => AppBottomNav(
-    items: const [
-      AppNavItem(icon: AppIcons.home, label: 'Home'),
-      AppNavItem(icon: AppIcons.libraryMusic, label: 'Library'),
-      AppNavItem(icon: AppIcons.queueMusic, label: 'Playlists'),
-      AppNavItem(icon: AppIcons.search, label: 'Search'),
-    ],
+    labels: const ['Home', 'Library', 'Playlists'],
     selectedIndex: 0,
     onSelected: (_) {},
   ),

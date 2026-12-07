@@ -202,6 +202,7 @@ abstract final class AppIcons {
   static const IconData styleIcon = IconData(0xe41d, fontFamily: fontFamily); // style
   static const IconData swapHoriz = IconData(0xe8d4, fontFamily: fontFamily); // swap_horiz
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
+  static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData tipsAndUpdates = IconData(

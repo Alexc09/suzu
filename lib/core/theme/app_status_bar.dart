@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Status bar and gesture-bar icons that read on a background of [background] brightness: dark
-/// icons on a light screen, light icons on a dark one. Colours are left to the edge-to-edge
-/// window.
+/// icons on a light screen, light icons on a dark one. The bars
+/// themselves are see-through.
 SystemUiOverlayStyle statusBarStyleOver(Brightness background) {
   final iconBrightness = background == Brightness.light ? Brightness.dark : Brightness.light;
   return SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: iconBrightness,
     statusBarBrightness: background,
+    systemNavigationBarColor: Colors.transparent,
+    // Android would lay a grey strip under the gesture bar or the three buttons.
+    systemNavigationBarContrastEnforced: false,
+    systemStatusBarContrastEnforced: false,
     systemNavigationBarIconBrightness: iconBrightness,
   );
 }

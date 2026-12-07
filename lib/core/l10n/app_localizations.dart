@@ -128,17 +128,29 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get navSearch;
 
-  /// Label of the bar-chart button in the top bar; also the Stats page title.
-  ///
-  /// In en, this message translates to:
-  /// **'Your stats'**
-  String get topBarStats;
-
   /// No description provided for @topBarSettings.
   ///
   /// In en, this message translates to:
   /// **'Settings'**
   String get topBarSettings;
+
+  /// Item of the top bar's ⋮ menu on Home, Library and Playlists: opens the Stats page.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get topBarMenuStats;
+
+  /// Screen reader name of the ⋮ button in the top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get topBarMore;
+
+  /// Message after a tap on ⋮ › Rescan library.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your music folders…'**
+  String get topBarRescanStarted;
 
   /// No description provided for @back.
   ///
@@ -2779,12 +2791,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 folder} other{{count} folders}}'**
   String homeTileFolderCount(int count);
-
-  /// No description provided for @playlistsMoreOptions.
-  ///
-  /// In en, this message translates to:
-  /// **'More options for Playlists'**
-  String get playlistsMoreOptions;
 
   /// No description provided for @playlistsExportAll.
   ///

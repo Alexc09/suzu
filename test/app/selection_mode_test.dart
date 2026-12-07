@@ -13,6 +13,7 @@ import 'package:music_player/core/selection/song_selection.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/data/providers.dart';
@@ -358,7 +359,7 @@ void main() {
     final shell = _Shell();
     await shell.pump(tester);
     await _longPress(tester, 0);
-    shell.h.container.read(currentTabProvider.notifier).select(MainTab.search);
+    shell.h.container.read(currentTabProvider.notifier).select(MainTab.library);
     await tester.pumpAndSettle();
     _expectNotSelecting(shell);
   });
@@ -425,10 +426,10 @@ void main() {
     expect(find.descendant(of: _actionBar, matching: find.text('Delete')), findsNothing);
     await _tap(tester, find.descendant(of: _actionBar, matching: find.text('More')));
     expect(find.text('Delete from phone'), findsOneWidget);
-    // The menu keeps 16 dp from the screen's edge (review B18).
+    // The menu keeps 12 dp from the screen's edge (design "Menus: Morph").
     final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final menuRight = tester.getRect(find.byType(MenuItemButton).first).right;
-    expect(menuRight, lessThanOrEqualTo(screenWidth - 16 + 0.01));
+    final menuRight = tester.getRect(find.byType(AppMenuChoice).first).right;
+    expect(menuRight, lessThanOrEqualTo(screenWidth - 12 + 0.01));
     expect(menuRight, greaterThan(screenWidth - 40));
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
@@ -616,7 +617,7 @@ void main() {
       expect(actionBar.bottom, screen.bottom);
       if (variant.textScale == 1) {
         expect(topBar.height, statusBar + 64);
-        expect(actionBar.height, gestureBar + 80);
+        expect(actionBar.height, gestureBar + 72);
       }
       final context = tester.element(_topBar);
       expect(

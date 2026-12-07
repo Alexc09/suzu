@@ -10,7 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/song_menu.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
 import 'add_to_playlist_sheet.dart';
@@ -110,48 +110,6 @@ class IconTile extends StatelessWidget {
   }
 }
 
-/// One menu entry: what it says and what it does.
-typedef MenuEntry = ({IconData icon, String label, VoidCallback onSelected});
-
-/// Opens the design's menu under [anchorContext]'s widget, right-aligned (spec §2 "Menu").
-/// Like the song menu, it opens on the app's top navigator, so a menu from a low row covers the
-/// mini player and the nav bar instead of going under them, and drops its top and bottom padding
-/// in landscape (review R2-F04).
-Future<void> showAnchoredMenu(BuildContext anchorContext, List<MenuEntry> entries) async {
-  final box = anchorContext.findRenderObject()! as RenderBox;
-  final overlay =
-      Overlay.of(anchorContext, rootOverlay: true).context.findRenderObject()! as RenderBox;
-  final screen = MediaQuery.sizeOf(anchorContext);
-  final isLandscape = screen.width > screen.height;
-  final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
-  final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay);
-  final position = RelativeRect.fromRect(
-    Rect.fromPoints(topLeft, bottomRight),
-    Offset.zero & overlay.size,
-  );
-  final colors = anchorContext.colors;
-  final picked = await showMenu<int>(
-    context: anchorContext,
-    position: position,
-    useRootNavigator: true,
-    menuPadding: isLandscape ? EdgeInsets.zero : null,
-    items: [
-      for (var i = 0; i < entries.length; i++)
-        PopupMenuItem<int>(
-          value: i,
-          child: Row(
-            children: [
-              Icon(entries[i].icon, size: 20, color: colors.onSurfaceVariant),
-              const SizedBox(width: AppSpacing.md),
-              Flexible(child: Text(entries[i].label)),
-            ],
-          ),
-        ),
-    ],
-  );
-  if (picked != null) entries[picked].onSelected();
-}
-
 /// A song row with the song menu (spec §3 "Song ⋮"): Play next · Add to end of queue · Add to
 /// playlist… · Go to album · Go to artist · Remove from playlist (on a playlist page) · Delete
 /// from phone. Entries whose callback is not wired yet are hidden. Selectable inside a
@@ -178,22 +136,17 @@ class PlaylistSongRow extends ConsumerWidget {
       duration: Duration(milliseconds: song.durationMs),
       cover: CoverArt(seedKey: '${song.songId}', title: song.title),
       onTap: onTap,
-      onMore: () => showSongMenu(rowContext, [
-        for (final entry in songMenuEntries(
-          rowContext,
-          ref,
-          song,
-          onRemoveFromPlaylist: onRemoveFromPlaylist,
-        ))
-          SongMenuItem(icon: entry.icon, label: entry.label, onSelected: entry.onSelected),
-      ]),
+      onMore: () => showRowMenu(
+        rowContext,
+        songMenuEntries(rowContext, ref, song, onRemoveFromPlaylist: onRemoveFromPlaylist),
+      ),
       songId: song.songId,
     ),
   );
 }
 
 /// [context] is the row's, inside its list, so a delete knows where the row was.
-List<MenuEntry> songMenuEntries(
+List<AppMenuItem> songMenuEntries(
   BuildContext context,
   WidgetRef ref,
   PlaylistSongItem song, {
@@ -211,53 +164,53 @@ List<MenuEntry> songMenuEntries(
   final place = SelectableSongList.readPlaceOf(context);
   return [
     if (playNext != null)
-      (
+      AppMenuItem(
         icon: AppIcons.playlistPlay,
         label: l10n.playlistsPlayNext,
         onSelected: () => playNext([song.songId]),
       ),
     if (addToEnd != null)
-      (
+      AppMenuItem(
         icon: AppIcons.queueMusic,
         label: l10n.playlistsAddToEnd,
         onSelected: () => addToEnd([song.songId]),
       ),
-    (
+    AppMenuItem(
       icon: AppIcons.playlistAdd,
       label: l10n.playlistsAddToPlaylist,
       onSelected: () => showAddToPlaylistSheet(context, songId: song.songId, songTitle: song.title),
     ),
     if (goToAlbum != null)
-      (
+      AppMenuItem(
         icon: AppIcons.album,
         label: l10n.playlistsGoToAlbum,
         onSelected: () => goToAlbum(context, song.songId),
       ),
     if (goToArtist != null)
-      (
+      AppMenuItem(
         icon: AppIcons.artist,
         label: l10n.playlistsGoToArtist,
         onSelected: () => goToArtist(context, song.songId),
       ),
     if (editTags != null)
-      (
+      AppMenuItem(
         icon: AppIcons.edit,
         label: l10n.tagEditorMenuItem,
         onSelected: () => editTags(context, [song.songId]),
       ),
     if (trimSong != null)
-      (
+      AppMenuItem(
         icon: AppIcons.contentCut,
         label: l10n.trimSongMenu,
         onSelected: () => trimSong(context, song.songId),
       ),
     if (onRemoveFromPlaylist != null)
-      (
+      AppMenuItem(
         icon: AppIcons.removeCircleOutline,
         label: l10n.playlistsRemoveFromPlaylist,
         onSelected: onRemoveFromPlaylist,
       ),
-    (
+    AppMenuItem(
       icon: AppIcons.delete,
       label: l10n.deleteFromPhone,
       onSelected: () => deleteSongs(context, [song.songId], place: place),

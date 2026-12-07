@@ -24,12 +24,16 @@ abstract final class AppSizes {
   /// Gap between the top bar's items: back, title, Stats, Settings, page actions (design `.topbar`
   /// and `.opage-bar` `gap: 4`).
   static const double topBarItemGap = 4;
-  static const double navBarHeight = 80;
+  /// The bottom bar above the gesture area.
+  static const double navBarHeight = 52;
+
+  /// The action bar while selecting songs, above the gesture area.
+  static const double selectionBarHeight = 72;
 
   /// Landscape: the navigation rail at the start side that replaces the bottom navigation.
-  static const double navRailWidth = 80;
+  static const double navRailWidth = 112;
   static const double miniPlayerHeight = 64;
-  static const double miniPlayerSideMargin = 12;
+  static const double miniPlayerSideMargin = 10;
   static const double miniPlayerGapAboveNav = 8;
 
   /// Gap between a floating snackbar and the mini player (or bottom bar) under it.

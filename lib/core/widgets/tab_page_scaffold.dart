@@ -1,25 +1,25 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
-import '../navigation/shell_routes.dart';
+import '../glass/glass.dart';
 import '../theme/app_dimensions.dart';
-import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'app_top_bar.dart';
+import 'overhang.dart';
+import 'tab_change.dart';
 
-/// Which top-bar buttons a page shows (spec §2 "Top app bar": Settings hides both, Stats hides
-/// the Stats button).
-enum TopBarButtons { statsAndSettings, settingsOnly, none }
+export 'app_top_bar.dart' show TopBarButtons;
 
-/// The layout of a main tab or a pushed view inside the shell: the top bar over a scroll view,
-/// with the bar tinting after 4 dp of scroll. The back button shows whenever this view can be
-/// popped. A main tab (no back button) has the small top bar: its title is always in the bar
-/// and the page has no large title. A pushed view shows a [LargePageTitle] in [slivers], and
-/// the bar title fades in after 44 dp of scroll, unless [hasLargeTitle] is false (Stats): then
-/// its title is always in the bar, as on a main tab. The last item clears the mini player and
-/// bottom navigation (the shell reports their height as bottom padding).
-///
-/// To keep a part (a search field, the Library tabs) on screen under the top bar while the rest
-/// scrolls, put a [TabPagePinnedHeader] in [slivers]. It tints with the top bar.
+/// The layout of a main tab or a pushed view inside the shell: a list that fills the screen, with
+/// the top bar floating over it ([AppTopBar]). The back button shows whenever this view can be
+/// popped. A main tab's title is always in the bar. A pushed view shows a [LargePageTitle] in
+/// [slivers] and its bar title after 44 dp of scroll, unless [hasLargeTitle] is false: then its
+/// title is always in the bar. The last item clears the mini player and the bottom bar (the shell
+/// reports their height as bottom padding).
 class TabPageScaffold extends StatefulWidget {
   const TabPageScaffold({
     super.key,
@@ -27,25 +27,33 @@ class TabPageScaffold extends StatefulWidget {
     this.title,
     this.showsWordmark = false,
     this.hasLargeTitle = true,
-    this.buttons = TopBarButtons.statsAndSettings,
+    this.hasAppButtons = true,
+    this.menuEntries = const [],
+    this.header,
+    this.contentKey,
     this.scrollController,
-    this.topBarActions = const [],
   });
 
-  /// The top bar title: always shown on a main tab, after scrolling on a pushed view (which
-  /// also shows it as a large title in [slivers]).
   final String? title;
 
   /// Home: the top bar shows the small wordmark in place of a title.
   final bool showsWordmark;
 
-  /// Pushed views only. False: [slivers] hold no [LargePageTitle] and the top bar always shows
-  /// [title] (the user did not want a page's title shown twice).
+  /// Pushed views only. False: [slivers] hold no [LargePageTitle].
   final bool hasLargeTitle;
-  final TopBarButtons buttons;
 
-  /// Page buttons in the top bar after Settings (Playlists: "More options").
-  final List<Widget> topBarActions;
+  /// False on Search, Stats and Settings: no Search and no ⋮ in the top bar.
+  final bool hasAppButtons;
+
+  /// The page's own choices, first in the top bar's ⋮ menu. A pushed view without any has no ⋮.
+  final List<AppMenuEntry> menuEntries;
+
+  /// Stays under the top bar while the page scrolls (the Library tabs, the search box).
+  final Widget? header;
+
+  /// When this changes, the old content leaves and the new one comes in like a bottom tab
+  /// (the Library tabs).
+  final Object? contentKey;
   final List<Widget> slivers;
 
   /// Lets the shell scroll a tab back to the top when its nav item is tapped again.
@@ -55,91 +63,191 @@ class TabPageScaffold extends StatefulWidget {
   State<TabPageScaffold> createState() => _TabPageScaffoldState();
 }
 
-class _TabPageScaffoldState extends State<TabPageScaffold> {
+class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProviderStateMixin {
   bool _isScrolled = false;
   bool _isTitleVisible = false;
 
-  bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) return false;
-    final offset = notification.metrics.pixels;
-    final isScrolled = offset > AppSizes.topBarTintAfterScroll;
-    final isTitleVisible = offset > AppSizes.topBarTitleAfterScroll;
-    if (isScrolled != _isScrolled || isTitleVisible != _isTitleVisible) {
-      setState(() {
-        _isScrolled = isScrolled;
-        _isTitleVisible = isTitleVisible;
+  final GlobalKey _contentBoundary = GlobalKey();
+
+  /// A picture of the content that leaves, as it was on the screen.
+  ui.Image? _leaving;
+  late final AnimationController _contentChange;
+
+  @override
+  void initState() {
+    super.initState();
+    _contentChange = AnimationController(vsync: this, value: 1)
+      ..addStatusListener((status) {
+        if (status.isCompleted) setState(_dropLeaving);
       });
+  }
+
+  @override
+  void didUpdateWidget(TabPageScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contentKey == widget.contentKey) return;
+    _dropLeaving();
+    _leaving = _pictureOfContent();
+    _contentChange
+      ..duration = TabChangeMotion.duration(context)
+      ..forward(from: 0);
+  }
+
+  /// The content as it was last painted; null before it was painted.
+  ui.Image? _pictureOfContent() {
+    final boundary = _contentBoundary.currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary || !boundary.hasSize) return null;
+    // Debug builds refuse a picture while a part waits to be painted again.
+    if (kDebugMode && boundary.debugNeedsPaint) return null;
+    return boundary.toImageSync(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+  }
+
+  void _dropLeaving() {
+    _leaving?.dispose();
+    _leaving = null;
+  }
+
+  @override
+  void dispose() {
+    _dropLeaving();
+    _contentChange.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      _follow(notification.metrics.pixels);
     }
     return false;
   }
 
-  bool get _hasPinnedHeader => widget.slivers.any((sliver) => sliver is TabPagePinnedHeader);
+  /// The list got shorter or longer without being scrolled.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      _follow(notification.metrics.pixels);
+    }
+    return false;
+  }
+
+  void _follow(double offset) {
+    final isScrolled = offset > AppSizes.topBarTintAfterScroll;
+    final isTitleVisible = offset > AppSizes.topBarTitleAfterScroll;
+    if (isScrolled == _isScrolled && isTitleVisible == _isTitleVisible) return;
+    setState(() {
+      _isScrolled = isScrolled;
+      _isTitleVisible = isTitleVisible;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final navigator = Navigator.of(context);
     // Asks this page's own route: a sheet open on top lets the navigator pop, but not the page.
     final canGoBack = ModalRoute.of(context)?.canPop ?? navigator.canPop();
-    final padding = MediaQuery.paddingOf(context);
-    final topBarHeight = padding.top + AppSizes.topBarHeight;
-    final showsStats = widget.buttons == TopBarButtons.statsAndSettings;
-    final showsSettings = widget.buttons != TopBarButtons.none;
+    return Scaffold(
+      backgroundColor: context.colors.surface,
+      extendBodyBehindAppBar: true,
+      // The shell's Scaffold makes room for the keyboard.
+      resizeToAvoidBottomInset: false,
+      appBar: _MeasuredBar(
+        child: AppTopBar(
+          title: widget.title,
+          showsWordmark: widget.showsWordmark,
+          isScrolled: _isScrolled,
+          isTitleVisible: _isTitleVisible,
+          hasFixedTitle: !widget.hasLargeTitle,
+          onBack: canGoBack ? () => navigator.maybePop() : null,
+          buttons: switch (widget.hasAppButtons) {
+            false => TopBarButtons.none,
+            true => canGoBack ? TopBarButtons.list : TopBarButtons.main,
+          },
+          menuEntries: widget.menuEntries,
+          header: widget.header,
+        ),
+      ),
+      // Below the Scaffold, whose padding at the top is the height of the bar.
+      body: Builder(builder: _content),
+    );
+  }
 
-    return ColoredBox(
-      color: context.colors.surface,
-      child: Stack(
-        children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              child: _TopBarTintScope(
-                isScrolled: _isScrolled,
-                child: CustomScrollView(
-                  controller: widget.scrollController,
-                  slivers: [
-                    // A pinned header pins under the pinned top-bar space instead of behind the
-                    // bar; without one the space scrolls away as before.
-                    if (_hasPinnedHeader)
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: _TopBarSpaceDelegate(topBarHeight),
-                      )
-                    else
-                      SliverToBoxAdapter(child: SizedBox(height: topBarHeight)),
-                    ...widget.slivers,
-                    SliverToBoxAdapter(
-                      child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
-                    ),
-                  ],
-                ),
+  Widget _content(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final list = RepaintBoundary(
+      key: _contentBoundary,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: NotificationListener<ScrollMetricsNotification>(
+          onNotification: _onMetrics,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: _TopBarTintScope(
+              isScrolled: _isScrolled,
+              child: CustomScrollView(
+                controller: widget.scrollController,
+                slivers: [
+                  // Under a header the space stays, so a TabPagePinnedHeader stops below it.
+                  if (widget.header != null)
+                    PinnedHeaderSliver(child: SizedBox(height: padding.top))
+                  else
+                    SliverToBoxAdapter(child: SizedBox(height: padding.top)),
+                  ...widget.slivers,
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: padding.bottom + AppSizes.scrollEndGap),
+                  ),
+                ],
               ),
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: AppTopBar(
-              title: widget.title,
-              showsWordmark: widget.showsWordmark,
-              isScrolled: _isScrolled,
-              isTitleVisible: _isTitleVisible,
-              hasFixedTitle: !widget.hasLargeTitle,
-              onBack: canGoBack ? () => navigator.maybePop() : null,
-              onStats: showsStats ? () => navigator.pushNamed(ShellRoutes.stats) : null,
-              onSettings: showsSettings ? () => navigator.pushNamed(ShellRoutes.settings) : null,
-              actions: widget.topBarActions,
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+    if (widget.contentKey == null) return list;
+    final leaving = _leaving;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The middle of what shows under the bar, not of the list.
+        final middle = Alignment(0, padding.top / constraints.maxHeight);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (leaving != null)
+              ExcludeSemantics(
+                child: TabChangePage(
+                  animation: _contentChange,
+                  isLeaving: true,
+                  alignment: middle,
+                  child: RawImage(image: leaving, fit: BoxFit.fill),
+                ),
+              ),
+            TabChangePage(
+              animation: _contentChange,
+              isLeaving: false,
+              alignment: middle,
+              child: list,
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// Tells a [TabPagePinnedHeader] whether the page has scrolled, so it tints with the top bar.
+/// Tells the Scaffold to take the bar at the height it has (its header grows with the text).
+class _MeasuredBar extends StatelessWidget implements PreferredSizeWidget {
+  const _MeasuredBar({required this.child});
+
+  final Widget child;
+
+  /// Only the most it may take.
+  @override
+  Size get preferredSize => const Size.fromHeight(600);
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// Tells a [TabPagePinnedHeader] whether the page has scrolled.
 class _TopBarTintScope extends InheritedWidget {
   const _TopBarTintScope({required this.isScrolled, required super.child});
 
@@ -152,47 +260,26 @@ class _TopBarTintScope extends InheritedWidget {
   bool updateShouldNotify(_TopBarTintScope oldWidget) => isScrolled != oldWidget.isScrolled;
 }
 
-/// A part of a [TabPageScaffold] page that scrolls with the page until it reaches the top bar,
-/// then stays pinned under it. It is as tall as its [child] (which grows with the text size).
-/// It paints on the page's surface colour, and on the top bar's tint once the page has
-/// scrolled, so rows scroll out of sight behind it and the bar and this part read as one block.
+/// A part half-way down a [TabPageScaffold] with a header ("More styles") that scrolls with the
+/// page until it reaches the header, then stays under it, on a veil of its own.
 class TabPagePinnedHeader extends StatelessWidget {
   const TabPagePinnedHeader({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final isScrolled = _TopBarTintScope.isScrolledOf(context);
-    return PinnedHeaderSliver(
-      child: AnimatedContainer(
-        duration: AppMotion.isReduced(context) ? Duration.zero : AppTopBar.tintChange,
-        color: isScrolled ? colors.surfaceContainer : colors.surface,
-        child: child,
+  Widget build(BuildContext context) => PinnedHeaderSliver(
+    child: Overhang(
+      bottom: AppTopBar.veilOverhang,
+      child: GlassVeilPane(
+        isShown: _TopBarTintScope.isScrolledOf(context),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppTopBar.veilOverhang),
+          child: child,
+        ),
       ),
-    );
-  }
-}
-
-/// Empty space the size of the top bar, kept pinned so a [TabPagePinnedHeader] stacks under it.
-class _TopBarSpaceDelegate extends SliverPersistentHeaderDelegate {
-  _TopBarSpaceDelegate(this.height);
-
-  final double height;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      const SizedBox.expand();
-
-  @override
-  bool shouldRebuild(_TopBarSpaceDelegate oldDelegate) => height != oldDelegate.height;
+    ),
+  );
 }
 
 /// The large page title of a pushed view, under the top bar (Figtree 700 34/39, max 2 lines;

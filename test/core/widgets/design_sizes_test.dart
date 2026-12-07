@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
@@ -44,48 +45,51 @@ void main() {
     expect(width - two.right, 4);
   });
 
-  testWidgets('top bar: back, title and buttons sit 4 apart', (tester) async {
+  testWidgets('top bar: a 44 circle and an 88 × 44 capsule, 12 from the sides', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
-      themedApp(AppTopBar(title: 'Stats', hasFixedTitle: true, onBack: () {}, onSettings: () {})),
+      themedApp(
+        Align(
+          alignment: Alignment.topCenter,
+          child: AppTopBar(
+            title: 'Stats',
+            hasFixedTitle: true,
+            onBack: () {},
+            buttons: TopBarButtons.main,
+          ),
+        ),
+      ),
     );
-    final back = tester.getRect(find.byTooltip('Back'));
-    expect(tester.getTopLeft(find.text('Stats')).dx - back.right, 4);
+    final glass = find.byType(GlassPane);
+    expect(tester.getRect(glass.first), const Rect.fromLTWH(12, 10, 44, 44));
+    expect(tester.getRect(glass.last), const Rect.fromLTWH(412 - 12 - 88, 10, 88, 44));
+    expect(tester.getTopLeft(find.text('Stats')).dx, 12 + 44 + 14);
+    expect(tester.getSize(find.byType(AppTopBar)).height, 64, reason: 'the veil takes no room');
+    await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('bottom bar is Flat: page colour, no pill, the picked tab in primary', (
+  testWidgets('bottom bar: 52 high, a 36 high drop 18 wider than the word each side', (
     tester,
   ) async {
     await tester.pumpWidget(
       themedApp(
-        AppBottomNav(
-          items: const [
-            AppNavItem(icon: Icons.home, label: 'Home'),
-            AppNavItem(icon: Icons.search, label: 'Search'),
-          ],
-          selectedIndex: 1,
-          onSelected: (_) {},
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: AppBottomNav(
+            labels: const ['Home', 'Library', 'Playlists'],
+            selectedIndex: 1,
+            onSelected: (_) {},
+          ),
         ),
       ),
     );
-    final colors = Theme.of(tester.element(find.byType(AppBottomNav))).colorScheme;
-    final bar = tester.widget<Material>(
-      find.descendant(of: find.byType(AppBottomNav), matching: find.byType(Material)).first,
+    expect(tester.getSize(find.byType(AppBottomNav)).height, 52);
+    final word = tester.getRect(find.text('Library'));
+    final drop = tester.getRect(
+      find.ancestor(of: find.text('Library'), matching: find.byType(GlassDropTarget)),
     );
-    expect(bar.color, colors.surface);
-    final picked = tester.widget<Icon>(find.byIcon(Icons.search));
-    final other = tester.widget<Icon>(find.byIcon(Icons.home));
-    expect(picked.color, colors.primary);
-    expect(picked.size, 27);
-    expect((picked.weight, other.weight), (400, 300));
-    expect(tester.widget<Text>(find.text('Search')).style!.color, colors.primary);
-    expect(tester.widget<Text>(find.text('Home')).style!.color, colors.onSurfaceVariant);
-    // Icon box 48 × 30 centred in 80 with the 16 high label 3 under it: top 15.5.
-    final box = tester.getRect(
-      find.ancestor(of: find.byIcon(Icons.home), matching: find.byType(SizedBox)).first,
-    );
-    expect(box.size, const Size(48, 30));
-    expect(box.top - tester.getTopLeft(find.byType(AppBottomNav)).dy, closeTo(15.5, 0.01));
+    expect(drop.height, 36);
+    expect(drop.width, closeTo(word.width + 36, 0.01));
   });
 
   testWidgets('settings group: 13/1 label, 16 before the trailing part', (tester) async {

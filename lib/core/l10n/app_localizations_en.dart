@@ -27,10 +27,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSearch => 'Search';
 
   @override
-  String get topBarStats => 'Your stats';
+  String get topBarSettings => 'Settings';
 
   @override
-  String get topBarSettings => 'Settings';
+  String get topBarMenuStats => 'Stats';
+
+  @override
+  String get topBarMore => 'More options';
+
+  @override
+  String get topBarRescanStarted => 'Checking your music folders…';
 
   @override
   String get back => 'Back';
@@ -1907,9 +1913,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get playlistsMoreOptions => 'More options for Playlists';
 
   @override
   String get playlistsExportAll => 'Export all playlists';

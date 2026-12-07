@@ -10,6 +10,7 @@ import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/library/library_page.dart';
+import 'package:music_player/features/library/library_tabs_row.dart';
 import 'package:music_player/features/styles/styles_chips.dart';
 import 'package:music_player/features/styles/styles_sort.dart';
 import 'package:music_player/features/styles/styles_state.dart';
@@ -225,7 +226,7 @@ void main() {
       expect(find.text('Trap'), findsOneWidget);
       // At 412 dp with Sort's label the bar's title shows whole (design review A05: "More s…").
       expectTextWhole(tester, find.text('More styles'));
-      final tabsBottom = tester.getBottomLeft(find.byType(TabBar)).dy;
+      final tabsBottom = tester.getBottomLeft(find.byType(LibraryTabsRow)).dy;
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await settle(tester);
       final barTop = tester.getTopLeft(find.text('Show fewer').first).dy;

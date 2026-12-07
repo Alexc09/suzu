@@ -197,7 +197,7 @@ void main() {
     }
 
     Future<void> tapImport(WidgetTester tester) async {
-      await tester.tap(find.byTooltip('More options for Playlists'));
+      await tester.tap(find.byTooltip('More options'));
       await settle(tester);
       await tester.tap(find.text('Import playlist'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));

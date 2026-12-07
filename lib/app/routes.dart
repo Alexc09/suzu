@@ -22,6 +22,8 @@ Route<void> buildTabRoute(
   switch (settings.name) {
     case ShellRoutes.settings:
       builder = (context) => const SettingsPage();
+    case ShellRoutes.search:
+      builder = (context) => const SearchPage();
     case ShellRoutes.stats:
       builder = (context) => const StatsPage();
     case Navigator.defaultRouteName:
@@ -33,7 +35,6 @@ Route<void> buildTabRoute(
           MainTab.home => HomePage(scrollController: rootScrollController),
           MainTab.library => const LibraryPage(stylesTab: StylesTabSliver()),
           MainTab.playlists => const PlaylistsPage(),
-          MainTab.search => const SearchPage(),
         },
       );
     default:

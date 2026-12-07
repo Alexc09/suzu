@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/song_selection.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/widgets/app_bottom_nav.dart';
 import '../../core/widgets/app_nav_rail.dart';
+import '../../core/widgets/app_top_bar.dart';
+import '../../core/widgets/tab_change.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../features/library_scan/library_scan_view_model.dart';
 import '../routes.dart';
 import '../selection/leave_selection_observer.dart';
 import '../selection/selection_action_bar.dart';
@@ -23,7 +28,7 @@ typedef TabRouteBuilder =
       required ScrollController rootScrollController,
     });
 
-/// The main shell (spec §3): the four tabs, each with its own navigator for pushed views, the
+/// The main shell (spec §3): the three tabs, each with its own navigator for pushed views, the
 /// mini player slot above the bottom navigation, and the navigation bar itself.
 ///
 /// Tapping another tab clears that tab's pushed views; tapping the current tab pops its pushed
@@ -58,19 +63,12 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     for (final tab in MainTab.values) tab: LeaveSelectionObserver(_leaveSelection),
   };
 
-  /// Drives the new tab's entrance: fade in after a short delay and rise 12 dp (spec §1.7).
-  late final AnimationController _tabEntrance = AnimationController(
-    vsync: this,
-    duration: AppMotion.soft.settleDuration,
-    value: 1,
-  );
-
-  static final _fadeInterval = Interval(
-    AppMotion.tabFadeInDelay.inMilliseconds / AppMotion.soft.settleDuration.inMilliseconds,
-    (AppMotion.tabFadeInDelay + AppMotion.tabFadeIn).inMilliseconds /
-        AppMotion.soft.settleDuration.inMilliseconds,
-    curve: Curves.easeOut,
-  );
+  /// Runs while the tab changes: the old page leaves, the new one comes in.
+  late final AnimationController _tabChange = AnimationController(vsync: this, value: 1)
+    ..addStatusListener((status) {
+      if (status.isCompleted) setState(() => _leavingTab = null);
+    });
+  MainTab? _leavingTab;
 
   @override
   void didChangeDependencies() {
@@ -88,7 +86,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
 
   @override
   void dispose() {
-    _tabEntrance.dispose();
+    _tabChange.dispose();
     for (final controller in _rootScrollControllers.values) {
       controller.dispose();
     }
@@ -108,12 +106,6 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     }
     navigator?.popUntil((route) => route.isFirst);
     ref.read(currentTabProvider.notifier).select(tab);
-    if (AppMotion.isReduced(context)) {
-      _tabEntrance.duration = AppMotion.reducedMotionFade;
-    } else {
-      _tabEntrance.duration = AppMotion.soft.settleDuration;
-    }
-    _tabEntrance.forward(from: 0);
   }
 
   void _scrollToTop(MainTab tab) {
@@ -158,24 +150,49 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     );
   }
 
-  Widget _entrance(Widget child) {
-    final isReduced = AppMotion.isReduced(context);
-    final fade = isReduced
-        ? _tabEntrance
-        : CurvedAnimation(parent: _tabEntrance, curve: _fadeInterval);
-    if (isReduced) return FadeTransition(opacity: fade, child: child);
-    final rise = CurvedAnimation(parent: _tabEntrance, curve: AppMotion.soft.curve);
-    return FadeTransition(
-      opacity: fade,
-      child: AnimatedBuilder(
-        animation: rise,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(0, AppMotion.tabRise * (1 - rise.value)),
-          child: child,
-        ),
-        child: child,
-      ),
+  /// The pages of all tabs; only the current one shows, and the old one while it leaves.
+  Widget _tabPages({required bool isSelecting}) {
+    final current = _currentTab;
+    final leaving = _leavingTab;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The new page lies over the old one.
+        for (final tab in [
+          for (final tab in MainTab.values)
+            if (tab != current) tab,
+          current,
+        ])
+          Offstage(
+            key: ValueKey(tab),
+            offstage: tab != current && tab != leaving,
+            child: TickerMode(
+              enabled: tab == current,
+              child: IgnorePointer(
+                ignoring: tab != current,
+                child: ExcludeFocus(
+                  excluding: tab != current,
+                  child: ExcludeSemantics(
+                    excluding: tab != current,
+                    child: TabChangePage(
+                      animation: _tabChange,
+                      isLeaving: tab != current,
+                      child: HeroControllerScope.none(
+                        child: _tabNavigator(tab, isSelecting: isSelecting),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
+  }
+
+  Future<void> _rescan(BuildContext context) {
+    showAppSnackBar(context, message: AppLocalizations.of(context).topBarRescanStarted);
+    return ref.read(libraryScanProvider.notifier).scan();
   }
 
   @override
@@ -184,7 +201,10 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     ref.listen(currentTabProvider, (previous, next) {
       if (previous == next) return;
       _leaveSelection();
-      _tabEntrance.forward(from: 0);
+      _leavingTab = previous;
+      _tabChange
+        ..duration = TabChangeMotion.duration(context)
+        ..forward(from: 0);
     });
     ref.watch(currentTabProvider);
     final isSelecting = ref.watch(songSelectionProvider.select((state) => state.isActive));
@@ -196,20 +216,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     final tabs = Stack(
       fit: StackFit.expand,
       children: [
-        _entrance(
-          IndexedStack(
-            index: _currentTab.index,
-            children: [
-              for (final tab in MainTab.values)
-                TickerMode(
-                  enabled: tab == _currentTab,
-                  child: HeroControllerScope.none(
-                    child: _tabNavigator(tab, isSelecting: isSelecting),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        _tabPages(isSelecting: isSelecting),
         Positioned(
           top: 0,
           left: 0,
@@ -230,23 +237,28 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
     return PopScope(
       canPop: !isSelecting,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop || ref.read(selectionMenuProvider.notifier).closeIfOpen()) return;
-        _leaveSelection();
+        if (!didPop) _leaveSelection();
       },
-      child: hasRail
-          // The rail sits outside the Scaffold, so snackbars and the mini player start right of
-          // it instead of covering its items (review R2-F03).
-          ? Row(
-              children: [
-                AppNavRail(
-                  items: [for (final tab in MainTab.values) tab.navItem(l10n)],
-                  selectedIndex: _currentTab.index,
-                  onSelected: _onTabSelected,
-                ),
-                Expanded(child: scaffold),
-              ],
-            )
-          : scaffold,
+      child: AppTopBarHost(
+        onRescan: _rescan,
+        isCovered: isSelecting,
+        child: GlassScope(
+          child: hasRail
+              // The rail sits outside the Scaffold, so snackbars and the mini player start right of
+              // it instead of covering its items (review R2-F03).
+              ? Row(
+                  children: [
+                    AppNavRail(
+                      labels: [for (final tab in MainTab.values) tab.label(l10n)],
+                      selectedIndex: _currentTab.index,
+                      onSelected: _onTabSelected,
+                    ),
+                    Expanded(child: scaffold),
+                  ],
+                )
+              : scaffold,
+        ),
+      ),
     );
   }
 
@@ -281,7 +293,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
                 SizedBox(height: bottomInset)
               else
                 AppBottomNav(
-                  items: [for (final tab in MainTab.values) tab.navItem(l10n)],
+                  labels: [for (final tab in MainTab.values) tab.label(l10n)],
                   selectedIndex: _currentTab.index,
                   onSelected: _onTabSelected,
                 ),

@@ -252,7 +252,8 @@ void main() {
     expect(find.text('No songs yet'), findsOneWidget);
     expect(find.text('Your playlist'), findsOneWidget);
     expect(find.text('Empty'), findsOneWidget, reason: 'the bar says Empty and keeps ⋮');
-    expect(find.byTooltip('More options'), findsOneWidget);
+    // The list's own, and the app's: without a page under it, it has a main tab's top bar.
+    expect(find.byTooltip('More options'), findsNWidgets(2));
     expect(find.text('Go to your songs'), findsNothing, reason: 'Library is not wired yet');
     await closeDatabase(tester, db);
   });

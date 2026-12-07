@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/glass/glass.dart';
 import '../core/l10n/app_localizations.dart';
 import '../core/settings/ai_enabled.dart';
 import '../core/theme/app_motion.dart';
@@ -44,7 +45,7 @@ class MusicPlayerApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       // Null follows the phone's language (Settings › Look › App language).
       locale: pickedAppLanguage(appLanguage),
-      builder: (context, child) => AppStatusBarStyle(child: child!),
+      builder: (context, child) => AppStatusBarStyle(child: GlassHost(child: child!)),
       home: const AppGate(),
     );
   }

@@ -9,6 +9,7 @@ import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
@@ -108,7 +109,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                     ),
                     moreLabel: l10n.playlistsMoreFor(state.name),
                     onMore: (buttonContext) =>
-                        showAnchoredMenu(buttonContext, _menuEntries(buttonContext)),
+                        showAppMenu(buttonContext, _menuEntries(buttonContext)),
                   ),
           ),
           if (state.isEditing)
@@ -155,7 +156,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     );
   }
 
-  List<MenuEntry> _menuEntries(BuildContext menuContext) {
+  List<AppMenuItem> _menuEntries(BuildContext menuContext) {
     final state = ref.read(_provider);
     final viewModel = ref.read(_provider.notifier);
     return playlistMenuEntries(
@@ -238,7 +239,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 class _EmptyPlaylist extends ConsumerWidget {
   const _EmptyPlaylist({required this.onMore});
 
-  final List<MenuEntry> Function(BuildContext) onMore;
+  final List<AppMenuItem> Function(BuildContext) onMore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -268,7 +269,7 @@ class _EmptyPlaylist extends ConsumerWidget {
                 builder: (buttonContext) => IconButton(
                   tooltip: l10n.moreOptions,
                   icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-                  onPressed: () => showAnchoredMenu(buttonContext, onMore(buttonContext)),
+                  onPressed: () => showAppMenu(buttonContext, onMore(buttonContext)),
                 ),
               ),
             ],

@@ -12,7 +12,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/song_menu.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/widgets/page_bar.dart';
 import '../../core/shuffle/shuffle_split_button.dart';
@@ -207,18 +207,18 @@ class _MixSongRow extends ConsumerWidget {
       );
     }
 
-    return showSongMenu(context, [
-      SongMenuItem(
+    return showRowMenu(context, [
+      AppMenuItem(
         icon: AppIcons.playlistPlay,
         label: l10n.mixesPlayNext,
         onSelected: () => queue(playsNext: true),
       ),
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.queueMusic,
         label: l10n.mixesAddToEnd,
         onSelected: () => queue(playsNext: false),
       ),
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.delete,
         label: l10n.deleteFromPhone,
         onSelected: () {

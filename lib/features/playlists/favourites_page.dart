@@ -5,6 +5,7 @@ import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
@@ -78,8 +79,8 @@ class FavouritesPage extends ConsumerWidget {
               moreLabel: l10n.playlistsMoreFor(title),
               onMore: exportFavourites == null
                   ? null
-                  : (buttonContext) => showAnchoredMenu(buttonContext, [
-                      (
+                  : (buttonContext) => showAppMenu(buttonContext, [
+                      AppMenuItem(
                         icon: AppIcons.fileExport,
                         label: l10n.playlistsExport,
                         onSelected: () => exportFavourites(context),

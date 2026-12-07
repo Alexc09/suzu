@@ -2,5 +2,6 @@
 /// them to pages in `lib/app/routes.dart`; features push them by name so they need no app import.
 abstract final class ShellRoutes {
   static const String settings = '/settings';
+  static const String search = '/search';
   static const String stats = '/stats';
 }

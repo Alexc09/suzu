@@ -11,7 +11,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/core/widgets/song_menu.dart';
+import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
@@ -222,8 +222,8 @@ class LabelPage extends ConsumerWidget {
       if (rowContext.mounted) action();
     }
 
-    return showSongMenu(rowContext, [
-      SongMenuItem(
+    return showRowMenu(rowContext, [
+      AppMenuItem(
         icon: AppIcons.block,
         label: l10n.stylesNotLabel(name),
         onSelected: () async {
@@ -233,47 +233,47 @@ class LabelPage extends ConsumerWidget {
           }
         },
       ),
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.playlistPlay,
         label: l10n.libraryPlayNext,
         onSelected: () => songActions.playNext([song.id]),
       ),
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.queueMusic,
         label: l10n.libraryAddToEndOfQueue,
         onSelected: () => songActions.addToEndOfQueue([song.id]),
       ),
       if (addToPlaylist != null)
-        SongMenuItem(
+        AppMenuItem(
           icon: AppIcons.playlistAdd,
           label: l10n.libraryAddToPlaylist,
           onSelected: () => whileMounted(() => addToPlaylist(rowContext, [song.id])),
         ),
       if (openAlbum != null && !songActions.isUnknownAlbum(song.album))
-        SongMenuItem(
+        AppMenuItem(
           icon: AppIcons.album,
           label: l10n.libraryGoToAlbum,
           onSelected: () => whileMounted(() => openAlbum(rowContext, song.album.trim())),
         ),
       if (openArtist != null && !songActions.isUnknownArtist(song.artist))
-        SongMenuItem(
+        AppMenuItem(
           icon: AppIcons.person,
           label: l10n.libraryGoToArtist,
           onSelected: () => whileMounted(() => openArtist(rowContext, song.artist.trim())),
         ),
       if (editTags != null)
-        SongMenuItem(
+        AppMenuItem(
           icon: AppIcons.edit,
           label: l10n.tagEditorMenuItem,
           onSelected: () => whileMounted(() => editTags(rowContext, [song.id])),
         ),
       if (trimSong != null)
-        SongMenuItem(
+        AppMenuItem(
           icon: AppIcons.contentCut,
           label: l10n.trimSongMenu,
           onSelected: () => whileMounted(() => trimSong(rowContext, song.id)),
         ),
-      SongMenuItem(
+      AppMenuItem(
         icon: AppIcons.delete,
         label: l10n.deleteFromPhone,
         onSelected: () => whileMounted(() => deleteSongs(rowContext, [song.id], place: place)),
@@ -329,31 +329,33 @@ class _ActionsRow extends ConsumerWidget {
           const SizedBox(width: AppSpacing.sm),
           _PinChip(isPinned: isPinned, onTap: () => actions.togglePin(labelKey)),
           const Spacer(),
-          PopupMenuButton<bool>(
-            tooltip: l10n.stylesMoreFor(labelName(l10n, labelKey)),
-            icon: const Icon(AppIcons.moreVert),
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: true,
-                child: Text(isPinned ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles),
-              ),
-              PopupMenuItem(value: false, child: Text(l10n.stylesHideLabel)),
-            ],
-            onSelected: (isPinChoice) async {
-              if (isPinChoice) {
-                await actions.togglePin(labelKey);
-                return;
-              }
-              final undo = await actions.hide(labelKey);
-              if (!context.mounted) return;
-              // The snackbar lives above the navigator, so it stays after going back.
-              showAppSnackBar(
-                context,
-                message: l10n.stylesHidden(labelName(l10n, labelKey)),
-                onUndo: undo,
-              );
-              Navigator.of(context).pop();
-            },
+          Builder(
+            builder: (buttonContext) => IconButton(
+              tooltip: l10n.stylesMoreFor(labelName(l10n, labelKey)),
+              icon: const Icon(AppIcons.moreVert),
+              onPressed: () => showAppMenu(buttonContext, [
+                AppMenuItem(
+                  icon: AppIcons.pushPin,
+                  label: isPinned ? l10n.stylesUnpinFromStyles : l10n.stylesPinToStyles,
+                  onSelected: () => actions.togglePin(labelKey),
+                ),
+                AppMenuItem(
+                  icon: AppIcons.visibilityOff,
+                  label: l10n.stylesHideLabel,
+                  onSelected: () async {
+                    final undo = await actions.hide(labelKey);
+                    if (!context.mounted) return;
+                    // The snackbar lives above the navigator, so it stays after going back.
+                    showAppSnackBar(
+                      context,
+                      message: l10n.stylesHidden(labelName(l10n, labelKey)),
+                      onUndo: undo,
+                    );
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ]),
+            ),
           ),
         ],
       ),

@@ -41,7 +41,7 @@ class SettingsPage extends ConsumerWidget {
     ref.listen(savedTagsImportProvider, (_, next) => _onImportChanged(context, ref, next));
     return TabPageScaffold(
       title: l10n.pageSettings,
-      buttons: TopBarButtons.none,
+      hasAppButtons: false,
       slivers: [
         SliverToBoxAdapter(child: LargePageTitle(l10n.pageSettings)),
         const SliverToBoxAdapter(child: _LibraryGroup()),
