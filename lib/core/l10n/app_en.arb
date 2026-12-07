@@ -1268,7 +1268,6 @@
   "@tagFixSearchHint": { "placeholders": { "field": { "type": "String" } } },
   "tagFixSearchLabel": "{field, select, style{Search styles} other{Search languages}}",
   "@tagFixSearchLabel": { "placeholders": { "field": { "type": "String" } } },
-  "tagFixClearSearch": "Clear search",
   "tagFixAiGuessPercent": "AI guess, {percent}%",
   "@tagFixAiGuessPercent": { "placeholders": { "percent": { "type": "int" } } },
   "tagFixTheAisGuess": "The AI’s guess",

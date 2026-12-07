@@ -4093,9 +4093,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagFixClearSearch => 'Clear search';
-
-  @override
   String tagFixAiGuessPercent(int percent) {
     return 'AI guess, $percent%';
   }

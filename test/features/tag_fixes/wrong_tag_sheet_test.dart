@@ -205,7 +205,7 @@ void main() {
 
   testWidgets('style search: no match says the AI only knows a fixed list', (tester) async {
     await open(tester, app(field: LabelField.style));
-    await tester.enterText(find.byType(SearchBar), 'zz');
+    await tester.enterText(find.byType(TextField), 'zz');
     await tester.pump();
     expect(
       find.text('Nothing starts with “zz”. The AI only knows a fixed list of styles.'),

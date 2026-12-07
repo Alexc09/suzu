@@ -5360,12 +5360,6 @@ abstract class AppLocalizations {
   /// **'{field, select, style{Search styles} other{Search languages}}'**
   String tagFixSearchLabel(String field);
 
-  /// No description provided for @tagFixClearSearch.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear search'**
-  String get tagFixClearSearch;
-
   /// No description provided for @tagFixAiGuessPercent.
   ///
   /// In en, this message translates to:

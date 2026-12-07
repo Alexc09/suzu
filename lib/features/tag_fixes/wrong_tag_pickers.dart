@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/core/widgets/search_text_field.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
 
@@ -79,32 +80,12 @@ class _SearchPickerState extends State<_SearchPicker> {
       children: [
         // Design `.sty-search`: padding 0 16 4, a 56 high field, text 16 w400.
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.listSide,
-            0,
-            AppSpacing.listSide,
-            AppSpacing.xs,
-          ),
-          child: Semantics(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: SearchTextField(
+            controller: _query,
             label: l10n.tagFixSearchLabel(widget.field.name),
-            textField: true,
-            child: SearchBar(
-              controller: _query,
-              hintText: l10n.tagFixSearchHint(widget.field.name),
-              leading: const Icon(AppIcons.search),
-              elevation: const WidgetStatePropertyAll(0),
-              textStyle: WidgetStatePropertyAll(_searchTextStyle(context)),
-              constraints: const BoxConstraints(minHeight: _searchFieldHeight),
-              trailing: [
-                if (_query.text.isNotEmpty)
-                  IconButton(
-                    tooltip: l10n.tagFixClearSearch,
-                    icon: const Icon(AppIcons.close),
-                    onPressed: () => setState(_query.clear),
-                  ),
-              ],
-              onChanged: (_) => setState(() {}),
-            ),
+            hint: l10n.tagFixSearchHint(widget.field.name),
+            onChanged: (_) => setState(() {}),
           ),
         ),
         if (!isStyle && !isMarkedInstrumental) ...[
@@ -198,16 +179,6 @@ class _SearchPickerState extends State<_SearchPicker> {
     );
   }
 }
-
-/// The search field is 56 high (design `.sfield`).
-const double _searchFieldHeight = 56;
-
-/// The search text is 16 w400 (design `.sfield input`).
-const double _searchFontSize = 16;
-
-TextStyle? _searchTextStyle(BuildContext context) => Theme.of(
-  context,
-).textTheme.bodyLarge?.copyWith(fontSize: _searchFontSize, fontWeight: FontWeight.w400);
 
 /// The " · " between parts of a row's muted line.
 String _dot(AppLocalizations l10n) => l10n.libraryJoined('', '');
