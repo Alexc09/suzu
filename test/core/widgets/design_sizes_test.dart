@@ -21,29 +21,60 @@ import '../ui_test_kit.dart';
 void main() {
   setUpAll(loadAppFonts);
 
-  testWidgets('page bar: the title starts at 56 and actions sit 4 apart, 4 from the end', (
+  testWidgets('page bar: a 44 circle 12 from the side, the title at 68, actions 4 apart', (
     tester,
   ) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(
       themedApp(
-        Scaffold(
-          appBar: PageBar(
-            title: 'Sound mixes',
-            actions: [
-              IconButton(onPressed: () {}, tooltip: 'One', icon: const Icon(Icons.add)),
-              IconButton(onPressed: () {}, tooltip: 'Two', icon: const Icon(Icons.add)),
-            ],
-          ),
+        PageScaffold(
+          title: 'Sound mixes',
+          actions: [
+            IconButton(onPressed: () {}, tooltip: 'One', icon: const Icon(Icons.add)),
+            IconButton(onPressed: () {}, tooltip: 'Two', icon: const Icon(Icons.add)),
+          ],
+          body: const SizedBox(),
         ),
       ),
     );
-    expect(tester.getTopLeft(find.text('Sound mixes')).dx, 56);
+    expect(tester.getRect(find.byType(GlassPane)), const Rect.fromLTWH(12, 10, 44, 44));
+    expect(tester.getTopLeft(find.text('Sound mixes')).dx, 68);
     final width = tester.getSize(find.byType(Scaffold).first).width;
     final one = tester.getRect(find.byTooltip('One'));
     final two = tester.getRect(find.byTooltip('Two'));
     expect(two.left - one.right, 4);
-    expect(width - two.right, 4);
+    expect(width - two.right, 12);
+  });
+
+  testWidgets('a page scrolls behind its bar, under a veil, and ends clear of the bottom bar', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(
+      themedApp(
+        PageScaffold(
+          title: 'Playback',
+          bottomBar: const PageBottomBar(child: SizedBox(height: 72, key: Key('button'))),
+          body: PageListView(
+            children: [for (var i = 0; i < 30; i++) SizedBox(key: ValueKey(i), height: 60)],
+          ),
+        ),
+      ),
+    );
+    GlassVeilPane veil() => tester.widget<GlassVeilPane>(
+      find.descendant(of: find.byType(PageBar), matching: find.byType(GlassVeilPane)),
+    );
+    expect(tester.getTopLeft(find.byKey(const ValueKey(0))).dy, 64);
+    expect(tester.getTopLeft(find.byType(ListView)).dy, 0);
+    expect((veil().kind, veil().isShown), (GlassKind.pageVeil, false));
+
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(veil().isShown, isTrue);
+    expect(
+      tester.getRect(find.byKey(const ValueKey(29))).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(const Key('button'))).top - 24),
+    );
   });
 
   testWidgets('top bar: a 44 circle and an 88 × 44 capsule, 12 from the sides', (tester) async {

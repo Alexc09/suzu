@@ -31,27 +31,23 @@ class TrimSongPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(trimSongViewModelProvider(songId));
-    return Scaffold(
-      appBar: PageBar(
-        title: l10n.trimSongTitle,
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-            child: PillButton(
-              label: l10n.trimSongSave,
-              isSmall: true,
-              height: _saveButtonHeight,
-              onPressed: state.canSave ? () => confirmAndTrim(context, songId) : null,
-            ),
+    return PageScaffold(
+      title: l10n.trimSongTitle,
+      actions: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+          child: PillButton(
+            label: l10n.trimSongSave,
+            isSmall: true,
+            height: _saveButtonHeight,
+            onPressed: state.canSave ? () => confirmAndTrim(context, songId) : null,
           ),
-        ],
-      ),
+        ),
+      ],
       body: state.isLoading
-          ? const ListSkeleton()
-          : ListView(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + AppSizes.scrollEndGap,
-              ),
+          ? const PageStillContent(child: ListSkeleton())
+          : PageListView(
+              endGap: AppSizes.scrollEndGap,
               children: [
                 _Head(state: state),
                 if (state.isSaving) const LinearProgressIndicator(),

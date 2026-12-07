@@ -31,14 +31,13 @@ class _AppLanguagePageState extends ConsumerState<AppLanguagePage> {
     final phoneLanguage = phoneAppLanguage(View.of(context).platformDispatcher.locales);
     final hasSearch = appLanguages.length >= _searchFromLanguageCount;
     final matches = hasSearch ? matchingAppLanguages(_query, l10n) : appLanguages;
-    return Scaffold(
-      appBar: PageBar(title: l10n.settingsAppLanguage),
+    return PageScaffold(
+      title: l10n.settingsAppLanguage,
       body: RadioGroup<String>(
         groupValue: picked?.toLanguageTag() ?? _phoneValue,
         onChanged: (value) =>
             settings.setAppLanguage(value == null || value == _phoneValue ? null : value),
-        child: ListView(
-          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+        child: PageListView(
           children: [
             const SizedBox(height: AppSpacing.md),
             _Group(

@@ -38,10 +38,9 @@ class AboutPage extends ConsumerWidget {
     final version = ref.watch(appVersionProvider);
     final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
     final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
-    return Scaffold(
-      appBar: PageBar(title: l10n.settingsAbout),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageScaffold(
+      title: l10n.settingsAbout,
+      body: PageListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(

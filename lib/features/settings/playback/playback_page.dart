@@ -21,14 +21,11 @@ class PlaybackPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(playbackSettingsProvider).value;
     final viewModel = ref.read(playbackSettingsProvider.notifier);
-    return Scaffold(
-      appBar: PageBar(title: l10n.playbackPageTitle),
+    return PageScaffold(
+      title: l10n.playbackPageTitle,
       body: settings == null
           ? const SizedBox.shrink()
-          : ListView(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-              ),
+          : PageListView(
               children: [
                 const SizedBox(height: AppSpacing.sm),
                 SettingsGroup(

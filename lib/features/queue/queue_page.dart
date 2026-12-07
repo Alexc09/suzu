@@ -13,6 +13,7 @@ import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_kind_icon.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/page_bar.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/undo_snackbar.dart';
@@ -33,10 +34,6 @@ class QueuePage extends ConsumerWidget {
   static Route<void> route() =>
       MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const QueuePage());
 
-  /// The page bar's close button: 48 at 4 from the edge, then 4 to the title, so the title starts
-  /// at 56 (`tonal-app.css` `.opage-bar`).
-  static const double _leadingWidth = 56;
-
   /// Space under the last row: `.q` 24 plus `.opage-body` 24, above the gesture area.
   static const double _endSpace = 48;
 
@@ -47,29 +44,15 @@ class QueuePage extends ConsumerWidget {
     final session = ref.watch(queueSessionProvider);
     final viewModel = ref.read(queueViewModelProvider.notifier);
     final pageSize = ref.watch(tuningProvider).queue.pageSize;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: AppSizes.topBarHeight,
-        leadingWidth: _leadingWidth,
-        titleSpacing: 0,
-        leading: Padding(
-          padding: const EdgeInsetsDirectional.only(start: AppSizes.topBarSidePadding),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: IconButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              tooltip: l10n.queueClose,
-              icon: const Icon(AppIcons.keyboardArrowDown),
-            ),
-          ),
-        ),
-        title: Text(l10n.queueTitle),
-        titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
-      ),
+    return PageScaffold(
+      title: l10n.queueTitle,
+      backIcon: AppIcons.keyboardArrowDown,
+      backTooltip: l10n.queueClose,
       body: state == null
-          ? const SingleChildScrollView(child: ListSkeleton())
+          ? const PageStillContent(child: SingleChildScrollView(child: ListSkeleton()))
           : CustomScrollView(
               slivers: [
+                const SliverToBoxAdapter(child: PageTopSpace()),
                 if (state.current != null) ...[
                   SliverToBoxAdapter(
                     child: QueueHistoryButton(
@@ -267,8 +250,10 @@ class _Group extends ConsumerWidget {
           index: index,
           entry: entry,
           onTap: () => viewModel.playAt(entry),
-          onRemove: () =>
-              withUndo(() => viewModel.remove(entry), l10n.queueRemoved(shortSnackTitle(entry.song.title))),
+          onRemove: () => withUndo(
+            () => viewModel.remove(entry),
+            l10n.queueRemoved(shortSnackTitle(entry.song.title)),
+          ),
           onPlayNext: () =>
               withUndo(() => viewModel.playNext(entry), l10n.queuePlaysNext(entry.song.title)),
           // The queue is not a song list of its own: the Undo floats (no place).

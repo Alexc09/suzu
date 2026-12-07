@@ -65,10 +65,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final keepCount = ref.watch(tuningProvider).backup.keepCount;
     final now = ref.watch(clockProvider).now();
     final hasBackups = state.backups.isNotEmpty;
-    return Scaffold(
-      appBar: PageBar(title: l10n.backupPageTitle),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageScaffold(
+      title: l10n.backupPageTitle,
+      body: PageListView(
         children: [
           const SizedBox(height: AppSpacing.xs),
           if (state.isLoaded) _StatusCard(state: state, now: now, onBackUpNow: _backUpNow),

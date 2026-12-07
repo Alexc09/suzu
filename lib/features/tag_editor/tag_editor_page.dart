@@ -46,32 +46,25 @@ class TagEditorPage extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack(context, changedSongCount);
       },
-      child: Scaffold(
-        appBar: PageBar(
-          title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
-          actions: [
-            Padding(
-              // PageBar adds the design's 4 (`.opage-bar`); this is `.te-save`'s 8.
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-              child: PillButton(
-                label: l10n.tagEditorSave,
-                isSmall: true,
-                height: tagEditorButtonHeight,
-                onPressed: logic.canSave && !state.isSaving
-                    ? () => confirmAndSaveTags(context, request)
-                    : null,
-              ),
+      child: PageScaffold(
+        title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
+        actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+            child: PillButton(
+              label: l10n.tagEditorSave,
+              isSmall: true,
+              height: tagEditorButtonHeight,
+              onPressed: logic.canSave && !state.isSaving
+                  ? () => confirmAndSaveTags(context, request)
+                  : null,
             ),
-          ],
-        ),
+          ),
+        ],
         body: state.isLoading
-            ? const ListSkeleton()
-            : ListView(
-                // Inside the shell the bottom padding is the mini player and the nav bar
-                // (review R2-F01), so the last field and the note scroll clear of them.
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + AppSizes.scrollEndGap,
-                ),
+            ? const PageStillContent(child: ListSkeleton())
+            : PageListView(
+                endGap: AppSizes.scrollEndGap,
                 children: [
                   TagEditorHead(request: request),
                   TagBackupNote(

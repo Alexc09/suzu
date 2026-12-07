@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/features/library/library_seams.dart';
@@ -338,7 +337,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('Cover in the file'), 200, scrollable: list);
       expect(find.text('The picture saved inside the song'), findsOneWidget);
       expect(find.text('Remove the cover'), findsOneWidget);
-      await tester.ensureVisible(find.text('Choose an image…'));
+      // To the middle: at the edges the page's bars lie over it.
+      await Scrollable.ensureVisible(tester.element(find.text('Choose an image…')), alignment: 0.5);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose an image…'));
       await tester.pumpAndSettle();
@@ -416,7 +416,7 @@ void main() {
     );
   });
 
-  testWidgets('the Save pill is 44 high and 12 from the screen edge (design 4 + 8)', (
+  testWidgets('the Save pill is 44 high and 20 from the screen edge (design 12 + 8)', (
     tester,
   ) async {
     final ids = await phone.seed([
@@ -427,7 +427,7 @@ void main() {
     await openEditor(tester, ids);
     final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     final save = tester.getRect(find.widgetWithText(PillButton, 'Save'));
-    expect(screenWidth - save.right, AppSpacing.md);
+    expect(screenWidth - save.right, 20);
     expect(save.height, greaterThanOrEqualTo(tagEditorButtonHeight));
   });
 

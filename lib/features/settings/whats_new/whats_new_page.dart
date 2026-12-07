@@ -20,13 +20,10 @@ class WhatsNewPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final releases = ref.watch(whatsNewProvider).value ?? const [];
-    return Scaffold(
-      appBar: PageBar(title: l10n.whatsNewTitle),
-      body: ListView(
-        padding: EdgeInsets.only(
-          top: AppSpacing.sm,
-          bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-        ),
+    return PageScaffold(
+      title: l10n.whatsNewTitle,
+      body: PageListView(
+        topGap: AppSpacing.sm,
         children: [
           const PromiseCard(),
           for (final release in releases) ...[

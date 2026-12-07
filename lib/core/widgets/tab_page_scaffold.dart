@@ -149,7 +149,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
       extendBodyBehindAppBar: true,
       // The shell's Scaffold makes room for the keyboard.
       resizeToAvoidBottomInset: false,
-      appBar: _MeasuredBar(
+      appBar: MeasuredTopBar(
         child: AppTopBar(
           title: widget.title,
           showsWordmark: widget.showsWordmark,
@@ -231,20 +231,6 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
       },
     );
   }
-}
-
-/// Tells the Scaffold to take the bar at the height it has (its header grows with the text).
-class _MeasuredBar extends StatelessWidget implements PreferredSizeWidget {
-  const _MeasuredBar({required this.child});
-
-  final Widget child;
-
-  /// Only the most it may take.
-  @override
-  Size get preferredSize => const Size.fromHeight(600);
-
-  @override
-  Widget build(BuildContext context) => child;
 }
 
 /// Tells a [TabPagePinnedHeader] whether the page has scrolled.

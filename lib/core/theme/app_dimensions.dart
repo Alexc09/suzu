@@ -41,6 +41,9 @@ abstract final class AppSizes {
   /// Gap between a floating snackbar and the mini player (or bottom bar) under it.
   static const double snackbarGapAbove = 8;
 
+  /// The same on a page without bars, above the gesture area.
+  static const double snackbarGapAboveGestureArea = 16;
+
   /// Extra space below the last row of a scroll view so it clears the mini player.
   static const double scrollEndGap = 28;
 

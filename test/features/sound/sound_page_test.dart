@@ -70,6 +70,8 @@ void main() {
 
   Future<void> tapText(WidgetTester tester, String text) async {
     await tester.scrollUntilVisible(find.text(text), 300, scrollable: _page.first);
+    // To the middle: at the edges the page's bars lie over it.
+    await Scrollable.ensureVisible(tester.element(find.text(text).first), alignment: 0.5);
     await tester.pump();
     await tester.tap(find.text(text).first);
     await settle(tester);
@@ -189,7 +191,8 @@ void main() {
     await tapText(tester, 'Advanced');
     final scroll = tester.state<ScrollableState>(_page.first).position;
     final pointTwo = find.bySemanticsLabel(RegExp('^Point 2'));
-    await tester.ensureVisible(pointTwo);
+    // To the middle: at the edges the page's bars lie over it.
+    await Scrollable.ensureVisible(tester.element(pointTwo), alignment: 0.5);
     await tester.pump();
     final offsetBefore = scroll.pixels;
     final savesBefore = engine.saved.length;

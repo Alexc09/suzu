@@ -91,10 +91,9 @@ class _BatteryHelperPageState extends ConsumerState<BatteryHelperPage> {
         BatterySteps(shownMaker: state.shownMaker, onPickMaker: viewModel.pickMaker),
       ],
     );
-    return Scaffold(
-      appBar: PageBar(title: l10n.batteryHelperTitle),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageScaffold(
+      title: l10n.batteryHelperTitle,
+      body: PageListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(

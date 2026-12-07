@@ -27,36 +27,40 @@ class AllSoundMixesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final mixes = ref.watch(mixesViewModelProvider);
-    return Scaffold(
-      appBar: PageBar(title: l10n.mixesAllTitle),
+    return PageScaffold(
+      title: l10n.mixesAllTitle,
       body: switch (mixes) {
-        AsyncData(:final value) when value.isEmpty => Center(
-          child: SingleChildScrollView(
-            child: EmptyState(
-              icon: AppIcons.autoAwesome,
-              title: l10n.mixesEmptyTitle,
-              message: l10n.mixesEmptyMessage,
+        AsyncData(:final value) when value.isEmpty => PageStillContent(
+          child: Center(
+            child: SingleChildScrollView(
+              child: EmptyState(
+                icon: AppIcons.autoAwesome,
+                title: l10n.mixesEmptyTitle,
+                message: l10n.mixesEmptyMessage,
+              ),
             ),
           ),
         ),
         AsyncData(:final value) => _MixList(state: value),
-        AsyncError() => Center(
-          child: SingleChildScrollView(
-            child: EmptyState(
-              icon: AppIcons.errorIcon,
-              title: l10n.mixesLoadError,
-              actions: [
-                PillButton(
-                  label: l10n.mixesTryAgain,
-                  icon: AppIcons.refresh,
-                  style: PillButtonStyle.tonal,
-                  onPressed: () => ref.invalidate(mixesViewModelProvider),
-                ),
-              ],
+        AsyncError() => PageStillContent(
+          child: Center(
+            child: SingleChildScrollView(
+              child: EmptyState(
+                icon: AppIcons.errorIcon,
+                title: l10n.mixesLoadError,
+                actions: [
+                  PillButton(
+                    label: l10n.mixesTryAgain,
+                    icon: AppIcons.refresh,
+                    style: PillButtonStyle.tonal,
+                    onPressed: () => ref.invalidate(mixesViewModelProvider),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        _ => const SingleChildScrollView(child: ListSkeleton()),
+        _ => const PageStillContent(child: SingleChildScrollView(child: ListSkeleton())),
       },
     );
   }
@@ -88,8 +92,7 @@ class _MixList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final small = Theme.of(context).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant);
-    return ListView(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageListView(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 16),

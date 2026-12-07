@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/page_bar.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/playback/playback_page.dart';
@@ -59,14 +60,14 @@ void main() {
     });
   }
 
-  testWidgets('the title starts 56 dp in, like every pushed page (design review C05)', (
+  testWidgets('the title starts 68 dp in, like every pushed page (design review C05)', (
     tester,
   ) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    final title = find.descendant(of: find.byType(AppBar), matching: find.text('Playback'));
-    expect(tester.getTopLeft(title).dx, 56);
+    final title = find.descendant(of: find.byType(PageBar), matching: find.text('Playback'));
+    expect(tester.getTopLeft(title).dx, 68);
   });
 
   testWidgets('switches start at the design defaults', (tester) async {
