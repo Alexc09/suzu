@@ -227,6 +227,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             blocks: state.blocks,
             typed: typed,
             songCount: state.songCount,
+            onClear: viewModel.clearBlocks,
             onOpenPage: openLabel == null || pageKind == null
                 ? null
                 : () => openLabel(context, pageKind, single!.value),
