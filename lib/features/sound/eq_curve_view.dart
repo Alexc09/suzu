@@ -95,8 +95,11 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
   bool _isRemoving = false;
   double? _pinchStartQ;
   double _pinchStartScale = 1;
-  String? _tooltip;
-  Offset? _tooltipAt;
+
+  /// The bubble over the point being changed: worked out from the point as it is when drawn, so
+  /// it never lags behind the finger.
+  int _tooltipPoint = 0;
+  String Function(EqPoint point)? _tooltip;
 
   @override
   void initState() {
@@ -202,11 +205,11 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
       _dragIndex = null;
       setState(() {
         _isDragging = true;
-        final shownQ = format.q(widget.sound.points[index].q);
-        _tooltip = details.scale > _pinchStartScale
-            ? format.l10n.soundPinchWider(shownQ)
-            : format.l10n.soundPinchNarrower(shownQ);
-        _tooltipAt = geometry.pointAt(point.frequencyHz, point.gainDb);
+        final isWider = details.scale > _pinchStartScale;
+        _tooltipPoint = index;
+        _tooltip = (changed) => isWider
+            ? format.l10n.soundPinchWider(format.q(changed.q))
+            : format.l10n.soundPinchNarrower(format.q(changed.q));
       });
       return;
     }
@@ -217,13 +220,15 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
     final hz = geometry.frequencyAt(at.dx.clamp(0, geometry.size.width));
     final db = geometry.dbAt(at.dy.clamp(plot.top, plot.bottom));
     widget.gestures.onMovePoint(index, hz, db);
-    final moved = widget.sound.points[index];
     setState(() {
       _isRemoving = isRemoving;
-      _tooltip = isRemoving
+      _tooltipPoint = index;
+      _tooltip = (moved) => isRemoving
           ? format.l10n.soundReleaseToRemove
-          : format.l10n.soundPointTooltip(format.frequency(hz), format.db(moved.gainDb));
-      _tooltipAt = geometry.pointAt(hz, db);
+          : format.l10n.soundPointTooltip(
+              format.frequency(moved.frequencyHz),
+              format.db(moved.gainDb),
+            );
     });
   }
 
@@ -348,13 +353,14 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
                   onIncrease: () => widget.gestures.onPointGainStep(index, 1),
                   onDecrease: () => widget.gestures.onPointGainStep(index, -1),
                 ),
-              if (_tooltip != null && _tooltipAt != null)
-                _Tooltip(
-                  text: _tooltip!,
-                  at: _tooltipAt!,
-                  width: constraints.maxWidth,
-                  isRemoving: _isRemoving,
-                ),
+              if (_tooltip case final tooltip?)
+                if (sound.points.elementAtOrNull(_tooltipPoint) case final point?)
+                  _Tooltip(
+                    text: tooltip(point),
+                    at: geometry.pointAt(point.frequencyHz, point.gainDb),
+                    width: constraints.maxWidth,
+                    isRemoving: _isRemoving,
+                  ),
             ],
           );
         },
