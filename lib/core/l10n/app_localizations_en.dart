@@ -2921,6 +2921,164 @@ class AppLocalizationsEn extends AppLocalizations {
       'Smart playlists save the songs they hold now. The files will not change later.';
 
   @override
+  String exportChoiceTitle(String name) {
+    return 'Export “$name”';
+  }
+
+  @override
+  String exportChoiceSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0. What do you want to save?';
+  }
+
+  @override
+  String get exportChoiceFile => 'Playlist file only';
+
+  @override
+  String get exportChoiceFileHint => 'A small .m3u8 file. The songs stay where they are.';
+
+  @override
+  String get exportChoiceZip => 'Playlist and its songs';
+
+  @override
+  String exportChoiceZipHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count song files',
+      one: '1 song file',
+    );
+    return 'One .zip with the playlist file and the $_temp0';
+  }
+
+  @override
+  String exportChoiceZipHintSize(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count song files',
+      one: '1 song file',
+    );
+    return 'One .zip with the playlist file and the $_temp0 · $size';
+  }
+
+  @override
+  String exportChoiceSnapshot(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return 'Saves the $_temp0 it holds now.';
+  }
+
+  @override
+  String exportMegabytes(int count) {
+    return '$count MB';
+  }
+
+  @override
+  String exportGigabytes(String amount) {
+    return '$amount GB';
+  }
+
+  @override
+  String exportZipTitle(String file) {
+    return 'Save “$file”';
+  }
+
+  @override
+  String exportZipSubtitle(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String get exportZipInside => 'Inside the .zip';
+
+  @override
+  String exportZipMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more song files',
+      one: '1 more song file',
+    );
+    return '…and $_temp0';
+  }
+
+  @override
+  String get exportZipNote =>
+      'The playlist file points to the songs next to it, so it works wherever the .zip is unpacked.';
+
+  @override
+  String get exportZipDownload => 'Download';
+
+  @override
+  String get exportCancel => 'Cancel';
+
+  @override
+  String exportZipSaving(String done, String total) {
+    return 'Saving… $done of $total';
+  }
+
+  @override
+  String exportZipSaved(String file, String folder) {
+    return 'Saved “$file” to $folder';
+  }
+
+  @override
+  String get exportZipStopped => 'Export stopped. Nothing was saved.';
+
+  @override
+  String exportZipLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count song files can’t be read, so they are left out.',
+      one: '1 song file can’t be read, so it is left out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportZipNoSpace(String size) {
+    return 'Not enough space for $size. Nothing was saved.';
+  }
+
+  @override
+  String exportZipTooLarge(String size) {
+    return 'This storage can’t hold a file of $size. Nothing was saved.';
+  }
+
+  @override
+  String exportZipSongUnreadable(String file) {
+    return 'Couldn’t read “$file”. Nothing was saved.';
+  }
+
+  @override
+  String get exportZipFolderGone => 'Couldn’t save in this folder. Nothing was saved.';
+
+  @override
+  String get exportZipFailed => 'Couldn’t save the .zip. Nothing was saved.';
+
+  @override
+  String exportZipInterrupted(String file) {
+    return 'The app closed before “$file” was saved. Export it again.';
+  }
+
+  @override
   String get searchFieldLabel => 'Search songs, artists, albums, playlists and lyrics';
 
   @override

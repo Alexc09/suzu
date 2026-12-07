@@ -2530,6 +2530,125 @@ class TrimResult {
   }
 }
 
+/// One song file to put in the zip.
+class ZipSong {
+  ZipSong({
+    required this.mediaStoreId,
+    required this.nameInZip,
+  });
+
+  int mediaStoreId;
+
+  /// A plain file name without folders; no two in one zip are the same.
+  String nameInZip;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      mediaStoreId,
+      nameInZip,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static ZipSong decode(Object result) {
+    result as List<Object?>;
+    return ZipSong(
+      mediaStoreId: result[0]! as int,
+      nameInZip: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ZipSong || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(mediaStoreId, other.mediaStoreId) && _deepEquals(nameInZip, other.nameInZip);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ZipSong(mediaStoreId: $mediaStoreId, nameInZip: $nameInZip)';
+  }
+}
+
+class SongZipRequest {
+  SongZipRequest({
+    required this.zipName,
+    required this.playlistFileName,
+    required this.playlistText,
+    required this.songs,
+    this.treeUri,
+  });
+
+  /// `Long drive.zip`. When the folder has that name, Android adds a number.
+  String zipName;
+
+  String playlistFileName;
+
+  String playlistText;
+
+  List<ZipSong> songs;
+
+  /// The folder from `SystemHostApi.pickExportFolder`; null for Download.
+  String? treeUri;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      zipName,
+      playlistFileName,
+      playlistText,
+      songs,
+      treeUri,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SongZipRequest decode(Object result) {
+    result as List<Object?>;
+    return SongZipRequest(
+      zipName: result[0]! as String,
+      playlistFileName: result[1]! as String,
+      playlistText: result[2]! as String,
+      songs: (result[3]! as List<Object?>).cast<ZipSong>(),
+      treeUri: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SongZipRequest || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(zipName, other.zipName) && _deepEquals(playlistFileName, other.playlistFileName) && _deepEquals(playlistText, other.playlistText) && _deepEquals(songs, other.songs) && _deepEquals(treeUri, other.treeUri);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SongZipRequest(zipName: $zipName, playlistFileName: $playlistFileName, playlistText: $playlistText, songs: $songs, treeUri: $treeUri)';
+  }
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -2667,6 +2786,12 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is TrimResult) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
+    }    else if (value is ZipSong) {
+      buffer.putUint8(172);
+      writeValue(buffer, value.encode());
+    }    else if (value is SongZipRequest) {
+      buffer.putUint8(173);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -2770,6 +2895,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return TrimWaveformData.decode(readValue(buffer)!);
       case 171:
         return TrimResult.decode(readValue(buffer)!);
+      case 172:
+        return ZipSong.decode(readValue(buffer)!);
+      case 173:
+        return SongZipRequest.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -4959,6 +5088,158 @@ abstract class TrimEvents {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           try {
             api.onPreviewEnded();
+            return wrapResponse(empty: true);
+          } on PlatformException catch (e) {
+            return wrapResponse(error: e);
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          }
+        });
+      }
+    }
+  }
+}
+
+class SongZipHostApi {
+  /// Constructor for [SongZipHostApi]. The [binaryMessenger] named argument is
+  /// available for dependency injection. If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  SongZipHostApi({
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+
+  /// Whether the app may write into Download without asking (Android 10 and newer). Otherwise
+  /// the user picks a folder.
+  Future<bool> canSaveToDownload() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.canSaveToDownload$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// The size of each song's file now, in the order given; null for a file that can't be read.
+  Future<List<int?>> songFileSizes(List<int> mediaStoreIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.songFileSizes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<int?>();
+  }
+
+  /// Writes the zip and returns the name it got. On any failure, and on [cancelZip], no file is
+  /// left behind.
+  Future<String> saveZip(SongZipRequest request) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.saveZip$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[request]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as String;
+  }
+
+  /// Stops [saveZip], which then fails with `zip-cancelled`.
+  Future<void> cancelZip() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.cancelZip$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// The name of a zip that was not finished because the app closed, once; its half file is
+  /// deleted. Null when there is none.
+  Future<String?> takeInterruptedZip() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SongZipHostApi.takeInterruptedZip$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+    return pigeonVar_replyValue as String?;
+  }
+}
+
+/// Kotlin → Flutter, while [SongZipHostApi.saveZip] runs.
+abstract class SongZipEvents {
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  /// Song bytes copied so far.
+  void onZipProgress(int copiedBytes);
+
+  static void setUp(SongZipEvents? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    {
+      final pigeonVar_channel = BasicMessageChannel<Object?>(
+          'dev.flutter.pigeon.music_player.SongZipEvents.onZipProgress$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
+      if (api == null) {
+        pigeonVar_channel.setMessageHandler(null);
+      } else {
+        pigeonVar_channel.setMessageHandler((Object? message) async {
+          final List<Object?> args = message! as List<Object?>;
+          final int arg_copiedBytes = args[0]! as int;
+          try {
+            api.onZipProgress(arg_copiedBytes);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);

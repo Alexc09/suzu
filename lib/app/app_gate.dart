@@ -26,6 +26,7 @@ import 'wiring/now_playing_extras_sync.dart';
 import 'wiring/service_queue_wiring.dart';
 import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
+import 'wiring/interrupted_zip_message.dart';
 import 'wiring/rescan_on_resume.dart';
 import 'wiring/start_page.dart';
 
@@ -109,6 +110,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(serviceQueueSyncProvider);
     // The Tonal theme follows the playing song's cover (Settings › Look › Colour source).
     ref.read(coverHueSyncProvider);
+    // Export: says so when the app's end cut off a .zip, and deletes its half file.
+    ref.read(interruptedZipMessageProvider);
     // New songs: looks again each time the app comes back to the front (not after quick switches).
     ref.read(rescanOnResumeProvider);
     // Settings › Playback: sends the saved choices to the player, and keeps the last tab for

@@ -6,27 +6,16 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/app_typography.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/undo_snackbar.dart';
+import 'export_parts.dart';
 import 'export_sources.dart';
 import 'export_view_model.dart';
 import 'm3u8_builder.dart';
 
-/// Opens "Export playlist" or "Export all playlists" (spec §4.29). [context] is the page's
+/// "Playlist file only", and "Export all playlists" (spec §4.29). [pageContext] is the page's
 /// context: the snackbars after saving show there.
-Future<void> showExportSheet(BuildContext context, ExportSelection selection) {
-  final request = ExportRequest(
-    selection: selection,
-    fallbackFileName: AppLocalizations.of(context).exportFallbackFileName,
-  );
-  return showAppBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) => ExportSheet(request: request, pageContext: context),
-  );
-}
-
 class ExportSheet extends ConsumerWidget {
   const ExportSheet({super.key, required this.request, required this.pageContext});
 
@@ -78,10 +67,10 @@ class ExportSheet extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (state.isSnapshot)
-            _SnapshotNote(l10n.exportSnapshotNote(state.songCount))
+            ExportSnapshotNote(l10n.exportSnapshotNote(state.songCount))
           else if (state.hasSnapshots)
-            _SnapshotNote(l10n.exportSnapshotNoteAll),
-          _GroupLabel(l10n.exportWhoOpens),
+            ExportSnapshotNote(l10n.exportSnapshotNoteAll),
+          ExportGroupLabel(l10n.exportWhoOpens),
           OptionList(
             children: [
               _TargetRow(
@@ -100,11 +89,17 @@ class ExportSheet extends ConsumerWidget {
               ),
             ],
           ),
-          _GroupLabel(state.isAll ? l10n.exportFirstFile : l10n.exportFileLooks),
-          _Preview(
+          ExportGroupLabel(state.isAll ? l10n.exportFirstFile : l10n.exportFileLooks),
+          ExportPreview(
             fileName: state.files.first.fileName,
-            lines: state.previewLines,
-            moreSongs: state.songsAfterPreview,
+            // "#EXTM3U", then an "#EXTINF" line and a path line per song.
+            lines: [
+              for (final (index, line) in state.previewLines.indexed)
+                (text: line, isMuted: index == 0 || index.isOdd),
+            ],
+            more: state.songsAfterPreview > 0
+                ? l10n.exportMoreSongs(state.songsAfterPreview)
+                : null,
           ),
           if (state.isAll)
             // Design `.xp-files`: margin -4 24 12 (4 up into the preview's 12 gap).
@@ -117,21 +112,24 @@ class ExportSheet extends ConsumerWidget {
               ),
               child: Text(
                 [for (final file in state.files) file.fileName].join(l10n.exportFileNameSeparator),
-                style: _fineStyle(context),
+                style: exportFineStyle(context),
               ),
             ),
           OptionList(
             bottom: AppSpacing.sm,
             children: [
-              _SaveFolderRow(
+              ExportFolderRow(
                 label: state.folder.label,
-                onChange: state.isWorking ? null : () => _changeFolder(context, viewModel),
+                trailing: _ChangeFolderButton(
+                  folder: state.folder.label,
+                  onPressed: state.isWorking ? null : () => _changeFolder(context, viewModel),
+                ),
               ),
             ],
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Text(l10n.exportUtf8Note, style: _fineStyle(context)),
+            child: Text(l10n.exportUtf8Note, style: exportFineStyle(context)),
           ),
         ],
       ),
@@ -193,84 +191,6 @@ class ExportSheet extends ConsumerWidget {
     };
     if (message != null) showAppSnackBar(pageContext, message: message);
   }
-}
-
-/// Design `.xp-fine` and `.xp-files`: 12/17 muted.
-TextStyle _fineStyle(BuildContext context) => Theme.of(context).textTheme.bodySmall!.copyWith(
-  height: _fineLineHeight / _fineFontSize,
-  color: context.colors.onSurfaceVariant,
-);
-const double _fineFontSize = 12;
-const double _fineLineHeight = 17;
-
-/// Design `.why.xp-snap`: camera icon 18, 10 apart, 13/18 muted, margin 0 24 12.
-class _SnapshotNote extends StatelessWidget {
-  const _SnapshotNote(this.text);
-  final String text;
-
-  static const double _iconSize = 18;
-  static const double _gap = 10;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = context.colors.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
-      child: Row(
-        children: [
-          Icon(AppIcons.photoCamera, size: _iconSize, color: muted),
-          const SizedBox(width: _gap),
-          Expanded(child: Text(text, style: context.appText.note.copyWith(color: muted))),
-        ],
-      ),
-    );
-  }
-}
-
-/// Design `.xp-label`: padding 4 24 8, 600 13/18, muted.
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.sm),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: context.appText.note.copyWith(
-          fontWeight: FontWeight.w600,
-          color: context.colors.onSurfaceVariant,
-        ),
-      ),
-    ),
-  );
-}
-
-/// An option row whose small line stands above the big one ("Save to").
-class _CardRow extends StatelessWidget {
-  const _CardRow({required this.icon, required this.main, this.trailing});
-
-  final IconData icon;
-  final Widget main;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: OptionRow.defaultMinHeight),
-    child: Padding(
-      padding: OptionRow.padding,
-      child: Row(
-        children: [
-          OptionIconTile(child: Icon(icon)),
-          const SizedBox(width: OptionRow.gap),
-          Expanded(child: main),
-          if (trailing != null) ...[const SizedBox(width: OptionRow.gap), trailing!],
-        ],
-      ),
-    ),
-  );
 }
 
 /// One "Who will open the file?" choice: icon (primary when picked), title and hint, and a
@@ -344,134 +264,26 @@ class _Radio extends StatelessWidget {
   }
 }
 
-/// Design `.xp-preview`: margin 0 16 12, padding 12 14 10, page background, 1 dp outline at
-/// 60%; the file name with a primary `description` icon, then the code (tag lines muted, path
-/// lines primary 500), each line cut to one.
-class _Preview extends StatelessWidget {
-  const _Preview({required this.fileName, required this.lines, required this.moreSongs});
+class _ChangeFolderButton extends StatelessWidget {
+  const _ChangeFolderButton({required this.folder, required this.onPressed});
 
-  final String fileName;
-  final List<String> lines;
-  final int moreSongs;
-
-  static const double _paddingSide = 14;
-  static const double _paddingBottom = 10;
-  static const double _borderOpacity = 0.6;
-  static const double _fileIconSize = 18;
-  static const double _fileIconGap = 6;
-  static const double _codeFontSize = 11.5;
-  static const double _codeLineHeight = 18;
-  static const double _moreGap = 6;
+  final String folder;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final l10n = AppLocalizations.of(context);
-    final code = Theme.of(context).textTheme.bodySmall!.copyWith(
-      fontFamily: 'monospace',
-      fontFamilyFallback: AppFonts.cjkFallback,
-      fontSize: _codeFontSize,
-      height: _codeLineHeight / _codeFontSize,
-      fontWeight: FontWeight.w400,
-    );
-    final tagStyle = code.copyWith(color: colors.onSurfaceVariant);
-    final pathStyle = code.copyWith(color: colors.primary, fontWeight: FontWeight.w500);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, AppSpacing.md),
-      padding: const EdgeInsets.fromLTRB(
-        _paddingSide,
-        AppSpacing.md,
-        _paddingSide,
-        _paddingBottom,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppRadii.cardRadius,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: _borderOpacity)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(AppIcons.description, size: _fileIconSize, color: colors.primary),
-              const SizedBox(width: _fileIconGap),
-              Flexible(
-                child: Text(
-                  fileName,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.note.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          // "#EXTM3U", then an "#EXTINF" line and a path line per song.
-          for (final (index, line) in lines.indexed)
-            Text(
-              line,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: index == 0 || index.isOdd ? tagStyle : pathStyle,
-            ),
-          if (moreSongs > 0) ...[
-            const SizedBox(height: _moreGap),
-            Text(
-              l10n.exportMoreSongs(moreSongs),
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Design `.xp-dest`: folder icon, a small "Save to" over the folder's name, and an outlined
-/// small "Change" pill.
-class _SaveFolderRow extends StatelessWidget {
-  const _SaveFolderRow({required this.label, required this.onChange});
-
-  final String label;
-  final VoidCallback? onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final l10n = AppLocalizations.of(context);
-    return _CardRow(
-      icon: AppIcons.folder,
-      main: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.exportSaveTo,
-            style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: context.appText.rowTitle.copyWith(color: colors.onSurface)),
-        ],
-      ),
-      trailing: Semantics(
-        label: l10n.exportChangeFolder(label),
-        excludeSemantics: true,
-        button: true,
-        enabled: onChange != null,
-        onTap: onChange,
-        child: PillButton(
-          label: l10n.exportChange,
-          style: PillButtonStyle.outline,
-          isSmall: true,
-          onPressed: onChange,
-        ),
+    return Semantics(
+      label: l10n.exportChangeFolder(folder),
+      excludeSemantics: true,
+      button: true,
+      enabled: onPressed != null,
+      onTap: onPressed,
+      child: PillButton(
+        label: l10n.exportChange,
+        style: PillButtonStyle.outline,
+        isSmall: true,
+        onPressed: onPressed,
       ),
     );
   }

@@ -23,6 +23,9 @@ abstract interface class MixesHost {
     ListSource source = ListSource.mix,
   });
 
+  /// ⋮ › Export: a playlist file, or a .zip with the songs.
+  void exportMix(BuildContext context, {required String title, required List<int> songIds});
+
   /// Puts the song right after the current one. Returns the undo. Throws when the song is the
   /// one playing now ([isSongPlayingError] is true for that error).
   Future<Future<void> Function()> playNext(int songId);
@@ -57,6 +60,10 @@ class UnwiredMixesHost implements MixesHost {
     bool withOptions = false,
     ListSource source = ListSource.mix,
   }) async => _unwired();
+
+  @override
+  void exportMix(BuildContext context, {required String title, required List<int> songIds}) =>
+      _unwired();
 
   @override
   Future<Future<void> Function()> playNext(int songId) async => _unwired();

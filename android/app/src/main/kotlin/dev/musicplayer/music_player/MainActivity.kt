@@ -18,6 +18,9 @@ import dev.musicplayer.music_player.bridge.LyricsHostApi
 import dev.musicplayer.music_player.bridge.PlayerBridge
 import dev.musicplayer.music_player.bridge.PlayerEvents
 import dev.musicplayer.music_player.bridge.PlayerHostApi
+import dev.musicplayer.music_player.bridge.SongZipBridge
+import dev.musicplayer.music_player.bridge.SongZipEvents
+import dev.musicplayer.music_player.bridge.SongZipHostApi
 import dev.musicplayer.music_player.bridge.SoundBridge
 import dev.musicplayer.music_player.bridge.SoundEvents
 import dev.musicplayer.music_player.bridge.SoundHostApi
@@ -74,6 +77,9 @@ import dev.musicplayer.music_player.tageditor.MediaStoreSongFileStore
 import dev.musicplayer.music_player.tageditor.SafeTagWrite
 import dev.musicplayer.music_player.tageditor.TagLibTagWriter
 import dev.musicplayer.music_player.tageditor.TagWriteAccess
+import dev.musicplayer.music_player.zip.SongZipExport
+import dev.musicplayer.music_player.zip.UnfinishedZip
+import dev.musicplayer.music_player.zip.ZipFiles
 import android.content.Intent
 import android.os.storage.StorageManager
 import androidx.work.WorkManager
@@ -95,6 +101,7 @@ class MainActivity : FlutterActivity() {
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
     private var trimBridge: TrimBridge? = null
+    private var songZipBridge: SongZipBridge? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -186,6 +193,10 @@ class MainActivity : FlutterActivity() {
         val trim = trimBridge(TrimEvents(messenger))
         TrimHostApi.setUp(messenger, trim)
         trimBridge = trim
+        // Export: a playlist and its songs in one zip.
+        val songZip = songZipBridge(SongZipEvents(messenger))
+        SongZipHostApi.setUp(messenger, songZip)
+        songZipBridge = songZip
         // Delete songs: files go to Android's trash and back (Undo).
         SongTrashHostApi.setUp(
             messenger,
@@ -210,6 +221,12 @@ class MainActivity : FlutterActivity() {
             MediaRescan(applicationContext),
             coverPicker = coverPicker,
         )
+    }
+
+    private fun songZipBridge(events: SongZipEvents): SongZipBridge {
+        val resolver = applicationContext.contentResolver
+        val unfinished = UnfinishedZip(applicationContext)
+        return SongZipBridge(resolver, SongZipExport(ZipFiles(resolver), unfinished), unfinished, events)
     }
 
     private fun trimBridge(events: TrimEvents): TrimBridge {
@@ -255,6 +272,9 @@ class MainActivity : FlutterActivity() {
         TrimHostApi.setUp(messenger, null)
         trimBridge?.release()
         trimBridge = null
+        SongZipHostApi.setUp(messenger, null)
+        songZipBridge?.release()
+        songZipBridge = null
         QueueEditHostApi.setUp(messenger, null)
         analysisBridge?.release()
         analysisBridge = null
