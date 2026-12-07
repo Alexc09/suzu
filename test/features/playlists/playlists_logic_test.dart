@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
-import 'package:music_player/features/playlists/add_to_playlist_view_model.dart';
-import 'package:music_player/features/playlists/playlist_editor.dart';
 import 'package:music_player/features/playlists/playlist_names.dart';
 import 'package:music_player/features/playlists/playlist_view_model.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
@@ -164,52 +162,5 @@ void main() {
     await container.read(playlistRepositoryProvider).delete(id);
     await _settle();
     expect(sub.read().isGone, isTrue);
-  });
-
-  test('Add to playlist: shows Already in, toggles, and Undo reverses it', () async {
-    final repo = container.read(playlistRepositoryProvider);
-    final roadTrip = await repo.create('Road trip');
-    final study = await repo.create('Study');
-    await repo.addSongs(roadTrip, [songIds[0]]);
-    final provider = addToPlaylistViewModelProvider(songIds[0]);
-    final sub = container.listen(provider, (_, _) {});
-    await _settle();
-    expect(sub.read().isLoading, isFalse);
-    expect(sub.read().holdingIds, {roadTrip});
-
-    final viewModel = container.read(provider.notifier);
-    final studyRow = sub.read().playlists.firstWhere((p) => p.id == study);
-    final added = await viewModel.togglePlaylist(studyRow);
-    await _settle();
-    expect(added, isA<AddedToPlaylist>());
-    expect(sub.read().holdingIds, {roadTrip, study});
-
-    final roadRow = sub.read().playlists.firstWhere((p) => p.id == roadTrip);
-    final removed = await viewModel.togglePlaylist(roadRow);
-    await _settle();
-    expect(removed, isA<RemovedFromPlaylist>());
-    expect(sub.read().holdingIds, {study});
-
-    final editor = container.read(playlistEditorProvider);
-    final favourites = container.read(favouritesRepositoryProvider);
-    Future<void> undo(PlaylistToggle t) => undoPlaylistToggle(
-      t,
-      songId: songIds[0],
-      editor: editor,
-      addFavourite: () => favourites.addFavourite(songIds[0]),
-      removeFavourite: () => favourites.removeFavourite(songIds[0]),
-    );
-    await undo(removed);
-    await undo(added);
-    await _settle();
-    expect(sub.read().holdingIds, {roadTrip});
-
-    final hearted = await viewModel.toggleFavourite('Favourites');
-    await _settle();
-    expect(hearted, isA<AddedToFavourites>());
-    expect(sub.read().isFavourite, isTrue);
-    await undo(hearted);
-    await _settle();
-    expect(sub.read().isFavourite, isFalse);
   });
 }

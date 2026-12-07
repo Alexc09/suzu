@@ -8,20 +8,26 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
-import 'now_playing_add.dart';
+import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
-import 'now_playing_view_model.dart';
 import 'sleep_timer/sleep_timer.dart';
 import 'sleep_timer/sleep_timer_sheet.dart';
 import 'song_info_sheet.dart';
 import 'speed_pitch_badge.dart';
 
-/// The ⋮ menu in the head (design `#npMenu`): Sleep timer, Song info, and
-/// Edit tags when the app wires the tag editor.
-class _MenuButton extends ConsumerWidget {
-  const _MenuButton({required this.songId});
+/// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Sleep timer, Song info,
+/// and Edit tags and Trim song when the app wires them.
+class NowPlayingMenuButton extends ConsumerWidget {
+  const NowPlayingMenuButton({
+    super.key,
+    required this.songId,
+    required this.isLyricsMode,
+    required this.onToggleLyrics,
+  });
 
   final int songId;
+  final bool isLyricsMode;
+  final VoidCallback onToggleLyrics;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,8 +37,15 @@ class _MenuButton extends ConsumerWidget {
       icon: const Icon(AppIcons.moreVert),
       onPressed: () {
         final isTimerOn = ref.read(sleepTimerProvider).isOn;
-        final openTagEditor = ref.read(nowPlayingMenuSeamsProvider).openTagEditor;
+        final seams = ref.read(nowPlayingMenuSeamsProvider);
+        final openTagEditor = seams.openTagEditor;
+        final openTrimSong = seams.openTrimSong;
         showAppMenu(context, [
+          AppMenuItem(
+            icon: isLyricsMode ? AppIcons.image : AppIcons.lyrics,
+            label: isLyricsMode ? l10n.nowPlayingShowCover : l10n.nowPlayingShowLyrics,
+            onSelected: onToggleLyrics,
+          ),
           AppMenuItem(
             icon: AppIcons.bedtime,
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
@@ -49,15 +62,23 @@ class _MenuButton extends ConsumerWidget {
               label: l10n.tagEditorMenuItem,
               onSelected: () => openTagEditor(context, songId),
             ),
+          if (openTrimSong != null)
+            AppMenuItem(
+              icon: AppIcons.contentCut,
+              label: l10n.trimSongMenu,
+              onSelected: () => openTrimSong(context, songId),
+            ),
         ]);
       },
     );
   }
 }
 
-/// Close, "Playing from", the speed badge and ⋮.
+/// Close, "Playing from", the speed badge and the [menuButton] (null while nothing plays).
 class NowPlayingHead extends ConsumerWidget {
-  const NowPlayingHead({super.key});
+  const NowPlayingHead({super.key, this.menuButton});
+
+  final NowPlayingMenuButton? menuButton;
 
   /// Spec §4.10 item 1: the head is 56 high, its parts 4 apart (`.np-head { gap: 4px }`).
   static const double _height = 56;
@@ -68,7 +89,6 @@ class NowPlayingHead extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final songId = ref.watch(nowPlayingSongIdProvider);
     // Always shown; "Library" when the queue came from no named list (design default).
     final listName =
         ref.watch(nowPlayingSessionProvider.select((s) => s.listName)) ?? l10n.navLibrary;
@@ -103,10 +123,7 @@ class NowPlayingHead extends ConsumerWidget {
             ),
           ),
           const NowPlayingSpeedBadge(placeholder: SizedBox.shrink()),
-          if (songId == null)
-            const SizedBox(width: AppSizes.iconButton)
-          else
-            _MenuButton(songId: songId),
+          menuButton ?? const SizedBox(width: AppSizes.iconButton),
         ],
       ),
     );

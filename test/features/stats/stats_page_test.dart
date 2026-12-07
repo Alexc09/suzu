@@ -128,9 +128,7 @@ void main() {
         page(_month, brightness: variant.brightness, textScale: variant.textScale),
       );
       await tester.pumpAndSettle();
-      // Only the bar title: the page has no big heading under it.
-      expect(find.text('Your stats'), findsOneWidget);
-      expect(find.byType(LargePageTitle), findsNothing);
+      expect(find.widgetWithText(LargePageTitle, 'Your stats'), findsOneWidget);
       expect(cards, findsNWidgets(5));
       if (variant.textScale == 1) expect(tester.getSize(cards.first), const Size(308, 500));
       expect(tester.getTopLeft(cards.first).dx, 16);

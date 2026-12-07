@@ -144,18 +144,7 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
     return byPlaylist;
   }
 
-  /// Ids of the playlists that hold [songId], live.
-  Stream<Set<int>> watchPlaylistIdsHolding(int songId) {
-    final query = selectOnly(playlistSongs, distinct: true)
-      ..addColumns([playlistSongs.playlistId])
-      ..where(playlistSongs.songId.equals(songId));
-    return query.watch().map(
-      (rows) => {for (final row in rows) row.read(playlistSongs.playlistId)!},
-    );
-  }
-
-  /// For each playlist holding any of [songIds]: which of them it holds, live (Add to playlist
-  /// for several songs).
+  /// For each playlist holding any of [songIds]: which of them it holds, live (Add to playlist).
   Stream<Map<int, Set<int>>> watchPlaylistsHoldingAny(List<int> songIds) {
     final query = selectOnly(playlistSongs, distinct: true)
       ..addColumns([playlistSongs.playlistId, playlistSongs.songId])

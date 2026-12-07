@@ -5,7 +5,7 @@ import '../../core/delete/delete_songs_seam.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/selection/song_selection.dart';
 import '../../data/providers.dart';
-import '../../features/playlists/add_many_sheet.dart';
+import '../../features/playlists/add_to_playlist_sheet.dart';
 import '../../features/playlists/playlist_editor.dart';
 import '../../features/playlists/remove_from_playlist.dart';
 import '../../features/tag_editor/tag_editor_page.dart';
@@ -23,8 +23,8 @@ class SelectionActions {
 
   List<int> get _pickedSongIds => _ref.read(songSelectionProvider).selectedInListOrder;
 
-  /// Opens the Add to playlist sheet over [context]'s navigator; leaves once a row is picked.
-  /// Closing the sheet with nothing picked (Back, scrim) keeps the selection (review R2-G02).
+  /// Opens the Add to playlist sheet over [context]'s navigator; leaves once songs were
+  /// added. Closing the sheet (Back, scrim) keeps the selection (review R2-G02).
   Future<void> addToPlaylist(BuildContext context) async {
     final songIds = _pickedSongIds;
     if (songIds.isEmpty) return;
@@ -38,12 +38,12 @@ class SelectionActions {
       _selection.exit();
       return;
     }
-    final isPicked = await showAddSongsToPlaylistSheet(
+    final isAdded = await showAddSongsToPlaylistSheet(
       context,
       songIds: foundIds,
       songTitles: [for (final id in foundIds) titleById[id]!],
     );
-    if (isPicked) _selection.exit();
+    if (isAdded) _selection.exit();
   }
 
   /// Deletes the ticked songs from the phone. The delete flow leaves selection mode itself. A

@@ -81,7 +81,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
       return LyricsModeLayout(
         songId: widget.songId,
         swap: _swap,
-        head: const NowPlayingHead(),
+        head: _head(),
         titleRow: _swap.late(NowPlayingTitle(songId: widget.songId, isCompact: true)),
         seekBar: _swap.late(const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek)),
         controls: const NowPlayingControls(),
@@ -92,6 +92,14 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     }
     return _coverMode(context, quickActions);
   }
+
+  Widget _head() => NowPlayingHead(
+    menuButton: NowPlayingMenuButton(
+      songId: widget.songId,
+      isLyricsMode: widget.isLyricsMode,
+      onToggleLyrics: widget.onToggleLyrics,
+    ),
+  );
 
   Widget _cover() => _swap.cover(
     RectReporter(
@@ -166,7 +174,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     minCoverSize: _coverMinSize,
     gapAboveCover: AppSpacing.sm,
     gapBelowCover: 0,
-    top: const NowPlayingHead(),
+    top: _head(),
     cover: _cover(),
     bottom: Column(
       mainAxisSize: MainAxisSize.min,
@@ -238,7 +246,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
               minCoverSize: _landscapeCoverMinSize,
               gapAboveCover: 0,
               gapBelowCover: AppSpacing.sm,
-              top: const NowPlayingHead(),
+              top: _head(),
               cover: _cover(),
               bottom: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),

@@ -2051,11 +2051,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String playlistsLastUsed(String songs) {
-    return 'Last used · $songs';
-  }
-
-  @override
   String playlistsCountAlreadyIn(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2211,19 +2206,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playlistsAddNewHint => 'Name it, then this song goes in first';
-
-  @override
-  String get playlistsTapAgain => 'Tap a playlist again to take the song out.';
-
-  @override
-  String playlistsAddedTo(String name) {
-    return 'Added to “$name”';
-  }
-
-  @override
-  String playlistsRemovedFrom(String name) {
-    return 'Removed from “$name”';
-  }
 
   @override
   String playlistsRemovedSongsFrom(int count, String name) {
@@ -3692,22 +3674,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingAddLabel => 'Add to playlist';
-
-  @override
-  String nowPlayingAddedTo(String playlist) {
-    return 'Added to $playlist';
-  }
-
-  @override
-  String nowPlayingAlreadyIn(String playlist) {
-    return 'Already in $playlist';
-  }
-
-  @override
-  String get nowPlayingAddChange => 'Change';
-
-  @override
-  String get nowPlayingFavourites => 'Favourites';
 
   @override
   String get sleepTimerTitle => 'Sleep timer';
@@ -5819,6 +5785,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nowPlayingShowLyrics => 'Show lyrics';
+
+  @override
+  String get nowPlayingShowCover => 'Show cover';
+
+  @override
   String get nowPlayingLyrics => 'Lyrics';
 
   @override
@@ -7860,14 +7832,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addManyTip => 'Songs already in a playlist are not added twice.';
-
-  @override
-  String addManyAllAlreadyIn(int count, String name) {
-    return 'All $count songs are already in $name';
-  }
-
-  @override
   String addManyAdded(int count, String name) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -7887,6 +7851,64 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 song',
     );
     return 'Added $_temp0 to $name · $already already in';
+  }
+
+  @override
+  String addManyNameSubtitle(int count) {
+    return 'The $count songs you picked go in first.';
+  }
+
+  @override
+  String get addToPlaylistPick => 'Pick a playlist';
+
+  @override
+  String addToPlaylistAddTo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count playlists',
+      one: '1 playlist',
+    );
+    return 'Add to $_temp0';
+  }
+
+  @override
+  String addToPlaylistRemoveFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count playlists',
+      one: '1 playlist',
+    );
+    return 'Remove from $_temp0';
+  }
+
+  @override
+  String get addToPlaylistSaveChanges => 'Save changes';
+
+  @override
+  String addToPlaylistAdded(String where) {
+    return 'Added to $where';
+  }
+
+  @override
+  String addToPlaylistRemoved(String where) {
+    return 'Removed from $where';
+  }
+
+  @override
+  String addToPlaylistQuoted(String name) {
+    return '“$name”';
+  }
+
+  @override
+  String addToPlaylistTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String addToPlaylistCount(int count) {
+    return '$count playlists';
   }
 
   @override
