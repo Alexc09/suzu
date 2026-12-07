@@ -30,9 +30,10 @@ class BackupSettingsGroup extends ConsumerWidget {
       label: l10n.backupSettingsGroup,
       children: [
         OptionRow(
-          icon: hasFailed ? AppIcons.errorIcon : AppIcons.backup,
+          icon: AppIcons.backup,
           title: l10n.backupSettingsRowTitle,
-          subtitle: hasFailed ? l10n.backupSettingsRowFailed : l10n.backupSettingsRowSubtitle,
+          subtitle: l10n.backupSettingsRowSubtitle,
+          subtitleSpan: hasFailed ? _failedLine(context, l10n.backupSettingsRowFailed) : null,
           trailing: chevron,
           onTap: () => open(const BackupPage()),
         ),
@@ -42,6 +43,24 @@ class BackupSettingsGroup extends ConsumerWidget {
           trailing: chevron,
           onTap: () => open(const RestorePage()),
         ),
+      ],
+    );
+  }
+
+  /// Design `.stg-errline`: a small error sign and the words, 600, in the error colour.
+  static InlineSpan _failedLine(BuildContext context, String text) {
+    final color = context.colors.error;
+    return TextSpan(
+      style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 4),
+            child: Icon(AppIcons.errorIcon, size: 16, color: color),
+          ),
+        ),
+        TextSpan(text: text),
       ],
     );
   }

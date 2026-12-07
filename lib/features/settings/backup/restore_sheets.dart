@@ -9,12 +9,19 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
+import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
 import 'backup_widgets.dart';
 import 'backup_wording.dart';
+
+/// No limit on the lines of a sheet's subtitle.
+const int _allLines = 99;
+
+/// Design `.im-missing .srow`.
+const double _missingSongRowHeight = 56;
 
 /// The sheets of Restore from backup (design `openRestoreSheet`, `wrong`, `result`).
 
@@ -66,24 +73,27 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
         backupWhen(context, widget.madeAt, widget.clock.now()),
         widget.fileName,
       ),
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.backupCancel,
-              style: PillButtonStyle.tonal,
-              onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
-            ),
-            PillButton(
-              label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
-              icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
-              onPressed: _isRestoring ? null : _restore,
-            ),
-          ]),
+      subtitleMaxLines: _allLines,
+      footer: SheetActions(
+        gap: AppSpacing.md,
+        children: [
+          PillButton(
+            label: l10n.backupCancel,
+            style: PillButtonStyle.tonal,
+            onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
+          ),
+          PillButton(
+            label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
+            icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
+            onPressed: _isRestoring ? null : _restore,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BackupContentsList(
-            playlists:
-                (document.playlists?.length ?? 0) + (document.smartPlaylists?.length ?? 0),
+            playlists: (document.playlists?.length ?? 0) + (document.smartPlaylists?.length ?? 0),
             favourites: document.favourites?.length ?? 0,
             ratings: document.ratings?.length ?? 0,
             tagFixes: document.tagFixCount,
@@ -163,36 +173,33 @@ class RestoreWrongFileSheet extends StatelessWidget {
     };
     return BottomSheetFrame(
       title: title,
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.backupChooseAnother,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(WrongFileAction.chooseAnother),
-            ),
-            PillButton(
-              label: l10n.backupOk,
-              onPressed: () => Navigator.of(context).pop(WrongFileAction.ok),
-            ),
-          ]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      subtitle: body,
+      // Design `.stg-full`: the file's name shows whole.
+      subtitleMaxLines: _allLines,
+      footer: SheetActions(
+        gap: AppSpacing.md,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.md),
-            child: Text(body, style: context.appText.note.copyWith(color: colors.onSurfaceVariant)),
+          PillButton(
+            label: l10n.backupChooseAnother,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(WrongFileAction.chooseAnother),
           ),
-          BackupCard(
-            icon: AppIcons.checkCircle,
-            title: l10n.backupNothingChangedTitle,
-            body: l10n.backupNothingChangedBody,
-            // The plain promise card on the page colour (design `stg-promise stg-nochange`).
-            background: colors.surface,
-            foreground: colors.onSurface,
-            iconColor: colors.primary,
-            bodyColor: colors.onSurfaceVariant,
-            style: BackupCardStyle.inSheet,
+          PillButton(
+            label: l10n.backupOk,
+            onPressed: () => Navigator.of(context).pop(WrongFileAction.ok),
           ),
         ],
+      ),
+      child: BackupCard(
+        icon: AppIcons.checkCircle,
+        title: l10n.backupNothingChangedTitle,
+        body: l10n.backupNothingChangedBody,
+        // The plain promise card on the page colour (design `stg-promise stg-nochange`).
+        background: colors.surface,
+        foreground: colors.onSurface,
+        iconColor: colors.primary,
+        bodyColor: colors.onSurfaceVariant,
+        style: BackupCardStyle.inSheet,
       ),
     );
   }
@@ -217,8 +224,9 @@ class RestoreDoneSheet extends StatefulWidget {
   final DateTime madeAt;
   final Clock clock;
 
-  /// Songs shown before "Show all".
-  static const int shownMissingSongs = 5;
+  /// Up to this many missing songs all show. A longer list starts with [firstMissingSongs].
+  static const int mostMissingSongsShown = 5;
+  static const int firstMissingSongs = 3;
 
   @override
   State<RestoreDoneSheet> createState() => _RestoreDoneSheetState();
@@ -234,35 +242,39 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
     final restored = widget.outcome.restored;
     final skips = widget.outcome.skips;
     final missing = skips.missingSongs;
-    final shown = _isShowingAll
-        ? missing
-        : missing.take(RestoreDoneSheet.shownMissingSongs).toList();
-    final muted = context.appText.note.copyWith(color: colors.onSurfaceVariant);
+    final isShort = missing.length <= RestoreDoneSheet.mostMissingSongsShown;
+    final hasShowAll = !isShort && !_isShowingAll;
     return BottomSheetFrame(
       title: l10n.backupDoneTitle,
       subtitle: l10n.backupDoneFrom(
         backupWhen(context, widget.madeAt, widget.clock.now(), isInSentence: true),
         widget.fileName,
       ),
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.backupUndoRestore,
-              icon: AppIcons.history,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.undo),
-            ),
-            PillButton(
-              label: l10n.backupDone,
-              onPressed: () => Navigator.of(context).pop(RestoreDoneAction.done),
-            ),
-          ]),
+      subtitleMaxLines: _allLines,
+      footer: SheetActions(
+        gap: AppSpacing.md,
+        children: [
+          PillButton(
+            label: l10n.backupUndoRestore,
+            icon: AppIcons.undo,
+            // Narrower sides, so the words show whole on a 360 wide phone.
+            isSmall: true,
+            height: AppSizes.pillButtonHeight,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(RestoreDoneAction.undo),
+          ),
+          PillButton(
+            label: l10n.backupDone,
+            onPressed: () => Navigator.of(context).pop(RestoreDoneAction.done),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BackupHeader(l10n.backupDoneWhatCameBack),
           BackupContentsList(
-            playlists:
-                (restored.playlists?.length ?? 0) + (restored.smartPlaylists?.length ?? 0),
+            playlists: (restored.playlists?.length ?? 0) + (restored.smartPlaylists?.length ?? 0),
             favourites: (restored.favourites?.length ?? 0) - skips.favourites,
             ratings: (restored.ratings?.length ?? 0) - skips.ratings,
             tagFixes: restored.tagFixCount - skips.tagFixes,
@@ -271,47 +283,51 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
           ),
           BackupNote(l10n.backupDoneMusicNotTouched),
           if (missing.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
             BackupHeader(l10n.backupMissingHeader),
+            // Design `.stg-gone-p`: 14/20, margin 0 24 10.
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-              child: Text(l10n.backupMissingSummary(missing.length), style: muted),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, 10),
+              child: Text(
+                l10n.backupMissingSummary(missing.length),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface),
+              ),
             ),
             BackupCountCard(
               isInSheet: true,
               rows: [
-                for (final (label, count) in [
-                  (l10n.backupMissingPlaylistSongs, skips.playlistSongs),
-                  (l10n.backupHoldsFavourites, skips.favourites),
-                  (l10n.backupHoldsRatings, skips.ratings),
-                  (l10n.backupHoldsTagFixes, skips.tagFixes),
-                  (l10n.backupMissingPlays, skips.plays),
+                for (final (icon, label, count) in [
+                  (AppIcons.queueMusic, l10n.backupMissingPlaylistSongs, skips.playlistSongs),
+                  (AppIcons.favorite, l10n.backupHoldsFavourites, skips.favourites),
+                  (AppIcons.star, l10n.backupHoldsRatings, skips.ratings),
+                  (AppIcons.editNote, l10n.backupHoldsTagFixes, skips.tagFixes),
+                  (AppIcons.playCircle, l10n.backupMissingPlays, skips.plays),
                 ])
-                  if (count > 0)
-                    BackupCountRow(icon: AppIcons.remove, label: label, value: '$count'),
+                  if (count > 0) BackupCountRow(icon: icon, label: label, value: '$count'),
               ],
             ),
-            for (final song in shown)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.xl,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Text(
-                  l10n.backupMissingSong(song.title, shownArtist(song.artist, l10n.unknownArtist)),
-                  style: muted,
-                ),
-              ),
-            if (!_isShowingAll && missing.length > shown.length)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: TextButton(
-                    onPressed: () => setState(() => _isShowingAll = true),
-                    child: Text(l10n.backupMissingShowAll(missing.length)),
+            OptionList(
+              children: [
+                for (final song
+                    in hasShowAll ? missing.take(RestoreDoneSheet.firstMissingSongs) : missing)
+                  OptionRow(
+                    icon: AppIcons.musicOff,
+                    title: l10n.backupMissingSong(
+                      song.title,
+                      shownArtist(song.artist, l10n.unknownArtist),
+                    ),
+                    minHeight: _missingSongRowHeight,
                   ),
-                ),
-              ),
+                if (hasShowAll)
+                  OptionRow(
+                    icon: AppIcons.expandMore,
+                    title: l10n.backupMissingShowAll(missing.length),
+                    isAction: true,
+                    minHeight: _missingSongRowHeight,
+                    onTap: () => setState(() => _isShowingAll = true),
+                  ),
+              ],
+            ),
           ],
         ],
       ),

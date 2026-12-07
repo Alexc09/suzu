@@ -8636,16 +8636,16 @@ abstract class AppLocalizations {
   /// **'No backups yet'**
   String get backupStatusNoneTitle;
 
-  /// NEW wording, not in the design. Replaces the design's “tonight while the phone charges”: backups are made when the app opens.
+  /// Status card body: no backup yet, automatic backup on.
   ///
   /// In en, this message translates to:
-  /// **'The first one is made the next time you open the app. Or make one now.'**
+  /// **'The app makes the first one by itself. Or make one now.'**
   String get backupStatusNoneAutoBody;
 
-  /// NEW wording, not in the design. No backup and no folder chosen yet, automatic backup on.
+  /// Status card body: no backup and no folder chosen yet.
   ///
   /// In en, this message translates to:
-  /// **'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.'**
+  /// **'Choose a folder on this phone first. Your backups are saved there.'**
   String get backupStatusNoneNoFolderBody;
 
   /// Status card body: no backup, automatic backup off.
@@ -8654,7 +8654,7 @@ abstract class AppLocalizations {
   /// **'Automatic backup is off. Make one now to keep your playlists and settings safe.'**
   String get backupStatusNoneOffBody;
 
-  /// NEW wording, not in the design. Replaces the design's “Last night’s backup failed”: backups are not made at night.
+  /// Failed card title.
   ///
   /// In en, this message translates to:
   /// **'The last backup failed'**
@@ -8663,7 +8663,7 @@ abstract class AppLocalizations {
   /// Failed card body.
   ///
   /// In en, this message translates to:
-  /// **'The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
+  /// **'Couldn’t back up. The app can’t save to {folder}. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.'**
   String backupStatusFailedBody(String folder);
 
   /// Button in the failed card: pick the backup folder again.
@@ -8719,6 +8719,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off. Use “Back up now” to make one.'**
   String get backupAutoOffSubtitle;
+
+  /// Under “Back up automatically” when it is on and no folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts when you choose a folder'**
+  String get backupAutoNoFolderSubtitle;
+
+  /// Under “Back up automatically” when it is off and no folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get backupAutoOffNoFolderSubtitle;
 
   /// Row with the Every day / Every week choice.
   ///
@@ -8894,6 +8906,24 @@ abstract class AppLocalizations {
   /// **'Couldn’t back up. The app can’t save to {folder}.'**
   String backupFailedSnack(String folder);
 
+  /// Message on Restore from backup after a folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the backups in {folder}'**
+  String backupFolderShownSnack(String folder);
+
+  /// Message after another backup folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'New backups go to {folder}. Old ones stay where they are.'**
+  String backupFolderChangedSnack(String folder);
+
+  /// Message after the first backup folder is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups go to {folder}'**
+  String backupFolderPickedSnack(String folder);
+
   /// Restore page intro.
   ///
   /// In en, this message translates to:
@@ -8936,11 +8966,29 @@ abstract class AppLocalizations {
   /// **'No backup folder chosen yet'**
   String get backupRestoreNoFolderTitle;
 
+  /// Restore from backup, no folder chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder your backups are in, or one backup file.'**
+  String get backupRestoreNoFolderBody;
+
   /// NEW wording, not in the design. Restore page when the folder can't be listed.
   ///
   /// In en, this message translates to:
-  /// **'The app can’t open {folder}. Choose a backup file instead.'**
+  /// **'The app can’t open {folder}'**
   String backupRestoreListFailed(String folder);
+
+  /// Button of the same card.
+  ///
+  /// In en, this message translates to:
+  /// **'Change folder'**
+  String get backupChangeFolder;
+
+  /// Red card on Restore from backup when the folder can’t be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file instead.'**
+  String get backupRestoreListFailedBody;
 
   /// Confirm sheet title.
   ///

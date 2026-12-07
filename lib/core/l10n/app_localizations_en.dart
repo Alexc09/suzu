@@ -6277,12 +6277,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupStatusNoneTitle => 'No backups yet';
 
   @override
-  String get backupStatusNoneAutoBody =>
-      'The first one is made the next time you open the app. Or make one now.';
+  String get backupStatusNoneAutoBody => 'The app makes the first one by itself. Or make one now.';
 
   @override
   String get backupStatusNoneNoFolderBody =>
-      'Choose a folder for your backups. Then the first one is made the next time you open the app. Or make one now.';
+      'Choose a folder on this phone first. Your backups are saved there.';
 
   @override
   String get backupStatusNoneOffBody =>
@@ -6293,7 +6292,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String backupStatusFailedBody(String folder) {
-    return 'The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
+    return 'Couldn’t back up. The app can’t save to $folder. The folder may have been deleted, or the SD card taken out. Your playlists and settings on this phone are fine.';
   }
 
   @override
@@ -6326,6 +6325,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoOffSubtitle => 'Off. Use “Back up now” to make one.';
+
+  @override
+  String get backupAutoNoFolderSubtitle => 'Starts when you choose a folder';
+
+  @override
+  String get backupAutoOffNoFolderSubtitle => 'Off';
 
   @override
   String get backupHowOften => 'How often';
@@ -6437,6 +6442,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String backupFolderShownSnack(String folder) {
+    return 'Showing the backups in $folder';
+  }
+
+  @override
+  String backupFolderChangedSnack(String folder) {
+    return 'New backups go to $folder. Old ones stay where they are.';
+  }
+
+  @override
+  String backupFolderPickedSnack(String folder) {
+    return 'Backups go to $folder';
+  }
+
+  @override
   String get backupRestoreIntro => 'Pick a backup. You see what it holds before anything changes.';
 
   @override
@@ -6463,9 +6483,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupRestoreNoFolderTitle => 'No backup folder chosen yet';
 
   @override
+  String get backupRestoreNoFolderBody =>
+      'Choose the folder your backups are in, or one backup file.';
+
+  @override
   String backupRestoreListFailed(String folder) {
-    return 'The app can’t open $folder. Choose a backup file instead.';
+    return 'The app can’t open $folder';
   }
+
+  @override
+  String get backupChangeFolder => 'Change folder';
+
+  @override
+  String get backupRestoreListFailedBody => 'Choose a backup file instead.';
 
   @override
   String get backupRestoreConfirmTitle => 'Restore this backup?';

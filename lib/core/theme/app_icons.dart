@@ -84,6 +84,7 @@ abstract final class AppIcons {
   static const IconData equalizer = IconData(0xe01d, fontFamily: fontFamily); // equalizer
   static const IconData errorIcon = IconData(0xf8b6, fontFamily: fontFamily); // error
   static const IconData expandLess = IconData(0xe5ce, fontFamily: fontFamily); // expand_less
+  static const IconData eventRepeat = IconData(0xeb7b, fontFamily: fontFamily); // event_repeat
   static const IconData expandMore = IconData(0xe5cf, fontFamily: fontFamily); // expand_more
   static const IconData fastForward = IconData(0xe01f, fontFamily: fontFamily); // fast_forward
   static const IconData favorite = IconData(0xe87e, fontFamily: fontFamily); // favorite
@@ -205,6 +206,7 @@ abstract final class AppIcons {
   static const IconData swapVert = IconData(0xe8d5, fontFamily: fontFamily); // swap_vert
   static const IconData sync = IconData(0xe627, fontFamily: fontFamily); // sync
   static const IconData systemUpdate = IconData(0xf072, fontFamily: fontFamily); // system_update
+  static const IconData task = IconData(0xf075, fontFamily: fontFamily); // task
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title

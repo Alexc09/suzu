@@ -9,14 +9,16 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/settings_group.dart';
+import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/page_bar.dart';
 import 'backup_page.dart';
 import 'backup_view_model.dart';
+import 'backup_widgets.dart';
 import 'restore_actions.dart';
 import 'restore_flow.dart';
 
 /// Restore from backup (design `renderRestore`): the backups in the folder and "Choose a backup
-/// file…", or the empty state.
+/// file…", or what to do when there are none to show.
 class RestorePage extends ConsumerStatefulWidget {
   const RestorePage({super.key});
 
@@ -25,12 +27,21 @@ class RestorePage extends ConsumerStatefulWidget {
 }
 
 class _RestorePageState extends ConsumerState<RestorePage> {
+  /// Design `.stg-empty`.
+  static const EdgeInsets _emptyPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 28);
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => ref.read(backupViewModelProvider.notifier).refresh(),
     );
+  }
+
+  Future<void> _chooseFolder() async {
+    if (!await ref.read(backupViewModelProvider.notifier).chooseFolder() || !mounted) return;
+    final folder = ref.read(backupViewModelProvider).settings.folder?.label ?? '';
+    showAppSnackBar(context, message: AppLocalizations.of(context).backupFolderShownSnack(folder));
   }
 
   void _chooseFile() => runRestoreFlow(context, ref, ref.read(restoreActionsProvider).pickFile);
@@ -41,20 +52,55 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     final state = ref.watch(backupViewModelProvider);
     final now = ref.watch(clockProvider).now();
     final folder = state.settings.folder;
-    final muted = context.appText.note.copyWith(color: context.colors.onSurfaceVariant);
     final Widget body;
     if (!state.isLoaded) {
       body = const SizedBox.shrink();
+    } else if (folder == null) {
+      body = PageStillContent(
+        child: EmptyState(
+          icon: AppIcons.folderOff,
+          title: l10n.backupRestoreNoFolderTitle,
+          message: l10n.backupRestoreNoFolderBody,
+          padding: _emptyPadding,
+          actions: [
+            // Design `.stg-empty .pill-btn.outline { margin-top: 0 }`: 8 apart, as one pair.
+            Column(
+              spacing: AppSpacing.sm,
+              children: [
+                PillButton(
+                  label: l10n.backupChooseFolder,
+                  icon: AppIcons.folderOpen,
+                  onPressed: _chooseFolder,
+                ),
+                PillButton(
+                  label: l10n.backupChooseFile,
+                  icon: AppIcons.fileOpen,
+                  style: PillButtonStyle.outline,
+                  onPressed: _chooseFile,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    } else if (state.isFolderUnavailable) {
+      body = PageListView(
+        children: [
+          const SizedBox(height: AppSpacing.xs),
+          _FolderClosedCard(
+            folderLabel: folder.label,
+            onChooseFile: _chooseFile,
+            onChangeFolder: _chooseFolder,
+          ),
+        ],
+      );
     } else if (state.backups.isEmpty) {
       body = PageStillContent(
         child: EmptyState(
           icon: AppIcons.folderOpen,
-          title: folder == null
-              ? l10n.backupRestoreNoFolderTitle
-              : state.isFolderUnavailable
-              ? l10n.backupRestoreListFailed(folder.label)
-              : l10n.backupRestoreNoneTitle(folder.label),
+          title: l10n.backupRestoreNoneTitle(folder.label),
           message: l10n.backupRestoreNoneBody,
+          padding: _emptyPadding,
           actions: [
             PillButton(
               label: l10n.backupChooseFile,
@@ -72,12 +118,17 @@ class _RestorePageState extends ConsumerState<RestorePage> {
               AppSpacing.textSide,
               AppSpacing.xs,
               AppSpacing.textSide,
-              0,
+              AppSpacing.lg,
             ),
-            child: Text(l10n.backupRestoreIntro, style: muted),
+            child: Text(
+              l10n.backupRestoreIntro,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+            ),
           ),
           SettingsGroup(
-            label: l10n.backupRestoreInFolder(folder?.label ?? ''),
+            label: l10n.backupRestoreInFolder(folder.label),
             children: [for (final file in state.backups) BackupFileRow(file: file, now: now)],
           ),
           SettingsGroup(
@@ -96,5 +147,48 @@ class _RestorePageState extends ConsumerState<RestorePage> {
       );
     }
     return PageScaffold(title: l10n.backupRestoreRowTitle, body: body);
+  }
+}
+
+/// The backup folder is gone, or the app may no longer open it.
+class _FolderClosedCard extends StatelessWidget {
+  const _FolderClosedCard({
+    required this.folderLabel,
+    required this.onChooseFile,
+    required this.onChangeFolder,
+  });
+
+  final String folderLabel;
+  final VoidCallback onChooseFile;
+  final VoidCallback onChangeFolder;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return BackupCard(
+      icon: AppIcons.folderOff,
+      title: l10n.backupRestoreListFailed(folderLabel),
+      body: l10n.backupRestoreListFailedBody,
+      background: context.colors.errorContainer,
+      foreground: context.colors.onErrorContainer,
+      style: BackupCardStyle.alert,
+      actions: [
+        PillButton(
+          label: l10n.backupChooseFile,
+          icon: AppIcons.fileOpen,
+          style: PillButtonStyle.filledError,
+          isSmall: true,
+          height: AppSizes.pillButtonErrorCardHeight,
+          onPressed: onChooseFile,
+        ),
+        PillButton(
+          label: l10n.backupChangeFolder,
+          style: PillButtonStyle.outline,
+          isSmall: true,
+          height: AppSizes.pillButtonErrorCardHeight,
+          onPressed: onChangeFolder,
+        ),
+      ],
+    );
   }
 }
