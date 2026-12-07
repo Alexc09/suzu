@@ -8,6 +8,7 @@ import '../database/app_database.dart';
 import '../providers.dart';
 import '../queries/playlist_import_queries.dart';
 import '../repositories/playlist_repository.dart';
+import 'playlist_check.dart';
 import 'playlist_file_parser.dart';
 import 'playlist_import_result.dart';
 import 'playlist_song_matcher.dart';
@@ -37,8 +38,8 @@ class PlaylistImporter {
   final double durationToleranceSeconds;
   final BackgroundRunner runInBackground;
 
-  /// Imports the file called [fileName]. A file that can't be read, or has no song lines,
-  /// gives [PlaylistImportUnreadable]. [fallbackName] names the playlist when the file name is
+  /// Imports the file called [fileName]. A file that can't be read, has no song lines or
+  /// is no playlist ([isPlaylist]) gives [PlaylistImportUnreadable]. [fallbackName] names the playlist when the file name is
   /// only an extension.
   Future<PlaylistImportResult> importFile({
     required String fileName,
@@ -58,10 +59,10 @@ class PlaylistImporter {
     final songs = await _db.importableSongs();
     final tolerance = durationToleranceSeconds;
     final fileBytes = Uint8List.fromList(bytes);
-    final (lineCount, match) = await runInBackground(
+    final (entryCount: lineCount, :isReadable, :match) = await runInBackground(
       () => _readAndMatch(fileBytes, songs, tolerance),
     );
-    if (lineCount == 0) return PlaylistImportUnreadable(fileName: fileName);
+    if (!isReadable) return PlaylistImportUnreadable(fileName: fileName);
 
     final baseName = playlistBaseName(fileName, fallbackName: fallbackName);
     if (match.songIds.isEmpty) {
@@ -85,15 +86,21 @@ class PlaylistImporter {
 }
 
 /// Decoding, parsing and matching: the part that grows with the file and the library.
-(int, PlaylistMatch) _readAndMatch(
+({int entryCount, bool isReadable, PlaylistMatch match}) _readAndMatch(
   Uint8List bytes,
   List<ImportableSong> songs,
   double durationToleranceSeconds,
 ) {
   final entries = parsePlaylistText(decodePlaylistBytes(bytes));
+  final match = matchPlaylistEntries(
+    entries,
+    songs,
+    durationToleranceSeconds: durationToleranceSeconds,
+  );
   return (
-    entries.length,
-    matchPlaylistEntries(entries, songs, durationToleranceSeconds: durationToleranceSeconds),
+    entryCount: entries.length,
+    isReadable: match.songIds.isNotEmpty || isPlaylist(entries),
+    match: match,
   );
 }
 

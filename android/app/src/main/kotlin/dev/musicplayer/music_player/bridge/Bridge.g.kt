@@ -5107,6 +5107,11 @@ interface QueueEditHostApi {
    * keeps playing; use it to drop or put back songs before the current one.
    */
   suspend fun replaceRange(fromIndex: Long, toIndex: Long, items: List<QueueItem>)
+  /**
+   * Gives these songs, wherever they are in the queue, their new title, artist and album in one
+   * change. The current song plays on.
+   */
+  suspend fun updateSongFacts(items: List<QueueItem>)
 
   companion object {
     /** The codec used by QueueEditHostApi. */
@@ -5128,6 +5133,26 @@ interface QueueEditHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.replaceRange(fromIndexArg, toIndexArg, itemsArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.QueueEditHostApi.updateSongFacts$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val itemsArg = args[0] as List<QueueItem>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.updateSongFacts(itemsArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

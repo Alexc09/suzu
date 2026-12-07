@@ -214,29 +214,9 @@ class QueueViewModel extends Notifier<QueueViewState?> {
   }
 
   /// "Clear" on the "Added by you" heading: takes every Play next song out of the queue. Returns
-  /// how many went and one undo that puts them all back in their places. Stops early if the
-  /// queue moves under it (a song ended meanwhile).
-  Future<(int count, QueueUndo undo)> clearAddedByYou() async {
-    final entries = state?.addedByYou ?? const <QueueEntry>[];
-    final host = ref.read(queueHostProvider);
-    final player = ref.read(playerServiceProvider);
-    final undos = <QueueUndo>[];
-    // From the last one back, so the places of the others stay the same.
-    for (final entry in entries.reversed) {
-      final queue = player.state.queueSongIds;
-      if (entry.queueIndex >= queue.length || queue[entry.queueIndex] != entry.song.id) break;
-      undos.add(await host.removeAt(entry.queueIndex));
-    }
-    return (
-      undos.length,
-      () async {
-        // Each undo puts its song back at its old place: first place first.
-        for (final undo in undos.reversed) {
-          await undo();
-        }
-      },
-    );
-  }
+  /// how many went and one undo that puts them all back in their places.
+  Future<(int count, QueueUndo undo)> clearAddedByYou() =>
+      ref.read(queueHostProvider).clearAddedByYou();
 
   Future<void> playAt(QueueEntry entry) =>
       ref.read(playerServiceProvider).skipToIndex(entry.queueIndex);

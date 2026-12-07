@@ -128,9 +128,16 @@ class _MessageMotionState extends State<_MessageMotion> with SingleTickerProvide
       final smallest = widget.kind.smallestScale;
       return Visibility.maintain(
         visible: _snackBar.status != AnimationStatus.reverse || shown > 0,
+        // Its button takes taps where it comes to rest, from the first frame: the part of a moving
+        // message outside its place would take none, and a tap aimed at its place would miss it.
         child: Transform.translate(
           offset: Offset(0, widget.kind.rise * (1 - shown)),
-          child: Transform.scale(scale: smallest + (1 - smallest) * shown, child: child),
+          transformHitTests: false,
+          child: Transform.scale(
+            scale: smallest + (1 - smallest) * shown,
+            transformHitTests: false,
+            child: child,
+          ),
         ),
       );
     },

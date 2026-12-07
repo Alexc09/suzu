@@ -1102,6 +1102,11 @@ abstract class QueueEditHostApi {
   /// keeps playing; use it to drop or put back songs before the current one.
   @async
   void replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
+
+  /// Gives these songs, wherever they are in the queue, their new title, artist and album in one
+  /// change. The current song plays on.
+  @async
+  void updateSongFacts(List<QueueItem> items);
 }
 
 // ---- Android Auto and Bluetooth (milestone 6) ----

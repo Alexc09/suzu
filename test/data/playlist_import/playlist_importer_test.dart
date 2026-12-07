@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +100,44 @@ void main() {
     );
     expect((failed as PlaylistImportUnreadable).fileName, 'Gone.m3u');
     expect(await playlists.allNames(), isEmpty);
+  });
+
+  test('a file that is no playlist is unreadable', () async {
+    for (final text in [
+      'Milk, bread and/or rice\nCall Ann at 12.50\nSee you. Bye',
+      '{"a": 1}',
+      'just words',
+    ]) {
+      expect(await importText('Notes.m3u', text), isA<PlaylistImportUnreadable>(), reason: text);
+    }
+    for (var seed = 0; seed < 50; seed++) {
+      final random = Random(seed);
+      for (final length in [20, 300, 3000]) {
+        final result = await importer.importFile(
+          fileName: 'Noise.m3u8',
+          readBytes: () async => [for (var i = 0; i < length; i++) random.nextInt(256)],
+          uniqueName: numbered,
+          fallbackName: 'Playlist',
+        );
+        expect(result, isA<PlaylistImportUnreadable>(), reason: 'seed $seed, $length bytes');
+      }
+    }
+    expect(await playlists.allNames(), isEmpty);
+  });
+
+  test('a playlist whose songs are elsewhere is still one', () async {
+    for (final line in [
+      'Gone Song.mp3',
+      r'C:\Music\Gone Song',
+      '../Gone/Song.opus',
+      'https://radio.example/live',
+      '/storage/1A2B-3C4D/Music/Gone Song.flac',
+      '#EXTINF:200,Nobody - Gone\nGone Song',
+      '노래.m4a',
+      'Café – “Déjà vu”.wma',
+    ]) {
+      expect(await importText('Old.m3u', line), isA<PlaylistImportNothingFound>(), reason: line);
+    }
   });
 
   test('matching runs through the background runner (Isolate.run by default)', () async {

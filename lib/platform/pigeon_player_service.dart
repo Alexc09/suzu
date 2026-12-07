@@ -98,6 +98,10 @@ class PigeonPlayerService implements PlayerService {
       _queueEditApi.replaceRange(fromIndex, toIndex, items.map(queueItemToBridge).toList());
 
   @override
+  Future<void> updateSongFacts(List<QueueItem> items) =>
+      _queueEditApi.updateSongFacts(items.map(queueItemToBridge).toList());
+
+  @override
   Future<void> setRepeatMode(RepeatMode mode) => _hostApi.setRepeatMode(repeatModeToBridge(mode));
 
   @override

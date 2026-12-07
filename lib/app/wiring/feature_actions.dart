@@ -159,8 +159,7 @@ List<Override> featureActionOverrides() => [
   tagEditorSeamsProvider.overrideWith(
     (ref) => TagEditorSeams(
       chooseBackupFolder: () => ref.read(backupViewModelProvider.notifier).chooseFolder(),
-      releaseSongs: ref.read(playingFileReleaseProvider).release,
-      reloadSongs: ref.read(playingFileReleaseProvider).reload,
+      showNewTags: ref.read(playingFileReleaseProvider).showNewTags,
     ),
   ),
   stylesSongActionsProvider.overrideWith(

@@ -4941,6 +4941,25 @@ class QueueEditHostApi {
     )
     ;
   }
+
+  /// Gives these songs, wherever they are in the queue, their new title, artist and album in one
+  /// change. The current song plays on.
+  Future<void> updateSongFacts(List<QueueItem> items) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.QueueEditHostApi.updateSongFacts$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[items]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
 }
 
 /// The car's browse tree data and the Bluetooth auto-play switch. Kotlin owns both: the car and

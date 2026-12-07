@@ -70,6 +70,7 @@ import dev.musicplayer.music_player.playback.BluetoothAutoPlaySetting
 import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
+import dev.musicplayer.music_player.playback.PlayingFileHoldLink
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
@@ -235,9 +236,14 @@ class MainActivity : FlutterActivity() {
     private fun tagEditorBridge(): TagEditorBridge {
         val tagLib = TagLibTagWriter()
         val workDir = File(cacheDir, "tag-edit")
-        val safeWrite = SafeTagWrite(songFiles, tagLib, MediaExtractorAudioReader(), songWrite, workDir) {
-            cacheDir.usableSpace
-        }
+        val safeWrite = SafeTagWrite(
+            songFiles,
+            tagLib,
+            MediaExtractorAudioReader(),
+            songWrite,
+            workDir,
+            PlayingFileHoldLink.inThisProcess,
+        ) { cacheDir.usableSpace }
         return TagEditorBridge(
             applicationContext.contentResolver,
             songFiles,

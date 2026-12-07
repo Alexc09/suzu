@@ -135,6 +135,10 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
 
   @override
   Future<Future<void> Function()> removeAt(int queueIndex) => _controller.removeAt(queueIndex);
+
+  @override
+  Future<(int count, Future<void> Function() undo)> clearAddedByYou() =>
+      _controller.clearAddedByYou();
 }
 
 final playerHostsProvider = Provider<PlayerHosts>(PlayerHosts.new);

@@ -115,7 +115,7 @@ void main() {
               expect(find.text(_missingEntry.location), findsOneWidget);
               expect(
                 find.text(
-                  'They are left out of the playlist. Copy them into your Music folder, '
+                  'It is left out of the playlist. Copy it into your Music folder, '
                   'then import the file again.',
                 ),
                 findsOneWidget,
@@ -125,11 +125,11 @@ void main() {
             case PlaylistImportNothingFound():
               expect(find.text('Nothing imported'), findsOneWidget);
               expect(
-                find.text('None of the 1 song in “Spare phone” are on this phone.'),
+                find.text('The only song in “Spare phone” is not on this phone.'),
                 findsOneWidget,
               );
               expect(
-                find.text('Copy them into your Music folder, then import the file again.'),
+                find.text('Copy it into your Music folder, then import the file again.'),
                 findsOneWidget,
               );
               expect(find.text('OK'), findsOneWidget);

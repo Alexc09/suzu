@@ -18,17 +18,13 @@ class ControllerQueueHost implements QueueHost {
 
   /// The app opens the Shuffle sheet here; the sheet has its own tests.
   @override
-  Future<void> chooseShuffle(BuildContext context) async =>
-      calls.add('chooseShuffle');
+  Future<void> chooseShuffle(BuildContext context) async => calls.add('chooseShuffle');
 
   /// The app plays the whole library shuffled here, as [PlayerController.shuffleWholeLibrary].
   @override
   Future<void> shuffleWholeLibrary(BuildContext context) {
     calls.add('shuffleWholeLibrary');
-    return _controller.shuffleWholeLibrary(
-      listName: 'Whole library',
-      kind: ShuffleKind.random,
-    );
+    return _controller.shuffleWholeLibrary(listName: 'Whole library', kind: ShuffleKind.random);
   }
 
   @override
@@ -47,6 +43,12 @@ class ControllerQueueHost implements QueueHost {
   Future<QueueUndo> removeAt(int queueIndex) {
     calls.add('removeAt($queueIndex)');
     return _controller.removeAt(queueIndex);
+  }
+
+  @override
+  Future<(int count, QueueUndo undo)> clearAddedByYou() {
+    calls.add('clearAddedByYou');
+    return _controller.clearAddedByYou();
   }
 }
 
@@ -72,9 +74,7 @@ List<Override> queueOverrides({
     );
   }),
   if (pageSize != null)
-    tuningProvider.overrideWithValue(
-      Tuning(queue: QueueTuning(pageSize: pageSize)),
-    ),
+    tuningProvider.overrideWithValue(Tuning(queue: QueueTuning(pageSize: pageSize))),
   aiEnabledProvider.overrideWithValue(isAiOn),
 ];
 
@@ -94,6 +94,5 @@ Future<PlayerHarness> startQueueHarness({
 );
 
 extension QueueHarness on PlayerHarness {
-  ControllerQueueHost get host =>
-      container.read(queueHostProvider) as ControllerQueueHost;
+  ControllerQueueHost get host => container.read(queueHostProvider) as ControllerQueueHost;
 }

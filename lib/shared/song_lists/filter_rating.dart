@@ -130,6 +130,9 @@ class _StarState extends State<_Star> with SingleTickerProviderStateMixin {
   static const Duration _popDuration = Duration(milliseconds: 520);
   static const double _popScale = 1.35;
 
+  /// Design `--spr-bouncy`, for each half of the keyframes.
+  static const Curve _popCurve = Cubic(0.34, 1.4, 0.5, 1);
+
   /// The share of the pop, in percent, in which the star grows.
   static const double _growShare = 30;
 
@@ -140,7 +143,7 @@ class _StarState extends State<_Star> with SingleTickerProviderStateMixin {
       (_popScale, 1.0, 100 - _growShare),
     ])
       TweenSequenceItem(
-        tween: Tween(begin: begin, end: end).chain(CurveTween(curve: AppMotion.bouncy.curve)),
+        tween: Tween(begin: begin, end: end).chain(CurveTween(curve: _popCurve)),
         weight: share,
       ),
   ]).animate(_pop);
@@ -149,7 +152,11 @@ class _StarState extends State<_Star> with SingleTickerProviderStateMixin {
   void didUpdateWidget(_Star oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isPicked && !oldWidget.isPicked && !AppMotion.isReduced(context)) {
-      _pop.forward(from: 0);
+      // After this frame: it also counts and filters the songs, and a pop that started with it
+      // would be past its growing part (156 ms) at the next one.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pop.forward(from: 0);
+      });
     }
   }
 

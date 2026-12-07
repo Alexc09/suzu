@@ -175,13 +175,13 @@ void main() {
   test('Clear takes every Play next song out; one Undo puts them all back in place', () async {
     await start();
     await playWithTwoAdded();
-    h.host.calls.clear();
+    final commandsBefore = h.player.commandCount;
 
     final (count, undo) = await viewModel().clearAddedByYou();
     await pumpEventQueue();
     expect(count, 2);
-    // From the last one back, so each place is still right when it is removed.
-    expect(h.host.calls, ['removeAt(2)', 'removeAt(1)']);
+    // One to read the queue and one to change it, however many songs go.
+    expect(h.player.commandCount - commandsBefore, 2);
     expect(h.queue, [
       for (final i in [0, 1, 2, 3, 4, 5, 8, 9]) ids[i],
     ]);
@@ -190,10 +190,35 @@ void main() {
 
     await undo();
     await pumpEventQueue();
+    expect(h.player.commandCount - commandsBefore, 4);
     expect(h.queue, [
       for (final i in [0, 6, 7, 1, 2, 3, 4, 5, 8, 9]) ids[i],
     ]);
     expect(songIdsOf(state().addedByYou), [ids[6], ids[7]]);
+  });
+
+  test('Undo of Clear puts the songs after the song that plays by then', () async {
+    await start();
+    await playWithTwoAdded();
+    final (_, undo) = await viewModel().clearAddedByYou();
+    await h.player.skipToNext();
+    await undo();
+    await pumpEventQueue();
+    expect(h.queue, [
+      for (final i in [0, 1, 6, 7, 2, 3, 4, 5, 8, 9]) ids[i],
+    ]);
+    expect(h.player.state.currentSongId, ids[1]);
+    expect(songIdsOf(state().addedByYou), [ids[6], ids[7]]);
+  });
+
+  test('Undo of Clear leaves a queue alone that was started since', () async {
+    await start();
+    await playWithTwoAdded();
+    final (_, undo) = await viewModel().clearAddedByYou();
+    await h.controller.playSongs([ids[8], ids[9]], listName: 'Another list');
+    await undo();
+    expect(h.queue, [ids[8], ids[9]]);
+    expect(h.container.read(playerControllerProvider).addedByYouSongIds, isEmpty);
   });
 
   test('songs added to the end carry the tag in Up next', () async {

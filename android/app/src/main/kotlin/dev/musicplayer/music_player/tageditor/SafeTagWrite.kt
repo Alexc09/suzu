@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.tageditor
 
 import dev.musicplayer.music_player.bridge.TagFileProblem
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongFileUsers
 import dev.musicplayer.music_player.songwrite.SongWriteResult
 import java.io.File
 import java.io.IOException
@@ -17,6 +18,7 @@ class SafeTagWrite(
     private val androidReader: AndroidAudioReader,
     private val songWrite: SafeSongWrite,
     private val workDir: File,
+    private val users: SongFileUsers = SongFileUsers.None,
     private val freeBytes: () -> Long,
 ) {
     /** [problem] is null when saved; [rescuedPath] as in SafeTrim.Outcome. */
@@ -36,7 +38,7 @@ class SafeTagWrite(
         val work = File(workDir, "work-$mediaStoreId.$extension")
         var editProblem: TagFileProblem? = null
         try {
-            val result = songWrite.write(song) { original ->
+            val result = songWrite.write(song, users) { original ->
                 editProblem = editInto(work, original, edits, pictures)
                 work.takeIf { editProblem == null }
             }

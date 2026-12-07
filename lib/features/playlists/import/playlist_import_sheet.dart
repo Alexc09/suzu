@@ -132,8 +132,8 @@ class _Layout extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
               child: Text(
                 isPlaylistMade
-                    ? l10n.playlistImportMissingNoteMade
-                    : l10n.playlistImportMissingNoteNothing,
+                    ? l10n.playlistImportMissingNoteMade(missing.length)
+                    : l10n.playlistImportMissingNoteNothing(missing.length),
                 style: _fineStyle(context),
               ),
             ),

@@ -15,8 +15,7 @@ final tagSaveServiceProvider = Provider<TagSaveService>(
     library: ref.watch(libraryRepositoryProvider),
     clock: ref.watch(clockProvider),
     runInBackground: ref.watch(backupBackgroundRunnerProvider),
-    releaseSongs: ref.watch(tagEditorSeamsProvider).releaseSongs,
-    reloadSongs: ref.watch(tagEditorSeamsProvider).reloadSongs,
+    showNewTags: ref.watch(tagEditorSeamsProvider).showNewTags,
   ),
 );
 

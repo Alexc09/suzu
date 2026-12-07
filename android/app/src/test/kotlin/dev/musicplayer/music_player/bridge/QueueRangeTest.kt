@@ -56,7 +56,7 @@ class QueueRangeTest {
 
     @Test
     fun dropsAndPutsBackSongsBeforeTheCurrentOneWithoutTouchingIt() {
-        controller.setMediaItems(SONG_IDS.map(::songItem), /* startIndex= */ 3, /* startPositionMs= */ 0L)
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 3, /* startPositionMs= */ 0L)
         idle()
         var timelineChanges = 0
         val transitions = mutableListOf<MediaItem?>()
@@ -79,7 +79,7 @@ class QueueRangeTest {
         assertEquals("one timeline change", 1, timelineChanges)
 
         // Undo: put them back before the current song.
-        QueueRange.replace(controller, fromIndex = 0, toIndex = 1, items = SONG_IDS.take(3).map(::songItem))
+        QueueRange.replace(controller, fromIndex = 0, toIndex = 1, items = SONG_IDS.take(3).map { songItem(it) })
         idle()
         assertEquals(SONG_IDS, queueIds())
         assertEquals(3, player.currentMediaItemIndex)
@@ -87,9 +87,23 @@ class QueueRangeTest {
         assertEquals("the current song must not restart or change", emptyList<MediaItem?>(), transitions)
     }
 
+    /** Queue › Clear and its Undo. */
+    @Test
+    fun dropsSongsAfterTheCurrentOneAndPutsThemBackIntoAnEmptyRange() {
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 0, /* startPositionMs= */ 0L)
+        idle()
+        QueueRange.replace(controller, fromIndex = 1, toIndex = 4, items = emptyList())
+        idle()
+        assertEquals(listOf(1L, 5L), queueIds())
+        QueueRange.replace(controller, fromIndex = 1, toIndex = 1, items = listOf(2L, 3L, 4L).map { songItem(it) })
+        idle()
+        assertEquals(SONG_IDS, queueIds())
+        assertEquals(0, session.player.currentMediaItemIndex)
+    }
+
     @Test
     fun refusesARangeThatHoldsTheCurrentSongOrLeavesTheQueue() {
-        controller.setMediaItems(SONG_IDS.map(::songItem), /* startIndex= */ 2, /* startPositionMs= */ 0L)
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 2, /* startPositionMs= */ 0L)
         idle()
 
         val bad = listOf(0L to 3L, 2L to 3L, -1L to 1L, 1L to 0L, 3L to SONG_IDS.size + 1L)
@@ -102,25 +116,55 @@ class QueueRangeTest {
         assertEquals(SONG_IDS, queueIds())
     }
 
+    @Test
+    fun newTagsChangeTheSongsInPlaceWithOneChange() {
+        controller.setMediaItems(SONG_IDS.map { songItem(it) }, /* startIndex= */ 2, /* startPositionMs= */ 5_000L)
+        idle()
+        var timelineChanges = 0
+        val transitions = mutableListOf<MediaItem?>()
+        session.player.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                timelineChanges++
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                transitions.add(mediaItem)
+            }
+        })
+
+        QueueFacts.update(controller, listOf(songItem(2, title = "New 2"), songItem(3, title = "New 3"), songItem(9)))
+        idle()
+
+        val player = session.player
+        assertEquals(SONG_IDS, queueIds())
+        assertEquals(
+            listOf("Made-up song 1", "New 2", "New 3", "Made-up song 4", "Made-up song 5"),
+            SONG_IDS.indices.map { player.getMediaItemAt(it).mediaMetadata.title.toString() },
+        )
+        assertEquals("New 3", player.mediaMetadata.title.toString())
+        assertEquals(2, player.currentMediaItemIndex)
+        assertEquals(5_000L, player.currentPosition)
+        assertEquals(1, timelineChanges)
+        assertEquals(emptyList<MediaItem?>(), transitions)
+    }
+
     private fun queueIds(): List<Long> {
         val player = session.player
         return (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId.toLong() }
     }
 
-    private fun songItem(songId: Long, callerUri: String? = null): MediaItem {
-        val item = QueueItemMapping.toMediaItem(
+    private fun songItem(songId: Long, title: String = "Made-up song $songId"): MediaItem =
+        QueueItemMapping.toMediaItem(
             QueueItem(
                 songId = songId,
                 mediaStoreId = mediaStoreIdOf(songId),
                 uri = "content://media/external/audio/media/${mediaStoreIdOf(songId)}",
-                title = "Made-up song $songId",
+                title = title,
                 artist = "Made-up Band",
                 album = "Album",
                 durationMs = 180_000L,
             ),
         )
-        return if (callerUri == null) item else item.buildUpon().setUri(callerUri).build()
-    }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

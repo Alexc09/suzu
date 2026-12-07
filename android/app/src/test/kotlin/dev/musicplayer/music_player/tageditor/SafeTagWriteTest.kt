@@ -4,6 +4,7 @@ import dev.musicplayer.music_player.bridge.TagFileProblem
 import dev.musicplayer.music_player.songwrite.FakeRescuedSongs
 import dev.musicplayer.music_player.songwrite.FakeSongFileStore
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
+import dev.musicplayer.music_player.songwrite.SongFileUsers
 import dev.musicplayer.music_player.songwrite.SongWriteNotes
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,6 +39,16 @@ class SafeTagWriteTest {
         if (file.name.startsWith("work-")) androidLengthOfWorkMs else androidLengthOfBackupMs
     }
 
+    /** The song's bytes when the player let go of its file, and when it went on. */
+    private val player = object : SongFileUsers {
+        val sawBytes = mutableListOf<ByteArray>()
+
+        override fun <T> whileOff(mediaStoreId: Long, write: () -> T): T {
+            sawBytes += store.bytes
+            return write().also { sawBytes += store.bytes }
+        }
+    }
+
     @Before
     fun setUp() {
         store = FakeSongFileStore(original, ID)
@@ -50,6 +61,7 @@ class SafeTagWriteTest {
         androidReader,
         SafeSongWrite(store, SongWriteNotes(File(temp.root, "notes")), rescued),
         File(temp.root, "work"),
+        player,
     ) { freeBytes }
 
     private fun write(
@@ -60,6 +72,24 @@ class SafeTagWriteTest {
     private fun picturesInSong(): List<CoverPicture> {
         val file = File(temp.root, "check.mp3").apply { writeBytes(store.bytes) }
         return writer.read(file)!!.pictures
+    }
+
+    @Test
+    fun thePlayerIsOffTheFileOnlyWhileItIsWrittenAndGoesOnWithAWholeOne() {
+        assertNull(write())
+        assertArrayEquals(original, player.sawBytes[0])
+        assertTrue(String(player.sawBytes[1], Charsets.ISO_8859_1).startsWith("TITLE=New\n"))
+        player.sawBytes.clear()
+        // A write that breaks off: the old bytes are back before the player goes on.
+        val before = store.bytes
+        store.failNextOverwriteHalfway = true
+        assertEquals(TagFileProblem.WRITE_FAILED, write(mapOf("TITLE" to listOf("Newer"))))
+        assertArrayEquals(before, player.sawBytes.last())
+        player.sawBytes.clear()
+        // Nothing to write: the player is left alone.
+        androidLengthOfWorkMs = null
+        assertEquals(TagFileProblem.VERIFY_FAILED, write(mapOf("TITLE" to listOf("Newest"))))
+        assertTrue(player.sawBytes.isEmpty())
     }
 
     @Test

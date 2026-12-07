@@ -91,6 +91,7 @@ class OptionRow extends StatelessWidget {
     this.isAction = false,
     this.isTopAligned = false,
     this.isBelowFullWidth = false,
+    this.isOneLine = false,
     this.minHeight = defaultMinHeight,
   });
 
@@ -133,6 +134,9 @@ class OptionRow extends StatelessWidget {
 
   /// [below] spans the whole row instead of the text column (the colour theme tiles).
   final bool isBelowFullWidth;
+
+  /// Title and subtitle on one line each with "…", for rows of songs (design `.pm-pick`).
+  final bool isOneLine;
   final double minHeight;
 
   static const double defaultMinHeight = 64;
@@ -151,6 +155,8 @@ class OptionRow extends StatelessWidget {
     final below = this.below;
     final isBelowInText = below != null && !isBelowFullWidth;
     final strength = isDimmed ? _dimmedOpacity : 1.0;
+    final maxLines = isOneLine ? 1 : null;
+    final overflow = isOneLine ? TextOverflow.ellipsis : null;
     final tileChild = this.tileChild ?? (icon == null ? null : Icon(icon));
     final leading =
         mark ?? (tileChild == null ? null : OptionIconTile(isPicked: isPicked, child: tileChild));
@@ -172,6 +178,8 @@ class OptionRow extends StatelessWidget {
               Text(
                 title,
                 locale: titleLocale,
+                maxLines: maxLines,
+                overflow: overflow,
                 style: context.appText.rowTitle.copyWith(
                   color: (isAction ? colors.primary : colors.onSurface).withValues(alpha: strength),
                   fontWeight: isPicked || isTitleStrong
@@ -185,6 +193,8 @@ class OptionRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text.rich(
                   subtitleSpan,
+                  maxLines: maxLines,
+                  overflow: overflow,
                   style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                 ),
               ],
