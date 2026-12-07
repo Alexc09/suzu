@@ -6430,7 +6430,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistImportFallbackName => 'Playlist';
 
   @override
-  String get playlistImportFailed => 'Couldn’t import the playlist. Try again.';
+  String get playlistImportFailed => 'Couldn’t import the playlist.';
+
+  @override
+  String get playlistImportTryAgain => 'Try again';
 
   @override
   String get backupSettingsGroup => 'Backup';

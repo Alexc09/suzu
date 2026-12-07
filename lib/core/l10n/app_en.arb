@@ -2173,8 +2173,10 @@
   "@playlistImportNumberedName": {"description": "Name of an imported playlist when its file's name is taken already.", "placeholders": {"name": {"type": "String", "example": "Night drive"}, "number": {"type": "int", "example": "2"}}},
   "playlistImportFallbackName": "Playlist",
   "@playlistImportFallbackName": {"description": "Name of an imported playlist whose file name is only “.m3u” or “.m3u8”."},
-  "playlistImportFailed": "Couldn’t import the playlist. Try again.",
-  "@playlistImportFailed": {"description": "Snackbar (not in the design): saving the new playlist failed."},
+  "playlistImportFailed": "Couldn’t import the playlist.",
+  "@playlistImportFailed": { "description": "Message when saving the new playlist failed, with playlistImportTryAgain." },
+  "playlistImportTryAgain": "Try again",
+  "@playlistImportTryAgain": { "description": "Button on playlistImportFailed: imports the same file again." },
 
   "backupSettingsGroup": "Backup",
   "@backupSettingsGroup": {"description": "Settings group header (design `set-backup`)."},

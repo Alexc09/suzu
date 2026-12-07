@@ -8756,11 +8756,17 @@ abstract class AppLocalizations {
   /// **'Playlist'**
   String get playlistImportFallbackName;
 
-  /// Snackbar (not in the design): saving the new playlist failed.
+  /// Message when saving the new playlist failed, with playlistImportTryAgain.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t import the playlist. Try again.'**
+  /// **'Couldn’t import the playlist.'**
   String get playlistImportFailed;
+
+  /// Button on playlistImportFailed: imports the same file again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get playlistImportTryAgain;
 
   /// Settings group header (design `set-backup`).
   ///
