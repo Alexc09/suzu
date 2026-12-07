@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -345,6 +346,44 @@ void main() {
         await tester.pumpAndSettle();
         expect(rows, findsNWidgets(count));
         expect(showAll, findsNothing);
+      });
+    }
+
+    for (final isPageGone in [false, true]) {
+      testWidgets('restoring can’t be hidden, and its result shows (page gone: $isPageGone)', (
+        tester,
+      ) async {
+        phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+        await show(tester, const RestorePage());
+        await tester.tap(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        final gate = phone.folder.writeGate = Completer<void>();
+        await tester.tap(find.text('Restore'));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Restoring…'), findsOneWidget);
+        await tester.tapAt(const Offset(20, 20));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.fling(find.text('Restore this backup?'), const Offset(0, 500), 3000);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.binding.handlePopRoute();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Restoring…'), findsOneWidget);
+        if (isPageGone) {
+          final page = tester.element(find.byType(RestorePage));
+          final navigator = Navigator.of(page);
+          final route = ModalRoute.of(page)!;
+          navigator.replaceRouteBelow(
+            anchorRoute: ModalRoute.of(tester.element(find.text('Restoring…')))!,
+            newRoute: MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+          );
+          await tester.pump();
+          expect(route.isActive, isFalse);
+        }
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Backup restored'), findsOneWidget);
+        expect(find.text('Undo restore'), findsOneWidget);
       });
     }
 

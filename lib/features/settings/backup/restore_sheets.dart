@@ -11,6 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/option_rows.dart';
 import '../../../core/widgets/pill_button.dart';
+import '../../../core/widgets/sheet_lock.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_service.dart';
@@ -26,8 +27,8 @@ const double _missingSongRowHeight = 56;
 /// The sheets of Restore from backup (design `openRestoreSheet`, `wrong`, `result`).
 
 /// "Restore this backup?": what it holds, the warning, Cancel and Restore. Restore runs
-/// [onRestore] with the button showing "Restoring…", then closes with its outcome (null when it
-/// failed or the user cancelled).
+/// [onRestore] with the button showing "Restoring…", and can't be closed until that ends. The
+/// caller keeps [onRestore]'s outcome.
 class RestoreConfirmSheet extends StatefulWidget {
   const RestoreConfirmSheet({
     super.key,
@@ -42,7 +43,7 @@ class RestoreConfirmSheet extends StatefulWidget {
   final String fileName;
   final DateTime madeAt;
   final Clock clock;
-  final Future<RestoreOutcome?> Function() onRestore;
+  final Future<void> Function() onRestore;
 
   @override
   State<RestoreConfirmSheet> createState() => _RestoreConfirmSheetState();
@@ -53,8 +54,8 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
 
   Future<void> _restore() async {
     setState(() => _isRestoring = true);
-    final outcome = await widget.onRestore();
-    if (mounted) Navigator.of(context).pop(outcome);
+    await widget.onRestore();
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -67,76 +68,79 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
       color: caution.onCautionContainer,
       height: 19 / 13,
     );
-    return BottomSheetFrame(
-      title: l10n.backupRestoreConfirmTitle,
-      subtitle: l10n.backupRestoreFileLine(
-        backupWhen(context, widget.madeAt, widget.clock.now()),
-        widget.fileName,
-      ),
-      subtitleMaxLines: _allLines,
-      footer: SheetActions(
-        gap: AppSpacing.md,
-        children: [
-          PillButton(
-            label: l10n.backupCancel,
-            style: PillButtonStyle.tonal,
-            onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
-          ),
-          PillButton(
-            label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
-            icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
-            onPressed: _isRestoring ? null : _restore,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BackupContentsList(
-            playlists: (document.playlists?.length ?? 0) + (document.smartPlaylists?.length ?? 0),
-            favourites: document.favourites?.length ?? 0,
-            ratings: document.ratings?.length ?? 0,
-            tagFixes: document.tagFixCount,
-            hasSettings: document.settings != null,
-            isInSheet: true,
-          ),
-          // The amber warning box (design `.stg-warn`): margin 12 16 0, padding 14 16, gap 12,
-          // a 22 dp icon.
-          Container(
-            margin: const EdgeInsets.fromLTRB(
-              AppSpacing.listSide,
-              AppSpacing.md,
-              AppSpacing.listSide,
-              0,
+    return SheetLock(
+      isLocked: _isRestoring,
+      child: BottomSheetFrame(
+        title: l10n.backupRestoreConfirmTitle,
+        subtitle: l10n.backupRestoreFileLine(
+          backupWhen(context, widget.madeAt, widget.clock.now()),
+          widget.fileName,
+        ),
+        subtitleMaxLines: _allLines,
+        footer: SheetActions(
+          gap: AppSpacing.md,
+          children: [
+            PillButton(
+              label: l10n.backupCancel,
+              style: PillButtonStyle.tonal,
+              onPressed: _isRestoring ? null : () => Navigator.of(context).pop(),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
-            decoration: BoxDecoration(
-              color: caution.cautionContainer,
-              borderRadius: AppRadii.cardRadius,
+            PillButton(
+              label: _isRestoring ? l10n.backupRestoring : l10n.backupRestoreAction,
+              icon: _isRestoring ? null : AppIcons.settingsBackupRestore,
+              onPressed: _isRestoring ? null : _restore,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: l10n.backupRestoreWarningStrong,
-                          style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
-                        ),
-                        TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
-                      ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BackupContentsList(
+              playlists: (document.playlists?.length ?? 0) + (document.smartPlaylists?.length ?? 0),
+              favourites: document.favourites?.length ?? 0,
+              ratings: document.ratings?.length ?? 0,
+              tagFixes: document.tagFixCount,
+              hasSettings: document.settings != null,
+              isInSheet: true,
+            ),
+            // The amber warning box (design `.stg-warn`): margin 12 16 0, padding 14 16, gap 12,
+            // a 22 dp icon.
+            Container(
+              margin: const EdgeInsets.fromLTRB(
+                AppSpacing.listSide,
+                AppSpacing.md,
+                AppSpacing.listSide,
+                0,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 14),
+              decoration: BoxDecoration(
+                color: caution.cautionContainer,
+                borderRadius: AppRadii.cardRadius,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.warning, size: 22, color: caution.onCautionContainer),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: l10n.backupRestoreWarningStrong,
+                            style: const TextStyle(fontWeight: AppFontWeights.semiBoldPlus),
+                          ),
+                          TextSpan(text: ' ${l10n.backupRestoreWarningRest}'),
+                        ],
+                      ),
+                      style: textStyle,
                     ),
-                    style: textStyle,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

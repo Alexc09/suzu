@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'backup_folder_service.dart';
@@ -5,6 +6,9 @@ import 'backup_folder_service.dart';
 /// In-memory [BackupFolderService] for tests and screen work: folders by tree URI, files by name.
 /// A test can make a folder unavailable or make the next write fail.
 class FakeBackupFolderService implements BackupFolderService {
+  /// When set, a write waits for it.
+  Completer<void>? writeGate;
+
   final Map<String, Map<String, ({Uint8List bytes, DateTime modifiedAt})>> filesByFolder = {};
 
   /// Tree URIs whose folder is gone or no longer allowed: every call throws.
@@ -35,6 +39,7 @@ class FakeBackupFolderService implements BackupFolderService {
 
   @override
   Future<String> writeFile(String treeUri, String fileName, Uint8List bytes) async {
+    await writeGate?.future;
     final folder = _folder(treeUri);
     final failure = nextWriteFailure;
     if (failure != null) {

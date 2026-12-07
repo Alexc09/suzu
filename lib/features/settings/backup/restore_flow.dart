@@ -5,6 +5,7 @@ import '../../../core/clock.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_service.dart';
 import 'restore_actions.dart';
 import 'restore_sheets.dart';
@@ -36,41 +37,47 @@ Future<void> runRestoreFlow(
         if (action != WrongFileAction.chooseAnother || !context.mounted) return;
         opener = actions.pickFile;
       case RestoreReady(:final fileName, :final document, :final madeAt):
-        var hasFailed = false;
-        final outcome = await showAppBottomSheet<RestoreOutcome>(
+        // Over the whole app: the result is told even if this page is gone by then.
+        final navigator = Navigator.of(context, rootNavigator: true);
+        Future<RestoreOutcome?>? restoring;
+        await showAppBottomSheet<void>(
           context: context,
           builder: (_) => RestoreConfirmSheet(
             document: document,
             fileName: fileName,
             madeAt: madeAt,
             clock: clock,
-            onRestore: () async {
-              try {
-                return await actions.restore(document);
-              } on Exception {
-                // The database work is one transaction, so a failure changed nothing there.
-                hasFailed = true;
-                return null;
-              }
-            },
+            onRestore: () => restoring = _restoreOrNull(actions, document),
           ),
         );
-        if (!context.mounted) return;
-        if (hasFailed) {
-          showAppSnackBar(context, message: l10n.backupRestoreFailedSnack);
+        if (restoring == null) return; // Cancelled.
+        final outcome = await restoring;
+        if (!navigator.mounted) return;
+        if (outcome == null) {
+          showAppSnackBar(navigator.context, message: l10n.backupRestoreFailedSnack);
           return;
         }
-        if (outcome == null) return;
         final done = await showAppBottomSheet<RestoreDoneAction>(
-          context: context,
+          context: navigator.context,
           builder: (_) =>
               RestoreDoneSheet(outcome: outcome, fileName: fileName, madeAt: madeAt, clock: clock),
         );
         if (done == RestoreDoneAction.undo) {
           await actions.undo(outcome);
-          if (context.mounted) showAppSnackBar(context, message: l10n.backupUndoneSnack);
+          if (navigator.mounted) {
+            showAppSnackBar(navigator.context, message: l10n.backupUndoneSnack);
+          }
         }
         return;
     }
+  }
+}
+
+/// Null when the restore failed: the database work is one transaction, so nothing changed there.
+Future<RestoreOutcome?> _restoreOrNull(RestoreActions actions, BackupDocument document) async {
+  try {
+    return await actions.restore(document);
+  } on Exception {
+    return null;
   }
 }
