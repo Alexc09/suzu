@@ -6,6 +6,7 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
+import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../data/backup/tag_backup_file.dart';
 import '../../data/providers.dart';
@@ -17,6 +18,9 @@ import 'tag_save_service.dart';
 
 // The tag editor's sheets (design `openConfirm`, `openDiscard`, `resultHTML`), plus the
 // backup-folder sheet.
+
+/// No limit on the lines of a sheet's subtitle.
+const int _allLines = 99;
 
 /// The backup note in a sheet (`.te-safe.in-sheet`): margin 12 16 8.
 const EdgeInsets _sheetNoteMargin = EdgeInsets.fromLTRB(
@@ -101,18 +105,23 @@ class TagConfirmSheet extends ConsumerWidget {
         subtitle: plan.alreadyMatchCount > 0
             ? l10n.tagEditorAlreadyMatch(what, plan.alreadyMatchCount)
             : what,
-        footer: progress != null ? null : SheetActions(gap: AppSpacing.md, children: [
-                PillButton(
-                  label: l10n.tagEditorCancel,
-                  style: PillButtonStyle.tonal,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                PillButton(
-                  label: fileCount == 1 ? l10n.tagEditorSave : l10n.tagEditorSaveFiles(fileCount),
-                  icon: AppIcons.save,
-                  onPressed: () => _save(context),
-                ),
-              ]),
+        footer: progress != null
+            ? null
+            : SheetActions(
+                gap: AppSpacing.md,
+                children: [
+                  PillButton(
+                    label: l10n.tagEditorCancel,
+                    style: PillButtonStyle.tonal,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  PillButton(
+                    label: fileCount == 1 ? l10n.tagEditorSave : l10n.tagEditorSaveFiles(fileCount),
+                    icon: AppIcons.save,
+                    onPressed: () => _save(context),
+                  ),
+                ],
+              ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -184,17 +193,20 @@ class TagDiscardSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return BottomSheetFrame(
       title: l10n.tagEditorDiscardTitle,
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.tagEditorKeepEditing,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-            PillButton(
-              label: l10n.tagEditorDiscard,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-          ]),
+      footer: SheetActions(
+        gap: AppSpacing.md,
+        children: [
+          PillButton(
+            label: l10n.tagEditorKeepEditing,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          PillButton(
+            label: l10n.tagEditorDiscard,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -223,30 +235,24 @@ class TagBackupFolderSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return BottomSheetFrame(
       title: isFolderUnavailable ? l10n.tagEditorFolderFailedTitle : l10n.tagEditorNoFolderTitle,
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            PillButton(
-              label: l10n.tagEditorCancel,
-              style: PillButtonStyle.tonal,
-              onPressed: () => Navigator.of(context).pop(false),
-            ),
-            PillButton(
-              label: l10n.tagEditorChooseFolder,
-              icon: AppIcons.folderOpen,
-              onPressed: () => Navigator.of(context).pop(true),
-            ),
-          ]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      subtitle: isFolderUnavailable ? l10n.tagEditorFolderFailedBody : l10n.tagEditorNoFolderBody,
+      subtitleMaxLines: _allLines,
+      footer: SheetActions(
+        gap: AppSpacing.md,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Text(
-              isFolderUnavailable ? l10n.tagEditorFolderFailedBody : l10n.tagEditorNoFolderBody,
-              style: context.appText.note.copyWith(color: context.colors.onSurfaceVariant),
-            ),
+          PillButton(
+            label: l10n.tagEditorCancel,
+            style: PillButtonStyle.tonal,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          PillButton(
+            label: l10n.tagEditorChooseFolder,
+            icon: AppIcons.folderOpen,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ],
       ),
+      child: const SizedBox.shrink(),
     );
   }
 }
@@ -262,89 +268,35 @@ class TagResultSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final savedCount = outcome.saved.length;
     final failedCount = outcome.failed.length;
-    final muted = context.appText.note.copyWith(color: colors.onSurfaceVariant);
     return BottomSheetFrame(
       title: savedCount > 0
           ? l10n.tagEditorResultTitle(savedCount, outcome.total)
           : l10n.tagEditorNothingChangedTitle,
-      footer: SheetActions(gap: AppSpacing.md, children: [
-            if (savedCount > 0)
-              PillButton(
-                label: l10n.undo,
-                icon: AppIcons.undo,
-                style: PillButtonStyle.tonal,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            PillButton(label: l10n.tagEditorOk, onPressed: () => Navigator.of(context).pop(false)),
-          ]),
+      subtitle: savedCount > 0
+          ? l10n.tagEditorResultSummary(failedCount)
+          : l10n.tagEditorNothingChangedBody(outcome.total),
+      subtitleMaxLines: _allLines,
+      footer: SheetActions(
+        gap: AppSpacing.md,
+        children: [
+          if (savedCount > 0)
+            PillButton(
+              label: l10n.undo,
+              icon: AppIcons.undo,
+              style: PillButtonStyle.tonal,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          PillButton(label: l10n.tagEditorOk, onPressed: () => Navigator.of(context).pop(false)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Text(
-              savedCount > 0
-                  ? l10n.tagEditorResultSummary(failedCount)
-                  : l10n.tagEditorNothingChangedBody(outcome.total),
-              style: muted,
-            ),
-          ),
           TagGroupHeading(l10n.tagEditorCouldntChangeHeader, start: AppSpacing.xl),
-          // `.sgroup.te-fail`: a card in the page colour, margin 0 16 16.
-          TagRowsCard(
-            color: colors.surface,
-            margin: const EdgeInsets.fromLTRB(
-              AppSpacing.listSide,
-              0,
-              AppSpacing.listSide,
-              AppSpacing.lg,
-            ),
-            children: [
-              for (final failed in outcome.failed)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 64),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(tagProblemIcon(failed.problem), color: colors.onSurfaceVariant),
-                        const SizedBox(width: AppSpacing.lg),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                failed.change.song.listTitle,
-                                style: TagEditorText.rowTitle.copyWith(color: colors.onSurface),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                tagProblemReason(l10n, failed.problem, failed.change.song),
-                                style: TagEditorText.rowBody.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                              Opacity(
-                                opacity: 0.8,
-                                child: Text(
-                                  failed.change.song.filePath,
-                                  style: TagEditorText.filePath.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+          OptionList(
+            children: [for (final failed in outcome.failed) _FailedSongRow(failed: failed)],
           ),
           if (savedCount > 0)
             TagBackupNote(
@@ -356,6 +308,38 @@ class TagResultSheet extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// A song whose file couldn't be changed: its title, why, and where the file is.
+class _FailedSongRow extends StatelessWidget {
+  const _FailedSongRow({required this.failed});
+
+  final FailedTagChange failed;
+
+  /// Design `.te-fail-file { opacity: .8 }`.
+  static const double _pathOpacity = 0.8;
+
+  @override
+  Widget build(BuildContext context) {
+    final song = failed.change.song;
+    final muted = context.colors.onSurfaceVariant;
+    return OptionRow(
+      icon: tagProblemIcon(failed.problem),
+      title: song.listTitle,
+      subtitleSpan: TextSpan(
+        children: [
+          TextSpan(
+            text: '${tagProblemReason(AppLocalizations.of(context), failed.problem, song)}\n',
+          ),
+          TextSpan(
+            text: song.filePath,
+            style: TagEditorText.filePath.copyWith(color: muted.withValues(alpha: _pathOpacity)),
+          ),
+        ],
+      ),
+      isTopAligned: true,
     );
   }
 }

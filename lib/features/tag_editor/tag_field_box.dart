@@ -5,6 +5,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/dashed_border.dart';
 import 'tag_editor_style.dart';
 import 'tag_field.dart';
 import 'tag_rules.dart';
@@ -12,17 +13,23 @@ import 'tag_rules.dart';
 /// The lyrics field's least height (`.te-f textarea`).
 const double _lyricsMinHeight = 128;
 
-/// The small "Changed" mark in a field's label (`.te-ch`).
+/// A field is 58 high with its text 17 from the box's edge (`.te-f input`: 56 inside a 1 wide
+/// line). Material adds 4 at the sides for the gap around the label.
+const double _fieldStart = 13;
+const double _fieldTop = 19;
+const double _fieldBottom = 17;
+
+/// The small "Changed" mark in a field's label (`.te-ch`), sized up like the label.
 class ChangedMark extends StatelessWidget {
   const ChangedMark({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 16,
-    padding: const EdgeInsets.symmetric(horizontal: 6),
+    height: 16 / TagEditorText.floatingLabelScale,
+    padding: const EdgeInsets.symmetric(horizontal: 6 / TagEditorText.floatingLabelScale),
     decoration: BoxDecoration(
       color: context.colors.secondaryContainer,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(6 / TagEditorText.floatingLabelScale),
     ),
     child: Text(
       AppLocalizations.of(context).tagEditorChanged,
@@ -92,7 +99,7 @@ class _TagTextFieldState extends State<TagTextField> {
       FilteringTextInputFormatter.digitsOnly,
       LengthLimitingTextInputFormatter(yearDigitCount),
     ],
-    TagField.trackNumber => [FilteringTextInputFormatter.allow(RegExp(r'[\d/]'))],
+    TagField.trackNumber => [LengthLimitingTextInputFormatter(trackNumberMaxLength)],
     _ => const [],
   };
 
@@ -106,14 +113,14 @@ class _TagTextFieldState extends State<TagTextField> {
     );
     final idleColor = widget.hasError ? colors.error : colors.outline;
     final focusColor = widget.hasError ? colors.error : colors.primary;
-    final isNumber = widget.field == TagField.year || widget.field == TagField.trackNumber;
     final isLyrics = widget.field == TagField.lyrics;
     final field = TextField(
       controller: _controller,
       focusNode: _focus,
       onChanged: widget.onChanged,
       inputFormatters: _formatters,
-      keyboardType: isNumber
+      // The track number has a "/", which a number pad may not have.
+      keyboardType: widget.field == TagField.year
           ? TextInputType.number
           : isLyrics
           ? TextInputType.multiline
@@ -142,7 +149,10 @@ class _TagTextFieldState extends State<TagTextField> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
-            if (widget.isChanged) ...[const SizedBox(width: 6), const ChangedMark()],
+            if (widget.isChanged) ...[
+              const SizedBox(width: 6 / TagEditorText.floatingLabelScale),
+              const ChangedMark(),
+            ],
           ],
         ),
         hintText: widget.hint,
@@ -150,7 +160,12 @@ class _TagTextFieldState extends State<TagTextField> {
         enabledBorder: border(idleColor, widget.hasError ? 2 : 1),
         focusedBorder: border(focusColor, 2),
         // A fixed end gap, so the text does not move when the undo button shows.
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, tagFieldEndGap, 14),
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(
+          _fieldStart,
+          _fieldTop,
+          tagFieldEndGap,
+          _fieldBottom,
+        ),
       ),
     );
     return Stack(
@@ -203,7 +218,10 @@ class TagNamesField extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            if (isChanged) ...[const SizedBox(width: 6), const ChangedMark()],
+            if (isChanged) ...[
+              const SizedBox(width: 6 / TagEditorText.floatingLabelScale),
+              const ChangedMark(),
+            ],
           ],
         ),
         border: outline,
@@ -211,6 +229,44 @@ class TagNamesField extends StatelessWidget {
         contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       ),
       child: TagChips(names: names, icon: icon),
+    );
+  }
+}
+
+/// A tag that shows but can't be typed (`.te-ro`): a dashed box.
+class TagReadOnlyField extends StatelessWidget {
+  const TagReadOnlyField({super.key, required this.label, required this.text});
+
+  final String label;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MergeSemantics(
+      child: CustomPaint(
+        painter: DashedBorderPainter(color: colors.outline, radius: tagFieldRadius, strokeWidth: 1),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            labelStyle: TagEditorText.fieldLabel.copyWith(color: colors.onSurfaceVariant),
+            // The dashed line runs behind the label, which covers it like the other fields' gap.
+            label: ColoredBox(color: colors.surface, child: Text(label)),
+            border: InputBorder.none,
+            enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.fromLTRB(
+              _fieldStart,
+              _fieldTop,
+              _fieldStart,
+              _fieldBottom,
+            ),
+          ),
+          child: Text(
+            text,
+            style: TagEditorText.fieldValue.copyWith(color: colors.onSurfaceVariant),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -121,9 +121,19 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      final trackError = find.text('Type a track number, like 3 or 3/12');
+      for (final bad in ['0', '13/12', 'abc']) {
+        await tester.enterText(field('Track number'), bad);
+        await tester.pumpAndSettle();
+        expect(trackError, findsOneWidget, reason: bad);
+      }
+      // Not while the second number is still to come, only once the field is left.
       await tester.enterText(field('Track number'), '3/');
       await tester.pumpAndSettle();
-      expect(find.text('Type a track number, like 3 or 3/12'), findsOneWidget);
+      expect(trackError, findsNothing);
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.pumpAndSettle();
+      expect(trackError, findsOneWidget);
       expect(tester.takeException(), isNull);
       await expectAccessibleTapTargets(tester);
     });
@@ -232,8 +242,13 @@ void main() {
 
       expect(find.text('Saved 1 of 2 songs'), findsOneWidget);
       expect(find.text('1 couldn’t be changed, so it was left as it was.'), findsOneWidget);
-      expect(find.text('WAV file. The app can’t write tags into this file type.'), findsOneWidget);
-      expect(find.text('Music/Test/two.wav'), findsOneWidget);
+      expect(
+        find.text(
+          'WAV file. The app can’t write tags into this file type.\nMusic/Test/two.wav',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
       expect(find.text('The saved song’s old tags are backed up'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('OK'));
@@ -241,6 +256,93 @@ void main() {
       expect(find.text('Saved. The old tags are backed up.'), findsOneWidget);
     });
   }
+
+  for (final (tracks, box, note) in [
+    (
+      ['5/28', '9/28', ''],
+      'Each song keeps its own',
+      'Now: 5/28, 9/28 (1 without one). To change a track number, edit that song alone.',
+    ),
+    (
+      ['1', '2', '3', '4', '5', '6', '7'],
+      'Each song keeps its own',
+      'Now: 1, 2, 3, 4, 5 and 2 more. To change a track number, edit that song alone.',
+    ),
+    (['', ''], 'No track number', 'To change a track number, edit that song alone.'),
+  ]) {
+    testWidgets('several songs, track numbers $tracks: shown, not typed', (tester) async {
+      final ids = await phone.seed([
+        for (final track in tracks)
+          {
+            if (track.isNotEmpty) 'TRACKNUMBER': [track],
+          },
+      ]);
+      await openEditor(tester, ids);
+      await tester.scrollUntilVisible(
+        find.text(note),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(box), findsOneWidget);
+      expect(field('Track number'), findsNothing);
+    });
+  }
+
+  for (final (songCount, failing, message) in [
+    (5, [4, 5], 'Undone on 3 of 5 files. The others keep their new tags.'),
+    (5, [5], 'Undone on 4 of 5 files. The other keeps its new tags.'),
+    (5, [1, 2, 3, 4, 5], 'Couldn’t undo. The files keep their new tags.'),
+    (1, [1], 'Couldn’t undo. The file keeps its new tags.'),
+  ]) {
+    testWidgets('Undo fails on ${failing.length} of $songCount', (tester) async {
+      final ids = await phone.seed([
+        for (var i = 1; i <= songCount; i++)
+          {
+            'ALBUM': ['Old'],
+          },
+      ]);
+      await openEditor(tester, ids);
+      await tester.enterText(field('Album'), 'New');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, songCount == 1 ? 'Save' : 'Save 5 files').last,
+      );
+      await tester.pumpAndSettle();
+      for (final id in failing) {
+        phone.files.nextWriteProblems[id] = TagFileProblem.writeFailed;
+      }
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+    });
+  }
+
+  testWidgets('the backup folder can’t be used: nothing changes', (tester) async {
+    final ids = await phone.seed([
+      {
+        'TITLE': ['One'],
+      },
+    ]);
+    phone.backupFolder.unavailableFolders.add(TagEditorPhone.backupFolderUri);
+    await openEditor(tester, ids);
+    await tester.enterText(field('Title'), 'Two');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Couldn’t back up the old tags'), findsOneWidget);
+    expect(
+      find.text(
+        'Nothing was changed. The backup folder can’t be used. '
+        'Choose another folder, then save again.',
+      ),
+      findsOneWidget,
+    );
+    expect(phone.files.files[1]!['TITLE'], ['One']);
+  });
 
   // Review R1-B18: the Save pill ended 8 dp from the screen edge.
   /// A made-up 1×1 PNG, so Image.memory can show it.
@@ -342,7 +444,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Choose an image…'));
       await tester.pumpAndSettle();
-      expect(find.text('New image picked. Tap to pick another.'), findsOneWidget);
+      expect(find.text('Picked from your photos'), findsOneWidget);
 
       await tester.scrollUntilVisible(field('Lyrics'), 200, scrollable: list);
       expect(find.text('Plain text, saved inside the music file.'), findsOneWidget);
@@ -492,7 +594,7 @@ void main() {
       ],
     );
     expect(
-      find.textContaining('copied to your backup folder. You choose it when you save.'),
+      find.textContaining('copied to your backup folder. You choose that folder when you save.'),
       findsOneWidget,
     );
     await tester.enterText(field('Title'), 'Two');

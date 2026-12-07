@@ -51,11 +51,11 @@ void main() {
     expect(isAcceptedYear('20a6', now), isFalse);
   });
 
-  test('a track number is empty, digits, or digits/digits', () {
-    for (final ok in ['', '3', '03', '3/12']) {
+  test('a track number is empty, 3 or 3/12, not 0 and not more than there are', () {
+    for (final ok in ['', '3', '03', '3/12', '12/12', ' 3 ']) {
       expect(isAcceptedTrackNumber(ok), isTrue, reason: ok);
     }
-    for (final bad in ['3/', '/12', 'A1', '3 of 12', '3/12/1']) {
+    for (final bad in ['3/', '/12', 'A1', '3 of 12', '3/12/1', '0', '0/12', '13/12', '12345']) {
       expect(isAcceptedTrackNumber(bad), isFalse, reason: bad);
     }
   });

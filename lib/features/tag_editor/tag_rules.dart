@@ -29,8 +29,14 @@ const int yearDigitCount = 4;
 
 final RegExp _fourDigits = RegExp(r'^\d{4}$');
 
-/// A track number: digits, or digits/digits ("3", "3/12").
-final RegExp _trackNumber = RegExp(r'^\d+(?:/\d+)?$');
+/// A track number and how many there are: "3" or "3/12".
+final RegExp _trackNumber = RegExp(r'^(\d{1,4})(?:/(\d{1,4}))?$');
+
+/// "3/": the second number is still to come.
+final RegExp _halfTypedTrackNumber = RegExp(r'^\s*\d+/$');
+
+/// The longest track number the editor takes ("1234/5678").
+const int trackNumberMaxLength = 9;
 
 List<String>? _splitBy(RegExp separators, String value) {
   final parts = [
@@ -65,5 +71,16 @@ bool isAcceptedYear(String typed, DateTime now) {
   return year >= earliestYear && year <= now.year + yearsAheadAccepted;
 }
 
-/// Whether [typed] is a track number the editor saves: empty, "3" or "3/12".
-bool isAcceptedTrackNumber(String typed) => typed.isEmpty || _trackNumber.hasMatch(typed);
+/// Whether [typed] is a track number the editor saves: empty, "3" or "3/12". Not 0, and not more
+/// than there are ("13/12").
+bool isAcceptedTrackNumber(String typed) {
+  final text = typed.trim();
+  if (text.isEmpty) return true;
+  final match = _trackNumber.firstMatch(text);
+  if (match == null) return false;
+  final number = int.parse(match.group(1)!);
+  final total = match.group(2);
+  return number >= 1 && (total == null || int.parse(total) >= number);
+}
+
+bool isHalfTypedTrackNumber(String typed) => _halfTypedTrackNumber.hasMatch(typed);

@@ -6680,7 +6680,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorBackupNoteNoFolder =>
-      'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.';
+      'Before any file changes, the old tags are copied to your backup folder. You choose that folder when you save. You can also undo right after saving.';
 
   @override
   String get tagEditorTagsHeader => 'Tags';
@@ -6773,6 +6773,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorNoTrackNumber => 'No track number';
+
+  @override
+  String get tagEditorTrackKeepsOwn => 'Each song keeps its own';
+
+  @override
+  String tagEditorTrackNow(String values) {
+    return 'Now: $values.';
+  }
+
+  @override
+  String tagEditorTrackNowSomeWithout(String values, int count) {
+    return 'Now: $values ($count without one).';
+  }
+
+  @override
+  String get tagEditorTrackAlone => 'To change a track number, edit that song alone.';
 
   @override
   String get tagEditorEmpty => 'Empty';
@@ -7006,12 +7022,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String tagEditorUndonePartly(int done, int total) {
-    return 'Undone on $done of $total files. The others keep their new tags.';
+  String tagEditorUndonePartly(int left, int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Undone on $done of $total files. The others keep their new tags.',
+      one: 'Undone on $done of $total files. The other keeps its new tags.',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get tagEditorUndoFailed => 'Couldn’t undo. The files keep their new tags.';
+  String tagEditorUndoFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Couldn’t undo. The files keep their new tags.',
+      one: 'Couldn’t undo. The file keeps its new tags.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String tagEditorResultTitle(int saved, int total) {
@@ -7076,7 +7106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEditorNoFolderBody =>
-      'The old tags are backed up before any file changes. Choose a folder for backups, then save again.';
+      'The old tags are copied there before any file changes, so you can put them back.';
 
   @override
   String get tagEditorFolderFailedTitle => 'Couldn’t back up the old tags';
@@ -7187,7 +7217,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagEditorChooseImageBody => 'From your photos';
 
   @override
-  String get tagEditorImagePicked => 'New image picked. Tap to pick another.';
+  String get tagEditorImagePicked => 'Picked from your photos';
 
   @override
   String get tagEditorRemoveCover => 'Remove the cover';

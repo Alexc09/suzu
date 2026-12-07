@@ -9254,10 +9254,10 @@ abstract class AppLocalizations {
   /// **'Before any file changes, the old tags are copied to {folder}. You can also undo right after saving.'**
   String tagEditorBackupNoteBody(String folder);
 
-  /// NEW wording, not in the design. The same note when no backup folder is chosen yet.
+  /// The note at the top of the page when no backup folder is chosen yet.
   ///
   /// In en, this message translates to:
-  /// **'Before any file changes, the old tags are copied to your backup folder. You choose it when you save. You can also undo right after saving.'**
+  /// **'Before any file changes, the old tags are copied to your backup folder. You choose that folder when you save. You can also undo right after saving.'**
   String get tagEditorBackupNoteNoFolder;
 
   /// Design wording (tonal-tageditor.js). Header over the fields.
@@ -9379,6 +9379,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No track number'**
   String get tagEditorNoTrackNumber;
+
+  /// In the Track number box with several songs, which can’t be typed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Each song keeps its own'**
+  String get tagEditorTrackKeepsOwn;
+
+  /// Under the Track number box with several songs: the numbers they have.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {values}.'**
+  String tagEditorTrackNow(String values);
+
+  /// Under the Track number box with several songs, when some have no track number.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {values} ({count} without one).'**
+  String tagEditorTrackNowSomeWithout(String values, int count);
+
+  /// Under the Track number box with several songs.
+  ///
+  /// In en, this message translates to:
+  /// **'To change a track number, edit that song alone.'**
+  String get tagEditorTrackAlone;
 
   /// Design wording (tonal-tageditor.js). Hint in an empty field.
   ///
@@ -9656,17 +9680,17 @@ abstract class AppLocalizations {
   /// **'Undone. {count} files have their old tags again.'**
   String tagEditorUndoneMany(int count);
 
-  /// NEW wording, not in the design. Snackbar when Undo could not change every file back.
+  /// Message when Undo could not change every file back.
   ///
   /// In en, this message translates to:
-  /// **'Undone on {done} of {total} files. The others keep their new tags.'**
-  String tagEditorUndonePartly(int done, int total);
+  /// **'{left, plural, =1{Undone on {done} of {total} files. The other keeps its new tags.} other{Undone on {done} of {total} files. The others keep their new tags.}}'**
+  String tagEditorUndonePartly(int left, int done, int total);
 
-  /// NEW wording, not in the design. Snackbar when Undo changed no file (for example the backup folder is gone).
+  /// Message when Undo changed no file (for example the backup folder is gone).
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t undo. The files keep their new tags.'**
-  String get tagEditorUndoFailed;
+  /// **'{count, plural, =1{Couldn’t undo. The file keeps its new tags.} other{Couldn’t undo. The files keep their new tags.}}'**
+  String tagEditorUndoFailed(int count);
 
   /// Design wording (tonal-tageditor.js). Result sheet when some files couldn't be changed.
   ///
@@ -9722,10 +9746,10 @@ abstract class AppLocalizations {
   /// **'Choose a backup folder first'**
   String get tagEditorNoFolderTitle;
 
-  /// NEW wording, not in the design.
+  /// Text of the sheet that asks for a backup folder before saving.
   ///
   /// In en, this message translates to:
-  /// **'The old tags are backed up before any file changes. Choose a folder for backups, then save again.'**
+  /// **'The old tags are copied there before any file changes, so you can put them back.'**
   String get tagEditorNoFolderBody;
 
   /// NEW wording, not in the design. Sheet on Save when the backup folder can't be written.
@@ -9911,7 +9935,7 @@ abstract class AppLocalizations {
   /// NEW wording, not in the design (the design names its sample image here). Under “Choose an image…” after an image is picked.
   ///
   /// In en, this message translates to:
-  /// **'New image picked. Tap to pick another.'**
+  /// **'Picked from your photos'**
   String get tagEditorImagePicked;
 
   /// Design wording (tonal-tageditor.js). Cover choice, shown when a song has a cover.

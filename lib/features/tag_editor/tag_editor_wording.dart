@@ -30,7 +30,7 @@ IconData tagFieldIcon(TagField field) => switch (field) {
   TagField.albumArtist => AppIcons.groups,
   TagField.genre => AppIcons.sell,
   TagField.year => AppIcons.calendarMonth,
-  TagField.trackNumber => AppIcons.formatListNumbered,
+  TagField.trackNumber => AppIcons.tag,
   TagField.lyrics => AppIcons.lyrics,
 };
 
@@ -43,6 +43,25 @@ String mixedValuesNote(AppLocalizations l10n, List<String> distinctTexts, int so
   final rest = distinctTexts.length - mixedValuesShown;
   final shown = rest > 0 ? l10n.tagEditorMixedMore(quoted, rest) : quoted;
   return l10n.tagEditorMixed(shown, songCount);
+}
+
+/// How many track numbers the note under the Track number box lists before "and N more".
+const int trackNumbersShown = 5;
+
+/// "Now: 5/28, 9/28 (2 without one). To change a track number, edit that song alone."
+String trackNumbersNote(AppLocalizations l10n, List<String> distinctTexts, int withoutCount) {
+  final numbers = [
+    for (final text in distinctTexts)
+      if (text.isNotEmpty) text,
+  ];
+  if (numbers.isEmpty) return l10n.tagEditorTrackAlone;
+  final listed = numbers.take(trackNumbersShown).join(', ');
+  final rest = numbers.length - trackNumbersShown;
+  final shown = rest > 0 ? l10n.tagEditorMixedMore(listed, rest) : listed;
+  final now = withoutCount > 0
+      ? l10n.tagEditorTrackNowSomeWithout(shown, withoutCount)
+      : l10n.tagEditorTrackNow(shown);
+  return '$now ${l10n.tagEditorTrackAlone}';
 }
 
 /// The confirm sheet line's label: the field (or "Cover"), and "· 12 songs" when several songs
@@ -95,8 +114,14 @@ String tagProblemReason(AppLocalizations l10n, TagFileProblem problem, EditedSon
 IconData tagProblemIcon(TagFileProblem problem) => switch (problem) {
   TagFileProblem.unsupportedFileType => AppIcons.description,
   TagFileProblem.storageNotWritable => AppIcons.sdCard,
-  TagFileProblem.accessDenied => AppIcons.lockIcon,
-  _ => AppIcons.errorIcon,
+  TagFileProblem.androidTooOld => AppIcons.systemUpdate,
+  TagFileProblem.notEnoughSpace => AppIcons.sdCardAlert,
+  TagFileProblem.accessDenied => AppIcons.block,
+  TagFileProblem.fileNotFound => AppIcons.searchOff,
+  TagFileProblem.readFailed => AppIcons.help,
+  TagFileProblem.writeFailed => AppIcons.editOff,
+  TagFileProblem.verifyFailed => AppIcons.rule,
+  TagFileProblem.restoreFailed => AppIcons.errorIcon,
 };
 
 String _fileType(EditedSong song) {
