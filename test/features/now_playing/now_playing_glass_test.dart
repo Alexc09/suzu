@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/widgets/pressable.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -78,7 +79,7 @@ void main() {
       reason: 'the capsule',
     );
     final play = tester.getRect(
-      find.descendant(of: find.byType(NowPlayingControls), matching: find.byType(Ink)),
+      find.descendant(of: find.byType(NowPlayingControls), matching: find.byType(Pressable)),
     );
     expect((play.top, play.height), (685, 80));
     expect(play.width, moreOrLessEquals(90.3, epsilon: 0.1));
@@ -88,6 +89,32 @@ void main() {
     );
     expect(cover.size, const Size.square(312));
     expect(cover.center.dy, (100 + 472) / 2, reason: 'in the middle of its room');
+    await finish(tester);
+  });
+
+  testWidgets('the song length bar: the line, a bold time while dragged, and the seek', (
+    tester,
+  ) async {
+    await open(tester);
+    final slider = tester.getRect(find.byType(GlassSlider));
+    // The drop's centre runs over the line, from 24 to 336; the line's middle is at 641.
+    expect((slider.left + 14, slider.right - 14, slider.center.dy), (24, 336, 641));
+    FontWeight? weightOf(String time) => tester.widget<Text>(find.text(time)).style?.fontWeight;
+    expect(weightOf('0:00'), isNot(FontWeight.w700));
+
+    final finger = await tester.startGesture(const Offset(24, 641));
+    await finger.moveTo(const Offset(180, 641));
+    await tester.pump();
+    expect(weightOf('1:40'), FontWeight.w700);
+    expect(player.state.positionMs, 0, reason: 'nothing moves until the finger lifts');
+    await finger.up();
+    await settle(tester);
+    expect(player.state.positionMs, closeTo(100000, 1000));
+    expect(weightOf('1:40'), isNot(FontWeight.w700));
+
+    await tester.tapAt(const Offset(258, 641));
+    await settle(tester);
+    expect(player.state.positionMs, closeTo(150000, 1000));
     await finish(tester);
   });
 

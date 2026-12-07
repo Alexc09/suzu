@@ -267,7 +267,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
                   ),
                 ),
                 const Spacer(),
-                _swap.late(const NowPlayingSeekBar(gapAbove: 0)),
+                _swap.late(const NowPlayingSeekBar(gapAbove: NowPlayingGaps.landscapeSeek)),
                 const SizedBox(height: NowPlayingGaps.landscapeControls),
                 const NowPlayingControls(),
                 const SizedBox(height: AppSpacing.md),
@@ -300,6 +300,9 @@ abstract final class NowPlayingGaps {
   /// `.seek { padding-top: 14px }`; lyrics mode 6.
   static const double seek = 14;
   static const double lyricsSeek = 6;
+
+  /// Room for a finger above the line.
+  static const double landscapeSeek = 12;
 
   /// `.lq .np-controls { margin-top: 16px }`. Play stands 4 out of the capsule on both sides.
   static const double controls = 16;

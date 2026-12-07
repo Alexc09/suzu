@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,7 +15,7 @@ import '../../platform/models.dart';
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
 
-/// The seek bar with times below (spec §2 "Seek bar"). Announces "1:11 of 5:41".
+/// The song length bar (design §1f "Glass drop") with the times below. Announces "1:11 of 5:41".
 class NowPlayingSeekBar extends ConsumerStatefulWidget {
   const NowPlayingSeekBar({super.key, this.gapAbove = 14});
 
@@ -30,13 +28,14 @@ class NowPlayingSeekBar extends ConsumerStatefulWidget {
 }
 
 class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
-  /// Spec §2 "Seek bar": the track is 6 high in a 24 high area, the thumb 4 × 24.
-  static const double _trackHeight = 6;
+  /// `.seek-track`: the line's area.
   static const double _areaHeight = 24;
-  static const double _thumbWidth = 4;
 
-  /// `.seek { padding: 14px 8px 0 }`: the bar sits 8 inside the page padding.
+  /// `.seek { padding: 14px 8px 0 }`: the line sits 8 inside the page padding.
   static const double _sideInset = AppSpacing.sm;
+
+  /// The drop's centre is the exact place in the song, so it reaches half its width past the line.
+  static final double _sliderSide = _sideInset - GlassSliderValues.drop.width / 2;
 
   /// `.seek-times { margin-top: 4px }`.
   static const double _timesGap = AppSpacing.xs;
@@ -70,60 +69,52 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    final trackTop = widget.gapAbove;
-    // The slider takes taps over at least 48 dp: from the gap above down over the times.
-    final sliderHeight = max(trackTop + _areaHeight, AppSizes.minTouchTarget);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _sideInset),
-      child: Stack(
-        children: [
-          ExcludeSemantics(
-            child: Padding(
-              padding: EdgeInsets.only(top: trackTop + _areaHeight + _timesGap),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(position, style: timeStyle),
-                  Text(duration, style: timeStyle),
-                ],
-              ),
+    final isDragging = _dragMs != null;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ExcludeSemantics(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              _sideInset,
+              widget.gapAbove + _areaHeight + _timesGap,
+              _sideInset,
+              0,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  position,
+                  style: isDragging
+                      ? timeStyle?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w700)
+                      : timeStyle,
+                ),
+                Text(duration, style: timeStyle),
+              ],
             ),
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: sliderHeight,
-            child: Semantics(
-              label: l10n.nowPlayingSeek,
-              value: l10n.nowPlayingSeekValue(position, duration),
-              // The 2024 Material 3 look: a 4 dp vertical bar thumb, as spec §2 "Seek bar" draws.
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  year2023: false,
-                  trackHeight: _trackHeight,
-                  padding: EdgeInsets.only(
-                    top: trackTop,
-                    bottom: sliderHeight - trackTop - _areaHeight,
-                  ),
-                  thumbSize: const WidgetStatePropertyAll(Size(_thumbWidth, _areaHeight)),
-                ),
-                child: Slider(
-                  value: shownMs,
-                  max: maxMs,
-                  onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
-                  onChangeEnd: (value) {
-                    setState(() => _dragMs = null);
-                    ref
-                        .read(nowPlayingActionsProvider)
-                        .seekTo(Duration(milliseconds: value.round()));
-                  },
-                ),
-              ),
+        ),
+        Positioned(
+          // The slider is 48 high, with the line in its middle.
+          top: widget.gapAbove + (_areaHeight - AppSizes.minTouchTarget) / 2,
+          left: _sliderSide,
+          right: _sliderSide,
+          child: Semantics(
+            label: l10n.nowPlayingSeek,
+            value: l10n.nowPlayingSeekValue(position, duration),
+            child: GlassSlider.songLength(
+              value: shownMs,
+              max: maxMs,
+              onChanged: durationMs <= 0 ? null : (value) => setState(() => _dragMs = value),
+              onChangeEnd: (value) {
+                setState(() => _dragMs = null);
+                ref.read(nowPlayingActionsProvider).seekTo(Duration(milliseconds: value.round()));
+              },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -223,7 +214,8 @@ class _PlayButton extends ConsumerWidget {
             borderRadius: _radius,
             pressedScale: _pressedScale.height,
             pressedWidthScale: _pressedScale.width,
-            child: Ink(
+            // Not an Ink: it would cut off the shadow.
+            child: Container(
               height: size.height,
               decoration: BoxDecoration(
                 color: colors.primary,
