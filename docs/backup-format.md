@@ -10,7 +10,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   (`backup-2026-12-06-0930-2.zip`), so a backup never replaces another file.
 - A zip file holding one entry, `backup.json` (UTF-8 JSON).
 - The folder keeps the newest `backup.keepCount` (tuning.json, 10) files with such names. The app
-  deletes only files named like this, never anything else in the folder.
+  deletes only files named like this, never anything else in the folder, and only after a normal
+  backup: the copy saved just before a restore deletes nothing. A backup that could not be written
+  to its end is deleted.
 
 ## `backup.json`
 ```json
@@ -128,7 +130,9 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
 - Songs are found on this phone by full path; else by `relativePath` + `fileName`; else by title
   and artist with a length within `backup.restoreDurationToleranceSeconds` (tuning.json, 2 s).
   Names compare without case or accents. When a step finds several songs, the one whose file is
-  present wins if there is exactly one; otherwise the next step is tried. Entries whose song is
+  present wins if there is exactly one; otherwise the next step is tried. All steps are tried for
+  songs that are present first, and only then for rows of missing files (a moved file leaves such a
+  row at its old path). Undo restore takes the rows by path first, so it gets the old ones. Entries whose song is
   not found are left out and listed in "Backup restored".
 - A file that is not a zip, has no `backup.json`, or has another `format` is "not a backup from
   this app"; a cut-short zip, bad JSON or a broken entry is "damaged". In both cases nothing is

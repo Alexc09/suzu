@@ -54,12 +54,16 @@ class BackupSongMatch {
 /// Finds each backup song on this phone: by path, then folder and file name, then title, artist
 /// and length (within [durationToleranceSeconds]). Names compare loosely ([fileMatchKey]: case,
 /// accents, Unicode composition). A step that finds several songs takes the one whose file is
-/// present if exactly one is; otherwise the next step is tried. Pure: runs in a background
-/// isolate for big libraries.
+/// present if exactly one is; otherwise the next step is tried.
+///
+/// With [isPresentFirst] every step is tried for songs that are present before any row of a missing
+/// file is taken: a file that moved has a missing row at its old path and a new row elsewhere. Undo
+/// leaves it off, to get the same rows back. Pure: runs in a background isolate for big libraries.
 BackupSongMatch matchBackupSongs(
   List<BackupSongKey> keys,
   List<MatchableSong> songs, {
   required double durationToleranceSeconds,
+  bool isPresentFirst = false,
 }) {
   final byPath = <String, List<MatchableSong>>{};
   final byFolderAndName = <String, List<MatchableSong>>{};
@@ -87,23 +91,31 @@ BackupSongMatch matchBackupSongs(
               (song) => (song.durationMs - key.durationMs).abs() <= toleranceMs,
             ),
     };
-    MatchableSong? found;
-    SongMatchKind? foundKind;
-    for (final MapEntry(key: kind, value: candidates) in candidatesByKind.entries) {
-      found = _single(candidates.toList());
-      if (found != null) {
-        foundKind = kind;
-        break;
-      }
-    }
-    songIds.add(found?.id);
-    kinds.add(foundKind);
+    final found =
+        (isPresentFirst ? _firstSingle(candidatesByKind, _onlyPresent) : null) ??
+        _firstSingle(candidatesByKind, _single);
+    songIds.add(found?.song.id);
+    kinds.add(found?.kind);
   }
   return BackupSongMatch(songIds: songIds, kinds: kinds);
 }
 
-MatchableSong? _single(List<MatchableSong> candidates) {
-  if (candidates.length == 1) return candidates.single;
+/// The first step in which [pick] finds one song.
+({MatchableSong song, SongMatchKind kind})? _firstSingle(
+  Map<SongMatchKind, Iterable<MatchableSong>> candidatesByKind,
+  MatchableSong? Function(List<MatchableSong> candidates) pick,
+) {
+  for (final MapEntry(key: kind, value: candidates) in candidatesByKind.entries) {
+    final song = pick(candidates.toList());
+    if (song != null) return (song: song, kind: kind);
+  }
+  return null;
+}
+
+MatchableSong? _single(List<MatchableSong> candidates) =>
+    candidates.length == 1 ? candidates.single : _onlyPresent(candidates);
+
+MatchableSong? _onlyPresent(List<MatchableSong> candidates) {
   final present = candidates.where((song) => !song.isMissing).toList();
   return present.length == 1 ? present.single : null;
 }

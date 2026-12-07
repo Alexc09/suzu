@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/data/backup/backup_file_names.dart';
 import 'package:music_player/data/backup/backup_codec.dart';
 import 'package:music_player/data/backup/backup_document.dart';
 import 'package:music_player/data/backup/backup_file_exception.dart';
@@ -227,6 +228,56 @@ void main() {
 
       expect(await userDataOf(newPhone.db), before);
       expect(newPhone.store.saved['themeMode'], 'light');
+    });
+
+    test('a moved song is found under its new row, and Undo gets the old rows back', () async {
+      await seedPlaylist(oldPhone.db, 'Mix', await seedSongs(oldPhone.db, [scannedSong(1)]));
+      final document = await oldPhone.service.snapshot();
+      // The scan after the move: the old row is kept as missing, the file has a new one.
+      final oldRow = (await seedSongs(newPhone.db, [scannedSong(1)])).single;
+      await (newPhone.db.update(newPhone.db.songs)..where((song) => song.id.equals(oldRow))).write(
+        const SongsCompanion(isMissing: Value(true)),
+      );
+      final moved = scannedSong(1);
+      final newRow = await newPhone.db
+          .into(newPhone.db.songs)
+          .insert(
+            (await newPhone.db.select(newPhone.db.songs).getSingle())
+                .toCompanion(false)
+                .copyWith(
+                  id: const Value.absent(),
+                  mediaStoreId: const Value(900),
+                  path: Value('/storage/emulated/0/Elsewhere/${moved.fileName}'),
+                  relativePath: const Value('Elsewhere/'),
+                  isMissing: const Value(false),
+                ),
+          );
+      await seedPlaylist(newPhone.db, 'Before', [oldRow]);
+      Future<List<int>> listed() async => [
+        for (final entry in await newPhone.db.select(newPhone.db.playlistSongs).get()) entry.songId,
+      ];
+
+      final outcome = await newPhone.service.restore(document);
+      expect(await listed(), [newRow]);
+      await newPhone.service.undo(outcome);
+      expect(await listed(), [oldRow]);
+    });
+
+    test('a restore deletes no old backup; the next backup does', () async {
+      final document = await oldPhone.service.snapshot();
+      await newPhone.pickFolder();
+      final keepCount = newPhone.tuning.keepCount;
+      for (var day = 1; day <= keepCount; day++) {
+        final name = backupFileName(DateTime(2026, 11, day, 3));
+        newPhone.folderFiles.addFile(newPhone.folderUri, name, [1]);
+      }
+      final names = newPhone.folderFiles.filesByFolder[newPhone.folderUri]!.keys;
+
+      await newPhone.service.restore(document);
+      expect(names, hasLength(keepCount + 1));
+      expect(names, contains('backup-2026-11-01-0300.zip'));
+      await newPhone.service.backUpNow();
+      expect(names, hasLength(keepCount));
     });
 
     test('before a restore, how things are now is saved in the folder', () async {

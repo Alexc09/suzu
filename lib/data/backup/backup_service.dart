@@ -114,9 +114,12 @@ class BackupService {
       backupFileName(madeAt.toLocal(), takenNames: taken, isBeforeRestore: isBeforeRestore),
       bytes,
     );
-    final files = await _folder.listFiles();
-    for (final old in backupFilesToDelete(files, keepCount: _tuning.keepCount)) {
-      await _folder.deleteFile(old);
+    // Not for a restore: the oldest backup may be the one being restored. The next backup tidies up.
+    if (!isBeforeRestore) {
+      final files = await _folder.listFiles();
+      for (final old in backupFilesToDelete(files, keepCount: _tuning.keepCount)) {
+        await _folder.deleteFile(old);
+      }
     }
     return (fileName: name, sizeBytes: bytes.length, madeAt: madeAt);
   }
@@ -144,7 +147,12 @@ class BackupService {
     final songs = await _db.matchableSongs();
     final tolerance = _tuning.restoreDurationToleranceSeconds;
     final match = await runInBackground(
-      () => matchBackupSongs(backup.songs, songs, durationToleranceSeconds: tolerance),
+      () => matchBackupSongs(
+        backup.songs,
+        songs,
+        durationToleranceSeconds: tolerance,
+        isPresentFirst: true,
+      ),
     );
     final (:plan, :skips) = planRestore(backup, match);
     final addedPlayIds = await _db.applyRestorePlan(plan);
