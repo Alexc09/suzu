@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/logic/song_sort.dart';
 import '../../data/queries/library_song.dart';
@@ -11,7 +12,11 @@ import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/tab_page_scaffold.dart';
 import '../../core/widgets/undo_snackbar.dart';
-import 'playlist_edit_row.dart';
+import '../../core/delete/in_list_undo.dart';
+import '../../core/navigation/page_leave_listener.dart';
+import '../../core/selection/song_selection.dart';
+import '../../shared/song_lists/sort_sheet.dart';
+import 'order/playlist_order.dart';
 import 'playlist_hero.dart';
 import 'playlist_count.dart';
 import 'playlist_menu.dart';
@@ -24,8 +29,7 @@ import 'shown_songs.dart';
 import '../../core/shuffle/list_source.dart';
 
 /// A user playlist: its covers and name (design "Backdrop"), its songs with Sort and
-/// Filter, and Reorder with ↑, ↓ and
-/// remove. Its own menu is the top bar's ⋮.
+/// Filter, and dragging songs into another order. Its own menu is the top bar's ⋮.
 class PlaylistPage extends ConsumerStatefulWidget {
   const PlaylistPage({super.key, required this.playlistId});
 
@@ -39,13 +43,16 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   NotifierProvider<PlaylistViewModel, PlaylistState> get _provider =>
       playlistViewModelProvider(widget.playlistId);
 
+  NotifierProvider<PlaylistOrderNotifier, PlaylistOrder> get _order =>
+      playlistOrderProvider(widget.playlistId);
+
   PlaylistKey get _playlist => (isSmart: false, id: widget.playlistId);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(_provider);
-    final viewModel = ref.read(_provider.notifier);
+    final isOrdering = ref.watch(_order.select((order) => order.isOn));
     ref.listen(_provider.select((s) => s.isGone), (_, isGone) {
       // Deleted somewhere else while open: leave the page.
       if (isGone && (ModalRoute.of(context)?.isCurrent ?? false)) {
@@ -58,16 +65,22 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     final songs = isShown ? state.songs : const <LibrarySong>[];
     final songIds = shown?.songIds ?? const [];
     final shuffleSongs = ref.watch(playlistsActionsProvider).onShuffleSongs;
-    VoidCallback? shuffle({bool withOptions = false}) => shuffleAction(
-      context,
-      shuffleSongs,
-      songIds,
-      listName: state.name,
-      source: ListSource.playlist,
-      withOptions: withOptions,
-    );
-    return TabPageScaffold(
+    VoidCallback? shuffle({bool withOptions = false}) => shuffleSongs == null || songIds.isEmpty
+        ? null
+        : () {
+            _finishOrder();
+            shuffleAction(
+              context,
+              shuffleSongs,
+              songIds,
+              listName: state.name,
+              source: ListSource.playlist,
+              withOptions: withOptions,
+            )!();
+          };
+    final page = TabPageScaffold(
       title: state.name,
+      done: isOrdering ? (label: l10n.playlistsDone, onPressed: _finishOrder) : null,
       menuEntries: isShown ? _menuEntries(songIds, shuffle(withOptions: true)) : const [],
       hero: playlistHero(
         context,
@@ -79,7 +92,12 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             : playlistCountText(l10n, total: songs.length, shown: shown),
         songs: songs,
         emptyIcon: AppIcons.queueMusic,
-        onPlay: songIds.isEmpty ? null : () => _play(songIds),
+        onPlay: songIds.isEmpty
+            ? null
+            : () {
+                _finishOrder();
+                _play(songIds);
+              },
         hasShuffle: shuffleSongs != null,
         onShuffle: shuffle(),
         onShuffleOptions: shuffle(withOptions: true),
@@ -91,38 +109,24 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           const SliverToBoxAdapter(child: ListSkeleton())
         else if (state.songs.isEmpty)
           const SliverToBoxAdapter(child: _EmptyPlaylist())
-        else ...[
-          if (state.isEditing)
-            SliverToBoxAdapter(
-              child: SongListHeader(
-                label: l10n.playlistsMoveOrRemove,
-                buttonLabel: l10n.playlistsDone,
-                buttonIcon: AppIcons.done,
-                onButton: () => viewModel.setEditing(false),
-              ),
-            ),
-          if (state.isEditing)
-            SliverList.builder(
-              itemCount: state.songs.length,
-              itemBuilder: (context, index) => PlaylistEditRow(
-                song: state.songs[index],
-                isFirst: index == 0,
-                isLast: index == state.songs.length - 1,
-                onUp: () => viewModel.moveUp(index),
-                onDown: () => viewModel.moveDown(index),
-                onRemove: () => _remove(index, state.songs[index]),
-              ),
-            )
-          else
-            PlaylistSongsSliver(
-              playlist: _playlist,
-              listKey: playlistListKey(widget.playlistId),
-              shown: shown,
-              onPlay: (index) => _play(songIds, startIndex: index),
-              onRemove: (entry) => _remove(shown.placeInPlaylist(entry), entry.song),
-            ),
-        ],
+        else
+          PlaylistSongsSliver(
+            playlist: _playlist,
+            listKey: playlistListKey(widget.playlistId),
+            shown: shown,
+            onPlay: (index) => _play(songIds, startIndex: index),
+            onRemove: (entry) => _remove(shown.placeInPlaylist(entry), entry.song),
+            onHold: _startByHold,
+            beforeSortOrFilter: _finishOrder,
+          ),
       ],
+    );
+    return PopScope(
+      canPop: !isOrdering,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _finishOrder();
+      },
+      child: PageLeaveListener(onLeave: _finishOrder, child: page),
     );
   }
 
@@ -136,10 +140,64 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       );
 
   /// Songs move only in the user's own order, with every song on the page.
-  void _reorder() {
+  void _useMyOrder() {
     ref.read(playlistSortProvider(_playlist).notifier).pick(const SongSortChoice.myOrder());
     ref.read(playlistFilterProvider(_playlist).notifier).clear();
-    ref.read(_provider.notifier).setEditing(true);
+  }
+
+  void _reorder() {
+    _useMyOrder();
+    _startOrder();
+  }
+
+  /// A song was held. With another sort or a filter on, says so instead.
+  bool _startByHold() {
+    final l10n = AppLocalizations.of(context);
+    final sort = ref.read(playlistSortProvider(_playlist)).key;
+    final isFiltered = ref.read(shownSongsProvider(_playlist)).value?.isFilterActive ?? false;
+    if (sort == SongSortKey.myOrder && !isFiltered) {
+      _startOrder();
+      return true;
+    }
+    showAppSnackBar(
+      context,
+      message: sort == SongSortKey.myOrder
+          ? l10n.playlistsFilterIsOn
+          : l10n.playlistsSortedBy(sort.label(l10n).toLowerCase()),
+      actionLabel: l10n.playlistsUseMyOrder,
+      onUndo: () {
+        if (mounted) _useMyOrder();
+      },
+    );
+    return false;
+  }
+
+  void _startOrder() {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.read(_provider);
+    if (ref.read(songSelectionProvider).isActive) ref.read(songSelectionProvider.notifier).exit();
+    // Its strip lies between the songs.
+    ref.read(inListUndoProvider.notifier).hide();
+    ref.read(_order.notifier).start();
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      l10n.playlistsDragMode(l10n.songCount(state.songs.length), state.name),
+      Directionality.of(context),
+    );
+  }
+
+  /// Done, Back, leaving the page and the page's own buttons: saves the order, if songs were
+  /// moved. The message goes through the navigator, which stays when the page closes.
+  Future<void> _finishOrder() async {
+    if (!ref.read(_order).isOn) return;
+    final hostContext = Navigator.of(context).context;
+    final undo = await ref.read(_order.notifier).finish();
+    if (undo == null || !hostContext.mounted) return;
+    showAppSnackBar(
+      hostContext,
+      message: AppLocalizations.of(hostContext).playlistsOrderSaved,
+      onUndo: undo,
+    );
   }
 
   List<AppMenuItem> _menuEntries(List<int> shownSongIds, VoidCallback? shuffleOptions) {

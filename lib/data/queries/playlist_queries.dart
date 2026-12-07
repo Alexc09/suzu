@@ -28,8 +28,10 @@ class PlaylistSummary {
 
 /// One playlist entry with its song.
 class PlaylistEntrySong {
-  const PlaylistEntrySong(this.songId, this.song);
+  const PlaylistEntrySong(this.entryId, this.songId, this.song);
 
+  /// Tells two entries of the same song apart.
+  final int entryId;
   final int songId;
 
   /// Null when the song is missing (file gone or deleted from the phone): the page leaves the
@@ -220,10 +222,11 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
 
   JoinedSelectStatement<HasResultSet, dynamic> _entrySongs(int playlistId) {
     final songs = attachedDatabase.songs;
-    return selectOnly(playlistSongs).join([
-        leftOuterJoin(songs, songs.id.equalsExp(playlistSongs.songId), useColumns: false),
-      ])
+    return selectOnly(
+        playlistSongs,
+      ).join([leftOuterJoin(songs, songs.id.equalsExp(playlistSongs.songId), useColumns: false)])
       ..addColumns([
+        playlistSongs.id,
         playlistSongs.songId,
         songs.isMissing,
         ...attachedDatabase.songQueries.librarySongColumns,
@@ -233,6 +236,7 @@ class PlaylistQueries extends DatabaseAccessor<AppDatabase> with _$PlaylistQueri
   }
 
   PlaylistEntrySong _entrySong(TypedResult row) => PlaylistEntrySong(
+    row.read(playlistSongs.id)!,
     row.read(playlistSongs.songId)!,
     row.read(attachedDatabase.songs.isMissing) == false
         ? attachedDatabase.songQueries.librarySongOf(row)

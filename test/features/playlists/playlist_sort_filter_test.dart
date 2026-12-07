@@ -283,7 +283,7 @@ void main() {
     expect(find.text('3 songs · 9 min'), findsOneWidget);
     expect(isFilterOn(tester), isFalse);
     expect(containerOf(tester).read(playlistSortProvider(key())), const SongSortChoice.myOrder());
-    expect(find.byTooltip('Move Sunday Static down'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
     await closeDatabase(tester, db);
   });
 

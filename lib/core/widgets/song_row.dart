@@ -38,6 +38,8 @@ class SongRow extends StatelessWidget {
     this.onTap,
     this.onMore,
     this.songId,
+    this.startsSelection = true,
+    this.moreBuilder,
   });
 
   final String title;
@@ -60,6 +62,13 @@ class SongRow extends StatelessWidget {
   /// The song's id: makes the row selectable inside a [SelectableSongList].
   final int? songId;
 
+  /// False where holding the row does something else (a playlist's songs are dragged). While
+  /// selecting, holding it ticks it all the same.
+  final bool startsSelection;
+
+  /// Gets the ⋮ button and may put something in its place, of the same size.
+  final Widget Function(Widget more)? moreBuilder;
+
   static const double _gap = 14;
 
   @override
@@ -69,6 +78,8 @@ class SongRow extends StatelessWidget {
     if (id == null || place == null) return _buildRow(context);
     return _SelectableSongRow(songId: id, place: place, row: this);
   }
+
+  static Widget _plainMore(Widget more) => more;
 
   /// [selection] is null outside selection mode, else whether this row is ticked.
   Widget _buildRow(BuildContext context, {bool? selection, VoidCallback? onSelectTap}) {
@@ -144,10 +155,12 @@ class SongRow extends StatelessWidget {
                 // Hidden but still taking its room while selecting, so rows don't shift.
                 Visibility.maintain(
                   visible: !isSelecting,
-                  child: IconButton(
-                    onPressed: onMore,
-                    tooltip: l10n.songMoreFor(title),
-                    icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+                  child: (moreBuilder ?? _plainMore)(
+                    IconButton(
+                      onPressed: onMore,
+                      tooltip: l10n.songMoreFor(title),
+                      icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
@@ -218,11 +231,12 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
       checked: selection,
       child: RawGestureDetector(
         gestures: {
-          LongPressGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-                () => LongPressGestureRecognizer(duration: AppMotion.selectionLongPress),
-                (recognizer) => recognizer.onLongPress = _onLongPress,
-              ),
+          if (widget.row.startsSelection || selection != null)
+            LongPressGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+                  () => LongPressGestureRecognizer(duration: AppMotion.selectionLongPress),
+                  (recognizer) => recognizer.onLongPress = _onLongPress,
+                ),
         },
         child: AnimatedContainer(
           duration: AppMotion.isReduced(context) ? Duration.zero : AppMotion.selectionTint,

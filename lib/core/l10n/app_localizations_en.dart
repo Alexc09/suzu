@@ -2194,25 +2194,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get playlistsMoveOrRemove => 'Move or remove songs';
-
-  @override
   String get playlistsDone => 'Done';
 
   @override
-  String playlistsMoveUp(String title) {
-    return 'Move $title up';
+  String get playlistsOrderSaved => 'New order saved';
+
+  @override
+  String playlistsSortedBy(String sort) {
+    return 'Songs are sorted by $sort';
   }
 
   @override
-  String playlistsMoveDown(String title) {
-    return 'Move $title down';
+  String get playlistsFilterIsOn => 'A filter is on';
+
+  @override
+  String get playlistsUseMyOrder => 'Use my order';
+
+  @override
+  String playlistsDragMode(String songs, String name) {
+    return 'Drag mode. $songs in $name. Done is at the top right.';
   }
 
   @override
-  String playlistsRemoveSong(String title) {
-    return 'Remove $title';
+  String playlistsSongAt(String title, int place, int total) {
+    return '$title, position $place of $total';
   }
+
+  @override
+  String playlistsSongPlace(int place, int total) {
+    return 'Position $place of $total';
+  }
+
+  @override
+  String get playlistsMoveSongs => 'Move songs';
+
+  @override
+  String get playlistsOrderUp => 'Move up';
+
+  @override
+  String get playlistsOrderDown => 'Move down';
 
   @override
   String get playlistsRemoveFromPlaylist => 'Remove from playlist';

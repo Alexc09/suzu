@@ -11,6 +11,7 @@ import '../theme/dark_theme_of.dart';
 import 'app_menu.dart';
 import 'glass_top_buttons.dart';
 import 'overhang.dart';
+import 'top_bar_done.dart';
 import 'wordmark_slot.dart';
 
 /// What the shell does for the top bars of the pages inside it.
@@ -111,6 +112,7 @@ class AppTopBar extends StatelessWidget {
     this.buttons = TopBarButtons.none,
     this.menuEntries = const [],
     this.header,
+    this.done,
   });
 
   /// Ignored when [showsWordmark] (Home).
@@ -135,6 +137,9 @@ class AppTopBar extends StatelessWidget {
 
   /// A part that stays under the bar on the same veil (the Library tabs, the search box).
   final Widget? header;
+
+  /// While set, this button is in the place of the buttons at the end.
+  final TopBarDone? done;
 
   bool get _isTitleFixed => onBack == null || hasFixedTitle;
 
@@ -187,7 +192,7 @@ class AppTopBar extends StatelessWidget {
   Widget _items(BuildContext context, BuildContext barContext) {
     final onBack = this.onBack;
     final endButtons = _endButtons(context);
-    return Padding(
+    final items = Padding(
       padding: EdgeInsetsDirectional.only(
         start: onBack == null ? _sidePadding : _sidePadding - GlassTopButtons.touchMargin(1),
         end: endButtons.isEmpty
@@ -217,9 +222,25 @@ class AppTopBar extends StatelessWidget {
               child: _title(barContext),
             ),
           ),
-          if (endButtons.isNotEmpty) GlassTopButtons(buttons: endButtons),
+          if (endButtons.isNotEmpty)
+            TopBarSwapped(
+              isShown: done == null,
+              child: GlassTopButtons(buttons: endButtons),
+            ),
         ],
       ),
+    );
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        items,
+        PositionedDirectional(
+          end: _sidePadding,
+          top: 0,
+          bottom: 0,
+          child: TopBarDoneSlot(done: done),
+        ),
+      ],
     );
   }
 

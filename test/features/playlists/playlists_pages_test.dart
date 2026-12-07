@@ -134,7 +134,7 @@ void main() {
   });
 
   for (final variant in themeVariants) {
-    testWidgets('playlist page and Edit order (${variant.name})', (tester) async {
+    testWidgets('playlist page and dragging songs (${variant.name})', (tester) async {
       usePhoneWindow(tester);
       final (db, songIds) = await tester.runAsync(seededDatabase) as (AppDatabase, List<int>);
       final id = await tester.runAsync(() async {
@@ -157,10 +157,8 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Reorder'));
       await settle(tester);
-      expect(find.text('Move or remove songs'), findsOneWidget);
-      await tester.scrollUntilVisible(find.byTooltip('Move Paper Lanterns down'), 100);
-      // Each edit row shows the artist under the title (design `.pl-edit-row`).
-      expect(find.text('Made-Up Band'), findsWidgets);
+      expect(find.text('Done'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byIcon(AppIcons.dragIndicator).last, 100);
       expect(
         find.text('2 songs · 6 min'),
         findsOneWidget,

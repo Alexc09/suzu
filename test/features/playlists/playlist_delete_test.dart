@@ -64,6 +64,11 @@ void main() {
     await settle(tester);
     expect(find.text('Paper Lanterns'), findsNWidgets(2));
 
+    // Holding a song drags it; the ⋮ selects.
+    await tester.tap(find.byTooltip('More options'));
+    await settle(tester);
+    await tester.tap(find.text('Select songs'));
+    await settle(tester);
     await tester.longPress(find.text('Paper Lanterns').last);
     await settle(tester);
     final selection = containerOf(tester).read(songSelectionProvider);

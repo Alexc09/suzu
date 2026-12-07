@@ -21,7 +21,7 @@ import 'playlists_actions.dart';
 
 /// The bar above a song list (design `.list-head`: padding 4 16 8 20): "12 songs here", then
 /// an optional Shuffle and a small filled "Play", in that order, Play at the end (user decision
-/// 2026-12-06, as in the design). In edit mode it says "Move or remove songs" with a small "Done".
+/// 2026-12-06, as in the design).
 class SongListHeader extends StatelessWidget {
   const SongListHeader({
     super.key,
@@ -110,10 +110,18 @@ class PlaylistSongRow extends ConsumerWidget {
     required this.song,
     required this.onTap,
     this.onRemoveFromPlaylist,
+    this.startsSelection = true,
+    this.moreBuilder,
   });
 
   final LibrarySong song;
-  final VoidCallback onTap;
+
+  /// Null while songs are dragged.
+  final VoidCallback? onTap;
+
+  /// See [SongRow.startsSelection] and [SongRow.moreBuilder].
+  final bool startsSelection;
+  final Widget Function(Widget more)? moreBuilder;
 
   /// Takes this row out of the playlist (with Undo); null outside a user playlist.
   final VoidCallback? onRemoveFromPlaylist;
@@ -146,6 +154,8 @@ class PlaylistSongRow extends ConsumerWidget {
           songMenuEntries(rowContext, ref, song, onRemoveFromPlaylist: onRemoveFromPlaylist),
         ),
         songId: song.id,
+        startsSelection: startsSelection,
+        moreBuilder: moreBuilder,
       ),
     );
   }

@@ -72,9 +72,10 @@ class SongSortScope {
 
 /// The Sort button above the list of [scope].
 class SongSortButton extends ConsumerWidget {
-  const SongSortButton({super.key, required this.scope});
+  const SongSortButton({super.key, required this.scope, this.beforeOpening});
 
   final SongSortScope scope;
+  final VoidCallback? beforeOpening;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,7 +84,10 @@ class SongSortButton extends ConsumerWidget {
     return SoftSortButton(
       name: choice.key.label(l10n),
       order: choice.key.directionName(l10n, choice.direction),
-      onPressed: () => showSortSheet(context, scope),
+      onPressed: () {
+        beforeOpening?.call();
+        showSortSheet(context, scope);
+      },
     );
   }
 }

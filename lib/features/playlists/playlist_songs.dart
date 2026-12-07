@@ -8,6 +8,7 @@ import '../../data/logic/song_sort.dart';
 import '../../shared/song_lists/active_filter_chips.dart';
 import '../../shared/song_lists/song_entries_sliver.dart';
 import '../../shared/song_lists/sort_sheet.dart';
+import 'order/movable_songs.dart';
 import 'playlist_widgets.dart';
 import 'shown_songs.dart';
 
@@ -21,6 +22,8 @@ class PlaylistSongsSliver extends ConsumerStatefulWidget {
     required this.shown,
     required this.onPlay,
     this.onRemove,
+    this.onHold,
+    this.beforeSortOrFilter,
   });
 
   final PlaylistKey playlist;
@@ -34,6 +37,13 @@ class PlaylistSongsSliver extends ConsumerStatefulWidget {
 
   /// "Remove from playlist"; null for a smart playlist.
   final ValueChanged<SongEntry>? onRemove;
+
+  /// A song was held: returns whether songs can be dragged now. Null for a smart playlist, where
+  /// holding selects.
+  final bool Function()? onHold;
+
+  /// Sort or Filter was tapped.
+  final VoidCallback? beforeSortOrFilter;
 
   @override
   ConsumerState<PlaylistSongsSliver> createState() => _PlaylistSongsSliverState();
@@ -91,23 +101,37 @@ class _PlaylistSongsSliverState extends ConsumerState<PlaylistSongsSliver> {
         SliverToBoxAdapter(
           child: SoftButtonBar(
             key: _sortLine,
-            sort: SongSortButton(scope: playlistSortScope(ref, playlist)),
-            filter: SongFilterButton(scope: filterScope),
+            sort: SongSortButton(
+              scope: playlistSortScope(ref, playlist),
+              beforeOpening: widget.beforeSortOrFilter,
+            ),
+            filter: SongFilterButton(scope: filterScope, beforeOpening: widget.beforeSortOrFilter),
           ),
         ),
         if (shown.isFilterActive) SliverToBoxAdapter(child: ActiveFilterChips(scope: filterScope)),
         if (shown.songIds.isEmpty)
           SliverToBoxAdapter(child: NoSongsMatchFilters(scope: filterScope))
+        else if (widget.onHold case final onHold?)
+          MovableSongs(
+            playlistId: playlist.id,
+            listKey: widget.listKey,
+            shown: shown,
+            onHold: onHold,
+            rowBuilder: (entry, look) => PlaylistSongRow(
+              song: entry.song,
+              onTap: look.isOrdering ? null : () => widget.onPlay(entry.indexInSongs),
+              onRemoveFromPlaylist: onRemove == null ? null : () => onRemove(entry),
+              startsSelection: shown.songIds.length < 2 && !look.isOrdering,
+              moreBuilder: look.moreBuilder,
+            ),
+          )
         else
           SongEntriesSliver(
             listKey: widget.listKey,
             entries: shown.entries,
             songIds: shown.songIds,
-            rowBuilder: (entry) => PlaylistSongRow(
-              song: entry.song,
-              onTap: () => widget.onPlay(entry.indexInSongs),
-              onRemoveFromPlaylist: onRemove == null ? null : () => onRemove(entry),
-            ),
+            rowBuilder: (entry) =>
+                PlaylistSongRow(song: entry.song, onTap: () => widget.onPlay(entry.indexInSongs)),
           ),
       ],
     );

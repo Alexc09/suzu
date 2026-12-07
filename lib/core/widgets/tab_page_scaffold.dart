@@ -13,8 +13,10 @@ import 'app_menu.dart';
 import 'app_top_bar.dart';
 import 'overhang.dart';
 import 'tab_change.dart';
+import 'top_bar_done.dart';
 
 export 'app_top_bar.dart' show TopBarButtons;
+export 'top_bar_done.dart' show TopBarDone;
 
 /// A picture that fills the top of a page, also behind the clock and the top bar, which take the
 /// dark theme's colours while they lie on it.
@@ -49,6 +51,7 @@ class TabPageScaffold extends StatefulWidget {
     this.hero,
     this.contentKey,
     this.scrollController,
+    this.done,
   });
 
   final String? title;
@@ -78,6 +81,9 @@ class TabPageScaffold extends StatefulWidget {
 
   /// Lets the shell scroll a tab back to the top when its nav item is tapped again.
   final ScrollController? scrollController;
+
+  /// Takes the place of Search and ⋮ while the page is in a mode of its own.
+  final TopBarDone? done;
 
   @override
   State<TabPageScaffold> createState() => _TabPageScaffoldState();
@@ -213,6 +219,7 @@ class _TabPageScaffoldState extends State<TabPageScaffold> with SingleTickerProv
             },
             menuEntries: widget.menuEntries,
             header: widget.header,
+            done: widget.done,
           ),
         ),
       ),

@@ -20,14 +20,18 @@ import 'song_filter_scope.dart';
 
 /// The Filter button above the list of [scope].
 class SongFilterButton extends ConsumerWidget {
-  const SongFilterButton({super.key, required this.scope});
+  const SongFilterButton({super.key, required this.scope, this.beforeOpening});
 
   final SongFilterScope scope;
+  final VoidCallback? beforeOpening;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SoftFilterButton(
     count: activeFilterOf(ref.watch, scope.filter).pickCount,
-    onPressed: () => showFilterSheet(context, scope),
+    onPressed: () {
+      beforeOpening?.call();
+      showFilterSheet(context, scope);
+    },
   );
 }
 

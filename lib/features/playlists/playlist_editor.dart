@@ -26,15 +26,6 @@ class PlaylistEditor {
 
   Future<void> rename(int playlistId, String name) => _playlists.rename(playlistId, name);
 
-  /// "New playlist" from Add to playlist: makes it and puts [songId] in first.
-  Future<int> createWithSong(String name, int songId) async {
-    final id = await _playlists.create(name);
-    await _playlists.addSongs(id, [songId]);
-    return id;
-  }
-
-  Future<void> addSong(int playlistId, int songId) => _playlists.addSongs(playlistId, [songId]);
-
   /// Removes the entry at [index] (in the playlist's order).
   Future<RemovedEntry> removeAt(int playlistId, int index) async {
     final entries = await _playlists.entries(playlistId);
@@ -42,15 +33,6 @@ class PlaylistEditor {
     final entry = entries[index];
     await _playlists.removeEntry(playlistId, entry.id);
     return RemovedEntry(playlistId: playlistId, songId: entry.songId, position: index);
-  }
-
-  /// Removes the last time [songId] appears in the playlist (Add to playlist's "take the song
-  /// out"). Null when the song is not in it.
-  Future<RemovedEntry?> removeSong(int playlistId, int songId) async {
-    final entries = await _playlists.entries(playlistId);
-    final index = entries.lastIndexWhere((e) => e.songId == songId);
-    if (index < 0) return null;
-    return removeAt(playlistId, index);
   }
 
   /// Removes every entry of [songIds] (Remove from playlist on ticked songs). The entries come
@@ -85,11 +67,6 @@ class PlaylistEditor {
       await _playlists.moveEntry(removed.playlistId, count - 1, target);
     }
   }
-
-  /// Swaps the entries at [firstIndex] and [secondIndex] (places in the whole playlist); the
-  /// entries between them stay where they are.
-  Future<void> swap(int playlistId, int firstIndex, int secondIndex) =>
-      _playlists.swapEntries(playlistId, firstIndex, secondIndex);
 }
 
 final playlistEditorProvider = Provider<PlaylistEditor>(

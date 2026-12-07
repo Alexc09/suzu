@@ -1,5 +1,8 @@
+import 'package:collection/collection.dart';
+
 import '../clock.dart';
 import '../database/app_database.dart';
+import '../logic/entry_order.dart';
 import '../logic/song_sort.dart';
 import '../queries/playlist_queries.dart';
 
@@ -37,8 +40,7 @@ class PlaylistRepository {
   }
 
   /// Remembers how the playlist's page is sorted. The playlist's own order stays as it is.
-  Future<void> saveSort(int playlistId, SongSortChoice sort) =>
-      _queries.saveSort(playlistId, sort);
+  Future<void> saveSort(int playlistId, SongSortChoice sort) => _queries.saveSort(playlistId, sort);
 
   /// Deletes it and returns it as it was (for [restore]), or null when there was none.
   Future<DeletedPlaylist?> delete(int playlistId) => _db.transaction(() async {
@@ -179,20 +181,17 @@ class PlaylistRepository {
     });
   }
 
-  /// Swaps the entries at [firstIndex] and [secondIndex] (indexes in the
-  /// current order); every other entry keeps its place.
-  Future<void> swapEntries(int playlistId, int firstIndex, int secondIndex) {
-    return _db.transaction(() async {
-      final ids = [for (final e in await _queries.entries(playlistId)) e.id];
-      RangeError.checkValidIndex(firstIndex, ids, 'firstIndex');
-      RangeError.checkValidIndex(secondIndex, ids, 'secondIndex');
-      final first = ids[firstIndex];
-      ids[firstIndex] = ids[secondIndex];
-      ids[secondIndex] = first;
-      await _queries.writePositions(ids);
-      await _queries.touch(playlistId, _clock());
-    });
-  }
+  /// Puts the entries [entryIds] in this order ([withOrder]), checked against the playlist as it
+  /// is now. Returns the order of all entries from before, which undoes it, or null when nothing
+  /// had to change.
+  Future<List<int>?> reorder(int playlistId, List<int> entryIds) => _db.transaction(() async {
+    final before = [for (final entry in await _queries.entries(playlistId)) entry.id];
+    final after = withOrder(before, entryIds);
+    if (const ListEquality<int>().equals(before, after)) return null;
+    await _queries.writePositions(after);
+    await _queries.touch(playlistId, _clock());
+    return before;
+  });
 
   String _checkedName(String name) {
     final trimmed = name.trim();

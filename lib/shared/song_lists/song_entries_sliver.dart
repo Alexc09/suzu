@@ -33,6 +33,8 @@ class SongEntriesSliver extends ConsumerWidget {
     required this.entries,
     required this.songIds,
     required this.rowBuilder,
+    this.rowKey,
+    this.sliverBuilder = _plainList,
   });
 
   /// Tells this list apart for selection mode and the strip.
@@ -43,23 +45,47 @@ class SongEntriesSliver extends ConsumerWidget {
   final List<int> songIds;
   final Widget Function(SongEntry entry) rowBuilder;
 
+  /// Tells a row apart from all others, so it keeps its state when the order changes. For a list
+  /// whose songs can be moved.
+  final Key Function(SongEntry entry)? rowKey;
+
+  /// The list itself, for one that draws its rows in its own way.
+  final Widget Function(SliverChildDelegate rows) sliverBuilder;
+
+  static Widget _plainList(SliverChildDelegate rows) => SliverList(delegate: rows);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final undo = ref.watch(inListUndoProvider);
     final stripAt = stripEntryIndex(entries, inListUndoIndex(undo, listKey, songIds));
+    final rowKey = this.rowKey;
+    final indexOfRow = rowKey == null
+        ? null
+        : {
+            for (final (index, entry) in entries.indexed)
+              if (entry is SongEntry)
+                rowKey(entry): stripAt != null && index >= stripAt ? index + 1 : index,
+          };
     return SelectableSongList(
       listKey: listKey,
       songIds: songIds,
-      child: SliverList.builder(
-        itemCount: entries.length + (stripAt == null ? 0 : 1),
-        itemBuilder: (context, itemIndex) {
-          if (itemIndex == stripAt) return InListUndoStrip(undo: undo!);
-          final index = stripAt != null && itemIndex > stripAt ? itemIndex - 1 : itemIndex;
-          return switch (entries[index]) {
-            HeaderEntry(:final header) => _GroupHeader(header: header),
-            final SongEntry entry => rowBuilder(entry),
-          };
-        },
+      child: sliverBuilder(
+        SliverChildBuilderDelegate(
+          childCount: entries.length + (stripAt == null ? 0 : 1),
+          findChildIndexCallback: indexOfRow == null ? null : (key) => indexOfRow[key],
+          (context, itemIndex) {
+            if (itemIndex == stripAt) return InListUndoStrip(undo: undo!);
+            final index = stripAt != null && itemIndex > stripAt ? itemIndex - 1 : itemIndex;
+            return switch (entries[index]) {
+              HeaderEntry(:final header) => _GroupHeader(header: header),
+              final SongEntry entry when rowKey != null => KeyedSubtree(
+                key: rowKey(entry),
+                child: rowBuilder(entry),
+              ),
+              final SongEntry entry => rowBuilder(entry),
+            };
+          },
+        ),
       ),
     );
   }

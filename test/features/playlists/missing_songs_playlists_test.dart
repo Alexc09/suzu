@@ -4,6 +4,7 @@ import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/features/playlists/favourites_view_model.dart';
+import 'package:music_player/features/playlists/order/playlist_order.dart';
 import 'package:music_player/features/playlists/playlist_view_model.dart';
 import 'package:music_player/features/playlists/playlists_view_model.dart';
 
@@ -124,20 +125,21 @@ void main() {
       expect([for (final s in sub.read().songs) s.id], [ids[0], ids[2], ids[3]]);
     });
 
-    test('move up swaps with the row above; the hidden song keeps its place', () async {
-      await viewModel.moveUp(1); // c above a
-      await settle();
-      expect(await entrySongIds(playlistId), [ids[2], ids[1], ids[0], ids[3]]);
-      expect([for (final s in sub.read().songs) s.id], [ids[2], ids[0], ids[3]]);
-    });
-
-    test('move down swaps with the row below; the hidden song keeps its place', () async {
-      await viewModel.moveDown(0); // a below c
-      await settle();
-      expect(await entrySongIds(playlistId), [ids[2], ids[1], ids[0], ids[3]]);
-      await viewModel.moveDown(1); // a below d
+    test('songs that show share out their places; the hidden song keeps its own', () async {
+      final provider = playlistOrderProvider(playlistId);
+      container.listen(provider, (_, _) {});
+      final order = container.read(provider.notifier)..start();
+      order.move(sub.read().entryIds[0], 2); // a below d
+      final undo = await order.finish();
       await settle();
       expect(await entrySongIds(playlistId), [ids[2], ids[1], ids[3], ids[0]]);
+      expect([for (final s in sub.read().songs) s.id], [ids[2], ids[3], ids[0]]);
+
+      // The hidden song came back since.
+      await container.read(libraryRepositoryProvider).setSongsMissing([ids[1]], isMissing: false);
+      undo!();
+      await settle();
+      expect(await entrySongIds(playlistId), ids);
     });
 
     test('remove takes out the row\'s own entry, and Undo puts it back there', () async {

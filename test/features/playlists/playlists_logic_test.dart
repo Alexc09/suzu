@@ -6,6 +6,7 @@ import 'package:music_player/data/logic/song_sort.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/playlist_repository.dart';
 import 'package:music_player/features/playlists/playlist_names.dart';
+import 'package:music_player/features/playlists/order/playlist_order.dart';
 import 'package:music_player/features/playlists/playlist_view_model.dart';
 import 'package:music_player/features/playlists/playlists_actions.dart';
 import 'package:music_player/features/playlists/playlists_view_model.dart';
@@ -144,7 +145,10 @@ void main() {
     );
 
     final viewModel = container.read(provider.notifier);
-    await viewModel.moveDown(0);
+    container.listen(playlistOrderProvider(id), (_, _) {});
+    final order = container.read(playlistOrderProvider(id).notifier)..start();
+    order.move(sub.read().entryIds[0], 1);
+    await order.finish();
     await _settle();
     expect([for (final s in sub.read().songs) s.id], [songIds[1], songIds[0], songIds[2]]);
 

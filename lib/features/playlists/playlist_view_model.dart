@@ -20,7 +20,7 @@ class PlaylistState {
     this.savedSort,
     this.songs = const [],
     this.entryPositions = const [],
-    this.isEditing = false,
+    this.entryIds = const [],
   });
 
   /// Until both the playlist's row and its songs are read, so the page never shows the songs in
@@ -43,8 +43,8 @@ class PlaylistState {
   /// included), so edits change the right entry.
   final List<int> entryPositions;
 
-  /// "Edit order" mode: ↑, ↓ and remove on each row (spec §4.7).
-  final bool isEditing;
+  /// For each row of [songs], the id of its entry, which tells a song that is in twice apart.
+  final List<int> entryIds;
 
   PlaylistState copyWith({
     bool? isLoading,
@@ -54,7 +54,7 @@ class PlaylistState {
     SongSortChoice? savedSort,
     List<LibrarySong>? songs,
     List<int>? entryPositions,
-    bool? isEditing,
+    List<int>? entryIds,
   }) => PlaylistState(
     isLoading: isLoading ?? this.isLoading,
     loadError: loadError ?? this.loadError,
@@ -63,7 +63,7 @@ class PlaylistState {
     savedSort: savedSort ?? this.savedSort,
     songs: songs ?? this.songs,
     entryPositions: entryPositions ?? this.entryPositions,
-    isEditing: isEditing ?? this.isEditing,
+    entryIds: entryIds ?? this.entryIds,
   );
 
   @override
@@ -76,7 +76,7 @@ class PlaylistState {
       other.savedSort == savedSort &&
       const ListEquality<LibrarySong>().equals(other.songs, songs) &&
       const ListEquality<int>().equals(other.entryPositions, entryPositions) &&
-      other.isEditing == isEditing;
+      const ListEquality<int>().equals(other.entryIds, entryIds);
 
   @override
   int get hashCode => Object.hash(
@@ -87,12 +87,12 @@ class PlaylistState {
     savedSort,
     Object.hashAll(songs),
     Object.hashAll(entryPositions),
-    isEditing,
+    Object.hashAll(entryIds),
   );
 }
 
-/// A user playlist (spec §4.7): its songs in the user's order, and Edit order (move up or down,
-/// remove with Undo). Rows are the present songs; every edit goes to the row's entry, so hidden
+/// A user playlist (spec §4.7): its songs in the user's order, and Remove with Undo. Moving songs
+/// is `playlistOrderProvider`'s. Rows are the present songs; every edit goes to the row's entry, so hidden
 /// (missing) entries keep their places. What the page shows of them: `shownSongsProvider`.
 class PlaylistViewModel extends Notifier<PlaylistState> {
   PlaylistViewModel(this.playlistId);
@@ -133,32 +133,24 @@ class PlaylistViewModel extends Notifier<PlaylistState> {
   void _onEntries(List<PlaylistEntrySong> entries) {
     final songs = <LibrarySong>[];
     final positions = <int>[];
+    final entryIds = <int>[];
     for (var i = 0; i < entries.length; i++) {
       final song = entries[i].song;
       if (song == null) continue;
       songs.add(song);
       positions.add(i);
+      entryIds.add(entries[i].entryId);
     }
     _hasEntries = true;
-    state = state.copyWith(isLoading: !_hasRow, songs: songs, entryPositions: positions);
+    state = state.copyWith(
+      isLoading: !_hasRow,
+      songs: songs,
+      entryPositions: positions,
+      entryIds: entryIds,
+    );
   }
 
   void _onError(Object error) => state = state.copyWith(isLoading: false, loadError: error);
-
-  void setEditing(bool isEditing) => state = state.copyWith(isEditing: isEditing);
-
-  /// Swaps row [index] with the row above. With hidden songs between them, the two entries
-  /// trade places and the hidden ones stay where they are.
-  Future<void> moveUp(int index) => index <= 0 ? Future.value() : _swapRows(index, index - 1);
-
-  /// Swaps row [index] with the row below (see [moveUp]).
-  Future<void> moveDown(int index) =>
-      index >= state.songs.length - 1 ? Future.value() : _swapRows(index, index + 1);
-
-  Future<void> _swapRows(int first, int second) {
-    final positions = state.entryPositions;
-    return _editor.swap(playlistId, positions[first], positions[second]);
-  }
 
   /// Removes the entry of row [index]; Undo puts it back in the same place.
   Future<RemovedEntry> removeAt(int index) =>

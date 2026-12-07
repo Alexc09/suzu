@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/logic/entry_order.dart';
 import '../../data/logic/song_filter.dart';
 import '../../data/logic/song_sort.dart';
 import '../../data/providers.dart';
 import '../../shared/song_lists/library_tags.dart';
 import '../../shared/song_lists/song_filter_scope.dart';
 import '../../shared/song_lists/sort_sheet.dart';
+import 'order/playlist_order.dart';
 import 'playlist_length.dart';
 import 'playlist_view_model.dart';
 import 'smart/smart_playlist_data.dart';
@@ -99,6 +101,7 @@ class ShownSongs {
     required this.duration,
     required this.isFilterActive,
     required this._placesInPlaylist,
+    this._entryIds,
   });
 
   /// Songs with the month or year headers of the date sorts.
@@ -109,13 +112,27 @@ class ShownSongs {
   final Duration duration;
   final bool isFilterActive;
 
-  /// For each song that was sorted, its place in the whole playlist; null when all were.
+  /// For each song that was sorted, its place in the whole playlist; null when it is the same.
   final List<int>? _placesInPlaylist;
+
+  /// The entry of each song of the whole playlist; null for a smart playlist.
+  final List<int>? _entryIds;
 
   /// The place of [entry] in `PlaylistState.songs`. A playlist may hold a song twice, so its id
   /// does not tell.
   int placeInPlaylist(SongEntry entry) =>
       _placesInPlaylist?[entry.sourceIndex] ?? entry.sourceIndex;
+
+  /// The playlist's entry behind [entry]; null in a smart playlist, which has none.
+  int? entryIdOf(SongEntry entry) => _entryIds?[placeInPlaylist(entry)];
+
+  /// The place among [songIds] of the playlist's entry [entryId]; null when it does not show.
+  int? placeOfEntry(int entryId) {
+    for (final entry in entries) {
+      if (entry is SongEntry && entryIdOf(entry) == entryId) return entry.indexInSongs;
+    }
+    return null;
+  }
 }
 
 /// Null until the playlist is loaded (and, for a long one, sorted the first time).
@@ -126,9 +143,19 @@ final shownSongsProvider = FutureProvider.autoDispose.family<ShownSongs?, Playli
   final songs = ref.watch(playlistSongsProvider(playlist)).value;
   final sort = ref.watch(playlistSortProvider(playlist));
   final selection = activeFilterOf(ref.watch, playlistFilterProvider(playlist));
+  final entryIds = playlist.isSmart
+      ? null
+      : ref.watch(playlistViewModelProvider(playlist.id).select((state) => state.entryIds));
+  final movedOrder = playlist.isSmart
+      ? null
+      : ref.watch(playlistOrderProvider(playlist.id).select((order) => order.entryIds));
   if (songs == null) return null;
 
   List<int>? places;
+  if (movedOrder != null && sort.key == SongSortKey.myOrder && selection.isEmpty) {
+    final placeOfEntry = {for (final (place, id) in entryIds!.indexed) id: place};
+    places = [for (final id in withOrder(entryIds, movedOrder)) placeOfEntry[id]!];
+  }
   if (!selection.isEmpty) {
     final tags = selection.needsTags ? ref.watch(libraryTagsProvider).value?.filterTags : null;
     final stars = selection.minStars == null ? null : ref.watch(songRatingsProvider).value;
@@ -146,8 +173,9 @@ final shownSongsProvider = FutureProvider.autoDispose.family<ShownSongs?, Playli
         if (entry is SongEntry) entry.song.id,
     ],
     duration: totalDuration(passing),
-    isFilterActive: places != null,
+    isFilterActive: !selection.isEmpty,
     placesInPlaylist: places,
+    entryIds: entryIds,
   );
   // Without a Future for a short list, so the page never shows a frame without its songs.
   final sorted = sortSongsOffFrame(passing, sort, headers: SongGroupHeaders.datesOnly);

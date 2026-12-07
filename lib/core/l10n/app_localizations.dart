@@ -3098,35 +3098,71 @@ abstract class AppLocalizations {
   /// **'Removed “{title}”'**
   String playlistsRemoved(String title);
 
-  /// No description provided for @playlistsMoveOrRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Move or remove songs'**
-  String get playlistsMoveOrRemove;
-
   /// No description provided for @playlistsDone.
   ///
   /// In en, this message translates to:
   /// **'Done'**
   String get playlistsDone;
 
-  /// No description provided for @playlistsMoveUp.
+  /// No description provided for @playlistsOrderSaved.
   ///
   /// In en, this message translates to:
-  /// **'Move {title} up'**
-  String playlistsMoveUp(String title);
+  /// **'New order saved'**
+  String get playlistsOrderSaved;
 
-  /// No description provided for @playlistsMoveDown.
+  /// Why a song can't be dragged now; with “Use my order”. {sort} is a sort's name in small letters, such as “title”.
   ///
   /// In en, this message translates to:
-  /// **'Move {title} down'**
-  String playlistsMoveDown(String title);
+  /// **'Songs are sorted by {sort}'**
+  String playlistsSortedBy(String sort);
 
-  /// No description provided for @playlistsRemoveSong.
+  /// Why a song can't be dragged now; with “Use my order”.
   ///
   /// In en, this message translates to:
-  /// **'Remove {title}'**
-  String playlistsRemoveSong(String title);
+  /// **'A filter is on'**
+  String get playlistsFilterIsOn;
+
+  /// No description provided for @playlistsUseMyOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my order'**
+  String get playlistsUseMyOrder;
+
+  /// Read out when songs can be moved. {songs} is “22 songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag mode. {songs} in {name}. Done is at the top right.'**
+  String playlistsDragMode(String songs, String name);
+
+  /// Read out after a song was moved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, position {place} of {total}'**
+  String playlistsSongAt(String title, int place, int total);
+
+  /// For a screen reader, on a song that can be moved.
+  ///
+  /// In en, this message translates to:
+  /// **'Position {place} of {total}'**
+  String playlistsSongPlace(int place, int total);
+
+  /// What holding a song does, for a screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Move songs'**
+  String get playlistsMoveSongs;
+
+  /// No description provided for @playlistsOrderUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get playlistsOrderUp;
+
+  /// No description provided for @playlistsOrderDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get playlistsOrderDown;
 
   /// Song ⋮ menu item and selection bar button on a playlist page: takes the song out of the playlist (the file stays), with Undo.
   ///
