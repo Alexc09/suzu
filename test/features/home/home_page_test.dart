@@ -30,6 +30,14 @@ class _FixedHomeViewModel extends HomeViewModel {
     }
     return _state;
   }
+
+  int? hiddenMix;
+
+  @override
+  Future<Future<void> Function()> hideMix(int mixIndex) async {
+    hiddenMix = mixIndex;
+    return () async => hiddenMix = null;
+  }
 }
 
 HomeSong _song(int id, String title) =>
@@ -322,6 +330,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_moreLikeTitle), findsOneWidget);
     expect(find.text('Tin Garden'), findsOneWidget);
+  });
+
+  testWidgets('a sound mix ⋮ › Hide this row says so, with an Undo', (tester) async {
+    await show(tester, _full);
+    await scrollTo(tester, find.text(_calmTitle));
+    await tester.tap(find.byTooltip('More for $_calmTitle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide this row'));
+    await tester.pumpAndSettle();
+    final viewModel =
+        ProviderScope.containerOf(
+              tester.element(find.byType(HomePage)),
+            ).read(homeViewModelProvider.notifier)
+            as _FixedHomeViewModel;
+    expect(viewModel.hiddenMix, _calmMix.mixIndex);
+    expect(find.text('“$_calmTitle” hidden. It won’t come back on Home.'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(viewModel.hiddenMix, isNull);
   });
 
   testWidgets('the chevron collapses and expands an AI row', (tester) async {
