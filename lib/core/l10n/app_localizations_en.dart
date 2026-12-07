@@ -1168,7 +1168,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get musicPlacesNotSupported =>
-      'That folder can\'t be used. Pick a folder on phone storage or an SD card.';
+      'That folder can’t be used. Pick a folder on phone storage or an SD card.';
+
+  @override
+  String get musicPlacesPickAgain => 'Pick again';
 
   @override
   String get musicPlacesOtherHeader => 'Other places';
@@ -5287,8 +5290,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playbackHeadphones => 'Play when headphones are plugged in';
 
   @override
-  String get playbackHeadphonesSubtitle =>
-      'Wired and USB headphones. Bluetooth is under Car and Bluetooth.';
+  String get playbackHeadphonesSubtitle => 'Wired and USB headphones';
 
   @override
   String get playbackGroupAdvanced => 'Advanced';

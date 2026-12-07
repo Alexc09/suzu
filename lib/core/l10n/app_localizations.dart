@@ -1649,8 +1649,14 @@ abstract class AppLocalizations {
   /// Snackbar when the picked folder has no path (a cloud drive or a whole storage volume).
   ///
   /// In en, this message translates to:
-  /// **'That folder can\'t be used. Pick a folder on phone storage or an SD card.'**
+  /// **'That folder can’t be used. Pick a folder on phone storage or an SD card.'**
   String get musicPlacesNotSupported;
+
+  /// Button of the message after a folder that can’t be added: opens the folder picker again.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick again'**
+  String get musicPlacesPickAgain;
 
   /// First-start folders step: group label above the folders the user added.
   ///
@@ -7103,7 +7109,7 @@ abstract class AppLocalizations {
   /// No description provided for @playbackHeadphonesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Wired and USB headphones. Bluetooth is under Car and Bluetooth.'**
+  /// **'Wired and USB headphones'**
   String get playbackHeadphonesSubtitle;
 
   /// Settings › Playback group label.

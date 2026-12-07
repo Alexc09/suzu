@@ -146,12 +146,9 @@ class _PlaceActions {
       case PlacePickOutcome.cancelled:
         return;
       case PlacePickOutcome.notSupported:
-        showAppSnackBar(_context, message: l10n.musicPlacesNotSupported);
+        _sayPickAgain(l10n.musicPlacesNotSupported);
       case PlacePickOutcome.alreadyListed:
-        showAppSnackBar(
-          _context,
-          message: l10n.musicPlacesAlready(musicPlaceName(l10n, pick.place!)),
-        );
+        _sayPickAgain(l10n.musicPlacesAlready(musicPlaceName(l10n, pick.place!)));
       case PlacePickOutcome.added:
         final place = pick.place!;
         final name = musicPlaceName(l10n, place);
@@ -164,6 +161,13 @@ class _PlaceActions {
         );
     }
   }
+
+  void _sayPickAgain(String message) => showAppSnackBar(
+    _context,
+    message: message,
+    actionLabel: AppLocalizations.of(_context).musicPlacesPickAgain,
+    onUndo: add,
+  );
 
   Future<void> remove(String place) async {
     final l10n = AppLocalizations.of(_context);
