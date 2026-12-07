@@ -1,12 +1,14 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
 import 'package:music_player/core/widgets/app_top_bar.dart';
 import 'package:music_player/core/widgets/mini_player.dart';
+import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
 import 'package:music_player/core/widgets/undo_snackbar.dart';
 
@@ -35,17 +37,6 @@ void main() {
         });
       }
     }
-  });
-
-  testWidgets('fixed colour themes paint the mini player with their own colour', (tester) async {
-    await loadAppFonts();
-    await tester.pumpWidget(
-      themedApp(sharedWidgetSamples['mini player']!(), colorTheme: AppColorTheme.candy),
-    );
-    final box = tester.widget<Container>(
-      find.descendant(of: find.byType(MiniPlayer), matching: find.byType(Container)).first,
-    );
-    expect((box.decoration! as BoxDecoration).color, const Color(0xFFFEFFBF));
   });
 
   testWidgets('song row: unknown artist, playing bars, and a labelled menu button', (tester) async {
@@ -88,7 +79,9 @@ void main() {
     );
   });
 
-  testWidgets('a list has Search in its top bar, and ⋮ only with choices of its own', (tester) async {
+  testWidgets('a list has Search in its top bar, and ⋮ only with choices of its own', (
+    tester,
+  ) async {
     await tester.pumpWidget(themedApp(const AppTopBar(buttons: TopBarButtons.list)));
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.byTooltip('More options'), findsNothing);
@@ -125,11 +118,7 @@ void main() {
     final taps = <int>[];
     await tester.pumpWidget(
       themedApp(
-        AppBottomNav(
-          labels: const ['Home', 'Library'],
-          selectedIndex: 1,
-          onSelected: taps.add,
-        ),
+        AppBottomNav(labels: const ['Home', 'Library'], selectedIndex: 1, onSelected: taps.add),
       ),
     );
     await tester.tap(find.text('Home'));
@@ -195,6 +184,53 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
+    });
+
+    testWidgets('is a 64 high capsule with a round 48 cover, squashed while pressed', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedApp(sharedWidgetSamples['mini player']!()));
+      final capsule = find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.byType(GlassPane),
+      );
+      expect(tester.widget<GlassPane>(capsule).kind, GlassKind.miniPlayer);
+      expect(tester.getSize(capsule).height, 64);
+      final cover = tester.widget<SongCover>(
+        find.descendant(of: capsule, matching: find.byType(SongCover)),
+      );
+      expect((cover.size, cover.radius), (48, 24));
+
+      final rest = tester.getRect(capsule);
+      final press = await tester.startGesture(tester.getCenter(capsule));
+      await tester.pump(kPressTimeout);
+      await tester.pump(const Duration(milliseconds: 120));
+      final pressed = tester.getRect(capsule);
+      expect(pressed.width / rest.width, moreOrLessEquals(1.02, epsilon: 0.001));
+      expect(pressed.height / rest.height, moreOrLessEquals(0.93, epsilon: 0.001));
+      await press.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(capsule).height, moreOrLessEquals(rest.height, epsilon: 0.1));
+    });
+
+    testWidgets('a swipe moves the song, not the capsule', (tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(themedApp(sharedWidgetSamples['mini player']!()));
+      final capsule = find.descendant(
+        of: find.byType(MiniPlayer),
+        matching: find.byType(GlassPane),
+      );
+      final capsuleAtRest = tester.getRect(capsule);
+      final titleAtRest = tester.getTopLeft(find.text('Morning Light')).dx;
+      final drag = await tester.startGesture(tester.getCenter(capsule));
+      await drag.moveBy(const Offset(-30, 0));
+      await drag.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Morning Light')).dx, lessThan(titleAtRest - 25));
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(capsule).left, moreOrLessEquals(capsuleAtRest.left, epsilon: 0.1));
+      expect(tester.getTopLeft(find.text('Morning Light')).dx, titleAtRest);
     });
 
     testWidgets('tap opens Now playing; the play button plays', (tester) async {

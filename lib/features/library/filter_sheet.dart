@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../data/analysis/analysis_running.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/l10n/language_name.dart';
@@ -121,40 +122,25 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
         tags != null &&
         tags.analysedSongCount < songCount &&
         (ref.watch(analysisProgressProvider).value?.isActive ?? false);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flexible(
-          // The footer keeps clear of the bottom bars; the frame's own bottom space would sit
-          // between the chips and the footer as an empty band (review R1-B05).
-          child: MediaQuery.removePadding(
-            context: context,
-            removeBottom: true,
-            child: BottomSheetFrame(
-              title: l10n.libraryFilterSheetTitle,
-              // It explains how several groups work together.
-              subtitle: tags == null ? null : l10n.libraryFilterSheetSubtitle,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (isAnalysing)
-                    _Note(icon: AppIcons.info, text: l10n.libraryFilterAnalysingNote),
-                  _GroupLabel(l10n.libraryFilterRating),
-                  FilterRatingPicker(
-                    minStars: selection.minStars,
-                    counts: counts,
-                    onTapStar: notifier.tapStar,
-                    onClear: notifier.clearStars,
-                  ),
-                  if (tags != null) ..._tagGroups(l10n, tags, selection, counts),
-                ],
-              ),
-            ),
+    return BottomSheetFrame(
+      title: l10n.libraryFilterSheetTitle,
+      // It explains how several groups work together.
+      subtitle: tags == null ? null : l10n.libraryFilterSheetSubtitle,
+      footer: _Footer(selection: selection, matchCount: counts.matchCount, songCount: songCount),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isAnalysing) _Note(icon: AppIcons.info, text: l10n.libraryFilterAnalysingNote),
+          _GroupLabel(l10n.libraryFilterRating),
+          FilterRatingPicker(
+            minStars: selection.minStars,
+            counts: counts,
+            onTapStar: notifier.tapStar,
+            onClear: notifier.clearStars,
           ),
-        ),
-        _Footer(selection: selection, matchCount: counts.matchCount, songCount: songCount),
-      ],
+          if (tags != null) ..._tagGroups(l10n, tags, selection, counts),
+        ],
+      ),
     );
   }
 
@@ -398,7 +384,8 @@ class _TempoPicker extends ConsumerWidget {
             ],
           ),
           if (hasRange)
-            RangeSlider(
+            GlassRangeSlider(
+              surface: context.colors.surfaceContainer,
               min: bounds.low.toDouble(),
               max: bounds.high.toDouble(),
               divisions: bounds.high - bounds.low,
@@ -456,31 +443,21 @@ class _Footer extends ConsumerWidget {
         : matchCount > 0
         ? l10n.libraryFilterShow(matchCount)
         : l10n.libraryFilterNoMatch;
-    return Material(
-      color: context.colors.surfaceContainer,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // The design's sheet buttons: 16 dp above and at the sides, 4 + 12 dp below.
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Row(
-            children: [
-              PillButton(
-                label: l10n.libraryFilterClearAll,
-                style: PillButtonStyle.tonal,
-                onPressed: hasPicks ? notifier.clear : null,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: PillButton(
-                  label: showLabel,
-                  onPressed: hasPicks && matchCount == 0 ? null : () => Navigator.of(context).pop(),
-                ),
-              ),
-            ],
+    return Row(
+      children: [
+        PillButton(
+          label: l10n.libraryFilterClearAll,
+          style: PillButtonStyle.tonal,
+          onPressed: hasPicks ? notifier.clear : null,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: PillButton(
+            label: showLabel,
+            onPressed: hasPicks && matchCount == 0 ? null : () => Navigator.of(context).pop(),
           ),
         ),
-      ),
+      ],
     );
   }
 }

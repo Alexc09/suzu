@@ -6,6 +6,25 @@ import 'glass_drop.dart';
 import 'glass_scope.dart';
 import 'glass_values.dart';
 
+/// What a choice's drop lies in.
+abstract final class GlassChoiceWell {
+  static const double radius = 24;
+
+  static BoxDecoration decorationOf(BuildContext context) {
+    final controls = GlassControlColors.of(context);
+    return BoxDecoration(
+      color: controls.well,
+      borderRadius: BorderRadius.circular(radius),
+      border: GlassHost.programsOf(context) == null
+          ? null
+          : Border.all(
+              color: controls.tone.hairline(controls.colors),
+              width: GlassLayers.hairlineWidth,
+            ),
+    );
+  }
+}
+
 /// The row of 2 to 4 words where one is picked ("Off · Short · Long"). The drop slides under the
 /// words, so it never needs a lens.
 class GlassChoice<T> extends StatefulWidget {
@@ -15,6 +34,8 @@ class GlassChoice<T> extends StatefulWidget {
     required this.picked,
     required this.onPicked,
     this.fillsWidth = true,
+    this.semanticLabel,
+    this.detailOf,
   });
 
   /// Each value with its word, in the order shown.
@@ -29,6 +50,12 @@ class GlassChoice<T> extends StatefulWidget {
   /// True: equal parts of the full width (sheets). False: only as wide as the words (settings rows).
   final bool fillsWidth;
 
+  /// What the whole row is about, for the screen reader ("Open the app on").
+  final String? semanticLabel;
+
+  /// A paler number after the word ("Normal −14"). The words are then 13 px.
+  final String Function(T value)? detailOf;
+
   @override
   State<GlassChoice<T>> createState() => _GlassChoiceState<T>();
 }
@@ -36,15 +63,18 @@ class GlassChoice<T> extends StatefulWidget {
 class _GlassChoiceState<T> extends State<GlassChoice<T>> {
   bool _isPressed = false;
 
-  static const double _radius = 24;
+  static const double _radius = GlassChoiceWell.radius;
   static const double _wordHeight = 44;
   static const double _wordSidePadding = 8;
   static const double _looseWordSidePadding = 14;
+  static const double _detailedWordSidePadding = 6;
+  static const double _detailedFontSize = 13;
+  static const double _detailOpacity = 0.75;
+  static const double _oneLineMaxScale = 1.15;
   static const double _disabledOpacity = 0.38;
 
   @override
   Widget build(BuildContext context) {
-    final isGlass = GlassHost.programsOf(context) != null;
     final isEnabled = widget.onPicked != null;
     final controls = GlassControlColors.of(context);
     // 44 high to look at, 48 to touch.
@@ -69,28 +99,22 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
         ),
       ),
     );
-    return Opacity(
-      opacity: isEnabled ? 1 : _disabledOpacity,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: touchMargin,
-            bottom: touchMargin,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: controls.well,
-                borderRadius: BorderRadius.circular(_radius),
-                border: isGlass
-                    ? Border.all(
-                        color: controls.tone.hairline(controls.colors),
-                        width: GlassLayers.hairlineWidth,
-                      )
-                    : null,
-              ),
+    return Semantics(
+      container: widget.semanticLabel != null,
+      explicitChildNodes: widget.semanticLabel != null,
+      label: widget.semanticLabel,
+      child: Opacity(
+        opacity: isEnabled ? 1 : _disabledOpacity,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              top: touchMargin,
+              bottom: touchMargin,
+              child: DecoratedBox(decoration: GlassChoiceWell.decorationOf(context)),
             ),
-          ),
-          Material(type: MaterialType.transparency, child: row),
-        ],
+            Material(type: MaterialType.transparency, child: row),
+          ],
+        ),
       ),
     );
   }
@@ -122,27 +146,50 @@ class _GlassChoiceState<T> extends State<GlassChoice<T>> {
               child: Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal:
-                      (widget.fillsWidth ? _wordSidePadding : _looseWordSidePadding) -
+                      (widget.detailOf != null
+                          ? _detailedWordSidePadding
+                          : widget.fillsWidth
+                          ? _wordSidePadding
+                          : _looseWordSidePadding) -
                       GlassDropSizes.choiceInset,
                 ),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    word,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge!.copyWith(
-                      // The same weight picked or not, so the words never move.
-                      fontWeight: const FontWeight(550),
-                      fontVariations: const [FontVariation.weight(550)],
-                      color: isPicked ? controls.colors.onSecondaryContainer : controls.choiceWord,
-                    ),
-                  ),
-                ),
+                child: Center(widthFactor: 1, child: _wordText(controls, value, word, isPicked)),
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _wordText(GlassControlColors controls, T value, String word, bool isPicked) {
+    final detail = widget.detailOf?.call(value);
+    final color = isPicked ? controls.colors.onSecondaryContainer : controls.choiceWord;
+    // On one line the number would leave the word too little room.
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _oneLineMaxScale;
+    final text = Text.rich(
+      TextSpan(
+        text: word,
+        children: [
+          if (detail != null)
+            TextSpan(
+              text: isLargeText ? '\n$detail' : ' $detail',
+              style: TextStyle(color: color.withValues(alpha: _detailOpacity)),
+            ),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.labelLarge!.copyWith(
+        fontSize: detail == null ? null : _detailedFontSize,
+        // The same weight picked or not, so the words never move.
+        fontWeight: const FontWeight(550),
+        fontVariations: const [FontVariation.weight(550)],
+        color: color,
+      ),
+    );
+    // Several words may break into lines. A single word that is too wide (large text) shrinks
+    // instead of breaking in the middle.
+    final canBreak = detail == null && word.contains(' ');
+    return canBreak ? text : FittedBox(fit: BoxFit.scaleDown, child: text);
   }
 }

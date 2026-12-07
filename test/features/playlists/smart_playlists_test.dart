@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -468,11 +469,10 @@ void main() {
       await settleSmart(tester);
       await tester.tap(find.bySemanticsLabel('Change rule: Mood is relaxed'));
       await settleSmart(tester);
-      SegmentedButton<bool> anyOrAll() =>
-          tester.widget(find.byWidgetPredicate((w) => w is SegmentedButton<bool>));
+      GlassChoice<bool> anyOrAll() => tester.widget(find.byType(GlassChoice<bool>));
       expect(find.text('Songs with'), findsOneWidget);
-      expect(anyOrAll().selected, {false});
-      expect(anyOrAll().onSelectionChanged, isNull, reason: 'one mood needs no choice');
+      expect(anyOrAll().picked, false);
+      expect(anyOrAll().onPicked, isNull, reason: 'one mood needs no choice');
 
       await tester.ensureVisible(find.text('Party'));
       await tester.tap(find.text('Party'));
@@ -481,7 +481,7 @@ void main() {
       await tester.ensureVisible(find.text('All of these'));
       await tester.tap(find.text('All of these'));
       await tester.pump();
-      expect(anyOrAll().selected, {true});
+      expect(anyOrAll().picked, true);
       expect(find.text('No songs match with this rule'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/delete/delete_undo_card.dart';
 import 'package:music_player/core/theme/app_motion.dart';
+import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/widgets/floating_message.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 
 import '../ui_test_kit.dart';
@@ -147,18 +149,43 @@ void main() {
     }
   }
 
-  testWidgets('reduced motion: no rise or grow as the card comes in', (tester) async {
-    Finder entrance() => find.descendant(
-      of: find.byType(DeleteUndoTimerCard),
-      matching: find.byType(TweenAnimationBuilder<double>),
-    );
-    usePhoneWindow(tester);
-    await tester.pumpWidget(themedApp(timer()));
-    expect(entrance(), findsOneWidget);
-
-    await tester.pumpWidget(themedApp(timer(), disableAnimations: true));
-    expect(entrance(), findsNothing);
-  });
+  for (final isReduced in [false, true]) {
+    testWidgets('the card ${isReduced ? 'just shows' : 'rises and grows in'} on glass', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(
+        themedApp(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showFloatingMessage(
+                ScaffoldMessenger.of(context),
+                kind: FloatingMessageKind.undoCard,
+                content: timer(),
+                duration: const Duration(days: 1),
+              ),
+              child: const Text('show'),
+            ),
+          ),
+          disableAnimations: isReduced,
+        ),
+      );
+      await tester.tap(find.text('show'));
+      await tester.pump();
+      final glass = find.byWidgetPredicate(
+        (widget) => widget is GlassPane && widget.kind == GlassKind.undoCard,
+      );
+      final start = tester.getRect(glass);
+      await tester.pump(const Duration(seconds: 1));
+      final shown = tester.getRect(glass);
+      final scale = start.width / shown.width;
+      expect(scale, moreOrLessEquals(isReduced ? 1 : 0.96, epsilon: 0.005));
+      expect(
+        start.center.dy - shown.center.dy,
+        moreOrLessEquals(isReduced ? 0 : 16, epsilon: 0.5),
+      );
+    });
+  }
 
   testWidgets('the covers show: nothing opaque is drawn over them (R1-B17)', (tester) async {
     await show(tester, timer());

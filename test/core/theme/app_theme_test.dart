@@ -28,7 +28,7 @@ void main() {
         expect(scheme.onInverseSurface, palette.onInverseSurface);
         expect(scheme.inversePrimary, palette.inversePrimary);
         expect(scheme.scrim, palette.scrim);
-        expect(theme.extension<AppColors>()!.miniPlayerBackground, palette.miniPlayerBackground);
+        expect(theme.extension<AppColors>()!.divider, palette.divider);
         expect(theme.extension<AppTextStyles>(), isNotNull);
       });
     }

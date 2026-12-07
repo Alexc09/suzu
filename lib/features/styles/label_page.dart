@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/widgets/soft_buttons.dart';
 import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
@@ -310,7 +311,7 @@ class _ActionsRow extends ConsumerWidget {
           PillButton(
             label: l10n.play,
             icon: AppIcons.playArrow,
-            isSmall: true,
+            isSoft: true,
             onPressed: songIds.isEmpty
                 ? null
                 : () => ref
@@ -384,7 +385,7 @@ class _PinChip extends StatelessWidget {
         height: AppSizes.minTouchTarget,
         child: InkWell(
           onTap: onTap,
-          customBorder: const StadiumBorder(),
+          borderRadius: BorderRadius.circular(SoftButtonSizes.radius),
           child: Center(
             widthFactor: 1,
             child: Container(
@@ -395,7 +396,8 @@ class _PinChip extends StatelessWidget {
               ),
               decoration: ShapeDecoration(
                 color: isPinned ? colors.secondaryContainer : null,
-                shape: StadiumBorder(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SoftButtonSizes.radius),
                   side: isPinned ? BorderSide.none : BorderSide(color: colors.outline),
                 ),
               ),

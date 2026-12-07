@@ -53,6 +53,13 @@ enum GlassKind {
   /// The fade behind the top bar once the page has scrolled.
   topVeil(style: GlassStyle.veil, radius: 0, blur: 14, tint: 0.66),
 
+  /// The same behind the bar of a page that covers the shell (Playback, Queue) and behind the
+  /// bar while selecting songs.
+  pageVeil(style: GlassStyle.veil, radius: 0, blur: 14, tint: 0.78),
+
+  /// The same, upside down, behind buttons that stay at the bottom of a page.
+  footVeil(style: GlassStyle.veil, radius: 0, blur: 14, tint: 0.88),
+
   /// The same behind the Library tabs and the search box, where grey words lie on it.
   tabsVeil(style: GlassStyle.veil, radius: 0, blur: 14, tint: 0.82);
 

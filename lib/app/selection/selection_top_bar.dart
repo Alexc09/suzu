@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/song_selection.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_top_bar.dart';
 
 /// Selection mode's contextual top bar (design tonal-select.css `.sel-bar`): ✕, "3 selected"
-/// and Select all / Deselect all, laid over the page's own top bar.
+/// and Select all / Deselect all, in place of the page's own top bar's buttons. It has no fill, only
+/// a veil that fades out [AppTopBar.veilOverhang] below it; that part is in its size, so it slides
+/// away with it.
 class SelectionTopBar extends ConsumerStatefulWidget {
   const SelectionTopBar({super.key});
 
@@ -43,6 +47,23 @@ class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
     if (shown == null) return const SizedBox.shrink();
 
     final l10n = AppLocalizations.of(context);
+    return Semantics(
+      container: true,
+      label: l10n.selectionTopBarLabel,
+      explicitChildNodes: true,
+      child: GlassVeilPane(
+        kind: GlassKind.pageVeil,
+        isShown: true,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppTopBar.veilOverhang),
+          child: _bar(context, shown),
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(BuildContext context, ({int count, int listCount, bool isAllSelected}) shown) {
+    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final selection = ref.read(songSelectionProvider.notifier);
     final countStyle = context.appText.topBarTitle.copyWith(
@@ -50,63 +71,61 @@ class _SelectionTopBarState extends ConsumerState<SelectionTopBar> {
       fontFeatures: AppFonts.tabularFigures,
       color: colors.onSurface,
     );
-    return Semantics(
-      container: true,
-      label: l10n.selectionTopBarLabel,
-      explicitChildNodes: true,
-      child: Material(
-        color: colors.surfaceContainerHigh,
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            top: MediaQuery.paddingOf(context).top,
-            start: AppSizes.topBarSidePadding,
-            end: _endPadding,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppSizes.topBarHeight),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: selection.exit,
-                  tooltip: l10n.selectionClose,
-                  icon: Icon(AppIcons.close, color: colors.onSurface),
+    // A tap beside the buttons must not tick the row under the bar.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: () {},
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          top: MediaQuery.paddingOf(context).top,
+          start: AppSizes.topBarSidePadding,
+          end: _endPadding,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSizes.topBarHeight),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: selection.exit,
+                tooltip: l10n.selectionClose,
+                icon: Icon(AppIcons.close, color: colors.onSurface),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: Text(
+                    l10n.selectionCount(shown.count),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: countStyle,
+                  ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    liveRegion: true,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              TextButton(
+                onPressed: shown.isAllSelected ? selection.exit : selection.selectAll,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, AppSizes.pillButtonHeight),
+                  padding: const EdgeInsets.symmetric(horizontal: _selectAllPadding),
+                  shape: const StadiumBorder(),
+                  foregroundColor: colors.primary,
+                ),
+                child: Semantics(
+                  label: shown.isAllSelected
+                      ? l10n.selectionDeselectAllLabel
+                      : l10n.selectionSelectAllLabel(shown.listCount),
+                  child: ExcludeSemantics(
                     child: Text(
-                      l10n.selectionCount(shown.count),
+                      shown.isAllSelected ? l10n.selectionDeselectAll : l10n.selectionSelectAll,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: countStyle,
                     ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                TextButton(
-                  onPressed: shown.isAllSelected ? selection.exit : selection.selectAll,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, AppSizes.pillButtonHeight),
-                    padding: const EdgeInsets.symmetric(horizontal: _selectAllPadding),
-                    shape: const StadiumBorder(),
-                    foregroundColor: colors.primary,
-                  ),
-                  child: Semantics(
-                    label: shown.isAllSelected
-                        ? l10n.selectionDeselectAllLabel
-                        : l10n.selectionSelectAllLabel(shown.listCount),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        shown.isAllSelected ? l10n.selectionDeselectAll : l10n.selectionSelectAll,
-                        maxLines: 1,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/library_scan/music_folder_picker_step.dart';
@@ -77,10 +79,10 @@ void main() {
       expect(find.textContaining('3 songs'), findsOneWidget);
       final audiobooks = find.ancestor(
         of: find.text('Audiobooks'),
-        matching: find.byType(CheckboxListTile),
+        matching: find.byType(OptionRow),
       );
       await tester.scrollUntilVisible(find.text('Audiobooks'), 200);
-      expect(tester.widget<CheckboxListTile>(audiobooks).value, isFalse);
+      expect(_isTicked(tester, audiobooks), isFalse);
       expect(find.text('2 songs · skipped · looks like audiobooks'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
     });
@@ -113,3 +115,6 @@ void main() {
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
   });
 }
+
+bool _isTicked(WidgetTester tester, Finder row) =>
+    tester.any(find.descendant(of: row, matching: find.byIcon(AppIcons.checkBox)));

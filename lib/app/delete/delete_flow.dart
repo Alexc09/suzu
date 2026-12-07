@@ -8,7 +8,7 @@ import '../../core/delete/in_list_undo.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/selection/selectable_song_list.dart';
 import '../../core/selection/song_selection.dart';
-import '../../core/theme/app_motion.dart';
+import '../../core/widgets/floating_message.dart';
 import '../../core/widgets/song_cover.dart';
 import '../../core/widgets/undo_snackbar.dart';
 import '../../data/database/app_database.dart';
@@ -145,19 +145,12 @@ class DeleteFlow {
             onUndo: undo,
             onTimeout: () => card.close(),
           );
-    card = messenger.showSnackBar(
-      SnackBar(
-        content: content,
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: Colors.transparent,
-        padding: EdgeInsets.zero,
-        elevation: 0,
-        // The card draws its own shadow outside its edge.
-        clipBehavior: Clip.none,
-        dismissDirection: DismissDirection.horizontal,
-        duration: _snackBarLimit,
-      ),
-      snackBarAnimationStyle: AppMotion.isReduced(rootContext) ? AnimationStyle.noAnimation : null,
+    card = showFloatingMessage(
+      messenger,
+      kind: FloatingMessageKind.undoCard,
+      content: content,
+      duration: _snackBarLimit,
+      dismissDirection: DismissDirection.horizontal,
     );
     card.closed.then((reason) {
       if (reason == SnackBarClosedReason.swipe) {

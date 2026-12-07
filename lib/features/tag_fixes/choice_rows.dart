@@ -1,21 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_theme.dart';
-import 'package:music_player/core/theme/app_typography.dart';
 
 import 'tag_fix_icons.dart';
 
-/// Icon → text in a choice row (design `.sty-opt` gap 14).
-const double _choiceIconGap = 14;
-
-/// Choice rows: 10 above and below (design `.srow`).
-const double _choiceVerticalPadding = 10;
-
-/// Title → subtitle (design `.srow-main small` margin-top 2).
-const double _subtitleGap = 2;
-
-/// Rows on a `surface` block inside the sheet, with full-width lines between
-/// them (design `.sgroup.sty-optlist`, `.srow + .srow`).
+/// The answers to pick from, without a card.
 class ChoiceGroup extends StatelessWidget {
   const ChoiceGroup({super.key, required this.children, this.bottom = AppSpacing.sm});
 
@@ -27,24 +17,7 @@ class ChoiceGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpacing.listSide, 0, AppSpacing.listSide, bottom),
-      child: Material(
-        color: colors.surface,
-        borderRadius: AppRadii.cardRadius,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(height: 1, thickness: 1, color: colors.outlineVariant),
-              children[i],
-            ],
-          ],
-        ),
-      ),
-    );
+    return OptionList(bottom: bottom, children: children);
   }
 }
 
@@ -71,59 +44,28 @@ class ChoiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final textTheme = Theme.of(context).textTheme;
-    final leading =
+    final mark =
         icon ?? (isSelected ? TagFixIcons.radioButtonChecked : TagFixIcons.radioButtonUnchecked);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isSelected,
       button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight - AppSpacing.lg),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: _choiceVerticalPadding,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  leading,
-                  fill: isSelected ? 1 : 0,
-                  color: isSelected ? colors.primary : colors.onSurfaceVariant,
-                ),
-                const SizedBox(width: _choiceIconGap),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Design `.srow-main b` 15/20 w500; w650 when picked.
-                      Text(
-                        title,
-                        style: textTheme.bodyLarge?.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: isSelected ? AppFontWeights.semiBoldPlus : FontWeight.w500,
-                        ),
-                      ),
-                      if (subtitle != null) const SizedBox(height: _subtitleGap),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: OptionRow(
+        mark: Icon(
+          mark,
+          fill: isSelected ? 1 : 0,
+          color: isSelected ? colors.primary : colors.onSurfaceVariant,
         ),
+        title: title,
+        subtitle: subtitle,
+        isPicked: isSelected,
+        minHeight: _minHeight,
+        onTap: onTap,
       ),
     );
   }
+
+  static const double _minHeight = 56;
 }
 
 /// A muted note with an icon ("Your fix stays in this app …"): design

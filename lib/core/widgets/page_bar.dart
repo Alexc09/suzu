@@ -1,44 +1,253 @@
 import 'package:flutter/material.dart';
 
+import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'app_top_bar.dart';
+import 'glass_top_buttons.dart';
 
-/// The 64 dp page bar of a pushed page that is not a tab (spec §2 "Page bar"): back, a one-line
-/// title and optional [actions]. Use it as a `Scaffold.appBar`.
+/// The layout of a pushed page that is not a list of the shell (Playback, Sound, a mix, the Queue):
+/// its content fills the screen, and a bar with Back, the title and [actions] floats over it.
 ///
-/// Design `.opage-bar`: 4 side padding and a 4 gap between items, so the title starts at 56
-/// (4 + 48 back button + 4) and the actions sit 4 apart, 4 from the end.
-class PageBar extends StatelessWidget implements PreferredSizeWidget {
-  const PageBar({super.key, required this.title, this.actions = const []});
+/// The bar's height is the top padding of [body]'s `MediaQuery`. A [PageListView], a
+/// [PageTopSpace] or a [PageStillContent] adds it; a list must also end clear of the bottom
+/// padding, which is the gesture area, the shell's bars or [bottomBar].
+class PageScaffold extends StatefulWidget {
+  const PageScaffold({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.backIcon = AppIcons.arrowBack,
+    this.backTooltip,
+    this.bottomBar,
+    required this.body,
+  });
 
   final String title;
   final List<Widget> actions;
+  final IconData backIcon;
+
+  /// Null says "Back".
+  final String? backTooltip;
+
+  /// Buttons that stay at the bottom, in a [PageBottomBar].
+  final Widget? bottomBar;
+  final Widget body;
 
   @override
-  Size get preferredSize => const Size.fromHeight(AppSizes.topBarHeight);
+  State<PageScaffold> createState() => _PageScaffoldState();
+}
+
+class _PageScaffoldState extends State<PageScaffold> {
+  bool _isScrolled = false;
+
+  bool _follow(ScrollMetrics metrics, int depth) {
+    if (depth != 0 || metrics.axis != Axis.vertical) return false;
+    final isScrolled = metrics.pixels > AppSizes.topBarTintAfterScroll;
+    if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
+    return false;
+  }
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    toolbarHeight: AppSizes.topBarHeight,
-    backgroundColor: context.colors.surface,
-    surfaceTintColor: Colors.transparent,
-    leading: IconButton(
-      onPressed: () => Navigator.of(context).maybePop(),
-      tooltip: AppLocalizations.of(context).back,
-      icon: const Icon(AppIcons.arrowBack),
-    ),
-    // The leading slot is 56 wide (4 + 48 + 4), so no further spacing before the title.
-    titleSpacing: 0,
-    title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-    titleTextStyle: context.appText.pageBarTitle.copyWith(color: context.colors.onSurface),
-    actionsPadding: const EdgeInsetsDirectional.only(end: AppSizes.topBarSidePadding),
-    actions: [
-      for (final (index, action) in actions.indexed) ...[
-        if (index > 0) const SizedBox(width: AppSizes.topBarItemGap),
-        action,
-      ],
+  Widget build(BuildContext context) {
+    final scaffold = Scaffold(
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      appBar: MeasuredTopBar(
+        child: PageBar(
+          title: widget.title,
+          actions: widget.actions,
+          backIcon: widget.backIcon,
+          backTooltip: widget.backTooltip,
+          isScrolled: _isScrolled,
+        ),
+      ),
+      bottomNavigationBar: widget.bottomBar,
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (notification) => _follow(notification.metrics, notification.depth),
+        child: NotificationListener<ScrollMetricsNotification>(
+          onNotification: (notification) => _follow(notification.metrics, notification.depth),
+          child: widget.body,
+        ),
+      ),
+    );
+    // In the shell, its one picture of the page serves this bar too, and its messages float above
+    // the mini player.
+    if (AppTopBarHost.maybeOf(context) != null) return scaffold;
+    final theme = Theme.of(context);
+    return GlassScope(
+      child: Theme(
+        data: theme.copyWith(
+          snackBarTheme: theme.snackBarTheme.copyWith(
+            insetPadding: theme.snackBarTheme.insetPadding?.copyWith(
+              bottom: AppSizes.snackbarGapAboveGestureArea,
+            ),
+          ),
+        ),
+        child: scaffold,
+      ),
+    );
+  }
+}
+
+/// The bar of a [PageScaffold]: 64 high under the status bar, more when the title needs two lines.
+/// It has no fill at rest; a veil fades in behind it once the page has scrolled.
+class PageBar extends StatelessWidget {
+  const PageBar({
+    super.key,
+    required this.title,
+    this.actions = const [],
+    this.backIcon = AppIcons.arrowBack,
+    this.backTooltip,
+    this.isScrolled = false,
+  });
+
+  final String title;
+  final List<Widget> actions;
+  final IconData backIcon;
+  final String? backTooltip;
+  final bool isScrolled;
+
+  static const double _sidePadding = 12;
+
+  /// Between the glass circle of Back and the title.
+  static const double _titleStart = 12;
+
+  static const int _maxTitleLines = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCovered = AppTopBarHost.maybeOf(context)?.isCovered ?? false;
+    final backMargin = GlassTopButtons.touchMargin(1);
+    return TopBarVeil(
+      kind: GlassKind.pageVeil,
+      isShown: isScrolled,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          top: MediaQuery.paddingOf(context).top,
+          start: _sidePadding - backMargin,
+          end: _sidePadding,
+        ),
+        child: Visibility.maintain(
+          visible: !isCovered,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.topBarHeight),
+            child: Row(
+              children: [
+                GlassTopButtons(
+                  buttons: [
+                    TopButton(
+                      icon: backIcon,
+                      tooltip: backTooltip ?? AppLocalizations.of(context).back,
+                      onPressed: (_) => Navigator.of(context).maybePop(),
+                    ),
+                  ],
+                ),
+                SizedBox(width: _titleStart - backMargin),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      maxLines: _maxTitleLines,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.pageBarTitle.copyWith(
+                        color: context.colors.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+                for (final action in actions) ...[
+                  const SizedBox(width: AppSizes.topBarItemGap),
+                  action,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The list of a [PageScaffold], from under the bar to [endGap] above whatever is at the bottom.
+class PageListView extends StatelessWidget {
+  const PageListView({
+    super.key,
+    this.topGap = 0,
+    this.endGap = AppSpacing.xl,
+    required this.children,
+  });
+
+  final double topGap;
+  final double endGap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    return ListView(
+      padding: EdgeInsets.only(top: padding.top + topGap, bottom: padding.bottom + endGap),
+      children: children,
+    );
+  }
+}
+
+/// The room under the bar, as the first part of a [PageScaffold]'s own scroll view.
+class PageTopSpace extends StatelessWidget {
+  const PageTopSpace({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: MediaQuery.paddingOf(context).top);
+}
+
+/// Content of a [PageScaffold] that is not a list (loading, empty, an error): between the bars.
+class PageStillContent extends StatelessWidget {
+  const PageStillContent({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top), child: child);
+}
+
+/// Buttons that stay at the bottom of a [PageScaffold]. The page scrolls behind them and fades out
+/// above them.
+class PageBottomBar extends StatelessWidget {
+  const PageBottomBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      // The veil of the top bar, upside down.
+      Positioned.fill(
+        child: Transform.flip(
+          flipY: true,
+          child: const GlassVeilPane(
+            kind: GlassKind.footVeil,
+            isShown: true,
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+      Padding(
+        padding: EdgeInsets.only(
+          top: AppTopBar.veilOverhang,
+          bottom: MediaQuery.paddingOf(context).bottom,
+        ),
+        // A tap beside the buttons must not press the row under the bar.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: () {},
+          child: child,
+        ),
+      ),
     ],
   );
 }

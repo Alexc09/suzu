@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/page_bar.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/trim_song/trim_parts.dart';
@@ -163,7 +164,7 @@ void main() {
 
   testWidgets('the design’s places on a 360 wide phone', (tester) async {
     await openPage(tester, size: const Size(360, 800));
-    final top = tester.getTopLeft(find.byType(SingleChildScrollView)).dy;
+    final top = tester.getBottomLeft(find.byType(PageBar)).dy;
     Rect at(Rect rect) => rect.translate(0, -top);
     expect(at(waveOf(tester)), const Rect.fromLTWH(24, 148, 312, 140));
     expect(at(tester.getRect(find.byType(TrimStrip))), const Rect.fromLTWH(62, 314, 236, 48));

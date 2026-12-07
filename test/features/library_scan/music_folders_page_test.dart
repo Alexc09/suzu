@@ -124,6 +124,9 @@ void main() {
     await tester.tap(find.text('Show all 11 folders'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Folder 8'), 200);
+    // To the middle: at the edges the page's bars lie over it.
+    await Scrollable.ensureVisible(tester.element(find.text('Folder 8')), alignment: 0.5);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Folder 8'));
     await tester.pumpAndSettle();

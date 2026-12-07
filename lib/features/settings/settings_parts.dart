@@ -86,13 +86,3 @@ class SettingsInfoCard extends StatelessWidget {
 /// Small pill buttons on Settings sub-pages are 44 high (design `[data-page^="stg-"]
 /// .pill-btn.sm`, tonal-settings.css:72); on the main Settings list they stay 40.
 const double settingsSubPageSmallButtonHeight = 44;
-
-/// Segmented buttons on Settings sub-pages (design tonal-settings.css:9, 74): 44 high, padding
-/// 0 12, at least 48 wide.
-const ButtonStyle settingsSegmentedButtonStyle = ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size(48, 44)),
-  fixedSize: WidgetStatePropertyAll(Size.fromHeight(44)),
-  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
-  visualDensity: VisualDensity.standard,
-  tapTargetSize: MaterialTapTargetSize.padded,
-);

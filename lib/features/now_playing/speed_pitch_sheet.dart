@@ -74,7 +74,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                     marks: tuning.speedMarks,
                     markLabel: format.speed,
                     valueText: format.speed,
-                    backgroundColor: cardColor,
+                    surface: cardColor,
                     onChanged: (speed) =>
                         controller.setSpeed(speed, save: false),
                     onChangeEnd: controller.setSpeed,
@@ -102,7 +102,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                     ],
                     markLabel: (mark) => format.signedSemitones(mark.round()),
                     valueText: (pitch) => format.pitch(pitch.round()),
-                    backgroundColor: cardColor,
+                    surface: cardColor,
                     onChanged: (pitch) =>
                         controller.setPitch(pitch.round(), save: false),
                     onChangeEnd: (pitch) => controller.setPitch(pitch.round()),

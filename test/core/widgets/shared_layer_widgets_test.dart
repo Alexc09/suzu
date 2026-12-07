@@ -25,8 +25,8 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const Scaffold(
-                    appBar: PageBar(title: 'Calm evening mix with a very long name that goes on'),
+                  builder: (_) => const PageScaffold(
+                    title: 'Calm evening mix with a very long name that goes on',
                     body: SizedBox.shrink(),
                   ),
                 ),
@@ -58,7 +58,7 @@ void main() {
             child: SettingsGroup(
               label: 'Look',
               children: [
-                SettingsRow(
+                OptionRow(
                   icon: AppIcons.contrast,
                   title: 'Contrast',
                   subtitle: 'Standard',

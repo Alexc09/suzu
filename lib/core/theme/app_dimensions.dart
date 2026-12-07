@@ -36,8 +36,13 @@ abstract final class AppSizes {
   static const double miniPlayerSideMargin = 10;
   static const double miniPlayerGapAboveNav = 8;
 
+  static const double snackbarSideMargin = 12;
+
   /// Gap between a floating snackbar and the mini player (or bottom bar) under it.
   static const double snackbarGapAbove = 8;
+
+  /// The same on a page without bars, above the gesture area.
+  static const double snackbarGapAboveGestureArea = 16;
 
   /// Extra space below the last row of a scroll view so it clears the mini player.
   static const double scrollEndGap = 28;
@@ -69,7 +74,7 @@ abstract final class AppSizes {
 }
 
 abstract final class AppRadii {
-  /// `--r-lg`: sheet tops, Now playing cover, carousel items.
+  /// `--r-lg`: Now playing cover, carousel items.
   static const double large = 28;
 
   /// `--r-card`: cards, settings groups, mini player, tiles.
@@ -81,7 +86,7 @@ abstract final class AppRadii {
   /// Small covers (44), mini player cover.
   static const double smallCover = 10;
 
-  /// Chips, tag chips, snackbar.
+  /// Chips, tag chips.
   static const double chip = 8;
 
   /// Pill buttons, search field, nav indicator.

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
-import 'package:music_player/core/widgets/sort_rows.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 
 import 'library_providers.dart';
 import 'song_sort.dart';
@@ -47,12 +48,6 @@ extension SongSortKeyWords on SongSortKey {
   }
 }
 
-/// "Title · A to Z".
-String sortChoiceLabel(AppLocalizations l10n, SongSortChoice choice) => l10n.librarySortChoice(
-  choice.key.label(l10n),
-  choice.key.directionName(l10n, choice.direction),
-);
-
 Future<void> showSortSheet(BuildContext context) =>
     showAppBottomSheet<void>(context: context, builder: (_) => const SortSheet());
 
@@ -90,15 +85,16 @@ class SortSheet extends ConsumerWidget {
             onChanged: (key) {
               if (key != null) notifier.sortBy(key);
             },
-            child: SortRowGroup(
+            child: OptionList(
               children: [
                 for (final key in SongSortKey.values)
-                  SortRadioRow<SongSortKey>(
+                  OptionRadioRow<SongSortKey>(
                     value: key,
                     icon: key.icon,
                     isPicked: key == choice.key,
                     title: key.label(l10n),
                     subtitle: hint(key),
+                    onPicked: notifier.sortBy,
                   ),
               ],
             ),
@@ -121,16 +117,14 @@ class SortSheet extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-            child: SegmentedButton<SortDirection>(
-              segments: [
+            child: GlassChoice<SortDirection>(
+              semanticLabel: l10n.librarySortOrder,
+              options: [
                 for (final direction in SortDirection.values)
-                  ButtonSegment(
-                    value: direction,
-                    label: Text(choice.key.directionName(l10n, direction)),
-                  ),
+                  (direction, choice.key.directionName(l10n, direction)),
               ],
-              selected: {choice.direction},
-              onSelectionChanged: (picked) => notifier.setDirection(picked.single),
+              picked: choice.direction,
+              onPicked: notifier.setDirection,
             ),
           ),
         ],

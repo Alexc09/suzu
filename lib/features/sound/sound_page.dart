@@ -92,20 +92,18 @@ class _SoundPageState extends ConsumerState<SoundPage> {
         if (mounted) _showLevellingOnce();
       });
     }
-    return Scaffold(
-      appBar: PageBar(
-        title: l10n.soundTitle,
-        actions: [
-          if (selected != null)
-            Builder(
-              builder: (anchor) => IconButton(
-                tooltip: l10n.moreOptions,
-                icon: const Icon(AppIcons.moreVert),
-                onPressed: () => actions.showOutputMenu(selected, anchor),
-              ),
+    return PageScaffold(
+      title: l10n.soundTitle,
+      actions: [
+        if (selected != null)
+          Builder(
+            builder: (anchor) => IconButton(
+              tooltip: l10n.moreOptions,
+              icon: const Icon(AppIcons.moreVert),
+              onPressed: () => actions.showOutputMenu(selected, anchor),
             ),
-        ],
-      ),
+          ),
+      ],
       body: sound == null || selected == null
           ? const Center(child: CircularProgressIndicator())
           : _SoundBody(
@@ -195,7 +193,10 @@ class _SoundBody extends ConsumerWidget {
     // One short, fixed column, not a lazy list: when levelling turns off near the end, a lazy
     // list lost its place and jumped to the top (review R1-C11).
     final body = SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: SoundSizes.pageEnd + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.only(
+        top: MediaQuery.paddingOf(context).top,
+        bottom: SoundSizes.pageEnd + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

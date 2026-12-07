@@ -35,6 +35,49 @@ class AppTopBarHost extends InheritedWidget {
       isCovered != oldWidget.isCovered || onRescan != oldWidget.onRescan;
 }
 
+/// A bar that floats over the top of a page, on a veil that fades out
+/// [AppTopBar.veilOverhang] below it.
+class TopBarVeil extends StatelessWidget {
+  const TopBarVeil({super.key, required this.kind, required this.isShown, required this.child});
+
+  final GlassKind kind;
+  final bool isShown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Overhang(
+    bottom: AppTopBar.veilOverhang,
+    child: GlassVeilPane(
+      kind: kind,
+      isShown: isShown,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppTopBar.veilOverhang),
+        // A tap beside the buttons must not press the row under the bar.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: () {},
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tells a Scaffold to take the bar at the height it has (it grows with the text).
+class MeasuredTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const MeasuredTopBar({super.key, required this.child});
+
+  final Widget child;
+
+  /// Only the most it may take.
+  @override
+  Size get preferredSize => const Size.fromHeight(600);
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// The buttons at the end of a top bar.
 enum TopBarButtons {
   /// Home, Library and Playlists: Search, and ⋮ with the page's own choices, then Rescan library,
@@ -112,31 +155,19 @@ class AppTopBar extends StatelessWidget {
         child: Visibility.maintain(visible: !isCovered, child: _items(context)),
       ),
     );
-    return Overhang(
-      bottom: veilOverhang,
-      child: GlassVeilPane(
-        kind: header == null ? GlassKind.topVeil : GlassKind.tabsVeil,
-        isShown: isScrolled,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: veilOverhang),
-          // A tap beside the buttons must not press the row under the bar.
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: () {},
-            child: header == null
-                ? bar
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      bar,
-                      MediaQuery.removePadding(context: context, removeTop: true, child: header),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+    return TopBarVeil(
+      kind: header == null ? GlassKind.topVeil : GlassKind.tabsVeil,
+      isShown: isScrolled,
+      child: header == null
+          ? bar
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                bar,
+                MediaQuery.removePadding(context: context, removeTop: true, child: header),
+              ],
+            ),
     );
   }
 

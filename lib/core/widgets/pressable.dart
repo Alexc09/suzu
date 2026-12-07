@@ -15,6 +15,7 @@ class Pressable extends StatefulWidget {
     this.borderRadius,
     this.pressedScale = AppMotion.pressScale,
     this.semanticLabel,
+    this.overlayColor,
   });
 
   final Widget child;
@@ -23,6 +24,9 @@ class Pressable extends StatefulWidget {
   final BorderRadius? borderRadius;
   final double pressedScale;
   final String? semanticLabel;
+
+  /// The pressed and pointed-at colour. Null uses the theme's.
+  final Color? overlayColor;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -64,6 +68,9 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
             onTapUp: isEnabled ? (_) => _release() : null,
             onTapCancel: isEnabled ? _release : null,
             borderRadius: widget.borderRadius,
+            overlayColor: widget.overlayColor == null
+                ? null
+                : WidgetStatePropertyAll(widget.overlayColor),
             child: widget.child,
           ),
         ),

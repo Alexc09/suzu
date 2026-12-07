@@ -29,14 +29,14 @@ class BackupSettingsGroup extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.backupSettingsGroup,
       children: [
-        SettingsRow(
+        OptionRow(
           icon: hasFailed ? AppIcons.errorIcon : AppIcons.backup,
           title: l10n.backupSettingsRowTitle,
           subtitle: hasFailed ? l10n.backupSettingsRowFailed : l10n.backupSettingsRowSubtitle,
           trailing: chevron,
           onTap: () => open(const BackupPage()),
         ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.settingsBackupRestore,
           title: l10n.backupRestoreRowTitle,
           trailing: chevron,

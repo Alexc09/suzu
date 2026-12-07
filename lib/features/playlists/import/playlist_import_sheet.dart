@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:music_player/core/widgets/option_rows.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -8,7 +9,6 @@ import '../../../core/widgets/bottom_sheet_frame.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../data/playlist_import/playlist_file_parser.dart';
 import '../../../data/playlist_import/playlist_import_result.dart';
-import '../sheet_list_card.dart';
 
 /// What the user tapped on the result sheet. Null (the sheet dragged away) counts as Done.
 enum PlaylistImportSheetAction { done, openPlaylist, rename }
@@ -126,8 +126,7 @@ class _Layout extends StatelessWidget {
             ),
           if (missing.isNotEmpty) ...[
             _GroupLabel(l10n.playlistImportMissingHeader),
-            SheetListCard(
-              margin: SheetListCard.groupMargin,
+            OptionList(
               children: [for (final entry in missing) _MissingRow(entry: entry)],
             ),
             // Design `.xp-fine`: 12/17, 24 from the sides, 16 under the card.
@@ -228,49 +227,12 @@ class _MissingRow extends StatelessWidget {
 
   final PlaylistFileEntry entry;
 
-  static const double _minHeight = 56;
-  static const double _verticalPadding = 10;
-
-  /// `.srow-main small { margin-top: 2px }`.
-  static const double _pathGap = 2;
-
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return MergeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: _verticalPadding,
-          ),
-          child: Row(
-            children: [
-              Icon(AppIcons.musicOff, color: colors.onSurfaceVariant),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.displayName,
-                      style: context.appText.rowTitle.copyWith(color: colors.onSurface),
-                    ),
-                    const SizedBox(height: _pathGap),
-                    Text(
-                      entry.location,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MergeSemantics(
+    child: OptionRow(
+      icon: AppIcons.musicOff,
+      title: entry.displayName,
+      subtitle: entry.location,
+    ),
+  );
 }

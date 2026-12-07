@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -81,7 +82,7 @@ void main() {
 
   /// Lets the database, background isolates and streams finish, then settles frames.
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 8; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -571,7 +572,7 @@ void main() {
       );
       expect(snackBar, findsOneWidget);
       final shown = tester.getRect(
-        find.descendant(of: snackBar, matching: find.byType(Material)).first,
+        find.descendant(of: snackBar, matching: find.byType(GlassPane)),
       );
       for (final control in [
         find.text('Queue'),
@@ -587,7 +588,11 @@ void main() {
       final cover = tester.getRect(
         find.descendant(of: find.byType(AnimatedSlide), matching: find.byType(RectReporter)).first,
       );
-      expect(shown.bottom, lessThanOrEqualTo(cover.bottom), reason: 'floats over the cover');
+      expect(
+        shown.bottom,
+        moreOrLessEquals(cover.bottom - 12, epsilon: 0.5),
+        reason: '12 above the lower edge of the cover',
+      );
       if (name.startsWith('landscape')) {
         expect((shown.left, shown.right), (cover.left, cover.right), reason: 'cover column');
       }

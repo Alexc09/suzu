@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -140,56 +141,44 @@ class _FolderRow extends StatelessWidget {
   final String? notMusicKind;
   final VoidCallback onToggle;
 
-  static const double _checkboxRadius = 6;
-  static const double _minHeight = 56;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
     final label = musicFolderLabel(folder.relativePath);
     final title = label.subFolders.isEmpty
         ? l10n.libraryScanFolderRoot(label.topFolder)
         : label.subFolders.join(l10n.libraryScanFolderSeparator);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _minHeight),
-      child: CheckboxListTile(
-        value: isTicked,
-        onChanged: (_) => onToggle(),
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.listSide,
-        ),
-        checkboxShape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(_checkboxRadius)),
-        ),
-        title: Text(
-          title,
-          style: context.appText.rowTitle.copyWith(
-            color: isTicked ? colors.onSurface : colors.onSurfaceVariant,
+    return _InList(
+      child: Semantics(
+        checked: isTicked,
+        child: OptionRow(
+          mark: ExcludeSemantics(
+            child: Icon(
+              isTicked ? AppIcons.checkBox : AppIcons.checkBoxOutlineBlank,
+              fill: isTicked ? 1 : 0,
+              color: isTicked ? context.colors.primary : context.colors.onSurfaceVariant,
+            ),
           ),
+          title: title,
+          subtitleSpan: _subtitle(context),
+          onTap: onToggle,
         ),
-        subtitle: _subtitle(context),
       ),
     );
   }
 
-  Widget _subtitle(BuildContext context) {
+  InlineSpan _subtitle(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    final style = context.appText.rowSubtitle.copyWith(
-      color: colors.onSurfaceVariant,
-    );
     final songs = isTicked
         ? l10n.libraryScanFolderSongs(folder.songCount)
         : l10n.libraryScanFolderSkipped(folder.songCount);
     final kind = notMusicKind;
-    if (kind == null) return Text(songs, style: style);
+    if (kind == null) return TextSpan(text: songs);
     final looksLike = l10n.onboardingFolderLooksLike(kind);
     final text = l10n.onboardingFolderRowHint(songs, looksLike);
     final start = text.indexOf(looksLike);
-    return Text.rich(
-      TextSpan(
+    return TextSpan(
         children: [
           TextSpan(text: text.substring(0, start)),
           TextSpan(
@@ -201,8 +190,6 @@ class _FolderRow extends StatelessWidget {
           ),
           TextSpan(text: text.substring(start + looksLike.length)),
         ],
-      ),
-      style: style,
     );
   }
 }
@@ -215,18 +202,25 @@ class _ShowAllRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return ListTile(
-      minTileHeight: AppSizes.songRowMinHeight,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.listSide,
+    return _InList(
+      child: OptionRow(
+        icon: AppIcons.expandMore,
+        title: AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),
+        onTap: onTap,
       ),
-      leading: Icon(AppIcons.expandMore, color: colors.primary),
-      title: Text(
-        AppLocalizations.of(context).libraryScanShowAllFolders(folderCount),
-        style: context.appText.rowTitle.copyWith(color: colors.primary),
-      ),
-      onTap: onTap,
     );
   }
+}
+
+/// The place of an [OptionList] row, for rows that stand alone in the page's own list.
+class _InList extends StatelessWidget {
+  const _InList({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: OptionList.side, vertical: 1),
+    child: Material(type: MaterialType.transparency, child: child),
+  );
 }

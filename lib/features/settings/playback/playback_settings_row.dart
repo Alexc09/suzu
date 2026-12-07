@@ -13,7 +13,7 @@ class PlaybackSettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.playCircle,
       title: l10n.playbackRowTitle,
       subtitle: l10n.playbackRowSubtitle,

@@ -1,16 +1,18 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 
 import '../format/artist_name.dart';
+import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
 import '../speed_pitch/speed_badge.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
-import 'pressable.dart';
 import 'song_cover.dart';
 
 /// What the mini player shows. A plain value: the now-playing feature builds it from the player.
@@ -53,8 +55,9 @@ class MiniPlayerViewState {
   int get hashCode => Object.hash(songKey, title, artist, artworkBytes, isPlaying, progress);
 }
 
-/// The mini player above the bottom navigation (spec §2): cover 44, title, artist, play/pause,
-/// and a 2 dp progress line. Tap opens Now playing; a sideways swipe skips (spec §6.12).
+/// The mini player above the bottom bar: a capsule of glass with a round cover, the title, the
+/// artist and play/pause. The part already played is light inside the glass. A tap opens Now
+/// playing; a sideways swipe moves the song out of the capsule and skips (spec §6.12).
 class MiniPlayer extends StatefulWidget {
   const MiniPlayer({
     super.key,
@@ -79,56 +82,115 @@ class MiniPlayer extends StatefulWidget {
   /// Opens Speed and pitch (spec §2 "Speed badge").
   final VoidCallback? onSpeedBadgeTap;
 
+  /// How much wider and flatter the capsule is while pressed.
+  static const Size pressedScale = Size(1.02, 0.93);
+
   @override
   State<MiniPlayer> createState() => _MiniPlayerState();
 }
 
-class _MiniPlayerState extends State<MiniPlayer> {
-  double _dragOffset = 0;
-  bool _isDragging = false;
-
-  static const double _progressInset = 14;
-  static const double _progressHeight = 2;
+class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
+  static const double _coverSize = 48;
+  static const double _sidePadding = 8;
+  static const double _coverGap = 12;
   static const double _playIconSize = 30;
 
+  static const Duration _pressDown = Duration(milliseconds: 110);
+  static const _pressRelease = AppSpring(
+    stiffness: 420,
+    dampingRatio: 0.42,
+    settleDuration: Duration(milliseconds: 700),
+  );
+
+  static const Duration _skipOut = Duration(milliseconds: 150);
+  static const Curve _skipOutCurve = Cubic(0.3, 0, 1, 1);
+
+  /// The next song comes in from this share of the width, on the other side.
+  static const double _skipInFrom = 0.45;
+
+  /// A dragged song fades to [_dragFade] less over this many dp.
+  static const double _dragFadeDistance = 260;
+  static const double _dragFade = 0.7;
+
+  /// 0 at rest, 1 pressed; the spring goes past 0 on the way back.
+  late final AnimationController _press = AnimationController.unbounded(vsync: this, value: 0);
+
+  /// How far the song is from its place, in dp.
+  late final AnimationController _songOffset = AnimationController.unbounded(vsync: this, value: 0);
+  double _dragDistance = 0;
+  bool _isDragging = false;
+
+  @override
+  void dispose() {
+    _press.dispose();
+    _songOffset.dispose();
+    super.dispose();
+  }
+
+  void _onPressDown() {
+    if (AppMotion.isReduced(context)) return;
+    _press.animateTo(1, duration: _pressDown, curve: Curves.easeOut);
+  }
+
+  void _onPressEnd() {
+    if (_press.value == 0) return;
+    _press.animateWith(SpringSimulation(_pressRelease.description, _press.value, 0, 0));
+  }
+
   void _onDragUpdate(DragUpdateDetails details) {
-    setState(() {
-      _dragOffset += details.primaryDelta ?? 0;
-      _isDragging = _dragOffset.abs() > AppGestures.miniPlayerSwipeStart;
+    _dragDistance += details.primaryDelta ?? 0;
+    _isDragging = _isDragging || _dragDistance.abs() > AppGestures.miniPlayerSwipeStart;
+    if (_isDragging) _songOffset.value = _dragDistance;
+  }
+
+  void _onDragEnd(double velocity, double width) {
+    final isFarEnough = _dragDistance.abs() > width * AppGestures.miniPlayerSkipFraction;
+    final isFlick = velocity.abs() > AppGestures.miniPlayerSkipVelocity;
+    final isSkip = _isDragging && (isFarEnough || isFlick);
+    final isLeft = (isFarEnough ? _dragDistance : velocity) < 0;
+    _dragDistance = 0;
+    _isDragging = false;
+    if (!isSkip) return _songBack();
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    // Swipe left = next, right = previous (mirrored in right-to-left layouts).
+    final skip = isLeft != isRtl ? widget.onSkipNext : widget.onSkipPrevious;
+    if (AppMotion.isReduced(context)) {
+      _songOffset.value = 0;
+      return skip();
+    }
+    final out = isLeft ? -width : width;
+    // Also when the mini player goes away meanwhile: the swipe was done.
+    _songOffset.animateTo(out, duration: _skipOut, curve: _skipOutCurve).whenCompleteOrCancel(() {
+      skip();
+      if (!mounted || _isDragging) return;
+      _songOffset.value = -out * _skipInFrom;
+      _songBack();
     });
   }
 
-  void _onDragEnd(DragEndDetails details, double width) {
-    final velocity = details.primaryVelocity ?? 0;
-    final isFarEnough = _dragOffset.abs() > width * AppGestures.miniPlayerSkipFraction;
-    final isFlick = velocity.abs() > AppGestures.miniPlayerSkipVelocity;
-    if (_isDragging && (isFarEnough || isFlick)) {
-      final direction = isFarEnough ? _dragOffset : velocity;
-      final isLeftSwipe = direction < 0;
-      final isRtl = Directionality.of(context) == TextDirection.rtl;
-      // Swipe left = next, right = previous (mirrored in right-to-left layouts).
-      if (isLeftSwipe != isRtl) {
-        widget.onSkipNext();
-      } else {
-        widget.onSkipPrevious();
-      }
+  void _onDragCancel() {
+    _dragDistance = 0;
+    _isDragging = false;
+    _songBack();
+  }
+
+  void _songBack() {
+    if (_songOffset.value == 0) return;
+    if (AppMotion.isReduced(context)) {
+      _songOffset.value = 0;
+    } else {
+      _songOffset.animateTo(
+        0,
+        duration: AppMotion.standard.settleDuration,
+        curve: AppMotion.standard.curve,
+      );
     }
-    setState(() {
-      _dragOffset = 0;
-      _isDragging = false;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    final appColors = context.appColors;
-    final text = context.appText;
     final state = widget.state;
-    final artist = shownArtist(state.artist, l10n.unknownArtist);
-    final isReduced = AppMotion.isReduced(context);
-
     return LayoutBuilder(
       builder: (context, constraints) => Semantics(
         customSemanticsActions: {
@@ -137,71 +199,26 @@ class _MiniPlayerState extends State<MiniPlayer> {
         },
         child: GestureDetector(
           onHorizontalDragUpdate: _onDragUpdate,
-          onHorizontalDragEnd: (details) => _onDragEnd(details, constraints.maxWidth),
-          onHorizontalDragCancel: () => setState(() => _dragOffset = 0),
-          child: AnimatedSlide(
-            offset: Offset(_dragOffset / constraints.maxWidth, 0),
-            duration: _isDragging || isReduced ? Duration.zero : AppMotion.standard.settleDuration,
-            curve: AppMotion.standard.curve,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: AppSizes.miniPlayerHeight),
-              decoration: BoxDecoration(
-                color: appColors.miniPlayerBackground,
-                borderRadius: AppRadii.cardRadius,
-                boxShadow: appColors.shadows,
-              ),
+          onHorizontalDragEnd: (details) =>
+              _onDragEnd(details.primaryVelocity ?? 0, constraints.maxWidth),
+          onHorizontalDragCancel: _onDragCancel,
+          child: AnimatedBuilder(
+            animation: _press,
+            builder: (context, child) => Transform.scale(
+              scaleX: 1 + (MiniPlayer.pressedScale.width - 1) * _press.value,
+              scaleY: 1 + (MiniPlayer.pressedScale.height - 1) * _press.value,
+              child: child,
+            ),
+            child: GlassPane(
+              kind: GlassKind.miniPlayer,
               child: ClipRRect(
-                borderRadius: AppRadii.cardRadius,
+                borderRadius: BorderRadius.circular(GlassKind.miniPlayer.radius),
                 child: Stack(
                   children: [
-                    Pressable(
-                      onTap: widget.onOpen,
-                      pressedScale: AppMotion.miniPlayerPressScale,
-                      borderRadius: AppRadii.cardRadius,
-                      semanticLabel: l10n.miniPlayerOpen,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(8, 10, 4, 10),
-                        child: Row(
-                          children: [
-                            SongCover(
-                              art: CoverArt(
-                                seedKey: state.songKey,
-                                title: state.title,
-                                artworkBytes: state.artworkBytes,
-                              ),
-                              size: AppSizes.smallCover,
-                              radius: AppRadii.smallCover,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    state.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.miniPlayerTitle.copyWith(color: colors.onSurface),
-                                  ),
-                                  _ArtistLine(
-                                    artist: artist,
-                                    style: text.miniPlayerArtist.copyWith(
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                    speedBadge: widget.speedBadge,
-                                    onSpeedBadgeTap: widget.onSpeedBadgeTap,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: AppSizes.iconButton + 4),
-                          ],
-                        ),
-                      ),
-                    ),
+                    Positioned.fill(child: MiniPlayerGlow(progress: state.progress)),
+                    _openArea(context, l10n),
                     PositionedDirectional(
-                      end: 4,
+                      end: _sidePadding,
                       top: 0,
                       bottom: 0,
                       child: Center(
@@ -212,17 +229,10 @@ class _MiniPlayerState extends State<MiniPlayer> {
                             state.isPlaying ? AppIcons.pause : AppIcons.playArrow,
                             size: _playIconSize,
                             fill: 1,
-                            color: colors.onSurface,
+                            color: context.colors.onSurface,
                           ),
                         ),
                       ),
-                    ),
-                    PositionedDirectional(
-                      start: _progressInset,
-                      end: _progressInset,
-                      bottom: 0,
-                      height: _progressHeight,
-                      child: _ProgressLine(progress: state.progress),
                     ),
                   ],
                 ),
@@ -231,6 +241,77 @@ class _MiniPlayerState extends State<MiniPlayer> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _openArea(BuildContext context, AppLocalizations l10n) => Semantics(
+    label: l10n.miniPlayerOpen,
+    child: InkWell(
+      onTap: widget.onOpen,
+      onTapDown: (_) => _onPressDown(),
+      onTapUp: (_) => _onPressEnd(),
+      onTapCancel: _onPressEnd,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.miniPlayerHeight),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: _sidePadding,
+            end: _sidePadding + AppSizes.iconButton + AppSpacing.xs,
+          ),
+          child: AnimatedBuilder(
+            animation: _songOffset,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(_songOffset.value, 0),
+              child: Opacity(
+                opacity: 1 - math.min(1, _songOffset.value.abs() / _dragFadeDistance) * _dragFade,
+                child: child,
+              ),
+            ),
+            child: _song(context, l10n),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _song(BuildContext context, AppLocalizations l10n) {
+    final state = widget.state;
+    final text = context.appText;
+    final onGlass = context.colors.onSurface;
+    return Row(
+      children: [
+        SongCover(
+          art: CoverArt(
+            seedKey: state.songKey,
+            title: state.title,
+            artworkBytes: state.artworkBytes,
+          ),
+          size: _coverSize,
+          radius: _coverSize / 2,
+        ),
+        const SizedBox(width: _coverGap),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                state.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.miniPlayerTitle.copyWith(color: onGlass),
+              ),
+              _ArtistLine(
+                artist: shownArtist(state.artist, l10n.unknownArtist),
+                // Not the muted colour: grey can't stay readable over moving covers.
+                style: text.miniPlayerArtist.copyWith(color: onGlass),
+                speedBadge: widget.speedBadge,
+                onSpeedBadgeTap: widget.onSpeedBadgeTap,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -266,28 +347,75 @@ class _ArtistLine extends StatelessWidget {
   }
 }
 
-class _ProgressLine extends StatelessWidget {
-  const _ProgressLine({required this.progress});
+/// The part already played, as light inside the glass: brightest along the bottom edge, with a
+/// soft end. It is at least as wide as the capsule's round end, or it would not show.
+class MiniPlayerGlow extends StatelessWidget {
+  const MiniPlayerGlow({super.key, required this.progress});
 
   final double progress;
 
-  static const double _trackOpacity = 0.6;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _GlowPainter(
+      progress: progress.clamp(0.0, 1.0),
+      color: context.colors.primary,
+      isRtl: Directionality.of(context) == TextDirection.rtl,
+    ),
+  );
+}
+
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter({required this.progress, required this.color, required this.isRtl});
+
+  final double progress;
+  final Color color;
+  final bool isRtl;
+
+  static const double _minWidth = 32;
+  static const double _endFade = 18;
+  static const double _lineHeight = 2;
+  static const double _lineOpacity = 0.8;
+
+  // From the bottom up.
+  static const List<double> _opacities = [0.46, 0.2, 0.1];
+  static const List<double> _stops = [0, 0.34, 1];
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
-        child: ColoredBox(
-          color: colors.outlineVariant.withValues(alpha: _trackOpacity),
-          child: FractionallySizedBox(
-            alignment: AlignmentDirectional.centerStart,
-            widthFactor: progress.clamp(0.0, 1.0),
-            child: ColoredBox(color: colors.primary),
-          ),
-        ),
-      ),
+  void paint(Canvas canvas, Size size) {
+    if (isRtl) {
+      canvas
+        ..translate(size.width, 0)
+        ..scale(-1, 1);
+    }
+    final box = Offset.zero & Size(math.max(_minWidth, size.width * progress), size.height);
+    canvas.saveLayer(box, Paint());
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [for (final opacity in _opacities) color.withValues(alpha: opacity)],
+          stops: _stops,
+        ).createShader(box),
     );
+    canvas.drawRect(
+      Rect.fromLTRB(0, size.height - _lineHeight, box.width, size.height),
+      Paint()..color = color.withValues(alpha: _lineOpacity),
+    );
+    final end = Rect.fromLTRB(box.width - _endFade, 0, box.width, size.height);
+    canvas.drawRect(
+      end,
+      Paint()
+        ..blendMode = BlendMode.dstIn
+        ..shader = const LinearGradient(
+          colors: [Color(0xFF000000), Color(0x00000000)],
+        ).createShader(end),
+    );
+    canvas.restore();
   }
+
+  @override
+  bool shouldRepaint(_GlowPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color || oldDelegate.isRtl != isRtl;
 }

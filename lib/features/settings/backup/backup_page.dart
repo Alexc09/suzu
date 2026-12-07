@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/clock.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
@@ -65,10 +66,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final keepCount = ref.watch(tuningProvider).backup.keepCount;
     final now = ref.watch(clockProvider).now();
     final hasBackups = state.backups.isNotEmpty;
-    return Scaffold(
-      appBar: PageBar(title: l10n.backupPageTitle),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageScaffold(
+      title: l10n.backupPageTitle,
+      body: PageListView(
         children: [
           const SizedBox(height: AppSpacing.xs),
           if (state.isLoaded) _StatusCard(state: state, now: now, onBackUpNow: _backUpNow),
@@ -87,25 +87,21 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 onChanged: viewModel.setAutomatic,
               ),
               if (settings.isAutomatic)
-                SettingsRow(
+                OptionRow(
                   icon: AppIcons.calendarMonth,
                   title: l10n.backupHowOften,
-                  below: SegmentedButton<BackupInterval>(
-                    segments: [
-                      ButtonSegment(value: BackupInterval.daily, label: Text(l10n.backupEveryDay)),
-                      ButtonSegment(
-                        value: BackupInterval.weekly,
-                        label: Text(l10n.backupEveryWeek),
-                      ),
+                  below: GlassChoice<BackupInterval>(
+                    fillsWidth: false,
+                    semanticLabel: l10n.backupHowOften,
+                    options: [
+                      (BackupInterval.daily, l10n.backupEveryDay),
+                      (BackupInterval.weekly, l10n.backupEveryWeek),
                     ],
-                    selected: {settings.interval},
-                    style: settingsSegmentedButtonStyle,
-                    showSelectedIcon: true,
-                    selectedIcon: const Icon(AppIcons.check),
-                    onSelectionChanged: (picked) => viewModel.setInterval(picked.single),
+                    picked: settings.interval,
+                    onPicked: viewModel.setInterval,
                   ),
                 ),
-              SettingsRow(
+              OptionRow(
                 icon: state.hasFailed ? AppIcons.folderOff : AppIcons.folder,
                 title: settings.folder?.label ?? l10n.backupFolderNone,
                 subtitle: state.hasFailed ? l10n.backupFolderCantSave : l10n.backupFolderSubtitle,
@@ -171,7 +167,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           SettingsGroup(
             label: '',
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.settingsBackupRestore,
                 title: l10n.backupRestoreRowTitle,
                 subtitle: l10n.backupOpenRestoreSubtitle,
@@ -302,7 +298,7 @@ class BackupFileRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final madeAt = backupTimeOf(file.name) ?? file.modifiedAt ?? now;
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.description,
       title: isBeforeRestoreBackup(file.name)
           ? l10n.backupBeforeRestoreTitle(backupWhen(context, madeAt, now))

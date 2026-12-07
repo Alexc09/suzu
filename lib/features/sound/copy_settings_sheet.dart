@@ -53,7 +53,7 @@ class CopySettingsSheet extends StatelessWidget {
             children: [
               for (final output in sound.outputs)
                 if (output.id != target.id)
-                  SettingsRow(
+                  OptionRow(
                     icon: SoundFormat.outputIcon(output.kind),
                     title: format.outputName(output),
                     subtitle: summaryOf(format, output.sound, targets),

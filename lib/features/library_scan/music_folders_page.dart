@@ -57,9 +57,9 @@ class MusicFoldersPage extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && pending != null) _onBack(context, ref, pending);
       },
-      child: Scaffold(
-        appBar: PageBar(title: l10n.libraryScanFoldersPageTitle),
-        bottomNavigationBar: switch (picker) {
+      child: PageScaffold(
+        title: l10n.libraryScanFoldersPageTitle,
+        bottomBar: switch (picker) {
           final MusicFolderPickerLoaded loaded when loaded.folders.isNotEmpty => _RescanBar(
             loaded: loaded,
           ),
@@ -67,6 +67,7 @@ class MusicFoldersPage extends ConsumerWidget {
         },
         body: CustomScrollView(
           slivers: [
+            const SliverToBoxAdapter(child: PageTopSpace()),
             const SliverToBoxAdapter(child: MusicAccessLostBanner()),
             if (picker case final MusicFolderPickerLoaded loaded) ...[
               if (loaded.folders.isNotEmpty)
@@ -78,7 +79,11 @@ class MusicFoldersPage extends ConsumerWidget {
                 ),
             ],
             const MusicFolderChecklist(collapsedCount: collapsedFolderCount),
-            SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+            Builder(
+              builder: (context) => SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+              ),
+            ),
           ],
         ),
       ),
@@ -177,47 +182,43 @@ class _RescanBar extends ConsumerWidget {
     final isScanning = ref.watch(libraryScanProvider.select((s) => s is LibraryScanRunning));
     final hasChanges = loaded.hasUnsavedChanges;
     final hasTicks = loaded.tickedPaths.isNotEmpty;
-    return Material(
-      color: colors.surfaceContainer,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (hasChanges)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      hasTicks
-                          ? l10n.libraryScanSongsAfterRescan(loaded.tickedSongCount)
-                          : l10n.libraryScanNoFolderTicked,
-                      style: context.appText.note.copyWith(color: colors.primary),
-                    ),
-                  ),
-                )
-              else
-                const LibraryScanStatusLine(),
-              const SizedBox(height: AppSpacing.sm),
+    return PageBottomBar(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hasChanges)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-                child: PillButton(
-                  label: hasChanges ? l10n.libraryScanRescanToApply : l10n.libraryScanRescan,
-                  icon: AppIcons.refresh,
-                  style: hasChanges ? PillButtonStyle.filled : PillButtonStyle.tonal,
-                  onPressed: isScanning || !hasTicks
-                      ? null
-                      : hasChanges
-                      ? ref.read(musicFolderPickerProvider.notifier).saveAndScan
-                      : ref.read(libraryScanProvider.notifier).scan,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.textSide),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    hasTicks
+                        ? l10n.libraryScanSongsAfterRescan(loaded.tickedSongCount)
+                        : l10n.libraryScanNoFolderTicked,
+                    style: context.appText.note.copyWith(color: colors.primary),
+                  ),
                 ),
+              )
+            else
+              const LibraryScanStatusLine(),
+            const SizedBox(height: AppSpacing.sm),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+              child: PillButton(
+                label: hasChanges ? l10n.libraryScanRescanToApply : l10n.libraryScanRescan,
+                icon: AppIcons.refresh,
+                style: hasChanges ? PillButtonStyle.filled : PillButtonStyle.tonal,
+                onPressed: isScanning || !hasTicks
+                    ? null
+                    : hasChanges
+                    ? ref.read(musicFolderPickerProvider.notifier).saveAndScan
+                    : ref.read(libraryScanProvider.notifier).scan,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

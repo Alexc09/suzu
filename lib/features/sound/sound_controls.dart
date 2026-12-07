@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
@@ -71,7 +72,11 @@ class EqualizerCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.lg),
-                  Switch(value: isOn, onChanged: onChanged),
+                  GlassSwitch(
+                    value: isOn,
+                    onChanged: onChanged,
+                    surface: isOn ? colors.secondaryContainer : colors.surfaceContainerHigh,
+                  ),
                 ],
               ),
             ),
@@ -221,7 +226,7 @@ class SoundCard extends StatelessWidget {
   );
 }
 
-/// Simple: preset chips (+ Custom once edited), then Bass and Treble.
+/// Simple: preset chips (and Custom once edited), then Bass and Treble.
 class SimpleEqPane extends StatelessWidget {
   const SimpleEqPane({
     super.key,
@@ -240,6 +245,7 @@ class SimpleEqPane extends StatelessWidget {
 
   /// S.css `.snd-presets`: 4 above and below the chips.
   static const double _presetRowPadding = 4;
+  static const double _presetGap = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +269,7 @@ class SimpleEqPane extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: _presetRowPadding),
             child: Wrap(
-              spacing: AppSpacing.sm,
+              spacing: _presetGap,
               runSpacing: AppSpacing.sm,
               children: [
                 for (final id in SoundTuning.presetIds)
@@ -272,8 +278,18 @@ class SimpleEqPane extends StatelessWidget {
                     isSelected: sound.preset == id,
                     onTap: () => onPreset(id),
                   ),
-                if (isCustom)
-                  SoundPresetChip(label: l10n.soundPresetCustom, isSelected: true, onTap: () {}),
+                // Keeps its place while hidden, so it never pushes the sliders down during a drag.
+                Visibility(
+                  visible: isCustom,
+                  maintainSize: true,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  child: SoundPresetChip(
+                    label: l10n.soundPresetCustom,
+                    isSelected: true,
+                    onTap: () {},
+                  ),
+                ),
               ],
             ),
           ),
@@ -436,8 +452,7 @@ class AdvancedEqPane extends StatelessWidget {
                   min: 0,
                   max: 1,
                   divisions: _qSliderSteps,
-                  zeroValue: 0,
-                  showZeroDot: false,
+                  zeroValue: null,
                   marks: const [0, 1],
                   markLabel: (mark) => mark == 0 ? l10n.soundWidthWide : l10n.soundWidthNarrow,
                   semanticValue: (_) => format.q(point.q),

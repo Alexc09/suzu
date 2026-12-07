@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/format/artist_name.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_icons.dart';
@@ -95,16 +98,8 @@ class _WrongMoodViewState extends ConsumerState<WrongMoodView> {
         ChoiceGroup(
           children: [
             for (final SongMood(:name) in SongMood.values)
-              SwitchListTile(
-                title: Text(l10n.moodName(name)),
-                subtitle: switch (view.scoreByTag[name]) {
-                  final score? => Text(l10n.tagFamilyAiSure(percentOf(score))),
-                  null => null,
-                },
-                value: picked.contains(name),
-                onChanged: (isOn) => setState(
-                  () => _changed = isOn ? {...picked, name} : ({...picked}..remove(name)),
-                ),
+              MergeSemantics(
+                child: _moodRow(l10n, name, view.scoreByTag[name], picked),
               ),
           ],
         ),
@@ -120,6 +115,22 @@ class _WrongMoodViewState extends ConsumerState<WrongMoodView> {
         ),
         SheetNote(icon: AppIcons.smartphone, text: l10n.tagFixStaysInApp, top: 0),
       ],
+    );
+  }
+
+  Widget _moodRow(AppLocalizations l10n, String name, double? score, Set<String> picked) {
+    void change(bool isOn) =>
+        setState(() => _changed = isOn ? {...picked, name} : ({...picked}..remove(name)));
+    final isOn = picked.contains(name);
+    return OptionRow(
+      title: l10n.moodName(name),
+      subtitle: score == null ? null : l10n.tagFamilyAiSure(percentOf(score)),
+      onTap: () => change(!isOn),
+      trailing: GlassSwitch(
+        value: isOn,
+        onChanged: change,
+        surface: context.colors.surfaceContainer,
+      ),
     );
   }
 }

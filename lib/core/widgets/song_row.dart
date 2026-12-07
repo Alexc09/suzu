@@ -16,6 +16,9 @@ import 'playing_indicator.dart';
 import 'pressable.dart';
 import 'song_cover.dart';
 
+/// The pressed and pointed-at colour of every song row, also in the Queue.
+Color rowHighlightOf(BuildContext context) => context.colors.onSurface.withValues(alpha: 0.05);
+
 /// A song in a list (spec §2 "Song row"): cover 52, title (2 lines), artist, duration, and a
 /// separate ⋮ button. The song that plays shows its title in `primary` and the playing bars
 /// instead of the duration.
@@ -79,74 +82,77 @@ class SongRow extends StatelessWidget {
         ? text.rowTitle.copyWith(color: colors.primary, fontWeight: AppFontWeights.semiBoldPlus)
         : text.rowTitle.copyWith(color: colors.onSurface);
 
-    final row = Pressable(
-      onTap: isSelecting ? onSelectTap : onTap,
-      pressedScale: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: AppSpacing.listSide,
-            // Design `.row-wrap > .row { padding-right: 4px }` before the ⋮ button.
-            end: onMore == null ? AppSpacing.listSide : AppSpacing.xs,
-            top: AppSpacing.sm,
-            bottom: AppSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              _CoverWithTick(
-                cover: SongCover(art: cover, size: AppSizes.rowCover, radius: AppRadii.cover),
-                selection: selection,
+    final content = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.songRowMinHeight),
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: AppSpacing.listSide,
+          // Design `.row-wrap > .row { padding-right: 4px }` before the ⋮ button.
+          end: onMore == null ? AppSpacing.listSide : AppSpacing.xs,
+          top: AppSpacing.sm,
+          bottom: AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            _CoverWithTick(
+              cover: SongCover(art: cover, size: AppSizes.rowCover, radius: AppRadii.cover),
+              selection: selection,
+            ),
+            const SizedBox(width: _gap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
+                  const SizedBox(height: 1),
+                  Text(
+                    artistName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                ],
               ),
-              const SizedBox(width: _gap),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
-                    const SizedBox(height: 1),
-                    Text(
-                      artistName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: _gap),
+            if (isNowPlaying)
+              Semantics(
+                label: l10n.songNowPlaying,
+                child: PlayingIndicator(color: colors.primary, isAnimating: isPlaying),
+              )
+            else
+              Text(
+                formatSongDuration(duration),
+                style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant),
               ),
-              const SizedBox(width: _gap),
-              if (isNowPlaying)
-                Semantics(
-                  label: l10n.songNowPlaying,
-                  child: PlayingIndicator(color: colors.primary, isAnimating: isPlaying),
-                )
-              else
-                Text(
-                  formatSongDuration(duration),
-                  style: text.rowTrailing.copyWith(color: colors.onSurfaceVariant),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
 
-    if (onMore == null) return row;
-    return Row(
-      children: [
-        Expanded(child: row),
-        // Hidden but still taking its room while selecting, so rows don't shift.
-        Visibility.maintain(
-          visible: !isSelecting,
-          child: IconButton(
-            onPressed: onMore,
-            tooltip: l10n.songMoreFor(title),
-            icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-      ],
+    // The ⋮ lies inside the pressed area, so the highlight covers the whole width.
+    return Pressable(
+      onTap: isSelecting ? onSelectTap : onTap,
+      pressedScale: 1,
+      overlayColor: rowHighlightOf(context),
+      child: onMore == null
+          ? content
+          : Row(
+              children: [
+                Expanded(child: content),
+                // Hidden but still taking its room while selecting, so rows don't shift.
+                Visibility.maintain(
+                  visible: !isSelecting,
+                  child: IconButton(
+                    onPressed: onMore,
+                    tooltip: l10n.songMoreFor(title),
+                    icon: Icon(AppIcons.moreVert, color: colors.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+            ),
     );
   }
 }

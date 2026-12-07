@@ -67,9 +67,8 @@ abstract final class AppMotion {
     settleDuration: Duration(milliseconds: 520),
   );
 
-  /// Any tappable shrinks to this scale while pressed; the mini player uses [miniPlayerPressScale].
+  /// Any tappable shrinks to this scale while pressed.
   static const double pressScale = 0.96;
-  static const double miniPlayerPressScale = 0.98;
   static const Duration pressDown = Duration(milliseconds: 90);
 
   /// A pushed view slides in this far from the right while fading in.
@@ -81,12 +80,13 @@ abstract final class AppMotion {
 
   static const Duration sheetScrimFade = Duration(milliseconds: 260);
 
-  static const double snackbarRise = 24;
-  static const Duration snackbarOut = Duration(milliseconds: 180);
   static const Duration snackbarVisible = Duration(seconds: 4);
 
   /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.
   static const Duration selectionLongPress = Duration(milliseconds: 450);
+
+  /// The picked row of an option list and its icon tile change colour.
+  static const Duration optionColorChange = Duration(milliseconds: 220);
 
   /// A ticked row's tint fading in or out.
   static const Duration selectionTint = Duration(milliseconds: 150);

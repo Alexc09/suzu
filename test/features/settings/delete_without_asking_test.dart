@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/features/settings/delete_without_asking/delete_without_asking_row.dart';
 import 'package:music_player/platform/fake_song_trash_service.dart';
@@ -44,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  bool switchValue(WidgetTester tester) => tester.widget<Switch>(find.byType(Switch)).value;
+  bool switchValue(WidgetTester tester) => tester.widget<GlassSwitch>(find.byType(GlassSwitch)).value;
 
   void comeBackToTheApp(WidgetTester tester) {
     for (final state in [
@@ -145,17 +147,17 @@ void main() {
     final icon = find.byType(Icon).first;
     expect(tester.widget<Icon>(icon).icon, AppIcons.autoDelete);
     final titleTop = tester.getTopLeft(find.text(title)).dy;
-    // Design `.stg-media`: icon 2 px and switch track 4 px below the text top; the track is
+    // Design `.stg-media`: the icon's tile at, and the switch track 4 px below, the text top; the track is
     // 32 high in the middle of the switch's 48 dp touch box.
-    expect(tester.getTopLeft(icon).dy, titleTop + 2);
-    expect(tester.getTopLeft(find.byType(Switch)).dy, titleTop + 4 - 8);
+    expect(tester.getTopLeft(find.byType(OptionIconTile)).dy, titleTop);
+    expect(tester.getTopLeft(find.byType(GlassSwitch)).dy, titleTop + 4 - 8);
   });
 
   testWidgets('says so when no settings page could be opened', (tester) async {
     trash.canOpenSettings = false;
     await showRow(tester);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(GlassSwitch));
     await tester.pumpAndSettle();
 
     expect(

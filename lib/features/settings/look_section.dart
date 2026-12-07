@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -34,7 +35,7 @@ class LookSection extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.settingsGroupLook,
       children: [
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.contrast,
           title: l10n.settingsTheme,
           subtitle: themeChoiceSummary(l10n, theme, MediaQuery.platformBrightnessOf(context)),
@@ -49,7 +50,7 @@ class LookSection extends ConsumerWidget {
           onPick: (theme) => _pickColourTheme(context, ref, from: colorTheme, to: theme),
         ),
         _ColourSourceRow(colorTheme: colorTheme),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.smartphone,
           title: l10n.nowPlayingStylePickerTitle,
           subtitle: l10n.settingsNowPlayingStyleNote,
@@ -58,7 +59,7 @@ class LookSection extends ConsumerWidget {
             onPick: ref.read(nowPlayingStyleProvider.notifier).choose,
           ),
         ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.translate,
           title: l10n.settingsAppLanguage,
           subtitle: appLanguage == null
@@ -192,9 +193,6 @@ class _ColourSourceRow extends ConsumerWidget {
 
   final AppColorTheme colorTheme;
 
-  /// Design `[data-palette]:not([data-palette="tonal"]) ... .seg { opacity: .45 }`.
-  static const double _offOpacity = 0.45;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -206,30 +204,19 @@ class _ColourSourceRow extends ConsumerWidget {
             ColourSource.albumArt => l10n.settingsColourSourceAlbumArtNote,
             ColourSource.materialYou => l10n.settingsColourSourceWallpaperNote,
           };
-    return SettingsRow(
+    return OptionRow(
       icon: AppIcons.palette,
       title: l10n.settingsColourSource,
       subtitle: note,
-      below: Opacity(
-        opacity: isUsed ? 1 : _offOpacity,
-        child: SegmentedButton<ColourSource>(
-          segments: [
-            ButtonSegment(
-              value: ColourSource.albumArt,
-              label: Text(l10n.settingsColourSourceAlbumArt),
-            ),
-            ButtonSegment(
-              value: ColourSource.materialYou,
-              label: Text(l10n.settingsColourSourceMaterialYou),
-            ),
-          ],
-          selected: {source},
-          showSelectedIcon: true,
-          selectedIcon: const Icon(AppIcons.check),
-          onSelectionChanged: isUsed
-              ? (picked) => ref.read(appSettingsProvider.notifier).setColourSource(picked.single)
-              : null,
-        ),
+      below: GlassChoice<ColourSource>(
+        fillsWidth: false,
+        semanticLabel: l10n.settingsColourSource,
+        options: [
+          (ColourSource.albumArt, l10n.settingsColourSourceAlbumArt),
+          (ColourSource.materialYou, l10n.settingsColourSourceMaterialYou),
+        ],
+        picked: source,
+        onPicked: isUsed ? ref.read(appSettingsProvider.notifier).setColourSource : null,
       ),
     );
   }

@@ -33,24 +33,22 @@ class TrimSongPage extends ConsumerWidget {
     return PopScope(
       // While the file is cut the page stays, to say how it went.
       canPop: !isSaving,
-      child: Scaffold(
-        appBar: PageBar(
-          title: l10n.trimSongTitle,
-          actions: [
-            Padding(
-              // PageBar adds the design's 4 (`.opage-bar`); this is `.tr-save`'s 8.
-              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
-              child: TrimButton(
-                label: l10n.trimSongSave,
-                color: colors.primary,
-                textColor: colors.onPrimary,
-                minHeight: _saveHeight,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                onPressed: canSave ? () => confirmAndTrim(context, songId) : null,
-              ),
+      child: PageScaffold(
+        title: l10n.trimSongTitle,
+        actions: [
+          Padding(
+            // PageBar adds the design's 4 (`.opage-bar`); this is `.tr-save`'s 8.
+            padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+            child: TrimButton(
+              label: l10n.trimSongSave,
+              color: colors.primary,
+              textColor: colors.onPrimary,
+              minHeight: _saveHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              onPressed: canSave ? () => confirmAndTrim(context, songId) : null,
             ),
-          ],
-        ),
+          ),
+        ],
         body: _Body(songId: songId),
       ),
     );
@@ -126,7 +124,8 @@ class _Body extends ConsumerWidget {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         padding.left,
-        isLandscape ? 0 : _top,
+        // The page scrolls behind the floating bar.
+        padding.top + (isLandscape ? 0 : _top),
         padding.right,
         padding.bottom + (isLandscape ? 0 : _bottom),
       ),

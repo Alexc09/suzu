@@ -38,10 +38,9 @@ class AboutPage extends ConsumerWidget {
     final version = ref.watch(appVersionProvider);
     final libraries = ref.watch(libraryCreditsProvider).value ?? const [];
     final newest = ref.watch(whatsNewProvider).value?.firstOrNull;
-    return Scaffold(
-      appBar: PageBar(title: l10n.settingsAbout),
-      body: ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+    return PageScaffold(
+      title: l10n.settingsAbout,
+      body: PageListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -91,32 +90,32 @@ class AboutPage extends ConsumerWidget {
           SettingsGroup(
             label: l10n.settingsCreditsHeader,
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.graphicEq,
                 title: l10n.settingsCreditEssentiaModels,
                 subtitle: l10n.settingsCreditEssentiaModelsText,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.piano,
                 title: l10n.settingsCreditInstruments,
                 subtitle: l10n.settingsCreditInstrumentsText,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.speed,
                 title: l10n.settingsCreditEssentiaLibrary,
                 subtitle: l10n.settingsCreditEssentiaLibraryText,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.translate,
                 title: l10n.settingsCreditWhisper,
                 subtitle: l10n.settingsCreditWhisperText,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.lyrics,
                 title: l10n.settingsCreditLrclib,
                 subtitle: l10n.settingsCreditLrclibText,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.headphones,
                 title: l10n.aboutCreditAutoEq,
                 subtitle: l10n.aboutCreditAutoEqText,
@@ -128,7 +127,7 @@ class AboutPage extends ConsumerWidget {
               label: l10n.settingsLibrariesHeader,
               children: [
                 for (final library in libraries)
-                  SettingsRow(
+                  OptionRow(
                     icon: AppIcons.codeIcon,
                     title: library.name,
                     subtitle: licenceName(l10n, library.licence),
@@ -138,22 +137,22 @@ class AboutPage extends ConsumerWidget {
           SettingsGroup(
             label: l10n.settingsFontsHeader,
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.titleIcon,
                 title: l10n.settingsFontFigtree,
                 subtitle: l10n.settingsLicenceOfl,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.titleIcon,
                 title: l10n.settingsFontRobotoFlex,
                 subtitle: l10n.settingsLicenceOfl,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.styleIcon,
                 title: l10n.settingsIconsMaterialSymbols,
                 subtitle: l10n.settingsLicenceApache,
               ),
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.description,
                 title: l10n.settingsAllLicences,
                 trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
@@ -164,7 +163,7 @@ class AboutPage extends ConsumerWidget {
           SettingsGroup(
             label: '',
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.codeIcon,
                 title: l10n.settingsOpenSourceTitle,
                 subtitle: l10n.settingsOpenSourceRowSubtitle,

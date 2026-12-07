@@ -109,17 +109,18 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
         if (rule.isReady) rule,
     ];
 
-    return Scaffold(
-      appBar: PageBar(title: state.isNew ? l10n.smartNew : l10n.smartBuilderEditTitle),
-      bottomNavigationBar: _SaveBar(
+    return PageScaffold(
+      title: state.isNew ? l10n.smartNew : l10n.smartBuilderEditTitle,
+      bottomBar: _SaveBar(
         isNew: state.isNew,
         onSave: state.isLoading || _isSaving ? null : () => _save(matches?.length ?? 0),
         onDelete: state.isNew ? null : _delete,
       ),
       body: state.isLoading
           ? const SizedBox.shrink()
-          : ListView(
-              padding: EdgeInsets.zero,
+          : PageListView(
+              // The bar's fade already leaves room.
+              endGap: 0,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.xl, _nameTop, AppSpacing.xl, 0),
@@ -449,43 +450,31 @@ class _SaveBar extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onDelete;
 
-  static const double _lineOpacity = 0.55;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          top: BorderSide(color: colors.outlineVariant.withValues(alpha: _lineOpacity)),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: PillButton(
-                  label: isNew ? l10n.smartSave : l10n.smartSaveChanges,
-                  icon: AppIcons.check,
-                  onPressed: onSave,
-                ),
+    return PageBottomBar(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(
+              child: PillButton(
+                label: isNew ? l10n.smartSave : l10n.smartSaveChanges,
+                icon: AppIcons.check,
+                onPressed: onSave,
               ),
-              if (onDelete != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                PillButton(
-                  label: l10n.smartDelete,
-                  icon: AppIcons.delete,
-                  style: PillButtonStyle.tonal,
-                  onPressed: onDelete,
-                ),
-              ],
+            ),
+            if (onDelete != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              PillButton(
+                label: l10n.smartDelete,
+                icon: AppIcons.delete,
+                style: PillButtonStyle.tonal,
+                onPressed: onDelete,
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

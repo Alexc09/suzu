@@ -37,24 +37,26 @@ class SoundMixPage extends ConsumerWidget {
     final songs = ref.watch(soundMixSongsProvider(mixIndex));
     final mix = mixes.value?.mix(mixIndex);
     if (mixes.hasError || songs.hasError || (mixes.hasValue && mix == null)) {
-      return Scaffold(
-        appBar: PageBar(title: l10n.mixesOneTitle),
-        body: Center(
-          child: SingleChildScrollView(
-            child: EmptyState(
-              icon: AppIcons.errorIcon,
-              title: l10n.mixesLoadError,
-              actions: [
-                PillButton(
-                  label: l10n.mixesTryAgain,
-                  icon: AppIcons.refresh,
-                  style: PillButtonStyle.tonal,
-                  onPressed: () {
-                    ref.invalidate(mixesViewModelProvider);
-                    ref.invalidate(soundMixSongsProvider(mixIndex));
-                  },
-                ),
-              ],
+      return PageScaffold(
+        title: l10n.mixesOneTitle,
+        body: PageStillContent(
+          child: Center(
+            child: SingleChildScrollView(
+              child: EmptyState(
+                icon: AppIcons.errorIcon,
+                title: l10n.mixesLoadError,
+                actions: [
+                  PillButton(
+                    label: l10n.mixesTryAgain,
+                    icon: AppIcons.refresh,
+                    style: PillButtonStyle.tonal,
+                    onPressed: () {
+                      ref.invalidate(mixesViewModelProvider);
+                      ref.invalidate(soundMixSongsProvider(mixIndex));
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -62,9 +64,9 @@ class SoundMixPage extends ConsumerWidget {
     }
     final songList = songs.value;
     if (mix == null || songList == null) {
-      return Scaffold(
-        appBar: PageBar(title: l10n.mixesOneTitle),
-        body: const SingleChildScrollView(child: ListSkeleton()),
+      return PageScaffold(
+        title: l10n.mixesOneTitle,
+        body: const PageStillContent(child: SingleChildScrollView(child: ListSkeleton())),
       );
     }
     final listName = mix.fullTitle(l10n);
@@ -73,10 +75,11 @@ class SoundMixPage extends ConsumerWidget {
     final listKey = ('mix', mixIndex);
     final withStrip = SongListWithStrip.of(ref, listKey, songIds);
     final undo = ref.watch(inListUndoProvider);
-    return Scaffold(
-      appBar: PageBar(title: mix.namesTitle(l10n)),
+    return PageScaffold(
+      title: mix.namesTitle(l10n),
       body: CustomScrollView(
         slivers: [
+          const SliverToBoxAdapter(child: PageTopSpace()),
           SliverToBoxAdapter(child: SoundMixHeader(mix: mix)),
           SliverToBoxAdapter(
             child: _PlayRow(
@@ -147,7 +150,7 @@ class _PlayRow extends StatelessWidget {
             ),
           ),
           // Play comes before Shuffle, as on playlist, album, style and language pages (R2-F08).
-          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, onPressed: onPlay),
+          PillButton(label: l10n.mixesPlay, icon: AppIcons.playArrow, isSoft: true, onPressed: onPlay),
           const SizedBox(width: AppSpacing.sm),
           ShuffleSplitButton(onShuffle: onShuffle, onOptions: onShuffleOptions),
         ],

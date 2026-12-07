@@ -46,21 +46,26 @@ class _RestorePageState extends ConsumerState<RestorePage> {
     if (!state.isLoaded) {
       body = const SizedBox.shrink();
     } else if (state.backups.isEmpty) {
-      body = EmptyState(
-        icon: AppIcons.folderOpen,
-        title: folder == null
-            ? l10n.backupRestoreNoFolderTitle
-            : state.isFolderUnavailable
-            ? l10n.backupRestoreListFailed(folder.label)
-            : l10n.backupRestoreNoneTitle(folder.label),
-        message: l10n.backupRestoreNoneBody,
-        actions: [
-          PillButton(label: l10n.backupChooseFile, icon: AppIcons.fileOpen, onPressed: _chooseFile),
-        ],
+      body = PageStillContent(
+        child: EmptyState(
+          icon: AppIcons.folderOpen,
+          title: folder == null
+              ? l10n.backupRestoreNoFolderTitle
+              : state.isFolderUnavailable
+              ? l10n.backupRestoreListFailed(folder.label)
+              : l10n.backupRestoreNoneTitle(folder.label),
+          message: l10n.backupRestoreNoneBody,
+          actions: [
+            PillButton(
+              label: l10n.backupChooseFile,
+              icon: AppIcons.fileOpen,
+              onPressed: _chooseFile,
+            ),
+          ],
+        ),
       );
     } else {
-      body = ListView(
-        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.xl),
+      body = PageListView(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -78,7 +83,7 @@ class _RestorePageState extends ConsumerState<RestorePage> {
           SettingsGroup(
             label: '',
             children: [
-              SettingsRow(
+              OptionRow(
                 icon: AppIcons.fileOpen,
                 title: l10n.backupChooseFile,
                 subtitle: l10n.backupChooseFileSubtitle,
@@ -90,9 +95,6 @@ class _RestorePageState extends ConsumerState<RestorePage> {
         ],
       );
     }
-    return Scaffold(
-      appBar: PageBar(title: l10n.backupRestoreRowTitle),
-      body: body,
-    );
+    return PageScaffold(title: l10n.backupRestoreRowTitle, body: body);
   }
 }

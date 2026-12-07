@@ -3,6 +3,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/soft_buttons.dart';
+import 'package:music_player/core/shuffle/shuffle_split_button.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
+import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_dimensions.dart';
@@ -197,14 +201,16 @@ void main() {
       await tester.pumpWidget(app(brightness: Brightness.light));
       await settle(tester);
 
-      final buttons = find.byType(SongsToolbarButton);
-      expect(buttons, findsNWidgets(2));
-      final sort = tester.getRect(buttons.first);
-      final filter = tester.getRect(buttons.last);
+      final sort = tester.getRect(find.byType(SoftSortButton));
+      final filterButton = find.byType(SoftFilterButton);
+      final filter = tester.getRect(filterButton);
+      final shuffle = tester.getRect(find.byType(ShuffleSplitButton));
       expect(sort.left, AppSpacing.listSide, reason: 'Sort starts at the side margin');
-      expect(sort.width, lessThan(200), reason: 'Sort is as wide as its label');
+      expect(sort.height, 48);
+      expect(filter.height, 48);
       expect(filter.top, sort.top, reason: 'Filter is on the same row as Sort');
-      expect(filter.left, sort.right + AppSpacing.sm);
+      expect(filter.left, sort.right + 6);
+      expect(shuffle.left, filter.right, reason: 'its touch area holds the gap');
 
       final container = ProviderScope.containerOf(tester.element(find.byType(LibraryPage)));
       container.read(songFilterProvider.notifier).toggleStyle('Electronic---Ambient');
@@ -215,7 +221,7 @@ void main() {
       expect(chip.width, lessThan(200), reason: 'the chip is as wide as its label');
       expect(clearAll.top, chip.top, reason: 'Clear all follows the chip on its row');
       // The count badge is the design's 20 dp circle, not the button's full height.
-      final badge = find.descendant(of: buttons.last, matching: find.text('1'));
+      final badge = find.descendant(of: filterButton, matching: find.text('1'));
       final badgeBox = find.ancestor(of: badge, matching: find.byType(Container)).first;
       expect(tester.getSize(badgeBox), const Size(20, 20));
     });
@@ -228,16 +234,16 @@ void main() {
     await tester.runAsync(seedLibrary);
     await tester.pumpWidget(app(brightness: Brightness.light));
     await settle(tester);
-    await tester.tap(find.byType(SongsToolbarButton).first);
+    await tester.tap(find.byType(SoftSortButton));
     await tester.pumpAndSettle();
 
     final titleRow = find.ancestor(
       of: find.text('The song name'),
-      matching: find.byType(RadioListTile<SongSortKey>),
+      matching: find.byType(OptionRadioRow<SongSortKey>),
     );
     expect(tester.getSize(titleRow).height, 64);
     final screenHeight = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-    final order = find.byType(SegmentedButton<SortDirection>);
+    final order = find.byType(GlassChoice<SortDirection>);
     expect(tester.getRect(order).bottom, lessThan(tester.getRect(find.text('Done')).top));
     expect(tester.getRect(order).bottom, lessThan(screenHeight));
   });
@@ -353,7 +359,7 @@ void main() {
       final ids = (await tester.runAsync(seedLibrary))!;
       await tester.pumpWidget(app(brightness: Brightness.light, actions: recordingActions()));
       await settle(tester);
-      await tester.tap(find.text('Shuffle'));
+      await tester.tap(find.bySemanticsLabel('Shuffle'));
       await tester.tap(find.bySemanticsLabel('More ways to shuffle'));
       expect(shuffled, [
         '${[ids[1], ids[0], ids[2]]} null whole:true options:false',

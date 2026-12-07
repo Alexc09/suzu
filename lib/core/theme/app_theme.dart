@@ -116,30 +116,18 @@ ThemeData buildAppThemeFromPalette(AppPalette palette) {
     ),
     dividerTheme: DividerThemeData(color: palette.divider, thickness: 1, space: 1),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: palette.surfaceContainer,
-      modalBackgroundColor: palette.surfaceContainer,
-      surfaceTintColor: Colors.transparent,
       modalBarrierColor: palette.scrim,
       elevation: 0,
       modalElevation: 0,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.large)),
-      ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: palette.inverseSurface,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: palette.onInverseSurface),
-      actionTextColor: palette.inversePrimary,
       behavior: SnackBarBehavior.floating,
-      elevation: 3,
-      shape: const RoundedRectangleBorder(borderRadius: AppRadii.chipRadius),
       // 8 above the mini player (or the bottom bar), 12 from the sides (design `.snackbar`:
       // bottom = nav + mini + 16, the mini player itself sits 8 above the nav).
       insetPadding: const EdgeInsets.fromLTRB(
-        AppSizes.miniPlayerSideMargin,
+        AppSizes.snackbarSideMargin,
         0,
-        AppSizes.miniPlayerSideMargin,
+        AppSizes.snackbarSideMargin,
         AppSizes.snackbarGapAbove,
       ),
     ),

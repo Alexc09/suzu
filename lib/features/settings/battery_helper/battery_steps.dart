@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:music_player/core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
@@ -51,31 +52,11 @@ class BatterySteps extends StatelessWidget {
             AppSpacing.listSide,
             AppSpacing.md,
           ),
-          child: Semantics(
-            label: l10n.batteryPhoneBrand,
-            child: SegmentedButton<PhoneMaker>(
-              segments: [
-                for (final maker in PhoneMaker.values)
-                  ButtonSegment(
-                    value: maker,
-                    // Shrinks to fit instead of breaking "Samsung" at large text (R1-C03).
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(_brandName(l10n, maker), maxLines: 1, softWrap: false),
-                    ),
-                  ),
-              ],
-              selected: {shownMaker},
-              // Design `.stg-brand .seg button` (tonal-settings.css:91): at least 44 high,
-              // padding 4 6.
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(Size(0, 44)),
-                padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6, vertical: 4)),
-              ),
-              showSelectedIcon: true,
-              selectedIcon: const Icon(AppIcons.check),
-              onSelectionChanged: (picked) => onPickMaker(picked.single),
-            ),
+          child: GlassChoice<PhoneMaker>(
+            semanticLabel: l10n.batteryPhoneBrand,
+            options: [for (final maker in PhoneMaker.values) (maker, _brandName(l10n, maker))],
+            picked: shownMaker,
+            onPicked: onPickMaker,
           ),
         ),
         Container(

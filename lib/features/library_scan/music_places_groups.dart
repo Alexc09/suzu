@@ -36,12 +36,12 @@ class MusicPlacesGroup extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.musicPlacesHeader,
       children: [
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.folder,
           title: musicPlaceName(l10n, defaultMusicPlaces[0]),
           subtitle: songs(defaultMusicPlaces[0]),
         ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.download,
           title: musicPlaceName(l10n, defaultMusicPlaces[1]),
           subtitle: songs(defaultMusicPlaces[1]),
@@ -53,7 +53,7 @@ class MusicPlacesGroup extends ConsumerWidget {
             songCount: loaded.songsInPlace(place),
             onRemove: () => actions.remove(place),
           ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.createNewFolder,
           title: l10n.musicPlacesAdd,
           subtitle: l10n.musicPlacesAddHint,
@@ -85,7 +85,7 @@ class OtherPlacesGroup extends ConsumerWidget {
             songCount: loaded.songsInPlace(place),
             onRemove: () => actions.remove(place),
           ),
-        SettingsRow(
+        OptionRow(
           icon: AppIcons.createNewFolder,
           title: l10n.musicPlacesOtherAdd,
           subtitle: l10n.musicPlacesAddHint,
@@ -113,7 +113,7 @@ class _AddedPlaceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final name = musicPlaceName(l10n, place);
-    return SettingsRow(
+    return OptionRow(
       icon: icon,
       title: name,
       subtitle: songCount == 0 ? l10n.musicPlacesNoneYet : l10n.libraryScanFolderSongs(songCount),
