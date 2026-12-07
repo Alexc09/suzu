@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/option_rows.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/sheet_lock.dart';
 import '../../data/backup/tag_backup_file.dart';
 import '../../data/providers.dart';
 import 'tag_editor_head.dart';
@@ -70,8 +71,8 @@ class _ChangeRow extends StatelessWidget {
 }
 
 /// "Save changes to N files?": the change lines, the backup note, Cancel and Save. Save calls
-/// [onSave] and shows its progress, then closes. The caller keeps [onSave]'s future, so the
-/// outcome arrives even if the sheet was dragged away while saving.
+/// [onSave] and shows its progress, then closes; it can't be closed meanwhile. The caller
+/// keeps [onSave]'s outcome.
 class TagConfirmSheet extends ConsumerWidget {
   const TagConfirmSheet({super.key, required this.request, required this.onSave});
 
@@ -98,8 +99,8 @@ class TagConfirmSheet extends ConsumerWidget {
         : request.listName ?? l10n.tagEditorPickedSongCount(state.songs.length);
     final zipName = tagBackupFileName(ref.read(clockProvider)());
     final progress = state.savingProgress;
-    return PopScope(
-      canPop: !state.isSaving,
+    return SheetLock(
+      isLocked: state.isSaving,
       child: BottomSheetFrame(
         title: l10n.tagEditorConfirmTitle(fileCount),
         subtitle: plan.alreadyMatchCount > 0

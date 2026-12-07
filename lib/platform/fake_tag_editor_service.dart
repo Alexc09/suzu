@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'tag_editor_service.dart';
@@ -67,7 +69,13 @@ class FakeTagEditorService implements TagEditorService {
     int mediaStoreId,
     Map<String, List<String>> newTags, {
     List<FilePicture>? pictures,
-  }) async => (problem: _write(mediaStoreId, newTags, pictures), rescuedPath: rescuedPath);
+  }) async {
+    await writeGate?.future;
+    return (problem: _write(mediaStoreId, newTags, pictures), rescuedPath: rescuedPath);
+  }
+
+  /// When set, a write waits for it.
+  Completer<void>? writeGate;
 
   /// Where a song is after a `restoreFailed` in [nextWriteProblems].
   String? rescuedPath;

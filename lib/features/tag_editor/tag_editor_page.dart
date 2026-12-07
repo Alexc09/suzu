@@ -42,9 +42,10 @@ class TagEditorPage extends ConsumerWidget {
     final changedSongCount = logic.plan().changes.length;
     final isMany = request.songIds.length > 1;
     return PopScope(
-      canPop: changedSongCount == 0,
+      canPop: changedSongCount == 0 && !state.isSaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _onBack(context, changedSongCount);
+        // While the files are written there is nothing left to discard.
+        if (!didPop && !state.isSaving) _onBack(context, changedSongCount);
       },
       child: PageScaffold(
         title: isMany ? l10n.tagEditorTitleMany(request.songIds.length) : l10n.tagEditorTitleOne,
