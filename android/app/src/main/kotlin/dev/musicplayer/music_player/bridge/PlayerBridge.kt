@@ -177,6 +177,9 @@ class PlayerBridge(
         QueueRange.replace(player, fromIndex, toIndex, toKnownMediaItems(items))
     }
 
+    override suspend fun updateSongFacts(items: List<QueueItem>) =
+        QueueFacts.update(controller(), toKnownMediaItems(items))
+
     override suspend fun setRepeatMode(mode: RepeatMode) {
         controller().repeatMode = QueueItemMapping.toMedia3RepeatMode(mode)
     }

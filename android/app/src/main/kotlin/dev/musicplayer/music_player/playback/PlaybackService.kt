@@ -72,6 +72,7 @@ class PlaybackService : MediaLibraryService() {
     private var soundProcessor: SoundAudioProcessor? = null
     private var songLeveller: PlayingSongLeveller? = null
     private var playbackExtras: PlaybackExtras? = null
+    private var fileHold: PlayingFileHold? = null
     private var failuresInARow = 0
     private var widgetUpdater: PlayerWidgetUpdater? = null
     private var sessionButtonWords: ResourceSessionButtonWords? = null
@@ -146,6 +147,10 @@ class PlaybackService : MediaLibraryService() {
         bluetoothGuard = guard
         startPlayStats(player)
         player.addListener(failureListener)
+        fileHold = PlayingFileHold(player, KnownSongs.inThisProcess::mediaStoreIdOf, WakeLockKeepAwake(this)).also {
+            player.addListener(it)
+            PlayingFileHoldLink.inThisProcess.link(it)
+        }
         songLeveller = PlayingSongLeveller(player, processor, loudnessLookup).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
@@ -312,6 +317,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         session?.player?.let(::stopNowPlayingExtras)
+        fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
+        fileHold = null
         stopPlaybackExtras()
         bluetoothGuard?.stop()
         bluetoothGuard = null

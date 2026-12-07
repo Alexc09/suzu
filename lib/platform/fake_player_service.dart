@@ -269,6 +269,16 @@ class FakePlayerService implements PlayerService {
   }
 
   @override
+  Future<void> updateSongFacts(List<QueueItem> items) async {
+    _commandCount++;
+    final newById = {for (final item in items) item.songId: item};
+    for (final (index, item) in _queue.indexed.toList()) {
+      _queue[index] = newById[item.songId] ?? item;
+    }
+    _changed();
+  }
+
+  @override
   Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items) async {
     _commandCount++;
     RangeError.checkValidRange(fromIndex, toIndex, _queue.length);

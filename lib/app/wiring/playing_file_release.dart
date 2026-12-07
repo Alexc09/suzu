@@ -6,8 +6,9 @@ import '../../features/player_bar/song_queue_items.dart';
 import '../../platform/player_service.dart';
 import '../../platform/providers.dart';
 
-/// Keeps the player off song files that are being replaced (Trim song, Edit tags, a song put back):
-/// the file is emptied and written again in place, so a player reading it would break off.
+/// Keeps the player off song files that are being replaced (Trim song, a song put back):
+/// the file is emptied and written again in place, so a player reading it would break off. Edit tags
+/// leaves the audio as it is, so there Kotlin's `PlayingFileHold` does it and the song goes on.
 class PlayingFileRelease {
   PlayingFileRelease(this._ref);
 
@@ -49,6 +50,19 @@ class PlayingFileRelease {
     } on Object catch (error) {
       // The file is saved; a queue that could not be set again only keeps the old facts shown.
       debugPrint('Could not reload the player after a file changed: $error');
+    }
+  }
+
+  /// After Edit tags: songs of [songIds] in the queue get their new title, artist and album.
+  Future<void> showNewTags(Set<int> songIds) async {
+    try {
+      final queued = (await _player.getState()).queueSongIds.toSet().intersection(songIds);
+      if (queued.isEmpty) return;
+      final songs = await _ref.read(libraryRepositoryProvider).songsByIds(queued);
+      await _player.updateSongFacts([for (final song in songs) queueItemForSong(song)]);
+    } on Object catch (error) {
+      // The files are saved; only the notification keeps the old title until the next queue.
+      debugPrint('Could not show the new tags in the queue: $error');
     }
   }
 }

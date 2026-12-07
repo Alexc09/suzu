@@ -42,9 +42,14 @@ class SafeSongWrite(
 ) {
     /**
      * Gives [makeNew] a copy of the song and writes the file it returns over the song. [makeNew]
-     * must leave the copy as it is; it returns null to leave the song alone.
+     * must leave the copy as it is; it returns null to leave the song alone. [users] are off the
+     * song's file only while it is written over and checked.
      */
-    fun write(song: SongFileInfo, makeNew: (original: File) -> File?): SongWriteResult = synchronized(oneAtATime) {
+    fun write(
+        song: SongFileInfo,
+        users: SongFileUsers = SongFileUsers.None,
+        makeNew: (original: File) -> File?,
+    ): SongWriteResult = synchronized(oneAtATime) {
         notes.read(song.mediaStoreId)?.let { if (isBroken(it)) return SongWriteResult.BrokenEarlier }
         val original = notes.originalFile(song.mediaStoreId, song.displayName.substringAfterLast('.', "").lowercase())
         try {
@@ -58,7 +63,7 @@ class SafeSongWrite(
             } catch (e: IOException) {
                 return SongWriteResult.LeftAsItWas
             }
-            return replace(song, note, original, new)
+            return users.whileOff(song.mediaStoreId) { replace(song, note, original, new) }
         } finally {
             if (notes.read(song.mediaStoreId) == null) original.delete()
         }

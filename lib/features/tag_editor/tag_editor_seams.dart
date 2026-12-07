@@ -4,20 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// the app fills this in at start (Settings › Backup's folder picker, the player). The default does
 /// nothing, so the editor works alone in tests.
 class TagEditorSeams {
-  const TagEditorSeams({
-    this.chooseBackupFolder = _noFolderPicker,
-    this.releaseSongs = _noPlayer,
-    this.reloadSongs = _noPlayer,
-  });
+  const TagEditorSeams({this.chooseBackupFolder = _noFolderPicker, this.showNewTags = _noPlayer});
 
   /// Shows the backup folder picker. True when a folder was picked.
   final Future<bool> Function() chooseBackupFolder;
 
-  /// Before the files change: the player lets go of these songs if it is playing one.
-  final Future<void> Function(Set<int> songIds) releaseSongs;
-
-  /// After: a player still on one of these songs reads its new file.
-  final Future<void> Function(Set<int> songIds) reloadSongs;
+  /// After a save: songs of these in the queue get their new title and artist (notification, lock
+  /// screen, car). Kotlin keeps the player off a file while it is written.
+  final Future<void> Function(Set<int> songIds) showNewTags;
 }
 
 Future<bool> _noFolderPicker() async => false;

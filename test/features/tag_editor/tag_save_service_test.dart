@@ -149,20 +149,29 @@ void main() {
     expect(phone.files.files[1]!['TITLE'], ['One']);
   });
 
-  test('the player lets go of the songs before a file changes, and reads them after', () async {
+  test('the queue shows the new tags of the songs saved, not of one that failed', () async {
     final ids = await phone.seed([
       {
         'TITLE': ['One'],
       },
+      {
+        'TITLE': ['Two'],
+      },
     ]);
-    final calls = phone.files.calls;
-    final withPlayer = ProviderContainer(
+    phone.files.nextWriteProblems[2] = TagFileProblem.writeFailed;
+    final shown = <int, String>{};
+    late final ProviderContainer withPlayer;
+    withPlayer = ProviderContainer(
       overrides: [
         ...phone.overrides,
         tagEditorSeamsProvider.overrideWithValue(
           TagEditorSeams(
-            releaseSongs: (songIds) async => calls.add('release $songIds'),
-            reloadSongs: (songIds) async => calls.add('reload $songIds'),
+            showNewTags: (songIds) async {
+              for (final row
+                  in await withPlayer.read(libraryRepositoryProvider).songsByIds(songIds)) {
+                shown[row.id] = row.artist;
+              }
+            },
           ),
         ),
       ],
@@ -171,14 +180,9 @@ void main() {
     final provider = tagEditorViewModelProvider(TagEditorRequest(ids));
     withPlayer.listen(provider, (_, _) {});
     await pumpEventQueue();
-    final editor = withPlayer.read(provider.notifier)..type(TagField.title, 'New');
-    calls.clear();
+    final editor = withPlayer.read(provider.notifier)..type(TagField.artist, 'New Band');
     await editor.save();
-    expect(calls.skipWhile((call) => !call.startsWith('release')).map((c) => c.split(' ').first), [
-      'release',
-      'write',
-      'reload',
-    ]);
+    expect(shown, {ids[0]: 'New Band'});
   });
 
   test('a taken backup name gets -2', () async {

@@ -68,6 +68,10 @@ abstract interface class PlayerService {
   /// change. The range must not hold the current song, so it keeps playing (Delete from phone
   /// drops deleted songs before it; Undo puts them back).
   Future<void> replaceRange(int fromIndex, int toIndex, List<QueueItem> items);
+
+  /// Gives these songs, wherever they are in the queue, their new title, artist and album (after
+  /// a tag edit) in one change. The current song plays on.
+  Future<void> updateSongFacts(List<QueueItem> items);
   Future<void> setRepeatMode(RepeatMode mode);
 
   /// Sets the speed (1.0 = normal) and the pitch in semitones (0 = normal) for the whole
