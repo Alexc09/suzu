@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cover_flight/cover_place.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/speed_pitch/speed_pitch_format.dart';
 import '../../core/widgets/mini_player.dart';
@@ -40,6 +41,7 @@ class PlayerBar extends ConsumerWidget {
         isPitchNormal: speedPitch.isPitchNormal,
       ),
       onSpeedBadgeTap: onOpenSpeedPitch,
+      coverPlace: ref.watch(miniCoverPlaceProvider),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 
+import '../cover_flight/cover_place.dart';
 import '../format/artist_name.dart';
 import '../glass/glass.dart';
 import '../l10n/app_localizations.dart';
@@ -68,6 +69,7 @@ class MiniPlayer extends StatefulWidget {
     required this.onSkipPrevious,
     this.speedBadge,
     this.onSpeedBadgeTap,
+    this.coverPlace,
   });
 
   final MiniPlayerViewState state;
@@ -81,6 +83,9 @@ class MiniPlayer extends StatefulWidget {
 
   /// Opens Speed and pitch (spec §2 "Speed badge").
   final VoidCallback? onSpeedBadgeTap;
+
+  /// Where Now playing's cover flies from and to; null keeps the cover here at all times.
+  final CoverPlace? coverPlace;
 
   /// How much wider and flatter the capsule is while pressed.
   static const Size pressedScale = Size(1.02, 0.93);
@@ -278,17 +283,19 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     final state = widget.state;
     final text = context.appText;
     final onGlass = context.colors.onSurface;
+    final art = CoverArt(
+      seedKey: state.songKey,
+      title: state.title,
+      artworkBytes: state.artworkBytes,
+    );
+    final cover = SongCover(art: art, size: _coverSize, radius: _coverSize / 2);
+    final place = widget.coverPlace;
     return Row(
       children: [
-        SongCover(
-          art: CoverArt(
-            seedKey: state.songKey,
-            title: state.title,
-            artworkBytes: state.artworkBytes,
-          ),
-          size: _coverSize,
-          radius: _coverSize / 2,
-        ),
+        if (place == null)
+          cover
+        else
+          CoverPlaceBox(place: place, radius: _coverSize / 2, art: art, child: cover),
         const SizedBox(width: _coverGap),
         Expanded(
           child: Column(

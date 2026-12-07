@@ -9,8 +9,11 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/song_cover.dart';
 import 'now_playing_background.dart';
 import 'now_playing_body.dart';
+import 'now_playing_gaps.dart';
 import 'now_playing_head.dart';
 import 'now_playing_view_model.dart';
+import 'opening/now_playing_route.dart';
+import 'opening/opening_part.dart';
 import 'snack_bar_place.dart';
 
 /// Now playing (spec §4.10): the big cover, its lyrics mode and the ⋮ menu.
@@ -20,19 +23,15 @@ class NowPlayingPage extends ConsumerStatefulWidget {
   /// Opens in lyrics mode (a Lyrics result in Search).
   final bool startsInLyrics;
 
-  /// A full-screen route that slides up from the bottom.
-  static Route<void> route({bool startsInLyrics = false}) => MaterialPageRoute<void>(
-    fullscreenDialog: true,
-    builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics),
-  );
+  /// The cover flies out of the mini player while the page fades in (see [NowPlayingRoute]).
+  static Route<void> route({bool startsInLyrics = false}) =>
+      NowPlayingRoute(builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics));
 
   @override
   ConsumerState<NowPlayingPage> createState() => _NowPlayingPageState();
 }
 
 class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
-  double _dragOffset = 0;
-
   /// The Lyrics quick action's state.
   late bool _isLyricsMode = widget.startsInLyrics;
 
@@ -43,16 +42,19 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// Where the page's Scaffold is on screen; the snackbar margin counts from it.
   Rect? _pageRect;
 
+  /// While the page is pulled down its messages move with it, so nothing needs a new place.
+  bool get _isDragged => NowPlayingOpening.maybeOf(context)?.drag.isActive ?? false;
+
   void _onPageRect(Rect rect) {
-    if (mounted && rect != _pageRect) setState(() => _pageRect = rect);
+    if (mounted && !_isDragged && rect != _pageRect) setState(() => _pageRect = rect);
   }
 
   void _onCoverRect(Rect rect) {
-    if (mounted && rect != _coverRect) setState(() => _coverRect = rect);
+    if (mounted && !_isDragged && rect != _coverRect) setState(() => _coverRect = rect);
   }
 
   void _onLyricsRect(Rect rect) {
-    if (mounted && rect != _lyricsRect) setState(() => _lyricsRect = rect);
+    if (mounted && !_isDragged && rect != _lyricsRect) setState(() => _lyricsRect = rect);
   }
 
   /// Grey words are darker here, because the cover shows through behind them (tonal-liquid.css
@@ -89,18 +91,28 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
 
   /// Dragging down at the top of the page pulls it down; far enough or fast enough closes it.
   bool _onScroll(ScrollNotification notification) {
+    final drag = NowPlayingOpening.maybeOf(context)?.drag;
+    if (drag == null) return false;
     if (notification is OverscrollNotification &&
-        notification.overscroll < 0 &&
-        notification.dragDetails != null) {
-      setState(() => _dragOffset -= notification.overscroll);
-    } else if (notification is ScrollEndNotification && _dragOffset > 0) {
+        notification.dragDetails != null &&
+        (notification.overscroll < 0 || drag.isActive)) {
+      drag.moveBy(-notification.overscroll);
+    } else if (notification is ScrollEndNotification && drag.isActive) {
       final velocity = notification.dragDetails?.primaryVelocity ?? 0;
-      if (_dragOffset > AppGestures.nowPlayingCloseDistance ||
+      if (drag.offset > AppGestures.nowPlayingCloseDistance ||
           velocity > AppGestures.nowPlayingCloseVelocity) {
-        Navigator.of(context).maybePop();
+        // Also in lyrics mode, where Back would only go back to the cover.
+        Navigator.of(context).pop();
+      } else {
+        drag.springBack(isReduced: AppMotion.isReduced(context));
       }
-      setState(() => _dragOffset = 0);
     }
+    return false;
+  }
+
+  /// A drag down moves the page, so the page must not stretch as well.
+  bool _onOverscroll(OverscrollIndicatorNotification notification) {
+    if (notification.leading) notification.disallowIndicator();
     return false;
   }
 
@@ -123,21 +135,15 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
             child: Scaffold(
               body: NotificationListener<ScrollNotification>(
                 onNotification: _onScroll,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NowPlayingBackground(art: songId == null ? null : _art(songId)),
-                    AnimatedSlide(
-                      offset: Offset(0, _dragOffset / MediaQuery.sizeOf(context).height),
-                      duration: _dragOffset == 0 && !AppMotion.isReduced(context)
-                          ? AppMotion.standard.settleDuration
-                          : Duration.zero,
-                      curve: AppMotion.standard.curve,
-                      child: SafeArea(
-                        child: songId == null ? const _NothingPlaying() : _body(songId),
-                      ),
-                    ),
-                  ],
+                child: NotificationListener<OverscrollIndicatorNotification>(
+                  onNotification: _onOverscroll,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      NowPlayingBackground(art: songId == null ? null : _art(songId)),
+                      SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
+                    ],
+                  ),
                 ),
               ),
             ),
