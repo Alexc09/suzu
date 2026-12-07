@@ -11,7 +11,9 @@ import '../../core/widgets/mix_card.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/song_cover.dart';
-import '../../core/widgets/page_bar.dart';
+import '../../core/widgets/tab_page_scaffold.dart';
+import '../../core/widgets/undo_snackbar.dart';
+import '../../data/settings/hidden_mixes_store.dart';
 import '../../platform/artwork_cache.dart';
 import '../../core/format/mix_reason.dart';
 import 'mix_wording.dart';
@@ -27,41 +29,36 @@ class AllSoundMixesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final mixes = ref.watch(mixesViewModelProvider);
-    return PageScaffold(
+    return TabPageScaffold(
       title: l10n.mixesAllTitle,
-      body: switch (mixes) {
-        AsyncData(:final value) when value.isEmpty => PageStillContent(
-          child: Center(
-            child: SingleChildScrollView(
-              child: EmptyState(
-                icon: AppIcons.autoAwesome,
-                title: l10n.mixesEmptyTitle,
-                message: l10n.mixesEmptyMessage,
-              ),
+      slivers: [
+        SliverToBoxAdapter(child: LargePageTitle(l10n.mixesAllTitle)),
+        switch (mixes) {
+          AsyncValue(:final value?) when value.isEmpty => SliverToBoxAdapter(
+            child: EmptyState(
+              icon: AppIcons.autoAwesome,
+              title: l10n.mixesEmptyTitle,
+              message: l10n.mixesEmptyMessage,
             ),
           ),
-        ),
-        AsyncData(:final value) => _MixList(state: value),
-        AsyncError() => PageStillContent(
-          child: Center(
-            child: SingleChildScrollView(
-              child: EmptyState(
-                icon: AppIcons.errorIcon,
-                title: l10n.mixesLoadError,
-                actions: [
-                  PillButton(
-                    label: l10n.mixesTryAgain,
-                    icon: AppIcons.refresh,
-                    style: PillButtonStyle.tonal,
-                    onPressed: () => ref.invalidate(mixesViewModelProvider),
-                  ),
-                ],
-              ),
+          AsyncValue(:final value?) => _MixList(state: value),
+          AsyncError() => SliverToBoxAdapter(
+            child: EmptyState(
+              icon: AppIcons.errorIcon,
+              title: l10n.mixesLoadError,
+              actions: [
+                PillButton(
+                  label: l10n.mixesTryAgain,
+                  icon: AppIcons.refresh,
+                  style: PillButtonStyle.tonal,
+                  onPressed: () => ref.invalidate(mixesViewModelProvider),
+                ),
+              ],
             ),
           ),
-        ),
-        _ => const PageStillContent(child: SingleChildScrollView(child: ListSkeleton())),
-      },
+          _ => const SliverToBoxAdapter(child: ListSkeleton()),
+        },
+      ],
     );
   }
 }
@@ -83,6 +80,9 @@ class _MixList extends StatelessWidget {
   static const double _whyPullUp = -6;
   static const double _whyIconSize = 16;
 
+  /// `.smx-hid .smx-card`.
+  static const double _hiddenOpacity = 0.8;
+
   /// `.smx-note`: 6 above, 24 at the sides, 8 below, 12/17.
   static const EdgeInsets _footnotePadding = EdgeInsets.fromLTRB(24, 6, 24, AppSpacing.sm);
   static const double _footnoteLineHeight = 17;
@@ -92,7 +92,7 @@ class _MixList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final small = Theme.of(context).textTheme.bodySmall!.copyWith(color: colors.onSurfaceVariant);
-    return PageListView(
+    return SliverList.list(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.textSide, 4, AppSpacing.textSide, 16),
@@ -120,6 +120,16 @@ class _MixList extends StatelessWidget {
           SectionHeader(title: l10n.mixesMore, trailing: '${state.others.length}'),
           for (final mix in state.others) _MixCardItem(mix: mix),
         ],
+        if (state.hidden.isNotEmpty) ...[
+          SectionHeader(title: l10n.mixesHiddenFromHome, trailing: '${state.hidden.length}'),
+          for (final mix in state.hidden) ...[
+            Opacity(
+              opacity: _hiddenOpacity,
+              child: _MixCardItem(mix: mix),
+            ),
+            _ShowOnHomeButton(mix: mix),
+          ],
+        ],
         Padding(
           padding: _footnotePadding,
           child: Text(
@@ -128,6 +138,61 @@ class _MixList extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Show on Home again" under a hidden mix (design `.smx-unhide`).
+class _ShowOnHomeButton extends ConsumerWidget {
+  const _ShowOnHomeButton({required this.mix});
+
+  final MixView mix;
+
+  static const double _height = 44;
+
+  /// 6 under the card, whose own margin is 10 and the button's touch area 2 more; 14 below.
+  static const double _pullUp = 6;
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(
+    start: AppSpacing.lg,
+    bottom: 14 - _pullUp - (AppSizes.minTouchTarget - _height) / 2,
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final title = mix.fullTitle(l10n);
+    Future<void> showAgain() async {
+      final hiddenMixes = ref.read(hiddenMixesProvider.notifier);
+      await hiddenMixes.showAgain(mix.hiddenCode!);
+      if (!context.mounted) return;
+      showAppSnackBar(
+        context,
+        message: l10n.mixesShowsOnHomeAgain(title),
+        onUndo: () => hiddenMixes.hideAgain(mix.hiddenCode!),
+      );
+    }
+
+    return Transform.translate(
+      offset: const Offset(0, -_pullUp),
+      child: Padding(
+        padding: _padding,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Semantics(
+            label: l10n.mixesShowOnHomeLabel(title),
+            button: true,
+            excludeSemantics: true,
+            onTap: showAgain,
+            child: PillButton(
+              label: l10n.mixesShowOnHome,
+              icon: AppIcons.visibility,
+              style: PillButtonStyle.outline,
+              height: _height,
+              onPressed: showAgain,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

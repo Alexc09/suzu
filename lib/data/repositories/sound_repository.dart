@@ -3,6 +3,7 @@ import 'dart:math';
 import '../clock.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
+import '../logic/hidden_mixes.dart';
 import '../logic/home_mix_pick.dart';
 import '../logic/more_like_this.dart';
 import '../logic/similarity.dart';
@@ -110,6 +111,7 @@ class SoundRepository {
   Future<HomeMixPick> homeMixes({
     required Set<int> shownYesterdayMixIndexes,
     required int? row1SongId,
+    List<String> hiddenMixCodes = const [],
   }) async {
     final mixes = await soundMixes();
     final matrix = await embeddingMatrix();
@@ -124,6 +126,7 @@ class SoundRepository {
       shownYesterdayMixIndexes: shownYesterdayMixIndexes,
       row1SongId: row1SongId,
       tuning: _tuning.mixes,
+      hiddenMixIndexes: matchHiddenMixes(mixes, hiddenMixCodes).keys,
     );
   }
 }

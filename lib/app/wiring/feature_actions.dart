@@ -213,7 +213,7 @@ List<Override> featureActionOverrides() => [
         final l10n = appL10nOf(ref.read(rootNavigatorKeyProvider));
         final mixes = await readMixesOnce(ref);
         return [
-          for (final m in [...mixes.onHome, ...mixes.others])
+          for (final m in mixes.all)
             SearchListEntry(
               id: '${m.mixIndex}',
               name: m.fullTitle(l10n),

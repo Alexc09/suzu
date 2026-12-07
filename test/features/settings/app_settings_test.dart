@@ -90,13 +90,13 @@ void main() {
     addTearDown(container.dispose);
     await container
         .read(homeRowsStoreProvider)
-        .setHidden('more-like', isHidden: true);
+        .setCollapsed('more-like', isCollapsed: true);
 
     await container
         .read(appSettingsProvider.notifier)
         .setTheme(AppThemeChoice.dark);
 
-    expect(store.saved[HomeRowsStore.hiddenRowsKey], ['more-like']);
+    expect(store.saved[HomeRowsStore.collapsedRowsKey], ['more-like']);
     expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.dark);
   });
 

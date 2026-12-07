@@ -803,6 +803,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixesMore => 'More mixes';
 
   @override
+  String get mixesHiddenFromHome => 'Hidden from Home';
+
+  @override
+  String get mixesShowOnHome => 'Show on Home again';
+
+  @override
+  String mixesShowOnHomeLabel(String title) {
+    return 'Show $title on Home again';
+  }
+
+  @override
+  String mixesShowsOnHomeAgain(String title) {
+    return '“$title” can show on Home again';
+  }
+
+  @override
   String get mixesFootnote =>
       'Home changes these with what you played last and the time of day. Calmer mixes come first late at night.';
 
@@ -854,10 +870,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixesSoundsLike => 'Sounds like';
-
-  @override
-  String get mixesGuessNote =>
-      'Grouped on your phone by how the songs sound. Style and language are guesses.';
 
   @override
   String get mixesPlay => 'Play';
@@ -1811,6 +1823,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeHideRow => 'Hide this row';
+
+  @override
+  String homeMixHidden(String title) {
+    return '“$title” hidden. It won’t come back on Home.';
+  }
 
   @override
   String homeRowHidden(String title) {

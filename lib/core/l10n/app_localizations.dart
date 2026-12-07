@@ -1238,6 +1238,30 @@ abstract class AppLocalizations {
   /// **'More mixes'**
   String get mixesMore;
 
+  /// No description provided for @mixesHiddenFromHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from Home'**
+  String get mixesHiddenFromHome;
+
+  /// No description provided for @mixesShowOnHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on Home again'**
+  String get mixesShowOnHome;
+
+  /// No description provided for @mixesShowOnHomeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {title} on Home again'**
+  String mixesShowOnHomeLabel(String title);
+
+  /// No description provided for @mixesShowsOnHomeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” can show on Home again'**
+  String mixesShowsOnHomeAgain(String title);
+
   /// No description provided for @mixesFootnote.
   ///
   /// In en, this message translates to:
@@ -1297,12 +1321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sounds like'**
   String get mixesSoundsLike;
-
-  /// No description provided for @mixesGuessNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Grouped on your phone by how the songs sound. Style and language are guesses.'**
-  String get mixesGuessNote;
 
   /// No description provided for @mixesPlay.
   ///
@@ -2659,6 +2677,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide this row'**
   String get homeHideRow;
+
+  /// No description provided for @homeMixHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” hidden. It won’t come back on Home.'**
+  String homeMixHidden(String title);
 
   /// No description provided for @homeRowHidden.
   ///

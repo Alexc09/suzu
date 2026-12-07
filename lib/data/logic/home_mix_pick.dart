@@ -17,7 +17,15 @@ class ScoredMix {
 }
 
 class HomeMixPick {
-  const HomeMixPick({required this.shown, required this.others});
+  const HomeMixPick({
+    required this.shown,
+    required this.others,
+    this.hidden = const [],
+  });
+
+  /// The mixes the user hid from Home, in the order they were hidden.
+  final List<ScoredMix> hidden;
+
 
   /// The mixes Home shows (rows 2–3), best first.
   final List<ScoredMix> shown;
@@ -34,6 +42,9 @@ class HomeMixPick {
 /// energetic ones), − `shownYesterdayPenalty` when the mix was shown
 /// yesterday. The mix that holds [row1SongId] (the song Home's first row is
 /// built from) is never shown, nor a mix with fewer than `homeMinSongs` songs.
+///
+/// The place of a mix in [hiddenMixIndexes] goes to the best mix that is not hidden: first those
+/// Home would pick at the other time of day (late night or not), then the rest by score.
 HomeMixPick pickHomeMixes({
   required List<SoundMix> mixes,
   required EmbeddingMatrix matrix,
@@ -42,11 +53,12 @@ HomeMixPick pickHomeMixes({
   required Set<int> shownYesterdayMixIndexes,
   required int? row1SongId,
   required MixTuning tuning,
+  Iterable<int> hiddenMixIndexes = const [],
 }) {
   final listening = _recentListening(
       matrix, lastPlayedSongIds.take(tuning.recentSongsForCloseness));
   final isLateNight = tuning.isLateNight(now.hour);
-  final scored = [
+  List<ScoredMix> ranked({required bool isLateNight}) => [
     for (final mix in mixes)
       ScoredMix(mix, _score(mix, listening, isLateNight,
           shownYesterdayMixIndexes.contains(mix.mixIndex), tuning)),
@@ -55,19 +67,34 @@ HomeMixPick pickHomeMixes({
       return byScore != 0 ? byScore : a.mix.mixIndex.compareTo(b.mix.mixIndex);
     });
 
-  final shown = <ScoredMix>[];
-  final others = <ScoredMix>[];
-  for (final candidate in scored) {
-    final holdsRow1Song =
-        row1SongId != null && candidate.mix.songIds.contains(row1SongId);
-    final isTooSmall = candidate.mix.songIds.length < tuning.homeMinSongs;
-    if (!holdsRow1Song && !isTooSmall && shown.length < tuning.homeMixCount) {
-      shown.add(candidate);
-    } else {
-      others.add(candidate);
-    }
-  }
-  return HomeMixPick(shown: shown, others: others);
+  bool canShow(ScoredMix candidate) =>
+      !(row1SongId != null && candidate.mix.songIds.contains(row1SongId)) &&
+      candidate.mix.songIds.length >= tuning.homeMinSongs;
+
+  final scored = ranked(isLateNight: isLateNight);
+  final byIndex = {for (final candidate in scored) candidate.mix.mixIndex: candidate};
+  final hidden = hiddenMixIndexes.toSet();
+  final picks = scored.where(canShow).take(tuning.homeMixCount).toList();
+  final otherTimePicks = ranked(isLateNight: !isLateNight).where(canShow).take(tuning.homeMixCount);
+  final spares = <int>{
+    for (final candidate in otherTimePicks) candidate.mix.mixIndex,
+    for (final candidate in scored.where(canShow)) candidate.mix.mixIndex,
+  }.where((index) => !hidden.contains(index) && !picks.contains(byIndex[index])).iterator;
+  final shown = [
+    for (final pick in picks)
+      if (!hidden.contains(pick.mix.mixIndex))
+        pick
+      else if (spares.moveNext())
+        byIndex[spares.current]!,
+  ];
+  return HomeMixPick(
+    shown: shown,
+    others: [
+      for (final candidate in scored)
+        if (!shown.contains(candidate) && !hidden.contains(candidate.mix.mixIndex)) candidate,
+    ],
+    hidden: [for (final index in hidden) ?byIndex[index]],
+  );
 }
 
 double _score(SoundMix mix, Float32List? listening, bool isLateNight,

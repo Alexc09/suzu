@@ -19,6 +19,7 @@ import '../../data/logic/recent_style.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/logic/sound_mixes.dart';
 import '../../data/providers.dart' hide clockProvider;
+import '../../data/settings/hidden_mixes_store.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../platform/providers.dart';
 import 'home_host.dart';
@@ -34,6 +35,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     // New on-phone tags arrive in batches: reload with them (the sound data cache is fresh).
     ref.watch(analysisResultsRevisionProvider);
     final isAiOn = ref.watch(aiEnabledProvider);
+    final hiddenMixes = ref.watch(hiddenMixesProvider.future);
     _reloadOnChanges();
     final sizes = ref.read(tuningProvider).home;
     final library = ref.read(libraryRepositoryProvider);
@@ -47,7 +49,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
 
     final shownRecent = recentIds.take(sizes.recentlyPlayedCount).toList();
     final shownFavourites = favouriteIds.take(sizes.favouritesCount).toList();
-    final ai = isAiOn ? await _loadAi(recentIds, sizes) : null;
+    final ai = isAiOn ? await _loadAi(recentIds, sizes, await hiddenMixes) : null;
     final songs = await _songsById({
       ...shownRecent,
       ...shownFavourites,
@@ -109,7 +111,11 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     };
   }
 
-  Future<_AiRows?> _loadAi(List<int> recentIds, HomeTuning sizes) async {
+  Future<_AiRows?> _loadAi(
+    List<int> recentIds,
+    HomeTuning sizes,
+    List<String> hiddenMixCodes,
+  ) async {
     final sound = ref.read(soundRepositoryProvider);
     final matrix = await sound.embeddingMatrix();
     if (matrix.songCount == 0) return null;
@@ -121,6 +127,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final pick = await sound.homeMixes(
       shownYesterdayMixIndexes: await shownMixes.shownYesterday(),
       row1SongId: seedId,
+      hiddenMixCodes: hiddenMixCodes,
     );
     await shownMixes.recordShown([for (final scored in pick.shown) scored.mix.mixIndex]);
     final stripCandidates = {
@@ -134,7 +141,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final tuning = ref.read(tuningProvider).mixes;
     final now = ref.read(clockProvider).now();
     final labels = await ref.read(labelsRepositoryProvider).libraryLabels();
-    final styleWords = _mixStyleWords([...pick.shown, ...pick.others], missingIds, tuning, labels);
+    final all = [...pick.shown, ...pick.others, ...pick.hidden];
+    final styleWords = _mixStyleWords(all, missingIds, tuning, labels);
     return _AiRows(
       analysedCount: matrix.songCount,
       seedId: seedId,
@@ -147,7 +155,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
             presentCount: scored.mix.songIds.where((id) => !missingIds.contains(id)).length,
           ),
       ],
-      mixCount: pick.shown.length + pick.others.length,
+      mixCount: all.length,
       reason: recentIds.isEmpty
           ? MixReasonKind.library
           : tuning.isLateNight(now.hour)
@@ -204,6 +212,14 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       strip.add(id);
     }
     return strip.take(max(sizes.mixStripSongCount, mix.exampleSongIds.length)).toList();
+  }
+
+  /// "Hide this row" on a sound mix: another mix takes its place. Returns the undo.
+  Future<Future<void> Function()> hideMix(int mixIndex) async {
+    final mixes = await ref.read(soundRepositoryProvider).soundMixes();
+    final hiddenMixes = ref.read(hiddenMixesProvider.notifier);
+    final code = await hiddenMixes.hide(mixes.firstWhere((mix) => mix.mixIndex == mixIndex));
+    return () => hiddenMixes.showAgain(code);
   }
 
   /// Gives music access back (the banner's "Turn it back on"), then reloads.
