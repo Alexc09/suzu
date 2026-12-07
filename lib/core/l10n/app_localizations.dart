@@ -8048,6 +8048,12 @@ abstract class AppLocalizations {
   /// **'{value} kHz'**
   String soundKilohertz(String value);
 
+  /// Unit before the frequencies on the graph's axis.
+  ///
+  /// In en, this message translates to:
+  /// **'Hz'**
+  String get soundAxisHertz;
+
   /// Short frequency label on the graph's axis, e.g. 2k.
   ///
   /// In en, this message translates to:

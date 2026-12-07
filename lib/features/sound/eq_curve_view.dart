@@ -11,6 +11,7 @@ import '../../data/sound/eq_math.dart';
 import '../../platform/models.dart';
 import 'eq_curve_geometry.dart';
 import 'eq_curve_painter.dart';
+import 'eq_point_dot.dart';
 import 'sound_format.dart';
 import 'sound_styles.dart';
 
@@ -79,7 +80,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
 
   /// The graph's labels may grow with the text size, up to this much.
   static const double _maxLabelScale = 1.3;
-  static const double _labelFontSize = 10;
+  static const double _labelFontSize = 11;
 
   late final AnimationController _morph = AnimationController.unbounded(vsync: this)
     ..addListener(_onMorphTick);
@@ -248,6 +249,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
     final labelStyle = Theme.of(context).textTheme.labelSmall!.copyWith(
       fontSize: labelScale.scale(_labelFontSize),
       fontWeight: FontWeight.w500,
+      letterSpacing: 0,
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
@@ -257,6 +259,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
       grid: colors.outlineVariant,
       error: colors.error,
       card: colors.surfaceContainer,
+      correction: colors.onSurface,
       labelStyle: labelStyle,
       axisLabels: _axisLabels(l10n),
       levelLabels: [
@@ -264,6 +267,7 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
         (0, l10n.soundAxisZero),
         (-12, format.signed(-12, isWhole: true)),
       ],
+      hertzLabel: l10n.soundAxisHertz,
       distortsLabel: l10n.soundDistortsAbove,
       headroomLabel: l10n.soundHeadroom,
     );
@@ -301,9 +305,6 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
                   isEqOn: sound.isEqOn,
                   isAdvanced: isAdvanced,
                   isPreampAuto: sound.isPreampAuto,
-                  points: sound.points,
-                  selectedPoint: selected,
-                  removingPoint: _isRemoving ? _dragIndex : null,
                   lineProgress: _lineIntro.transform(_intro.value),
                   fillOpacity: _fillIntro.transform(_intro.value),
                 ),
@@ -335,10 +336,14 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
                 child: ExcludeSemantics(child: painter),
               ),
               for (final (index, point) in sound.points.indexed)
-                _PointSemantics(
+                EqPointDot(
+                  key: ValueKey(index),
                   center: geometry.pointAt(point.frequencyHz, point.gainDb),
                   label: l10n.soundPointLabel(index + 1, format.point(point)),
+                  isEqOn: sound.isEqOn,
                   isSelected: index == selected,
+                  isRemoving: _isRemoving && index == _dragIndex,
+                  isDragging: _isDragging,
                   onTap: () => widget.gestures.onSelectPoint(index),
                   onIncrease: () => widget.gestures.onPointGainStep(index, 1),
                   onDecrease: () => widget.gestures.onPointGainStep(index, -1),
@@ -358,8 +363,8 @@ class _EqCurveViewState extends State<EqCurveView> with TickerProviderStateMixin
   }
 
   static List<(double, String)> _axisLabels(AppLocalizations l10n) => [
-    (31, l10n.soundHertz('31')),
-    (63, '63'),
+    (31.25, '31'),
+    (62.5, '63'),
     (125, '125'),
     (250, '250'),
     (500, '500'),
@@ -388,43 +393,6 @@ class _PointScaleRecognizer extends ScaleGestureRecognizer {
   }
 }
 
-/// An invisible 44 dp target over each point, for the screen reader.
-class _PointSemantics extends StatelessWidget {
-  const _PointSemantics({
-    required this.center,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    required this.onIncrease,
-    required this.onDecrease,
-  });
-
-  static const double _size = 44;
-
-  final Offset center;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final VoidCallback onIncrease;
-  final VoidCallback onDecrease;
-
-  @override
-  Widget build(BuildContext context) => Positioned(
-    left: center.dx - _size / 2,
-    top: center.dy - _size / 2,
-    width: _size,
-    height: _size,
-    child: Semantics(
-      label: label,
-      selected: isSelected,
-      onTap: onTap,
-      onIncrease: onIncrease,
-      onDecrease: onDecrease,
-      child: const IgnorePointer(child: SizedBox.expand()),
-    ),
-  );
-}
-
 /// "1.8 kHz · +2.5 dB" over the dragged point, or "Release to remove" in red.
 class _Tooltip extends StatelessWidget {
   const _Tooltip({
@@ -435,7 +403,7 @@ class _Tooltip extends StatelessWidget {
   });
 
   static const double _keepFromEdge = 56;
-  static const double _lift = 40;
+  static const double _lift = 48;
 
   final String text;
   final Offset at;

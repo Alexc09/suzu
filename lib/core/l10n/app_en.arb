@@ -1938,6 +1938,8 @@
   "@soundHertz": {"description": "A frequency under 1000 Hz.", "placeholders": {"value": {"type": "String", "example": "125"}}},
   "soundKilohertz": "{value} kHz",
   "@soundKilohertz": {"description": "A frequency from 1000 Hz.", "placeholders": {"value": {"type": "String", "example": "1.8"}}},
+  "soundAxisHertz": "Hz",
+  "@soundAxisHertz": {"description": "Unit before the frequencies on the graph's axis."},
   "soundAxisKilohertz": "{value}k",
   "@soundAxisKilohertz": {"description": "Short frequency label on the graph's axis, e.g. 2k.", "placeholders": {"value": {"type": "String", "example": "2"}}},
   "soundAxisZero": "0 dB",

@@ -5864,6 +5864,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get soundAxisHertz => 'Hz';
+
+  @override
   String soundAxisKilohertz(String value) {
     return '${value}k';
   }
