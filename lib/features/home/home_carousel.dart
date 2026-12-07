@@ -1,183 +1,309 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/physics.dart';
 
-import '../../core/format/artist_name.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_dimensions.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/widgets/song_cover.dart';
-import '../../platform/artwork_cache.dart';
+import '../../core/theme/app_motion.dart';
 import 'home_state.dart';
-import 'home_view_model.dart';
+import 'recent_row_card.dart';
+import 'recent_row_geometry.dart';
+import 'recent_row_motion.dart';
 
-/// "Recently played" (spec §2 "Recently played carousel"): a multi-browse carousel, one large,
-/// one medium and one small item, title and artist over a dark gradient. Tapping an item plays
-/// it with the row as the queue.
-class HomeCarousel extends StatelessWidget {
+/// "Recently played" (design "Glide", tonal-recent): a large, a medium and a small card that grow
+/// and shrink as they travel. The row follows the finger 1:1; after the release one spring takes
+/// it to a card. A tap on a card brings it to the front and plays it, with the row as the queue.
+/// With Android's "Remove animations" it is a plain row that slides.
+class HomeCarousel extends StatefulWidget {
   const HomeCarousel({super.key, required this.songs, required this.onPlay});
 
   final List<HomeSong> songs;
   final void Function(int index) onPlay;
 
-  static const double _height = 220;
+  static const double height = 220;
 
-  /// Landscape: lower, so the whole row shows above the mini player (review R1-D08).
-  static const double _landscapeHeight = 160;
+  /// Landscape (the design has none for Home): lower, so the whole row shows above the mini
+  /// player (review R1-D08).
+  static const double landscapeHeight = 160;
 
-  /// The design's sizes (`layoutCarousel`): the small item is 44 wide, the medium one 28 % of the
-  /// row, the large one the rest; 8 between items and 16 at both ends.
-  static const double _smallWidth = 44;
-  static const double _mediumShare = 0.28;
-  static const double _gap = AppSpacing.sm;
-  static const double _endInset = AppSpacing.listSide;
+  @override
+  State<HomeCarousel> createState() => _HomeCarouselState();
+}
 
-  /// Large, medium and small item widths for a row [width] wide, gaps left out.
-  static ({double large, double medium, double small}) itemWidths(double width) {
-    final row = width - 2 * _endInset;
-    final medium = (row * _mediumShare).roundToDouble();
-    return (large: row - medium - _smallWidth - 2 * _gap, medium: medium, small: _smallWidth);
+class _HomeCarouselState extends State<HomeCarousel> with SingleTickerProviderStateMixin {
+  /// The finger travel shown now.
+  late final AnimationController _travel = AnimationController.unbounded(vsync: this);
+
+  late RecentRowGeometry _geometry;
+  double _viewWidth = 0;
+
+  /// The card the spring is taking the row to, or the one it rests on.
+  int _goal = 0;
+
+  // The finger on the row.
+  int? _pointer;
+  int _cardAtPress = 0;
+  bool _wasCaught = false;
+  bool _isDragging = false;
+  double _rawTravel = 0;
+  Duration _lastEventTime = Duration.zero;
+  RecentRowSpeed _speed = RecentRowSpeed();
+
+  @override
+  void dispose() {
+    _travel.dispose();
+    super.dispose();
+  }
+
+  /// New sizes (rotation, another number of songs): the row stays on its card.
+  void _updateGeometry(double viewWidth, {required bool isPlain}) {
+    final rowWidth = viewWidth - 2 * RecentRowGeometry.sideMargin;
+    final isFirst = _viewWidth == 0;
+    if (!isFirst &&
+        _geometry.rowWidth == rowWidth &&
+        _geometry.cardCount == widget.songs.length &&
+        _geometry.isPlain == isPlain) {
+      return;
+    }
+    _viewWidth = viewWidth;
+    _geometry = RecentRowGeometry(
+      rowWidth: rowWidth,
+      cardCount: widget.songs.length,
+      isPlain: isPlain,
+    );
+    _goal = _goal.clamp(0, widget.songs.length - 1);
+    if (!isFirst) _travel.value = _geometry.stops[_goal];
+  }
+
+  void _settle(int card, {double speed = 0}) {
+    _goal = card.clamp(0, widget.songs.length - 1);
+    final target = _geometry.stops[_goal];
+    final distance = _travel.value - target;
+    if (distance == 0 && speed == 0) return;
+    _travel
+        .animateWith(
+          SpringSimulation(
+            RecentRowMotion.spring,
+            _travel.value,
+            target,
+            RecentRowMotion.startVelocity(speed, distance),
+            tolerance: RecentRowMotion.springTolerance,
+            snapToEnd: true,
+          ),
+        )
+        .ignore();
+  }
+
+  void _pressed(PointerDownEvent event) {
+    if (_pointer != null) return;
+    _pointer = event.pointer;
+    _wasCaught =
+        _travel.isAnimating &&
+        (_geometry.stops[_goal] - _travel.value).abs() > RecentRowMotion.movingDistance;
+    _cardAtPress = _goal;
+    _travel.stop();
+  }
+
+  void _released(PointerEvent event) {
+    if (event.pointer != _pointer) return;
+    _pointer = null;
+    // A drag settles in _dragEnded, with the finger's speed.
+    if (!_isDragging) _settle(_cardAtPress);
+  }
+
+  void _dragStarted(DragStartDetails details) {
+    _speed = RecentRowSpeed();
+    _rawTravel = RecentRowMotion.ungive(_travel.value, _geometry.end, _viewWidth);
+  }
+
+  void _dragged(DragUpdateDetails details) {
+    _isDragging = true;
+    _rawTravel -= details.delta.dx;
+    _travel.value = RecentRowMotion.give(_rawTravel, _geometry.end, _viewWidth);
+    _speed.add(details.sourceTimeStamp ?? _lastEventTime, _travel.value);
+  }
+
+  void _dragEnded() {
+    if (!_isDragging) return;
+    _isDragging = false;
+    final speed = _speed.at(_lastEventTime);
+    final card = RecentRowMotion.cardAfterRelease(
+      geometry: _geometry,
+      travel: _travel.value,
+      speed: speed,
+      from: _cardAtPress,
+    );
+    _settle(card, speed: speed);
+  }
+
+  void _tapped(int index) {
+    if (_wasCaught) {
+      // The touch stopped the moving row: not a tap.
+      _wasCaught = false;
+      return;
+    }
+    _settle(index);
+    widget.onPlay(index);
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: MediaQuery.orientationOf(context) == Orientation.landscape ? _landscapeHeight : _height,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final widths = itemWidths(constraints.maxWidth);
-        // Each item gets 4 dp padding on both sides (8 between), and the row is inset 12 more,
-        // so the first and last items sit 16 from the edges.
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _endInset - _gap / 2),
-          child: CarouselView.weighted(
-            flexWeights: [
-              for (final itemWidth in [widths.large, widths.medium, widths.small])
-                (itemWidth + _gap).round(),
-            ],
-            itemSnapping: true,
-            padding: const EdgeInsets.symmetric(horizontal: _gap / 2),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(AppRadii.large)),
-            ),
-            onTap: onPlay,
-            children: [
-              for (final song in songs) _CarouselItem(song: song, textWidth: widths.large),
-            ],
-          ),
-        );
-      },
-    ),
-  );
-}
-
-class _CarouselItem extends ConsumerWidget {
-  const _CarouselItem({required this.song, required this.textWidth});
-
-  final HomeSong song;
-
-  /// The text keeps the large item's width while the item shrinks, so it never re-wraps.
-  final double textWidth;
-
-  /// `.scrimtext`: the shade sits behind the text only, 40 above it, and ends at 78 %.
-  static const double _shadeOpacity = 0.78;
-  static const EdgeInsets _textPadding = EdgeInsets.fromLTRB(16, 40, 16, 14);
-  static const double _artistOpacity = 0.88;
-
-  /// `.ct` Figtree 650 16/20 and `.ca` 13/18, 2 below the title.
-  static const double _titleSize = 16;
-  static const double _titleLineHeight = 20;
-  static const double _artistGap = 2;
-
-  /// Below this width the text is hidden; it fades in over the next
-  /// [_textFadeWidth] dp.
-  static const double _textHiddenBelowWidth = 120;
-  static const double _textFadeWidth = 80;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final artist = shownArtist(song.artist, l10n.unknownArtist);
-    return Semantics(
-      label: l10n.homePlaySong(song.title),
-      button: true,
-      excludeSemantics: true,
+  Widget build(BuildContext context) {
+    final isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final height = isLandscape ? HomeCarousel.landscapeHeight : HomeCarousel.height;
+    return SizedBox(
+      height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Text fades out as the item shrinks to the small size.
-          final textOpacity = ((constraints.maxWidth - _textHiddenBelowWidth) / _textFadeWidth)
-              .clamp(0.0, 1.0);
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              OverflowBox(
-                maxWidth: double.infinity,
-                child: SongCover(
-                  art: CoverArt(
-                    seedKey: '${song.id}',
-                    title: song.title,
-                    artworkBytes: ref
-                        .watch(
-                          artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: homeArtworkPx)),
-                        )
-                        .value,
-                  ),
-                  size: constraints.maxHeight,
-                  radius: 0,
-                ),
+          _updateGeometry(constraints.maxWidth, isPlain: AppMotion.isReduced(context));
+          return Listener(
+            onPointerDown: _pressed,
+            onPointerMove: (event) => _lastEventTime = event.timeStamp,
+            onPointerUp: (event) {
+              _lastEventTime = event.timeStamp;
+              _released(event);
+            },
+            onPointerCancel: _released,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: _dragStarted,
+              onHorizontalDragUpdate: _dragged,
+              onHorizontalDragEnd: (_) => _dragEnded(),
+              onHorizontalDragCancel: _dragEnded,
+              excludeFromSemantics: true,
+              child: AnimatedBuilder(
+                animation: _travel,
+                builder: (context, _) => _buildRow(context, height),
               ),
-              Positioned(
-                left: 0,
-                bottom: 0,
-                width: textWidth,
-                child: Opacity(
-                  opacity: textOpacity,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: _shadeOpacity),
-                        ],
-                      ),
-                    ),
-                    child: Padding(
-                      padding: _textPadding,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            song.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall?.copyWith(
-                              fontSize: _titleSize,
-                              height: _titleLineHeight / _titleSize,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: _artistGap),
-                          Text(
-                            artist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            // Song row subtitle: 13/18.
-                            style: context.appText.rowSubtitle.copyWith(
-                              color: Colors.white.withValues(alpha: _artistOpacity),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           );
         },
       ),
     );
   }
+
+  Widget _buildRow(BuildContext context, double height) {
+    final travel = _travel.value;
+    final p = _geometry.cardsAt(travel);
+    final front = p.round();
+    final overshoot = travel < 0
+        ? -travel
+        : travel > _geometry.end
+        ? _geometry.end - travel
+        : 0.0;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: AppLocalizations.of(context).homeRecentlyPlayed,
+      onScrollLeft: front < widget.songs.length - 1 ? () => _settle(_goal + 1) : null,
+      onScrollRight: front > 0 ? () => _settle(_goal - 1) : null,
+      child: ClipRect(
+        child: Stack(
+          children: [
+            for (var i = 0; i < widget.songs.length; i++)
+              Positioned(
+                key: ValueKey(widget.songs[i].id),
+                left: 0,
+                top: 0,
+                width: _geometry.largeWidth,
+                height: height,
+                child: _buildCard(context, index: i, p: p, overshoot: overshoot, height: height),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context, {
+    required int index,
+    required double p,
+    required double overshoot,
+    required double height,
+  }) {
+    final song = widget.songs[index];
+    final box = _geometry.boxAt(p, index);
+    final left = RecentRowGeometry.sideMargin + box.left + overshoot;
+    final isSeen = left + box.width > 0 && left < _viewWidth;
+    final cut = (_geometry.largeWidth - box.width) / 2;
+    return Transform.translate(
+      offset: Offset(left - cut, 0),
+      // A card out of view keeps its decoded cover, so it never slides in empty.
+      child: Offstage(
+        offstage: !isSeen,
+        child: ClipRRect(
+          clipper: _CardClipper(cut: cut),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ExcludeSemantics(
+                child: RecentRowCard(
+                  song: song,
+                  width: _geometry.largeWidth,
+                  height: height,
+                  look: _lookOf(index, p, cut),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: AppLocalizations.of(context).homePlaySong(song.title),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: () => _tapped(index),
+                    onFocusChange: (hasFocus) {
+                      if (hasFocus) _settle(index);
+                    },
+                    splashFactory: NoSplash.splashFactory,
+                    highlightColor: Colors.transparent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The cover lags this far per card.
+  static const double _coverLag = 20;
+  static const double _wordsFrom = 0.58;
+  static const double _wordsOver = 0.3;
+
+  RecentCardLook _lookOf(int index, double p, double cut) {
+    if (_geometry.isPlain) {
+      return const RecentCardLook(cut: 0, scale: 1, coverShift: 0, wordsOpacity: 1);
+    }
+    final scale = 1 - 2 * cut / _geometry.largeWidth;
+    return RecentCardLook(
+      cut: cut,
+      scale: scale,
+      coverShift: (p - index).clamp(-2.0, 2.0) * _coverLag,
+      wordsOpacity: _smoothstep((scale - _wordsFrom) / _wordsOver),
+    );
+  }
+
+  static double _smoothstep(double value) {
+    final t = value.clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+}
+
+/// Cuts [cut] off both sides of a card and rounds the corners.
+class _CardClipper extends CustomClipper<RRect> {
+  const _CardClipper({required this.cut});
+
+  final double cut;
+
+  @override
+  RRect getClip(Size size) => RRect.fromLTRBR(
+    cut,
+    0,
+    size.width - cut,
+    size.height,
+    const Radius.circular(AppRadii.large),
+  ).scaleRadii();
+
+  @override
+  bool shouldReclip(_CardClipper oldClipper) => oldClipper.cut != cut;
 }

@@ -230,6 +230,9 @@ void main() {
       await gesture.moveBy(const Offset(0, -2));
       await tester.pump(const Duration(milliseconds: 40));
     }
+    // The bubble and the card below name the same level (the bubble was one step behind).
+    final card = tester.widgetList<Text>(find.textContaining(' · Q ')).first.data!;
+    expect(find.text(card.substring(0, card.indexOf(' · Q '))), findsOneWidget);
     await gesture.up();
     await settle(tester);
 

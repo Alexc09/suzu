@@ -4,6 +4,7 @@ import '../../platform/models.dart' show FinishedPlay, SongPlayOutcome;
 import '../clock.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
+import '../logic/listening_table.dart';
 import '../queries/play_event_queries.dart';
 
 export '../queries/play_event_queries.dart' show ArtistPlayCount, SongPlayCount;
@@ -86,25 +87,29 @@ class PlayHistoryRepository {
     );
   }
 
-  /// Stats › Listening over the last [weekCount] 7-day spans.
+  /// Stats › Listening over the last [weekCount] × 7 days, today included.
   Future<ListeningStats> listeningStats({
     required int weekCount,
     required int songCount,
     required int artistCount,
   }) async {
     final now = _clock();
-    final since = now.subtract(
-      Duration(days: DateTime.daysPerWeek * weekCount),
-    );
+    final dayCount = DateTime.daysPerWeek * weekCount;
+    final since = ListeningTable.firstDayOf(now, dayCount);
     final queries = _db.playEventQueries;
+    final topArtists = await queries.artistPlayCountsSince(_rule, since, artistCount);
     return ListeningStats(
-      playedMsPerWeek: await queries.playedMsPerWeek(now, weekCount),
-      mostPlayed: await queries.playCountsSince(_rule, since, songCount),
-      topArtists: await queries.artistPlayCountsSince(
-        _rule,
-        since,
-        artistCount,
+      table: ListeningTable.of(
+        // A song that began before midnight of the first day may have played into it.
+        await queries.listeningSpansSince(since.subtract(const Duration(days: 1))),
+        now: now,
+        dayCount: dayCount,
       ),
+      mostPlayed: await queries.playCountsSince(_rule, since, songCount),
+      topArtists: topArtists,
+      topArtistSongId: topArtists.isEmpty
+          ? null
+          : await queries.topSongIdOfArtist(_rule, topArtists.first.artist, since),
     );
   }
 }
@@ -112,17 +117,18 @@ class PlayHistoryRepository {
 /// What Stats › Listening shows.
 class ListeningStats {
   const ListeningStats({
-    required this.playedMsPerWeek,
+    required this.table,
     required this.mostPlayed,
     required this.topArtists,
+    required this.topArtistSongId,
   });
 
-  /// Index 0 is the latest 7 days.
-  final List<int> playedMsPerWeek;
+  final ListeningTable table;
   final List<SongPlayCount> mostPlayed;
   final List<ArtistPlayCount> topArtists;
 
-  int get totalPlayedMs => playedMsPerWeek.fold(0, (sum, ms) => sum + ms);
+  /// The top artist's most played song: its cover stands for the artist.
+  final int? topArtistSongId;
 
   /// Nothing counted as a play in the span: Stats shows its empty card.
   bool get hasPlays => mostPlayed.isNotEmpty;

@@ -7298,13 +7298,7 @@ abstract class AppLocalizations {
   /// **'Listening time'**
   String get statsListeningTime;
 
-  /// Small text beside 'Listening time': the span it covers.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Last 7 days} other{Last {count} weeks}}'**
-  String statsLastWeeks(int count);
-
-  /// Label under one bar of the Listening time chart; each bar is a 7-day span back from now.
+  /// Label under one column of the Listening time chart; each column is 7 days, the last one ends today. The last word goes on a second line.
   ///
   /// In en, this message translates to:
   /// **'{weeks, plural, =0{This week} =1{Last week} other{{weeks} weeks ago}}'**
@@ -7322,23 +7316,167 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String statsMinutes(int minutes);
 
-  /// Screen-reader text for one bar of the Listening time chart.
+  /// Listening time of whole hours, e.g. 2 h.
   ///
   /// In en, this message translates to:
-  /// **'{week}: {time}'**
-  String statsWeekBar(String week, String time);
+  /// **'{hours} h'**
+  String statsHours(int hours);
 
-  /// No description provided for @statsMostPlayedSongs.
+  /// Screen-reader text for one column of a Listening chart.
   ///
   /// In en, this message translates to:
-  /// **'Most played songs'**
-  String get statsMostPlayedSongs;
+  /// **'{name}: {time}'**
+  String statsChartValue(String name, String time);
 
-  /// No description provided for @statsTopArtists.
+  /// Under the weekly chart; biggest is one of the statsBiggestWeek sentences.
   ///
   /// In en, this message translates to:
-  /// **'Top artists'**
-  String get statsTopArtists;
+  /// **'Over the last {weeks} weeks. {biggest}'**
+  String statsTotalWeeks(int weeks, String biggest);
+
+  /// Which week had the most listening.
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =0{This week was your biggest.} =1{Last week was your biggest.} other{Your biggest week was {weeks} weeks ago.}}'**
+  String statsBiggestWeek(int weeks);
+
+  /// Under the daily chart, shown while all listening is from the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'That is about {time} a day over the last 7 days.'**
+  String statsPerDay(String time);
+
+  /// Screen-reader name of the daily chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Time played each day'**
+  String get statsDaysChart;
+
+  /// Name of the card with listening per hour of the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Time of day'**
+  String get statsTimeOfDay;
+
+  /// Small text under the hour with the most listening.
+  ///
+  /// In en, this message translates to:
+  /// **'your busiest hour, {time}'**
+  String statsBusiestHour(String time);
+
+  /// Screen-reader name of the chart per hour.
+  ///
+  /// In en, this message translates to:
+  /// **'Time played in each hour of the day'**
+  String get statsHoursChart;
+
+  /// Under a picked hour: how long the user listened in it and when it ends, e.g. 12 min until 22:00.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} until {end}'**
+  String statsUntil(String time, String end);
+
+  /// Screen-reader name of one hour, e.g. 21:00 to 22:00.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String statsHourRange(String start, String end);
+
+  /// Under the chart per hour (5:00 to 12:00).
+  ///
+  /// In en, this message translates to:
+  /// **'Mornings are when you listen most.'**
+  String get statsMornings;
+
+  /// Under the chart per hour (12:00 to 17:00).
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoons are when you listen most.'**
+  String get statsAfternoons;
+
+  /// Under the chart per hour (17:00 to 22:00).
+  ///
+  /// In en, this message translates to:
+  /// **'Evenings are when you listen most.'**
+  String get statsEvenings;
+
+  /// Under the chart per hour (22:00 to 5:00).
+  ///
+  /// In en, this message translates to:
+  /// **'Late nights are when you listen most.'**
+  String get statsLateNights;
+
+  /// Name of the card with listening per weekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the week'**
+  String get statsDayOfWeek;
+
+  /// Small text under the weekday with the most listening.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} in {weeks, plural, =1{the last 7 days} other{{weeks} weeks}}'**
+  String statsInWeeks(String time, int weeks);
+
+  /// Screen-reader name of the chart per weekday.
+  ///
+  /// In en, this message translates to:
+  /// **'Time played on each weekday'**
+  String get statsWeekdaysChart;
+
+  /// Under the chart per weekday.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} alone is {percent}% of your listening.'**
+  String statsWeekdayShare(String day, int percent);
+
+  /// Name of the card with the most played song.
+  ///
+  /// In en, this message translates to:
+  /// **'Top song'**
+  String get statsTopSong;
+
+  /// Under the top song's cover.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You played it once} other{You played it {count} times}} in {weeks} weeks.'**
+  String statsTopSongPlays(int count, int weeks);
+
+  /// Name of the card with the most played artists.
+  ///
+  /// In en, this message translates to:
+  /// **'Top artist'**
+  String get statsTopArtist;
+
+  /// Under the only artist played; plays is e.g. 12 plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{plays}.'**
+  String statsTopArtistPlays(String plays);
+
+  /// Under the top artists: how far the first is ahead of the second. plays is e.g. 12 plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{plays}, {more} more than {artist}.'**
+  String statsTopArtistLead(String plays, int more, String artist);
+
+  /// Under the top artists when the first two have equally many plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{plays}, as many as {artist}.'**
+  String statsTopArtistTie(String plays, String artist);
+
+  /// Screen-reader name of the row of dots under the Listening cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a card'**
+  String get statsChooseCard;
+
+  /// Screen-reader text of one dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Card {number} of {count}'**
+  String statsCardOf(int number, int count);
 
   /// No description provided for @statsListeningEmptyTitle.
   ///
@@ -7915,6 +8053,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{value} kHz'**
   String soundKilohertz(String value);
+
+  /// Unit before the frequencies on the graph's axis.
+  ///
+  /// In en, this message translates to:
+  /// **'Hz'**
+  String get soundAxisHertz;
 
   /// Short frequency label on the graph's axis, e.g. 2k.
   ///

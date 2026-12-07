@@ -75,3 +75,29 @@ double oklchHueOf(Color color) => oklchChromaAndHue(color).hue;
 
 double _cubeRoot(double value) =>
     value < 0 ? -math.pow(-value, 1 / 3).toDouble() : math.pow(value, 1 / 3).toDouble();
+
+/// CSS `color-mix(in oklch, [a] [share], [b])` for opaque colours: lightness, chroma and hue are
+/// mixed apart, the hue the short way round. A grey has no hue and takes the other colour's.
+Color mixOklch(Color a, Color b, double share) {
+  const greyBelowChroma = 0.002;
+  final first = oklchChromaAndHue(a);
+  final second = oklchChromaAndHue(b);
+  final firstHue = first.chroma < greyBelowChroma ? second.hue : first.hue;
+  final secondHue = second.chroma < greyBelowChroma ? firstHue : second.hue;
+  final turn = (firstHue - secondHue + 540) % 360 - 180;
+  return oklch(
+    _oklabLightness(a) * share + _oklabLightness(b) * (1 - share),
+    first.chroma * share + second.chroma * (1 - share),
+    secondHue + turn * share,
+  );
+}
+
+double _oklabLightness(Color color) {
+  final red = _decodeSrgb(color.r);
+  final green = _decodeSrgb(color.g);
+  final blue = _decodeSrgb(color.b);
+  final l = _cubeRoot(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  final m = _cubeRoot(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  final s = _cubeRoot(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+}

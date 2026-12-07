@@ -7,11 +7,15 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/widgets/tab_page_scaffold.dart';
+import 'package:music_player/data/logic/listening_table.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/play_history_repository.dart';
+import 'package:music_player/features/stats/stats_column_chart.dart';
+import 'package:music_player/features/stats/stats_format.dart';
 import 'package:music_player/features/stats/stats_library.dart';
 import 'package:music_player/features/stats/stats_library_cards.dart';
 import 'package:music_player/features/stats/stats_listening_cards.dart';
+import 'package:music_player/features/stats/stats_listening_pictures.dart';
 import 'package:music_player/features/stats/stats_page.dart';
 import 'package:music_player/features/stats/stats_seams.dart';
 import 'package:music_player/features/stats/stats_view_model.dart';
@@ -26,18 +30,42 @@ typedef _PlayCall = ({List<int> songIds, String listName, int startIndex, ListSo
 StatsSong _song(int id, String title, int plays, {String artist = 'Made-up Band'}) =>
     StatsSong(id: id, mediaStoreId: 1000 + id, title: title, artist: artist, playCount: plays);
 
-final _month = StatsListening(
-  // Oldest first: 3 weeks ago … this week.
-  playedMsPerWeek: const [1260000, 3900000, 0, 5400000],
-  mostPlayed: [
-    _song(1, 'Paper Kites Fly', 23),
-    _song(2, 'Lantern Road', 19),
-    _song(3, 'Glass Harbour', 1, artist: ''),
-  ],
-  topArtists: const [ArtistPlayCount('Made-up Band', 42), ArtistPlayCount('Solo Singer', 7)],
+/// Sunday, so the last 7 days run Monday to Sunday.
+final _today = DateTime(2026, 3, 29, 12);
+
+ListeningTable _table(List<ListeningSpan> spans) =>
+    ListeningTable.of(spans, now: _today, dayCount: 28);
+
+ListeningSpan _span(int daysAgo, int hour, int minutes) => (
+  startedAt: DateTime(2026, 3, 29 - daysAgo, hour),
+  playedMs: minutes * Duration.millisecondsPerMinute,
 );
 
-const _empty = StatsListening(playedMsPerWeek: [0, 0, 0, 0], mostPlayed: [], topArtists: []);
+final _songs = [
+  _song(1, 'Paper Kites Fly', 23),
+  _song(2, 'Lantern Road', 19),
+  _song(3, 'Glass Harbour', 1, artist: ''),
+];
+
+final _month = StatsListening(
+  table: _table([_span(22, 9, 21), _span(15, 21, 65), _span(2, 21, 60), _span(1, 8, 30)]),
+  mostPlayed: _songs,
+  topArtists: const [ArtistPlayCount('Made-up Band', 42), ArtistPlayCount('Solo Singer', 7)],
+  topArtistSong: _songs.first,
+);
+
+final _week = StatsListening(
+  table: _table([_span(2, 21, 60), _span(1, 8, 45)]),
+  mostPlayed: [_song(1, 'Paper Kites Fly', 1)],
+  topArtists: const [ArtistPlayCount('Made-up Band', 2), ArtistPlayCount('Solo Singer', 2)],
+);
+
+final _empty = StatsListening(
+  table: _table([]),
+  mostPlayed: const [],
+  topArtists: const [],
+  hasPlays: false,
+);
 
 const _library = StatsLibrary(
   songCount: 646,
@@ -80,9 +108,22 @@ void main() {
     child: themedApp(const StatsPage(), brightness: brightness, textScale: textScale),
   );
 
+  final cards = find.byType(ListeningCard);
+
+  /// Taps dot [number] (from 1) and waits for its card.
+  Future<void> openCard(WidgetTester tester, int number) async {
+    final dot = find.bySemanticsLabel(RegExp('^Card $number of '));
+    await tester.ensureVisible(dot);
+    await tester.pumpAndSettle();
+    await tester.tap(dot);
+    await tester.pumpAndSettle();
+  }
+
   for (final variant in themeVariants) {
-    testWidgets('Listening shows time, songs and artists (${variant.name})', (tester) async {
-      usePhoneWindow(tester);
+    testWidgets('one card per chart, Listening before the library (${variant.name})', (
+      tester,
+    ) async {
+      usePhoneWindow(tester, size: const Size(360, 800));
       await tester.pumpWidget(
         page(_month, brightness: variant.brightness, textScale: variant.textScale),
       );
@@ -90,53 +131,88 @@ void main() {
       // Only the bar title: the page has no big heading under it.
       expect(find.text('Your stats'), findsOneWidget);
       expect(find.byType(LargePageTitle), findsNothing);
-      expect(find.text('Listening'), findsOneWidget);
-      expect(find.text('Listening time'), findsOneWidget);
-      expect(find.text('Last 4 weeks'), findsOneWidget);
+      expect(cards, findsNWidgets(5));
+      if (variant.textScale == 1) expect(tester.getSize(cards.first), const Size(308, 500));
+      expect(tester.getTopLeft(cards.first).dx, 16);
       // 21 + 65 + 0 + 90 minutes.
       expect(find.text('2 h 56 min'), findsOneWidget);
-      expect(find.text('1 h 30 min'), findsOneWidget);
-      expect(find.text('0 min'), findsOneWidget);
-      for (final label in ['3 weeks ago', '2 weeks ago', 'Last week', 'This week']) {
-        expect(find.text(label), findsOneWidget);
-      }
-      await tester.scrollUntilVisible(find.text('Solo Singer'), 200);
-      expect(find.text('Most played songs'), findsOneWidget);
-      expect(find.text('23 plays'), findsOneWidget);
-      expect(find.text('1 play'), findsOneWidget);
-      expect(find.text('Unknown artist'), findsOneWidget);
-      expect(find.text('Top artists'), findsOneWidget);
-      expect(find.text('42 plays'), findsOneWidget);
+      expect(
+        find.text('Over the last 4 weeks. This week was your biggest.'),
+        findsOneWidget,
+      );
+      expect(find.text('your busiest hour, 2 h'), findsOneWidget);
+      expect(find.text('Evenings are when you listen most.'), findsOneWidget);
+      expect(find.text('Saturday'), findsOneWidget);
+      expect(find.text('1 h 56 min in 4 weeks'), findsOneWidget);
+      expect(find.text('You played it 23 times in 4 weeks.'), findsOneWidget);
+      expect(find.text('42 plays, 35 more than Solo Singer.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets('the bars follow the weeks, oldest on the left', (tester) async {
+  testWidgets('with listening from one week only, the first card shows its days', (tester) async {
     usePhoneWindow(tester);
-    await tester.pumpWidget(page(_month));
+    await tester.pumpWidget(page(_week));
     await tester.pumpAndSettle();
-    final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('This week: 1 h 30 min'), findsOneWidget);
-    expect(find.bySemanticsLabel('Last week: 0 min'), findsOneWidget);
-    final x = [
-      for (final label in ['3 weeks ago', '2 weeks ago', 'Last week', 'This week'])
-        tester.getCenter(find.text(label)).dx,
-    ];
-    expect(x, orderedEquals([...x]..sort()));
-    semantics.dispose();
+    expect(find.text('1 h 45 min'), findsOneWidget);
+    expect(find.text('That is about 15 min a day over the last 7 days.'), findsOneWidget);
+    expect(find.text('1 h in the last 7 days'), findsOneWidget);
+    expect(find.text('You played it once in 4 weeks.'), findsOneWidget);
+    expect(find.text('2 plays, as many as Solo Singer.'), findsOneWidget);
   });
 
-  testWidgets('tapping a most played song plays the list from it', (tester) async {
+  testWidgets('a swipe goes to the next card, a hard one too; a dot goes to its card', (
+    tester,
+  ) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(page(_month));
+    await tester.pumpAndSettle();
+    await tester.fling(cards.first, const Offset(-250, 0), 6000);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(cards.at(1)).dx, 16);
+    await openCard(tester, 5);
+    expect(tester.getTopRight(cards.at(4)).dx, 360 - 16);
+  });
+
+  testWidgets('a tap on a column reads it, and TalkBack reads them one by one', (tester) async {
+    usePhoneWindow(tester, size: const Size(360, 800));
+    await tester.pumpWidget(page(_month));
+    await tester.pumpAndSettle();
+    await openCard(tester, 3);
+    final chart = find.descendant(of: cards.at(2), matching: find.byType(StatsColumnChart));
+    final box = tester.getRect(chart);
+    // Friday: the fifth of seven columns, left of the 46 dp for the times.
+    await tester.tapAt(Offset(box.left + (box.width - 46) * 4.5 / 7, box.center.dy));
+    await tester.pump();
+    expect(find.text('Friday'), findsOneWidget);
+    expect(find.text('Saturday'), findsNothing);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Time played on each weekday')),
+      isSemantics(
+        isSlider: true,
+        value: 'Friday: 1 h',
+        hasIncreaseAction: true,
+        hasDecreaseAction: true,
+      ),
+    );
+    expect(find.bySemanticsLabel(RegExp('3 weeks ago: 21 min')), findsWidgets);
+  });
+
+  testWidgets('the top song plays the most played songs', (tester) async {
     usePhoneWindow(tester);
     final plays = <_PlayCall>[];
     await tester.pumpWidget(page(_month, plays: plays));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Lantern Road'), 200);
-    await tester.tap(find.text('Lantern Road'));
+    await openCard(tester, 4);
+    await tester.tap(find.byType(TopSongPicture));
     expect(plays.single.songIds, [1, 2, 3]);
-    expect(plays.single.startIndex, 1);
-    expect(plays.single.listName, 'Most played songs');
+    expect(plays.single.startIndex, 0);
+    expect(plays.single.listName, 'Most played this month');
     expect(plays.single.source, ListSource.mostPlayed, reason: 'names it in shuffle');
+  });
+
+  test('the scale ends at the first round time that fits', () {
+    expect([for (final m in [7.0, 41.0, 180.0, 1500.0]) chartScaleTop(m)], [10, 60, 180, 2880]);
   });
 
   for (final variant in themeVariants) {
@@ -160,7 +236,7 @@ void main() {
     expect(listeningTimeText(l10n, 0), '0 min');
     expect(listeningTimeText(l10n, 29999), '0 min');
     expect(listeningTimeText(l10n, 45 * 60000), '45 min');
-    expect(listeningTimeText(l10n, 60 * 60000), '1 h 0 min');
+    expect(listeningTimeText(l10n, 60 * 60000), '1 h');
     expect(listeningTimeText(l10n, 252 * 60000), '4 h 12 min');
   });
 
@@ -191,8 +267,9 @@ void main() {
     await tester.pump();
     // 3 min + 3 s this week, 3 min last week.
     expect(find.text('6 min'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Tin Garden'), 200);
-    expect(find.text('2 plays'), findsWidgets);
+    await tester.pumpAndSettle();
+    expect(find.text('Tin Garden'), findsOneWidget);
+    expect(find.text('You played it 2 times in 4 weeks.'), findsOneWidget);
     expect(find.text('Song 2'), findsNothing);
   });
 
@@ -213,8 +290,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('646'), 200, scrollable: pageScroll.first);
         expect(find.text('Your library'), findsOneWidget);
-        expect(find.text('646'), findsOneWidget);
         expect(find.text('songs on this phone'), findsOneWidget);
         await tester.scrollUntilVisible(find.text('Korean'), 200, scrollable: pageScroll.first);
         expect(find.text('Vocals and instrumental'), findsOneWidget);

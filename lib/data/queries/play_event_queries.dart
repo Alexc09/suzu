@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 
+import '../../core/format/artist_name.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../database/tables.dart';
+import '../logic/listening_table.dart';
 
 part 'play_event_queries.g.dart';
 
@@ -146,8 +148,8 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
     };
   }
 
-  /// Plays per artist since [since], most first (ties by name). Songs with no artist are
-  /// left out.
+  /// Plays per artist since [since], most first (ties by name). Songs with no artist, or
+  /// one that only says "Unknown artist", are left out.
   Future<List<ArtistPlayCount>> artistPlayCountsSince(
     PlayTuning rule,
     DateTime since,
@@ -161,38 +163,39 @@ class PlayEventQueries extends DatabaseAccessor<AppDatabase>
             songs.artist.equals('').not(),
       )
       ..groupBy([songs.artist])
-      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)])
-      ..limit(limit);
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(songs.artist)]);
     return [
       for (final row in await query.get())
-        ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
+        if (!isUnknownArtist(row.read(songs.artist)!))
+          ArtistPlayCount(row.read(songs.artist)!, row.read(count)!),
+    ].take(limit).toList();
+  }
+
+  /// When each play since [since] began and how long it played (every second counts, skips too).
+  Future<List<ListeningSpan>> listeningSpansSince(DateTime since) async {
+    final query = selectOnly(playEvents)
+      ..addColumns([playEvents.startedAt, playEvents.playedMs])
+      ..where(playEvents.startedAt.isBiggerOrEqualValue(since));
+    return [
+      for (final row in await query.get())
+        (startedAt: row.read(playEvents.startedAt)!, playedMs: row.read(playEvents.playedMs)!),
     ];
   }
 
-  /// Time played (every second counts, skips too) per 7-day span back from [now]: index 0 is
-  /// the latest 7 days. Always [weekCount] entries.
-  Future<List<int>> playedMsPerWeek(DateTime now, int weekCount) async {
-    final since = now.subtract(
-      Duration(days: DateTime.daysPerWeek * weekCount),
-    );
-    final nowSec = now.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
-    // Both sides are integers, so SQLite's `/` drops the remainder: whole weeks ago.
-    final week =
-        (Constant(nowSec) - playEvents.startedAt.unixepoch) /
-        const Constant(Duration.secondsPerDay * DateTime.daysPerWeek);
-    final playedMs = playEvents.playedMs.sum();
-    final query = selectOnly(playEvents)
-      ..addColumns([week, playedMs])
+  /// The song of [artist] with the most plays since [since] (ties by song id), or null. Songs whose
+  /// file is gone are left out.
+  Future<int?> topSongIdOfArtist(PlayTuning rule, String artist, DateTime since) async {
+    final count = playEvents.id.count();
+    final query = _countedPlays(rule)
+      ..addColumns([playEvents.songId, count])
       ..where(
-        playEvents.startedAt.isBiggerThanValue(since) &
-            playEvents.startedAt.isSmallerOrEqualValue(now),
+        playEvents.startedAt.isBiggerOrEqualValue(since) &
+            songs.artist.equals(artist) &
+            songs.isMissing.equals(false),
       )
-      ..groupBy([week]);
-    final totals = List.filled(weekCount, 0);
-    for (final row in await query.get()) {
-      final index = row.read(week)!;
-      if (index >= 0 && index < weekCount) totals[index] += row.read(playedMs)!;
-    }
-    return totals;
+      ..groupBy([playEvents.songId])
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(playEvents.songId)])
+      ..limit(1);
+    return (await query.getSingleOrNull())?.read(playEvents.songId);
   }
 }
