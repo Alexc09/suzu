@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/l10n/app_localizations.dart';
+import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/theme/app_dimensions.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_menu.dart';
+import 'now_playing_add.dart';
+import 'now_playing_host.dart';
+import 'now_playing_view_model.dart';
+import 'sleep_timer/sleep_timer.dart';
+import 'sleep_timer/sleep_timer_sheet.dart';
+import 'song_info_sheet.dart';
+import 'speed_pitch_badge.dart';
+
+/// The ⋮ menu in the head (design `#npMenu`): Sleep timer, Song info, and
+/// Edit tags when the app wires the tag editor.
+class _MenuButton extends ConsumerWidget {
+  const _MenuButton({required this.songId});
+
+  final int songId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      tooltip: l10n.nowPlayingMenuLabel,
+      icon: const Icon(AppIcons.moreVert),
+      onPressed: () {
+        final isTimerOn = ref.read(sleepTimerProvider).isOn;
+        final openTagEditor = ref.read(nowPlayingMenuSeamsProvider).openTagEditor;
+        showAppMenu(context, [
+          AppMenuItem(
+            icon: AppIcons.bedtime,
+            label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,
+            onSelected: () => showSleepTimerSheet(context),
+          ),
+          AppMenuItem(
+            icon: AppIcons.info,
+            label: l10n.nowPlayingSongInfo,
+            onSelected: () => showSongInfoSheet(context, songId),
+          ),
+          if (openTagEditor != null)
+            AppMenuItem(
+              icon: AppIcons.edit,
+              label: l10n.tagEditorMenuItem,
+              onSelected: () => openTagEditor(context, songId),
+            ),
+        ]);
+      },
+    );
+  }
+}
+
+/// Close, "Playing from", the speed badge and ⋮.
+class NowPlayingHead extends ConsumerWidget {
+  const NowPlayingHead({super.key});
+
+  /// Spec §4.10 item 1: the head is 56 high, its parts 4 apart (`.np-head { gap: 4px }`).
+  static const double _height = 56;
+  static const double _gap = AppSpacing.xs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    final songId = ref.watch(nowPlayingSongIdProvider);
+    // Always shown; "Library" when the queue came from no named list (design default).
+    final listName =
+        ref.watch(nowPlayingSessionProvider.select((s) => s.listName)) ?? l10n.navLibrary;
+    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
+    // At least 56 high; grows at large text so "Playing from" and the list name never clip.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _height),
+      child: Row(
+        spacing: _gap,
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            tooltip: l10n.nowPlayingClose,
+            icon: const Icon(AppIcons.keyboardArrowDown),
+          ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  l10n.nowPlayingPlayingFrom,
+                  style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                ),
+                Text(
+                  listName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NowPlayingText.listName.copyWith(color: colors.onSurface),
+                ),
+                if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
+              ],
+            ),
+          ),
+          const NowPlayingSpeedBadge(placeholder: SizedBox.shrink()),
+          if (songId == null)
+            const SizedBox(width: AppSizes.iconButton)
+          else
+            _MenuButton(songId: songId),
+        ],
+      ),
+    );
+  }
+}
+
+/// The third line under "Playing from": "Shuffle on" or "Shuffle by similarity on" (design
+/// 2026-12-05, `.np-shuf`).
+class _ShuffleLine extends StatelessWidget {
+  const _ShuffleLine({required this.kind});
+
+  final ShuffleKind kind;
+
+  static const double _iconSize = 14;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final color = context.colors.onSurfaceVariant;
+    final isSimilarity = kind == ShuffleKind.similarity;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(isSimilarity ? AppIcons.autoAwesome : AppIcons.shuffle, size: _iconSize, color: color),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            isSimilarity ? l10n.shuffleSimilarityOn : l10n.shuffleOn,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}

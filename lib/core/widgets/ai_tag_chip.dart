@@ -21,6 +21,9 @@ class AiTagChip extends StatelessWidget {
   final List<String> styleNames;
   final VoidCallback? onTap;
 
+  /// Invisible room above and below, which makes the touch target 48 high.
+  static const double touchRoom = 8;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -72,9 +75,8 @@ class AiTagChip extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        // The invisible 8 dp above and below makes the touch target 48 high.
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: touchRoom),
           child: isFilled
               ? chip
               : CustomPaint(

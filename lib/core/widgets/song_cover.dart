@@ -91,52 +91,71 @@ class SongCover extends StatelessWidget {
   }
 }
 
+/// The colours of a default cover.
+class DefaultCoverColors {
+  factory DefaultCoverColors(String seedKey, Brightness brightness) {
+    final hue = defaultCoverHue(seedKey);
+    return brightness == Brightness.dark
+        ? DefaultCoverColors._(
+            background: [oklch(0.40, 0.06, hue), oklch(0.29, 0.06, hue + _secondHueShift)],
+            disc: [oklch(0.84, 0.09, hue), oklch(0.72, 0.11, hue + _discHueShift)],
+            letter: oklch(0.22, 0.05, hue),
+          )
+        : DefaultCoverColors._(
+            background: [oklch(0.90, 0.05, hue), oklch(0.80, 0.09, hue + _secondHueShift)],
+            disc: [oklch(0.60, 0.13, hue), oklch(0.46, 0.14, hue + _discHueShift)],
+            letter: oklch(0.98, 0.01, hue),
+          );
+  }
+
+  const DefaultCoverColors._({required this.background, required this.disc, required this.letter});
+
+  static const double _secondHueShift = 38;
+  static const double _discHueShift = 20;
+
+  final List<Color> background;
+  final List<Color> disc;
+  final Color letter;
+
+  /// CSS 145deg: from the top-left area towards the bottom-right.
+  LinearGradient get backgroundGradient => LinearGradient(
+    begin: const Alignment(-0.57, -1),
+    end: const Alignment(0.57, 1),
+    colors: background,
+  );
+
+  /// [radius] is a share of the disc's shorter side.
+  RadialGradient discGradient({double radius = 1}) =>
+      RadialGradient(center: const Alignment(-0.3, -0.4), radius: radius, colors: disc);
+}
+
 /// A diagonal gradient with a darker disc and the title's first letter (spec §2 and §6.20).
 class DefaultCover extends StatelessWidget {
   const DefaultCover({super.key, required this.art});
 
   final CoverArt art;
 
-  static const double _discInset = 0.19;
+  /// The space around the disc, as a share of the side.
+  static const double discInset = 0.19;
   static const double _letterSize = 0.30;
-  static const double _secondHueShift = 38;
-  static const double _discHueShift = 20;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hue = defaultCoverHue(art.seedKey);
-    final background = isDark
-        ? [oklch(0.40, 0.06, hue), oklch(0.29, 0.06, hue + _secondHueShift)]
-        : [oklch(0.90, 0.05, hue), oklch(0.80, 0.09, hue + _secondHueShift)];
-    final disc = isDark
-        ? [oklch(0.84, 0.09, hue), oklch(0.72, 0.11, hue + _discHueShift)]
-        : [oklch(0.60, 0.13, hue), oklch(0.46, 0.14, hue + _discHueShift)];
-    final letterColor = isDark ? oklch(0.22, 0.05, hue) : oklch(0.98, 0.01, hue);
-
+    final coverColors = DefaultCoverColors(art.seedKey, Theme.of(context).brightness);
     return ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final side = constraints.biggest.shortestSide;
           return DecoratedBox(
             decoration: BoxDecoration(
-              // CSS 145deg: from the top-left area towards the bottom-right.
-              gradient: LinearGradient(
-                begin: const Alignment(-0.57, -1),
-                end: const Alignment(0.57, 1),
-                colors: background,
-              ),
+              gradient: coverColors.backgroundGradient,
             ),
             child: Padding(
-              padding: EdgeInsets.all(side * _discInset),
+              padding: EdgeInsets.all(side * discInset),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.3, -0.4),
-                    radius: 1,
-                    colors: disc,
-                  ),
+                  gradient: coverColors.discGradient(),
                 ),
                 child: Center(
                   child: Text(
@@ -149,7 +168,7 @@ class DefaultCover extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       fontSize: side * _letterSize,
                       height: 1,
-                      color: letterColor,
+                      color: coverColors.letter,
                     ),
                   ),
                 ),

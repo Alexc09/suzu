@@ -7,6 +7,8 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/widgets/song_cover.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../core/theme/app_typography.dart';
+import '../cover_swap.dart';
+import '../now_playing_body.dart';
 import '../now_playing_view_model.dart';
 import '../snack_bar_place.dart';
 import 'lyrics_pane.dart';
@@ -26,6 +28,7 @@ class LyricsModeLayout extends StatelessWidget {
   const LyricsModeLayout({
     super.key,
     required this.songId,
+    required this.swap,
     required this.head,
     required this.titleRow,
     required this.seekBar,
@@ -36,6 +39,7 @@ class LyricsModeLayout extends StatelessWidget {
   });
 
   final int songId;
+  final CoverSwap swap;
   final Widget head;
   final Widget titleRow;
   final Widget seekBar;
@@ -82,19 +86,20 @@ class LyricsModeLayout extends StatelessWidget {
   /// Design `.player.lyrmode` rows: 72 for the cover and title.
   static const double _titleRowHeight = 72;
 
-  /// `.np-content` side padding; the lyrics pane runs to the screen's edges (`margin: 0 -16px`).
-  static const double _pageSide = 16;
-
-  /// `.np-controls`, `.np-quick` padding-top, and the space below the quick actions.
-  static const double _controlsGap = 10;
-  static const double _quickGap = 10;
-  static const double _bottomGap = 10;
 
   Widget _titleWithCover() => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: _titleRowHeight),
     child: Row(
       children: [
-        _SmallCover(songId: songId),
+        Padding(
+          padding: _SmallCover.padding,
+          child: swap.cover(
+            RectReporter(
+              onRect: (rect) => swap.coverRect = rect,
+              child: _SmallCover(songId: songId),
+            ),
+          ),
+        ),
         const SizedBox(width: _coverGap),
         Expanded(child: titleRow),
       ],
@@ -106,14 +111,15 @@ class LyricsModeLayout extends StatelessWidget {
       minHeight: minHeight,
       child: RectReporter(
         onRect: onLyricsRect ?? _ignore,
-        child: LyricsPane(songId: songId),
+        child: swap.late(LyricsPane(songId: songId)),
       ),
     ),
   );
 
   Widget _portrait() {
+    // The lyrics pane itself runs to the screen's edges (`margin: 0 -16px`).
     Widget side(Widget child) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _pageSide),
+      padding: const EdgeInsets.symmetric(horizontal: NowPlayingGaps.pageSide),
       child: child,
     );
     return Column(
@@ -121,14 +127,14 @@ class LyricsModeLayout extends StatelessWidget {
       children: [
         side(head),
         side(_titleWithCover()),
-        side(LyricsToolChips(songId: songId)),
+        side(swap.late(LyricsToolChips(songId: songId))),
         _lyrics(minHeight: _minLyricsHeight),
         side(seekBar),
-        const SizedBox(height: _controlsGap),
+        const SizedBox(height: NowPlayingGaps.controls),
         side(controls),
-        const SizedBox(height: _quickGap),
+        const SizedBox(height: NowPlayingGaps.quick),
         side(quickActions),
-        const SizedBox(height: _bottomGap),
+        const SizedBox(height: NowPlayingGaps.bottom),
       ],
     );
   }
@@ -142,7 +148,7 @@ class LyricsModeLayout extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             head,
-            LyricsToolChips(songId: songId),
+            swap.late(LyricsToolChips(songId: songId)),
             _lyrics(minHeight: _landscapeMinLyricsHeight),
             const SizedBox(height: AppSpacing.sm),
             quickActions,
@@ -159,7 +165,7 @@ class LyricsModeLayout extends StatelessWidget {
             _titleWithCover(),
             const Spacer(),
             seekBar,
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: NowPlayingGaps.landscapeControls),
             controls,
             const SizedBox(height: AppSpacing.md),
           ],
@@ -169,7 +175,8 @@ class LyricsModeLayout extends StatelessWidget {
   );
 }
 
-/// The cover at 64 dp, radius 12, beside the title in lyrics mode.
+/// The cover at 64 dp, radius 12, beside the title in lyrics mode. It is drawn at about the big
+/// cover's size and scaled down, so it is sharp while it flies and needs no new decoding.
 class _SmallCover extends ConsumerWidget {
   const _SmallCover({required this.songId});
 
@@ -177,20 +184,32 @@ class _SmallCover extends ConsumerWidget {
 
   static const double _size = 64;
 
+  /// `.player.lyrmode .np-cover-wrap { padding: 4px 0 4px 4px }`.
+  static const EdgeInsetsDirectional padding = EdgeInsetsDirectional.fromSTEB(
+    AppSpacing.xs,
+    AppSpacing.xs,
+    0,
+    AppSpacing.xs,
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(nowPlayingSongProvider(songId)).value;
-    return Padding(
-      // `.player.lyrmode .np-cover-wrap { padding: 4px 0 4px 4px }`.
-      padding: const EdgeInsetsDirectional.fromSTEB(AppSpacing.xs, AppSpacing.xs, 0, AppSpacing.xs),
-      child: SongCover(
-        art: CoverArt(
-          seedKey: '$songId',
-          title: details?.song.title ?? '',
-          artworkBytes: details?.artwork,
+    final drawnSize =
+        MediaQuery.sizeOf(context).shortestSide -
+        2 * (NowPlayingGaps.pageSide + NowPlayingGaps.coverSide);
+    return SizedBox.square(
+      dimension: _size,
+      child: FittedBox(
+        child: SongCover(
+          art: CoverArt(
+            seedKey: '$songId',
+            title: details?.song.title ?? '',
+            artworkBytes: details?.artwork,
+          ),
+          size: drawnSize,
+          radius: AppRadii.cover * drawnSize / _size,
         ),
-        size: _size,
-        radius: AppRadii.cover,
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/duration_format.dart';
+import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/shuffle/shuffle_kind_icon.dart';
@@ -11,6 +12,7 @@ import '../../core/shuffle/shuffle_kind_name.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pressable.dart';
 import '../../platform/models.dart';
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
@@ -126,64 +128,121 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
   }
 }
 
-/// Shuffle · Previous · Play/Pause · Next · Repeat (spec §4.10 item 6), spread over the width
-/// (`.np-controls { justify-content: space-between }`).
+/// Shuffle · Previous · Play/Pause · Next · Repeat in one capsule of glass (design `.lq
+/// .np-controls`). Play is solid and stands out of it above and below.
 class NowPlayingControls extends ConsumerWidget {
   const NowPlayingControls({super.key});
 
+  static const double _height = 72;
+  static const double _sidePadding = 8;
   static const double _skipSize = 64;
   static const double _skipIconSize = 32;
-  static const double _playWidth = 96;
-  static const double _playHeight = 72;
-  static const double _playIconSize = 38;
-  static const double _playRadiusPlaying = 22;
-  static const double _playRadiusPaused = 36;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    // Read at tap time: the actions provider is auto-dispose, so a copy kept from build is gone.
+    NowPlayingActions actions() => ref.read(nowPlayingActionsProvider);
+    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
+    Widget skip(IconData icon, String tooltip, VoidCallback onPressed) => Flexible(
+      flex: _skipSize.round(),
+      child: SizedBox(
+        width: _skipSize,
+        height: _skipSize,
+        child: IconButton(
+          onPressed: onPressed,
+          tooltip: tooltip,
+          // A narrow screen takes a few dp off the button, not off the icon.
+          padding: EdgeInsets.zero,
+          icon: Icon(icon, size: _skipIconSize, fill: 1, color: context.colors.onSurface),
+        ),
+      ),
+    );
+    return GlassPane(
+      kind: GlassKind.playerControls,
+      child: SizedBox(
+        height: _height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _ShuffleButton(
+                kind: shuffleKind,
+                onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
+                onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
+              ),
+              skip(AppIcons.skipPrevious, l10n.previous, () => actions().previous()),
+              Flexible(
+                flex: _PlayButton.size.width.round(),
+                child: _PlayButton(onTap: () => actions().playPause()),
+              ),
+              skip(AppIcons.skipNext, l10n.next, () => actions().next()),
+              _RepeatButton(onTap: () => actions().cycleRepeat()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The circle behind Shuffle and Repeat while they are on (design `#npRepeat.on`).
+Color _onCircle(BuildContext context) => context.colors.primary.withValues(alpha: 0.2);
+
+/// Play or Pause (design `.lq .play-btn`): solid primary, wider and flatter while held.
+class _PlayButton extends ConsumerWidget {
+  const _PlayButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const Size size = Size(92, 80);
+  static const BorderRadius _radius = BorderRadius.all(Radius.circular(40));
+  static const double _iconSize = 38;
+  static const Size _pressedScale = Size(1.05, 0.92);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
-    // Read at tap time: the actions provider is auto-dispose, so a copy kept from build is gone.
-    NowPlayingActions actions() => ref.read(nowPlayingActionsProvider);
     final isPlaying = ref.watch(
       nowPlayingPlayerStateProvider.select((s) => s.value?.isPlaying ?? false),
     );
-    final repeatMode = ref.watch(
-      nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
-    );
-    final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
-    final isRepeatOn = repeatMode != RepeatMode.off;
-    final buttons = [
-      _ShuffleButton(
-        kind: shuffleKind,
-        onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
-        onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
-      ),
-      _CircleButton(
-        size: _skipSize,
-        color: colors.surfaceContainer,
-        tooltip: l10n.previous,
-        icon: Icon(AppIcons.skipPrevious, size: _skipIconSize, fill: 1, color: colors.onSurface),
-        onPressed: () => actions().previous(),
-      ),
-      Semantics(
-        button: true,
-        label: isPlaying ? l10n.pause : l10n.play,
-        excludeSemantics: true,
-        child: Material(
-          color: colors.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(isPlaying ? _playRadiusPlaying : _playRadiusPaused),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => actions().playPause(),
-            child: SizedBox(
-              width: _playWidth,
-              height: _playHeight,
+    return SizedBox(
+      width: size.width,
+      child: OverflowBox(
+        minHeight: size.height,
+        maxHeight: size.height,
+        child: Semantics(
+          button: true,
+          label: isPlaying ? l10n.pause : l10n.play,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: Pressable(
+            onTap: onTap,
+            borderRadius: _radius,
+            pressedScale: _pressedScale.height,
+            pressedWidthScale: _pressedScale.width,
+            child: Ink(
+              height: size.height,
+              decoration: BoxDecoration(
+                color: colors.primary,
+                borderRadius: _radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.primary.withValues(alpha: 0.34),
+                    offset: const Offset(0, 4),
+                    blurRadius: 16,
+                  ),
+                  BoxShadow(
+                    color: GlassTone.of(colors.brightness).hairline(colors),
+                    spreadRadius: 0.5,
+                  ),
+                ],
+              ),
               child: Icon(
                 isPlaying ? AppIcons.pause : AppIcons.playArrow,
-                size: _playIconSize,
+                size: _iconSize,
                 fill: 1,
                 color: colors.onPrimary,
               ),
@@ -191,68 +250,39 @@ class NowPlayingControls extends ConsumerWidget {
           ),
         ),
       ),
-      _CircleButton(
-        size: _skipSize,
-        color: colors.surfaceContainer,
-        tooltip: l10n.next,
-        icon: Icon(AppIcons.skipNext, size: _skipIconSize, fill: 1, color: colors.onSurface),
-        onPressed: () => actions().next(),
-      ),
-      IconButton(
-        onPressed: () => actions().cycleRepeat(),
-        tooltip: switch (repeatMode) {
-          RepeatMode.off => l10n.nowPlayingRepeatOff,
-          RepeatMode.all => l10n.nowPlayingRepeatAll,
-          RepeatMode.one => l10n.nowPlayingRepeatOne,
-        },
-        style: IconButton.styleFrom(backgroundColor: isRepeatOn ? colors.secondaryContainer : null),
-        icon: Icon(
-          repeatMode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
-          color: isRepeatOn ? colors.onSecondaryContainer : colors.onSurface,
-        ),
-      ),
-    ];
-    const widths = [AppSizes.iconButton, _skipSize, _playWidth, _skipSize, AppSizes.iconButton];
-    // Each button may take its share of the width by its own width; spare width goes between
-    // them. On a column narrower than the buttons (landscape) each one shrinks to fit.
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        for (final (index, button) in buttons.indexed)
-          Flexible(
-            flex: widths[index].round(),
-            child: FittedBox(fit: BoxFit.scaleDown, child: button),
-          ),
-      ],
     );
   }
 }
 
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({
-    required this.size,
-    required this.color,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
+class _RepeatButton extends ConsumerWidget {
+  const _RepeatButton({required this.onTap});
 
-  final double size;
-  final Color color;
-  final String tooltip;
-  final Widget icon;
-  final VoidCallback onPressed;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      style: IconButton.styleFrom(backgroundColor: color),
-      icon: icon,
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final mode = ref.watch(
+      nowPlayingPlayerStateProvider.select((s) => s.value?.repeatMode ?? RepeatMode.off),
+    );
+    return IconButton(
+      onPressed: onTap,
+      tooltip: switch (mode) {
+        RepeatMode.off => l10n.nowPlayingRepeatOff,
+        RepeatMode.all => l10n.nowPlayingRepeatAll,
+        RepeatMode.one => l10n.nowPlayingRepeatOne,
+      },
+      style: IconButton.styleFrom(
+        backgroundColor: mode == RepeatMode.off ? null : _onCircle(context),
+      ),
+      icon: Icon(
+        mode == RepeatMode.one ? AppIcons.repeatOne : AppIcons.repeat,
+        color: mode == RepeatMode.off
+            ? context.colors.onSurface
+            : context.colors.onSecondaryContainer,
+      ),
+    );
+  }
 }
 
 /// Now playing's shuffle button (design 2026-12-05, `#npShuffle`): a tap turns plain Shuffle
@@ -282,7 +312,7 @@ class _ShuffleButton extends StatelessWidget {
       label: l10n.shuffleButtonTooltip(shuffleKindName(l10n, kind)),
       onLongPressHint: l10n.shuffleMoreWays,
       child: Material(
-        color: isOn ? colors.secondaryContainer : Colors.transparent,
+        color: isOn ? _onCircle(context) : Colors.transparent,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
