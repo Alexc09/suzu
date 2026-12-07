@@ -47,6 +47,12 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
   /// `.sp-name { margin-top: 12px }` inside `.pl-field`'s 24 sides.
   static const double _nameTop = 12;
 
+  /// `.pl-field input { height: 56px; padding: 0 16px }` around a line of 20.
+  static const EdgeInsets _nameInside = EdgeInsets.symmetric(horizontal: 16, vertical: 18);
+
+  /// Kept free for the name's error (`.pl-err { min-height: 20px; margin: 4px … }`).
+  static const double _errorSpace = 24;
+
   /// `.sp-h { padding: 8px 20px 10px }`.
   static const EdgeInsets _headingPadding = EdgeInsets.fromLTRB(
     AppSpacing.textSide,
@@ -141,9 +147,13 @@ class _SmartBuilderPageState extends ConsumerState<SmartBuilderPage> {
                       ),
                       errorText: _nameError,
                       errorMaxLines: 3,
+                      contentPadding: _nameInside,
+                      // The design has no counter; the name just stops at its longest.
+                      counterText: '',
                     ),
                   ),
                 ),
+                if (_nameError == null) const SizedBox(height: _errorSpace),
                 if (!isAiOn) InfoLine(text: l10n.smartAiOffNote),
                 Padding(
                   padding: _headingPadding,
@@ -323,8 +333,6 @@ class _RuleRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(8, 4, 4, 4);
-
   /// `.sp-rule-main { min-height: 56px; padding: 6px 4px; border-radius: 12px }`.
   static const double _mainMinHeight = 56;
   static const EdgeInsets _mainPadding = EdgeInsets.symmetric(horizontal: 4, vertical: 6);
@@ -378,11 +386,12 @@ class _RuleRow extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: _padding,
+      // Design tonal-cards.css: the same sides and gaps as every row with an icon tile.
+      padding: OptionRow.padding,
       child: Row(
         children: [
           OptionIconTile(child: Icon(smartFieldIcon(rule.field))),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: OptionRow.gap),
           Expanded(
             child: isOff
                 ? Opacity(
@@ -406,7 +415,7 @@ class _RuleRow extends StatelessWidget {
                     ),
                   ),
           ),
-          const SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: OptionRow.gap),
           IconButton(
             tooltip: l10n.smartRemoveRule(ruleText),
             onPressed: onRemove,

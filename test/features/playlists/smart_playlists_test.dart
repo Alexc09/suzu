@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
 import 'package:music_player/core/theme/app_icons.dart';
+import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/clock.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -374,6 +375,26 @@ void main() {
     await tester.tap(find.text(name));
     await settleSmart(tester);
   }
+
+  testWidgets('the rule builder has no counter and the gaps of the design', (tester) async {
+    usePhoneWindow(tester);
+    final (db, _) = await seeded(
+      tester,
+      smart: {
+        'Calm band': [relaxed, madeUpBand],
+      },
+    );
+    await tester.pumpWidget(builderApp(db));
+    await settleSmart(tester);
+    expect(find.textContaining('/60'), findsNothing);
+    final name = tester.getRect(find.byType(TextField));
+    expect(name.height, 56);
+    final heading = tester.getRect(find.text('Songs that match every rule'));
+    expect(heading.top - name.bottom, 32);
+    final button = tester.getRect(find.widgetWithText(PillButton, 'Add a rule'));
+    expect(button.top - tester.getRect(find.byType(OptionIconTile).last).bottom, 32);
+    await closeDatabase(tester, db);
+  });
 
   group('Add a rule sheet', () {
     testWidgets('AI off: AI rules are off with notes; a used field says "In use"', (tester) async {
