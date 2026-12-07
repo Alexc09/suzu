@@ -106,12 +106,13 @@ Future<void> _goToSongGroup(Ref ref, BuildContext context, int songId, SongListK
 
 Future<void> _openTagEditor(BuildContext context, List<int> songIds, {String? listName}) =>
     openTagEditorOn(
-      Navigator.of(context),
+      Navigator.of(context, rootNavigator: true),
       ProviderScope.containerOf(context, listen: false).read(songRescueFlowProvider),
       TagEditorRequest(songIds, listName: listName),
     );
 
-/// A song the app's end broke is put back first, so its tags are read from a whole file.
+/// Opens the tag editor on the app's [navigator], over the mini player and the bottom bar (design
+/// `.opage`). A song the app's end broke is put back first, so its tags are read from a whole file.
 Future<void> openTagEditorOn(
   NavigatorState navigator,
   SongRescueFlow rescue,

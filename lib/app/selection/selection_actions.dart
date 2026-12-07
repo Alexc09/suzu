@@ -12,6 +12,7 @@ import '../../features/playlists/playlist_editor.dart';
 import '../../features/playlists/remove_from_playlist.dart';
 import '../../features/tag_editor/tag_editor_view_model.dart';
 import '../rescue/song_rescue_flow.dart';
+import '../wiring/app_navigation.dart';
 import '../wiring/feature_actions.dart';
 import '../wiring/player_wiring.dart';
 
@@ -92,12 +93,12 @@ class SelectionActions {
     await queueSongsWithSnackBar(_ref, songIds, isPlayNext: isPlayNext);
   }
 
-  /// Opens the tag editor for the ticked songs on [navigator] (the current tab's, like Edit
-  /// tags in a song menu).
-  void editTags(NavigatorState? navigator) {
+  /// Opens the tag editor for the ticked songs, like Edit tags in a song menu.
+  void editTags() {
     final songIds = _pickedSongIds;
     if (songIds.isEmpty) return;
     _selection.exit();
+    final navigator = _ref.read(rootNavigatorKeyProvider).currentState;
     if (navigator == null) return;
     unawaited(
       openTagEditorOn(navigator, _ref.read(songRescueFlowProvider), TagEditorRequest(songIds)),

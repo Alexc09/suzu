@@ -303,10 +303,7 @@ class _AppShellState extends ConsumerState<AppShell> with SingleTickerProviderSt
         SelectionSlide(
           isShown: isSelecting,
           hiddenOffset: const Offset(0, 1),
-          child: SelectionActionBar(
-            shellContext: context,
-            tabNavigator: () => _navigatorKeys[_currentTab]!.currentState,
-          ),
+          child: SelectionActionBar(shellContext: context),
         ),
       ],
     );

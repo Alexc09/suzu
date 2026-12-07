@@ -15,14 +15,11 @@ import 'selection_actions.dart';
 /// the bottom bar. It replaces the mini player and the bottom bar with Add to playlist, Delete and More (Play next, Add to end of queue, Edit
 /// tags; the menu opens above the bar).
 class SelectionActionBar extends ConsumerWidget {
-  const SelectionActionBar({super.key, required this.shellContext, required this.tabNavigator});
+  const SelectionActionBar({super.key, required this.shellContext});
 
   /// The shell's context, for the Add to playlist sheet and the delete's Undo. It outlives this
   /// bar, which goes away once selection mode ends, maybe before the delete is done.
   final BuildContext shellContext;
-
-  /// The current tab's navigator, for Edit tags.
-  final NavigatorState? Function() tabNavigator;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,7 +75,7 @@ class SelectionActionBar extends ConsumerWidget {
                       label: l10n.selectionMore,
                       onPlayNext: () => actions.queue(isPlayNext: true),
                       onAddToEnd: () => actions.queue(isPlayNext: false),
-                      onEditTags: () => actions.editTags(tabNavigator()),
+                      onEditTags: actions.editTags,
                       onDeleteFromPhone: isPlaylist ? () => actions.delete(shellContext) : null,
                     ),
                   ),
