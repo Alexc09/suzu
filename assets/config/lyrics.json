@@ -12,7 +12,9 @@
     "longestRetryWaitSec": 10,
     "maxDurationSec": 3600,
     "searchMaxDurationDifferenceSec": 3,
-    "wordTimesDeadlineMs": 3000
+    "wordTimesDeadlineMs": 3000,
+    "wordTimesMaxDifferenceMs": 500,
+    "wordTimesMaxFarLinesShare": 0.2
   },
   "cache": {
     "notFoundRememberDays": 14

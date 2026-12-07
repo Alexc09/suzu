@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import 'lyrics_config.dart';
 import 'lyrics_models.dart';
 import 'lyricsfile_converter.dart';
+import 'word_times_check.dart';
 
 /// One LRCLIB lyrics record (https://lrclib.net/docs › Lyrics record fields), only the fields
 /// this app reads.
@@ -30,7 +32,8 @@ class LrclibRecord {
   final String? plainLyrics;
   final String? syncedLyrics;
 
-  /// Enhanced LRC made from the record's `lyricsfile`; null unless that has usable word times.
+  /// Enhanced LRC made from the record's `lyricsfile`; null unless that has usable word times
+  /// that agree with [syncedLyrics].
   final String? wordSyncedLyrics;
 
   bool get hasWordSyncedLyrics => !isInstrumental && _hasText(wordSyncedLyrics);
@@ -43,15 +46,20 @@ class LrclibRecord {
   static bool hasLyricsfileToConvert(Object? json) =>
       json is Map<String, Object?> && json['hasWordSync'] == true && json['lyricsfile'] is String;
 
-  /// Reads one record, without its Lyricsfile unless [readsLyricsfile]. Null when [json] is not
-  /// a record (a broken answer).
-  static LrclibRecord? fromJson(Object? json, {bool readsLyricsfile = true}) {
+  /// Reads one record, without its Lyricsfile unless [readsLyricsfile]. [config] says when its
+  /// word times disagree with its line times. Null when [json] is not a record (a broken answer).
+  static LrclibRecord? fromJson(
+    Object? json, {
+    bool readsLyricsfile = true,
+    LrclibConfig config = const LrclibConfig(),
+  }) {
     if (json is! Map<String, Object?>) return null;
     final id = json['id'];
     if (id is! int) return null;
     final duration = json['duration'];
     final plain = json['plainLyrics'];
     final synced = json['syncedLyrics'];
+    final syncedLyrics = synced is String ? synced : null;
     return LrclibRecord(
       id: id,
       trackName: _string(json['trackName'] ?? json['name']),
@@ -60,11 +68,23 @@ class LrclibRecord {
       durationSec: duration is num ? duration.toDouble() : null,
       isInstrumental: json['instrumental'] == true,
       plainLyrics: plain is String ? plain : null,
-      syncedLyrics: synced is String ? synced : null,
+      syncedLyrics: syncedLyrics,
       wordSyncedLyrics: readsLyricsfile && hasLyricsfileToConvert(json)
-          ? lyricsfileToEnhancedLrc(json['lyricsfile']! as String)
+          ? _usableWordTimes(json['lyricsfile']! as String, syncedLyrics, config)
           : null,
     );
+  }
+
+  static String? _usableWordTimes(String lyricsfile, String? syncedLyrics, LrclibConfig config) {
+    final wordSynced = lyricsfileToEnhancedLrc(lyricsfile);
+    if (wordSynced == null) return null;
+    final agrees = wordTimesAgreeWithLineTimes(
+      wordSynced,
+      syncedLyrics,
+      maxDifferenceMs: config.wordTimesMaxDifferenceMs,
+      maxFarLinesShare: config.wordTimesMaxFarLinesShare,
+    );
+    return agrees ? wordSynced : null;
   }
 
   static String _string(Object? value) => value is String ? value : '';

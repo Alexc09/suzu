@@ -171,6 +171,15 @@ void main() {
     });
   });
 
+  test('a lookup uses the configured limits for word times that disagree', () async {
+    final answer = jsonEncode(record(synced: '[00:01.80]Paper boats', wordTimed: wordTimedLyricsfile));
+    http.answer(200, answer);
+    expect((await client.lookUp(track) as LrclibFound).record.hasWordSyncedLyrics, isFalse);
+    client = makeClient(config: const LrclibConfig(wordTimesMaxDifferenceMs: 800));
+    http.answer(200, answer);
+    expect((await client.lookUp(track) as LrclibFound).record.hasWordSyncedLyrics, isTrue);
+  });
+
   group('failures', () {
     test('offline is no internet; a timeout is unreachable', () async {
       http.fail(LyricsHttpFailure.noInternet);
@@ -259,6 +268,18 @@ void main() {
       expect(best([record(id: 1), wordTimed])!.id, 2);
       final otherTitle = record(id: 3, trackName: 'Paper Boats Again', wordTimed: wordTimedLyricsfile);
       expect(best([record(id: 1), otherTitle])!.id, 1);
+    });
+
+    test('word times that disagree with the record\'s own line times earn no preference', () {
+      final disagreeing = record(
+        id: 2,
+        duration: 203,
+        synced: '[00:06.00]Paper boats',
+        wordTimed: wordTimedLyricsfile,
+      );
+      expect(best([record(id: 1), disagreeing])!.id, 1);
+      expect(best([disagreeing])!.hasWordSyncedLyrics, isFalse);
+      expect(best([disagreeing])!.hasSyncedLyrics, isTrue);
     });
 
     test('a Lyricsfile that gives no word times earns no preference', () {

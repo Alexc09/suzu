@@ -136,11 +136,11 @@ class LrclibClient {
   Future<List<LrclibRecord>> _readRecords(List<Object?> items) async {
     final withWordTimes = items.any(LrclibRecord.hasLyricsfileToConvert)
         ? await runInIsolateWithDeadline(
-            _readingLyricsfiles(items),
+            _readingLyricsfiles(items, _config),
             deadline: Duration(milliseconds: _config.wordTimesDeadlineMs),
           )
         : null;
-    return withWordTimes ?? _recordsOf(items, readsLyricsfiles: false);
+    return withWordTimes ?? _recordsWithoutLyricsfiles(items);
   }
 
   /// One GET, with the waits LRCLIB asks for.
@@ -213,13 +213,13 @@ class LrclibClient {
   }
 }
 
-/// Top-level, so the isolate gets only [items] and not the client.
-List<LrclibRecord> _recordsOf(List<Object?> items, {required bool readsLyricsfiles}) => [
-  for (final item in items) ?LrclibRecord.fromJson(item, readsLyricsfile: readsLyricsfiles),
+List<LrclibRecord> _recordsWithoutLyricsfiles(List<Object?> items) => [
+  for (final item in items) ?LrclibRecord.fromJson(item, readsLyricsfile: false),
 ];
 
-List<LrclibRecord> Function() _readingLyricsfiles(List<Object?> items) =>
-    () => _recordsOf(items, readsLyricsfiles: true);
+/// Top-level, so the isolate gets only [items] and [config], not the client.
+List<LrclibRecord> Function() _readingLyricsfiles(List<Object?> items, LrclibConfig config) =>
+    () => [for (final item in items) ?LrclibRecord.fromJson(item, config: config)];
 
 sealed class _SendResult {
   const _SendResult();

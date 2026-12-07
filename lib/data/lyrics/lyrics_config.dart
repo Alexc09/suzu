@@ -98,6 +98,8 @@ class LrclibConfig {
     this.maxDurationSec = 3600,
     this.searchMaxDurationDifferenceSec = 3,
     this.wordTimesDeadlineMs = 3000,
+    this.wordTimesMaxDifferenceMs = 500,
+    this.wordTimesMaxFarLinesShare = 0.2,
   });
 
   /// Must start with `https://`.
@@ -131,6 +133,13 @@ class LrclibConfig {
   /// Reading the word times of one answer (all its records) stops after this long; the line
   /// times or plain lyrics are used instead.
   final int wordTimesDeadlineMs;
+
+  /// A word-timed line is far off when it starts over this long from the nearest line in the
+  /// same record's line-timed lyrics.
+  final int wordTimesMaxDifferenceMs;
+
+  /// Word times are not used when more than this share (0 to 1) of their lines is far off.
+  final double wordTimesMaxFarLinesShare;
 
   static LrclibConfig _read(_Reader r) {
     const d = LrclibConfig();
@@ -166,6 +175,18 @@ class LrclibConfig {
         d.wordTimesDeadlineMs,
         min: 100,
         max: 60000,
+      ),
+      wordTimesMaxDifferenceMs: r.integer(
+        'wordTimesMaxDifferenceMs',
+        d.wordTimesMaxDifferenceMs,
+        min: 0,
+        max: 60000,
+      ),
+      wordTimesMaxFarLinesShare: r.number(
+        'wordTimesMaxFarLinesShare',
+        d.wordTimesMaxFarLinesShare,
+        min: 0,
+        max: 1,
       ),
     );
   }
