@@ -25,7 +25,11 @@ class FilterTempoPicker extends ConsumerWidget {
   final SongFilterNotifier notifier;
 
   static const double _lineMinHeight = 32;
-  static const double _endsBottom = 10;
+
+  /// Design `.flt-ends { margin: -6px 0 10px }` under a 44 high slider. Ours is 48 high, so the
+  /// words go 2 further up to lie as close to its line.
+  static const double _endsUp = 8;
+  static const double _endsBottom = 10 - _endsUp;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,12 +83,15 @@ class FilterTempoPicker extends ConsumerWidget {
             // The slider's ends: "70" and "185 BPM".
             Padding(
               padding: const EdgeInsets.only(bottom: _endsBottom),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('${bounds.low}', style: endStyle),
-                  Text(l10n.libraryTempoBpm(bounds.high), style: endStyle),
-                ],
+              child: Transform.translate(
+                offset: const Offset(0, -_endsUp),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('${bounds.low}', style: endStyle),
+                    Text(l10n.libraryTempoBpm(bounds.high), style: endStyle),
+                  ],
+                ),
               ),
             ),
           ],

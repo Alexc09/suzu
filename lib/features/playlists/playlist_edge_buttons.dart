@@ -104,6 +104,11 @@ class PlaylistEdgeButtons extends StatelessWidget {
         ),
       ),
     );
-    return onTap == null ? Opacity(opacity: _offOpacity, child: button) : button;
+    if (onTap != null) return button;
+    // On the page's colour, so the edge of the picture does not show through.
+    return DecoratedBox(
+      decoration: BoxDecoration(color: context.colors.surface, borderRadius: corners),
+      child: Opacity(opacity: _offOpacity, child: button),
+    );
   }
 }

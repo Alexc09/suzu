@@ -159,6 +159,9 @@ class SteadyFilterChip extends StatelessWidget {
   /// The design's 14 dp sides: Flutter adds 8 dp around the label.
   static const double _sidePadding = 6;
 
+  /// 2 dp less high: Flutter draws the outline around the 32 dp, the design inside them.
+  static const VisualDensity _outlineInside = VisualDensity(vertical: -1);
+
   /// The design's 6 dp gap plus 2 dp margin.
   static const double _smallTextGap = AppSpacing.sm;
   static const double _disabledOpacity = 0.45;
@@ -190,6 +193,7 @@ class SteadyFilterChip extends StatelessWidget {
       ),
       labelStyle: textTheme.bodyMedium?.copyWith(color: textColor),
       padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+      visualDensity: _outlineInside,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       selected: isSelected,
       showCheckmark: false,
