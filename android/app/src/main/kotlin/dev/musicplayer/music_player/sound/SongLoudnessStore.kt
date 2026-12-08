@@ -6,9 +6,9 @@ import java.io.IOException
 
 /**
  * Each song's measured loudness (EBU R128 integrated, in LUFS), by MediaStore id. The analysis job
- * writes it as soon as a song is measured, and a restored backup fills it in, so the playback service can level songs also while
- * Flutter is not running. Flutter keeps its own copy in the database (song_analysis), which drives
- * the fill-in passes.
+ * writes it as soon as a song is measured, and a restored backup fills it in, so the playback
+ * service can level songs also while Flutter is not running. Flutter keeps its own copy in the
+ * database (song_analysis), which drives the fill-in passes.
  */
 interface SongLoudnessStore {
     /** The song's loudness in LUFS, or null when it was not measured or is silent. */
