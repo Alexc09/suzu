@@ -17,8 +17,8 @@
 
 ## Smart tagging.
 
-<APP> uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
-which language the song is in. "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB of the 27) embeddings. Sound mixes group your whole library by similar traits.
+<APP> uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
+which language the song is in. "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB) embeddings. Sound mixes group your whole library by similar traits.
 When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
