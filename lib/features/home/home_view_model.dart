@@ -83,8 +83,8 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
   /// Folders as Library › Folders counts them: one per folder under the music root, the root
   /// itself included when songs sit there ("Music/Anime/OST/" and "Music/" are two).
   Future<int> _folderCount() async {
-    final songs = await ref.read(libraryRepositoryProvider).watchLibrarySongs().first;
-    return {for (final song in songs) folderName(song.relativePath)}.length;
+    final paths = await ref.read(libraryRepositoryProvider).presentRelativePaths();
+    return {for (final path in paths) folderName(path)}.length;
   }
 
   void _reloadOnChanges() {

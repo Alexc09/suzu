@@ -105,6 +105,14 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
     return (await query.getSingle()).read(count) ?? 0;
   }
 
+  /// Each folder path that present songs lie in, once.
+  Future<List<String>> presentRelativePaths() async {
+    final query = selectOnly(songs, distinct: true)
+      ..addColumns([songs.relativePath])
+      ..where(songs.isMissing.equals(false));
+    return [for (final row in await query.get()) row.read(songs.relativePath)!];
+  }
+
   /// Path keys of present songs, for matching saved tags.
   Future<List<SongFileKey>> presentSongFileKeys() async {
     final query = selectOnly(songs)
