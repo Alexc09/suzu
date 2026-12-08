@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'audio_permission_denied_exception.dart';
@@ -81,6 +82,12 @@ class ArtworkCache {
     }
   }
 }
+
+/// Lets Flutter keep no more decoded covers than [ArtworkCache] keeps covers. Flutter finds a decoded
+/// cover by its very list of bytes, so one whose bytes are forgotten can never be shown again. With
+/// Flutter's own limit (1,000 pictures) a long list left hundreds of those in memory.
+void limitDecodedCovers(ImageCache decoded) =>
+    decoded.maximumSize = ArtworkCache.defaultMaxEntries;
 
 /// The shared cover cache. It lives as long as the app.
 final artworkCacheProvider = Provider<ArtworkCache>(

@@ -13,10 +13,12 @@ import 'data/settings/settings_store.dart';
 import 'features/library_scan/not_music_folder_hints.dart';
 import 'features/settings/credits.dart';
 import 'features/settings/app_settings_view_model.dart';
+import 'platform/artwork_cache.dart';
 import 'platform/automatic_backup_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  limitDecodedCovers(PaintingBinding.instance.imageCache);
   // Native libraries' (credits.json `licenceFile`) and fonts' licence texts; read only when the
   // page opens.
   LicenseRegistry.addLicense(() => libraryLicenceEntries(rootBundle));
