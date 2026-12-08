@@ -15,9 +15,12 @@ class SystemPlaylistFilePicker implements PlaylistFilePicker {
 
   @override
   Future<PickedPlaylistFile?> pick() async {
-    // Any file type: Android gives .m3u and .m3u8 files several MIME types (or none), and an
-    // extension filter greys some of them out. A wrong file gets "Couldn't read" instead.
-    final file = await FilePicker.pickFile();
+    // Android's picker still lists other files, but greyed out and not tappable. It filters by
+    // file type: audio/x-mpegurl is what Android gives both endings (seen on Android 16).
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['m3u8', 'm3u'],
+    );
     if (file == null) return null;
     return (name: file.name, readBytes: file.readAsBytes);
   }
