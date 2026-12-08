@@ -18,8 +18,8 @@
 ## Smart tagging.
 
 &lt;APP&gt; uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
-- OpenAI's Whisper (60 MB) detects which language the song is in.
-- "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB) embeddings.
+- OpenAI's [Whisper](https://huggingface.co/openai/whisper-base) (60 MB) detects which language the song is in.
+- "More like this" finds songs that sound close, via cosine similarity from Essentia's [Discogs-EffNet](https://essentia.upf.edu/models.html#discogs-effnet) (18 MB) embeddings.
 
 Sound mixes group your whole library by similar traits. When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
@@ -57,7 +57,7 @@ can also use the artist, album, folder, year, rating or how often you played a s
 
 **Simple** gives you presets, bass and treble. **Advanced** is a parametric equalizer: add up to ten points that you drag to the
 pitch and strength you want. The phone speaker, wired, USB and each Bluetooth device
-keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
+keep their own sound. There are 8,850 headphone corrections from the [AutoEq](https://github.com/jaakkopasanen/AutoEq) project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
 
@@ -162,7 +162,7 @@ mkdir -p android/app/src/main/assets/models
 )
 ```
 
-**2. The language sung (about 60 MB).** This is OpenAI's Whisper, in its "base" size. Without it, songs get no language.
+**2. The language sung (about 60 MB).** This is OpenAI's [Whisper](https://huggingface.co/openai/whisper-base), in its "base" size. Without it, songs get no language.
 
 ```bash
 tool/get_whisper_model.sh
@@ -187,10 +187,10 @@ Some parts have their own licence:
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so the APK, and any app built with them, is for
   non-commercial use only. The style model is converted to ONNX, otherwise they are unchanged. Music analysis by Essentia, Music Technology Group,
   Universitat Pompeu Fabra.
-- **The Whisper model** (in the APK, not in this repository): MIT.
+- **The [Whisper](https://huggingface.co/openai/whisper-base) model** (in the APK, not in this repository): MIT.
 - **The tempo and key code** in `android/app/src/main/cpp/tempokey` builds on Essentia: AGPL-3.0. Its
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
-- **The AutoEq headphone corrections**: MIT.
+- **The [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone corrections**: MIT.
 
 &lt;APP&gt; lists all its libraries and their licences under Settings › About and credits.
 
