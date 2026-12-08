@@ -233,6 +233,17 @@ void main() {
       expect(tester.getTopLeft(find.text('Morning Light')).dx, titleAtRest);
     });
 
+    testWidgets('a tap so quick that the squash has not started still ends at the normal size', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedApp(sharedWidgetSamples['mini player']!()));
+      final cover = find.descendant(of: find.byType(MiniPlayer), matching: find.byType(SongCover));
+      final atRest = tester.getRect(cover);
+      await tester.tap(find.text(miniPlayerSample.title)); // Down and up with no frame in between.
+      await tester.pumpAndSettle();
+      expect(tester.getRect(cover), rectMoreOrLessEquals(atRest, epsilon: 0.1));
+    });
+
     testWidgets('tap opens Now playing; the play button plays', (tester) async {
       final calls = <String>[];
       await tester.pumpWidget(

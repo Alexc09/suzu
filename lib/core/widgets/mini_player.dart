@@ -138,7 +138,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   }
 
   void _onPressEnd() {
-    if (_press.value == 0) return;
+    // A quick tap ends before the squash has moved: its value is still 0, but it is on its way.
+    if (_press.value == 0 && !_press.isAnimating) return;
     _press.animateWith(SpringSimulation(_pressRelease.description, _press.value, 0, 0));
   }
 
