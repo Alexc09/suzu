@@ -1,4 +1,5 @@
 // Converts between the Pigeon message classes and the platform value types.
+import '../../core/shuffle/shuffle_choice.dart';
 import '../models.dart';
 import 'bridge.g.dart' as pg;
 
@@ -64,6 +65,12 @@ RepeatMode repeatModeFromBridge(pg.RepeatMode mode) => switch (mode) {
   pg.RepeatMode.off => RepeatMode.off,
   pg.RepeatMode.all => RepeatMode.all,
   pg.RepeatMode.one => RepeatMode.one,
+};
+
+pg.ExtrasShuffle shuffleToBridge(ShuffleKind kind) => switch (kind) {
+  ShuffleKind.off => pg.ExtrasShuffle.off,
+  ShuffleKind.random => pg.ExtrasShuffle.random,
+  ShuffleKind.similarity => pg.ExtrasShuffle.similarity,
 };
 
 pg.RepeatMode repeatModeToBridge(RepeatMode mode) => switch (mode) {

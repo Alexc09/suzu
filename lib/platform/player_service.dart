@@ -1,3 +1,4 @@
+import '../core/shuffle/shuffle_choice.dart';
 import 'models.dart';
 
 /// The player and its queue, which live in the Kotlin playback service.
@@ -92,7 +93,8 @@ abstract interface class PlayerService {
   Future<void> setNowPlayingExtras({
     required int? songId,
     required bool isFavourite,
-    required bool isShuffleOn,
+    required ShuffleKind shuffle,
+    required ShuffleKind shuffleAfterTap,
   });
 
   /// The app's colours for the widgets: [light] and [dark] hold 8 ARGB ints each; [themeMode] is

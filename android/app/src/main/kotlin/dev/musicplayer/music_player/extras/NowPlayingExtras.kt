@@ -23,14 +23,18 @@ data class ExtrasColours(
 /** Which colours Android's surfaces use: the app's Settings › Look › Theme. */
 enum class ExtrasThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The shuffle that is on: none, plain, or each next song similar to the last (the app's ShuffleKind). */
+enum class ShuffleState { OFF, RANDOM, SIMILARITY }
+
 /** What only the app knows about the song playing now, sent by Flutter while it runs. */
 data class ExtrasFromApp(
     /** The song these flags are for (our song id); null with nothing playing. */
     val songId: Long?,
     /** The song is in Favourites (the heart in Now playing). */
     val isFavourite: Boolean,
-    /** Any shuffle is on (Now playing's Shuffle button). */
-    val isShuffleOn: Boolean,
+    val shuffle: ShuffleState,
+    /** What a tap on Shuffle turns on; the app leaves out Shuffle by similarity when it can't run. */
+    val shuffleAfterTap: ShuffleState,
 )
 
 /** A tap on a button that only the app can carry out (Like and Shuffle). */
@@ -38,7 +42,7 @@ sealed interface ExtrasTap {
     /** The heart: add [songId] to Favourites, or take it out. */
     data class Like(val songId: Long) : ExtrasTap
 
-    /** Shuffle on or off for the songs playing now, by the app's own shuffle rules. */
+    /** On to [ExtrasFromApp.shuffleAfterTap] for the songs playing now, by the app's own shuffle rules. */
     data object Shuffle : ExtrasTap
 }
 
@@ -46,7 +50,7 @@ sealed interface ExtrasTap {
  * The meeting point between Flutter and the parts Android draws (the media notification, the
  * lock screen and the home-screen widgets). Like and Shuffle change the app's own data
  * (Favourites in its database; shuffle reorders the queue by USER_PREFERENCES.md › Shuffle), so
- * a tap is handed to Flutter, which does exactly what its own buttons do and sends the new
+ * a tap is handed to Flutter, which carries it out by the app's rules and sends the new
  * [ExtrasFromApp] back. While Flutter is not running there is nobody to carry a tap out:
  * [isAppConnected] is false and the buttons are left out.
  *

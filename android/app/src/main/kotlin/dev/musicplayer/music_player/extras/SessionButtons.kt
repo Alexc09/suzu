@@ -17,6 +17,7 @@ interface SessionButtonWords {
     val addToFavourites: String
     val removeFromFavourites: String
     val turnShuffleOn: String
+    val shuffleBySimilarity: String
     val turnShuffleOff: String
 }
 
@@ -25,6 +26,7 @@ class ResourceSessionButtonWords(context: Context) : SessionButtonWords {
     override val addToFavourites: String get() = resources.getString(R.string.extras_add_to_favourites)
     override val removeFromFavourites: String get() = resources.getString(R.string.extras_remove_from_favourites)
     override val turnShuffleOn: String get() = resources.getString(R.string.extras_turn_shuffle_on)
+    override val shuffleBySimilarity: String get() = resources.getString(R.string.extras_shuffle_by_similarity)
     override val turnShuffleOff: String get() = resources.getString(R.string.extras_turn_shuffle_off)
 }
 
@@ -55,12 +57,27 @@ object SessionButtons {
             .setDisplayName(if (isFavourite) words.removeFromFavourites else words.addToFavourites)
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
-        val shuffle = CommandButton.Builder(if (fromApp.isShuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+        val shuffle = shuffleButton(fromApp.shuffle)
             .setSessionCommand(SHUFFLE_COMMAND)
-            .setDisplayName(if (fromApp.isShuffleOn) words.turnShuffleOff else words.turnShuffleOn)
+            // Like the heart, the words say what a tap does.
+            .setDisplayName(
+                when (fromApp.shuffleAfterTap) {
+                    ShuffleState.OFF -> words.turnShuffleOff
+                    ShuffleState.RANDOM -> words.turnShuffleOn
+                    ShuffleState.SIMILARITY -> words.shuffleBySimilarity
+                },
+            )
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
         return listOf(like, shuffle)
+    }
+
+    /** The icon says which shuffle is on. Similarity has the app's own (lib/core/shuffle/shuffle_kind_icon.dart). */
+    private fun shuffleButton(shuffle: ShuffleState) = when (shuffle) {
+        ShuffleState.OFF -> CommandButton.Builder(CommandButton.ICON_SHUFFLE_OFF)
+        ShuffleState.RANDOM -> CommandButton.Builder(CommandButton.ICON_SHUFFLE_ON)
+        ShuffleState.SIMILARITY ->
+            CommandButton.Builder(CommandButton.ICON_SHUFFLE_STAR).setCustomIconResId(R.drawable.extras_ic_shuffle_similarity)
     }
 
     /** Lets a trusted controller (the notification, the lock screen, System UI) use the buttons. */

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/shuffle/shuffle_choice.dart';
 import 'bridge/bridge.g.dart' as pg;
 import 'bridge/bridge_converters.dart';
 import 'models.dart';
@@ -118,8 +119,14 @@ class PigeonPlayerService implements PlayerService {
   Future<void> setNowPlayingExtras({
     required int? songId,
     required bool isFavourite,
-    required bool isShuffleOn,
-  }) => _hostApi.setNowPlayingExtras(songId, isFavourite, isShuffleOn);
+    required ShuffleKind shuffle,
+    required ShuffleKind shuffleAfterTap,
+  }) => _hostApi.setNowPlayingExtras(
+    songId,
+    isFavourite,
+    shuffleToBridge(shuffle),
+    shuffleToBridge(shuffleAfterTap),
+  );
 
   @override
   Future<void> setWidgetColours({

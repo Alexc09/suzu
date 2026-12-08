@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/platform/bridge/bridge.g.dart' as pg;
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
@@ -8,7 +9,7 @@ import 'package:music_player/platform/pigeon_player_service.dart';
 
 /// Records what the app sends for the notification, the lock screen and the widgets.
 class _HostApi extends pg.PlayerHostApi {
-  final List<(int?, bool, bool)> extras = [];
+  final List<(int?, bool, pg.ExtrasShuffle, pg.ExtrasShuffle)> extras = [];
   final List<(List<int>, List<int>, String)> colours = [];
   String? openRequest;
   pg.ServiceQueueReplacement? queueReplacement;
@@ -21,8 +22,12 @@ class _HostApi extends pg.PlayerHostApi {
   }
 
   @override
-  Future<void> setNowPlayingExtras(int? songId, bool isFavourite, bool isShuffleOn) async =>
-      extras.add((songId, isFavourite, isShuffleOn));
+  Future<void> setNowPlayingExtras(
+    int? songId,
+    bool isFavourite,
+    pg.ExtrasShuffle shuffle,
+    pg.ExtrasShuffle shuffleAfterTap,
+  ) async => extras.add((songId, isFavourite, shuffle, shuffleAfterTap));
 
   @override
   Future<void> setWidgetColours(List<int> light, List<int> dark, String themeMode) async =>
@@ -62,10 +67,23 @@ void main() {
 
   test('the app state and widget colours go over the bridge as sent', () async {
     final service = PlayerBackedNowPlayingExtrasService(player);
-    await service.setState(songId: 7, isFavourite: true, isShuffleOn: false);
-    await service.setState(songId: null, isFavourite: false, isShuffleOn: true);
+    await service.setState(
+      songId: 7,
+      isFavourite: true,
+      shuffle: ShuffleKind.random,
+      shuffleAfterTap: ShuffleKind.similarity,
+    );
+    await service.setState(
+      songId: null,
+      isFavourite: false,
+      shuffle: ShuffleKind.off,
+      shuffleAfterTap: ShuffleKind.random,
+    );
     await service.setColours(light: [1, 2], dark: [3, 4], themeMode: 'DARK');
-    expect(host.extras, [(7, true, false), (null, false, true)]);
+    expect(host.extras, [
+      (7, true, pg.ExtrasShuffle.random, pg.ExtrasShuffle.similarity),
+      (null, false, pg.ExtrasShuffle.off, pg.ExtrasShuffle.random),
+    ]);
     expect(host.colours.single.$1, [1, 2]);
     expect(host.colours.single.$2, [3, 4]);
     expect(host.colours.single.$3, 'DARK');

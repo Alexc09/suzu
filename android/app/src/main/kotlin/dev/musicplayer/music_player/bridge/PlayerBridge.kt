@@ -15,6 +15,7 @@ import dev.musicplayer.music_player.extras.ExtrasThemeMode
 import dev.musicplayer.music_player.extras.NowPlayingExtras
 import dev.musicplayer.music_player.extras.OpenRequests
 import dev.musicplayer.music_player.extras.QueueReplacements
+import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.playback.KnownSongs
 import dev.musicplayer.music_player.playback.PlaybackFailures
 import dev.musicplayer.music_player.playback.PlayHistoryInbox
@@ -203,8 +204,18 @@ class PlayerBridge(
         SleepControlsLink.inThisProcess.setPauseAtEndOfSong(isOn)
     }
 
-    override fun setNowPlayingExtras(songId: Long?, isFavourite: Boolean, isShuffleOn: Boolean) =
-        extras.update(ExtrasFromApp(songId, isFavourite, isShuffleOn))
+    override fun setNowPlayingExtras(
+        songId: Long?,
+        isFavourite: Boolean,
+        shuffle: ExtrasShuffle,
+        shuffleAfterTap: ExtrasShuffle,
+    ) = extras.update(ExtrasFromApp(songId, isFavourite, stateOf(shuffle), stateOf(shuffleAfterTap)))
+
+    private fun stateOf(shuffle: ExtrasShuffle) = when (shuffle) {
+        ExtrasShuffle.OFF -> ShuffleState.OFF
+        ExtrasShuffle.RANDOM -> ShuffleState.RANDOM
+        ExtrasShuffle.SIMILARITY -> ShuffleState.SIMILARITY
+    }
 
     override fun setWidgetColours(light: List<Long>, dark: List<Long>, themeMode: String) {
         val lightColours = coloursOf(light)

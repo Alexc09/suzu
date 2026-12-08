@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/settings/ai_enabled.dart';
+import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/providers.dart';
 import '../../features/now_playing/now_playing_view_model.dart';
@@ -14,47 +16,65 @@ import 'shuffle_wiring.dart';
 
 /// Keeps Like and Shuffle on the media notification, the lock screen and the home-screen
 /// widgets in step with the app (design tonal-android-extras.html), and carries out their taps
-/// exactly as the app's own buttons do: the heart in Now playing ([NowPlayingActions]) and Now
-/// playing's Shuffle button ([ShuffleFlow.toggleShuffle], the app's shuffle rules). Also sends the
-/// app's colours for the widgets.
+/// by the app's own rules: the heart as in Now playing ([NowPlayingActions]), and Shuffle goes on
+/// to the next kind ([ShuffleFlow.onNotificationTap]). Also sends the app's colours for the
+/// widgets.
 class NowPlayingExtrasSync {
   NowPlayingExtrasSync(this._ref, this._service);
 
   final Ref _ref;
   final NowPlayingExtrasService _service;
   Set<int> _favourites = const {};
-  ({int? songId, bool isFavourite, bool isShuffleOn})? _lastSent;
+  ({int? songId, bool isFavourite, ShuffleKind shuffle, ShuffleKind shuffleAfterTap})? _lastSent;
+
+  /// Each tap waits for the one before: two quick taps are two steps.
+  Future<void> _shuffleTaps = Future.value();
+  bool _isDisposed = false;
 
   Future<void> onTap(NowPlayingExtrasTap tap) async {
     switch (tap) {
       case LikeTapped(:final songId):
         await _ref.read(nowPlayingActionsProvider).toggleFavourite(songId);
       case ShuffleTapped():
-        await _ref.read(shuffleFlowProvider).toggleShuffle();
+        final previous = _shuffleTaps;
+        final done = Completer<void>();
+        _shuffleTaps = done.future;
+        await previous;
+        try {
+          if (!_isDisposed) await _ref.read(shuffleFlowProvider).onNotificationTap();
+        } finally {
+          done.complete();
+        }
     }
   }
 
   void onFavourites(List<int> songIds) {
     _favourites = songIds.toSet();
-    sendState();
+    unawaited(sendState());
   }
 
+  void dispose() => _isDisposed = true;
+
   /// Sends the song playing now, its heart and the shuffle state, when they changed.
-  void sendState() {
+  Future<void> sendState() async {
+    final shuffle = _ref.read(playerControllerProvider).shuffleKind;
+    final shuffleAfterTap = await _ref.read(shuffleFlowProvider).kindAfterNotificationTap();
+    // Changed meanwhile: that change sends its own state, and these two would not fit together.
+    if (_isDisposed || _ref.read(playerControllerProvider).shuffleKind != shuffle) return;
     final songId = _ref.read(playerServiceProvider).state.currentSongId;
     final state = (
       songId: songId,
       isFavourite: songId != null && _favourites.contains(songId),
-      isShuffleOn: _ref.read(playerControllerProvider).isShuffleOn,
+      shuffle: shuffle,
+      shuffleAfterTap: shuffleAfterTap,
     );
     if (state == _lastSent) return;
     _lastSent = state;
-    unawaited(
-      _service.setState(
-        songId: state.songId,
-        isFavourite: state.isFavourite,
-        isShuffleOn: state.isShuffleOn,
-      ),
+    await _service.setState(
+      songId: state.songId,
+      isFavourite: state.isFavourite,
+      shuffle: state.shuffle,
+      shuffleAfterTap: state.shuffleAfterTap,
     );
   }
 
@@ -108,15 +128,17 @@ final nowPlayingExtrasSyncProvider = Provider<NowPlayingExtrasSync>((ref) {
         .states
         .map((state) => state.currentSongId)
         .distinct()
-        .listen((_) => sync.sendState()),
+        .listen((_) => unawaited(sync.sendState())),
   ];
   ref.listen(
-    playerControllerProvider.select((session) => session.isShuffleOn),
-    (_, _) => sync.sendState(),
+    playerControllerProvider.select((session) => (session.shuffleKind, session.listSongIds)),
+    (_, _) => unawaited(sync.sendState()),
   );
+  ref.listen(aiEnabledProvider, (_, _) => unawaited(sync.sendState()));
   ref.listen(themeSettingsProvider, (_, settings) => sync.sendColours(settings), fireImmediately: true);
-  sync.sendState();
+  unawaited(sync.sendState());
   ref.onDispose(() {
+    sync.dispose();
     for (final subscription in subscriptions) {
       unawaited(subscription.cancel());
     }

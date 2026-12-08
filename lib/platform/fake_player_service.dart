@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../core/shuffle/shuffle_choice.dart';
 import 'models.dart';
 import 'player_service.dart';
 
@@ -102,7 +103,8 @@ class FakePlayerService implements PlayerService {
   String? _openRequest;
 
   /// What the app last sent for the notification, lock screen and widgets.
-  ({int? songId, bool isFavourite, bool isShuffleOn})? lastNowPlayingExtras;
+  ({int? songId, bool isFavourite, ShuffleKind shuffle, ShuffleKind shuffleAfterTap})?
+  lastNowPlayingExtras;
   ({List<int> light, List<int> dark, String themeMode})? lastWidgetColours;
 
   /// Test helper: the playback service could not play [songId].
@@ -339,9 +341,15 @@ class FakePlayerService implements PlayerService {
   Future<void> setNowPlayingExtras({
     required int? songId,
     required bool isFavourite,
-    required bool isShuffleOn,
+    required ShuffleKind shuffle,
+    required ShuffleKind shuffleAfterTap,
   }) async {
-    lastNowPlayingExtras = (songId: songId, isFavourite: isFavourite, isShuffleOn: isShuffleOn);
+    lastNowPlayingExtras = (
+      songId: songId,
+      isFavourite: isFavourite,
+      shuffle: shuffle,
+      shuffleAfterTap: shuffleAfterTap,
+    );
   }
 
   @override

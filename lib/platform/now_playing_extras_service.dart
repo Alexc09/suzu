@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/shuffle/shuffle_choice.dart';
 import 'models.dart';
 import 'player_service.dart';
 import 'providers.dart';
@@ -14,11 +15,13 @@ abstract interface class NowPlayingExtrasService {
   /// Taps on Like and Shuffle, while the app runs.
   Stream<NowPlayingExtrasTap> get taps;
 
-  /// The song playing now ([songId] null with nothing playing), its heart and the shuffle state.
+  /// The song playing now ([songId] null with nothing playing), its heart, the
+  /// shuffle that is on, and the one a tap on Shuffle turns on.
   Future<void> setState({
     required int? songId,
     required bool isFavourite,
-    required bool isShuffleOn,
+    required ShuffleKind shuffle,
+    required ShuffleKind shuffleAfterTap,
   });
 
   /// The app's light and dark widget colours and its theme setting ('SYSTEM', 'LIGHT', 'DARK').
@@ -42,11 +45,13 @@ class PlayerBackedNowPlayingExtrasService implements NowPlayingExtrasService {
   Future<void> setState({
     required int? songId,
     required bool isFavourite,
-    required bool isShuffleOn,
+    required ShuffleKind shuffle,
+    required ShuffleKind shuffleAfterTap,
   }) => _player.setNowPlayingExtras(
     songId: songId,
     isFavourite: isFavourite,
-    isShuffleOn: isShuffleOn,
+    shuffle: shuffle,
+    shuffleAfterTap: shuffleAfterTap,
   );
 
   @override

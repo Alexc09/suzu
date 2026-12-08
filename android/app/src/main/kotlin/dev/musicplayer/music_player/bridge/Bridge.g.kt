@@ -215,6 +215,21 @@ enum class RepeatMode(val raw: Int) {
   }
 }
 
+/** The states of the notification's Shuffle button: off, plain Shuffle, Shuffle by similarity. */
+enum class ExtrasShuffle(val raw: Int) {
+  OFF(0),
+  RANDOM(1),
+  SIMILARITY(2);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): ExtrasShuffle? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /** What the background analysis job is doing. */
 enum class AnalysisJobActivity(val raw: Int) {
   /** Nothing waits to be analysed. */
@@ -2649,235 +2664,240 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
       }
       130.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          AnalysisJobActivity.ofRaw(it.toInt())
+          ExtrasShuffle.ofRaw(it.toInt())
         }
       }
       131.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          BatteryUse.ofRaw(it.toInt())
+          AnalysisJobActivity.ofRaw(it.toInt())
         }
       }
       132.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SoundOutputKind.ofRaw(it.toInt())
+          BatteryUse.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          EqFilterType.ofRaw(it.toInt())
+          SoundOutputKind.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          BackgroundBackupOutcome.ofRaw(it.toInt())
+          EqFilterType.ofRaw(it.toInt())
         }
       }
       135.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          TagFileProblem.ofRaw(it.toInt())
+          BackgroundBackupOutcome.ofRaw(it.toInt())
         }
       }
       136.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          MediaManagementAccess.ofRaw(it.toInt())
+          TagFileProblem.ofRaw(it.toInt())
         }
       }
       137.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          TrimProblem.ofRaw(it.toInt())
+          MediaManagementAccess.ofRaw(it.toInt())
         }
       }
       138.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          SongPutBackOutcome.ofRaw(it.toInt())
+          TrimProblem.ofRaw(it.toInt())
         }
       }
       139.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          MusicFolder.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          SongPutBackOutcome.ofRaw(it.toInt())
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongRecord.fromList(it)
+          MusicFolder.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QueueItem.fromList(it)
+          SongRecord.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlayerState.fromList(it)
+          QueueItem.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ExportFolder.fromList(it)
+          PlayerState.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TextFile.fromList(it)
+          ExportFolder.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SaveTextFilesResult.fromList(it)
+          TextFile.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FinishedPlay.fromList(it)
+          SaveTextFilesResult.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysedStyle.fromList(it)
+          FinishedPlay.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisTimings.fromList(it)
+          AnalysedStyle.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongAnalysisResult.fromList(it)
+          AnalysisTimings.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisJobStatus.fromList(it)
+          SongAnalysisResult.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PhoneAnalysisResult.fromList(it)
+          AnalysisJobStatus.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongExtras.fromList(it)
+          PhoneAnalysisResult.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalysisPartVersions.fromList(it)
+          SongExtras.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryHelperInfo.fromList(it)
+          AnalysisPartVersions.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LyricsTimedLine.fromList(it)
+          BatteryHelperInfo.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongLyricsFound.fromList(it)
+          LyricsTimedLine.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqPoint.fromList(it)
+          SongLyricsFound.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          EqFilter.fromList(it)
+          EqPoint.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          OutputSound.fromList(it)
+          EqFilter.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundOutput.fromList(it)
+          OutputSound.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SoundState.fromList(it)
+          SoundOutput.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderFileInfo.fromList(it)
+          SoundState.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FilePicture.fromList(it)
+          FolderFileInfo.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongFileTags.fromList(it)
+          FilePicture.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagEdit.fromList(it)
+          SongFileTags.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTagWriteResult.fromList(it)
+          SongTagEdit.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongTrashResult.fromList(it)
+          SongTagWriteResult.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PlaybackSettings.fromList(it)
+          SongTrashResult.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ServiceQueueReplacement.fromList(it)
+          PlaybackSettings.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimSongInfo.fromList(it)
+          ServiceQueueReplacement.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimWaveformData.fromList(it)
+          TrimSongInfo.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          TrimResult.fromList(it)
+          TrimWaveformData.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ZipSong.fromList(it)
+          TrimResult.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SongZipRequest.fromList(it)
+          ZipSong.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BrokenSong.fromList(it)
+          SongZipRequest.fromList(it)
         }
       }
       176.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BrokenSong.fromList(it)
+        }
+      }
+      177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           SongPutBackResult.fromList(it)
         }
@@ -2891,192 +2911,196 @@ private open class BridgePigeonCodec : StandardMessageCodec() {
         stream.write(129)
         writeValue(stream, value.raw.toLong())
       }
-      is AnalysisJobActivity -> {
+      is ExtrasShuffle -> {
         stream.write(130)
         writeValue(stream, value.raw.toLong())
       }
-      is BatteryUse -> {
+      is AnalysisJobActivity -> {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is SoundOutputKind -> {
+      is BatteryUse -> {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is EqFilterType -> {
+      is SoundOutputKind -> {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is BackgroundBackupOutcome -> {
+      is EqFilterType -> {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is TagFileProblem -> {
+      is BackgroundBackupOutcome -> {
         stream.write(135)
         writeValue(stream, value.raw.toLong())
       }
-      is MediaManagementAccess -> {
+      is TagFileProblem -> {
         stream.write(136)
         writeValue(stream, value.raw.toLong())
       }
-      is TrimProblem -> {
+      is MediaManagementAccess -> {
         stream.write(137)
         writeValue(stream, value.raw.toLong())
       }
-      is SongPutBackOutcome -> {
+      is TrimProblem -> {
         stream.write(138)
         writeValue(stream, value.raw.toLong())
       }
-      is MusicFolder -> {
+      is SongPutBackOutcome -> {
         stream.write(139)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is SongRecord -> {
+      is MusicFolder -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is QueueItem -> {
+      is SongRecord -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is PlayerState -> {
+      is QueueItem -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is ExportFolder -> {
+      is PlayerState -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is TextFile -> {
+      is ExportFolder -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is SaveTextFilesResult -> {
+      is TextFile -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is FinishedPlay -> {
+      is SaveTextFilesResult -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is AnalysedStyle -> {
+      is FinishedPlay -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is AnalysisTimings -> {
+      is AnalysedStyle -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is SongAnalysisResult -> {
+      is AnalysisTimings -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is AnalysisJobStatus -> {
+      is SongAnalysisResult -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is PhoneAnalysisResult -> {
+      is AnalysisJobStatus -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is SongExtras -> {
+      is PhoneAnalysisResult -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is AnalysisPartVersions -> {
+      is SongExtras -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is BatteryHelperInfo -> {
+      is AnalysisPartVersions -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is LyricsTimedLine -> {
+      is BatteryHelperInfo -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is SongLyricsFound -> {
+      is LyricsTimedLine -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is EqPoint -> {
+      is SongLyricsFound -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is EqFilter -> {
+      is EqPoint -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is OutputSound -> {
+      is EqFilter -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is SoundOutput -> {
+      is OutputSound -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is SoundState -> {
+      is SoundOutput -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is FolderFileInfo -> {
+      is SoundState -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is FilePicture -> {
+      is FolderFileInfo -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is SongFileTags -> {
+      is FilePicture -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is SongTagEdit -> {
+      is SongFileTags -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is SongTagWriteResult -> {
+      is SongTagEdit -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is SongTrashResult -> {
+      is SongTagWriteResult -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is PlaybackSettings -> {
+      is SongTrashResult -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is ServiceQueueReplacement -> {
+      is PlaybackSettings -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is TrimSongInfo -> {
+      is ServiceQueueReplacement -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is TrimWaveformData -> {
+      is TrimSongInfo -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is TrimResult -> {
+      is TrimWaveformData -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is ZipSong -> {
+      is TrimResult -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is SongZipRequest -> {
+      is ZipSong -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is BrokenSong -> {
+      is SongZipRequest -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is SongPutBackResult -> {
+      is BrokenSong -> {
         stream.write(176)
+        writeValue(stream, value.toList())
+      }
+      is SongPutBackResult -> {
+        stream.write(177)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -3278,9 +3302,10 @@ interface PlayerHostApi {
   /**
    * What only the app knows about the song playing now, for the media notification, the lock
    * screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
-   * the heart; [isShuffleOn] is Now playing's Shuffle button. Send it when one changes.
+   * the heart; [shuffle] is the shuffle that is on, and [shuffleAfterTap] the one a tap on Shuffle
+   * turns on (Shuffle by similarity is left out when it can't run). Send it when one changes.
    */
-  fun setNowPlayingExtras(songId: Long?, isFavourite: Boolean, isShuffleOn: Boolean)
+  fun setNowPlayingExtras(songId: Long?, isFavourite: Boolean, shuffle: ExtrasShuffle, shuffleAfterTap: ExtrasShuffle)
   /**
    * The app's colours for the home-screen widgets: [light] and [dark] each hold 8 ARGB colours
    * (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
@@ -3660,9 +3685,10 @@ interface PlayerHostApi {
             val args = message as List<Any?>
             val songIdArg = args[0] as Long?
             val isFavouriteArg = args[1] as Boolean
-            val isShuffleOnArg = args[2] as Boolean
+            val shuffleArg = args[2] as ExtrasShuffle
+            val shuffleAfterTapArg = args[3] as ExtrasShuffle
             val wrapped: List<Any?> = try {
-              api.setNowPlayingExtras(songIdArg, isFavouriteArg, isShuffleOnArg)
+              api.setNowPlayingExtras(songIdArg, isFavouriteArg, shuffleArg, shuffleAfterTapArg)
               listOf(null)
             } catch (exception: Throwable) {
               BridgePigeonUtils.wrapError(exception)
@@ -3879,8 +3905,8 @@ class PlayerEvents(private val binaryMessenger: BinaryMessenger, private val mes
     }
   }
   /**
-   * Shuffle was tapped on the media notification or the lock screen: the app turns its shuffle
-   * on or off, as Now playing's Shuffle button does.
+   * Shuffle was tapped on the media notification or the lock screen: the app goes on
+   * to the next of Shuffle, Shuffle by similarity and off.
    */
   suspend fun onShuffleTapped()
 {

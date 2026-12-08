@@ -60,6 +60,7 @@
     <string name="extras_add_to_favourites">Add to Favourites</string>
     <string name="extras_remove_from_favourites">Remove from Favourites</string>
     <string name="extras_turn_shuffle_on">Turn shuffle on</string>
+    <string name="extras_shuffle_by_similarity">Shuffle by similarity</string>
     <string name="extras_turn_shuffle_off">Turn shuffle off</string>
 
     <!-- Home-screen widgets (widget/PlayerWidgets). Names in the widget picker; design aria labels. -->

@@ -12,6 +12,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
+import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.car.CarTestKit
 import dev.musicplayer.music_player.playback.BluetoothResumeGuard
 import dev.musicplayer.music_player.playback.KnownSongs
@@ -66,7 +67,7 @@ class SessionButtonsTest {
     @Test
     fun likeThenShuffleWithTheDesignsTalkBackWords() {
         extras.connect(taps::add)
-        extras.update(ExtrasFromApp(SONG_ID, isFavourite = false, isShuffleOn = false))
+        extras.update(ExtrasFromApp(SONG_ID, isFavourite = false, shuffle = ShuffleState.OFF, shuffleAfterTap = ShuffleState.RANDOM))
 
         val (like, shuffle) = SessionButtons.preferences(extras, SONG_ID, FakeWords)
 
@@ -84,7 +85,7 @@ class SessionButtonsTest {
     @Test
     fun onStateShowsTheFilledHeartAndShuffleOn() {
         extras.connect(taps::add)
-        extras.update(ExtrasFromApp(SONG_ID, isFavourite = true, isShuffleOn = true))
+        extras.update(ExtrasFromApp(SONG_ID, isFavourite = true, shuffle = ShuffleState.RANDOM, shuffleAfterTap = ShuffleState.OFF))
 
         val (like, shuffle) = SessionButtons.preferences(extras, SONG_ID, FakeWords)
 
@@ -92,6 +93,23 @@ class SessionButtonsTest {
         assertEquals("Remove from Favourites", like.displayName)
         assertEquals(CommandButton.ICON_SHUFFLE_ON, shuffle.icon)
         assertEquals("Turn shuffle off", shuffle.displayName)
+    }
+
+    @Test
+    fun eachShuffleHasItsOwnIconAndTheWordsSayWhatATapDoes() {
+        extras.connect(taps::add)
+        fun shuffleButton(now: ShuffleState, afterTap: ShuffleState): CommandButton {
+            extras.update(ExtrasFromApp(SONG_ID, isFavourite = false, now, afterTap))
+            return SessionButtons.preferences(extras, SONG_ID, FakeWords)[1]
+        }
+
+        val plain = shuffleButton(ShuffleState.RANDOM, ShuffleState.SIMILARITY)
+        assertEquals(CommandButton.ICON_SHUFFLE_ON, plain.icon)
+        assertEquals("Shuffle by similarity", plain.displayName)
+
+        val similarity = shuffleButton(ShuffleState.SIMILARITY, ShuffleState.OFF)
+        assertEquals(R.drawable.extras_ic_shuffle_similarity, similarity.iconResId)
+        assertEquals("Turn shuffle off", similarity.displayName)
     }
 
     @Test
@@ -186,6 +204,7 @@ class SessionButtonsTest {
         override val addToFavourites = "Add to Favourites"
         override val removeFromFavourites = "Remove from Favourites"
         override val turnShuffleOn = "Turn shuffle on"
+        override val shuffleBySimilarity = "Shuffle by similarity"
         override val turnShuffleOff = "Turn shuffle off"
     }
 

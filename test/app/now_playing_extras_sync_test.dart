@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/now_playing_extras_sync.dart';
+import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/fake_now_playing_extras_service.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
@@ -25,6 +26,15 @@ void main() {
 
   Future<void> settle() => pumpEventQueue();
 
+  /// Shuffle by similarity is worked out in a real isolate, which takes a moment.
+  Future<void> waitFor(bool Function() isDone) async {
+    final watch = Stopwatch()..start();
+    while (!isDone() && watch.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(isDone(), isTrue);
+  }
+
   Future<void> playList() async {
     await h.controller.playSongs(h.songIds, listName: 'Made-up list');
     await settle();
@@ -32,14 +42,29 @@ void main() {
 
   test('sends the song playing now with its heart and the shuffle state', () async {
     await settle();
-    expect(extras.sentStates.last, (songId: null, isFavourite: false, isShuffleOn: false));
+    expect(extras.sentStates.last, (
+      songId: null,
+      isFavourite: false,
+      shuffle: ShuffleKind.off,
+      shuffleAfterTap: ShuffleKind.random,
+    ));
 
     await playList();
-    expect(extras.sentStates.last, (songId: h.songIds[0], isFavourite: false, isShuffleOn: false));
+    expect(extras.sentStates.last, (
+      songId: h.songIds[0],
+      isFavourite: false,
+      shuffle: ShuffleKind.off,
+      shuffleAfterTap: ShuffleKind.random,
+    ));
 
     await h.container.read(favouritesRepositoryProvider).addFavourite(h.songIds[0]);
     await settle();
-    expect(extras.sentStates.last, (songId: h.songIds[0], isFavourite: true, isShuffleOn: false));
+    expect(extras.sentStates.last, (
+      songId: h.songIds[0],
+      isFavourite: true,
+      shuffle: ShuffleKind.off,
+      shuffleAfterTap: ShuffleKind.random,
+    ));
   });
 
   test('Like on the notification adds the song to Favourites, and again takes it out', () async {
@@ -57,21 +82,50 @@ void main() {
     expect(extras.sentStates.last.isFavourite, isFalse);
   });
 
-  test('Shuffle on the notification uses the app shuffle: the current song stays, the rest reorder', () async {
+  (ShuffleKind, ShuffleKind) sentShuffle() =>
+      (extras.sentStates.last.shuffle, extras.sentStates.last.shuffleAfterTap);
+
+  test('Shuffle on the notification: Shuffle, Shuffle by similarity, off', () async {
+    await seedClusterEmbeddings(h, clusterCount: 2);
     await playList();
 
     extras.tap(const ShuffleTapped());
-    await settle();
-    expect(h.session.isShuffleOn, isTrue);
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.random);
+    expect(h.session.shuffleKind, ShuffleKind.random);
     expect(h.queue.first, h.songIds[0]);
     expect(h.queue.toSet(), h.songIds.toSet());
-    expect(extras.sentStates.last.isShuffleOn, isTrue);
+    expect(sentShuffle(), (ShuffleKind.random, ShuffleKind.similarity));
 
     extras.tap(const ShuffleTapped());
-    await settle();
-    expect(h.session.isShuffleOn, isFalse);
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.similarity);
+    expect(h.session.shuffleKind, ShuffleKind.similarity);
+    expect(sentShuffle(), (ShuffleKind.similarity, ShuffleKind.off));
+
+    extras.tap(const ShuffleTapped());
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.off);
     expect(h.queue, h.songIds);
-    expect(extras.sentStates.last.isShuffleOn, isFalse);
+    expect(sentShuffle(), (ShuffleKind.off, ShuffleKind.random));
+  });
+
+  test('without analysed songs the notification goes from Shuffle to off', () async {
+    await playList();
+    extras.tap(const ShuffleTapped());
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.random);
+    expect(sentShuffle(), (ShuffleKind.random, ShuffleKind.off));
+
+    extras.tap(const ShuffleTapped());
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.off);
+    expect(h.session.shuffleKind, ShuffleKind.off);
+    expect(h.queue, h.songIds);
+  });
+
+  test('two quick taps are two steps', () async {
+    await seedClusterEmbeddings(h, clusterCount: 2);
+    await playList();
+    extras
+      ..tap(const ShuffleTapped())
+      ..tap(const ShuffleTapped());
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.similarity);
   });
 
   test('sends light and dark widget colours with the theme setting', () async {

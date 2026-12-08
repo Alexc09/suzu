@@ -17,7 +17,8 @@ import 'shuffle_message.dart';
 
 /// Every way into shuffle (design 2026-12-05): a list page's Shuffle button (tap = plain
 /// Shuffle, ▾ = the Shuffle sheet), Now playing's button (tap = on / off, long-press = sheet),
-/// the Queue's Shuffle row and empty state, and a snackbar's "Options". A shuffle covers the list
+/// the Queue's Shuffle row and empty state, the notification's button (each tap = the next kind),
+/// and a snackbar's "Options". A shuffle covers the list
 /// the user is in (user decision, 2026-12-05). Every queue change goes through the player bar's
 /// [PlayerController], one bridge call each.
 class ShuffleFlow {
@@ -107,6 +108,28 @@ class ShuffleFlow {
     await _announce(kind);
   }
 
+  /// What a tap on the notification's Shuffle button turns on: Shuffle, then Shuffle by
+  /// similarity (left out when it can't run on what plays now), then off.
+  Future<ShuffleKind> kindAfterNotificationTap() async {
+    final session = _ref.read(playerControllerProvider);
+    switch (session.shuffleKind) {
+      case ShuffleKind.off:
+        return ShuffleKind.random;
+      case ShuffleKind.random:
+        final check = await _similarityCheck(session.isWholeLibrary ? null : session.listSongIds);
+        return check.isAvailable ? ShuffleKind.similarity : ShuffleKind.off;
+      case ShuffleKind.similarity:
+        return ShuffleKind.off;
+    }
+  }
+
+  /// The Shuffle button on the media notification and the lock screen.
+  Future<void> onNotificationTap() async {
+    final kind = await kindAfterNotificationTap();
+    await _controller.setShuffle(kind);
+    await _announce(kind);
+  }
+
   /// The empty Queue's "Shuffle whole library": every other library song after the current one,
   /// in random order. Playing from then names the whole library.
   Future<void> shuffleWholeLibrary(BuildContext context) async {
@@ -149,24 +172,21 @@ class ShuffleFlow {
 
   /// Whether "Shuffle by similarity" can run on [songIds] (the whole library when null).
   Future<SimilarityCheck> _similarityCheck(List<int>? songIds) async {
+    // Read before the first await: the app may be closing while the counts are read.
     final sound = _ref.read(soundRepositoryProvider);
+    final library = _ref.read(libraryRepositoryProvider);
+    final progress = _ref.read(analysisProgressSourceProvider);
+    final isAiOn = _ref.read(aiEnabledProvider);
     final libraryAnalysed = await sound.analysedSongCount(null);
     return SimilarityCheck(
-      isAiOn: _ref.read(aiEnabledProvider),
+      isAiOn: isAiOn,
       libraryAnalysedCount: libraryAnalysed,
       analysedCount: songIds == null
           ? libraryAnalysed
           : await sound.analysedSongCount(songIds),
-      songCount:
-          songIds?.length ??
-          await _ref.read(libraryRepositoryProvider).presentSongCount(),
+      songCount: songIds?.length ?? await library.presentSongCount(),
       // The source sends its current value first.
-      isAnalysing:
-          (await _ref
-                  .read(analysisProgressSourceProvider)
-                  .watchProgress()
-                  .first)
-              .isActive,
+      isAnalysing: (await progress.watchProgress().first).isActive,
     );
   }
 

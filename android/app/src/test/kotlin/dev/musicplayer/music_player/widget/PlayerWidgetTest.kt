@@ -7,6 +7,7 @@ import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.extras.ExtrasFromApp
 import dev.musicplayer.music_player.extras.ExtrasTap
 import dev.musicplayer.music_player.extras.NowPlayingExtras
+import dev.musicplayer.music_player.extras.ShuffleState
 import dev.musicplayer.music_player.playback.PlaybackService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +32,7 @@ class PlayerWidgetTest {
 
     @Test
     fun aSongShowsItsProgressAndTheHeartTheAppSentForIt() {
-        val state = PlayerWidgetState.of(playing, ExtrasFromApp(7, isFavourite = true, isShuffleOn = false), isAppConnected = true, songCount = 3)
+        val state = PlayerWidgetState.of(playing, ExtrasFromApp(7, isFavourite = true, shuffle = ShuffleState.OFF, shuffleAfterTap = ShuffleState.RANDOM), isAppConnected = true, songCount = 3)
 
         assertEquals(
             PlayerWidgetState.Song(7, 70, "Paper Lanterns", "Made-up Band", isPlaying = true, progress = 380, isFavourite = true, canLike = true),
@@ -41,7 +42,7 @@ class PlayerWidgetTest {
 
     @Test
     fun theHeartOfAnotherSongIsNotShown() {
-        val state = PlayerWidgetState.of(playing, ExtrasFromApp(8, isFavourite = true, isShuffleOn = false), isAppConnected = true, songCount = 3)
+        val state = PlayerWidgetState.of(playing, ExtrasFromApp(8, isFavourite = true, shuffle = ShuffleState.OFF, shuffleAfterTap = ShuffleState.RANDOM), isAppConnected = true, songCount = 3)
 
         assertFalse((state as PlayerWidgetState.Song).isFavourite)
     }

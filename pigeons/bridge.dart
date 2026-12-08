@@ -95,6 +95,9 @@ class QueueItem {
 
 enum RepeatMode { off, all, one }
 
+/// The states of the notification's Shuffle button: off, plain Shuffle, Shuffle by similarity.
+enum ExtrasShuffle { off, random, similarity }
+
 class PlayerState {
   PlayerState({
     required this.isPlaying,
@@ -254,8 +257,14 @@ abstract class PlayerHostApi {
 
   /// What only the app knows about the song playing now, for the media notification, the lock
   /// screen and the home-screen widgets: [songId] is null with nothing playing; [isFavourite] is
-  /// the heart; [isShuffleOn] is Now playing's Shuffle button. Send it when one changes.
-  void setNowPlayingExtras(int? songId, bool isFavourite, bool isShuffleOn);
+  /// the heart; [shuffle] is the shuffle that is on, and [shuffleAfterTap] the one a tap on Shuffle
+  /// turns on (Shuffle by similarity is left out when it can't run). Send it when one changes.
+  void setNowPlayingExtras(
+    int? songId,
+    bool isFavourite,
+    ExtrasShuffle shuffle,
+    ExtrasShuffle shuffleAfterTap,
+  );
 
   /// The app's colours for the home-screen widgets: [light] and [dark] each hold 8 ARGB colours
   /// (surfaceContainer, onSurface, onSurfaceVariant, primary, onPrimary, secondaryContainer,
@@ -326,8 +335,8 @@ abstract class PlayerEvents {
   /// adds [songId] to Favourites, or takes it out, as its own heart does.
   void onLikeTapped(int songId);
 
-  /// Shuffle was tapped on the media notification or the lock screen: the app turns its shuffle
-  /// on or off, as Now playing's Shuffle button does.
+  /// Shuffle was tapped on the media notification or the lock screen: the app goes on
+  /// to the next of Shuffle, Shuffle by similarity and off.
   void onShuffleTapped();
 
   /// A tap on a widget asked the app to open something: call [PlayerHostApi.takeOpenRequest].
