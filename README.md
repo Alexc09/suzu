@@ -85,6 +85,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 - **Sleep timer.** Stops after some minutes or at the end of the song, and fades out first.
 - **Speed and pitch.** From half to double speed, and six semitones up or down.
 - **Gapless playback**, or a short or long fade between songs.
+- **Loudness levelling.** Plays every song at a similar volume: quiet, normal or loud. Each output has its own setting.
 - **Favourites and star ratings.** Both work as playlist rules.
 - **Playlists in and out.** Import M3U and M3U8 files. Export a playlist alone, or as one zip with its songs.
 - **Backup.** Playlists, settings and the song analysis, into a folder you choose, daily or weekly. A new phone doesn't
