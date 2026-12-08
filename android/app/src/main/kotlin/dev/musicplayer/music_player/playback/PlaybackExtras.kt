@@ -20,6 +20,8 @@ class PlaybackExtras(
     private val player: ExoPlayer,
     private val store: PlaybackChoicesStore,
     audioManager: AudioManager,
+    /** A controller (Android's media card, a car) stopped the player. */
+    private val onStoppedByController: () -> Unit,
 ) : SleepControls {
     private val handler = Handler(Looper.getMainLooper())
     private val fader = PlaybackFader(PlayerFadeTarget(player), handler, SystemClock::elapsedRealtime, store::choices)
@@ -67,13 +69,18 @@ class PlaybackExtras(
         }
     }
 
-    /** The player the media session uses: play and pause go through the fade. */
+    /** The player the media session uses: play and pause go through the fade, and a stop is reported. */
     val sessionPlayer: Player = object : ForwardingPlayer(player) {
         override fun play() = fader.play()
 
         override fun pause() = fader.pause()
 
         override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) fader.play() else fader.pause()
+
+        override fun stop() {
+            onStoppedByController()
+            super.stop()
+        }
     }
 
     override fun fadeOutAndPause(fadeMs: Long) = fader.fadeOutAndPause(fadeMs)

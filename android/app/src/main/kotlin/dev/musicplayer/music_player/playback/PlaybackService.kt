@@ -269,7 +269,14 @@ class PlaybackService : MediaLibraryService() {
      * uses, whose play and pause go through the fade.
      */
     private fun startPlaybackExtras(player: ExoPlayer, choices: PlaybackChoicesStore): Player {
-        val extras = PlaybackExtras(player, choices, getSystemService(AudioManager::class.java))
+        val dismissed = DismissedNotification(::setShowNotificationForIdlePlayer)
+        player.addListener(dismissed)
+        val extras = PlaybackExtras(
+            player,
+            choices,
+            getSystemService(AudioManager::class.java),
+            onStoppedByController = dismissed::onStoppedByController,
+        )
         extras.start()
         playbackExtras = extras
         return extras.sessionPlayer
