@@ -127,9 +127,13 @@ class AnalysisNotification(private val context: Context) {
                 return Content(plainTitle, text, barDone = progress.done, barMax = progress.total)
             }
             val minutes = AnalysisTimeLeft.minutesInBackground(state, musicLeftMs)
-                ?: return Content(plainTitle, Words(R.string.analysis_notification_working_out), isLongText = true, isBarMoving = true)
+            if (minutes == null && progress.done < AnalysisTimeLeft.SONGS_NEEDED) {
+                return Content(plainTitle, Words(R.string.analysis_notification_working_out), isLongText = true, isBarMoving = true)
+            }
+            // No time yet after the first songs: the app stayed open, so the speed in the background is
+            // not known. The songs done still show.
             return Content(
-                timeLeftTitle(minutes),
+                if (minutes == null) plainTitle else timeLeftTitle(minutes),
                 Words(R.string.analysis_notification_song_of, progress.done, progress.total),
                 isLongText = true,
                 barDone = progress.done,

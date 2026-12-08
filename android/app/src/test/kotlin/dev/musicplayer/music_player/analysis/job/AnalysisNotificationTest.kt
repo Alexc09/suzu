@@ -132,13 +132,24 @@ class AnalysisNotificationTest {
         }
     }
 
+    /** Known with the app open, not in the background. */
+    private val onlyAppOpen = AnalysisSpeeds(appOpen = AnalysisSpeed(workMs = 1000, musicMs = 1000, songCount = 50))
+
     @Test
-    fun `until the background speed is known it says so, with a moving bar`() {
-        val onlyAppOpen = AnalysisSpeeds(appOpen = AnalysisSpeed(workMs = 1000, musicMs = 1000, songCount = 50))
-        val content = AnalysisNotification.contentOf(partway(onlyAppOpen)) { 60_000L }
+    fun `the first songs say that the time is being worked out, with a moving bar`() {
+        val twoDone = add(AnalysisJobState(librarySongCount = 5, speeds = onlyAppOpen), 1, 2, 3)
+        val content = AnalysisNotification.contentOf(twoDone) { 60_000L }
         assertEquals("Analysing songs", textOf(content.title))
         assertEquals("Working out the time left. It goes faster while the app is open.", textOf(content.text))
         assertEquals(true, content.isBarMoving)
+    }
+
+    @Test
+    fun `later, without a background speed (the app stayed open), the songs done still show`() {
+        val content = AnalysisNotification.contentOf(partway(onlyAppOpen)) { 60_000L }
+        assertEquals("Analysing songs", textOf(content.title))
+        assertEquals("212 of 646 songs analysed. It goes faster while the app is open.", textOf(content.text))
+        assertEquals(listOf(212, 646, false), listOf(content.barDone, content.barMax, content.isBarMoving))
     }
 
     @Test
