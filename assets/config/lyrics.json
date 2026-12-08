@@ -12,9 +12,55 @@
     "longestRetryWaitSec": 10,
     "maxDurationSec": 3600,
     "searchMaxDurationDifferenceSec": 3,
+    "maxRequestsPerLookup": 4,
     "wordTimesDeadlineMs": 3000,
     "wordTimesMaxDifferenceMs": 500,
     "wordTimesMaxFarLinesShare": 0.2
+  },
+  "titles": {
+    "maxDurationDifferenceSec": 90,
+    "nameAloneMinWeight": 10,
+    "nameAloneMinAgreement": 0.8,
+    "sameWordsMinShare": 0.5,
+    "asianLetterWeight": 3,
+    "partNameMinWeight": 3,
+    "noiseWords": [
+      "official", "music", "video", "videoclip", "clip", "audio", "mv", "m", "v", "pv", "lyric", "lyrics", "hd", "hq", "uhd",
+      "color", "colour", "coded", "han", "rom", "eng", "kan", "sub", "subs", "visualizer", "visualiser", "remaster", "remastered",
+      "full", "version", "ver", "with", "performance", "live", "album", "single", "extended", "explicit", "clean", "teaser",
+      "公式", "歌詞", "歌词", "歌詞付き", "動態歌詞", "动态歌词", "가사", "高音質", "完整版", "官方", "官方版", "フル", "字幕", "中文字幕", "中日字幕", "歌词版", "歌詞版"
+    ],
+    "noisePhrases": [
+      "official", "official music video", "official video", "official video clip", "official videoclip", "official audio",
+      "official lyric video", "official lyrics video", "official lyrics", "official mv", "official m v", "official pv",
+      "official visualizer", "official visualiser", "official hd video", "official 4k video", "music video", "music clip",
+      "lyric video", "lyrics video", "video clip", "performance video", "mv", "m v", "pv", "lyrics", "with lyrics", "audio",
+      "full audio", "hd", "hq", "4k", "color coded lyrics", "colour coded lyrics", "visualizer", "full version", "full ver",
+      "cover", "cover by", "covered by", "original by", "by", "歌詞", "歌詞付き", "歌ってみた", "動態歌詞", "动态歌词", "가사", "官方", "官方版", "公式", "フル", "ktv", "歌詞版", "歌词版", "完整版",
+      "官方完整版", "官方高畫質", "official hd mv", "official 4k mv"
+    ],
+    "featuringWords": ["feat", "ft", "featuring"],
+    "channelEndings": [" - topic", "vevo", " official", " official channel"],
+    "contextWords": [
+      "ost", "soundtrack", "original soundtrack", "original motion picture soundtrack", "motion picture", "from", "from the",
+      "movie", "film", "anime", "opening", "ending", "op", "ed", "op1", "op2", "ed1", "ed2", "theme song", "insert song",
+      "アニメ", "映画", "主題歌", "オープニング", "エンディング", "挿入歌", "電影", "电影", "主題曲", "主题曲", "片尾曲", "插曲", "드라마"
+    ],
+    "instrumentalMarks": [
+      "instrumental", "inst", "off vocal", "bgm", "piano cover", "guitar cover", "violin cover", "cello cover", "drum cover",
+      "bass cover", "saxophone cover", "orchestral cover", "music box", "オルゴール", "カラオケ音源", "伴奏", "纯音乐", "純音樂", "오르골"
+    ],
+    "instrumentalBrackets": ["piano", "guitar", "violin", "orchestra", "orchestral", "ピアノ", "피아노", "钢琴", "鋼琴"],
+    "languageVersions": [
+      ["english version", "english ver", "english cover", "eng ver", "eng version", "英語版", "영어버전"],
+      ["japanese version", "japanese ver", "japanese cover", "jp ver", "jpn ver", "日本語版", "日本語ver", "일본어버전"],
+      ["korean version", "korean ver", "korean cover", "kr ver", "kor ver", "韓国語版", "韓文版", "한국어버전"],
+      ["chinese version", "chinese ver", "chinese cover", "mandarin version", "mandarin ver", "cn ver", "中国語版", "中文版", "國語版", "国语版", "중국어버전"],
+      ["cantonese version", "cantonese ver", "粵語版", "粤语版"],
+      ["spanish version", "spanish ver", "spanish cover", "versión en español"],
+      ["french version", "french ver", "french cover"],
+      ["german version", "german ver", "german cover"]
+    ]
   },
   "cache": {
     "notFoundRememberDays": 14

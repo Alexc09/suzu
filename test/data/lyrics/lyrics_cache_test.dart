@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,21 @@ void main() {
     expect(await cache.read(song(2)), const OnlineLyricsNotFound(isInstrumental: true));
     now = now.add(const Duration(days: 14, hours: 1));
     expect(await cache.read(song(1)), isNull);
+  });
+
+  test('a "not found" from an older way of searching is asked again; found lyrics stay', () async {
+    void makeOlder(int songId) {
+      final file = File('${folder.path}/lyrics/$songId.json');
+      final entry = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      file.writeAsStringSync(jsonEncode(entry..remove('lookup')));
+    }
+
+    await cache.saveNotFound(song(1), isInstrumental: false);
+    await cache.saveFound(song(2), text: 'Steam', isSynced: false);
+    makeOlder(1);
+    makeOlder(2);
+    expect(await cache.read(song(1)), isNull);
+    expect(await cache.read(song(2)), isA<OnlineLyricsFound>());
   });
 
   test('a damaged file is a miss, not a crash', () async {

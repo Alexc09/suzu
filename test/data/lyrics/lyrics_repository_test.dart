@@ -211,6 +211,21 @@ void main() {
       expect(found.isSynced, isFalse);
     });
 
+    test('the right song in another length is shown and saved without its times', () async {
+      const video = LyricsTrack(
+        songId: 6, mediaStoreId: 106, path: '/v.mp3',
+        title: 'The Made Up Band - Lanterns (Official Video)',
+        artist: '', album: '', durationMs: 171000,
+      );
+      // Its plain lyrics hold times too, as some records' do.
+      const timed = '[00:02.00]Lanterns glow\n[00:04.00]over the water';
+      http.answer(200, '[${lrclibRecord(synced: timed, plain: timed)}]');
+      final repo = await repository();
+      final found = await repo.findOnline(video) as OnlineLyricsFound;
+      expect((found.lyrics as PlainLyrics).lines, ['Lanterns glow', 'over the water']);
+      expect(await repo.lyricsFor(video), found.lyrics);
+    });
+
     test('"not found" is remembered; "Search again" asks again', () async {
       http.answer(404, '{"name":"TrackNotFound"}');
       http.answer(200, '[]');

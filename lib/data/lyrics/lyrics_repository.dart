@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../platform/song_lyrics_service.dart';
 import 'lrc_parser.dart';
 import 'lrclib_client.dart';
+import 'lrclib_record.dart';
 import 'lyrics_cache.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
@@ -77,15 +78,17 @@ class LyricsRepository {
     if (saved is OnlineLyricsNotFound && !bypassNotFound) return saved;
 
     switch (await _lrclib.lookUp(track)) {
-      case LrclibFound(:final record):
-        for (final lrcText in [?record.wordSyncedLyrics, ?record.syncedLyrics]) {
+      case LrclibFound(:final record, :final timesFit):
+        for (final lrcText in [
+          if (timesFit) ...[?record.wordSyncedLyrics, ?record.syncedLyrics],
+        ]) {
           final synced = parseLrc(lrcText, source: LyricsSource.lrclib, gaps: _gaps);
           if (synced == null) continue;
           await _cache.saveFound(track, text: lrcText, isSynced: true);
           _savedChanges.add(null);
           return OnlineLyricsFound(synced);
         }
-        final plainText = record.plainLyrics;
+        final plainText = _plainText(record);
         final plain = plainText == null
             ? null
             : parsePlainLyrics(plainText, source: LyricsSource.lrclib);
@@ -104,6 +107,17 @@ class LyricsRepository {
       case LrclibFailed(failure: LyricsHttpFailure.unreachable, :final reason):
         return OnlineLyricsUnreachable(reason);
     }
+  }
+
+  /// The record's words without times. Some records have no plain lyrics, or LRC in them.
+  String? _plainText(LrclibRecord record) {
+    final plain = record.plainLyrics;
+    SyncedLyrics? timed(String? text) =>
+        text == null ? null : parseLrc(text, source: LyricsSource.lrclib, gaps: _gaps);
+    final timedPlain = timed(plain);
+    if (plain != null && plain.trim().isNotEmpty && timedPlain == null) return plain;
+    final lines = (timedPlain ?? timed(record.syncedLyrics))?.lines;
+    return lines?.map((line) => line.isGap ? '' : line.text).join('\n');
   }
 
   /// Every stored online lyrics line (song id, text, start), for Search.

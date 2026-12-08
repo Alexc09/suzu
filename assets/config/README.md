@@ -157,6 +157,7 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 - A missing, wrong-type or out-of-range value falls back to its built-in default (the same values as below). The app still starts; the problems are listed in debug builds.
 - A different `version` than 1 makes the app use all defaults.
 - `test/data/lyrics/lyrics_config_test.dart` fails if this file has any problem. Run `flutter test test/data/lyrics/lyrics_config_test.dart` after editing.
+- `titles` is how titles from videos ("Artist - Song (Official Video)") are read. Capitals, accents and punctuation don't matter in its word lists ("m v" is "M/V"), except in `channelEndings`. A missing or bad word list falls back to a very short one.
 - LRCLIB's rules (https://lrclib.net/docs): name the app in the User-Agent, send requests one at a time with 200–500 ms between them, and honour `Retry-After` on 429.
 
 | Key | Default | Allowed | What it does |
@@ -173,9 +174,24 @@ Lyrics: the LRCLIB online lookup, the saved results and the lyrics view's timing
 | `lrclib.longestRetryWaitSec` | 10 | 0–600 | A `Retry-After` up to this long is waited out and the request sent once more; a longer one ends the lookup and no request is sent until it has passed. |
 | `lrclib.maxDurationSec` | 3600 | ≥ 1 | LRCLIB's longest allowed `duration`; longer songs are looked up without a length. |
 | `lrclib.searchMaxDurationDifferenceSec` | 3 | 0–600 | A search result whose length differs from the song's by more than this is not used. |
+| `lrclib.maxRequestsPerLookup` | 4 | 1–10 | One lookup sends at most this many requests and stops at the first good match. |
 | `lrclib.wordTimesDeadlineMs` | 3000 | 100–60000 | Stop reading the word times in one LRCLIB answer after this long and use its line times or plain lyrics. Guards against broken or hostile files (anyone can publish to LRCLIB); normal ones take milliseconds. |
 | `lrclib.wordTimesMaxDifferenceMs` | 500 | 0–60000 | A word-timed line is far off when it starts more than this from the nearest line in the same record's line-timed lyrics. |
 | `lrclib.wordTimesMaxFarLinesShare` | 0.2 | 0–1 | Word times are not used when more than this share of their lines is far off; the line times are. In 45 records checked (December 2026), good ones had 0–17% far lines and bad ones 25–95%. 1 turns the check off. |
+| `titles.maxDurationDifferenceSec` | 90 | 0–3600 | Videos have intros and endings: a record with the right song and artist may differ this much from the song's length. Beyond `lrclib.searchMaxDurationDifferenceSec` its text is shown without times. In about 100 video titles checked (December 2026) the right records were up to 55 s off; one famous video is 72 s longer than its album version. |
+| `titles.nameAloneMinWeight` | 10 | 1–100 | A title with only a song name (no artist anywhere) is looked up only from this many Latin letters; shorter names belong to many songs. |
+| `titles.nameAloneMinAgreement` | 0.8 | 0–1 | … and only used when this share of the records with that name are the same song (same artist or same words). |
+| `titles.sameWordsMinShare` | 0.5 | 0–1 | Two records have the same words when they share this much of the shorter one's. |
+| `titles.asianLetterWeight` | 3 | 1–10 | One Chinese, Japanese or Korean letter counts as this many Latin ones. |
+| `titles.partNameMinWeight` | 3 | 1–100 | An artist or film name shorter than this must be equal, not just part of a longer name. |
+| `titles.noiseWords` | see the file | non-empty texts | Brackets that hold only these words and numbers are dropped: "(Official Video)", "[4K]". |
+| `titles.noisePhrases` | see the file | non-empty texts | Dropped at the start and end of a name outside brackets: "Song Official MV". Whole phrases, because "music" or "video" alone can be a song's word. |
+| `titles.featuringWords` | `feat`, `ft`, `featuring` | non-empty texts | Start a list of guests, which is dropped. |
+| `titles.channelEndings` | see the file | non-empty texts, lower case | What YouTube adds to an artist's channel name: " - topic", "vevo". |
+| `titles.contextWords` | see the file | non-empty texts | Mark a name as a film, game or series, not an artist: "Film OST". |
+| `titles.instrumentalMarks` | see the file | non-empty texts | A title with one of these gets no lyrics: nobody sings. |
+| `titles.instrumentalBrackets` | see the file | non-empty texts | The same when it is all a bracket holds: "Song (Piano)", not "Song (Piano Version)". |
+| `titles.languageVersions` | see the file | lists of non-empty texts | One list per language, with the ways titles name a version sung in it. "Song (Japanese ver.)" only gets a record with the same mark, and "Song" only records without one. |
 | `cache.notFoundRememberDays` | 14 | 0–3650 | After LRCLIB had nothing, "Find lyrics online" answers "not found" without asking again for this many days. "Search again" always asks. |
 | `karaoke.seekLeadMs` | 50 | 0–2000 | Tapping a line seeks to this long before its start. |
 | `karaoke.currentLineToleranceMs` | 60 | 0–2000 | A line counts as current this long before it starts. Keep it above `seekLeadMs`, so a tapped line is current while paused. |

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../logic/search_fold.dart';
+
 /// Everything about lyrics that may change without a code change, read once from
 /// `assets/config/lyrics.json` (README next to it). The defaults below are the fallback: a
 /// missing or bad value never stops the app; it falls back and is listed in
@@ -11,6 +13,7 @@ import 'package:flutter/services.dart';
 class LyricsConfig {
   const LyricsConfig({
     this.lrclib = const LrclibConfig(),
+    this.titles = const LyricsTitlesConfig(),
     this.cache = const LyricsCacheConfig(),
     this.karaoke = const KaraokeConfig(),
     this.gaps = const LyricsGapConfig(),
@@ -20,6 +23,7 @@ class LyricsConfig {
   static const int formatVersion = 1;
 
   final LrclibConfig lrclib;
+  final LyricsTitlesConfig titles;
   final LyricsCacheConfig cache;
   final KaraokeConfig karaoke;
   final LyricsGapConfig gaps;
@@ -49,6 +53,7 @@ class LyricsConfig {
     return LyricsConfigLoadResult(
       LyricsConfig(
         lrclib: LrclibConfig._read(reader.section('lrclib')),
+        titles: LyricsTitlesConfig._read(reader.section('titles')),
         cache: LyricsCacheConfig._read(reader.section('cache')),
         karaoke: KaraokeConfig._read(reader.section('karaoke')),
         gaps: LyricsGapConfig._read(reader.section('gaps')),
@@ -97,6 +102,7 @@ class LrclibConfig {
     this.longestRetryWaitSec = 10,
     this.maxDurationSec = 3600,
     this.searchMaxDurationDifferenceSec = 3,
+    this.maxRequestsPerLookup = 4,
     this.wordTimesDeadlineMs = 3000,
     this.wordTimesMaxDifferenceMs = 500,
     this.wordTimesMaxFarLinesShare = 0.2,
@@ -129,6 +135,9 @@ class LrclibConfig {
 
   /// A search result whose length differs from the song by more than this is not used.
   final int searchMaxDurationDifferenceSec;
+
+  /// One lookup sends at most this many requests; it stops at the first good match.
+  final int maxRequestsPerLookup;
 
   /// Reading the word times of one answer (all its records) stops after this long; the line
   /// times or plain lyrics are used instead.
@@ -170,6 +179,7 @@ class LrclibConfig {
         min: 0,
         max: 600,
       ),
+      maxRequestsPerLookup: r.integer('maxRequestsPerLookup', d.maxRequestsPerLookup, min: 1, max: 10),
       wordTimesDeadlineMs: r.integer(
         'wordTimesDeadlineMs',
         d.wordTimesDeadlineMs,
@@ -188,6 +198,104 @@ class LrclibConfig {
         min: 0,
         max: 1,
       ),
+    );
+  }
+}
+
+/// How titles from videos ("Artist - Song (Official Video)") are read and compared
+/// (`title_parts.dart`, `title_match.dart`). Words are compared folded (`nameKey`): lower case,
+/// no accents, punctuation as spaces.
+@immutable
+class LyricsTitlesConfig {
+  const LyricsTitlesConfig({
+    this.maxDurationDifferenceSec = 90,
+    this.nameAloneMinWeight = 10,
+    this.nameAloneMinAgreement = 0.8,
+    this.sameWordsMinShare = 0.5,
+    this.asianLetterWeight = 3,
+    this.partNameMinWeight = 3,
+    this.noiseWords = const {},
+    this.noisePhrases = const {},
+    this.featuringWords = const {'feat', 'ft', 'featuring'},
+    this.channelEndings = const {},
+    this.contextWords = const {},
+    this.instrumentalMarks = const {'instrumental'},
+    this.instrumentalBrackets = const {'piano'},
+    this.languageVersions = const [],
+  });
+
+  /// A record with the right song and artist may differ this much in length; its text is then
+  /// shown without times.
+  final int maxDurationDifferenceSec;
+
+  /// A song name without any artist is enough only from this many Latin letters.
+  final int nameAloneMinWeight;
+
+  /// ... and only when this share (0 to 1) of the records with that name are the same song.
+  final double nameAloneMinAgreement;
+
+  /// Two records are the same song when they share this much (0 to 1) of the shorter one's words.
+  final double sameWordsMinShare;
+
+  /// One Asian letter says as much as this many Latin ones.
+  final int asianLetterWeight;
+
+  /// An artist or film name shorter than this must be equal, not just part of a longer one.
+  final int partNameMinWeight;
+
+  /// Brackets that hold only these words (and numbers) are dropped.
+  final Set<String> noiseWords;
+
+  /// Dropped at the start and end of a name.
+  final Set<String> noisePhrases;
+
+  /// Start a list of guests, which is dropped.
+  final Set<String> featuringWords;
+
+  /// What YouTube adds to an artist's channel name, lower case.
+  final Set<String> channelEndings;
+
+  /// Mark a name as a film, game or series.
+  final Set<String> contextWords;
+
+  /// A title with one of these has no singing: no lyrics are shown.
+  final Set<String> instrumentalMarks;
+
+  /// The same when they are all a bracket holds: "Song (Piano)", not "Song (Piano Version)",
+  /// which is often sung.
+  final Set<String> instrumentalBrackets;
+
+  /// Per language, how titles name a version sung in it. Such a song only matches a record with
+  /// the same mark, and one without only records without.
+  final List<Set<String>> languageVersions;
+
+  static LyricsTitlesConfig _read(_Reader r) {
+    const d = LyricsTitlesConfig();
+    return LyricsTitlesConfig(
+      maxDurationDifferenceSec: r.integer(
+        'maxDurationDifferenceSec',
+        d.maxDurationDifferenceSec,
+        min: 0,
+        max: 3600,
+      ),
+      nameAloneMinWeight: r.integer('nameAloneMinWeight', d.nameAloneMinWeight, min: 1, max: 100),
+      nameAloneMinAgreement: r.number(
+        'nameAloneMinAgreement',
+        d.nameAloneMinAgreement,
+        min: 0,
+        max: 1,
+      ),
+      sameWordsMinShare: r.number('sameWordsMinShare', d.sameWordsMinShare, min: 0, max: 1),
+      asianLetterWeight: r.integer('asianLetterWeight', d.asianLetterWeight, min: 1, max: 10),
+      partNameMinWeight: r.integer('partNameMinWeight', d.partNameMinWeight, min: 1, max: 100),
+      noiseWords: r.words('noiseWords', d.noiseWords),
+      noisePhrases: r.words('noisePhrases', d.noisePhrases),
+      featuringWords: r.texts('featuringWords', d.featuringWords),
+      channelEndings: r.texts('channelEndings', d.channelEndings),
+      contextWords: r.words('contextWords', d.contextWords),
+      instrumentalMarks: r.words('instrumentalMarks', d.instrumentalMarks),
+      instrumentalBrackets: r.words('instrumentalBrackets', d.instrumentalBrackets),
+      languageVersions: r.wordGroups('languageVersions', d.languageVersions),
     );
   }
 }
@@ -318,6 +426,28 @@ class _Reader {
     final value = _map[key];
     if (value is String && value.startsWith('/') && !value.contains(' ')) return value;
     return _fallBack(key, value, fallback);
+  }
+
+  /// A non-empty list of non-empty texts, as written.
+  Set<String> texts(String key, Set<String> fallback) =>
+      _wordSet(_map[key]) ?? _fallBack(key, _map[key], fallback);
+
+  /// The same, folded as titles are when compared.
+  Set<String> words(String key, Set<String> fallback) => texts(key, fallback).map(_fold).toSet();
+
+  List<Set<String>> wordGroups(String key, List<Set<String>> fallback) {
+    final value = _map[key];
+    if (value is! List<Object?>) return _fallBack(key, value, fallback);
+    final groups = [for (final group in value) ?_wordSet(group)?.map(_fold).toSet()];
+    return groups.length == value.length ? groups : _fallBack(key, value, fallback);
+  }
+
+  static String _fold(String word) => foldForMatching(word).text;
+
+  static Set<String>? _wordSet(Object? value) {
+    if (value is! List<Object?> || value.isEmpty) return null;
+    final words = {for (final word in value) if (word is String && word.trim().isNotEmpty) word};
+    return words.length == value.length ? words : null;
   }
 
   bool _inRange(num value, num? min, num? max) =>

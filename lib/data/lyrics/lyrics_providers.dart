@@ -59,6 +59,7 @@ final lrclibClientProvider = FutureProvider<LrclibClient>((ref) async {
   return LrclibClient(
     await ref.watch(lyricsHttpProvider.future),
     config: config.lrclib,
+    titles: config.titles,
     clock: ref.watch(clockProvider),
   );
 });

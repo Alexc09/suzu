@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import '../../core/format/artist_name.dart';
 import '../clock.dart';
 import 'deadline_isolate.dart';
 import 'lrclib_record.dart';
 import 'lyrics_config.dart';
 import 'lyrics_http.dart';
 import 'lyrics_models.dart';
+import 'title_match.dart';
+import 'title_parts.dart';
 
 /// What one LRCLIB lookup found, before parsing.
 sealed class LrclibLookup {
@@ -15,8 +18,12 @@ sealed class LrclibLookup {
 }
 
 final class LrclibFound extends LrclibLookup {
-  const LrclibFound(this.record);
+  const LrclibFound(this.record, {this.timesFit = true});
   final LrclibRecord record;
+
+  /// False for the right song in another length (a video with an intro): its text is right, its
+  /// times are not.
+  final bool timesFit;
 }
 
 final class LrclibNothing extends LrclibLookup {
@@ -39,13 +46,16 @@ typedef Sleep = Future<void> Function(Duration duration);
 ///   send nothing until it has passed;
 /// - the User-Agent names the app only.
 ///
-/// First `/api/get` with title, artist, album and length (LRCLIB's exact match); when that
-/// finds nothing, `/api/search` with title and artist and our own matching
-/// ([bestSearchMatch]).
+/// With an artist tag, first `/api/get` with title, artist, album and length (LRCLIB's exact
+/// match), then `/api/search` with title and artist and our own matching ([bestSearchMatch]).
+/// When that finds nothing, or without an artist, the title is taken apart ([splitTitle]) and a
+/// few searches for the names in it follow ([searchesFor], [bestTitleMatch]), at most
+/// [LrclibConfig.maxRequestsPerLookup] requests in all.
 class LrclibClient {
   LrclibClient(
     this._http, {
     required this._config,
+    this._titles = const LyricsTitlesConfig(),
     required this._clock,
     Sleep? sleep,
     double Function()? random,
@@ -54,6 +64,7 @@ class LrclibClient {
 
   final LyricsHttp _http;
   final LrclibConfig _config;
+  final LyricsTitlesConfig _titles;
   final Clock _clock;
   final Sleep _sleep;
   final double Function() _random;
@@ -67,14 +78,31 @@ class LrclibClient {
 
   Future<LrclibLookup> _lookUp(LyricsTrack track) async {
     final title = track.title.trim();
-    final artist = track.artist.trim();
+    final artist = isUnknownArtist(track.artist) ? '' : track.artist.trim();
     if (title.isEmpty) return const LrclibNothing();
+    final parts = splitTitle(title, _titles);
+    var requestsLeft = _config.maxRequestsPerLookup;
     if (artist.isNotEmpty) {
+      requestsLeft--;
       final exact = await _getExact(track, title, artist);
-      if (exact != null) return exact;
+      if (exact != null) return _unlessInstrumental(exact, parts);
     }
-    return _search(track, title, artist);
+    final searches = withoutRepeats([
+      if (artist.isNotEmpty) {'track_name': title, 'artist_name': artist},
+      ...searchesFor(parts, artist: cleanArtist(artist, _titles)),
+    ]);
+    for (final search in searches.take(requestsLeft)) {
+      final found = await _search(track, search, parts, artist);
+      if (found != null) return _unlessInstrumental(found, parts);
+      // Nobody sings in it: other readings of the title would only find the sung song.
+      if (parts.isInstrumental) break;
+    }
+    return const LrclibNothing();
   }
+
+  /// "Song (Instrumental)" must not get the words of "Song".
+  LrclibLookup _unlessInstrumental(LrclibLookup lookup, TitleParts title) =>
+      lookup is LrclibFound && title.isInstrumental ? const LrclibNothing() : lookup;
 
   /// The `/api/get` answer, or null when the search should be tried.
   Future<LrclibLookup?> _getExact(LyricsTrack track, String title, String artist) async {
@@ -102,11 +130,14 @@ class LrclibClient {
     }
   }
 
-  Future<LrclibLookup> _search(LyricsTrack track, String title, String artist) async {
-    final answer = await _send(_config.searchPath, {
-      'track_name': title,
-      if (artist.isNotEmpty) 'artist_name': artist,
-    });
+  /// What the `/api/search` answer to [query] holds for the song, or null when nothing fits.
+  Future<LrclibLookup?> _search(
+    LyricsTrack track,
+    Map<String, String> query,
+    TitleParts title,
+    String artist,
+  ) async {
+    final answer = await _send(_config.searchPath, query);
     switch (answer) {
       case _NotAnswered(:final failure):
         return failure;
@@ -115,19 +146,36 @@ class LrclibClient {
         if (decoded is! List) {
           return const LrclibFailed(LyricsHttpFailure.unreachable, 'bad search answer');
         }
-        final records = await _readRecords(decoded);
-        final best = bestSearchMatch(
-          records,
-          track,
-          maxDurationDifferenceSec: _config.searchMaxDurationDifferenceSec,
-        );
-        if (best == null) return const LrclibNothing();
-        return best.hasLyrics
-            ? LrclibFound(best)
-            : LrclibNothing(isInstrumental: best.isInstrumental);
+        return _pick(await _readRecords(decoded), track, title, artist);
       case _Answered(response: LyricsHttpResponse(:final statusCode)):
         return LrclibFailed(LyricsHttpFailure.unreachable, 'search answered $statusCode');
     }
+  }
+
+  LrclibLookup? _pick(
+    List<LrclibRecord> records,
+    LyricsTrack track,
+    TitleParts title,
+    String artist,
+  ) {
+    final maxTimedGapSec = _config.searchMaxDurationDifferenceSec;
+    final tagged = artist.isEmpty
+        ? null
+        : bestSearchMatch(records, track, maxDurationDifferenceSec: maxTimedGapSec);
+    final best = tagged != null
+        ? (record: tagged, timesFit: true)
+        : bestTitleMatch(
+            records,
+            title,
+            artist: artist,
+            durationMs: track.durationMs,
+            maxTimedGapSec: maxTimedGapSec,
+            config: _titles,
+          );
+    if (best == null) return null;
+    return best.record.hasLyrics
+        ? LrclibFound(best.record, timesFit: best.timesFit)
+        : LrclibNothing(isInstrumental: best.record.isInstrumental);
   }
 
   /// The records in [items], broken ones left out. Lyricsfiles (YAML) are converted in the

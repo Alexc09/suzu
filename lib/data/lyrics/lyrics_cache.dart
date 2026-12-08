@@ -51,7 +51,8 @@ Future<Directory> defaultLyricsCacheFolder() async =>
 /// so parser fixes reach old files.
 ///
 /// A file whose signature differs from the song's tags now is a miss (an edited tag looks the
-/// song up again). "Not found" is remembered for [LyricsCacheConfig.notFoundRememberDays].
+/// song up again). "Not found" is remembered for [LyricsCacheConfig.notFoundRememberDays], with
+/// `lookup` ([lookupVersion]): one left by an older way of searching is a miss.
 class LyricsCache {
   LyricsCache({
     required this._folder,
@@ -67,6 +68,10 @@ class LyricsCache {
 
   static const int formatVersion = 1;
 
+  /// Raise it when the online lookup finds songs it did not find before, so they are asked again.
+  /// 2: titles from videos are taken apart (2026-12). Files without it are from before.
+  static const int lookupVersion = 2;
+
   /// Lines per song of every stored found entry; built on the first [allStoredLines] call,
   /// then kept up to date by [saveFound] and [remove].
   Map<int, List<StoredLyricLine>>? _linesBySong;
@@ -74,14 +79,15 @@ class LyricsCache {
   int _changeCount = 0;
 
   /// The stored result for [track]: [OnlineLyricsFound] or [OnlineLyricsNotFound]; null when
-  /// nothing is stored, the tags changed, a "not found" is too old, or the file is damaged.
+  /// nothing is stored, the tags changed, a "not found" is too old or from an older way of
+  /// searching, or the file is damaged.
   Future<OnlineLyricsResult?> read(LyricsTrack track) async {
     final entry = await _readEntry(await _file(track.songId));
     if (entry == null || entry['signature'] != track.signature) return null;
     final savedAtMs = entry['savedAtMs'];
     switch (entry['result']) {
       case 'notFound' || 'instrumental':
-        if (savedAtMs is! int) return null;
+        if (savedAtMs is! int || entry['lookup'] != lookupVersion) return null;
         final age = _clock().difference(DateTime.fromMillisecondsSinceEpoch(savedAtMs));
         if (age > Duration(days: _config.notFoundRememberDays)) return null;
         return OnlineLyricsNotFound(isInstrumental: entry['result'] == 'instrumental');
@@ -110,6 +116,7 @@ class LyricsCache {
       'signature': track.signature,
       'savedAtMs': _clock().millisecondsSinceEpoch,
       'result': isInstrumental ? 'instrumental' : 'notFound',
+      'lookup': lookupVersion,
     });
     _index(track.songId, null);
   }
