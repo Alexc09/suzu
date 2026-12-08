@@ -1,14 +1,19 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../clock.dart';
 import '../../platform/sound_service.dart';
 import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../playlist_import/playlist_importer.dart' show BackgroundRunner;
+import '../logic/embedding_codec.dart';
+import '../queries/backup_analysis_queries.dart';
 import '../queries/backup_queries.dart';
 import '../settings/backup_settings_store.dart';
 import '../settings/key_value_settings.dart';
+import 'backup_analysis.dart';
 import 'backup_document.dart';
 import 'backup_file_names.dart';
 import 'backup_folder.dart';
@@ -29,6 +34,7 @@ class RestoreOutcome {
     required this.addedPlayCount,
     required this.before,
     required this.addedPlayIds,
+    this.addedAnalysisMediaStoreIds = const [],
   });
 
   /// The restored backup (its counts are "What came back").
@@ -42,6 +48,10 @@ class RestoreOutcome {
   /// How things were just before the restore.
   final BackupDocument before;
   final List<int> addedPlayIds;
+
+  /// The songs that got the backup's AI results. Undo leaves them: they are facts about the files,
+  /// and making them again takes hours.
+  final List<int> addedAnalysisMediaStoreIds;
 }
 
 /// Makes backups and restores them (docs/backup-format.md). [isPerPhoneSetting] names the
@@ -76,7 +86,7 @@ class BackupService {
   /// Zipping, unzipping and matching run away from the UI thread; tests may run them in place.
   final BackgroundRunner runInBackground;
 
-  /// Everything a backup made now would hold.
+  /// Everything a backup made now would hold, but the AI results.
   Future<BackupDocument> snapshot() async {
     final saved = await _settings.readAll();
     return _db.readBackupSnapshot(
@@ -95,13 +105,21 @@ class BackupService {
   /// `BackupFolderException`.
   Future<SavedBackup> backUpNow() async {
     final document = await snapshot();
-    final bytes = await runInBackground(() => encodeBackupZip(document));
+    final bytes = await _encodeWithAnalysis(document);
     final saved = await _save(document.createdAt, bytes);
     final settings = await _store.read();
     await _store.save(
       settings.copyWith(lastBackupAt: () => saved.madeAt, lastFailedAt: () => null),
     );
     return saved;
+  }
+
+  Future<Uint8List> _encodeWithAnalysis(BackupDocument document) async {
+    final maxBytes = _tuning.maxAnalysisBytes;
+    final analysis = await _db.readBackupAnalysis(maxSongs: maxBytes ~/ embeddingBytes);
+    return runInBackground(
+      () => encodeBackupZip(document, analysis: analysis, maxAnalysisBytes: maxBytes),
+    );
   }
 
   Future<SavedBackup> _save(
@@ -133,11 +151,19 @@ class BackupService {
   /// Reads a backup file's bytes. Throws `BackupFileException` (not a backup, damaged, newer).
   Future<BackupDocument> read(Uint8List bytes) {
     final maxJsonBytes = _tuning.maxBackupJsonBytes;
-    return runInBackground(() => decodeBackupZip(bytes, maxJsonBytes: maxJsonBytes));
+    final maxAnalysisBytes = _tuning.maxAnalysisBytes;
+    return runInBackground(
+      () => decodeBackupZip(
+        bytes,
+        maxJsonBytes: maxJsonBytes,
+        maxAnalysisBytes: maxAnalysisBytes,
+      ),
+    );
   }
 
   /// Replaces playlists, favourites, ratings, tag fixes, pins, settings and sound settings with
-  /// [backup]'s, and adds its plays to the history. How things were first is kept in the outcome for Undo, and
+  /// [backup]'s, adds its plays to the history, and gives songs without AI results the backup's.
+  /// How things were first is kept in the outcome for Undo, and
   /// saved in the folder too when one is picked.
   Future<RestoreOutcome> restore(BackupDocument backup) async {
     final before = await snapshot();
@@ -157,6 +183,7 @@ class BackupService {
     final (:plan, :skips) = planRestore(backup, match);
     final addedPlayIds = await _db.applyRestorePlan(plan);
     if (backup.settings case final restored?) await _replaceSettings(restored);
+    final addedAnalysis = await _restoreAnalysis(backup.analysis, songs);
     return RestoreOutcome(
       restored: backup,
       skips: skips,
@@ -164,12 +191,53 @@ class BackupService {
       addedPlayCount: addedPlayIds.length,
       before: before,
       addedPlayIds: addedPlayIds,
+      addedAnalysisMediaStoreIds: addedAnalysis,
+    );
+  }
+
+  /// Fills in the AI results of [songs] that have none. A problem here never undoes or stops the
+  /// rest of the restore: those songs are analysed again. Returns the MediaStore ids of the songs
+  /// that got results.
+  Future<List<int>> _restoreAnalysis(
+    BackupAnalysis? analysis,
+    List<MatchableSong> songs,
+  ) async {
+    if (analysis == null) return const [];
+    try {
+      final placeBySongId = await _matchAnalysis(analysis, songs);
+      final mediaStoreIds = await _db.presentSongsWithoutAnalysis();
+      final added = [
+        for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
+          if (mediaStoreIds.containsKey(songId))
+            analysis.songs[place].result.copyWith(songId: songId),
+      ];
+      // The player's own copy first: once a row says its loudness is measured, nothing measures
+      // the song again.
+      if (added.isNotEmpty) {
+        await _sound.saveMeasuredLoudness({
+          for (final result in added) mediaStoreIds[result.songId]!: ?result.loudnessLufs,
+        });
+      }
+      await _db.addMissingAnalysis(added);
+      return [for (final result in added) mediaStoreIds[result.songId]!];
+    } on Exception catch (error, stack) {
+      debugPrint('Restore: the AI results could not be saved: $error\n$stack');
+      return const [];
+    }
+  }
+
+  Future<Map<int, int>> _matchAnalysis(BackupAnalysis analysis, List<MatchableSong> songs) {
+    final keys = [for (final song in analysis.songs) song.song];
+    final present = songs.where((song) => !song.isMissing).toList();
+    final tolerance = _tuning.restoreDurationToleranceSeconds;
+    return runInBackground(
+      () => matchBackupAnalysis(keys, present, durationToleranceSeconds: tolerance),
     );
   }
 
   Future<void> _saveBeforeRestore(BackupDocument before) async {
     if (await _folder.chosen() == null) return;
-    final bytes = await runInBackground(() => encodeBackupZip(before));
+    final bytes = await _encodeWithAnalysis(before);
     try {
       await _save(before.createdAt, bytes, isBeforeRestore: true);
     } on Exception {

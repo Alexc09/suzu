@@ -485,6 +485,11 @@ abstract class AnalysisHostApi {
   @async
   void cancelJob();
 
+  /// Takes these songs out of the queue: they got their tags another way (a restored backup).
+  /// Every other waiting song, and a pause, stay as they are.
+  @async
+  void removeFromJob(List<int> mediaStoreIds);
+
   @async
   AnalysisJobStatus getJobStatus();
 
@@ -823,6 +828,11 @@ abstract class SoundHostApi {
   /// such a file; nothing changes then.
   @async
   void importSoundSettings(String settingsJson);
+
+  /// Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
+  /// measured: a restored backup brings many songs' at once. Returns when it is on the disk.
+  @async
+  void saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
 }
 
 /// Kotlin → Flutter: sent when the output changes or a new device connects.

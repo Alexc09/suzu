@@ -231,4 +231,20 @@ class AnalysisJobPlanTest {
             AnalysisJobPlan.addFillIn(failedAgain, listOf(5L), emptyList(), emptyList(), emptySet(), true).pending,
         )
     }
+
+    @Test
+    fun songsThatGotTheirTagsAnotherWayLeaveTheQueueAndTheCounts() {
+        val queued = AnalysisJobPlan.add(empty, listOf(1L, 2L, 3L, 4L), emptySet(), onlyWhileCharging = true)
+        val withFillIns = AnalysisJobPlan.addFillIn(queued, emptyList(), listOf(5L, 6L), emptyList(), emptySet(), true)
+        val paused = AnalysisJobPlan.finished(withFillIns, 1L, hasFailed = false).copy(isPaused = true)
+
+        val left = AnalysisJobPlan.remove(paused, listOf(1L, 3L, 4L, 5L, 99L))
+
+        assertEquals(listOf(2L, 6L), left.pending)
+        assertEquals(setOf(6L), left.fillIn.keys)
+        assertEquals(1, left.doneCount)
+        assertEquals(2, left.totalCount)
+        assertEquals(1, left.fillInTotalCount)
+        assertEquals(true, left.isPaused)
+    }
 }

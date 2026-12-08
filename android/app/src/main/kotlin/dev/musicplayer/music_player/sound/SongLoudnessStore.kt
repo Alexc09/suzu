@@ -2,10 +2,11 @@ package dev.musicplayer.music_player.sound
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.io.IOException
 
 /**
  * Each song's measured loudness (EBU R128 integrated, in LUFS), by MediaStore id. The analysis job
- * writes it as soon as a song is measured, so the playback service can level songs also while
+ * writes it as soon as a song is measured, and a restored backup fills it in, so the playback service can level songs also while
  * Flutter is not running. Flutter keeps its own copy in the database (song_analysis), which drives
  * the fill-in passes.
  */
@@ -15,6 +16,9 @@ interface SongLoudnessStore {
 
     /** Saves a measurement; null (silent song) removes any earlier value. */
     fun saveMeasured(mediaStoreId: Long, lufs: Double?)
+
+    /** Saves many measurements at once (a restored backup), on the disk when it returns. Blocking. */
+    fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>)
 
     companion object {
         @Volatile
@@ -33,7 +37,7 @@ interface SongLoudnessStore {
 }
 
 /** A few thousand floats: SharedPreferences keeps them in memory, so lookups are cheap. */
-private class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : SongLoudnessStore {
+internal class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : SongLoudnessStore {
     override fun measuredLufs(mediaStoreId: Long): Double? {
         val key = mediaStoreId.toString()
         return if (prefs.contains(key)) prefs.getFloat(key, 0f).toDouble() else null
@@ -42,5 +46,12 @@ private class PrefsSongLoudnessStore(private val prefs: SharedPreferences) : Son
     override fun saveMeasured(mediaStoreId: Long, lufs: Double?) {
         val key = mediaStoreId.toString()
         prefs.edit().apply { if (lufs == null) remove(key) else putFloat(key, lufs.toFloat()) }.apply()
+    }
+
+    override fun saveAllMeasured(lufsByMediaStoreId: Map<Long, Double>) {
+        val editor = prefs.edit()
+        lufsByMediaStoreId.forEach { (id, lufs) -> editor.putFloat(id.toString(), lufs.toFloat()) }
+        // The caller marks these songs as measured next, so a write that failed must not pass silently.
+        if (!editor.commit()) throw IOException("Could not save the loudness of ${lufsByMediaStoreId.size} songs")
     }
 }

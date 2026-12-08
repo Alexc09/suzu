@@ -100,6 +100,13 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
               favourites: document.favourites?.length ?? 0,
               ratings: document.ratings?.length ?? 0,
               tagFixes: document.tagFixCount,
+              analysis: switch (document.analysis) {
+                null => null,
+                final analysis => (
+                  value: l10n.backupAnalysisSongs(analysis.songs.length),
+                  note: l10n.backupAnalysisAddedNote,
+                ),
+              },
               hasSettings: document.settings != null,
               isInSheet: true,
             ),
@@ -239,6 +246,20 @@ class RestoreDoneSheet extends StatefulWidget {
 class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
   bool _isShowingAll = false;
 
+  ({String value, String? note})? _analysisThatCameBack(AppLocalizations l10n) {
+    final inBackup = widget.outcome.restored.analysis?.songs.length;
+    if (inBackup == null) return null;
+    final added = widget.outcome.addedAnalysisMediaStoreIds.length;
+    return (
+      value: l10n.backupAnalysisSongs(added),
+      note: added == 0
+          ? l10n.backupAnalysisZeroNote
+          : added < inBackup
+          ? l10n.backupAnalysisSomeNote
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -282,6 +303,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             favourites: (restored.favourites?.length ?? 0) - skips.favourites,
             ratings: (restored.ratings?.length ?? 0) - skips.ratings,
             tagFixes: restored.tagFixCount - skips.tagFixes,
+            analysis: _analysisThatCameBack(l10n),
             hasSettings: restored.settings != null,
             isInSheet: true,
           ),

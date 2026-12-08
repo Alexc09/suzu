@@ -126,6 +126,18 @@ class FakeSoundService implements SoundService {
     exportedSettings = settings;
   }
 
+  /// The loudness the player has, by MediaStore id.
+  final Map<int, double> measuredLoudness = {};
+
+  /// Set to make [saveMeasuredLoudness] fail, like a full disk.
+  bool isLoudnessRefused = false;
+
+  @override
+  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) async {
+    if (isLoudnessRefused) throw PlatformException(code: 'IOException');
+    measuredLoudness.addAll(lufsByMediaStoreId);
+  }
+
   @override
   Future<void> forget(String outputId) async {
     final index = _outputs.indexWhere((known) => known.id == outputId);

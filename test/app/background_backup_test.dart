@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/background_backup.dart';
 import 'package:music_player/core/clock.dart' as core;
 import 'package:music_player/data/backup/backup_providers.dart';
+import 'package:music_player/data/backup/backup_zip.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/backup_settings_store.dart';
@@ -17,6 +18,7 @@ import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
 
+import '../data/backup/backup_test_kit.dart' show fullResult;
 import '../data/test_kit.dart';
 
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
@@ -76,6 +78,15 @@ void main() {
     expect(files.keys, inApp.folder.filesByFolder[_folderUri]!.keys);
     expect(files.values.single.bytes, inApp.folder.filesByFolder[_folderUri]!.values.single.bytes);
     expect((await phone.savedSettings()).lastBackupAt, DateTime(2026, 12, 6, 9, 30));
+  });
+
+  test('the file holds the AI results too', () async {
+    final id = (await seedSongs(phone.db, [scannedSong(1)])).single;
+    await phone.db.into(phone.db.songAnalysis).insert(fullResult(id));
+    await runBackgroundBackup(phone.container());
+    final file = phone.folder.filesByFolder[_folderUri]!.values.single.bytes;
+    final document = decodeBackupZip(file, maxJsonBytes: 1 << 20, maxAnalysisBytes: 1 << 20);
+    expect(document.analysis!.songs.single.result.embedding, fullResult(id).embedding);
   });
 
   test('does nothing when no backup is due: the same day, or automatic backup off', () async {

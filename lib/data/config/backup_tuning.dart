@@ -6,6 +6,7 @@ class BackupTuning {
     this.keepCount = 10,
     this.restoreDurationToleranceSeconds = 2,
     this.maxBackupMegabytes = 64,
+    this.maxAnalysisMegabytes = 128,
   });
 
   factory BackupTuning._read(_Reader r) {
@@ -19,6 +20,12 @@ class BackupTuning {
         max: 60,
       ),
       maxBackupMegabytes: r.integer('maxBackupMegabytes', d.maxBackupMegabytes, min: 1, max: 1024),
+      maxAnalysisMegabytes: r.integer(
+        'maxAnalysisMegabytes',
+        d.maxAnalysisMegabytes,
+        min: 1,
+        max: 1024,
+      ),
     );
   }
 
@@ -35,7 +42,13 @@ class BackupTuning {
   /// broken or hostile file can't fill the phone's memory.
   final int maxBackupMegabytes;
 
+  /// The same for a backup's AI results (`analysis.json` and `embeddings.bin` together). Bigger
+  /// ones are left out and the rest restores; a new backup stops adding songs' results there.
+  final int maxAnalysisMegabytes;
+
   int get maxBackupJsonBytes => maxBackupMegabytes * _bytesPerMegabyte;
+
+  int get maxAnalysisBytes => maxAnalysisMegabytes * _bytesPerMegabyte;
 
   static const int _bytesPerMegabyte = 1024 * 1024;
 }

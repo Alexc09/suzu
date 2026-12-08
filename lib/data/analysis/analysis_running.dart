@@ -99,6 +99,10 @@ abstract interface class AnalysisControls {
   /// Cancel of [reanalyseAll]: stops the job; songs it did not reach keep their tags. Songs
   /// without tags are queued again as usual.
   Future<void> stopReanalysis();
+
+  /// A restored backup brought the tags of these songs (MediaStore ids): they are not analysed
+  /// again, and Home, the mixes and Search reload.
+  Future<void> resultsRestored(List<int> mediaStoreIds);
 }
 
 class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
@@ -125,6 +129,9 @@ class _NoAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> stopReanalysis() async {}
+
+  @override
+  Future<void> resultsRestored(List<int> mediaStoreIds) async {}
 }
 
 /// Overridden by lib/app with the real analysis job.

@@ -16,6 +16,7 @@ class BackupContentsList extends StatelessWidget {
     required this.favourites,
     required this.ratings,
     required this.tagFixes,
+    this.analysis,
     this.hasSettings = true,
     this.isInSheet = false,
   });
@@ -24,6 +25,10 @@ class BackupContentsList extends StatelessWidget {
   final int favourites;
   final int ratings;
   final int tagFixes;
+
+  /// The Song analysis row's value and the small line under it; null hides the row (a backup
+  /// without AI results). Last, because a restore replaces the rows above it and only adds this one.
+  final ({String value, String? note})? analysis;
   final bool hasSettings;
   final bool isInSheet;
 
@@ -54,6 +59,13 @@ class BackupContentsList extends StatelessWidget {
             icon: AppIcons.tune,
             label: l10n.backupHoldsSettings,
             value: l10n.backupHoldsAll,
+          ),
+        if (analysis case (:final value, :final note))
+          BackupCountRow(
+            icon: AppIcons.autoAwesome,
+            label: l10n.backupHoldsAnalysis,
+            value: value,
+            note: note,
           ),
       ],
     );
@@ -95,13 +107,21 @@ class BackupCountCard extends StatelessWidget {
 }
 
 /// One count (design `.stg-contents .irow`): padding 10 16, centred, gap 14, a 22 dp icon, the
-/// label 500 15/21 and the number 650 15/1 in tabular figures.
+/// label 500 15/21 and the number 650 15/1 in tabular figures. The number goes below the label when
+/// there is no room beside it (large text). [note] is a small line under both.
 class BackupCountRow extends StatelessWidget {
-  const BackupCountRow({super.key, required this.icon, required this.label, required this.value});
+  const BackupCountRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.note,
+  });
 
   final IconData icon;
   final String label;
   final String value;
+  final String? note;
 
   static const double _iconSize = 22;
   static const double _gap = 14;
@@ -119,19 +139,36 @@ class BackupCountRow extends StatelessWidget {
             Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
             const SizedBox(width: _gap),
             Expanded(
-              child: Text(
-                label,
-                style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              value,
-              style: rowTitle.copyWith(
-                color: colors.onSurface,
-                fontWeight: AppFontWeights.semiBoldPlus,
-                height: 1,
-                fontFeatures: AppFonts.tabularFigures,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      Text(
+                        label,
+                        style: rowTitle.copyWith(color: colors.onSurface, height: 21 / 15),
+                      ),
+                      Text(
+                        value,
+                        style: rowTitle.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: AppFontWeights.semiBoldPlus,
+                          height: 1,
+                          fontFeatures: AppFonts.tabularFigures,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (note case final note?)
+                    Text(
+                      note,
+                      style: context.appText.note.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                ],
               ),
             ),
           ],

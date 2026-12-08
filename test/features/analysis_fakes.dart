@@ -51,6 +51,12 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
 
   @override
   Future<void> stopReanalysis() async => calls.add('stopReanalysis');
+
+  /// The songs of each [resultsRestored] call.
+  final List<List<int>> restored = [];
+
+  @override
+  Future<void> resultsRestored(List<int> mediaStoreIds) async => restored.add(mediaStoreIds);
 }
 
 AnalysisProgress runningProgress(int done, int total) => AnalysisProgress(

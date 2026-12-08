@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
@@ -6,6 +8,7 @@ import '../../../core/l10n/app_localizations.dart';
 
 /// Bytes per KB in "14 KB".
 const int _bytesPerKilobyte = 1024;
+const int _kilobytesPerMegabyte = 1024;
 
 /// When a backup was made, like the design: "Today, 09:30", "Yesterday, 03:00", "28 Nov, 03:00".
 /// The time follows the phone's 12/24-hour setting ("Today, 9:30 AM"), like every other time
@@ -32,6 +35,11 @@ String backupWhen(
   };
 }
 
-/// "14 KB", at least 1.
-String backupSize(AppLocalizations l10n, int sizeBytes) =>
-    l10n.backupSizeKb((sizeBytes / _bytesPerKilobyte).round().clamp(1, 1 << 31));
+/// "14 KB", at least 1; from 1 MB on "3.9 MB".
+String backupSize(AppLocalizations l10n, int sizeBytes) {
+  final kilobytes = (sizeBytes / _bytesPerKilobyte).round();
+  if (kilobytes < _kilobytesPerMegabyte) return l10n.backupSizeKb(max(1, kilobytes));
+  return l10n.backupSizeMb(
+    NumberFormat('0.0', l10n.localeName).format(kilobytes / _kilobytesPerMegabyte),
+  );
+}

@@ -58,12 +58,14 @@ class BackupSongMatch {
 ///
 /// With [isPresentFirst] every step is tried for songs that are present before any row of a missing
 /// file is taken: a file that moved has a missing row at its old path and a new row elsewhere. Undo
-/// leaves it off, to get the same rows back. Pure: runs in a background isolate for big libraries.
+/// leaves it off, to get the same rows back. With [isLengthAlwaysChecked] the length must fit in the
+/// first two steps too. Pure: runs in a background isolate for big libraries.
 BackupSongMatch matchBackupSongs(
   List<BackupSongKey> keys,
   List<MatchableSong> songs, {
   required double durationToleranceSeconds,
   bool isPresentFirst = false,
+  bool isLengthAlwaysChecked = false,
 }) {
   final byPath = <String, List<MatchableSong>>{};
   final byFolderAndName = <String, List<MatchableSong>>{};
@@ -80,16 +82,19 @@ BackupSongMatch matchBackupSongs(
   final kinds = <SongMatchKind?>[];
   for (final key in keys) {
     final title = key.title.trim();
+    bool hasSameLength(MatchableSong song) =>
+        (song.durationMs - key.durationMs).abs() <= toleranceMs;
+    Iterable<MatchableSong> checked(List<MatchableSong>? songs) =>
+        isLengthAlwaysChecked ? (songs ?? const []).where(hasSameLength) : songs ?? const [];
     final candidatesByKind = <SongMatchKind, Iterable<MatchableSong>>{
-      SongMatchKind.path: byPath[key.path] ?? const [],
-      SongMatchKind.folderAndFileName:
-          byFolderAndName[_folderAndName(key.relativePath, key.fileName)] ?? const [],
+      SongMatchKind.path: checked(byPath[key.path]),
+      SongMatchKind.folderAndFileName: checked(
+        byFolderAndName[_folderAndName(key.relativePath, key.fileName)],
+      ),
       // An empty title says nothing about which song it is.
       SongMatchKind.titleArtistLength: title.isEmpty
           ? const []
-          : (byTitleArtist[_titleArtist(key.title, key.artist)] ?? const []).where(
-              (song) => (song.durationMs - key.durationMs).abs() <= toleranceMs,
-            ),
+          : (byTitleArtist[_titleArtist(key.title, key.artist)] ?? const []).where(hasSameLength),
     };
     final found =
         (isPresentFirst ? _firstSingle(candidatesByKind, _onlyPresent) : null) ??

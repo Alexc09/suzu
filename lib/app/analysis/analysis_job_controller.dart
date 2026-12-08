@@ -117,6 +117,14 @@ class AnalysisJobController implements AnalysisProgressSource {
   /// The library changed (a scan found new or removed songs): queue the new ones.
   Future<void> songsChanged() => apply(_wish);
 
+  /// A restored backup gave these songs their tags: they leave the queue, parts a newer detector
+  /// should work out again are queued, and the screens reload.
+  Future<void> resultsRestored(List<int> mediaStoreIds) async {
+    _onResultsSaved();
+    await _serial(() => _service.remove(mediaStoreIds));
+    await apply(_wish);
+  }
+
   Future<void> pause() => _service.pause();
 
   /// Settings' "Re-analyse library": queues every present song tagged on the phone, so new

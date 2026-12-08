@@ -4,8 +4,15 @@ import 'dart:typed_data';
 /// Number of values in one song embedding (Essentia Discogs-EffNet).
 const int embeddingSize = 1280;
 
+/// The model that makes the embeddings and tags (Kotlin `EssentiaModels.EFFNET_FILE`, and the
+/// computer's tagger). Backups name it: results of two models can't be compared.
+const String embeddingModel = 'discogs-effnet-bsdynamic-1';
+
 /// Bytes of one float32 value.
 const int _bytesPerFloat = 4;
+
+/// Bytes of one stored song embedding.
+const int embeddingBytes = embeddingSize * _bytesPerFloat;
 
 /// Embeddings are stored as little-endian float32 bytes, in the database
 /// blob and (base64) in the saved-tags file.

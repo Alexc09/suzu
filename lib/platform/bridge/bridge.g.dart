@@ -4127,6 +4127,25 @@ class AnalysisHostApi {
     ;
   }
 
+  /// Takes these songs out of the queue: they got their tags another way (a restored backup).
+  /// Every other waiting song, and a pause, stay as they are.
+  Future<void> removeFromJob(List<int> mediaStoreIds) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.removeFromJob$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mediaStoreIds]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
   Future<AnalysisJobStatus> getJobStatus() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.AnalysisHostApi.getJobStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -4457,6 +4476,25 @@ class SoundHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[settingsJson]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
+  /// measured: a restored backup brings many songs' at once. Returns when it is on the disk.
+  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.SoundHostApi.saveMeasuredLoudness$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[lufsByMediaStoreId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,

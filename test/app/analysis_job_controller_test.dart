@@ -123,6 +123,28 @@ void main() {
     await c.dispose();
   });
 
+  test('songs a restored backup gave tags leave the queue; the others and a pause stay', () async {
+    job.versions = const AnalysisPartVersions(language: 0, tempoKey: 0, loudness: 1);
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.now);
+    await c.pause();
+    for (final id in songIds.take(6)) {
+      await seedAnalysis(db, id, embedding: axisEmbedding(0, Random(1)));
+    }
+
+    await c.resultsRestored([for (var id = 101; id <= 106; id++) id]);
+
+    // Their loudness was not measured yet, so only that is left to do for them.
+    expect(job.pending, [107, 108, 101, 102, 103, 104, 105, 106]);
+    expect(job.fillIns.keys, [101, 102, 103, 104, 105, 106]);
+    expect(job.totalCount, 2);
+    expect(job.isPaused, isTrue);
+    expect(savedBatches, 1);
+    expect(c.current.analysedCount, 6);
+    await c.dispose();
+  });
+
   test('a run that started before the first scan finished counting shows the real song count '
       '(R1-A05)', () async {
     var isScanDone = false;

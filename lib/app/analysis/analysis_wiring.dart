@@ -87,6 +87,10 @@ class _AppAnalysisControls implements AnalysisControls {
   @override
   Future<void> stopReanalysis() =>
       _ref.read(analysisJobControllerProvider).stopReanalysis();
+
+  @override
+  Future<void> resultsRestored(List<int> mediaStoreIds) =>
+      _ref.read(analysisJobControllerProvider).resultsRestored(mediaStoreIds);
 }
 
 List<Override> analysisOverrides() => [

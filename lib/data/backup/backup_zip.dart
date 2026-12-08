@@ -3,24 +3,54 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import 'backup_analysis.dart';
+import 'backup_analysis_codec.dart';
 import 'backup_codec.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
 
-/// The one file inside a backup zip.
+/// The user's data inside a backup zip. The only file older versions of the app look for.
 const String backupEntryName = 'backup.json';
 
-/// A backup file: a zip holding [backupEntryName]. Pure and synchronous: call it in
-/// `Isolate.run`.
-Uint8List encodeBackupZip(BackupDocument document) {
+/// The AI results, when there are any: everything but the embeddings, and the embeddings.
+const String backupAnalysisEntryName = 'analysis.json';
+const String backupEmbeddingsEntryName = 'embeddings.bin';
+
+/// A backup file: a zip holding [backupEntryName] and [analysis]'s two files (at most
+/// [maxAnalysisBytes] together). Pure and synchronous: call it in `Isolate.run`.
+Uint8List encodeBackupZip(
+  BackupDocument document, {
+  BackupAnalysis? analysis,
+  int maxAnalysisBytes = 0,
+}) {
   final json = utf8.encode(jsonEncode(backupToJson(document)));
   final archive = Archive()..add(ArchiveFile.bytes(backupEntryName, json));
+  final encoded = analysis == null
+      ? null
+      : encodeBackupAnalysis(analysis, maxBytes: maxAnalysisBytes);
+  if (encoded != null) {
+    archive
+      ..add(ArchiveFile.bytes(backupAnalysisEntryName, encoded.json))
+      // Not compressed: float values hardly shrink, and it would take most of the time.
+      ..add(
+        ArchiveFile.noCompress(
+          backupEmbeddingsEntryName,
+          encoded.embeddings.length,
+          encoded.embeddings,
+        ),
+      );
+  }
   return ZipEncoder().encodeBytes(archive, modified: document.createdAt);
 }
 
 /// Reads a backup file. Throws [BackupFileException]; [maxJsonBytes] stops a file that would
-/// unpack to more than that from filling the phone's memory.
-BackupDocument decodeBackupZip(List<int> bytes, {required int maxJsonBytes}) {
+/// unpack to more than that from filling the phone's memory. AI results that are damaged or over
+/// [maxAnalysisBytes] are left out, and the rest is read.
+BackupDocument decodeBackupZip(
+  List<int> bytes, {
+  required int maxJsonBytes,
+  required int maxAnalysisBytes,
+}) {
   if (!_looksLikeZip(bytes)) {
     throw const BackupFileException(BackupFileProblem.notABackup, 'not a zip file');
   }
@@ -54,8 +84,28 @@ BackupDocument decodeBackupZip(List<int> bytes, {required int maxJsonBytes}) {
   } on FormatException catch (e) {
     throw BackupFileException(BackupFileProblem.damaged, 'JSON: ${e.message}');
   }
-  return backupFromJson(json);
+  return backupFromJson(json, analysis: _readAnalysis(archive, maxBytes: maxAnalysisBytes));
 }
+
+/// Null when the zip has no AI results this app can use.
+BackupAnalysis? _readAnalysis(Archive archive, {required int maxBytes}) {
+  final json = archive.findFile(backupAnalysisEntryName);
+  final embeddings = archive.findFile(backupEmbeddingsEntryName);
+  if (json == null || embeddings == null || json.size + embeddings.size > maxBytes) return null;
+  try {
+    return decodeBackupAnalysis(
+      _contentOf(json),
+      readEmbeddings: (expectedBytes) => embeddings.size == expectedBytes
+          ? _contentOf(embeddings)
+          : throw FormatException('${embeddings.size} bytes of embeddings, not $expectedBytes'),
+    );
+  } on Exception {
+    return null; // The songs are analysed again; the user's own data must still come back.
+  }
+}
+
+Uint8List _contentOf(ArchiveFile entry) =>
+    entry.readBytes() ?? (throw FormatException('${entry.name} is empty'));
 
 /// Every zip starts with a local file header ("PK\x03\x04"), or an empty one's end record.
 bool _looksLikeZip(List<int> bytes) =>

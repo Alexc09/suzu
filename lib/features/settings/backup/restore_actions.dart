@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/analysis/analysis_running.dart';
 import '../../../data/backup/backup_document.dart';
 import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_file_names.dart';
@@ -74,9 +76,22 @@ class RestoreActions {
 
   Future<RestoreOutcome> restore(BackupDocument document) async {
     try {
-      return await _service.restore(document);
+      final outcome = await _service.restore(document);
+      await _useRestoredAnalysis(outcome.addedAnalysisMediaStoreIds);
+      return outcome;
     } finally {
       await _refreshAfterWrite();
+    }
+  }
+
+  /// Before the settings are read again: they may start the analysis.
+  Future<void> _useRestoredAnalysis(List<int> mediaStoreIds) async {
+    if (mediaStoreIds.isEmpty) return;
+    try {
+      await _ref.read(analysisControlsProvider).resultsRestored(mediaStoreIds);
+    } on Exception catch (error) {
+      // The restore itself is done. At worst the job analyses songs that were waiting already.
+      debugPrint('Restore: the analysis job did not take the restored results: $error');
     }
   }
 

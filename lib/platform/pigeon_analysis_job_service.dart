@@ -62,6 +62,9 @@ class PigeonAnalysisJobService implements AnalysisJobService {
   Future<void> cancel() => _hostApi.cancelJob();
 
   @override
+  Future<void> remove(List<int> mediaStoreIds) => _hostApi.removeFromJob(mediaStoreIds);
+
+  @override
   Future<AnalysisJobStatus> status() async =>
       jobStatusFromBridge(await _hostApi.getJobStatus());
 

@@ -65,7 +65,12 @@ Future<void> runRestoreFlow(
         if (done == RestoreDoneAction.undo) {
           await actions.undo(outcome);
           if (navigator.mounted) {
-            showAppSnackBar(navigator.context, message: l10n.backupUndoneSnack);
+            showAppSnackBar(
+              navigator.context,
+              message: outcome.addedAnalysisMediaStoreIds.isEmpty
+                  ? l10n.backupUndoneSnack
+                  : l10n.backupUndoneAnalysisStaysSnack,
+            );
           }
         }
         return;

@@ -6647,6 +6647,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupHoldsTagFixes => 'Tag fixes';
 
   @override
+  String get backupHoldsAnalysis => 'Song analysis';
+
+  @override
+  String backupAnalysisSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupAnalysisNone => 'None yet';
+
+  @override
+  String get backupAnalysisAddedNote => 'Added to songs that aren’t analysed on this phone yet';
+
+  @override
+  String get backupAnalysisSomeNote =>
+      'The others are already analysed, changed or not on this phone';
+
+  @override
+  String get backupAnalysisZeroNote =>
+      'The songs are already analysed, changed or not on this phone';
+
+  @override
   String get backupHoldsSettings => 'Settings';
 
   @override
@@ -6676,6 +6704,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String backupSizeKb(int kilobytes) {
     return '$kilobytes KB';
+  }
+
+  @override
+  String backupSizeMb(String megabytes) {
+    return '$megabytes MB';
   }
 
   @override
@@ -6864,6 +6897,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupUndoneSnack => 'Back to how things were before the restore';
+
+  @override
+  String get backupUndoneAnalysisStaysSnack => 'Back to how things were. The song analysis stays.';
 
   @override
   String get backupMissingHeader => 'Not on this phone';

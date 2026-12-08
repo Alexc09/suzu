@@ -26,4 +26,8 @@ abstract interface class SoundService {
   /// the active output's at once. Throws a `PlatformException` (`invalid-sound-settings`) for
   /// something that is not such settings; nothing changes then.
   Future<void> importSettings(Map<String, Object?> settings);
+
+  /// Gives the player the measured loudness (LUFS) of many songs at once, by MediaStore id (a
+  /// restore). Songs the phone measures itself are saved by Kotlin, without Dart.
+  Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
 }

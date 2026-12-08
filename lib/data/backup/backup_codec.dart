@@ -2,6 +2,7 @@ import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/old_sound_tags.dart';
 import '../logic/smart_rules.dart';
+import 'backup_analysis.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
 
@@ -20,16 +21,7 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
   'createdAt': _time(document.createdAt),
   'appVersion': ?document.appVersion,
   'songs': [
-    for (final song in document.songs)
-      {
-        'path': song.path,
-        'relativePath': song.relativePath,
-        'fileName': song.fileName,
-        'title': song.title,
-        'artist': song.artist,
-        'album': song.album,
-        'durationMs': song.durationMs,
-      },
+    for (final song in document.songs) backupSongKeyToJson(song),
   ],
   if (document.playlists case final playlists?)
     'playlists': [
@@ -106,7 +98,8 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
 
 /// Reads `backup.json`'s decoded JSON. Throws [BackupFileException]. An entry with an enum value
 /// this version does not know (a newer app's fix kind) is skipped, so newer backups still restore.
-BackupDocument backupFromJson(Object? json) {
+/// [analysis] comes from the zip's other files.
+BackupDocument backupFromJson(Object? json, {BackupAnalysis? analysis}) {
   if (json is! Map<String, Object?> || json['format'] != backupFormatId) {
     throw const BackupFileException(BackupFileProblem.notABackup, 'no backup format marker');
   }
@@ -121,11 +114,24 @@ BackupDocument backupFromJson(Object? json) {
     );
   }
   try {
-    return _Reader(json).document();
+    return _Reader(json).document(analysis);
   } on _DamagedEntry catch (e) {
     throw BackupFileException(BackupFileProblem.damaged, e.message);
   }
 }
+
+Map<String, Object?> backupSongKeyToJson(BackupSongKey song) => {
+  'path': song.path,
+  'relativePath': song.relativePath,
+  'fileName': song.fileName,
+  'title': song.title,
+  'artist': song.artist,
+  'album': song.album,
+  'durationMs': song.durationMs,
+};
+
+/// Reads [backupSongKeyToJson]'s map. Throws an [Exception] for a missing or wrong value.
+BackupSongKey backupSongKeyFromJson(Map<String, Object?> json) => _Reader._song(json);
 
 Map<String, Object?> _sortToJson(SongSortChoice sort) => {
   'by': sort.key.name,
@@ -145,7 +151,7 @@ class _Reader {
   final Map<String, Object?> _json;
   int _songCount = 0;
 
-  BackupDocument document() {
+  BackupDocument document(BackupAnalysis? analysis) {
     final songs = _list('songs', _song) ?? const <BackupSongKey>[];
     _songCount = songs.length;
     final settings = _json['settings'];
@@ -167,6 +173,7 @@ class _Reader {
       settings: settings as Map<String, Object?>?,
       soundSettings: soundSettings as Map<String, Object?>?,
       smartPlaylists: _list('smartPlaylists', _smartPlaylist),
+      analysis: analysis,
     );
   }
 
@@ -181,7 +188,7 @@ class _Reader {
     ];
   }
 
-  BackupSongKey _song(Map<String, Object?> e) => BackupSongKey(
+  static BackupSongKey _song(Map<String, Object?> e) => BackupSongKey(
     path: _string(e, 'path'),
     relativePath: _string(e, 'relativePath'),
     fileName: _string(e, 'fileName'),

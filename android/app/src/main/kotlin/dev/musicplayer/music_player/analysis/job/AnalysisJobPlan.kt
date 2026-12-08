@@ -176,6 +176,21 @@ object AnalysisJobPlan {
             isPaused = false,
         )
 
+    /**
+     * Takes [ids] out of the queue: they got their tags another way (a restored backup). They leave
+     * the run's counts too, so the rest still adds up.
+     */
+    fun remove(state: AnalysisJobState, ids: List<Long>): AnalysisJobState {
+        val removed = state.pending.toHashSet().apply { retainAll(ids.toHashSet()) }
+        val fillInsRemoved = removed.count { it in state.fillIn }
+        return state.copy(
+            pending = state.pending.filterNot { it in removed },
+            fillIn = state.fillIn - removed,
+            totalCount = state.totalCount - (removed.size - fillInsRemoved),
+            fillInTotalCount = state.fillInTotalCount - fillInsRemoved,
+        )
+    }
+
     fun schedule(state: AnalysisJobState): AnalysisSchedule =
         if (state.pending.isEmpty() || state.isPaused) AnalysisSchedule.None
         else AnalysisSchedule.Run(requiresCharging = state.onlyWhileCharging)

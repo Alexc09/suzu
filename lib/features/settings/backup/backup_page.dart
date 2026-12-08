@@ -141,6 +141,12 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               favourites: counts.favourites,
               ratings: counts.ratings,
               tagFixes: counts.tagFixes,
+              analysis: (
+                value: counts.analysedSongs == 0
+                    ? l10n.backupAnalysisNone
+                    : l10n.backupAnalysisSongs(counts.analysedSongs),
+                note: null,
+              ),
             ),
           BackupNote(l10n.backupMusicNotCopied),
           if (hasBackups && !state.hasFailed)

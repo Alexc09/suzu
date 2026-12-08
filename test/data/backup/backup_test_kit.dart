@@ -1,8 +1,13 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart';
 import 'package:music_player/data/backup/backup_folder.dart';
 import 'package:music_player/data/backup/backup_service.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/logic/embedding_codec.dart';
+import 'package:music_player/data/playlist_import/playlist_importer.dart' show BackgroundRunner;
 import 'package:music_player/data/settings/backup_settings_store.dart';
 import 'package:music_player/data/settings/key_value_settings.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -26,19 +31,22 @@ class BackupPhone {
     keyValues = KeyValueSettings(store);
     backupSettings = BackupSettingsStore(keyValues);
     folder = BackupFolder(this.folderFiles, backupSettings);
-    service = BackupService(
-      db: db,
-      settings: keyValues,
-      store: backupSettings,
-      folder: folder,
-      clock: clock.asClock,
-      tuning: tuning,
-      isPerPhoneSetting: isPerPhoneTestKey,
-      sound: sound,
-      appVersion: '1.0.0 (1)',
-      runInBackground: <R>(work) async => await work(),
-    );
+    service = serviceWith(<R>(work) async => await work());
   }
+
+  /// A service that runs its background work with [runInBackground].
+  BackupService serviceWith(BackgroundRunner runInBackground) => BackupService(
+    db: db,
+    settings: keyValues,
+    store: backupSettings,
+    folder: folder,
+    clock: clock.asClock,
+    tuning: tuning,
+    isPerPhoneSetting: isPerPhoneTestKey,
+    sound: sound,
+    appVersion: '1.0.0 (1)',
+    runInBackground: runInBackground,
+  );
 
   final AppDatabase db = inMemoryDatabase();
 
@@ -135,3 +143,64 @@ Future<Map<String, Object?>> userDataOf(AppDatabase db) async {
     ],
   };
 }
+
+/// A made-up embedding of the real size.
+Uint8List madeUpEmbedding(int seed) {
+  final random = Random(seed);
+  return encodeEmbedding(
+    Float32List.fromList([for (var i = 0; i < embeddingSize; i++) random.nextDouble() * 2 - 1]),
+  );
+}
+
+/// Made-up AI results with every column filled in, and values a rounded copy would lose.
+SongAnalysisRow fullResult(int songId) => SongAnalysisRow(
+  songId: songId,
+  source: AnalysisSource.phone,
+  style1: 'Pop---K-pop',
+  style1Score: 0.1 + 0.2,
+  style2: 'Rock---Indie Rock',
+  style2Score: 1 / 3,
+  style3: 'Jazz---Fusion',
+  style3Score: 1e-17,
+  hasVocals: true,
+  voiceProbability: 0.8765432109876543,
+  languageCode: 'ko',
+  languageProbability: 0.9,
+  languageVersion: 2,
+  bpm: 127.99999999999999,
+  bpmConfidence: 3.5,
+  musicalKey: 'Eb major',
+  keyStrength: 0.7,
+  tempoKeyVersion: 3,
+  loudnessLufs: -9.123456789,
+  loudnessVersion: 1,
+  danceability: 0.5,
+  moodHappy: 0.25,
+  moodSad: 1,
+  moodRelaxed: 0,
+  moodAggressive: 0.125,
+  soundParty: 0.6,
+  soundAcoustic: 0.4,
+  soundElectronic: 0.3,
+  instrumentScoresJson: '{"piano":0.971,"drums":1.0}',
+  embedding: madeUpEmbedding(7),
+  analysedAt: DateTime(2026, 3, 4, 5, 6, 7),
+);
+
+/// Made-up AI results with every optional column empty: parts not worked out yet.
+SongAnalysisRow bareResult(int songId) => SongAnalysisRow(
+  songId: songId,
+  source: AnalysisSource.imported,
+  hasVocals: false,
+  voiceProbability: 0.1,
+  languageVersion: 0,
+  tempoKeyVersion: 0,
+  loudnessVersion: 0,
+  danceability: 0.2,
+  moodHappy: 0.3,
+  moodSad: 0.4,
+  moodRelaxed: 0.5,
+  moodAggressive: 0.6,
+  embedding: madeUpEmbedding(8),
+  analysedAt: DateTime(2026, 1, 2),
+);

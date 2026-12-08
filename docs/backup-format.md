@@ -8,7 +8,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
 - Name: `backup-YYYY-MM-DD-HHMM.zip` in the phone's local time, for example
   `backup-2026-12-06-0930.zip`. When that name is already in the folder, `-2`, `-3` … is added
   (`backup-2026-12-06-0930-2.zip`), so a backup never replaces another file.
-- A zip file holding one entry, `backup.json` (UTF-8 JSON).
+- A zip file holding `backup.json` (UTF-8 JSON) and, when songs are analysed, their AI results in
+  `analysis.json` and `embeddings.bin` (AI results, below). Apps from before 2026-12-08 read only
+  `backup.json`.
 - The folder keeps the newest `backup.keepCount` (tuning.json, 10) files with such names. The app
   deletes only files named like this, never anything else in the folder, and only after a normal
   backup: the copy saved just before a restore deletes nothing. A backup that could not be written
@@ -95,6 +97,40 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   and the output playing now changes at once. Settings the sound engine can't read (no `outputs`
   list, or a newer `version`) stop the restore before anything else changes. Backups made before
   this key existed leave the sound as it is.
+
+## AI results
+Added 2026-12-08, so a new phone or a reinstall need not analyse every song again. Code:
+`backup_analysis_codec.dart`.
+```json
+{
+  "version": 1,
+  "model": "discogs-effnet-bsdynamic-1",
+  "songs": [
+    {"song": {"path": "…", "relativePath": "Music/Pop/", "fileName": "one.mp3", "title": "One",
+              "artist": "Someone", "album": "First", "durationMs": 200000},
+     "source": "phone", "style1": "Pop---K-pop", "style1Score": 0.52, "hasVocals": true,
+     "voiceProbability": 0.93, "languageCode": "ko", "languageVersion": 1, "bpm": 128.0,
+     "tempoKeyVersion": 1, "loudnessLufs": -9.1, "loudnessVersion": 1, "…": "…",
+     "analysedAt": "2026-12-06T08:30:00.000Z"}
+  ]
+}
+```
+- `analysis.json` has every column of the `song_analysis` table under its own name, but the song id
+  and the embedding. Values are exact, not rounded; an empty column is left out.
+- `embeddings.bin` holds the embeddings in the same order as `songs`: 1,280 little-endian float32
+  values (5,120 bytes) a song, nothing in between. It is stored in the zip without compression.
+- Each entry has its own song key and is not in `backup.json`'s `songs`, so a song with only AI
+  results never counts as "not on this phone".
+- Only songs whose files are on the phone are saved. Results with a broken value are left out.
+- `model` names the tagging model. Results of another model, or a newer `version`, are left out.
+- A restore only fills gaps: a song that has results keeps them. Songs are found as below, but the
+  length must fit (`backup.restoreDurationToleranceSeconds`) also when the path or file name is the
+  same: a trimmed or replaced file is analysed afresh. When two entries are found as one song, the
+  surer match wins (path, then folder and file name, then title).
+- The player's own copy of the loudness is filled in too. Undo restore keeps the added results.
+- A damaged or too large part (`backup.maxAnalysisMegabytes`, 128, for both files unpacked) is left
+  out and the rest of the backup restores. One broken song is skipped. A new backup stops adding
+  songs at the same limit.
 
 ## Growing the format
 - New data goes in new optional keys; `version` stays 1. A key that is missing means "this backup

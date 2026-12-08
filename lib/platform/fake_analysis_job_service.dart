@@ -256,6 +256,15 @@ class FakeAnalysisJobService implements AnalysisJobService {
   }
 
   @override
+  Future<void> remove(List<int> mediaStoreIds) async {
+    for (final id in mediaStoreIds) {
+      if (!pending.remove(id)) continue;
+      if (fillIns.remove(id) == null) totalCount--;
+    }
+    _emit();
+  }
+
+  @override
   Future<AnalysisJobStatus> status() async => currentStatus;
 
   @override

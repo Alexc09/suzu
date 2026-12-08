@@ -9092,6 +9092,42 @@ abstract class AppLocalizations {
   /// **'Tag fixes'**
   String get backupHoldsTagFixes;
 
+  /// Count row: songs with AI results (styles, moods, BPM and so on). The value is backupAnalysisSongs or backupAnalysisNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Song analysis'**
+  String get backupHoldsAnalysis;
+
+  /// Value of the Song analysis row; also “0 songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String backupAnalysisSongs(int count);
+
+  /// Value of the Song analysis row on the Backup page while no song is analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get backupAnalysisNone;
+
+  /// Under Song analysis in “Restore this backup?”.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to songs that aren’t analysed on this phone yet'**
+  String get backupAnalysisAddedNote;
+
+  /// Under Song analysis in “What came back”, when only some songs got theirs.
+  ///
+  /// In en, this message translates to:
+  /// **'The others are already analysed, changed or not on this phone'**
+  String get backupAnalysisSomeNote;
+
+  /// Under Song analysis in “What came back”, when no song got one.
+  ///
+  /// In en, this message translates to:
+  /// **'The songs are already analysed, changed or not on this phone'**
+  String get backupAnalysisZeroNote;
+
   /// Row; its value is “All”.
   ///
   /// In en, this message translates to:
@@ -9139,6 +9175,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kilobytes} KB'**
   String backupSizeKb(int kilobytes);
+
+  /// File size from 1 MB on, with one decimal (3.9).
+  ///
+  /// In en, this message translates to:
+  /// **'{megabytes} MB'**
+  String backupSizeMb(String megabytes);
 
   /// When a backup was made.
   ///
@@ -9427,6 +9469,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to how things were before the restore'**
   String get backupUndoneSnack;
+
+  /// Snackbar after Undo restore, when songs had got their analysis from the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were. The song analysis stays.'**
+  String get backupUndoneAnalysisStaysSnack;
 
   /// NEW wording, not in the design. Done sheet section: songs of the backup that were not found.
   ///

@@ -133,6 +133,7 @@ void main() {
       expect(t.keepCount, d.keepCount);
       expect(t.restoreDurationToleranceSeconds, d.restoreDurationToleranceSeconds);
       expect(t.maxBackupMegabytes, d.maxBackupMegabytes);
+      expect(t.maxAnalysisMegabytes, d.maxAnalysisMegabytes);
       expect(
         Tuning.parse('{"version": 1, "backup": {"keepCount": 0}}').problems,
         contains(startsWith('backup.keepCount = 0 is not valid')),

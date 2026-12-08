@@ -101,6 +101,8 @@ class EssentiaModels(
     companion object {
         const val EMBEDDING_SIZE = 1280
         const val MODELS_FOLDER = "models"
+
+        /** Dart's `embeddingModel` (embedding_codec.dart) is this name; backups carry it. */
         private const val EFFNET_FILE = "discogs-effnet-bsdynamic-1.onnx"
         private const val EFFNET_EMBEDDINGS = "embeddings"
         private const val HEAD_SUFFIX = "-discogs-effnet-1"

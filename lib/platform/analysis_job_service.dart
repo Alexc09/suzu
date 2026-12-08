@@ -40,6 +40,10 @@ abstract interface class AnalysisJobService {
   /// Stops the job and forgets the waiting songs. Analysed songs not yet taken stay.
   Future<void> cancel();
 
+  /// Takes these songs out of the queue: they got their tags another way (a restored backup).
+  /// Every other waiting song, and a pause, stay as they are.
+  Future<void> remove(List<int> mediaStoreIds);
+
   Future<AnalysisJobStatus> status();
 
   /// Every status change while the app runs.

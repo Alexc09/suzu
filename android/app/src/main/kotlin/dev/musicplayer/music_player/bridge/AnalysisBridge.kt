@@ -111,6 +111,11 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
+    override suspend fun removeFromJob(mediaStoreIds: List<Long>) = onDisk {
+        job.update { AnalysisJobPlan.remove(it, mediaStoreIds) }
+        scheduler.apply()
+    }
+
     override suspend fun getJobStatus(): AnalysisJobStatus =
         jobStatus(job.state.value, job.waiting.value, scheduler.isRunning().first())
 

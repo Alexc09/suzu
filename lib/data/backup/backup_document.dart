@@ -1,6 +1,7 @@
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/smart_rules.dart';
+import 'backup_analysis.dart';
 
 /// What a backup holds (docs/backup-format.md). Songs are listed once in [songs] and referred to
 /// by their place in that list, so the same song key is not written for every play.
@@ -22,6 +23,7 @@ class BackupDocument {
     this.settings,
     this.soundSettings,
     this.smartPlaylists,
+    this.analysis,
   });
 
   final DateTime createdAt;
@@ -49,6 +51,10 @@ class BackupDocument {
   /// Smart playlists' names and rules (no songs: their songs are worked out from the rules).
   /// Null in backups made before smart playlists existed: a restore then leaves them as they are.
   final List<BackupSmartPlaylist>? smartPlaylists;
+
+  /// The AI results of a backup that was read; null when it has none this app can use. Not set on
+  /// `BackupService.snapshot`: Undo keeps that in memory and leaves AI results alone.
+  final BackupAnalysis? analysis;
 
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);

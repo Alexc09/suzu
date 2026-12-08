@@ -71,6 +71,7 @@ import dev.musicplayer.music_player.bridge.PlaybackSettingsHostApi
 import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
+import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
@@ -198,7 +199,11 @@ class MainActivity : FlutterActivity() {
             LyricsBridge(audioPermission, lyricsReader, lyricsFolderGrants, lyricsFolderPicker),
         )
         // Sound engine (milestone 3).
-        val sound = SoundBridge(SoundEngine.inThisProcess(applicationContext), SoundEvents(messenger))
+        val sound = SoundBridge(
+            SoundEngine.inThisProcess(applicationContext),
+            SoundEvents(messenger),
+            SongLoudnessStore.inThisProcess(applicationContext),
+        )
         SoundHostApi.setUp(messenger, sound)
         soundBridge = sound
         // Android Auto and Bluetooth auto-play (milestone 6).

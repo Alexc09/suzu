@@ -4074,6 +4074,11 @@ interface AnalysisHostApi {
   suspend fun resumeJob()
   /** Stops the job and forgets the waiting songs. Analysed songs not yet taken stay. */
   suspend fun cancelJob()
+  /**
+   * Takes these songs out of the queue: they got their tags another way (a restored backup).
+   * Every other waiting song, and a pause, stay as they are.
+   */
+  suspend fun removeFromJob(mediaStoreIds: List<Long>)
   suspend fun getJobStatus(): AnalysisJobStatus
   /** Up to [maxCount] analysed songs, oldest first. They stay until [confirmResults]. */
   suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult>
@@ -4252,6 +4257,26 @@ interface AnalysisHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.cancelJob()
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.AnalysisHostApi.removeFromJob$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val mediaStoreIdsArg = args[0] as List<Long>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.removeFromJob(mediaStoreIdsArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)
@@ -4515,6 +4540,11 @@ interface SoundHostApi {
    * such a file; nothing changes then.
    */
   suspend fun importSoundSettings(settingsJson: String)
+  /**
+   * Saves measured loudness (LUFS) by MediaStore id, as the analysis job does for a song it
+   * measured: a restored backup brings many songs' at once. Returns when it is on the disk.
+   */
+  suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double>)
 
   companion object {
     /** The codec used by SoundHostApi. */
@@ -4608,6 +4638,26 @@ interface SoundHostApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.importSoundSettings(settingsJsonArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                BridgePigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.music_player.SoundHostApi.saveMeasuredLoudness$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lufsByMediaStoreIdArg = args[0] as Map<Long, Double>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.saveMeasuredLoudness(lufsByMediaStoreIdArg)
                 listOf(null)
               } catch (exception: Throwable) {
                 BridgePigeonUtils.wrapError(exception)

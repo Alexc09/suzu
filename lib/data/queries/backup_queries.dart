@@ -14,6 +14,7 @@ typedef BackupCounts = ({
   int favourites,
   int ratings,
   int tagFixes,
+  int analysedSongs,
 });
 
 /// Reads and writes for Settings › Backup and Restore from backup.
@@ -30,6 +31,7 @@ extension BackupQueries on AppDatabase {
       favourites: await count(favourites),
       ratings: await count(ratings),
       tagFixes: await count(labelFixes) + await count(tagFamilyFixes),
+      analysedSongs: await analysisQueries.presentAnalysedSongCount(),
     );
   }
 

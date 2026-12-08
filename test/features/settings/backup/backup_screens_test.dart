@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/clock.dart' as core;
+import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
@@ -20,9 +21,12 @@ import 'package:music_player/features/settings/backup/backup_file_picker.dart';
 import 'package:music_player/features/settings/backup/backup_page.dart';
 import 'package:music_player/features/settings/backup/backup_settings_group.dart';
 import 'package:music_player/features/settings/backup/backup_view_model.dart';
+import 'package:music_player/features/settings/backup/backup_widgets.dart';
 import 'package:music_player/features/settings/backup/backup_wiring.dart';
+import 'package:music_player/features/settings/backup/backup_wording.dart';
 import 'package:music_player/features/settings/backup/restore_actions.dart';
 import 'package:music_player/features/settings/backup/restore_page.dart';
+import 'package:music_player/features/settings/backup/restore_sheets.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/fake_backup_folder_service.dart';
 import 'package:music_player/platform/fake_system_service.dart';
@@ -30,8 +34,9 @@ import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
 
 import '../../../core/ui_test_kit.dart';
-import '../../../data/backup/backup_test_kit.dart' show seedPlaylist;
+import '../../../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist;
 import '../../../data/test_kit.dart';
+import '../../analysis_fakes.dart';
 
 const _folderUri = 'content://tree/primary%3AMusic%2FBackups';
 
@@ -60,6 +65,7 @@ class _Phone {
   );
   final _FakeBackupFilePicker picker = _FakeBackupFilePicker();
   final FakeSoundService sound = FakeSoundService();
+  final FakeAnalysis analysis = FakeAnalysis();
   final core.FixedClock clock = core.FixedClock(DateTime(2026, 12, 6, 9, 30));
 
   List<Override> get overrides => [
@@ -70,6 +76,7 @@ class _Phone {
     systemServiceProvider.overrideWithValue(system),
     backupFilePickerProvider.overrideWithValue(picker),
     core.clockProvider.overrideWithValue(clock),
+    ...analysis.overrides,
     backupBackgroundRunnerProvider.overrideWithValue(<R>(work) async => await work()),
   ];
 
@@ -410,6 +417,138 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Back to how things were before the restore'), findsOneWidget);
       expect(await phone.db.select(phone.db.playlists).get(), isEmpty);
+    });
+
+    testWidgets('Song analysis: on the Backup page, the restore sheet and What came back', (
+      tester,
+    ) async {
+      Finder row(String value) => find.descendant(
+        of: find.ancestor(of: find.text('Song analysis'), matching: find.byType(BackupCountRow)),
+        matching: find.text(value),
+      );
+      final other = _Phone(settings: _Phone.withFolder);
+      addTearDown(other.db.close);
+      final bytes = (await tester.runAsync(() async {
+        for (final id in await seedSongs(other.db, [
+          scannedSong(1, title: 'First song'),
+          scannedSong(2),
+        ])) {
+          await other.db.into(other.db.songAnalysis).insert(fullResult(id));
+        }
+        final container = ProviderContainer(overrides: other.overrides);
+        await container.read(backupServiceProvider).backUpNow();
+        container.dispose();
+        return other.folder.filesByFolder[_folderUri]!.values.single.bytes;
+      }))!;
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', bytes);
+
+      await show(tester, const BackupPage());
+      expect(row('None yet'), findsOneWidget);
+
+      Future<void> restore() async {
+        await tester.scrollUntilVisible(find.text('Yesterday, 3:00 AM'), 200);
+        await tester.ensureVisible(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        expect(row('2 songs'), findsOneWidget);
+        expect(row('Added to songs that aren’t analysed on this phone yet'), findsOneWidget);
+        await tester.ensureVisible(find.text('Restore'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+        expect(find.text('What came back'), findsOneWidget);
+      }
+
+      Future<void> undo() async {
+        await tester.tap(find.text('Undo restore'));
+        await tester.pumpAndSettle();
+      }
+
+      // This phone has one of them. The other is not listed as missing.
+      await restore();
+      expect(
+        row('The others are already analysed, changed or not on this phone'),
+        findsOneWidget,
+      );
+      expect(find.text('Not on this phone'), findsNothing);
+      expect(phone.analysis.restored, [
+        [1],
+      ]);
+      await undo();
+      expect(find.text('Back to how things were. The song analysis stays.'), findsOneWidget);
+      expect(row('1 song'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+
+      // It has its results now, so a second restore adds none.
+      await restore();
+      expect(row('0 songs'), findsOneWidget);
+      expect(
+        row('The songs are already analysed, changed or not on this phone'),
+        findsOneWidget,
+      );
+      await undo();
+      expect(find.text('Back to how things were before the restore'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+
+      // With both songs here and no results, all come back.
+      await phone.db.delete(phone.db.songAnalysis).go();
+      await seedSongs(phone.db, [scannedSong(2)]);
+      await restore();
+      expect(
+        find.descendant(of: find.byType(RestoreDoneSheet), matching: row('2 songs')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('already analysed'), findsNothing);
+    });
+
+    for (final (textScale, isBelow) in [(1.0, false), (2.0, true)]) {
+      testWidgets('a count ${isBelow ? 'below' : 'beside'} its words at text size $textScale', (
+        tester,
+      ) async {
+        await show(
+          tester,
+          const Center(
+            child: SizedBox(
+              width: 328,
+              child: BackupCountRow(
+                icon: Icons.star,
+                label: 'Song analysis',
+                value: '628 songs',
+                note: 'Added to songs that aren’t analysed on this phone yet',
+              ),
+            ),
+          ),
+          textScale: textScale,
+        );
+        final label = tester.getRect(find.text('Song analysis'));
+        final value = tester.getRect(find.text('628 songs'));
+        expect(value.top >= label.bottom, isBelow);
+        if (!isBelow) {
+          final card = tester.getRect(find.byType(BackupCountRow));
+          expect(value.right, closeTo(card.right - 16, 1));
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a backup without AI results shows no Song analysis row', (tester) async {
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', backupBytes);
+      await show(tester, const RestorePage());
+      await tester.tap(find.text('Yesterday, 3:00 AM'));
+      await tester.pumpAndSettle();
+      expect(find.text('Song analysis'), findsNothing);
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('What came back'), findsOneWidget);
+      expect(find.text('Song analysis'), findsNothing);
+    });
+
+    test('sizes: KB below 1 MB, then MB with one decimal', () {
+      final l10n = AppLocalizationsEn();
+      expect(backupSize(l10n, 10), '1\u00a0KB');
+      expect(backupSize(l10n, 1023 * 1024), '1023\u00a0KB');
+      expect(backupSize(l10n, 4 * 1024 * 1024 - 100000), '3.9\u00a0MB');
     });
 
     testWidgets('the copy saved before a restore is labelled, and "1 KB" stays together', (
