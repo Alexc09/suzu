@@ -1,7 +1,7 @@
 <!-- "Music Player" is a working title. The name is only in this heading. -->
 <h1 align="center">Music Player</h1>
 
-<h3 align="center">It has listened to every song you own.</h3>
+<h3 align="center">The Music Player that Knows</h3>
 
 <p align="center">
   A liquid-glass, offline music player for Android that analyzes your songs. AI models run locally. No ads, no account. 
@@ -17,22 +17,24 @@
 
 ## Smart tagging.
 
-&lt;APP&gt; uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
-which language the song is in. "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB) embeddings. Sound mixes group your whole library by similar traits.
-When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
+&lt;APP&gt; uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. 
+- OpenAI's Whisper (60 MB) detects which language the song is in.
+- "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB) embeddings.
+
+Sound mixes group your whole library by similar traits. When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
 ## Dresses for the song.
 
-The colours follow the cover of the song that is playing. Prefer one look? Switch that off. The themes are light, dark,
-pure black for an OLED screen, and the pastel Candy, Sky and Cloud.
+The colours follow the cover of the song that is playing. Or not. Select from multiple themes, including light, dark,
+pure black, pastel Candy, Sky, and Cloud.
 
 <img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 
 ## Mumble along with confidence.
 
-Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, and word by word when the lyrics have word times. A translation sits under each line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
+Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, word by word when the lyrics have word timings. A translation sits under each line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
 (a text file with a time for each line).
 
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
