@@ -34,8 +34,9 @@ pure black, pastel Candy, Sky, and Cloud.
 
 ## Mumble along with confidence.
 
-Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, word by word when the lyrics have word timings. A translation sits under each line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
-(a text file with a time for each line).
+Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, word by word when the lyrics have word timings. A translation sits under each line if there is one. Tap a line to jump to it.
+
+Already have the lyrics? &lt;APP&gt; also shows lyrics that are saved inside the music file, or in an `.lrc` file (a text file with timed lyrics) with the same name in the same folder, such as `My Song.mp3` and `My Song.lrc`.
 
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
@@ -58,7 +59,7 @@ can also use the artist, album, folder, year, rating or how often you played a s
 pitch and strength you want. The phone speaker, wired, USB and each Bluetooth device
 keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 
-<img src="docs/images/equalizer.webp" alt="The Sound page twice: Advanced with a curve of five points, and Simple with the same curve, presets and the bass and treble sliders.">
+<img src="docs/images/equalizer.webp" alt="The Sound page twice: Simple with a curve, presets and the bass and treble sliders, and Advanced with the same curve and its five points.">
 
 ## Your own Spotify Wrapped
 
