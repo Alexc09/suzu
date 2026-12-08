@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" alt="Three screens of <APP>: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
+  <img src="docs/images/hero.webp" alt="Three screens of &lt;APP&gt;: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
 </p>
 
 ## Smart tagging.
 
-<APP> uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
+&lt;APP&gt; uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB across 12 models) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
 which language the song is in. "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB) embeddings. Sound mixes group your whole library by similar traits.
 When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
@@ -95,7 +95,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 | Internet | Used for one thing: finding lyrics on [LRCLIB](https://lrclib.net). It is off until you turn it on, and then runs only when you tap "Find lyrics online". It sends the song's title, artist, album and length. |
 | Song analysis | Runs on the phone, now, only while charging, or not at all. |
 | Ads, accounts, tracking | None. |
-| Phone backup | If Android's own backup to your Google account is on, it can include <APP>'s data, as for most apps. |
+| Phone backup | If Android's own backup to your Google account is on, it can include &lt;APP&gt;'s data, as for most apps. |
 | Plays | MP3, M4A (AAC), FLAC, Ogg Vorbis, Opus and WAV files, as far as your Android version can decode them. |
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
@@ -106,7 +106,7 @@ M4A (AAC) files are cut without encoding them again, so the sound stays the same
 
 # Build it yourself
 
-<APP> is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
+&lt;APP&gt; is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
 for playback and some C++ for the song analysis.
 
 You need:
@@ -127,9 +127,9 @@ The first build needs the internet: it downloads the packages and the source of
 
 ## Add the AI models
 
-The models are not in this repository, because they have their own licence. Without them <APP> builds, and plays
+The models are not in this repository, because they have their own licence. Without them &lt;APP&gt; builds, and plays
 music as usual, but it can't analyse songs. So there are no AI tags, no sound mixes and no "More like this".
-In that case choose "Not now" when <APP> asks about song analysis, or Home keeps saying that it is starting.
+In that case choose "Not now" when &lt;APP&gt; asks about song analysis, or Home keeps saying that it is starting.
 
 To add them, run both steps in the repository's folder, then build again. The first one needs
 [uv](https://docs.astral.sh/uv/).
@@ -165,7 +165,7 @@ mkdir -p android/app/src/main/assets/models
 tool/get_whisper_model.sh
 ```
 
-Tempo and key need no model: that code is part of <APP>.
+Tempo and key need no model: that code is part of &lt;APP&gt;.
 
 ## Look inside
 
@@ -176,7 +176,7 @@ Tempo and key need no model: that code is part of <APP>.
 
 ## Licence
 
-<APP>'s code is under the [GNU General Public License v3](LICENSE).
+&lt;APP&gt;'s code is under the [GNU General Public License v3](LICENSE).
 
 Some parts have their own licence:
 
@@ -189,6 +189,6 @@ Some parts have their own licence:
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
 - **The AutoEq headphone corrections**: MIT.
 
-<APP> lists all its libraries and their licences under Settings › About and credits.
+&lt;APP&gt; lists all its libraries and their licences under Settings › About and credits.
 
 <sub>The songs, artists, covers and lyrics in the pictures are made up.</sub>
