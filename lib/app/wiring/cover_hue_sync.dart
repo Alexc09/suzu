@@ -36,8 +36,8 @@ Future<Uint8List?> decodeCoverPixels(Uint8List cover) async {
   }
 }
 
-/// Tells the theme the playing song's cover hue: the hue the cover is mostly made of, or
-/// the hue of its default cover when it has no picture or no colour. Read once by the main shell.
+/// Tells the theme the playing song's cover hue: the hue the cover is mostly made of,
+/// none when the cover has no colour, or the hue of its default cover when it has no picture. Read once by the main shell.
 class CoverHueSync {
   CoverHueSync(this._ref);
 
@@ -53,7 +53,7 @@ class CoverHueSync {
         .read(artworkCacheProvider)
         .load(rows.single.mediaStoreId, coverHueArtworkPx);
     final pixels = cover == null ? null : await _ref.read(coverPixelsProvider)(cover);
-    final hue = (pixels == null ? null : dominantHueOfRgba(pixels)) ?? defaultCoverHue('$songId');
+    final hue = pixels == null ? defaultCoverHue('$songId') : dominantHueOfRgba(pixels);
     // The song changed again while the cover loaded: that one sets the hue.
     if (!_ref.mounted || _latestSongId != songId) return;
     _ref.read(themeSettingsProvider.notifier).setCoverHue(hue);

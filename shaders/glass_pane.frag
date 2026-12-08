@@ -24,7 +24,7 @@ uniform float uRimBlur;
 uniform float uRimReach;   // dp outwards
 uniform vec4 uTint;        // surface colour, and how much of it
 uniform vec3 uTone;        // levelling of what is behind: saturation, contrast, brightness
-uniform float uRimLight;   // brightness of the rim
+uniform vec3 uEdge;        // saturation of the lens, then saturation and brightness of the rim
 uniform vec2 uLight;       // the reflection: at the top, and elsewhere
 // The fade this piece lies on. Drawing it here saves a second picture.
 uniform vec4 uVeil;        // opacity (0 = none), its lower edge in this piece's dp, blur, tint
@@ -106,15 +106,15 @@ void main() {
     float core = smoothstep(0.0, 1.0, e.x / uClear);
     c = body(p, uBlur);
     if (core < 1.0) {
-      vec3 lens = saturation(under(p - e.yz * k * uBend, uSharp), 1.5);
+      vec3 lens = saturation(under(p - e.yz * k * uBend, uSharp), uEdge.x);
       c = mix(lens, c, mix(0.45, 1.0, core));
     }
     float fromTop = (1.0 - e.z) * 0.5;
     float line = max(0.0, 1.0 - max(0.0, e.x - 1.0) / 0.8);
     float rim = min(1.0, line * (0.45 + 0.55 * fromTop) + 0.5 * fromTop * exp(-e.x / 4.5));
     if (rim > 0.004) {
-      vec3 outside = saturation(under(p + e.yz * k * uRimReach, uRimBlur), 2.6);
-      c = mix(c, clamp(outside * uRimLight, 0.0, 1.0), rim);
+      vec3 outside = saturation(under(p + e.yz * k * uRimReach, uRimBlur), uEdge.y);
+      c = mix(c, clamp(outside * uEdge.z, 0.0, 1.0), rim);
     }
   }
   float light = uTopOnly > 0.5 ? (p.y < 1.0 ? uLight.x : 0.0)

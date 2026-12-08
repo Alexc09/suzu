@@ -149,7 +149,7 @@ void main() {
 
   test('an old backup with a theme and a colour theme restores as one theme and the switch', () async {
     // What an older version saved; this phone has the new keys.
-    final other = _Phone(settings: {'themeMode': 'light', 'colorTheme': 'candy'});
+    final other = _Phone(settings: {'themeMode': 'dark', 'colorTheme': 'candy'});
     final otherContainer = ProviderContainer(overrides: other.overrides);
     final document = await otherContainer.read(backupServiceProvider).snapshot();
     otherContainer.dispose();
@@ -159,6 +159,7 @@ void main() {
     addTearDown(container.dispose);
     final settings = container.read(appSettingsProvider.notifier);
     await settings.setTheme(AppThemeChoice.dark);
+    await settings.setColoursFollowSong(false);
     (AppThemeChoice, bool) look() {
       final now = container.read(appSettingsProvider);
       return (now.theme, now.doColoursFollowSong);
@@ -172,11 +173,11 @@ void main() {
     final opening = await actions.pickFile() as RestoreReady;
     final outcome = await actions.restore(opening.document);
     await pumpEventQueue();
-    expect(look(), (AppThemeChoice.candy, false));
+    expect(look(), (AppThemeChoice.candy, true));
 
     await actions.undo(outcome);
     await pumpEventQueue();
-    expect(look(), (AppThemeChoice.dark, true));
+    expect(look(), (AppThemeChoice.dark, false));
   });
 
   group('automatic backup', () {

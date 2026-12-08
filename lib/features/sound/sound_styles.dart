@@ -101,9 +101,9 @@ abstract final class SoundAccent {
   }
 
   /// The AutoEq chip's Remove label: a darker primary in the light theme, `primary` in dark.
-  static Color removeColor(ColorScheme colors) => colors.brightness == Brightness.dark
+  static Color removeColor(ColorScheme colors, double hue) => colors.brightness == Brightness.dark
       ? colors.primary
-      : oklch(_removeLightness, _removeChroma, oklchHueOf(colors.primary));
+      : oklch(_removeLightness, _removeChroma, hue);
 
   /// The same number for the same id on every run (String.hashCode is not promised to be).
   static int _stableHash(String text) {

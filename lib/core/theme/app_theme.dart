@@ -69,8 +69,40 @@ ColorScheme buildAppColorScheme(AppPalette palette) {
 }
 
 /// The app's [ThemeData] for one theme and brightness (see [AppThemeChoice.palette]).
-ThemeData buildAppTheme(AppThemeChoice theme, Brightness brightness, {double? coverHue}) =>
-    buildAppThemeFromPalette(theme.palette(brightness, coverHue: coverHue));
+ThemeData buildAppTheme(AppThemeChoice theme, Brightness brightness, {double? coverHue}) {
+  final data = buildAppThemeFromPalette(theme.palette(brightness, coverHue: coverHue));
+  final nowPlaying = brightness == Brightness.light
+      ? theme.nowPlayingPalette(coverHue: coverHue)
+      : null;
+  if (nowPlaying == null) return data;
+  return data.copyWith(
+    extensions: [
+      ...data.extensions.values,
+      NowPlayingTheme(buildAppThemeFromPalette(nowPlaying)),
+    ],
+  );
+}
+
+/// The theme of the Now playing page in a pastel theme. It is part of the app's theme, so both
+/// change together when the song changes. The other themes have none: there the page has the app's.
+@immutable
+class NowPlayingTheme extends ThemeExtension<NowPlayingTheme> {
+  const NowPlayingTheme(this.data);
+
+  final ThemeData data;
+
+  static ThemeData of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<NowPlayingTheme>()?.data ?? theme;
+  }
+
+  @override
+  NowPlayingTheme copyWith({ThemeData? data}) => NowPlayingTheme(data ?? this.data);
+
+  @override
+  NowPlayingTheme lerp(NowPlayingTheme? other, double t) =>
+      other == null ? this : NowPlayingTheme(ThemeData.lerp(data, other.data, t));
+}
 
 ThemeData buildAppThemeFromPalette(AppPalette palette) {
   final scheme = buildAppColorScheme(palette);

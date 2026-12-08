@@ -210,7 +210,7 @@ class _Shade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = oklchChromaAndHue(context.colors.primary).hue;
+    final hue = context.appColors.hue;
     Color shade(double opacity) => oklch(_lightness, _chroma, hue, opacity);
     return LayoutBuilder(
       builder: (context, constraints) {

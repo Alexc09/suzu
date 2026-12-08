@@ -5,6 +5,7 @@ import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/widgets/option_rows.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/look_section.dart';
 import 'package:music_player/features/settings/theme_sheet.dart';
 
@@ -39,19 +40,52 @@ void main() {
       await expectAccessibleTapTargets(tester);
     });
 
-    testWidgets('the Theme sheet fits a narrow phone, ${variant.name}', (tester) async {
+    testWidgets('the Theme list on a narrow phone, ${variant.name}', (tester) async {
       usePhoneWindow(tester, size: const Size(360, 800));
       await tester.pumpWidget(
-        themedApp(
-          ThemeSheet(current: AppThemeChoice.sky, onPicked: (_) {}),
-          brightness: variant.brightness,
-          textScale: variant.textScale,
+        ProviderScope(
+          overrides: [sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore())],
+          child: themedApp(
+            const ThemeSheet(),
+            brightness: variant.brightness,
+            textScale: variant.textScale,
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(OptionRow), findsNWidgets(AppThemeChoice.values.length));
+      final lefts = {
+        for (final name in ['Light', 'Dark', 'AMOLED black', 'Candy', 'Sky', 'Cloud'])
+          tester.getCenter(find.text(name)).dx.round(),
+      };
+      expect(lefts, hasLength(variant.textScale >= 2 ? 1 : 3));
       expect(tester.takeException(), isNull);
       await expectAccessibleTapTargets(tester);
     });
   }
+
+  testWidgets('the small line of the switch says what it does in this theme', (tester) async {
+    usePhoneWindow(tester);
+    final container = ProviderContainer(
+      overrides: [sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore())],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: themedApp(const SingleChildScrollView(child: LookSection())),
+      ),
+    );
+    final settings = container.read(appSettingsProvider.notifier);
+    const end = 'take their colours from the cover of the song playing.';
+    for (final theme in AppThemeChoice.values) {
+      await settings.setTheme(theme);
+      await tester.pumpAndSettle();
+      final isPastel = theme.index >= AppThemeChoice.candy.index;
+      final start = isPastel ? 'Buttons and Now playing' : 'The background and buttons';
+      expect(find.text('$start $end'), findsOneWidget, reason: theme.name);
+    }
+    await settings.setColoursFollowSong(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Off. The colours stay the same for every song.'), findsOneWidget);
+  });
 }

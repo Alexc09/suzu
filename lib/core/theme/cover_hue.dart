@@ -10,7 +10,7 @@ const double _minChroma = 0.04;
 /// The hue (degrees, 0–360, OKLCH like the theme's) a cover is mostly made of, from its
 /// pixels as straight RGBA bytes (4 per pixel). The hue of each coloured pixel counts as much as
 /// its chroma, so a big plain area beats a few bright dots. Null when the cover has no colour
-/// (grey, black or white, or no pixels): the theme then keeps the song's default cover hue.
+/// (grey, black or white, or no pixels): the theme then keeps its own colours.
 double? dominantHueOfRgba(Uint8List rgba) {
   var x = 0.0;
   var y = 0.0;

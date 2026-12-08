@@ -6,6 +6,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/settings/colours_follow_song.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/song_cover.dart';
 import 'now_playing_background.dart';
@@ -62,8 +63,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// `.lq .player { --muted }`).
   static const double _mutedTextShare = 0.88;
 
-  ThemeData _theme(BuildContext context) {
-    final theme = Theme.of(context);
+  static ThemeData _withDarkerGrey(ThemeData theme) {
     final colors = theme.colorScheme;
     return theme.copyWith(
       colorScheme: colors.copyWith(
@@ -129,22 +129,26 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
         if (!didPop && _isLyricsMode) setState(() => _isLyricsMode = false);
       },
       child: Theme(
-        data: _themeWithSnackBarPlace(context, _theme(context)),
+        data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context))),
         child: RectReporter(
           onRect: _onPageRect,
           // Around the Scaffold, because messages are glass too.
           child: GlassScope(
             child: Scaffold(
-              body: NotificationListener<ScrollNotification>(
-                onNotification: _onScroll,
-                child: NotificationListener<OverscrollIndicatorNotification>(
-                  onNotification: _onOverscroll,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      NowPlayingBackground(art: hasCoverBehind ? _art(songId) : null),
-                      SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
-                    ],
+              // Inside the Scaffold: messages have the app's colours, like sheets and menus.
+              body: Theme(
+                data: _withDarkerGrey(NowPlayingTheme.of(context)),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: NotificationListener<OverscrollIndicatorNotification>(
+                    onNotification: _onOverscroll,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        NowPlayingBackground(art: hasCoverBehind ? _art(songId) : null),
+                        SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
+                      ],
+                    ),
                   ),
                 ),
               ),

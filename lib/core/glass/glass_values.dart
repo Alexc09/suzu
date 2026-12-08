@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 
@@ -95,17 +96,27 @@ enum GlassKind {
   /// Tinted with the card colour instead of the page colour; solid, it is the card colour too.
   final bool isCard;
 
-  Color tintColor(ColorScheme colors) => isCard ? colors.surfaceContainer : colors.surface;
+  /// The mini player has its own colour in a pastel theme, and more of it.
+  static const double pastelMiniPlayerTint = 0.78;
+
+  /// The colour over what is behind, with its share as the opacity.
+  Color tintColor(ColorScheme colors, AppColors appColors) {
+    if (this == miniPlayer && appColors.isPastel) {
+      return appColors.miniPlayer.withValues(alpha: pastelMiniPlayerTint);
+    }
+    return (isCard ? colors.surfaceContainer : colors.surface).withValues(alpha: tint);
+  }
 
   /// The plain surface of "No glass".
-  Color solidColor(ColorScheme colors) => switch (this) {
+  Color solidColor(ColorScheme colors, AppColors appColors) => switch (this) {
+    miniPlayer when appColors.isPastel => appColors.miniPlayer,
     _ when style == GlassStyle.veil => colors.surface,
     _ when isCard => colors.surfaceContainer,
     _ => colors.surfaceContainerHigh,
   };
 }
 
-/// What light and dark change in the glass.
+/// What light, dark and the pastel themes change in the glass.
 enum GlassTone {
   /// Black behind the glass becomes a 29% grey, white stays white.
   light(
@@ -113,6 +124,18 @@ enum GlassTone {
     contrast: 0.55,
     brightness: 1.29,
     rimBrightness: 1.15,
+    topLight: 0.9,
+    edgeLight: 0.35,
+  ),
+
+  /// [light] with a calmer edge: on a pastel page the strong one turns neon.
+  pastel(
+    saturation: 2,
+    contrast: 0.55,
+    brightness: 1.29,
+    lensSaturation: 1.15,
+    rimSaturation: 1.4,
+    rimBrightness: 1.05,
     topLight: 0.9,
     edgeLight: 0.35,
   ),
@@ -131,16 +154,25 @@ enum GlassTone {
     required this.saturation,
     required this.contrast,
     required this.brightness,
+    this.lensSaturation = 1.5,
+    this.rimSaturation = 2.6,
     required this.rimBrightness,
     required this.topLight,
     required this.edgeLight,
   });
 
-  factory GlassTone.of(Brightness brightness) => brightness == Brightness.dark ? dark : light;
+  factory GlassTone.of(Brightness brightness, {bool isPastel = false}) => switch (brightness) {
+    Brightness.dark => dark,
+    Brightness.light => isPastel ? pastel : light,
+  };
 
   final double saturation;
   final double contrast;
   final double brightness;
+
+  /// The bent edge, and the rim that takes its colour from outside.
+  final double lensSaturation;
+  final double rimSaturation;
   final double rimBrightness;
 
   /// Strength of the white reflection along the top edge, and along the others.

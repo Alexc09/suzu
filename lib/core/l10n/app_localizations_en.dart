@@ -1456,20 +1456,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeCloud => 'Cloud';
 
   @override
-  String get settingsThemeCandyNote => 'Pastel pink with aqua.';
-
-  @override
-  String get settingsThemeSkyNote => 'Pastel blue with pink.';
-
-  @override
-  String get settingsThemeCloudNote => 'Pastel lavender with baby blue.';
-
-  @override
   String get settingsColoursFollowSong => 'Colours follow the song';
 
   @override
   String get settingsColoursFollowSongNote =>
       'The background and buttons take their colours from the cover of the song playing.';
+
+  @override
+  String get settingsColoursFollowSongNotePastel =>
+      'Buttons and Now playing take their colours from the cover of the song playing.';
+
+  @override
+  String get settingsColoursFollowSongNoteOff => 'Off. The colours stay the same for every song.';
 
   @override
   String get settingsGroupAbout => 'About';
@@ -1657,8 +1655,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeSheetSubtitle => 'Changes the colours of the whole app.';
 
   @override
-  String get settingsThemeAmoledNote =>
-      'Pure black background. Saves battery on phones with AMOLED screens.';
+  String get settingsThemeDone => 'Done';
 
   @override
   String get settingsThemeSystemNoteNowDark => 'Light or dark, the same as your phone. Now: dark.';

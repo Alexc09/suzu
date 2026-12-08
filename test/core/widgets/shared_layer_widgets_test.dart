@@ -59,13 +59,13 @@ void main() {
               label: 'Look',
               children: [
                 OptionRow(
-                  icon: AppIcons.contrast,
+                  icon: AppIcons.palette,
                   title: 'Contrast',
                   subtitle: 'Standard',
                   onTap: () => taps++,
                 ),
                 SettingsSwitchRow(
-                  icon: AppIcons.formatPaint,
+                  icon: AppIcons.album,
                   title: 'Colour theme',
                   value: true,
                   onChanged: (_) {},

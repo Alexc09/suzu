@@ -48,38 +48,105 @@ void main() {
     expect({for (final pastel in pastels) pastel.palette(Brightness.light).surface}, hasLength(3));
   });
 
-  test('a pastel theme keeps its surfaces and text; its main colour follows the cover', () {
+  test('every pastel colour is the design\'s (tonal-themes.css)', () {
+    // --bg --sc --sch --primary --on-primary --sec --on-sec --on --muted --outline --inv --on-inv
+    // --inv-primary --mini-bg, then the scrim, the shadow and the own hue.
+    const design = {
+      AppThemeChoice.candy: (
+        'fcdcdf facbd8 f6bacd 8e2459 ffffff b0efef 0e4a4c 2e1426 5e3a52 d792ac 3a2737 ffeff4 '
+            'f498c2 feffbf',
+        Color.fromRGBO(46, 20, 38, 0.38),
+        Color.fromRGBO(120, 40, 80, 0.16),
+        358,
+      ),
+      AppThemeChoice.sky: (
+        'd1ebf6 bce0f0 a9d5ea 0d5280 ffffff f9d3e3 6a2448 0c2231 36505f 7fb4cd 163247 e6f3fa '
+            '7cc8f4 fefbba',
+        Color.fromRGBO(12, 34, 49, 0.38),
+        Color.fromRGBO(20, 80, 120, 0.16),
+        236,
+      ),
+      AppThemeChoice.cloud: (
+        'f1e4fd fddfe3 e4d0f6 335687 ffffff cfe6fa 1f4266 272033 544a64 bfa5d2 34303f fef0f2 '
+            'd4e9fa f4f4d0',
+        Color.fromRGBO(39, 32, 51, 0.36),
+        Color.fromRGBO(90, 60, 130, 0.14),
+        300,
+      ),
+    };
+    for (final MapEntry(key: theme, value: (colours, scrim, shadow, hue)) in design.entries) {
+      final palette = theme.palette(Brightness.light);
+      expect(
+        [
+          for (final colour in [
+            palette.surface,
+            palette.surfaceContainer,
+            palette.surfaceContainerHigh,
+            palette.primary,
+            palette.onPrimary,
+            palette.secondaryContainer,
+            palette.onSecondaryContainer,
+            palette.onSurface,
+            palette.onSurfaceVariant,
+            palette.outlineVariant,
+            palette.inverseSurface,
+            palette.onInverseSurface,
+            palette.inversePrimary,
+            palette.miniPlayer,
+          ])
+            colour.toARGB32().toRadixString(16).substring(2),
+        ].join(' '),
+        colours,
+        reason: theme.name,
+      );
+      expect(palette.scrim, scrim);
+      expect({for (final layer in palette.shadows) layer.color}, {shadow});
+      expect(palette.hue, hue);
+      expect(buildAppTheme(theme, Brightness.light).colorScheme.error, oklch(0.43, 0.16, 25));
+    }
+  });
+
+  test('a pastel theme with a cover hue: only the main colour follows, on Now playing all do', () {
+    const hue = 150.0;
     for (final pastel in pastels) {
-      final own = pastel.palette(Brightness.light);
-      final green = pastel.palette(Brightness.light, coverHue: 150);
-      for (final (read, name) in <(Color Function(AppPalette), String)>[
-        ((palette) => palette.surface, 'surface'),
-        ((palette) => palette.surfaceContainer, 'surfaceContainer'),
-        ((palette) => palette.surfaceContainerHigh, 'surfaceContainerHigh'),
-        ((palette) => palette.onSurface, 'onSurface'),
-        ((palette) => palette.onSurfaceVariant, 'onSurfaceVariant'),
-      ]) {
-        expect(read(green), read(own), reason: '${pastel.name} $name');
-      }
-      expect(oklchHueOf(green.primary), closeTo(150, 5));
-      expect(oklchHueOf(green.secondaryContainer), closeTo(150, 5));
+      final own = buildAppTheme(pastel, Brightness.light);
+      final app = buildAppTheme(pastel, Brightness.light, coverHue: hue);
+      List<Color> staying(ColorScheme colors) => [
+        colors.surface,
+        colors.surfaceContainer,
+        colors.surfaceContainerHigh,
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+        colors.onSurface,
+        colors.onSurfaceVariant,
+        colors.outlineVariant,
+        colors.inverseSurface,
+        colors.onInverseSurface,
+      ];
+      expect(staying(app.colorScheme), staying(own.colorScheme));
+      expect(app.extension<AppColors>()!.miniPlayer, own.extension<AppColors>()!.miniPlayer);
+      expect(app.colorScheme.primary, oklch(0.4, 0.12, hue));
+      expect(app.colorScheme.inversePrimary, oklch(0.82, 0.1, hue));
+
+      final page = app.extension<NowPlayingTheme>()!.data.colorScheme;
+      expect(page.primary, app.colorScheme.primary);
+      expect(page.surface, oklch(0.945, 0.035, hue));
+      expect(page.surfaceContainer, oklch(0.915, 0.045, hue));
+      expect(page.surfaceContainerHigh, oklch(0.885, 0.065, hue));
+      expect(page.secondaryContainer, oklch(0.86, 0.07, hue));
+      expect(page.onSecondaryContainer, oklch(0.24, 0.05, hue));
+      expect(page.onSurface, oklch(0.22, 0.03, hue));
+      expect(page.onSurfaceVariant, oklch(0.4, 0.03, hue));
+      expect(page.outlineVariant, oklch(0.72, 0.05, hue));
+
+      // No hue: the switch is off, or the cover has no colour.
+      expect(own.extension<NowPlayingTheme>()!.data.colorScheme, own.colorScheme);
     }
   });
 
   test('pastel themes are light also while the phone is dark', () {
     for (final pastel in pastels) {
       expect(pastel.themeMode, ThemeMode.light);
-    }
-  });
-
-  test('pastel pages, cards and bars are clearly tinted', () {
-    for (final pastel in pastels) {
-      final colors = buildAppTheme(pastel, Brightness.light).colorScheme;
-      final surfaces = [colors.surface, colors.surfaceContainer, colors.surfaceContainerHigh];
-      for (final surface in surfaces) {
-        // The Light theme's page has 0.008.
-        expect(oklchChromaAndHue(surface).chroma, greaterThan(0.025), reason: pastel.name);
-      }
     }
   });
 
@@ -91,28 +158,35 @@ void main() {
 
     for (final pastel in pastels) {
       for (final hue in [null, for (var hue = 0.0; hue < 360; hue += 10) hue]) {
-        final colors = buildAppTheme(pastel, Brightness.light, coverHue: hue).colorScheme;
-        for (final (text, background) in [
-          for (final surface in [
-            colors.surface,
-            colors.surfaceContainer,
-            colors.surfaceContainerHigh,
-          ]) ...[
-            (colors.onSurface, surface),
-            (colors.onSurfaceVariant, surface),
-            (colors.primary, surface),
-            (colors.error, surface),
-          ],
-          (colors.onPrimary, colors.primary),
-          (colors.onSecondaryContainer, colors.secondaryContainer),
-          (colors.onInverseSurface, colors.inverseSurface),
-          (colors.inversePrimary, colors.inverseSurface),
+        final app = buildAppTheme(pastel, Brightness.light, coverHue: hue);
+        final mini = app.extension<AppColors>()!.miniPlayer;
+        for (final (colors, surfaces) in [
+          (app.colorScheme, [mini]),
+          (app.extension<NowPlayingTheme>()!.data.colorScheme, <Color>[]),
         ]) {
-          expect(
-            contrast(text, background),
-            greaterThanOrEqualTo(4.5),
-            reason: '${pastel.name}, cover hue $hue: $text on $background',
-          );
+          for (final (text, background) in [
+            for (final surface in [
+              ...surfaces,
+              colors.surface,
+              colors.surfaceContainer,
+              colors.surfaceContainerHigh,
+            ]) ...[
+              (colors.onSurface, surface),
+              (colors.onSurfaceVariant, surface),
+              (colors.primary, surface),
+              (colors.error, surface),
+            ],
+            (colors.onPrimary, colors.primary),
+            (colors.onSecondaryContainer, colors.secondaryContainer),
+            (colors.onInverseSurface, colors.inverseSurface),
+            (colors.inversePrimary, colors.inverseSurface),
+          ]) {
+            expect(
+              contrast(text, background),
+              greaterThanOrEqualTo(4.5),
+              reason: '${pastel.name}, cover hue $hue: $text on $background',
+            );
+          }
         }
       }
     }

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import 'glass_engine.dart';
 import 'glass_paint.dart';
@@ -36,6 +37,7 @@ class GlassPane extends StatelessWidget {
     pieces: GlassScope.maybePiecesOf(context),
     programs: GlassHost.programsOf(context),
     colors: context.colors,
+    appColors: context.appColors,
     shadows: context.appColors.shadows,
     pixelRatio: MediaQuery.devicePixelRatioOf(context),
     child: Material(type: MaterialType.transparency, child: child),
@@ -72,6 +74,7 @@ class GlassVeilPane extends StatelessWidget {
         pieces: GlassScope.maybePiecesOf(context),
         programs: GlassHost.programsOf(context),
         colors: context.colors,
+        appColors: context.appColors,
         shadows: const [],
         pixelRatio: MediaQuery.devicePixelRatioOf(context),
         child: content,
@@ -82,17 +85,20 @@ class GlassVeilPane extends StatelessWidget {
 }
 
 class _PaneArea extends SingleChildRenderObjectWidget {
-  const _PaneArea({
+  _PaneArea({
     required this.kind,
     required this.radius,
     required this.veilOpacity,
     required this.pieces,
     required this.programs,
     required this.colors,
+    required AppColors appColors,
     required this.shadows,
     required this.pixelRatio,
     required super.child,
-  });
+  }) : tone = GlassTone.of(colors.brightness, isPastel: appColors.isPastel),
+       tint = kind.tintColor(colors, appColors),
+       solidColor = kind.solidColor(colors, appColors);
 
   final GlassKind kind;
   final double radius;
@@ -100,10 +106,11 @@ class _PaneArea extends SingleChildRenderObjectWidget {
   final GlassScopePieces? pieces;
   final GlassPrograms? programs;
   final ColorScheme colors;
+  final GlassTone tone;
+  final Color tint;
+  final Color solidColor;
   final List<BoxShadow> shadows;
   final double pixelRatio;
-
-  GlassTone get tone => GlassTone.of(colors.brightness);
 
   bool looksLike(_PaneArea other) =>
       kind == other.kind &&
@@ -112,6 +119,9 @@ class _PaneArea extends SingleChildRenderObjectWidget {
       pieces == other.pieces &&
       programs == other.programs &&
       colors == other.colors &&
+      tone == other.tone &&
+      tint == other.tint &&
+      solidColor == other.solidColor &&
       listEquals(shadows, other.shadows) &&
       pixelRatio == other.pixelRatio;
 
@@ -220,6 +230,7 @@ class RenderGlassPane extends RenderProxyBox implements GlassPiece {
       kind: _config.kind,
       tone: _config.tone,
       colors: _config.colors,
+      tint: _config.tint,
       size: size,
       radius: _radius,
       pixelRatio: _config.pixelRatio,
@@ -258,7 +269,7 @@ class RenderGlassPane extends RenderProxyBox implements GlassPiece {
   }
 
   void _drawSolid(Canvas canvas, Rect box, {required bool isVeil}) {
-    final color = _config.kind.solidColor(_config.colors);
+    final color = _config.solidColor;
     final paint = Paint()..color = color;
     if (isVeil) {
       Color at(double strength) =>

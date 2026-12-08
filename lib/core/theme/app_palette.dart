@@ -11,6 +11,7 @@ import 'oklch.dart';
 class AppPalette {
   const AppPalette({
     required this.brightness,
+    required this.hue,
     required this.surface,
     required this.surfaceContainer,
     required this.surfaceContainerHigh,
@@ -26,10 +27,14 @@ class AppPalette {
     required this.inversePrimary,
     required this.scrim,
     required this.shadows,
+    required this.miniPlayer,
     this.isPastel = false,
   });
 
   final Brightness brightness;
+
+  /// `--h`: the OKLCH hue of what is only tinted, like the fades on pictures.
+  final double hue;
 
   /// `--bg`: page background.
   final Color surface;
@@ -76,6 +81,9 @@ class AppPalette {
   /// `--shadow`: only on floating things (mini player, menus, snackbar, Now playing cover).
   final List<BoxShadow> shadows;
 
+  /// `--mini-bg`: the mini player, as the Theme list shows it.
+  final Color miniPlayer;
+
   /// Candy, Sky or Cloud: the surfaces are clearly tinted.
   final bool isPastel;
 
@@ -92,6 +100,7 @@ class AppPalette {
     assert(isDark, 'AMOLED black is a variant of the dark palette.');
     return AppPalette(
       brightness: brightness,
+      hue: hue,
       surface: _black,
       surfaceContainer: mixWithBlack(primary, _amoledContainerShare),
       surfaceContainerHigh: mixWithBlack(primary, _amoledContainerHighShare),
@@ -107,17 +116,20 @@ class AppPalette {
       inversePrimary: inversePrimary,
       scrim: scrim,
       shadows: shadows,
+      miniPlayer: mixWithBlack(primary, _amoledMiniPlayerShare),
     );
   }
 
   static const Color _black = Color(0xFF000000);
   static const double _amoledContainerShare = 0.09;
   static const double _amoledContainerHighShare = 0.15;
+  static const double _amoledMiniPlayerShare = 0.14;
 
   @override
   bool operator ==(Object other) =>
       other is AppPalette &&
       other.brightness == brightness &&
+      other.hue == hue &&
       other.surface == surface &&
       other.surfaceContainer == surfaceContainer &&
       other.surfaceContainerHigh == surfaceContainerHigh &&
@@ -132,11 +144,12 @@ class AppPalette {
       other.onInverseSurface == onInverseSurface &&
       other.inversePrimary == inversePrimary &&
       other.scrim == scrim &&
+      other.miniPlayer == miniPlayer &&
       other.isPastel == isPastel &&
       _sameShadows(other.shadows, shadows);
 
   @override
-  int get hashCode => Object.hash(brightness, surface, primary, onSurface, isPastel);
+  int get hashCode => Object.hash(brightness, hue, surface, primary, onSurface, isPastel);
 
   static bool _sameShadows(List<BoxShadow> a, List<BoxShadow> b) {
     if (a.length != b.length) return false;
@@ -199,6 +212,7 @@ abstract final class TonalPalette {
   static AppPalette light([double hue = tonalDefaultHue]) {
     return AppPalette(
       brightness: Brightness.light,
+      hue: hue,
       surface: _lightSurface.at(hue),
       surfaceContainer: _lightContainer.at(hue),
       surfaceContainerHigh: _lightContainerHigh.at(hue),
@@ -217,12 +231,14 @@ abstract final class TonalPalette {
         _lightShadowNear.at(hue, _lightShadowOpacity),
         _lightShadowFar.at(hue, _lightShadowOpacity),
       ),
+      miniPlayer: _lightContainerHigh.at(hue),
     );
   }
 
   static AppPalette dark([double hue = tonalDefaultHue]) {
     return AppPalette(
       brightness: Brightness.dark,
+      hue: hue,
       surface: _darkSurface.at(hue),
       surfaceContainer: _darkContainer.at(hue),
       surfaceContainerHigh: _darkContainerHigh.at(hue),
@@ -238,6 +254,7 @@ abstract final class TonalPalette {
       inversePrimary: _darkInversePrimary.at(hue),
       scrim: darkScrim,
       shadows: darkShadows,
+      miniPlayer: _darkContainerHigh.at(hue),
     );
   }
 }

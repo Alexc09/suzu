@@ -60,6 +60,23 @@ void main() {
     expect(coverHue(), defaultCoverHue('${h.songIds[0]}'));
   });
 
+  test('a cover without colour gives no hue, so the theme keeps its own colours', () async {
+    await start(
+      artwork: {
+        1: greenRgba,
+        2: Uint8List.fromList([
+          for (var i = 0; i < 20; i++) ...[120, 120, 120, 255],
+        ]),
+      },
+    );
+    await h.controller.playSongs(h.songIds, listName: 'Made-up list');
+    await settle();
+    expect(coverHue(), isNotNull);
+    await h.player.skipToNext();
+    await settle();
+    expect(coverHue(), isNull);
+  });
+
   test('the next song changes the hue', () async {
     await start(artwork: {1: greenRgba});
     await h.controller.playSongs(h.songIds, listName: 'Made-up list');

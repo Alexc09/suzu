@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 import 'oklch.dart';
 
-/// Colour tokens that have no Material 3 role: the shadow pair, the row divider (spec §1.1, §1.2, §1.5), the amber caution card, and whether the theme is pastel. Read with
-/// `AppColors.of(context)`.
+/// Colour tokens that have no Material 3 role: the shadow pair, the row divider (spec §1.1, §1.2, §1.5), the amber caution card, the
+/// hue, the mini player's colour and whether the theme is pastel. Read with `AppColors.of(context)`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -13,6 +13,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.pressedOverlay,
     required this.cautionContainer,
     required this.onCautionContainer,
+    required this.hue,
+    required this.miniPlayer,
     required this.isPastel,
   });
 
@@ -22,6 +24,8 @@ class AppColors extends ThemeExtension<AppColors> {
     pressedOverlay: palette.onSurface.withValues(alpha: _pressedOverlayOpacity),
     cautionContainer: palette.isDark ? _darkCautionContainer : _lightCautionContainer,
     onCautionContainer: palette.isDark ? _darkOnCautionContainer : _lightOnCautionContainer,
+    hue: palette.hue,
+    miniPlayer: palette.miniPlayer,
     isPastel: palette.isPastel,
   );
 
@@ -43,6 +47,12 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color cautionContainer;
   final Color onCautionContainer;
 
+  /// See [AppPalette.hue].
+  final double hue;
+
+  /// See [AppPalette.miniPlayer].
+  final Color miniPlayer;
+
   /// See [AppPalette.isPastel].
   final bool isPastel;
 
@@ -59,6 +69,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? pressedOverlay,
     Color? cautionContainer,
     Color? onCautionContainer,
+    double? hue,
+    Color? miniPlayer,
     bool? isPastel,
   }) => AppColors(
     divider: divider ?? this.divider,
@@ -66,6 +78,8 @@ class AppColors extends ThemeExtension<AppColors> {
     pressedOverlay: pressedOverlay ?? this.pressedOverlay,
     cautionContainer: cautionContainer ?? this.cautionContainer,
     onCautionContainer: onCautionContainer ?? this.onCautionContainer,
+    hue: hue ?? this.hue,
+    miniPlayer: miniPlayer ?? this.miniPlayer,
     isPastel: isPastel ?? this.isPastel,
   );
 
@@ -78,6 +92,9 @@ class AppColors extends ThemeExtension<AppColors> {
       pressedOverlay: Color.lerp(pressedOverlay, other.pressedOverlay, t)!,
       cautionContainer: Color.lerp(cautionContainer, other.cautionContainer, t)!,
       onCautionContainer: Color.lerp(onCautionContainer, other.onCautionContainer, t)!,
+      // The short way round the colour wheel.
+      hue: hue + ((other.hue - hue + 540) % 360 - 180) * t,
+      miniPlayer: Color.lerp(miniPlayer, other.miniPlayer, t)!,
       isPastel: t < 0.5 ? isPastel : other.isPastel,
     );
   }

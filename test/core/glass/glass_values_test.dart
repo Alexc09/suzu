@@ -4,6 +4,7 @@ import 'package:music_player/core/glass/glass_drop.dart';
 import 'package:music_player/core/glass/glass_pane_uniforms.dart';
 import 'package:music_player/core/glass/glass_picture.dart';
 import 'package:music_player/core/glass/glass_values.dart';
+import 'package:music_player/core/theme/app_colors.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
@@ -28,20 +29,37 @@ void main() {
   });
 
   test('menus and sheets take the card colour, the rest page colour, solid: a higher surface', () {
-    final colors = buildAppTheme(AppThemeChoice.system, Brightness.light).colorScheme;
-    expect(GlassKind.sheet.tintColor(colors), colors.surfaceContainer);
-    expect(GlassKind.sheet.solidColor(colors), colors.surfaceContainer);
-    expect(GlassKind.miniPlayer.tintColor(colors), colors.surface);
-    expect(GlassKind.miniPlayer.solidColor(colors), colors.surfaceContainerHigh);
-    expect(GlassKind.topVeil.solidColor(colors), colors.surface);
+    final theme = buildAppTheme(AppThemeChoice.system, Brightness.light);
+    final colors = theme.colorScheme;
+    final appColors = theme.extension<AppColors>()!;
+    Color tint(GlassKind kind) => kind.tintColor(colors, appColors);
+    Color solid(GlassKind kind) => kind.solidColor(colors, appColors);
+    expect(tint(GlassKind.sheet), colors.surfaceContainer.withValues(alpha: 0.84));
+    expect(solid(GlassKind.sheet), colors.surfaceContainer);
+    expect(tint(GlassKind.miniPlayer), colors.surface.withValues(alpha: 0.5));
+    expect(solid(GlassKind.miniPlayer), colors.surfaceContainerHigh);
+    expect(solid(GlassKind.topVeil), colors.surface);
+  });
+
+  test('a pastel theme has its yellow mini player and a calmer edge', () {
+    final theme = buildAppTheme(AppThemeChoice.candy, Brightness.light);
+    final appColors = theme.extension<AppColors>()!;
+    const yellow = Color(0xFFFEFFBF);
+    const mini = GlassKind.miniPlayer;
+    expect(mini.tintColor(theme.colorScheme, appColors), yellow.withValues(alpha: 0.78));
+    expect(mini.solidColor(theme.colorScheme, appColors), yellow);
+    final tone = GlassTone.of(Brightness.light, isPastel: true);
+    expect((tone.lensSaturation, tone.rimSaturation, tone.rimBrightness), (1.15, 1.4, 1.05));
+    expect((GlassTone.light.lensSaturation, GlassTone.light.rimSaturation), (1.5, 2.6));
   });
 
   for (final brightness in Brightness.values) {
     for (final theme in AppThemeChoice.values) {
       test('solid pieces are opaque and keep 4.5:1 text contrast: $theme, $brightness', () {
-        final colors = buildAppTheme(theme, brightness).colorScheme;
+        final data = buildAppTheme(theme, brightness);
+        final colors = data.colorScheme;
         for (final kind in GlassKind.values) {
-          final surface = kind.solidColor(colors);
+          final surface = kind.solidColor(colors, data.extension<AppColors>()!);
           expect(surface.a, 1, reason: '$kind');
           final lights = [surface.computeLuminance(), colors.onSurface.computeLuminance()]..sort();
           expect((lights.last + 0.05) / (lights.first + 0.05), greaterThan(4.5), reason: '$kind');
@@ -51,13 +69,14 @@ void main() {
   }
 
   test('the shader gets one number per uniform, for every kind and theme', () {
-    const floatUniforms = 38;
+    const floatUniforms = 40;
     for (final kind in GlassKind.values) {
       for (final brightness in Brightness.values) {
         final uniforms = glassPaneUniforms(
           kind: kind,
           tone: GlassTone.of(brightness),
           colors: buildAppTheme(AppThemeChoice.system, brightness).colorScheme,
+          tint: const Color(0x80FFFFFF),
           size: const Size(100, 50),
           radius: 10,
           pixelRatio: 2,

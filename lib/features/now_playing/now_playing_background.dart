@@ -89,17 +89,12 @@ class _NowPlayingBackgroundState extends State<NowPlayingBackground> {
     final art = widget.art;
     if (art == null || GlassHost.programsOf(context) == null) {
       final isAmoled = colors.surface == const Color(0xFF000000);
-      // Pastel cards keep the theme's colour, so the fade takes the cover's from the highlights.
-      final isCoverFade = art != null && context.appColors.isPastel;
       return DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              isCoverFade ? colors.secondaryContainer : colors.surfaceContainerHigh,
-              colors.surface,
-            ],
+            colors: [colors.surfaceContainerHigh, colors.surface],
             stops: [0, isAmoled ? _amoledFadeEnd : _fadeEnd],
           ),
         ),

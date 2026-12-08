@@ -21,6 +21,7 @@ import '../features/sound/sound_page.dart';
 import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
 import 'shell/main_tab.dart';
+import 'theme_settings.dart';
 import 'wiring/app_navigation.dart';
 import 'wiring/feature_actions.dart';
 import 'wiring/lyrics_wiring.dart';
@@ -81,6 +82,9 @@ List<Override> appOverrides(StartupValues startup) => [
   ),
   coloursFollowSongProvider.overrideWith(
     (ref) => ref.watch(appSettingsProvider.select((settings) => settings.doColoursFollowSong)),
+  ),
+  coverHueProvider.overrideWith(
+    (ref) => ref.watch(themeSettingsProvider.select((settings) => settings.coverHue)),
   ),
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(

@@ -9,6 +9,7 @@ import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/credits.dart';
 import 'package:music_player/features/settings/settings_page.dart';
 import 'package:music_player/features/settings/settings_ports.dart';
+import 'package:music_player/features/settings/theme_sheet.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/platform/fake_car_service.dart';
@@ -182,10 +183,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Candy'));
     await tester.pumpAndSettle();
-    expect(find.text('Pastel pink with aqua.'), findsNothing); // sheet closed
+    expect(AppSettings.fromJson(store.saved).theme, AppThemeChoice.candy);
+    // The list stays open, for the next one.
+    await tester.tap(find.text('Sky'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ThemeSheet), findsNothing);
     final saved = AppSettings.fromJson(store.saved);
-    expect((saved.theme, saved.doColoursFollowSong), (AppThemeChoice.candy, false));
-    expect(find.text('Candy'), findsOneWidget); // the row's subtitle
+    expect((saved.theme, saved.doColoursFollowSong), (AppThemeChoice.sky, false));
+    expect(find.text('Sky'), findsOneWidget); // the row's subtitle
   });
 
   testWidgets('the Theme row says what Follow system is now', (tester) async {

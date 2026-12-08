@@ -11,7 +11,8 @@ class ThemeSettings {
 
   final AppThemeChoice theme;
 
-  /// Null uses the theme's own colours: "Colours follow the song" is off, or nothing has played.
+  /// Null uses the theme's own colours: "Colours follow the song" is off, nothing has played, or
+  /// the cover has no colour.
   final double? coverHue;
 
   @override
@@ -36,8 +37,8 @@ class ThemeSettingsNotifier extends Notifier<ThemeSettings> {
     return ThemeSettings(theme: theme, coverHue: doColoursFollowSong ? _latestCoverHue : null);
   }
 
-  /// The playing song's cover hue (spec §1.1).
-  void setCoverHue(double hue) {
+  /// The playing song's cover hue, or null when the cover has no colour.
+  void setCoverHue(double? hue) {
     _latestCoverHue = hue;
     if (ref.read(appSettingsProvider).doColoursFollowSong) {
       state = ThemeSettings(theme: state.theme, coverHue: hue);

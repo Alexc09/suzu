@@ -2090,24 +2090,6 @@ abstract class AppLocalizations {
   /// **'Cloud'**
   String get settingsThemeCloud;
 
-  /// No description provided for @settingsThemeCandyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Pastel pink with aqua.'**
-  String get settingsThemeCandyNote;
-
-  /// No description provided for @settingsThemeSkyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Pastel blue with pink.'**
-  String get settingsThemeSkyNote;
-
-  /// No description provided for @settingsThemeCloudNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Pastel lavender with baby blue.'**
-  String get settingsThemeCloudNote;
-
   /// No description provided for @settingsColoursFollowSong.
   ///
   /// In en, this message translates to:
@@ -2119,6 +2101,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The background and buttons take their colours from the cover of the song playing.'**
   String get settingsColoursFollowSongNote;
+
+  /// No description provided for @settingsColoursFollowSongNotePastel.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons and Now playing take their colours from the cover of the song playing.'**
+  String get settingsColoursFollowSongNotePastel;
+
+  /// No description provided for @settingsColoursFollowSongNoteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. The colours stay the same for every song.'**
+  String get settingsColoursFollowSongNoteOff;
 
   /// No description provided for @settingsGroupAbout.
   ///
@@ -2426,11 +2420,11 @@ abstract class AppLocalizations {
   /// **'Changes the colours of the whole app.'**
   String get settingsThemeSheetSubtitle;
 
-  /// No description provided for @settingsThemeAmoledNote.
+  /// No description provided for @settingsThemeDone.
   ///
   /// In en, this message translates to:
-  /// **'Pure black background. Saves battery on phones with AMOLED screens.'**
-  String get settingsThemeAmoledNote;
+  /// **'Done'**
+  String get settingsThemeDone;
 
   /// No description provided for @settingsThemeSystemNoteNowDark.
   ///

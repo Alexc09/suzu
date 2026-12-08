@@ -197,7 +197,7 @@ class _AutoEqSourceChip extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     l10n.soundAutoEqRemove,
-                    style: textStyle.copyWith(color: SoundAccent.removeColor(colors)),
+                    style: textStyle.copyWith(color: SoundAccent.removeColor(colors, context.appColors.hue)),
                   ),
                 ),
               ),

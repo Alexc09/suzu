@@ -63,7 +63,6 @@ abstract final class AppIcons {
   static const IconData cloudOff = IconData(0xe2c1, fontFamily: fontFamily); // cloud_off
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
   static const IconData computer = IconData(0xe30a, fontFamily: fontFamily); // computer
-  static const IconData contrast = IconData(0xeb37, fontFamily: fontFamily); // contrast
   static const IconData contentCut = IconData(0xe14e, fontFamily: fontFamily); // content_cut
   static const IconData createNewFolder = IconData(
     0xe2cc,
@@ -104,7 +103,6 @@ abstract final class AppIcons {
     0xe242,
     fontFamily: fontFamily,
   ); // format_list_numbered
-  static const IconData formatPaint = IconData(0xe243, fontFamily: fontFamily); // format_paint
   static const IconData gppMaybe = IconData(0xf014, fontFamily: fontFamily); // gpp_maybe
   static const IconData graphicEq = IconData(0xe1b8, fontFamily: fontFamily); // graphic_eq
   static const IconData gridView = IconData(0xe9b0, fontFamily: fontFamily); // grid_view
@@ -138,6 +136,7 @@ abstract final class AppIcons {
   // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
+  static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
   static const IconData pauseCircle = IconData(0xe1a2, fontFamily: fontFamily); // pause_circle
   static const IconData person = IconData(0xf0d3, fontFamily: fontFamily); // person

@@ -114,7 +114,7 @@ class _Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final hue = oklchHueOf(context.colors.primary);
+    final hue = context.appColors.hue;
     final ink = oklch(0.13, 0.02, hue);
     final words = oklch(0.985, 0.005, hue);
     return Stack(

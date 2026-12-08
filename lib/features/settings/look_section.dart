@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 
 import 'app_language_page.dart';
 import 'app_languages.dart';
@@ -30,19 +31,22 @@ class LookSection extends ConsumerWidget {
       label: l10n.settingsGroupLook,
       children: [
         OptionRow(
-          icon: AppIcons.contrast,
+          icon: AppIcons.palette,
           title: l10n.settingsTheme,
           subtitle: themeChoiceSummary(l10n, theme, MediaQuery.platformBrightnessOf(context)),
           trailing: _chevron(context),
-          onTap: () async {
-            final picked = await showThemeSheet(context, current: theme);
-            if (picked != null) settings.setTheme(picked);
-          },
+          onTap: () => showThemeSheet(context),
         ),
         SettingsSwitchRow(
-          icon: AppIcons.formatPaint,
+          icon: AppIcons.album,
           title: l10n.settingsColoursFollowSong,
-          subtitle: l10n.settingsColoursFollowSongNote,
+          subtitle: switch (theme) {
+            _ when !doColoursFollowSong => l10n.settingsColoursFollowSongNoteOff,
+            AppThemeChoice.candy ||
+            AppThemeChoice.sky ||
+            AppThemeChoice.cloud => l10n.settingsColoursFollowSongNotePastel,
+            _ => l10n.settingsColoursFollowSongNote,
+          },
           value: doColoursFollowSong,
           onChanged: settings.setColoursFollowSong,
         ),

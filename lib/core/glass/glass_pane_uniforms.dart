@@ -10,6 +10,7 @@ List<double> glassPaneUniforms({
   required GlassKind kind,
   required GlassTone tone,
   required ColorScheme colors,
+  required Color tint,
   required Size size,
   required double radius,
   required double pixelRatio,
@@ -20,7 +21,6 @@ List<double> glassPaneUniforms({
   double veilOpacity = 1,
   GlassVeilUnder? veilUnder,
 }) {
-  final tint = kind.tintColor(colors);
   final isFull = kind.style == GlassStyle.full;
   return [
     size.width, size.height, radius, pixelRatio, //
@@ -30,8 +30,9 @@ List<double> glassPaneUniforms({
     kind.bezel, kind.bend, kind.clearEdge, kind.blur,
     isFull ? GlassLayers.lensBlur : GlassLayers.lightSharpBlur,
     GlassLayers.rimBlur, GlassLayers.rimReach,
-    tint.r, tint.g, tint.b, kind.tint,
-    tone.saturation, tone.contrast, tone.brightness, tone.rimBrightness,
+    tint.r, tint.g, tint.b, tint.a,
+    tone.saturation, tone.contrast, tone.brightness,
+    tone.lensSaturation, tone.rimSaturation, tone.rimBrightness,
     tone.topLight, tone.edgeLight,
     // The veil itself only needs its opacity.
     if (kind.style == GlassStyle.veil) ...[

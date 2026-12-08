@@ -47,13 +47,13 @@ class AppSettings {
   /// Reads saved settings; a missing key or a value of the wrong type keeps the default.
   factory AppSettings.fromJson(Map<String, Object?> json) {
     const defaults = AppSettings();
-    final look = _lookFromJson(json);
+    final follows = json[_coloursFollowSongKey];
     final ai = json[_aiKey];
     final onboarding = json[onboardingKey];
     final appLanguage = json[_appLanguageKey];
     return AppSettings(
-      theme: look.theme,
-      doColoursFollowSong: look.doColoursFollowSong,
+      theme: _themeFromJson(json) ?? defaults.theme,
+      doColoursFollowSong: follows is bool ? follows : defaults.doColoursFollowSong,
       isAiEnabled: ai is bool ? ai : defaults.isAiEnabled,
       isOnboardingFinished: onboarding is bool
           ? onboarding
@@ -68,25 +68,17 @@ class AppSettings {
   static T? _named<T extends Enum>(List<T> values, Object? name) =>
       values.where((value) => value.name == name).firstOrNull;
 
-  static ({AppThemeChoice theme, bool doColoursFollowSong}) _lookFromJson(
-    Map<String, Object?> json,
-  ) {
-    const defaults = AppSettings();
-    final theme = _named(AppThemeChoice.values, json[_themeKey]) ?? defaults.theme;
-    final follows = json[_coloursFollowSongKey];
-    if (follows is bool) return (theme: theme, doColoursFollowSong: follows);
-    final oldPastel = switch (json[_oldColourThemeKey]) {
-      'candy' => AppThemeChoice.candy,
-      'sky' => AppThemeChoice.sky,
-      'cloud' => AppThemeChoice.cloud,
-      _ => null,
-    };
-    if (oldPastel == null) {
-      return (theme: theme, doColoursFollowSong: defaults.doColoursFollowSong);
-    }
-    // The pastel themes have no dark look: a dark screen must not turn bright.
-    final isDark = theme.themeMode == ThemeMode.dark;
-    return (theme: isDark ? theme : oldPastel, doColoursFollowSong: false);
+  /// An old colour theme of Candy, Sky or Cloud is the theme now, also when the app was dark.
+  static AppThemeChoice? _themeFromJson(Map<String, Object?> json) {
+    final oldPastel = json.containsKey(_coloursFollowSongKey)
+        ? null
+        : switch (json[_oldColourThemeKey]) {
+            'candy' => AppThemeChoice.candy,
+            'sky' => AppThemeChoice.sky,
+            'cloud' => AppThemeChoice.cloud,
+            _ => null,
+          };
+    return oldPastel ?? _named(AppThemeChoice.values, json[_themeKey]);
   }
 
   /// A null value removes its key from the saved settings.
