@@ -22,12 +22,17 @@ The app listens to each song once and notes the style, mood, tempo, key and inst
 which language. "More like this" then finds songs that sound close, and sound mixes group your whole library by ear.
 When a tag is off, tap "Wrong?" and fix it. If you want none of this, one switch hides it all.
 
+**How:** [Essentia](https://essentia.upf.edu/models.html)'s models and code hear everything but the language, which OpenAI's
+Whisper recognises. "More like this" compares the sound fingerprints from Essentia's Discogs-EffNet model.
+
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
 ## Dresses for the song.
 
 The colours come from the cover of the song that is playing, in light and in dark. Prefer one look? Pick one of three
 fixed colour themes, or pure black for an OLED screen.
+
+**How:** the app finds the cover's main hue in the OKLCH colour space and builds the theme from it.
 
 <img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 
@@ -37,6 +42,8 @@ Lyrics follow the song line by line, and word by word when the lyrics have word 
 line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
 (a text file with a time for each line).
 
+**How:** "Find lyrics online" searches [LRCLIB](https://lrclib.net), a free and open lyrics database.
+
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
 ## Search for a feeling.
@@ -45,12 +52,16 @@ Stack up moods, styles, languages, voices and instruments, joined with "and" or 
 forgives a typo and finds Japanese kana when you type in Latin letters. Pin the styles and languages you like, and they
 wait for you in the library.
 
+**How:** the filters use the tags from the song analysis, and typed words go through the app's own search code.
+
 <img src="docs/images/search.webp" alt="Search with two blocks, Party and Synth, and the line: Songs that are good for a party and with synth, 11 songs. Next to it, the Styles tab with pinned styles and languages.">
 
 ## Playlists that keep themselves up to date.
 
 Set the rules once, such as relaxed, calm and under 100 beats per minute. New songs that fit join by themselves. Rules
 can also use the artist, album, folder, year, rating or how often you played a song.
+
+**How:** the rules check the song analysis, your files' tags and your plays in an SQLite database on the phone.
 
 <img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, and the page where its three rules are edited.">
 
@@ -61,11 +72,16 @@ pitch and strength you want, and pinch to make wider or narrower. The phone spea
 keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board, and loudness levelling
 plays every song at a similar volume.
 
+**How:** the app's own filters inside [Media3](https://developer.android.com/media/media3), Google's playback library,
+[AutoEq](https://github.com/jaakkopasanen/AutoEq)'s headphone data, and loudness measured by the EBU R128 standard.
+
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Advanced with a curve of five points, and Simple with the same curve, presets and the bass and treble sliders.">
 
 ## It noticed your evenings.
 
 Your stats show the last four weeks: how long you listened, when, and to whom. They are counted on the phone, for you.
+
+**How:** every play is saved in the app's SQLite database, and the charts are counted from it.
 
 <img src="docs/images/stats.webp" alt="Three cards of Your stats: listening time per week, the busiest time of day, and the top artist with a list of the four most played.">
 
@@ -75,12 +91,16 @@ Trim song shows the waveform with two handles. Keep the part between them and th
 M4A (AAC) files are cut without encoding them again, so the sound stays the same. The app asks first, because the cut
 can't be undone.
 
+**How:** the app's own code cuts MP3 and WAV files, and Media3 Transformer cuts M4A files.
+
 <img src="docs/images/trim.webp" alt="Trim song with a waveform, a handle at each end of the part to keep, the new length of the song, and buttons to fine-tune both ends.">
 
 ## Also in there
 
-- **Shuffle by similarity.** Each next song sounds close to the last one. Plain shuffle is there too.
-- **Edit tags.** Title, artist, album, cover, lyrics and more, for one song or a whole album, with Undo.
+- **Shuffle by similarity.** Each next song sounds close to the last one, by the same fingerprints as "More like this".
+  Plain shuffle is there too.
+- **Edit tags.** Title, artist, album, cover, lyrics and more, for one song or a whole album, with Undo. Written with
+  [TagLib](https://taglib.org).
 - **In the car.** Android Auto with your playlists, sound mixes, folders and artists, plus its search.
 - **On the home screen.** Two widgets, with Like and Shuffle.
 - **Sleep timer.** Stops after some minutes or at the end of the song, and fades out first.
