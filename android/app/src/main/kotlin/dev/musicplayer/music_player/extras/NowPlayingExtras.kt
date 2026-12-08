@@ -49,7 +49,7 @@ sealed interface ExtrasTap {
 /**
  * The meeting point between Flutter and the parts Android draws (the media notification, the
  * lock screen and the home-screen widgets). Like and Shuffle change the app's own data
- * (Favourites in its database; shuffle reorders the queue by USER_PREFERENCES.md › Shuffle), so
+ * (Favourites in its database; shuffle reorders the queue), so
  * a tap is handed to Flutter, which carries it out by the app's rules and sends the new
  * [ExtrasFromApp] back. While Flutter is not running there is nobody to carry a tap out:
  * [isAppConnected] is false and the buttons are left out.

@@ -63,7 +63,7 @@ class CarBrowseTree(
 
     /**
      * What tapping [id] plays: a list from its start, a song with the rest of its list after
-     * it, or Shuffle all (plain random over the whole library, USER_PREFERENCES.md › Shuffle).
+     * it, or Shuffle all (plain random over the whole library).
      * Null when [id] plays nothing.
      */
     fun queueFor(id: CarMediaId, random: Random): CarQueue? = when (id) {

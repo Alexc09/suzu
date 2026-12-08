@@ -56,7 +56,7 @@ class PlaybackSessionCallback(
      * Trusted controllers (this app, the system UI, apps with media-control permission or an
      * enabled notification listener: see ControllerInfo.isTrusted) and the car's own app get
      * Media3's full defaults; the car gets no shuffle switch, because shuffle in this app
-     * reorders the queue itself (USER_PREFERENCES.md › Shuffle; "Shuffle all" is in the car's
+     * reorders the queue itself ("Shuffle all" is in the car's
      * Library tab). Other apps, Bluetooth and headset buttons included, get playback buttons only.
      */
     @OptIn(UnstableApi::class) // ControllerInfo.isTrusted

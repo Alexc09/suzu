@@ -173,10 +173,8 @@ Tempo and key need no model: that code is part of the app.
 
 ## Look inside
 
-- [SPEC.md](SPEC.md): everything the app does, screen by screen
 - [docs/architecture.md](docs/architecture.md): how it is built
 - [docs/backup-format.md](docs/backup-format.md): what is in a backup file
-- [CODING_STANDARDS.md](CODING_STANDARDS.md): the rules for code
 
 `flutter test` runs the tests and `flutter analyze` checks the code.
 

@@ -303,7 +303,7 @@ void main() {
     expect(find.text('Shuffling all 8 songs in your library'), findsOneWidget);
   });
 
-  // Each queue command reaches the phone's media notification (LESSONS.md): these must cost the
+  // Each queue command reaches the phone's media notification: these must cost the
   // same few calls at any queue size.
   testWidgets('600 songs: tap on, tap off and the AI-off fallback each cost '
       'two player calls', (tester) async {

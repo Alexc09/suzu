@@ -8,7 +8,7 @@ import java.io.Closeable
 import java.io.FileNotFoundException
 import java.nio.FloatBuffer
 
-/** A model file is missing from the app's assets (they are not in git; see AGENTS.md). */
+/** A model file is missing from the app's assets (they are not in git; see README.md). */
 class ModelsMissingException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** One classification head that runs on EffNet's per-patch embeddings. */
