@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/app/wiring/interrupted_zip_message.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/platform/fake_song_zip_service.dart';
 import 'package:music_player/platform/providers.dart';
@@ -20,7 +20,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
           navigatorKey: container.read(rootNavigatorKeyProvider),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: const Scaffold(),

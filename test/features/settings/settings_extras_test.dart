@@ -12,7 +12,6 @@ import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/features/settings/credits.dart';
-import 'package:music_player/features/settings/look_section.dart';
 import 'package:music_player/features/settings/open_source_sheet.dart';
 import 'package:music_player/features/settings/reanalyse_sheet.dart';
 import 'package:music_player/features/settings/settings_ports.dart';
@@ -218,21 +217,4 @@ void main() {
       expect(find.text('Free and open source'), findsOneWidget);
     });
   }
-
-  testWidgets('Look has Theme, Colour theme and App language only', (tester) async {
-    usePhoneWindow(tester);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore())],
-        child: themedApp(const Scaffold(body: SingleChildScrollView(child: LookSection()))),
-      ),
-    );
-    await tester.pumpAndSettle();
-    for (final row in ['Theme', 'Colour theme', 'App language']) {
-      expect(find.text(row), findsOneWidget);
-    }
-    expect(find.text('Colours follow the cover of the song playing.'), findsOneWidget);
-    expect(find.text('Colour source'), findsNothing);
-    expect(find.text('Now playing style'), findsNothing);
-  });
 }

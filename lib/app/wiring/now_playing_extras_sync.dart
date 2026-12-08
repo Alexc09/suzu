@@ -82,10 +82,9 @@ class NowPlayingExtrasSync {
   void sendColours(ThemeSettings settings) {
     ExtrasColourList colours(Brightness brightness) {
       final scheme = buildAppTheme(
-        settings.colorTheme,
+        settings.theme,
         brightness,
-        tonalHue: settings.tonalHue,
-        isAmoledBlack: brightness == Brightness.dark && settings.theme.isAmoledBlack,
+        coverHue: settings.coverHue,
       ).colorScheme;
       return [
         for (final color in [

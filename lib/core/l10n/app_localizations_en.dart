@@ -1447,39 +1447,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeSystem => 'Follow system';
 
   @override
-  String get settingsColourTheme => 'Colour theme';
+  String get settingsThemeCandy => 'Candy';
 
   @override
-  String get settingsColourThemeTonal => 'Tonal';
+  String get settingsThemeSky => 'Sky';
 
   @override
-  String get settingsColourThemeCandy => 'Candy';
+  String get settingsThemeCloud => 'Cloud';
 
   @override
-  String get settingsColourThemeSky => 'Sky';
+  String get settingsThemeCandyNote => 'Pastel pink with aqua.';
 
   @override
-  String get settingsColourThemeCloud => 'Cloud';
+  String get settingsThemeSkyNote => 'Pastel blue with pink.';
 
   @override
-  String get settingsColourThemeTonalNote => 'Colours follow the cover of the song playing.';
+  String get settingsThemeCloudNote => 'Pastel lavender with baby blue.';
 
   @override
-  String get settingsColourThemeCandyNote =>
-      'Aqua, mauve, pink and butter. The colours stay the same for every song.';
+  String get settingsColoursFollowSong => 'Colours follow the song';
 
   @override
-  String get settingsColourThemeSkyNote =>
-      'Sky blue with lemon and pink. The colours stay the same for every song.';
-
-  @override
-  String get settingsColourThemeCloudNote =>
-      'Soft blush, cream, baby blue and lavender. The colours stay the same for every song.';
-
-  @override
-  String settingsColourThemeOn(String name) {
-    return '$name colours on';
-  }
+  String get settingsColoursFollowSongNote =>
+      'The background and buttons take their colours from the cover of the song playing.';
 
   @override
   String get settingsGroupAbout => 'About';
@@ -1664,8 +1654,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsThemeAmoled => 'AMOLED black';
 
   @override
-  String get settingsThemeSheetSubtitle =>
-      'How light or dark the app is. The colour theme stays as it is.';
+  String get settingsThemeSheetSubtitle => 'Changes the colours of the whole app.';
 
   @override
   String get settingsThemeAmoledNote =>

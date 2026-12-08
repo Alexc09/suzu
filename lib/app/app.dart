@@ -32,13 +32,8 @@ class MusicPlayerApp extends ConsumerWidget {
       navigatorKey: ref.watch(rootNavigatorKeyProvider),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(settings.colorTheme, Brightness.light, tonalHue: settings.tonalHue),
-      darkTheme: buildAppTheme(
-        settings.colorTheme,
-        Brightness.dark,
-        tonalHue: settings.tonalHue,
-        isAmoledBlack: settings.theme.isAmoledBlack,
-      ),
+      theme: buildAppTheme(settings.theme, Brightness.light, coverHue: settings.coverHue),
+      darkTheme: buildAppTheme(settings.theme, Brightness.dark, coverHue: settings.coverHue),
       themeMode: settings.theme.themeMode,
       // A new cover hue blends over 420 ms like the prototype (spec §1.1).
       themeAnimationDuration: AppMotion.hueChange,

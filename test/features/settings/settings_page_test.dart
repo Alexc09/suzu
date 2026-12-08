@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
@@ -162,34 +161,31 @@ void main() {
     expect(find.text('No changes. 121 songs. Checked at 2:29 PM.'), findsOneWidget);
   });
 
-  testWidgets('picking a colour theme and a theme saves them', (tester) async {
+  testWidgets('Look has one Theme and the song colours switch; both are saved', (tester) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage()));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Candy'), 300);
-    // The Playback group pushed Look down: scrollUntilVisible can stop with Candy at the edge.
+    await tester.scrollUntilVisible(find.text('Colours follow the song'), 300);
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Colours follow the song')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Colour theme'), findsNothing);
+    await tester.tap(find.text('Colours follow the song'));
+    await tester.pumpAndSettle();
+    expect(AppSettings.fromJson(store.saved).doColoursFollowSong, isFalse);
+
+    await tester.tap(find.text('Theme'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Candy'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Candy'));
     await tester.pumpAndSettle();
-    expect(find.text('Candy colours on'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('Theme'), -300);
-    await Scrollable.ensureVisible(tester.element(find.text('Theme')), alignment: 0.5);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Theme'));
-    await tester.pumpAndSettle();
-    expect(find.text('AMOLED black'), findsOneWidget);
-    await tester.tap(find.text('AMOLED black'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Pure black background. Saves battery on phones with AMOLED screens.'),
-      findsNothing,
-    ); // sheet closed
+    expect(find.text('Pastel pink with aqua.'), findsNothing); // sheet closed
     final saved = AppSettings.fromJson(store.saved);
-    expect(saved.colorTheme, AppColorTheme.candy);
-    expect(saved.theme, AppThemeChoice.amoledBlack);
-    expect(find.text('AMOLED black'), findsOneWidget); // the row's subtitle
+    expect((saved.theme, saved.doColoursFollowSong), (AppThemeChoice.candy, false));
+    expect(find.text('Candy'), findsOneWidget); // the row's subtitle
   });
 
   testWidgets('the Theme row says what Follow system is now', (tester) async {
@@ -205,9 +201,9 @@ void main() {
     expect(find.text('Follow system · now dark'), findsOneWidget);
     await tester.tap(find.text('Theme'));
     await tester.pumpAndSettle();
-    for (final choice in ['Light', 'Dark', 'AMOLED black', 'Follow system']) {
-      expect(find.text(choice), findsOneWidget);
-    }
+    const names = ['Follow system', 'Light', 'Dark', 'AMOLED black', 'Candy', 'Sky', 'Cloud'];
+    final tops = [for (final name in names) tester.getTopLeft(find.text(name)).dy];
+    expect(tops, [...tops]..sort(), reason: 'the order of the list');
     expect(find.text('Light or dark, the same as your phone. Now: dark.'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
   });

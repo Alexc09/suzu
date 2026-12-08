@@ -9,7 +9,7 @@ import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/providers.dart';
 
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
 import '../../core/ui_test_kit.dart';
@@ -305,7 +305,7 @@ void main() {
           onboardingSongCountProvider.overrideWithValue(() async => 646),
         ],
         child: MaterialApp(
-          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ValueListenableBuilder(

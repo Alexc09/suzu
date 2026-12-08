@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/shell/main_tab.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
 
@@ -28,7 +28,7 @@ Future<void> _pumpShell(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+        theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: AppShell(

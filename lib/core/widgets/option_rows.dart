@@ -90,7 +90,6 @@ class OptionRow extends StatelessWidget {
     this.isDimmed = false,
     this.isAction = false,
     this.isTopAligned = false,
-    this.isBelowFullWidth = false,
     this.isOneLine = false,
     this.minHeight = defaultMinHeight,
   });
@@ -132,9 +131,6 @@ class OptionRow extends StatelessWidget {
   /// text, for rows whose subtitle runs several lines (design `.stg-media`).
   final bool isTopAligned;
 
-  /// [below] spans the whole row instead of the text column (the colour theme tiles).
-  final bool isBelowFullWidth;
-
   /// Title and subtitle on one line each with "…", for rows of songs (design `.pm-pick`).
   final bool isOneLine;
   final double minHeight;
@@ -153,7 +149,6 @@ class OptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final below = this.below;
-    final isBelowInText = below != null && !isBelowFullWidth;
     final strength = isDimmed ? _dimmedOpacity : 1.0;
     final maxLines = isOneLine ? 1 : null;
     final overflow = isOneLine ? TextOverflow.ellipsis : null;
@@ -163,7 +158,7 @@ class OptionRow extends StatelessWidget {
     final subtitleSpan =
         this.subtitleSpan ?? (subtitle?.isEmpty ?? true ? null : TextSpan(text: subtitle));
     final head = Row(
-      crossAxisAlignment: isBelowInText || isTopAligned
+      crossAxisAlignment: below != null || isTopAligned
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: [
@@ -198,7 +193,7 @@ class OptionRow extends StatelessWidget {
                   style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
                 ),
               ],
-              if (isBelowInText) ...[const SizedBox(height: AppSpacing.md), below],
+              if (below != null) ...[const SizedBox(height: AppSpacing.md), below],
             ],
           ),
         ),
@@ -220,16 +215,7 @@ class OptionRow extends StatelessWidget {
             constraints: BoxConstraints(minHeight: minHeight),
             child: Padding(
               padding: padding,
-              child: below != null && isBelowFullWidth
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        head,
-                        const SizedBox(height: AppSpacing.md),
-                        below,
-                      ],
-                    )
-                  : head,
+              child: head,
             ),
           ),
         ),

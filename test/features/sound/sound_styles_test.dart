@@ -28,10 +28,13 @@ void main() {
   test('the line colour is the design g-line at the theme hue plus the offset', () {
     final primary = oklch(0.6, 0.05, 200);
     expect(
-      SoundAccent.lineColor(primary, Brightness.light, 38),
+      SoundAccent.lineColor(primary, Brightness.light, 38, isPastel: false),
       _near(oklch(0.5, 0.14, 238)),
     );
-    expect(SoundAccent.lineColor(primary, Brightness.dark, 0), _near(oklch(0.84, 0.11, 200)));
+    expect(
+      SoundAccent.lineColor(primary, Brightness.dark, 0, isPastel: false),
+      _near(oklch(0.84, 0.11, 200)),
+    );
   });
 }
 

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/theme/app_color_theme.dart';
 import '../../core/theme/oklch.dart';
 import '../../platform/models.dart';
 
@@ -86,13 +85,15 @@ abstract final class SoundAccent {
   };
 
   /// The line colour for the theme whose `primary` is [primary], shifted by [hueOffset].
-  /// Candy, Sky and Cloud have their own colours: there the line is the theme's `primary`, the same
-  /// for every output.
-  static Color lineColor(Color primary, Brightness brightness, double hueOffset) {
-    final isFixedTheme = AppColorTheme.values.any(
-      (theme) => !theme.followsCover && theme.palette(brightness).primary == primary,
-    );
-    if (isFixedTheme) return primary;
+  /// In a pastel theme the line is `primary`, the same for every output: turned hues clash with the
+  /// tinted page.
+  static Color lineColor(
+    Color primary,
+    Brightness brightness,
+    double hueOffset, {
+    required bool isPastel,
+  }) {
+    if (isPastel) return primary;
     final hue = oklchHueOf(primary) + hueOffset;
     return brightness == Brightness.dark
         ? oklch(_darkLineLightness, _darkLineChroma, hue)
@@ -146,12 +147,18 @@ class SoundAccentAnimator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isPastel = context.appColors.isPastel;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: hueOffset),
       duration: isReduced ? Duration.zero : SoundAccent.shiftDuration,
       curve: SoundAccent.shiftCurve,
       builder: (context, offset, child) => SoundAccentScope(
-        color: SoundAccent.lineColor(colors.primary, colors.brightness, offset),
+        color: SoundAccent.lineColor(
+          colors.primary,
+          colors.brightness,
+          offset,
+          isPastel: isPastel,
+        ),
         child: child!,
       ),
       child: child,

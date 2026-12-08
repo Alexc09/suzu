@@ -4,7 +4,7 @@ import 'package:music_player/core/glass/glass_drop.dart';
 import 'package:music_player/core/glass/glass_pane_uniforms.dart';
 import 'package:music_player/core/glass/glass_picture.dart';
 import 'package:music_player/core/glass/glass_values.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
   });
 
   test('menus and sheets take the card colour, the rest page colour, solid: a higher surface', () {
-    final colors = buildAppTheme(AppColorTheme.tonal, Brightness.light).colorScheme;
+    final colors = buildAppTheme(AppThemeChoice.system, Brightness.light).colorScheme;
     expect(GlassKind.sheet.tintColor(colors), colors.surfaceContainer);
     expect(GlassKind.sheet.solidColor(colors), colors.surfaceContainer);
     expect(GlassKind.miniPlayer.tintColor(colors), colors.surface);
@@ -37,7 +37,7 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
-    for (final theme in AppColorTheme.values) {
+    for (final theme in AppThemeChoice.values) {
       test('solid pieces are opaque and keep 4.5:1 text contrast: $theme, $brightness', () {
         final colors = buildAppTheme(theme, brightness).colorScheme;
         for (final kind in GlassKind.values) {
@@ -57,7 +57,7 @@ void main() {
         final uniforms = glassPaneUniforms(
           kind: kind,
           tone: GlassTone.of(brightness),
-          colors: buildAppTheme(AppColorTheme.tonal, brightness).colorScheme,
+          colors: buildAppTheme(AppThemeChoice.system, brightness).colorScheme,
           size: const Size(100, 50),
           radius: 10,
           pixelRatio: 2,

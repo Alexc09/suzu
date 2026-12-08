@@ -29,10 +29,11 @@ Whisper recognises. "More like this" compares the sound fingerprints from Essent
 
 ## Dresses for the song.
 
-The colours come from the cover of the song that is playing, in light and in dark. Prefer one look? Pick one of three
-fixed colour themes, or pure black for an OLED screen.
+The colours follow the cover of the song that is playing. Prefer one look? Switch that off. The themes are light, dark,
+pure black for an OLED screen, and the pastel Candy, Sky and Cloud.
 
-**How:** the app finds the cover's main hue in the OKLCH colour space and builds the theme from it.
+**How:** the app finds the cover's main hue in the OKLCH colour space and builds the theme's colours from it. The pastel
+themes keep their own pages and cards, and only the buttons, the highlights and Now playing's background follow the cover.
 
 <img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 

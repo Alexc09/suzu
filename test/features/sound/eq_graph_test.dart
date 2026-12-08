@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/sound/eq_curve_geometry.dart';
 import 'package:music_player/features/sound/sound_styles.dart';
 
@@ -15,16 +15,20 @@ void main() {
     expect(geometry.frequencyAt(0), 20, reason: 'left of the plot is its first frequency');
   });
 
-  test('Tonal turns the line a little per output; Candy, Sky and Cloud keep their primary', () {
-    for (final brightness in Brightness.values) {
-      for (final theme in AppColorTheme.values) {
-        final primary = theme.palette(brightness).primary;
-        final plain = SoundAccent.lineColor(primary, brightness, 0);
-        final shifted = SoundAccent.lineColor(primary, brightness, 40);
-        if (theme.followsCover) {
-          expect(shifted, isNot(plain));
+  test('the line turns a little per output; Candy, Sky and Cloud keep their primary', () {
+    for (final theme in AppThemeChoice.values) {
+      for (final coverHue in [null, 30.0]) {
+        final palette = theme.palette(Brightness.light, coverHue: coverHue);
+        Color lineAt(double hueOffset) => SoundAccent.lineColor(
+          palette.primary,
+          Brightness.light,
+          hueOffset,
+          isPastel: palette.isPastel,
+        );
+        if (palette.isPastel) {
+          expect([lineAt(0), lineAt(40)], everyElement(palette.primary), reason: theme.name);
         } else {
-          expect([plain, shifted], everyElement(primary), reason: theme.name);
+          expect(lineAt(40), isNot(lineAt(0)), reason: theme.name);
         }
       }
     }

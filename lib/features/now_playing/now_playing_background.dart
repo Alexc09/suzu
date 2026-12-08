@@ -9,7 +9,7 @@ import '../../core/widgets/song_cover.dart';
 
 /// Behind Now playing (design `.np-blur`, `.np-bg`): the song's cover, very soft, behind 68% page
 /// colour, so the glass has something to bend. Where there is no glass, or with [art] null, a plain
-/// fade into the page colour.
+/// fade into the page colour. [art] is null when nothing plays or the colours don't follow the song.
 class NowPlayingBackground extends StatefulWidget {
   const NowPlayingBackground({super.key, required this.art});
 
@@ -89,12 +89,17 @@ class _NowPlayingBackgroundState extends State<NowPlayingBackground> {
     final art = widget.art;
     if (art == null || GlassHost.programsOf(context) == null) {
       final isAmoled = colors.surface == const Color(0xFF000000);
+      // Pastel cards keep the theme's colour, so the fade takes the cover's from the highlights.
+      final isCoverFade = art != null && context.appColors.isPastel;
       return DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [colors.surfaceContainerHigh, colors.surface],
+            colors: [
+              isCoverFade ? colors.secondaryContainer : colors.surfaceContainerHigh,
+              colors.surface,
+            ],
             stops: [0, isAmoled ? _amoledFadeEnd : _fadeEnd],
           ),
         ),

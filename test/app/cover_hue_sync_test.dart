@@ -6,12 +6,13 @@ import 'package:music_player/app/theme_settings.dart';
 import 'package:music_player/app/wiring/cover_hue_sync.dart';
 import 'package:music_player/core/theme/oklch.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 
 import '../features/player_bar/player_test_kit.dart';
 
-/// The Tonal theme follows the playing song's cover.
+/// The theme's colours follow the playing song's cover.
 void main() {
   late PlayerHarness h;
   final greenRgba = Uint8List.fromList([
@@ -43,20 +44,20 @@ void main() {
     }
   }
 
-  double tonalHue() => h.container.read(themeSettingsProvider).tonalHue;
+  double? coverHue() => h.container.read(themeSettingsProvider).coverHue;
 
-  test('Tonal follows the hue of the playing song\'s cover', () async {
+  test('the theme follows the hue of the playing song\'s cover', () async {
     await start(artwork: {1: greenRgba});
     await h.controller.playSongs(h.songIds, listName: 'Made-up list');
     await settle();
-    expect(tonalHue(), closeTo(150, 1));
+    expect(coverHue(), closeTo(150, 1));
   });
 
   test('a song without a picture uses the hue of its default cover', () async {
     await start();
     await h.controller.playSongs(h.songIds, listName: 'Made-up list');
     await settle();
-    expect(tonalHue(), defaultCoverHue('${h.songIds[0]}'));
+    expect(coverHue(), defaultCoverHue('${h.songIds[0]}'));
   });
 
   test('the next song changes the hue', () async {
@@ -65,7 +66,21 @@ void main() {
     await settle();
     await h.player.skipToNext();
     await settle();
-    expect(tonalHue(), defaultCoverHue('${h.songIds[1]}'));
+    expect(coverHue(), defaultCoverHue('${h.songIds[1]}'));
+  });
+
+  test('switched off, no song gives a colour; switched on, the song playing does at once', () async {
+    await start(artwork: {1: greenRgba});
+    final settings = h.container.read(appSettingsProvider.notifier);
+    await h.controller.playSongs(h.songIds, listName: 'Made-up list');
+    await settle();
+    await settings.setColoursFollowSong(false);
+    expect(coverHue(), isNull);
+    await h.player.skipToNext();
+    await settle();
+    expect(coverHue(), isNull);
+    await settings.setColoursFollowSong(true);
+    expect(coverHue(), defaultCoverHue('${h.songIds[1]}'));
   });
 }
 

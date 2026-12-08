@@ -7,6 +7,7 @@ import 'package:music_player/core/widgets/ai_tag_chip.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/core/settings/colours_follow_song.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
@@ -17,6 +18,7 @@ import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_cover.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/song_info_seams.dart';
+import 'package:music_player/features/now_playing/now_playing_background.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
 import 'package:music_player/platform/fake_library_service.dart';
 import 'package:music_player/platform/fake_player_service.dart';
@@ -130,6 +132,20 @@ void main() {
       expect(find.text('Play these next'), findsOneWidget);
       await expectAccessibleTapTargets(tester);
       expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+  }
+
+  for (final doFollow in [true, false]) {
+    testWidgets('the cover behind the page, colours follow the song: $doFollow', (tester) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.pumpWidget(
+        app(overrides: [coloursFollowSongProvider.overrideWithValue(doFollow)]),
+      );
+      await settle(tester);
+      final background = tester.widget<NowPlayingBackground>(find.byType(NowPlayingBackground));
+      expect(background.art, doFollow ? isNotNull : isNull);
       await finish(tester);
     });
   }

@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 
 /// Shared kit for widget tests: real bundled fonts, the app theme, English wording, and the
@@ -45,12 +45,12 @@ void usePhoneWindow(WidgetTester tester, {Size size = phoneSize, double pixelRat
 Widget themedApp(
   Widget child, {
   Brightness brightness = Brightness.light,
-  AppColorTheme colorTheme = AppColorTheme.tonal,
+  AppThemeChoice theme = AppThemeChoice.system,
   double textScale = 1,
   bool disableAnimations = false,
 }) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: buildAppTheme(colorTheme, brightness),
+  theme: buildAppTheme(theme, brightness),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   builder: (context, app) => MediaQuery(

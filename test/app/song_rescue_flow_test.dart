@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/rescue/song_rescue_flow.dart';
 import 'package:music_player/app/wiring/app_navigation.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/database/app_database.dart';
@@ -58,7 +58,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: buildAppTheme(AppColorTheme.tonal, brightness),
+          theme: buildAppTheme(AppThemeChoice.system, brightness),
           navigatorKey: container.read(rootNavigatorKeyProvider),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           builder: (context, child) => MediaQuery(

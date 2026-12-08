@@ -11,7 +11,7 @@ import 'package:music_player/core/delete/in_list_undo.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/selection/song_selection.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
@@ -64,7 +64,7 @@ void main() {
         container: h.container,
         child: MaterialApp(
           navigatorKey: h.container.read(rootNavigatorKeyProvider),
-          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -150,7 +150,7 @@ void main() {
           container: h.container,
           child: MaterialApp(
             navigatorKey: h.container.read(rootNavigatorKeyProvider),
-            theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+            theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: SongListPage(title: folder, songIds: ids, kind: SongListKind.folder),

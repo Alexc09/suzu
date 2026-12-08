@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/song_cover.dart';
 import 'package:music_player/core/widgets/song_row.dart';
@@ -49,7 +49,7 @@ void main() {
           playerServiceProvider.overrideWithValue(FakePlayerService()),
         ],
         child: MaterialApp(
-          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           home: Scaffold(body: LibrarySongRow(song: song, onMore: () {})),
         ),

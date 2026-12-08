@@ -1,64 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/theme/app_color_theme.dart';
-import '../core/theme/app_palette.dart';
 import '../core/theme/app_theme_choice.dart';
 import '../features/settings/app_settings_view_model.dart';
 
-/// The look the user picked: light, dark, AMOLED black or follow the system; the colour theme;
-/// and the hue the Tonal theme uses (the playing song's cover hue, or the default blue).
+/// The theme the user picked and the hue it takes from the playing song's cover.
 @immutable
 class ThemeSettings {
-  const ThemeSettings({
-    this.theme = AppThemeChoice.system,
-    this.colorTheme = AppColorTheme.tonal,
-    this.tonalHue = tonalDefaultHue,
-  });
+  const ThemeSettings({this.theme = AppThemeChoice.system, this.coverHue});
 
   final AppThemeChoice theme;
-  final AppColorTheme colorTheme;
-  final double tonalHue;
 
-  ThemeSettings copyWith({
-    AppThemeChoice? theme,
-    AppColorTheme? colorTheme,
-    double? tonalHue,
-  }) => ThemeSettings(
-    theme: theme ?? this.theme,
-    colorTheme: colorTheme ?? this.colorTheme,
-    tonalHue: tonalHue ?? this.tonalHue,
-  );
+  /// Null uses the theme's own colours: "Colours follow the song" is off, or nothing has played.
+  final double? coverHue;
 
   @override
   bool operator ==(Object other) =>
-      other is ThemeSettings &&
-      other.theme == theme &&
-      other.colorTheme == colorTheme &&
-      other.tonalHue == tonalHue;
+      other is ThemeSettings && other.theme == theme && other.coverHue == coverHue;
 
   @override
-  int get hashCode => Object.hash(theme, colorTheme, tonalHue);
+  int get hashCode => Object.hash(theme, coverHue);
 }
 
-/// The look from the saved app settings (Settings › Look), plus the Tonal hue: the playing
-/// song's cover hue. Change the theme mode and colour theme through `appSettingsProvider`, so
-/// they are saved.
+/// The look from the saved app settings (Settings › Look), plus the playing song's cover hue. Change
+/// the theme and the switch through `appSettingsProvider`, so they are saved.
 class ThemeSettingsNotifier extends Notifier<ThemeSettings> {
-  double _coverHue = tonalDefaultHue;
+  /// Kept while the switch is off, so turning it on shows the song's colours at once.
+  double? _latestCoverHue;
 
   @override
   ThemeSettings build() {
-    final look = ref.watch(
-      appSettingsProvider.select((settings) => (settings.theme, settings.colorTheme)),
+    final (theme, doColoursFollowSong) = ref.watch(
+      appSettingsProvider.select((settings) => (settings.theme, settings.doColoursFollowSong)),
     );
-    return ThemeSettings(theme: look.$1, colorTheme: look.$2, tonalHue: _coverHue);
+    return ThemeSettings(theme: theme, coverHue: doColoursFollowSong ? _latestCoverHue : null);
   }
 
-  /// The playing song's cover hue (spec §1.1); only the Tonal theme uses it.
-  void setTonalHue(double hue) {
-    _coverHue = hue;
-    state = state.copyWith(tonalHue: hue);
+  /// The playing song's cover hue (spec §1.1).
+  void setCoverHue(double hue) {
+    _latestCoverHue = hue;
+    if (ref.read(appSettingsProvider).doColoursFollowSong) {
+      state = ThemeSettings(theme: state.theme, coverHue: hue);
+    }
   }
 }
 

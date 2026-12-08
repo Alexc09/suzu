@@ -10,7 +10,7 @@ import 'package:music_player/core/delete/delete_songs_seam.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/selection/selectable_song_list.dart';
 import 'package:music_player/core/selection/song_selection.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/widgets/app_bottom_nav.dart';
@@ -70,7 +70,7 @@ class _Shell {
         container: h.container,
         child: MaterialApp(
           navigatorKey: rootKey,
-          theme: buildAppTheme(AppColorTheme.tonal, brightness),
+          theme: buildAppTheme(AppThemeChoice.system, brightness),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, app) => MediaQuery(

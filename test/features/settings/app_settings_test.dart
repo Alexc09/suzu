@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/app_settings_view_model.dart';
@@ -15,7 +14,7 @@ void main() {
     const settings = AppSettings(
       theme: AppThemeChoice.amoledBlack,
       appLanguage: 'en',
-      colorTheme: AppColorTheme.candy,
+      doColoursFollowSong: false,
       isAiEnabled: false,
       isOnboardingFinished: true,
       analysisStart: AnalysisStart.notNow,
@@ -23,15 +22,59 @@ void main() {
     expect(AppSettings.fromJson(settings.toJson()), settings);
   });
 
-  test('a theme saved before AMOLED black still reads', () {
-    expect(
-      AppSettings.fromJson({'themeMode': 'dark'}).theme,
-      AppThemeChoice.dark,
-    );
-    expect(
-      AppSettings.fromJson({'themeMode': 'system'}).theme,
-      AppThemeChoice.system,
-    );
+  group('a theme and colour theme saved by an older version', () {
+    const system = AppThemeChoice.system;
+    const light = AppThemeChoice.light;
+    const dark = AppThemeChoice.dark;
+    const black = AppThemeChoice.amoledBlack;
+    const candy = AppThemeChoice.candy;
+    const sky = AppThemeChoice.sky;
+    const cloud = AppThemeChoice.cloud;
+    // (old theme, old colour theme): (theme, colours follow the song)
+    const expected = {
+      ('system', 'tonal'): (system, true),
+      ('light', 'tonal'): (light, true),
+      ('dark', 'tonal'): (dark, true),
+      ('amoledBlack', 'tonal'): (black, true),
+      ('system', 'candy'): (candy, false),
+      ('light', 'candy'): (candy, false),
+      ('dark', 'candy'): (dark, false),
+      ('amoledBlack', 'candy'): (black, false),
+      ('system', 'sky'): (sky, false),
+      ('light', 'sky'): (sky, false),
+      ('dark', 'sky'): (dark, false),
+      ('amoledBlack', 'sky'): (black, false),
+      ('system', 'cloud'): (cloud, false),
+      ('light', 'cloud'): (cloud, false),
+      ('dark', 'cloud'): (dark, false),
+      ('amoledBlack', 'cloud'): (black, false),
+      // Saved before there were colour themes, or with only a colour theme picked.
+      ('dark', null): (dark, true),
+      (null, 'candy'): (candy, false),
+    };
+    for (final MapEntry(key: (theme, colourTheme), value: look) in expected.entries) {
+      test('$theme with $colourTheme', () async {
+        final store = InMemorySettingsStore({
+          'themeMode': ?theme,
+          'colorTheme': ?colourTheme,
+        });
+        final loaded = await loadAppSettings(store);
+        expect((loaded.theme, loaded.doColoursFollowSong), look);
+
+        // The next change saves it in the new form, and it stays the same.
+        final container = ProviderContainer(
+          overrides: [
+            sharedSettingsStoreProvider.overrideWithValue(store),
+            initialAppSettingsProvider.overrideWithValue(loaded),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(appSettingsProvider.notifier).setAiEnabled(false);
+        expect(store.saved, isNot(contains('colorTheme')));
+        final saved = AppSettings.fromJson(store.saved);
+        expect((saved.theme, saved.doColoursFollowSong), look);
+      });
+    }
   });
 
   test('following the phone language removes the saved key', () async {
@@ -52,6 +95,7 @@ void main() {
     final settings = AppSettings.fromJson({
       'themeMode': 'purple',
       'colorTheme': 3,
+      'coloursFollowSong': 'no',
       'aiEnabled': 'yes',
       'appLanguage': 7,
     });

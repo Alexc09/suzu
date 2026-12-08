@@ -147,6 +147,38 @@ void main() {
     );
   });
 
+  test('an old backup with a theme and a colour theme restores as one theme and the switch', () async {
+    // What an older version saved; this phone has the new keys.
+    final other = _Phone(settings: {'themeMode': 'light', 'colorTheme': 'candy'});
+    final otherContainer = ProviderContainer(overrides: other.overrides);
+    final document = await otherContainer.read(backupServiceProvider).snapshot();
+    otherContainer.dispose();
+    await other.db.close();
+
+    final container = ProviderContainer(overrides: phone.overrides);
+    addTearDown(container.dispose);
+    final settings = container.read(appSettingsProvider.notifier);
+    await settings.setTheme(AppThemeChoice.dark);
+    (AppThemeChoice, bool) look() {
+      final now = container.read(appSettingsProvider);
+      return (now.theme, now.doColoursFollowSong);
+    }
+
+    final actions = container.read(restoreActionsProvider);
+    phone.picker.picks.add((
+      name: 'backup-2026-12-01-0300.zip',
+      bytes: encodeBackupZip(document),
+    ));
+    final opening = await actions.pickFile() as RestoreReady;
+    final outcome = await actions.restore(opening.document);
+    await pumpEventQueue();
+    expect(look(), (AppThemeChoice.candy, false));
+
+    await actions.undo(outcome);
+    await pumpEventQueue();
+    expect(look(), (AppThemeChoice.dark, true));
+  });
+
   group('automatic backup', () {
     test('is made when due, by the app clock, and not again the same day', () async {
       final container = ProviderContainer(overrides: phone.overrides);

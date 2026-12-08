@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_motion.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/glass/glass.dart';
@@ -142,23 +142,6 @@ void main() {
     );
     expect(tester.getTopLeft(find.byIcon(Icons.chevron_right)).dx - textColumnEnd.dx, 14);
     expect(title.left, greaterThan(0));
-  });
-
-  testWidgets('a full-width below part spans the row under the icon', (tester) async {
-    await tester.pumpWidget(
-      themedApp(
-        const OptionRow(
-          icon: Icons.palette,
-          title: 'Colour theme',
-          isBelowFullWidth: true,
-          below: SizedBox(height: 40, key: Key('tiles')),
-        ),
-      ),
-    );
-    final row = tester.getRect(find.byType(OptionRow));
-    final tiles = tester.getRect(find.byKey(const Key('tiles')));
-    expect(tiles.left - row.left, 12);
-    expect(row.right - tiles.right, 12);
   });
 
   testWidgets('sheet actions share the row equally, 16 from the sheet sides', (tester) async {
@@ -308,7 +291,7 @@ void main() {
     usePhoneWindow(tester);
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+        theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(

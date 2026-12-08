@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 
 /// When on-phone song analysis runs: asked in onboarding, changed in Settings › AI features
@@ -12,16 +11,17 @@ enum AnalysisStart { now, onlyWhileCharging, notNow }
 class AppSettings {
   const AppSettings({
     this.theme = AppThemeChoice.system,
-    this.colorTheme = AppColorTheme.tonal,
+    this.doColoursFollowSong = true,
     this.isAiEnabled = true,
     this.isOnboardingFinished = false,
     this.analysisStart = AnalysisStart.onlyWhileCharging,
     this.appLanguage,
   });
 
-  /// Light, Dark, AMOLED black or Follow system.
   final AppThemeChoice theme;
-  final AppColorTheme colorTheme;
+
+  /// The app takes colours from the cover of the song playing.
+  final bool doColoursFollowSong;
 
   /// The AI master switch (spec §6.1).
   final bool isAiEnabled;
@@ -32,9 +32,12 @@ class AppSettings {
   /// the phone's language.
   final String? appLanguage;
 
-  // The key is older than AMOLED black: saved "light", "dark" and "system" still read.
   static const _themeKey = 'themeMode';
-  static const _colorThemeKey = 'colorTheme';
+  static const _coloursFollowSongKey = 'coloursFollowSong';
+
+  /// Versions before [_coloursFollowSongKey] saved a colour theme here, next to a [_themeKey] of
+  /// light, dark, amoledBlack or system. Old settings files and backups still have it.
+  static const _oldColourThemeKey = 'colorTheme';
   static const _aiKey = 'aiEnabled';
   /// Public for the backup: this key belongs to this phone and is never backed up.
   static const onboardingKey = 'onboardingFinished';
@@ -44,30 +47,53 @@ class AppSettings {
   /// Reads saved settings; a missing key or a value of the wrong type keeps the default.
   factory AppSettings.fromJson(Map<String, Object?> json) {
     const defaults = AppSettings();
-    T? named<T extends Enum>(List<T> values, Object? name) =>
-        values.where((value) => value.name == name).firstOrNull;
+    final look = _lookFromJson(json);
     final ai = json[_aiKey];
     final onboarding = json[onboardingKey];
     final appLanguage = json[_appLanguageKey];
     return AppSettings(
-      theme: named(AppThemeChoice.values, json[_themeKey]) ?? defaults.theme,
-      colorTheme:
-          named(AppColorTheme.values, json[_colorThemeKey]) ??
-          defaults.colorTheme,
+      theme: look.theme,
+      doColoursFollowSong: look.doColoursFollowSong,
       isAiEnabled: ai is bool ? ai : defaults.isAiEnabled,
       isOnboardingFinished: onboarding is bool
           ? onboarding
           : defaults.isOnboardingFinished,
       analysisStart:
-          named(AnalysisStart.values, json[_analysisKey]) ??
+          _named(AnalysisStart.values, json[_analysisKey]) ??
           defaults.analysisStart,
       appLanguage: appLanguage is String ? appLanguage : defaults.appLanguage,
     );
   }
 
+  static T? _named<T extends Enum>(List<T> values, Object? name) =>
+      values.where((value) => value.name == name).firstOrNull;
+
+  static ({AppThemeChoice theme, bool doColoursFollowSong}) _lookFromJson(
+    Map<String, Object?> json,
+  ) {
+    const defaults = AppSettings();
+    final theme = _named(AppThemeChoice.values, json[_themeKey]) ?? defaults.theme;
+    final follows = json[_coloursFollowSongKey];
+    if (follows is bool) return (theme: theme, doColoursFollowSong: follows);
+    final oldPastel = switch (json[_oldColourThemeKey]) {
+      'candy' => AppThemeChoice.candy,
+      'sky' => AppThemeChoice.sky,
+      'cloud' => AppThemeChoice.cloud,
+      _ => null,
+    };
+    if (oldPastel == null) {
+      return (theme: theme, doColoursFollowSong: defaults.doColoursFollowSong);
+    }
+    // The pastel themes have no dark look: a dark screen must not turn bright.
+    final isDark = theme.themeMode == ThemeMode.dark;
+    return (theme: isDark ? theme : oldPastel, doColoursFollowSong: false);
+  }
+
+  /// A null value removes its key from the saved settings.
   Map<String, Object?> toJson() => {
     _themeKey: theme.name,
-    _colorThemeKey: colorTheme.name,
+    _coloursFollowSongKey: doColoursFollowSong,
+    _oldColourThemeKey: null,
     _aiKey: isAiEnabled,
     onboardingKey: isOnboardingFinished,
     _analysisKey: analysisStart.name,
@@ -76,14 +102,14 @@ class AppSettings {
 
   AppSettings copyWith({
     AppThemeChoice? theme,
-    AppColorTheme? colorTheme,
+    bool? doColoursFollowSong,
     bool? isAiEnabled,
     bool? isOnboardingFinished,
     AnalysisStart? analysisStart,
     String? Function()? appLanguage,
   }) => AppSettings(
     theme: theme ?? this.theme,
-    colorTheme: colorTheme ?? this.colorTheme,
+    doColoursFollowSong: doColoursFollowSong ?? this.doColoursFollowSong,
     isAiEnabled: isAiEnabled ?? this.isAiEnabled,
     isOnboardingFinished: isOnboardingFinished ?? this.isOnboardingFinished,
     analysisStart: analysisStart ?? this.analysisStart,
@@ -94,7 +120,7 @@ class AppSettings {
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.theme == theme &&
-      other.colorTheme == colorTheme &&
+      other.doColoursFollowSong == doColoursFollowSong &&
       other.isAiEnabled == isAiEnabled &&
       other.isOnboardingFinished == isOnboardingFinished &&
       other.analysisStart == analysisStart &&
@@ -103,7 +129,7 @@ class AppSettings {
   @override
   int get hashCode => Object.hash(
     theme,
-    colorTheme,
+    doColoursFollowSong,
     isAiEnabled,
     isOnboardingFinished,
     analysisStart,

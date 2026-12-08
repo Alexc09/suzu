@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/now_playing_extras_sync.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/core/theme/pastel_palettes.dart';
+import 'package:music_player/features/settings/app_settings_view_model.dart';
+import 'package:music_player/app/theme_settings.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/fake_now_playing_extras_service.dart';
 import 'package:music_player/platform/now_playing_extras_service.dart';
@@ -135,5 +139,29 @@ void main() {
     expect(sent.dark, hasLength(8));
     expect(sent.light, isNot(sent.dark));
     expect(sent.themeMode, 'SYSTEM');
+  });
+
+  test('widget colours follow the theme, and the song only while the switch is on', () async {
+    // The app's root widget watches the theme.
+    h.container.listen(themeSettingsProvider, (_, _) {});
+    final settings = h.container.read(appSettingsProvider.notifier);
+    final theme = h.container.read(themeSettingsProvider.notifier);
+    await settings.setTheme(AppThemeChoice.candy);
+    await settings.setColoursFollowSong(false);
+    await settle();
+    final own = extras.sentColours.last;
+    expect(own.themeMode, 'LIGHT');
+    expect(own.light.first, PastelPalettes.candy.surfaceContainer.toARGB32());
+    expect(own.light[3], PastelPalettes.candy.primary.toARGB32());
+
+    theme.setCoverHue(150);
+    await settle();
+    expect(extras.sentColours.last.light, own.light);
+
+    await settings.setColoursFollowSong(true);
+    await settle();
+    final following = extras.sentColours.last;
+    expect(following.light.first, own.light.first);
+    expect(following.light[3], isNot(own.light[3]));
   });
 }

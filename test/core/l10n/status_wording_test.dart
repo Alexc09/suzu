@@ -26,10 +26,8 @@ void main() {
     expect(l10n.settingsAiOffSubtitle, contains('sound mixes'));
   });
 
-  test('one-sentence on/off messages end without a full stop, like "Candy colours on" (C16)', () {
-    for (final message in [l10n.settingsAiOnSnack, l10n.settingsColourThemeOn('Candy')]) {
-      expect(message, isNot(endsWith('.')), reason: message);
-    }
+  test('the one-sentence AI on message ends without a full stop (C16)', () {
+    expect(l10n.settingsAiOnSnack, isNot(endsWith('.')));
   });
 
   test('the album page\'s Edit tags button reads well for one song (R3-B06)', () {

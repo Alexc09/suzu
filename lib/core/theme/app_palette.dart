@@ -25,8 +25,8 @@ class AppPalette {
     required this.onInverseSurface,
     required this.inversePrimary,
     required this.scrim,
-    required this.miniPlayerBackground,
     required this.shadows,
+    this.isPastel = false,
   });
 
   final Brightness brightness;
@@ -37,7 +37,7 @@ class AppPalette {
   /// `--sc`: cards, nav bar, sheets.
   final Color surfaceContainer;
 
-  /// `--sch`: mini player (Tonal), menus, search field.
+  /// `--sch`: mini player, menus, search field.
   final Color surfaceContainerHigh;
 
   /// `--primary`.
@@ -73,11 +73,11 @@ class AppPalette {
   /// `--scrim`: behind sheets (alpha included).
   final Color scrim;
 
-  /// `--mini-bg`: the mini player. Tonal uses [surfaceContainerHigh]; fixed themes have their own.
-  final Color miniPlayerBackground;
-
   /// `--shadow`: only on floating things (mini player, menus, snackbar, Now playing cover).
   final List<BoxShadow> shadows;
+
+  /// Candy, Sky or Cloud: the surfaces are clearly tinted.
+  final bool isPastel;
 
   /// Row dividers: `--outline` mixed 55% with transparent (spec §1.1).
   Color get divider => outlineVariant.withValues(alpha: outlineVariant.a * _dividerOpacity);
@@ -106,7 +106,6 @@ class AppPalette {
       onInverseSurface: onInverseSurface,
       inversePrimary: inversePrimary,
       scrim: scrim,
-      miniPlayerBackground: mixWithBlack(primary, _amoledMiniPlayerShare),
       shadows: shadows,
     );
   }
@@ -114,7 +113,6 @@ class AppPalette {
   static const Color _black = Color(0xFF000000);
   static const double _amoledContainerShare = 0.09;
   static const double _amoledContainerHighShare = 0.15;
-  static const double _amoledMiniPlayerShare = 0.14;
 
   @override
   bool operator ==(Object other) =>
@@ -134,11 +132,11 @@ class AppPalette {
       other.onInverseSurface == onInverseSurface &&
       other.inversePrimary == inversePrimary &&
       other.scrim == scrim &&
-      other.miniPlayerBackground == miniPlayerBackground &&
+      other.isPastel == isPastel &&
       _sameShadows(other.shadows, shadows);
 
   @override
-  int get hashCode => Object.hash(brightness, surface, primary, onSurface, miniPlayerBackground);
+  int get hashCode => Object.hash(brightness, surface, primary, onSurface, isPastel);
 
   static bool _sameShadows(List<BoxShadow> a, List<BoxShadow> b) {
     if (a.length != b.length) return false;
@@ -199,12 +197,11 @@ abstract final class TonalPalette {
   static const _darkInversePrimary = _LightnessChroma(0.47, 0.13);
 
   static AppPalette light([double hue = tonalDefaultHue]) {
-    final containerHigh = _lightContainerHigh.at(hue);
     return AppPalette(
       brightness: Brightness.light,
       surface: _lightSurface.at(hue),
       surfaceContainer: _lightContainer.at(hue),
-      surfaceContainerHigh: containerHigh,
+      surfaceContainerHigh: _lightContainerHigh.at(hue),
       primary: _lightPrimary.at(hue),
       onPrimary: _lightOnPrimary.at(hue),
       secondaryContainer: _lightSecondaryContainer.at(hue),
@@ -216,7 +213,6 @@ abstract final class TonalPalette {
       onInverseSurface: _lightOnInverseSurface.at(hue),
       inversePrimary: _lightInversePrimary.at(hue),
       scrim: _lightScrim.at(hue, _lightScrimOpacity),
-      miniPlayerBackground: containerHigh,
       shadows: lightShadows(
         _lightShadowNear.at(hue, _lightShadowOpacity),
         _lightShadowFar.at(hue, _lightShadowOpacity),
@@ -225,12 +221,11 @@ abstract final class TonalPalette {
   }
 
   static AppPalette dark([double hue = tonalDefaultHue]) {
-    final containerHigh = _darkContainerHigh.at(hue);
     return AppPalette(
       brightness: Brightness.dark,
       surface: _darkSurface.at(hue),
       surfaceContainer: _darkContainer.at(hue),
-      surfaceContainerHigh: containerHigh,
+      surfaceContainerHigh: _darkContainerHigh.at(hue),
       primary: _darkPrimary.at(hue),
       onPrimary: _darkOnPrimary.at(hue),
       secondaryContainer: _darkSecondaryContainer.at(hue),
@@ -242,7 +237,6 @@ abstract final class TonalPalette {
       onInverseSurface: _darkOnInverseSurface.at(hue),
       inversePrimary: _darkInversePrimary.at(hue),
       scrim: darkScrim,
-      miniPlayerBackground: containerHigh,
       shadows: darkShadows,
     );
   }

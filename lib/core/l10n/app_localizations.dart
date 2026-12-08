@@ -2072,65 +2072,53 @@ abstract class AppLocalizations {
   /// **'Follow system'**
   String get settingsThemeSystem;
 
-  /// No description provided for @settingsColourTheme.
-  ///
-  /// In en, this message translates to:
-  /// **'Colour theme'**
-  String get settingsColourTheme;
-
-  /// No description provided for @settingsColourThemeTonal.
-  ///
-  /// In en, this message translates to:
-  /// **'Tonal'**
-  String get settingsColourThemeTonal;
-
-  /// No description provided for @settingsColourThemeCandy.
+  /// No description provided for @settingsThemeCandy.
   ///
   /// In en, this message translates to:
   /// **'Candy'**
-  String get settingsColourThemeCandy;
+  String get settingsThemeCandy;
 
-  /// No description provided for @settingsColourThemeSky.
+  /// No description provided for @settingsThemeSky.
   ///
   /// In en, this message translates to:
   /// **'Sky'**
-  String get settingsColourThemeSky;
+  String get settingsThemeSky;
 
-  /// No description provided for @settingsColourThemeCloud.
+  /// No description provided for @settingsThemeCloud.
   ///
   /// In en, this message translates to:
   /// **'Cloud'**
-  String get settingsColourThemeCloud;
+  String get settingsThemeCloud;
 
-  /// No description provided for @settingsColourThemeTonalNote.
+  /// No description provided for @settingsThemeCandyNote.
   ///
   /// In en, this message translates to:
-  /// **'Colours follow the cover of the song playing.'**
-  String get settingsColourThemeTonalNote;
+  /// **'Pastel pink with aqua.'**
+  String get settingsThemeCandyNote;
 
-  /// No description provided for @settingsColourThemeCandyNote.
+  /// No description provided for @settingsThemeSkyNote.
   ///
   /// In en, this message translates to:
-  /// **'Aqua, mauve, pink and butter. The colours stay the same for every song.'**
-  String get settingsColourThemeCandyNote;
+  /// **'Pastel blue with pink.'**
+  String get settingsThemeSkyNote;
 
-  /// No description provided for @settingsColourThemeSkyNote.
+  /// No description provided for @settingsThemeCloudNote.
   ///
   /// In en, this message translates to:
-  /// **'Sky blue with lemon and pink. The colours stay the same for every song.'**
-  String get settingsColourThemeSkyNote;
+  /// **'Pastel lavender with baby blue.'**
+  String get settingsThemeCloudNote;
 
-  /// No description provided for @settingsColourThemeCloudNote.
+  /// No description provided for @settingsColoursFollowSong.
   ///
   /// In en, this message translates to:
-  /// **'Soft blush, cream, baby blue and lavender. The colours stay the same for every song.'**
-  String get settingsColourThemeCloudNote;
+  /// **'Colours follow the song'**
+  String get settingsColoursFollowSong;
 
-  /// No description provided for @settingsColourThemeOn.
+  /// No description provided for @settingsColoursFollowSongNote.
   ///
   /// In en, this message translates to:
-  /// **'{name} colours on'**
-  String settingsColourThemeOn(String name);
+  /// **'The background and buttons take their colours from the cover of the song playing.'**
+  String get settingsColoursFollowSongNote;
 
   /// No description provided for @settingsGroupAbout.
   ///
@@ -2435,7 +2423,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsThemeSheetSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'How light or dark the app is. The colour theme stays as it is.'**
+  /// **'Changes the colours of the whole app.'**
   String get settingsThemeSheetSubtitle;
 
   /// No description provided for @settingsThemeAmoledNote.

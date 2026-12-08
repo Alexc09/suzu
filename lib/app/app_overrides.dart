@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../core/settings/ai_enabled.dart';
+import '../core/settings/colours_follow_song.dart';
 import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
 import '../data/settings/settings_providers.dart';
@@ -77,6 +78,9 @@ List<Override> appOverrides(StartupValues startup) => [
   notMusicFolderHintsProvider.overrideWith((ref) async => startup.notMusicFolderHints),
   aiEnabledProvider.overrideWith(
     (ref) => ref.watch(appSettingsProvider.select((settings) => settings.isAiEnabled)),
+  ),
+  coloursFollowSongProvider.overrideWith(
+    (ref) => ref.watch(appSettingsProvider.select((settings) => settings.doColoursFollowSong)),
   ),
   settingsScanStatusProvider.overrideWith((ref) => _scanStatus(ref.watch(libraryScanProvider))),
   settingsRescanProvider.overrideWith(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/glass/glass.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../../core/settings/colours_follow_song.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_motion.dart';
 import '../../core/widgets/empty_state.dart';
@@ -119,6 +120,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   @override
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
+    final hasCoverBehind = songId != null && ref.watch(coloursFollowSongProvider);
     // Back in lyrics mode goes back to the cover first, as Queue and Sound go back to Now playing
     // (review R2-E02).
     return PopScope(
@@ -140,7 +142,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      NowPlayingBackground(art: songId == null ? null : _art(songId)),
+                      NowPlayingBackground(art: hasCoverBehind ? _art(songId) : null),
                       SafeArea(child: songId == null ? const _NothingPlaying() : _body(songId)),
                     ],
                   ),

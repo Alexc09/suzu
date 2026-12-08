@@ -6,7 +6,7 @@ import 'package:music_player/app/wiring/service_queue_wiring.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/shuffle/list_source.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/player_bar/song_queue_items.dart';
@@ -34,7 +34,7 @@ void main() {
         container: h.container,
         child: MaterialApp(
           navigatorKey: h.container.read(rootNavigatorKeyProvider),
-          theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+          theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: QueuePage()),

@@ -11,7 +11,7 @@ import '../../platform/artwork_cache.dart';
 import '../../platform/providers.dart';
 import '../theme_settings.dart';
 
-/// The cover size the Tonal theme reads its hue from. The mini player asks for the same size, so
+/// The cover size the theme's hue is read from. The mini player asks for the same size, so
 /// the cover usually comes from the shared cache.
 const int coverHueArtworkPx = 144;
 
@@ -36,7 +36,7 @@ Future<Uint8List?> decodeCoverPixels(Uint8List cover) async {
   }
 }
 
-/// Makes the Tonal theme follow the playing song's cover: the hue the cover is mostly made of, or
+/// Tells the theme the playing song's cover hue: the hue the cover is mostly made of, or
 /// the hue of its default cover when it has no picture or no colour. Read once by the main shell.
 class CoverHueSync {
   CoverHueSync(this._ref);
@@ -56,7 +56,7 @@ class CoverHueSync {
     final hue = (pixels == null ? null : dominantHueOfRgba(pixels)) ?? defaultCoverHue('$songId');
     // The song changed again while the cover loaded: that one sets the hue.
     if (!_ref.mounted || _latestSongId != songId) return;
-    _ref.read(themeSettingsProvider.notifier).setTonalHue(hue);
+    _ref.read(themeSettingsProvider.notifier).setCoverHue(hue);
   }
 }
 

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_color_theme.dart';
 import '../../core/theme/app_theme_choice.dart';
 import '../../data/settings/settings_providers.dart';
 import '../../data/settings/settings_store.dart';
@@ -32,8 +31,8 @@ class AppSettingsViewModel extends Notifier<AppSettings> {
   Future<void> setAppLanguage(String? languageTag) =>
       _update(state.copyWith(appLanguage: () => languageTag));
 
-  Future<void> setColorTheme(AppColorTheme colorTheme) =>
-      _update(state.copyWith(colorTheme: colorTheme));
+  Future<void> setColoursFollowSong(bool doFollow) =>
+      _update(state.copyWith(doColoursFollowSong: doFollow));
 
   Future<void> setAiEnabled(bool isEnabled) =>
       _update(state.copyWith(isAiEnabled: isEnabled));

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'app_color_theme.dart';
 import 'app_colors.dart';
 import 'app_dimensions.dart';
 import 'app_icons.dart';
 import 'app_motion.dart';
 import 'app_palette.dart';
+import 'app_theme_choice.dart';
 import 'app_typography.dart';
+import 'pastel_palettes.dart';
 import 'pushed_view_transitions.dart';
 
-/// Fixed (non-hue) error colours, the same in every theme (spec §1.1).
+/// Fixed (non-hue) error colours, whatever the theme (spec §1.1).
 abstract final class _ErrorColors {
   static const light = (
     error: Color(0xFFC22826),
@@ -43,7 +44,7 @@ ColorScheme buildAppColorScheme(AppPalette palette) {
     onTertiary: palette.onPrimary,
     tertiaryContainer: palette.secondaryContainer,
     onTertiaryContainer: palette.onSecondaryContainer,
-    error: errors.error,
+    error: palette.isPastel ? PastelPalettes.error : errors.error,
     onError: errors.onError,
     errorContainer: errors.container,
     onErrorContainer: errors.onContainer,
@@ -67,19 +68,9 @@ ColorScheme buildAppColorScheme(AppPalette palette) {
   );
 }
 
-/// The app's [ThemeData] for one colour theme and brightness.
-/// [isAmoledBlack] gives the dark theme pure black surfaces; it is ignored for light.
-ThemeData buildAppTheme(
-  AppColorTheme colorTheme,
-  Brightness brightness, {
-  double tonalHue = tonalDefaultHue,
-  bool isAmoledBlack = false,
-}) {
-  final palette = colorTheme.palette(brightness, tonalHue: tonalHue);
-  return buildAppThemeFromPalette(
-    isAmoledBlack && palette.isDark ? palette.toAmoledBlack() : palette,
-  );
-}
+/// The app's [ThemeData] for one theme and brightness (see [AppThemeChoice.palette]).
+ThemeData buildAppTheme(AppThemeChoice theme, Brightness brightness, {double? coverHue}) =>
+    buildAppThemeFromPalette(theme.palette(brightness, coverHue: coverHue));
 
 ThemeData buildAppThemeFromPalette(AppPalette palette) {
   final scheme = buildAppColorScheme(palette);

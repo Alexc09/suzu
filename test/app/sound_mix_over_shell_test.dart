@@ -5,7 +5,7 @@ import 'package:music_player/app/shell/app_shell.dart';
 import 'package:music_player/app/wiring/feature_actions.dart';
 import 'package:music_player/app/wiring/player_wiring.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/features/home/home_host.dart';
@@ -70,7 +70,7 @@ void main() {
             soundMixSongsProvider.overrideWith((ref, mixIndex) async => const []),
           ],
           child: MaterialApp(
-            theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
+            theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             home: AppShell(
               miniPlayer: GestureDetector(

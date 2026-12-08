@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/theme/app_color_theme.dart';
+import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/app_menu.dart';
@@ -73,8 +73,8 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildAppTheme(AppColorTheme.tonal, Brightness.light),
-        darkTheme: buildAppTheme(AppColorTheme.tonal, Brightness.dark),
+        theme: buildAppTheme(AppThemeChoice.system, Brightness.light),
+        darkTheme: buildAppTheme(AppThemeChoice.system, Brightness.dark),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Scaffold(
           body: button(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 import 'oklch.dart';
 
-/// Colour tokens that have no Material 3 role: the shadow pair, the row divider (spec §1.1, §1.2, §1.5) and the amber caution card. Read with
+/// Colour tokens that have no Material 3 role: the shadow pair, the row divider (spec §1.1, §1.2, §1.5), the amber caution card, and whether the theme is pastel. Read with
 /// `AppColors.of(context)`.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
@@ -13,6 +13,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.pressedOverlay,
     required this.cautionContainer,
     required this.onCautionContainer,
+    required this.isPastel,
   });
 
   factory AppColors.fromPalette(AppPalette palette) => AppColors(
@@ -21,6 +22,7 @@ class AppColors extends ThemeExtension<AppColors> {
     pressedOverlay: palette.onSurface.withValues(alpha: _pressedOverlayOpacity),
     cautionContainer: palette.isDark ? _darkCautionContainer : _lightCautionContainer,
     onCautionContainer: palette.isDark ? _darkOnCautionContainer : _lightOnCautionContainer,
+    isPastel: palette.isPastel,
   );
 
   // The amber caution card (tonal-settings.css `.stg-safe.off`: battery use "Optimised",
@@ -41,6 +43,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color cautionContainer;
   final Color onCautionContainer;
 
+  /// See [AppPalette.isPastel].
+  final bool isPastel;
+
   static AppColors of(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>();
     assert(colors != null, 'AppColors missing: build the theme with buildAppTheme().');
@@ -54,12 +59,14 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? pressedOverlay,
     Color? cautionContainer,
     Color? onCautionContainer,
+    bool? isPastel,
   }) => AppColors(
     divider: divider ?? this.divider,
     shadows: shadows ?? this.shadows,
     pressedOverlay: pressedOverlay ?? this.pressedOverlay,
     cautionContainer: cautionContainer ?? this.cautionContainer,
     onCautionContainer: onCautionContainer ?? this.onCautionContainer,
+    isPastel: isPastel ?? this.isPastel,
   );
 
   @override
@@ -71,6 +78,7 @@ class AppColors extends ThemeExtension<AppColors> {
       pressedOverlay: Color.lerp(pressedOverlay, other.pressedOverlay, t)!,
       cautionContainer: Color.lerp(cautionContainer, other.cautionContainer, t)!,
       onCautionContainer: Color.lerp(onCautionContainer, other.onCautionContainer, t)!,
+      isPastel: t < 0.5 ? isPastel : other.isPastel,
     );
   }
 }
