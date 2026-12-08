@@ -21,9 +21,6 @@ class LibrarySongRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final artwork = ref
-        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: libraryRowArtworkPx)))
-        .value;
     final nowPlaying = ref.watch(
       nowPlayingSongProvider.select((state) {
         final value = state.value;
@@ -35,7 +32,8 @@ class LibrarySongRow extends ConsumerWidget {
       title: song.title,
       artist: song.artist,
       duration: Duration(milliseconds: song.durationMs),
-      cover: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+      cover: CoverArt(seedKey: '${song.id}', title: song.title),
+      artwork: artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: libraryRowArtworkPx)),
       isNowPlaying: nowPlaying != null,
       isPlaying: nowPlaying ?? false,
       onTap: onTap,

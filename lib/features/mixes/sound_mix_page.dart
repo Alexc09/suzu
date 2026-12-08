@@ -182,13 +182,8 @@ class _MixSongRow extends ConsumerWidget {
       title: song.title,
       artist: song.artist,
       duration: Duration(milliseconds: song.durationMs),
-      cover: CoverArt(
-        seedKey: '${song.id}',
-        title: song.title,
-        artworkBytes: ref
-            .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: mixArtworkPx)))
-            .value,
-      ),
+      cover: CoverArt(seedKey: '${song.id}', title: song.title),
+      artwork: artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: mixArtworkPx)),
       isNowPlaying: isNowPlaying,
       isPlaying: isPlaying,
       onTap: onTap,

@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import '../format/artist_name.dart';
 import '../format/duration_format.dart';
@@ -31,6 +34,7 @@ class SongRow extends StatelessWidget {
     required this.artist,
     required this.duration,
     required this.cover,
+    this.artwork,
     this.isNowPlaying = false,
     this.isPlaying = false,
     this.onTap,
@@ -46,6 +50,10 @@ class SongRow extends StatelessWidget {
   final String? artist;
   final Duration duration;
   final CoverArt cover;
+
+  /// Where [cover]'s picture comes from when it loads on its own. Only the cover is built again when
+  /// it arrives, not the whole row.
+  final ProviderListenable<AsyncValue<Uint8List?>>? artwork;
 
   /// This row's song is the current song.
   final bool isNowPlaying;
@@ -104,7 +112,7 @@ class SongRow extends StatelessWidget {
         child: Row(
           children: [
             _CoverWithTick(
-              cover: SongCover(art: cover, size: AppSizes.rowCover, radius: AppRadii.cover),
+              cover: _RowCover(art: cover, artwork: artwork),
               selection: selection,
             ),
             const SizedBox(width: _gap),
@@ -253,6 +261,30 @@ class _SelectableSongRowState extends ConsumerState<_SelectableSongRow> {
 
   // Design: the ticked row's background is primary at 14%, the whole width.
   static const double _selectedTintAlpha = 0.14;
+}
+
+/// The row's cover, which waits for its picture by itself.
+class _RowCover extends ConsumerWidget {
+  const _RowCover({required this.art, required this.artwork});
+
+  final CoverArt art;
+  final ProviderListenable<AsyncValue<Uint8List?>>? artwork;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final artwork = this.artwork;
+    return SongCover(
+      art: artwork == null
+          ? art
+          : CoverArt(
+              seedKey: art.seedKey,
+              title: art.title,
+              artworkBytes: ref.watch(artwork).value,
+            ),
+      size: AppSizes.rowCover,
+      radius: AppRadii.cover,
+    );
+  }
 }
 
 /// The cover, with selection mode's tick: an empty ring in the corner while selecting, filling

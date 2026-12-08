@@ -137,9 +137,6 @@ class PlaylistSongRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final artwork = ref
-        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: _artworkPx)))
-        .value;
     // Null while another song plays.
     final isPlaying = ref.watch(
       nowPlayingSongProvider.select(
@@ -151,7 +148,8 @@ class PlaylistSongRow extends ConsumerWidget {
         title: song.title,
         artist: song.artist,
         duration: Duration(milliseconds: song.durationMs),
-        cover: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+        cover: CoverArt(seedKey: '${song.id}', title: song.title),
+        artwork: artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: _artworkPx)),
         isNowPlaying: isPlaying != null,
         isPlaying: isPlaying ?? false,
         onTap: onTap,

@@ -42,7 +42,7 @@ const int styleRowArtworkPx = 160;
 
 /// A song row on a style page, with its cover. Selectable inside a `SelectableSongList` (a
 /// long-press starts selection mode; the song menu is on ⋮ only).
-class StyleSongRow extends ConsumerWidget {
+class StyleSongRow extends StatelessWidget {
   const StyleSongRow({super.key, required this.song, this.onTap, this.onMore});
 
   final LibrarySong song;
@@ -50,15 +50,13 @@ class StyleSongRow extends ConsumerWidget {
   final VoidCallback? onMore;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final artwork = ref
-        .watch(artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: styleRowArtworkPx)))
-        .value;
+  Widget build(BuildContext context) {
     return SongRow(
       title: song.title,
       artist: song.artist,
       duration: Duration(milliseconds: song.durationMs),
-      cover: CoverArt(seedKey: '${song.id}', title: song.title, artworkBytes: artwork),
+      cover: CoverArt(seedKey: '${song.id}', title: song.title),
+      artwork: artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: styleRowArtworkPx)),
       onTap: onTap,
       onMore: onMore,
       songId: song.id,
