@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" alt="Three screens of the app in dark mode: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
+  <img src="docs/images/hero.webp" alt="Three screens of the app: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
 </p>
 
 ## It knows what your songs sound like.
@@ -29,7 +29,7 @@ When a tag is off, tap "Wrong?" and fix it. If you want none of this, one switch
 The colours come from the cover of the song that is playing, in light and in dark. Prefer one look? Pick one of three
 fixed colour themes, or pure black for an OLED screen.
 
-<img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, dark green for lanterns over a lake, and pale teal for paper waves.">
+<img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 
 ## Mumble along with confidence.
 
@@ -37,7 +37,7 @@ Lyrics follow the song line by line, and word by word when the lyrics have word 
 line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
 (a text file with a time for each line).
 
-<img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines in light mode. The words sung so far are highlighted.">
+<img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
 ## Search for a feeling.
 
@@ -61,7 +61,7 @@ pitch and strength you want, and pinch to make wider or narrower. The phone spea
 keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board, and loudness levelling
 plays every song at a similar volume.
 
-<img src="docs/images/equalizer.webp" alt="The Sound page twice: Advanced in dark mode with a curve of five points, and Simple in light mode with the same curve, presets and the bass and treble sliders.">
+<img src="docs/images/equalizer.webp" alt="The Sound page twice: Advanced with a curve of five points, and Simple with the same curve, presets and the bass and treble sliders.">
 
 ## It noticed your evenings.
 
