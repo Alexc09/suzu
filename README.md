@@ -4,8 +4,7 @@
 <h3 align="center">It has listened to every song you own.</h3>
 
 <p align="center">
-  A free, offline music player for Android that works out how your songs sound,<br>
-  on the phone itself. No ads, no account, no streaming.
+  A liquid-glass, offline music player for Android that analyzes your songs. AI models run locally. No ads, no account. 
 </p>
 
 <p align="center">
@@ -13,17 +12,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" alt="Three screens of the app: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
+  <img src="docs/images/hero.webp" alt="Three screens of <APP>: Home with recently played covers, the Now playing page with a sunset cover, and a playlist called Last train home with four covers across its top.">
 </p>
 
-## It knows what your songs sound like.
+## Smart tagging.
 
-The app listens to each song once and notes the style, mood, tempo, key and instruments, whether anyone sings, and in
-which language. "More like this" then finds songs that sound close, and sound mixes group your whole library by ear.
-When a tag is off, tap "Wrong?" and fix it. If you want none of this, one switch hides it all.
-
-**How:** [Essentia](https://essentia.upf.edu/models.html)'s models and code hear everything but the language, which OpenAI's
-Whisper recognises. "More like this" compares the sound fingerprints from Essentia's Discogs-EffNet model.
+<APP> uses [Essentia](https://essentia.upf.edu/models.html)'s models (27 MB) to analyze each song once and note the style, mood, tempo, key, instruments, and whether anyone sings. OpenAI's Whisper (60 MB) detects
+which language the song is in. "More like this" finds songs that sound close, via cosine similarity from Essentia's Discogs-EffNet (18 MB of the 27) embeddings. Sound mixes group your whole library by similar traits.
+When a tag is off, tap "Wrong?" and fix it. Turn off AI features with a single switch.
 
 <img src="docs/images/ai.webp" alt="Song info with a song's style, voice, language, tempo, key, mood and instruments, each with a Wrong? button. Next to it, More like this with five similar songs, and the page with all sound mixes.">
 
@@ -32,67 +28,46 @@ Whisper recognises. "More like this" compares the sound fingerprints from Essent
 The colours follow the cover of the song that is playing. Prefer one look? Switch that off. The themes are light, dark,
 pure black for an OLED screen, and the pastel Candy, Sky and Cloud.
 
-**How:** the app finds the cover's main hue in the OKLCH colour space and builds the theme's colours from it. The pastel
-themes keep their own pages and cards, and only the buttons and Now playing follow the cover.
-
 <img src="docs/images/colours.webp" alt="The Now playing page for three songs: orange and cream for a cover with painted arches, pale green for lanterns over a lake, and pale teal for paper waves.">
 
 ## Mumble along with confidence.
 
-Lyrics follow the song line by line, and word by word when the lyrics have word times. A translation sits under each
-line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
+Find lyrics for your songs using the "Find lyrics online" feature, which searches [LRCLIB](https://lrclib.net), a free and open lyrics database. Lyrics follow the song line by line, and word by word when the lyrics have word times. A translation sits under each line if there is one. Tap a line to jump to it. The words come from the song's tags or from an `.lrc` file next to it
 (a text file with a time for each line).
-
-**How:** "Find lyrics online" searches [LRCLIB](https://lrclib.net), a free and open lyrics database.
 
 <img src="docs/images/lyrics.webp" alt="Lyrics in two songs: Japanese lines with an English translation under each, and English lines. The words sung so far are highlighted.">
 
 ## Search for a feeling.
 
-Stack up moods, styles, languages, voices and instruments, joined with "and" or "or". Plain typing works too: search
-forgives a typo and finds Japanese kana when you type in Latin letters. Pin the styles and languages you like, and they
-wait for you in the library.
-
-**How:** the filters use the tags from the song analysis, and typed words go through the app's own search code.
+Stack up moods, styles, languages, voices and instruments, joined with "and" or "or" rules.
 
 <img src="docs/images/search.webp" alt="Search with two blocks, Party and Synth, and the line: Songs that are good for a party and with synth, 11 songs. Next to it, the Styles tab with pinned styles and languages.">
 
 ## Playlists that keep themselves up to date.
 
-Set the rules once, such as relaxed, calm and under 100 beats per minute. New songs that fit join by themselves. Rules
+Set rules once, such as relaxed, calm and under 100 beats per minute. New songs that fit join by themselves. Rules
 can also use the artist, album, folder, year, rating or how often you played a song.
-
-**How:** the rules check the song analysis, your files' tags and your plays in an SQLite database on the phone.
 
 <img src="docs/images/smart-playlists.webp" alt="A smart playlist called Quiet evening with its rules above the songs, and the page where its three rules are edited.">
 
-## Two sliders or ten points.
+## Advanced Eq
 
-Simple gives you presets, bass and treble. Advanced is a parametric equalizer: up to ten points that you drag to the
-pitch and strength you want, and pinch to make wider or narrower. The phone speaker, wired, USB and each Bluetooth device
-keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board, and loudness levelling
-plays every song at a similar volume.
-
-**How:** the app's own filters inside [Media3](https://developer.android.com/media/media3), Google's playback library,
-[AutoEq](https://github.com/jaakkopasanen/AutoEq)'s headphone data, and loudness measured by the EBU R128 standard.
+**Simple** gives you presets, bass and treble. **Advanced** is a parametric equalizer: add up to ten points that you drag to the
+pitch and strength you want. The phone speaker, wired, USB and each Bluetooth device
+keep their own sound. There are 8,850 headphone corrections from the AutoEq project on board. Loudness levelling analyzes the waveform of each song and plays each one at a similar volume.
 
 <img src="docs/images/equalizer.webp" alt="The Sound page twice: Advanced with a curve of five points, and Simple with the same curve, presets and the bass and treble sliders.">
 
-## It noticed your evenings.
+## Your own Spotify Wrapped
 
-Your stats show the last four weeks: how long you listened, when, and to whom. They are counted on the phone, for you.
-
-**How:** every play is saved in the app's SQLite database, and the charts are counted from it.
+Your stats show the last four weeks: how long you listened, when, and to whom. These never leave your phone. 
 
 <img src="docs/images/stats.webp" alt="Three cards of Your stats: listening time per week, the busiest time of day, and the top artist with a list of the four most played.">
 
-## Skip the applause for good.
+## Skip the quiet and the noise.
 
-Trim song shows the waveform with two handles. Keep the part between them and the rest is cut from the file. MP3, WAV and
-M4A (AAC) files are cut without encoding them again, so the sound stays the same. The app asks first, because the cut
-can't be undone.
-
-**How:** the app's own code cuts MP3 and WAV files, and Media3 Transformer cuts M4A files.
+Trim songs with a built-in waveform editor that directly edits your files. MP3, WAV and
+M4A (AAC) files are cut without encoding them again, so the sound stays the same.
 
 <img src="docs/images/trim.webp" alt="Trim song with a waveform, a handle at each end of the part to keep, the new length of the song, and buttons to fine-tune both ends.">
 
@@ -113,14 +88,14 @@ can't be undone.
   have to listen to everything again.
 - **Delete with Undo.** On Android 11 or newer, songs go to the phone's trash first.
 
-## The small print, in normal print
+## Others
 
 | | |
 | --- | --- |
 | Internet | Used for one thing: finding lyrics on [LRCLIB](https://lrclib.net). It is off until you turn it on, and then runs only when you tap "Find lyrics online". It sends the song's title, artist, album and length. |
 | Song analysis | Runs on the phone, now, only while charging, or not at all. |
 | Ads, accounts, tracking | None. |
-| Phone backup | If Android's own backup to your Google account is on, it can include the app's data, as for most apps. |
+| Phone backup | If Android's own backup to your Google account is on, it can include <APP>'s data, as for most apps. |
 | Plays | MP3, M4A (AAC), FLAC, Ogg Vorbis, Opus and WAV files, as far as your Android version can decode them. |
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
@@ -131,7 +106,7 @@ can't be undone.
 
 # Build it yourself
 
-The app is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
+<APP> is written in [Flutter](https://flutter.dev), with Kotlin and [Media3](https://developer.android.com/media/media3)
 for playback and some C++ for the song analysis.
 
 You need:
@@ -152,9 +127,9 @@ The first build needs the internet: it downloads the packages and the source of
 
 ## Add the AI models
 
-The models are not in this repository, because they have their own licence. Without them the app builds, and plays
+The models are not in this repository, because they have their own licence. Without them <APP> builds, and plays
 music as usual, but it can't analyse songs. So there are no AI tags, no sound mixes and no "More like this".
-In that case choose "Not now" when the app asks about song analysis, or Home keeps saying that it is starting.
+In that case choose "Not now" when <APP> asks about song analysis, or Home keeps saying that it is starting.
 
 To add them, run both steps in the repository's folder, then build again. The first one needs
 [uv](https://docs.astral.sh/uv/).
@@ -190,7 +165,7 @@ mkdir -p android/app/src/main/assets/models
 tool/get_whisper_model.sh
 ```
 
-Tempo and key need no model: that code is part of the app.
+Tempo and key need no model: that code is part of <APP>.
 
 ## Look inside
 
@@ -201,7 +176,7 @@ Tempo and key need no model: that code is part of the app.
 
 ## Licence
 
-The app's code is under the [GNU General Public License v3](LICENSE).
+<APP>'s code is under the [GNU General Public License v3](LICENSE).
 
 Some parts have their own licence:
 
@@ -214,6 +189,6 @@ Some parts have their own licence:
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
 - **The AutoEq headphone corrections**: MIT.
 
-The app lists all its libraries and their licences under Settings › About and credits.
+<APP> lists all its libraries and their licences under Settings › About and credits.
 
 <sub>The songs, artists, covers and lyrics in the pictures are made up.</sub>
