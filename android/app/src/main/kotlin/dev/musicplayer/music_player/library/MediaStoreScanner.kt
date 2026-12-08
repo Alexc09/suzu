@@ -35,6 +35,15 @@ class MediaStoreScanner(private val contentResolver: ContentResolver) {
         return songs
     }
 
+    /** Every song's length by MediaStore id, in one query; 0 when MediaStore has none. */
+    fun songLengthsMs(): Map<Long, Long> {
+        val lengths = HashMap<Long, Long>()
+        query(arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DURATION)) { cursor ->
+            lengths[cursor.getLong(0)] = cursor.getLong(1)
+        }
+        return lengths
+    }
+
     private fun query(projection: Array<String>, onRow: (Cursor) -> Unit) {
         val cursor = contentResolver.query(
             audioCollection(),

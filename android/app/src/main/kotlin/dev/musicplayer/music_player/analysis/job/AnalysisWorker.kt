@@ -64,7 +64,11 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
         val dispatcher = thread.asCoroutineDispatcher()
         // Models load on first use, so a run of fill-ins never loads EffNet.
-        val models = lazy { EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS) }
+        var modelsLoadNs = 0L
+        val models = lazy {
+            val started = System.nanoTime()
+            EssentiaModels(applicationContext.assets, JOB_INTRA_OP_THREADS).also { modelsLoadNs = System.nanoTime() - started }
+        }
         val language = WhisperLanguageDetector.createIfBundled(applicationContext.assets, JOB_WHISPER_THREADS)
         try {
             val analyser = SongAnalyser(
@@ -79,7 +83,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val id = AnalysisJobPlan.next(state) ?: break
                 val parts = AnalysisJobPlan.partsOf(state, id)
                 // Before each song, so the notification names the song being analysed now.
-                val promoted = notification.tryPromote(this, state)
+                val promoted = notification.tryPromote(this, state) { repository.musicLeftMs(state) }
                 if (promoted != isForeground) {
                     Log.i(TAG, if (promoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
                     isForeground = promoted
@@ -88,7 +92,7 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 try {
                     withContext(dispatcher) {
                         Process.setThreadPriority(priority)
-                        analyseOne(analyser, id, parts)
+                        analyseOne(analyser, id, parts) { modelsLoadNs + language.loadNs }
                     }
                 } catch (e: ModelsMissingException) {
                     Log.e(TAG, "Analysis models are missing", e)
@@ -106,15 +110,30 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
         return Result.success()
     }
 
-    private fun analyseOne(analyser: SongAnalyser, mediaStoreId: Long, parts: Set<SongPart>) {
+    /** [loadNs]: time spent loading models so far in this run. */
+    private fun analyseOne(analyser: SongAnalyser, mediaStoreId: Long, parts: Set<SongPart>, loadNs: () -> Long) {
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
         val isFillIn = SongPart.TAGS !in parts
         try {
+            val screenBefore = AppOnScreen.inThisProcess.now()
+            val loadNsBefore = loadNs()
+            // nanoTime stands still while the phone is asleep, so a sleep is not counted as work.
             val started = System.nanoTime()
             val song = analyser.analyse(uri, parts)
+            val workNs = System.nanoTime() - started - (loadNs() - loadNsBefore)
+            // Only full analyses have tags: a fill-in says nothing about their speed.
+            val measured = song.tags?.let {
+                MeasuredSong.of(workNs / NANOS_PER_MS, it.audioDurationMs, screenBefore, AppOnScreen.inThisProcess.now())
+            }
             // Playback levels songs from this store, also while Flutter is not running.
             if (song.extras.loudnessVersion > 0) loudnessStore.saveMeasured(mediaStoreId, song.extras.loudnessLufs)
-            repository.saveResult(mediaStoreId, SongAnalysisCodec.encode(song), isFillIn, SongPart.toMask(song.failedParts.keys))
+            repository.saveResult(
+                mediaStoreId,
+                SongAnalysisCodec.encode(song),
+                isFillIn,
+                SongPart.toMask(song.failedParts.keys),
+                measured,
+            )
             if (song.failedParts.isNotEmpty()) {
                 Log.w(TAG, "Song $mediaStoreId: ${song.failedParts.entries.joinToString { "${it.key} ${it.value}" }}; tried again after an app update")
             }

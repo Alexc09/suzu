@@ -272,6 +272,7 @@ AnalysisProgress progressOf({
       activity: AnalysisActivity.running,
       analysedCount: duringRun,
       songCount: songCount,
+      minutesLeft: status.minutesLeft,
     ),
     AnalysisJobActivity.waitingForCharging => AnalysisProgress(
       activity: AnalysisActivity.waitingForCharging,

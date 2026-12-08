@@ -370,7 +370,7 @@ void main() {
   for (final variant in themeVariants) {
     testWidgets('analysis indicator while analysing (${variant.name})', (tester) async {
       final semantics = tester.ensureSemantics();
-      analysis.progress = runningProgress(25, 40);
+      analysis.progress = runningProgress(25, 40, minutesLeft: 75);
       await showAnalysing(
         tester,
         _full,
@@ -378,12 +378,23 @@ void main() {
         textScale: variant.textScale,
       );
       expect(find.text('25 of 40 songs analysed'), findsOneWidget);
-      expect(find.bySemanticsLabel('25 of 40 songs analysed'), findsOneWidget);
+      expect(find.text('About 1 h 15 min left'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('25 of 40 songs analysed\nAbout 1 h 15 min left'),
+        findsOneWidget,
+      );
       expect(find.text('Start now'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
       await tester.tap(find.text('25 of 40 songs analysed'));
       await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.text(
+          'It goes faster while the app is open. When you leave the app it slows down, so the time '
+          'left gets longer.',
+        ),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('The app listens to each song once, on your phone'),
         findsOneWidget,
@@ -400,6 +411,7 @@ void main() {
       await tester.pumpAndSettle(); // A waiting bar is still.
       expect(find.text('Paused · waiting for charging'), findsOneWidget);
       expect(find.text('25 of 40 songs done'), findsOneWidget);
+      expect(find.textContaining('left'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
       await tester.tap(find.text('Paused · waiting for charging'));
@@ -419,6 +431,7 @@ void main() {
     analysis.progress = runningProgress(0, 40);
     await showAnalysing(tester, _full);
     expect(find.text('Starting to analyse 40 songs'), findsOneWidget);
+    expect(find.text('Working out the time left'), findsOneWidget);
   });
 
   testWidgets('the indicator follows the analysis job as it changes', (tester) async {
@@ -433,6 +446,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('3 of 40 songs analysed'), findsOneWidget);
+    expect(find.text('Working out the time left'), findsOneWidget);
+
+    analysis.progress = runningProgress(4, 40, minutesLeft: 4);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('About 4 min left'), findsOneWidget);
+    expect(find.text('Working out the time left'), findsNothing);
 
     analysis.progress = doneProgress(40);
     await tester.pumpAndSettle();

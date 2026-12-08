@@ -17,6 +17,7 @@ import dev.musicplayer.music_player.analysis.job.AnalysisJobPlan
 import dev.musicplayer.music_player.analysis.job.WaitingResults
 import dev.musicplayer.music_player.analysis.job.AnalysisJobRepository
 import dev.musicplayer.music_player.analysis.job.AnalysisJobScheduler
+import dev.musicplayer.music_player.analysis.job.AnalysisTimeLeft
 import dev.musicplayer.music_player.analysis.job.JobActivity
 import dev.musicplayer.music_player.analysis.job.SongAnalysisCodec
 import android.util.Log
@@ -24,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import dev.musicplayer.music_player.library.AudioPermission
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +56,7 @@ class AnalysisBridge(
         main.launch {
             combine(job.state, job.waiting, scheduler.isRunning()) { state, waiting, isRunning ->
                 jobStatus(state, waiting, isRunning)
-            }.distinctUntilChanged().collect { status ->
+            }.flowOn(Dispatchers.IO).distinctUntilChanged().collect { status ->
                 runCatching { events.onJobStatusChanged(status) }
                     .onFailure { Log.w(TAG, "Flutter did not take the analysis status: ${it.message}") }
             }
@@ -116,8 +118,10 @@ class AnalysisBridge(
         scheduler.apply()
     }
 
-    override suspend fun getJobStatus(): AnalysisJobStatus =
-        jobStatus(job.state.value, job.waiting.value, scheduler.isRunning().first())
+    override suspend fun getJobStatus(): AnalysisJobStatus {
+        val isRunning = scheduler.isRunning().first()
+        return onDisk { jobStatus(job.state.value, job.waiting.value, isRunning) }
+    }
 
     /** Full analyses first, then fill-ins, up to [maxCount] in all. */
     override suspend fun takeResults(maxCount: Long): List<PhoneAnalysisResult> = onDisk {
@@ -143,24 +147,29 @@ class AnalysisBridge(
 
     private suspend fun <T> onDisk(work: () -> T): T = withContext(Dispatchers.IO) { work() }
 
+    /** May read the song lengths for the time left: call it off the main thread. */
     private fun jobStatus(
         state: dev.musicplayer.music_player.analysis.job.AnalysisJobState,
         waiting: WaitingResults,
         isRunning: Boolean,
-    ) = AnalysisJobStatus(
-        activity = when (AnalysisJobPlan.activity(state, isRunning)) {
-            JobActivity.IDLE -> AnalysisJobActivity.IDLE
-            JobActivity.RUNNING -> AnalysisJobActivity.RUNNING
-            JobActivity.WAITING_FOR_CHARGING -> AnalysisJobActivity.WAITING_FOR_CHARGING
-            JobActivity.PAUSED -> AnalysisJobActivity.PAUSED
-        },
-        doneCount = state.doneCount.toLong(),
-        totalCount = state.totalCount.toLong(),
-        waitingResultCount = waiting.totalCount.toLong(),
-        failedCount = state.failed.size.toLong(),
-        fillInCount = AnalysisJobPlan.fillInCount(state).toLong(),
-        waitingFillInCount = waiting.fillInCount.toLong(),
-    )
+    ): AnalysisJobStatus {
+        val activity = AnalysisJobPlan.activity(state, isRunning)
+        return AnalysisJobStatus(
+            activity = when (activity) {
+                JobActivity.IDLE -> AnalysisJobActivity.IDLE
+                JobActivity.RUNNING -> AnalysisJobActivity.RUNNING
+                JobActivity.WAITING_FOR_CHARGING -> AnalysisJobActivity.WAITING_FOR_CHARGING
+                JobActivity.PAUSED -> AnalysisJobActivity.PAUSED
+            },
+            doneCount = state.doneCount.toLong(),
+            totalCount = state.totalCount.toLong(),
+            waitingResultCount = waiting.totalCount.toLong(),
+            failedCount = state.failed.size.toLong(),
+            fillInCount = AnalysisJobPlan.fillInCount(state).toLong(),
+            waitingFillInCount = waiting.fillInCount.toLong(),
+            minutesLeft = AnalysisTimeLeft.minutesInApp(state, activity) { job.musicLeftMs(state) }?.toLong(),
+        )
+    }
 
     private fun toBridge(extras: AnalysedExtras) = SongExtras(
         languageVersion = extras.languageVersion.toLong(),

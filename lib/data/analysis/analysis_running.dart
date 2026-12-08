@@ -25,6 +25,7 @@ class AnalysisProgress {
     required this.analysedCount,
     required this.songCount,
     this.isPausedByUser = false,
+    this.minutesLeft,
   });
 
   static const AnalysisProgress done = AnalysisProgress(
@@ -46,6 +47,10 @@ class AnalysisProgress {
   /// [AnalysisActivity.notRunning]).
   final bool isPausedByUser;
 
+  /// How long it still takes with the app open, already rounded for the screen (0 = less than a
+  /// minute). Null while running: not known yet. In every other [activity] no time is shown.
+  final int? minutesLeft;
+
   bool get isRunning => activity == AnalysisActivity.running;
 
   /// Home's indicator and the Styles card show only while analysing or waiting for charging.
@@ -59,16 +64,18 @@ class AnalysisProgress {
       other.activity == activity &&
       other.analysedCount == analysedCount &&
       other.songCount == songCount &&
-      other.isPausedByUser == isPausedByUser;
+      other.isPausedByUser == isPausedByUser &&
+      other.minutesLeft == minutesLeft;
 
   @override
   int get hashCode =>
-      Object.hash(activity, analysedCount, songCount, isPausedByUser);
+      Object.hash(activity, analysedCount, songCount, isPausedByUser, minutesLeft);
 
   @override
   String toString() =>
       'AnalysisProgress($activity, $analysedCount of $songCount'
-      '${isPausedByUser ? ', paused' : ''})';
+      '${isPausedByUser ? ', paused' : ''}'
+      '${minutesLeft == null ? '' : ', $minutesLeft min left'})';
 }
 
 /// Where screens read the analysis progress from. lib/app fills it in with the real job.

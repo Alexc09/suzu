@@ -59,6 +59,7 @@ class StylesAnalysisCard extends ConsumerWidget {
               Expanded(
                 child: _Texts(
                   title: analysisHeadline(l10n, state, analysedCount: done, songCount: total),
+                  timeLeft: isWaiting ? null : analysisTimeLeft(l10n, progress.minutesLeft),
                   text: isWaiting
                       ? l10n.stylesAnalysisPausedText(done, total)
                       : l10n.stylesAnalysingText,
@@ -105,10 +106,16 @@ class _Card extends StatelessWidget {
 }
 
 class _Texts extends StatelessWidget {
-  const _Texts({required this.title, required this.text});
+  const _Texts({required this.title, required this.text, this.timeLeft});
 
   final String title;
+
+  /// Its own line under [title], in the text colour.
+  final String? timeLeft;
   final String text;
+
+  /// `.anx-card .anx-left` margin-bottom 4.
+  static const double _timeLeftGap = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +124,14 @@ class _Texts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: textTheme.labelLarge),
+        if (timeLeft case final timeLeft?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: _timeLeftGap),
+            child: Text(
+              timeLeft,
+              style: textTheme.bodySmall?.copyWith(color: context.colors.onSurface),
+            ),
+          ),
         Text(text, style: textTheme.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
       ],
     );

@@ -59,10 +59,11 @@ class FakeAnalysis implements AnalysisProgressSource, AnalysisControls {
   Future<void> resultsRestored(List<int> mediaStoreIds) async => restored.add(mediaStoreIds);
 }
 
-AnalysisProgress runningProgress(int done, int total) => AnalysisProgress(
+AnalysisProgress runningProgress(int done, int total, {int? minutesLeft}) => AnalysisProgress(
   activity: AnalysisActivity.running,
   analysedCount: done,
   songCount: total,
+  minutesLeft: minutesLeft,
 );
 
 AnalysisProgress waitingProgress(int done, int total) => AnalysisProgress(

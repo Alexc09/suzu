@@ -526,6 +526,7 @@ class AnalysisJobStatus {
     required this.failedCount,
     required this.fillInCount,
     required this.waitingFillInCount,
+    required this.minutesLeft,
   });
 
   AnalysisJobActivity activity;
@@ -548,6 +549,10 @@ class AnalysisJobStatus {
 
   /// Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount].
   int waitingFillInCount;
+
+  /// How long the waiting songs still take with the app open, already rounded for the screen (0 =
+  /// less than a minute). Null while [activity] is running: not known yet. Always null otherwise.
+  int? minutesLeft;
 }
 
 /// One song analysed by the background job.

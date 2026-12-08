@@ -37,6 +37,7 @@ import dev.musicplayer.music_player.bridge.TrimBridge
 import dev.musicplayer.music_player.bridge.TrimEvents
 import dev.musicplayer.music_player.bridge.TrimHostApi
 import dev.musicplayer.music_player.analysis.AudioDecoder
+import dev.musicplayer.music_player.analysis.job.AppOnScreen
 import dev.musicplayer.music_player.trim.DecoderTrimAudio
 import dev.musicplayer.music_player.trim.Mp4AudioCutter
 import dev.musicplayer.music_player.trim.SafeTrim
@@ -130,6 +131,16 @@ class MainActivity : FlutterActivity() {
         // A widget's cover or title tap starts the app with "open Now playing". Not again when the
         // screen is rebuilt (turned) or the system brings the app back.
         if (savedInstanceState == null) OpenRequests.inThisProcess.onIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppOnScreen.inThisProcess.onActivityStarted()
+    }
+
+    override fun onStop() {
+        AppOnScreen.inThisProcess.onActivityStopped()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

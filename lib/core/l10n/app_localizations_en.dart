@@ -1881,6 +1881,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get homeAnalysisFasterDetail =>
+      'It goes faster while the app is open. When you leave the app it slows down, so the time left gets longer.';
+
+  @override
   String get homeAnalysisRunningDetail =>
       'The app listens to each song once, on your phone, to tag it. Nothing leaves the phone, and you can keep using the app. Sound mixes and tags use the songs analysed so far.';
 
@@ -5300,6 +5304,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String analysisStarting(int total) {
     return 'Starting to analyse $total songs';
+  }
+
+  @override
+  String get analysisTimeLeftNotKnown => 'Working out the time left';
+
+  @override
+  String get analysisTimeLeftUnderAMinute => 'Less than a minute left';
+
+  @override
+  String analysisTimeLeftMinutes(int minutes) {
+    return 'About $minutes min left';
+  }
+
+  @override
+  String analysisTimeLeftHours(int hours) {
+    return 'About $hours h left';
+  }
+
+  @override
+  String analysisTimeLeftHoursMinutes(int hours, int minutes) {
+    return 'About $hours h $minutes min left';
   }
 
   @override

@@ -28,6 +28,7 @@ class AnalysisJobStatus {
     required this.failedCount,
     this.fillInCount = 0,
     this.waitingFillInCount = 0,
+    this.minutesLeft,
   });
 
   static const AnalysisJobStatus idle = AnalysisJobStatus(
@@ -59,6 +60,10 @@ class AnalysisJobStatus {
   /// Fill-ins analysed but not taken yet; part of [waitingResultCount].
   final int waitingFillInCount;
 
+  /// How long the full analyses still take with the app open, rounded by the Kotlin job for the
+  /// screen (0 = less than a minute). Null while not known yet, and whenever the job is not running.
+  final int? minutesLeft;
+
   /// Full analyses (songs without tags) still waiting.
   int get remainingCount => totalCount - doneCount;
 
@@ -74,7 +79,8 @@ class AnalysisJobStatus {
       other.waitingResultCount == waitingResultCount &&
       other.failedCount == failedCount &&
       other.fillInCount == fillInCount &&
-      other.waitingFillInCount == waitingFillInCount;
+      other.waitingFillInCount == waitingFillInCount &&
+      other.minutesLeft == minutesLeft;
 
   @override
   int get hashCode => Object.hash(
@@ -85,13 +91,14 @@ class AnalysisJobStatus {
     failedCount,
     fillInCount,
     waitingFillInCount,
+    minutesLeft,
   );
 
   @override
   String toString() =>
       'AnalysisJobStatus($activity, $doneCount of $totalCount, '
       '$waitingResultCount waiting, $failedCount failed, '
-      '$fillInCount fill-ins, $waitingFillInCount fill-ins waiting)';
+      '$fillInCount fill-ins, $waitingFillInCount fill-ins waiting, $minutesLeft min left)';
 }
 
 /// One song analysed by the background job: all its tags ([result] set), or only a fill-in of

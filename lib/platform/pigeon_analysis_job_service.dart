@@ -109,6 +109,7 @@ AnalysisJobStatus jobStatusFromBridge(pg.AnalysisJobStatus status) =>
       failedCount: status.failedCount,
       fillInCount: status.fillInCount,
       waitingFillInCount: status.waitingFillInCount,
+      minutesLeft: status.minutesLeft,
     );
 
 SongExtras extrasFromBridge(pg.SongExtras extras) => SongExtras(

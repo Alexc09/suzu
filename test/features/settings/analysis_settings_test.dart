@@ -73,9 +73,9 @@ void main() {
     testWidgets('while analysing: subtitle, charging switch, Pause (${variant.name})', (
       tester,
     ) async {
-      analysis.progress = runningProgress(25, 40);
+      analysis.progress = runningProgress(25, 40, minutesLeft: 75);
       await show(tester, brightness: variant.brightness, textScale: variant.textScale);
-      expect(find.text('25 of 40 songs analysed'), findsOneWidget);
+      expect(find.text('25 of 40 songs analysed\nAbout 1 h 15 min left'), findsOneWidget);
       expect(chargingSwitch(tester), isTrue);
       expect(find.text('Start song analysis'), findsNothing);
       expect(find.text('Pause song analysis'), findsOneWidget);
@@ -87,6 +87,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pause'));
       expect(analysis.calls, ['pause']);
+    });
+
+    testWidgets('the first songs: "Working out the time left" (${variant.name})', (tester) async {
+      analysis.progress = runningProgress(2, 40);
+      await show(tester, brightness: variant.brightness, textScale: variant.textScale);
+      expect(find.text('2 of 40 songs analysed\nWorking out the time left'), findsOneWidget);
     });
 
     testWidgets('"Not now": the Start row (${variant.name})', (tester) async {

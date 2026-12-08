@@ -71,6 +71,18 @@ class AnalysisJobRepositoryTest {
     }
 
     @Test
+    fun aMeasuredSongIsLearnedWithItsResultAndAFailedOneIsNot() {
+        val storage = MemoryStorage()
+        val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("c")), AnalysisInbox(folder.newFolder("d")), appBuild = 1L)
+        repository.update { AnalysisJobPlan.add(it, listOf(11L, 12L), emptySet(), true) }
+
+        repository.saveResult(11L, SongAnalysisCodec.encode(full()), isFillIn = false, measured = MeasuredSong(8_000, 240_000, isAppOpen = true))
+        repository.update { AnalysisJobPlan.finished(it, 12L, hasFailed = true) }
+
+        assertEquals(AnalysisSpeeds(appOpen = AnalysisSpeed(8_000, 240_000, 1)), storage.saved.speeds)
+    }
+
+    @Test
     fun aFillInWaitsInItsOwnInboxAndDoesNotCountAsAFullAnalysis() {
         val storage = MemoryStorage()
         val repository = AnalysisJobRepository(storage, AnalysisInbox(folder.newFolder("a")), AnalysisInbox(folder.newFolder("b")), appBuild = 1L)

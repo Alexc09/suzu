@@ -123,6 +123,31 @@ void main() {
     await c.dispose();
   });
 
+  test('the time left shows only while songs without tags are analysed', () async {
+    job.minutesLeft = 45;
+    job.isCharging = true;
+    final c = controller();
+    await c.start();
+    await c.apply(AnalysisWish.onlyWhileCharging);
+    await settle();
+    expect(c.current.minutesLeft, 45);
+    job.setCharging(false);
+    await settle();
+    expect(c.current.activity, AnalysisActivity.waitingForCharging);
+    expect(c.current.minutesLeft, isNull);
+    job.setCharging(true);
+    await c.pause();
+    await settle();
+    expect(c.current.isPausedByUser, isTrue);
+    expect(c.current.minutesLeft, isNull);
+    await c.resume();
+    while (job.finishNext() != null) {}
+    await settle();
+    expect(c.current.activity, AnalysisActivity.done);
+    expect(c.current.minutesLeft, isNull);
+    await c.dispose();
+  });
+
   test('songs a restored backup gave tags leave the queue; the others and a pause stay', () async {
     job.versions = const AnalysisPartVersions(language: 0, tempoKey: 0, loudness: 1);
     final c = controller();

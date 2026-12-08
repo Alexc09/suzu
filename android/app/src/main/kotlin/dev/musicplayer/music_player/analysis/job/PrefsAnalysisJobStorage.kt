@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.analysis.job
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /** [AnalysisJobStorage] in a private SharedPreferences file. */
 class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
@@ -19,6 +20,7 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         librarySongCount = prefs.getInt(LIBRARY_SONGS, 0),
         onlyWhileCharging = prefs.getBoolean(ONLY_WHILE_CHARGING, true),
         isPaused = prefs.getBoolean(PAUSED, false),
+        speeds = AnalysisSpeeds(appOpen = speed(APP_OPEN), background = speed(BACKGROUND)),
     )
 
     // commit(), not apply(): the worker may be killed right after a song, and a lost write would
@@ -37,6 +39,8 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             .putInt(LIBRARY_SONGS, state.librarySongCount)
             .putBoolean(ONLY_WHILE_CHARGING, state.onlyWhileCharging)
             .putBoolean(PAUSED, state.isPaused)
+            .putSpeed(APP_OPEN, state.speeds.appOpen)
+            .putSpeed(BACKGROUND, state.speeds.background)
             .commit()
     }
 
@@ -47,6 +51,18 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
             if (value == null) edit.remove(SCHEDULED_CHARGING) else edit.putBoolean(SCHEDULED_CHARGING, value)
             edit.commit()
         }
+
+    /** Nothing learned yet in a state saved before the speeds existed. */
+    private fun speed(situation: String) = AnalysisSpeed(
+        workMs = prefs.getLong(situation + WORK_MS, 0L),
+        musicMs = prefs.getLong(situation + MUSIC_MS, 0L),
+        songCount = prefs.getInt(situation + SONG_COUNT, 0),
+    )
+
+    private fun SharedPreferences.Editor.putSpeed(situation: String, speed: AnalysisSpeed) =
+        putLong(situation + WORK_MS, speed.workMs)
+            .putLong(situation + MUSIC_MS, speed.musicMs)
+            .putInt(situation + SONG_COUNT, speed.songCount)
 
     private fun masks(byId: Map<Long, Int>): String =
         byId.entries.joinToString(SEPARATOR) { "${it.key}$MASK_SEPARATOR${it.value}" }
@@ -78,6 +94,13 @@ class PrefsAnalysisJobStorage(context: Context) : AnalysisJobStorage {
         const val LIBRARY_SONGS = "librarySongCount"
         const val ONLY_WHILE_CHARGING = "onlyWhileCharging"
         const val PAUSED = "paused"
+
+        // A speed's keys: the situation, then the value ("appOpenWorkMs").
+        const val APP_OPEN = "appOpen"
+        const val BACKGROUND = "background"
+        const val WORK_MS = "WorkMs"
+        const val MUSIC_MS = "MusicMs"
+        const val SONG_COUNT = "SongCount"
         const val SCHEDULED_CHARGING = "scheduledWithCharging"
         const val SEPARATOR = ","
     }

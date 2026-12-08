@@ -1,6 +1,8 @@
 package dev.musicplayer.music_player.analysis.job
 
 import android.content.Context
+import android.util.Log
+import dev.musicplayer.music_player.library.MediaStoreScanner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +34,11 @@ class AnalysisJobRepository(
     val fillInInbox: AnalysisInbox,
     /** This app build (its install or update time): failures of other builds are tried again. */
     appBuild: Long,
+    /** Song lengths for the time left. */
+    songLengths: SongLengthSource = SongLengthSource { null },
 ) {
+    private val waitingMusic = WaitingMusic(songLengths)
+
     private val mutableState = MutableStateFlow(
         storage.load().let { loaded ->
             AnalysisJobPlan.forgetFailuresOfOtherBuilds(loaded, appBuild).also { if (it != loaded) storage.save(it) }
@@ -44,6 +50,9 @@ class AnalysisJobRepository(
 
     /** Analysed songs not yet taken by Flutter: full analyses and fill-ins. */
     val waiting: StateFlow<WaitingResults> = mutableWaiting.asStateFlow()
+
+    /** See [WaitingMusic.leftMs]: call it off the main thread. */
+    fun musicLeftMs(state: AnalysisJobState): Long? = waitingMusic.leftMs(state)
 
     /** Every song with a result waiting, in either inbox. */
     fun waitingIds(): Set<Long> = inbox.ids() + fillInInbox.ids()
@@ -67,13 +76,23 @@ class AnalysisJobRepository(
     /**
      * Saves one analysed song (a full analysis or a fill-in) and marks it finished. [failedParts]
      * ([SongPart][dev.musicplayer.music_player.analysis.SongPart] mask): parts that failed or came
-     * out empty; they are left out of [encoded] and not tried again in this app build.
+     * out empty; they are left out of [encoded] and not tried again in this app build. [measured]: what
+     * the song says about this phone's speed, if anything.
      */
     @Synchronized
-    fun saveResult(mediaStoreId: Long, encoded: ByteArray, isFillIn: Boolean, failedParts: Int = 0) {
+    fun saveResult(
+        mediaStoreId: Long,
+        encoded: ByteArray,
+        isFillIn: Boolean,
+        failedParts: Int = 0,
+        measured: MeasuredSong? = null,
+    ) {
         (if (isFillIn) fillInInbox else inbox).write(mediaStoreId, encoded)
         mutableWaiting.value = waitingCounts()
-        update { AnalysisJobPlan.finished(it, mediaStoreId, hasFailed = false, failedParts = failedParts) }
+        update { state ->
+            val finished = AnalysisJobPlan.finished(state, mediaStoreId, hasFailed = false, failedParts = failedParts)
+            if (measured == null) finished else finished.copy(speeds = finished.speeds.with(measured))
+        }
     }
 
     @Synchronized
@@ -93,6 +112,18 @@ class AnalysisJobRepository(
         private fun appBuild(context: Context): Long =
             context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
 
+        private fun readSongLengths(context: Context): Map<Long, Long>? =
+            try {
+                MediaStoreScanner(context.contentResolver).songLengthsMs()
+            } catch (e: SecurityException) {
+                Log.w(TAG, "No time left: the song lengths can't be read", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "No time left: the song lengths can't be read", e)
+                null
+            }
+
+        private const val TAG = "AnalysisJobRepository"
         private const val INBOX_FOLDER = "analysis-results"
         private const val FILL_IN_INBOX_FOLDER = "analysis-fill-ins"
 
@@ -110,6 +141,7 @@ class AnalysisJobRepository(
                     AnalysisInbox(File(context.applicationContext.noBackupFilesDir, INBOX_FOLDER)),
                     AnalysisInbox(File(context.applicationContext.noBackupFilesDir, FILL_IN_INBOX_FOLDER)),
                     appBuild(context.applicationContext),
+                    { readSongLengths(context.applicationContext) },
                 ).also { shared = it }
             }
     }

@@ -37,6 +37,8 @@ data class AnalysisJobState(
     val librarySongCount: Int = 0,
     val onlyWhileCharging: Boolean = true,
     val isPaused: Boolean = false,
+    /** How fast this phone analyses songs, for the time left. Kept when a run ends or is cancelled. */
+    val speeds: AnalysisSpeeds = AnalysisSpeeds(),
 )
 
 /** What WorkManager should have scheduled for [AnalysisJobState]. */

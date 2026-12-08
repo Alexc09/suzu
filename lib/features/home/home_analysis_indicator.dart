@@ -19,9 +19,9 @@ AnalysisIndicatorState? homeIndicatorState(AnalysisProgress progress) =>
     };
 
 /// Home's song analysis indicator (design item 8, prototype `T.analysis.homeHTML`): the status
-/// with a chevron that opens one paragraph, "Start now" while waiting for charging, and the bar.
-/// Shown only while analysing or waiting for charging; the caller hides it when the AI switch is
-/// off.
+/// and the time left, with a chevron that opens more text, "Start now" while waiting for charging,
+/// and the bar. Shown only while analysing or waiting for charging; the caller hides it when the
+/// AI switch is off.
 class HomeAnalysisIndicator extends ConsumerStatefulWidget {
   const HomeAnalysisIndicator({super.key});
 
@@ -83,9 +83,11 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
                           color: colors.onSurface,
                         ),
                       ),
-                      if (isWaiting && done > 0)
+                      if (!isWaiting || done > 0)
                         Text(
-                          l10n.analysisSongsDone(done, total),
+                          isWaiting
+                              ? l10n.analysisSongsDone(done, total)
+                              : analysisTimeLeft(l10n, progress.minutesLeft),
                           style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
                         ),
                     ],
@@ -131,18 +133,20 @@ class _HomeAnalysisIndicatorState extends ConsumerState<HomeAnalysisIndicator> {
             child: AnalysisProgressBar(state: state, analysedCount: done, songCount: total),
           ),
           if (_isExpanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
-              child: Text(
-                isWaiting
-                    ? l10n.homeAnalysisPausedDetail(done, total)
-                    : l10n.homeAnalysisRunningDetail,
-                style: context.appText.note.copyWith(
-                  height: _lineHeight / context.appText.note.fontSize!,
-                  color: colors.onSurfaceVariant,
+            for (final paragraph
+                in isWaiting
+                    ? [l10n.homeAnalysisPausedDetail(done, total)]
+                    : [l10n.homeAnalysisFasterDetail, l10n.homeAnalysisRunningDetail])
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.sm, AppSpacing.sm, AppSpacing.sm, 0),
+                child: Text(
+                  paragraph,
+                  style: context.appText.note.copyWith(
+                    height: _lineHeight / context.appText.note.fontSize!,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
         ],
       ),
     );

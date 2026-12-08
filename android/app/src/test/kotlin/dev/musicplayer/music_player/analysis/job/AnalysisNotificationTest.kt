@@ -1,9 +1,13 @@
 package dev.musicplayer.music_player.analysis.job
 
+import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.analysis.SongPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 class AnalysisNotificationTest {
     private fun add(state: AnalysisJobState, vararg ids: Long) =
@@ -88,5 +92,65 @@ class AnalysisNotificationTest {
         val cancelled = AnalysisJobPlan.cancel(addTempoKey(AnalysisJobState(), 7))
         assertEquals(0, cancelled.fillInTotalCount)
         assertEquals(0, cancelled.fillInDoneCount)
+    }
+
+    /** The words as strings.xml has them, with the numbers filled in. */
+    private fun textOf(words: AnalysisNotification.Words?): String? {
+        if (words == null) return null
+        val name = R.string::class.java.fields.first { it.getInt(null) == words.id }.name
+        val strings = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File("src/main/res/values/strings.xml")).getElementsByTagName("string")
+        val text = (0 until strings.length).map { strings.item(it) as Element }.first { it.getAttribute("name") == name }.textContent
+        return text.format(*words.numbers.toTypedArray())
+    }
+
+    /** 1 ms of work per ms of music in the background, so the music left is the time left. */
+    private val background = AnalysisSpeeds(background = AnalysisSpeed(workMs = 1000, musicMs = 1000, songCount = 3))
+
+    /** 646 songs in the library, 434 still waiting. */
+    private fun partway(speeds: AnalysisSpeeds) =
+        add(AnalysisJobState(librarySongCount = 646, speeds = speeds), *LongArray(434) { it + 1L })
+
+    @Test
+    fun `the title has the time left in the background`() {
+        // The same examples as Dart's analysis_time_left_test.dart.
+        val titles = mapOf(
+            0 to "Less than a minute left to analyse songs",
+            1 to "1 min left to analyse songs",
+            4 to "4 min left to analyse songs",
+            45 to "45 min left to analyse songs",
+            60 to "1 h left to analyse songs",
+            75 to "1 h 15 min left to analyse songs",
+            165 to "2 h 45 min left to analyse songs",
+            540 to "9 h left to analyse songs",
+        )
+        for ((minutes, title) in titles) {
+            val content = AnalysisNotification.contentOf(partway(background)) { minutes * 60_000L }
+            assertEquals(title, textOf(content.title))
+            assertEquals("212 of 646 songs analysed. It goes faster while the app is open.", textOf(content.text))
+            assertEquals(listOf(212, 646, false), listOf(content.barDone, content.barMax, content.isBarMoving))
+        }
+    }
+
+    @Test
+    fun `until the background speed is known it says so, with a moving bar`() {
+        val onlyAppOpen = AnalysisSpeeds(appOpen = AnalysisSpeed(workMs = 1000, musicMs = 1000, songCount = 50))
+        val content = AnalysisNotification.contentOf(partway(onlyAppOpen)) { 60_000L }
+        assertEquals("Analysing songs", textOf(content.title))
+        assertEquals("Working out the time left. It goes faster while the app is open.", textOf(content.text))
+        assertEquals(true, content.isBarMoving)
+    }
+
+    @Test
+    fun `fill-ins stay without a time, and so does a paused job`() {
+        val fillIns = addTempoKey(AnalysisJobState(speeds = background), 7, 8, 9)
+        val content = AnalysisNotification.contentOf(fillIns) { 60_000L }
+        assertEquals("Analysing songs", textOf(content.title))
+        assertEquals("0 of 3 songs updated", textOf(content.text))
+        assertEquals(listOf(0, 3, false), listOf(content.barDone, content.barMax, content.isBarMoving))
+
+        val paused = AnalysisNotification.contentOf(partway(background).copy(isPaused = true)) { 60_000L }
+        assertEquals("Analysing songs", textOf(paused.title))
+        assertNull(paused.text)
     }
 }

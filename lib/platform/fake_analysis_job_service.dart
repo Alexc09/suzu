@@ -39,19 +39,25 @@ class FakeAnalysisJobService implements AnalysisJobService {
   int? librarySongCount;
   bool isCharging;
 
+  /// The time left the phone's speed gives (null: not known yet). Like the Kotlin job, it is sent
+  /// only while full analyses run.
+  int? minutesLeft;
+
   /// Every `takeResults` call's maxCount, in order.
   final List<int> takeCalls = [];
 
   final _statuses = StreamController<AnalysisJobStatus>.broadcast();
 
+  AnalysisJobActivity get _activity => switch (pending) {
+    [] => AnalysisJobActivity.idle,
+    _ when isPaused => AnalysisJobActivity.paused,
+    _ when onlyWhileCharging && !isCharging =>
+      AnalysisJobActivity.waitingForCharging,
+    _ => AnalysisJobActivity.running,
+  };
+
   AnalysisJobStatus get currentStatus => AnalysisJobStatus(
-    activity: switch (pending) {
-      [] => AnalysisJobActivity.idle,
-      _ when isPaused => AnalysisJobActivity.paused,
-      _ when onlyWhileCharging && !isCharging =>
-        AnalysisJobActivity.waitingForCharging,
-      _ => AnalysisJobActivity.running,
-    },
+    activity: _activity,
     doneCount: doneCount,
     totalCount: totalCount,
     waitingResultCount: waitingResults.length,
@@ -60,6 +66,11 @@ class FakeAnalysisJobService implements AnalysisJobService {
     waitingFillInCount: waitingResults.values
         .where((song) => song.result == null)
         .length,
+    minutesLeft:
+        _activity == AnalysisJobActivity.running &&
+            pending.length > fillIns.length
+        ? minutesLeft
+        : null,
   );
 
   bool get isRunning => currentStatus.activity == AnalysisJobActivity.running;

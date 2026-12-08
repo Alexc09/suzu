@@ -13,19 +13,17 @@ import 'app_settings.dart';
 import 'app_settings_view_model.dart';
 
 /// The AI master switch's subtitle while it is on (prototype `tonal-dev.js` `analysisText`):
-/// "Analysing 212 of 646 songs", "Paused · waiting for charging", "All 646 songs analysed" or
-/// "212 of 646 songs analysed · not running".
+/// "212 of 646 songs analysed" with the time left on a second line, "Paused · waiting for
+/// charging", "All 646 songs analysed" or "212 of 646 songs analysed · not running".
 String aiOnSubtitle(AppLocalizations l10n, AnalysisProgress? progress) {
   if (progress == null) return l10n.settingsAiOnSubtitle;
   final done = progress.analysedCount;
   final total = progress.songCount;
   return switch (progress.activity) {
-    AnalysisActivity.running => analysisHeadline(
-      l10n,
-      AnalysisIndicatorState.running,
-      analysedCount: done,
-      songCount: total,
-    ),
+    AnalysisActivity.running => [
+      analysisHeadline(l10n, AnalysisIndicatorState.running, analysedCount: done, songCount: total),
+      analysisTimeLeft(l10n, progress.minutesLeft),
+    ].join('\n'),
     AnalysisActivity.waitingForCharging => l10n.analysisWaitingForCharging,
     AnalysisActivity.notRunning => l10n.settingsAiNotRunning(done, total),
     // No songs yet: nothing to count.

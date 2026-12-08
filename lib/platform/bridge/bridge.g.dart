@@ -1082,6 +1082,7 @@ class AnalysisJobStatus {
     required this.failedCount,
     required this.fillInCount,
     required this.waitingFillInCount,
+    this.minutesLeft,
   });
 
   AnalysisJobActivity activity;
@@ -1105,6 +1106,10 @@ class AnalysisJobStatus {
   /// Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount].
   int waitingFillInCount;
 
+  /// How long the waiting songs still take with the app open, already rounded for the screen (0 =
+  /// less than a minute). Null while [activity] is running: not known yet. Always null otherwise.
+  int? minutesLeft;
+
   List<Object?> _toList() {
     return <Object?>[
       activity,
@@ -1114,6 +1119,7 @@ class AnalysisJobStatus {
       failedCount,
       fillInCount,
       waitingFillInCount,
+      minutesLeft,
     ];
   }
 
@@ -1130,6 +1136,7 @@ class AnalysisJobStatus {
       failedCount: result[4]! as int,
       fillInCount: result[5]! as int,
       waitingFillInCount: result[6]! as int,
+      minutesLeft: result[7] as int?,
     );
   }
 
@@ -1142,7 +1149,7 @@ class AnalysisJobStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(activity, other.activity) && _deepEquals(doneCount, other.doneCount) && _deepEquals(totalCount, other.totalCount) && _deepEquals(waitingResultCount, other.waitingResultCount) && _deepEquals(failedCount, other.failedCount) && _deepEquals(fillInCount, other.fillInCount) && _deepEquals(waitingFillInCount, other.waitingFillInCount);
+    return _deepEquals(activity, other.activity) && _deepEquals(doneCount, other.doneCount) && _deepEquals(totalCount, other.totalCount) && _deepEquals(waitingResultCount, other.waitingResultCount) && _deepEquals(failedCount, other.failedCount) && _deepEquals(fillInCount, other.fillInCount) && _deepEquals(waitingFillInCount, other.waitingFillInCount) && _deepEquals(minutesLeft, other.minutesLeft);
   }
 
   @override
@@ -1151,7 +1158,7 @@ class AnalysisJobStatus {
 
   @override
   String toString() {
-    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedCount: $failedCount, fillInCount: $fillInCount, waitingFillInCount: $waitingFillInCount)';
+    return 'AnalysisJobStatus(activity: $activity, doneCount: $doneCount, totalCount: $totalCount, waitingResultCount: $waitingResultCount, failedCount: $failedCount, fillInCount: $fillInCount, waitingFillInCount: $waitingFillInCount, minutesLeft: $minutesLeft)';
   }
 }
 

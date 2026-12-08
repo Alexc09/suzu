@@ -315,6 +315,24 @@ void main() {
   });
 
   for (final variant in themeVariants) {
+    for (final (minutesLeft, timeLeft) in [
+      (null, 'Working out the time left'),
+      (75, 'About 1 h 15 min left'),
+    ]) {
+      testWidgets('Styles card while analysing: "$timeLeft" (${variant.name})', (tester) async {
+        analysis = FakeAnalysis(runningProgress(3, 4, minutesLeft: minutesLeft));
+        await show(
+          tester,
+          app(stylesTab, brightness: variant.brightness, textScale: variant.textScale),
+        );
+        final title = tester.getRect(find.text('3 of 4 songs analysed'));
+        final time = tester.getRect(find.text(timeLeft));
+        final counts = tester.getRect(find.textContaining('Counts show the songs'));
+        expect(time.top, greaterThanOrEqualTo(title.bottom));
+        expect(counts.top, greaterThanOrEqualTo(time.bottom));
+      });
+    }
+
     testWidgets('Styles card while waiting for charging: Start now and Undo (${variant.name})', (
       tester,
     ) async {
@@ -329,6 +347,7 @@ void main() {
         find.text('3 of 4 songs done. Counts show the songs analysed so far.'),
         findsOneWidget,
       );
+      expect(find.textContaining(' left'), findsNothing);
       // Imported or saved tags are not a running analysis: no "so far".
       expect(find.text('2 songs'), findsOneWidget);
       await expectAccessibleTapTargets(tester);

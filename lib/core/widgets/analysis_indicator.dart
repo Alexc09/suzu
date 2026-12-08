@@ -24,6 +24,20 @@ String analysisHeadline(
   AnalysisIndicatorState.waitingForCharging => l10n.analysisWaitingForCharging,
 };
 
+/// The line under the number of songs while analysing: "About 1 h 15 min left", "Less than a minute
+/// left" (0) or "Working out the time left" (null). [minutesLeft] comes rounded from the analysis job.
+String analysisTimeLeft(AppLocalizations l10n, int? minutesLeft) {
+  if (minutesLeft == null) return l10n.analysisTimeLeftNotKnown;
+  final hours = minutesLeft ~/ Duration.minutesPerHour;
+  final minutes = minutesLeft % Duration.minutesPerHour;
+  return switch ((hours, minutes)) {
+    (0, 0) => l10n.analysisTimeLeftUnderAMinute,
+    (0, _) => l10n.analysisTimeLeftMinutes(minutes),
+    (_, 0) => l10n.analysisTimeLeftHours(hours),
+    _ => l10n.analysisTimeLeftHoursMinutes(hours, minutes),
+  };
+}
+
 /// Filled `auto_awesome` in `primary` while analysing; muted `battery_charging_full` while it
 /// waits for charging.
 class AnalysisStatusIcon extends StatelessWidget {

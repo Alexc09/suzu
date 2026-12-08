@@ -1154,7 +1154,12 @@ data class AnalysisJobStatus (
    */
   val fillInCount: Long,
   /** Fill-ins analysed but not yet taken by Flutter; part of [waitingResultCount]. */
-  val waitingFillInCount: Long
+  val waitingFillInCount: Long,
+  /**
+   * How long the waiting songs still take with the app open, already rounded for the screen (0 =
+   * less than a minute). Null while [activity] is running: not known yet. Always null otherwise.
+   */
+  val minutesLeft: Long? = null
 )
  {
   companion object {
@@ -1166,7 +1171,8 @@ data class AnalysisJobStatus (
       val failedCount = pigeonVar_list[4] as Long
       val fillInCount = pigeonVar_list[5] as Long
       val waitingFillInCount = pigeonVar_list[6] as Long
-      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount, fillInCount, waitingFillInCount)
+      val minutesLeft = pigeonVar_list[7] as Long?
+      return AnalysisJobStatus(activity, doneCount, totalCount, waitingResultCount, failedCount, fillInCount, waitingFillInCount, minutesLeft)
     }
   }
   fun toList(): List<Any?> {
@@ -1178,6 +1184,7 @@ data class AnalysisJobStatus (
       failedCount,
       fillInCount,
       waitingFillInCount,
+      minutesLeft,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1188,7 +1195,7 @@ data class AnalysisJobStatus (
       return true
     }
     val other = other as AnalysisJobStatus
-    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount) && BridgePigeonUtils.deepEquals(this.fillInCount, other.fillInCount) && BridgePigeonUtils.deepEquals(this.waitingFillInCount, other.waitingFillInCount)
+    return BridgePigeonUtils.deepEquals(this.activity, other.activity) && BridgePigeonUtils.deepEquals(this.doneCount, other.doneCount) && BridgePigeonUtils.deepEquals(this.totalCount, other.totalCount) && BridgePigeonUtils.deepEquals(this.waitingResultCount, other.waitingResultCount) && BridgePigeonUtils.deepEquals(this.failedCount, other.failedCount) && BridgePigeonUtils.deepEquals(this.fillInCount, other.fillInCount) && BridgePigeonUtils.deepEquals(this.waitingFillInCount, other.waitingFillInCount) && BridgePigeonUtils.deepEquals(this.minutesLeft, other.minutesLeft)
   }
 
   override fun hashCode(): Int {
@@ -1200,10 +1207,11 @@ data class AnalysisJobStatus (
     result = 31 * result + BridgePigeonUtils.deepHash(this.failedCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.fillInCount)
     result = 31 * result + BridgePigeonUtils.deepHash(this.waitingFillInCount)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.minutesLeft)
     return result
   }
   override fun toString(): String {
-    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount, fillInCount=$fillInCount, waitingFillInCount=$waitingFillInCount)"
+    return "AnalysisJobStatus(activity=$activity, doneCount=$doneCount, totalCount=$totalCount, waitingResultCount=$waitingResultCount, failedCount=$failedCount, fillInCount=$fillInCount, waitingFillInCount=$waitingFillInCount, minutesLeft=$minutesLeft)"
   }
 }
 

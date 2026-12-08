@@ -2732,6 +2732,12 @@ abstract class AppLocalizations {
   /// **'More for {title}'**
   String homeRowMoreFor(String title);
 
+  /// First paragraph of Home's opened analysis text while analysing; homeAnalysisRunningDetail follows.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes faster while the app is open. When you leave the app it slows down, so the time left gets longer.'**
+  String get homeAnalysisFasterDetail;
+
   /// No description provided for @homeAnalysisRunningDetail.
   ///
   /// In en, this message translates to:
@@ -6991,6 +6997,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starting to analyse {total} songs'**
   String analysisStarting(int total);
+
+  /// In place of the time left while the first songs are analysed and the phone's speed is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out the time left'**
+  String get analysisTimeLeftNotKnown;
+
+  /// No description provided for @analysisTimeLeftUnderAMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a minute left'**
+  String get analysisTimeLeftUnderAMinute;
+
+  /// No description provided for @analysisTimeLeftMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'About {minutes} min left'**
+  String analysisTimeLeftMinutes(int minutes);
+
+  /// No description provided for @analysisTimeLeftHours.
+  ///
+  /// In en, this message translates to:
+  /// **'About {hours} h left'**
+  String analysisTimeLeftHours(int hours);
+
+  /// No description provided for @analysisTimeLeftHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'About {hours} h {minutes} min left'**
+  String analysisTimeLeftHoursMinutes(int hours, int minutes);
 
   /// No description provided for @analysisWaitingForCharging.
   ///

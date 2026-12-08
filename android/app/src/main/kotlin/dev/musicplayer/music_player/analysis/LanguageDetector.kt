@@ -11,6 +11,9 @@ interface LanguageDetector : Closeable {
     /** Which detector made the guess; saved with each song. 0 means there is no detector. */
     val version: Int
 
+    /** Time spent loading the model so far; not part of any song's own time. */
+    val loadNs: Long get() = 0L
+
     /** [clip16k] is mono at 16 kHz, at most 30 s. Null when the detector fails on it. */
     fun detect(clip16k: FloatArray): LanguageGuess?
 }
@@ -31,10 +34,15 @@ class WhisperLanguageDetector(private val assets: AssetManager, private val thre
 
     override val version = VERSION
 
+    override var loadNs = 0L
+        private set
+
     override fun detect(clip16k: FloatArray): LanguageGuess? {
         if (handle == 0L) {
+            val started = System.nanoTime()
             handle = WhisperNative.open(assets, "${EssentiaModels.MODELS_FOLDER}/$MODEL_FILE")
             if (handle == 0L) throw ModelsMissingException("The Whisper model could not be loaded")
+            loadNs += System.nanoTime() - started
         }
         val probability = FloatArray(1)
         val code = WhisperNative.detect(handle, clip16k, threads, probability) ?: return null
