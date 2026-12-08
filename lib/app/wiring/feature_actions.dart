@@ -263,7 +263,6 @@ List<Override> featureActionOverrides() => [
     (ref) => SongInfoSeams(
       undoTagFix: (context, songId, field) =>
           backToTagAiGuess(context, songId: songId, field: field),
-      editTags: (context, songId) => _openTagEditor(context, [songId]),
     ),
   ),
   nowPlayingMenuSeamsProvider.overrideWith(

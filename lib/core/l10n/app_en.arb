@@ -1649,8 +1649,6 @@
   "@songInfoLanguageRemovedHint": { "description": "Hint under 'No singing' when the user's Instrumental fix took the language away." },
   "songInfoBpm": "{bpm} BPM",
   "@songInfoBpm": { "description": "The AI's tempo in 'AI said: 120 BPM'.", "placeholders": { "bpm": { "type": "int" } } },
-  "songInfoEditTags": "Edit tags",
-  "@songInfoEditTags": { "description": "Song info button under the AI tags that opens the tag editor for this song." },
   "songInfoRowWrongLabel": "{label} is wrong? Change it",
   "@songInfoRowWrongLabel": { "description": "Screen reader label of a Song info tag row's Wrong? button.", "placeholders": { "label": { "type": "String", "example": "Style" } } },
   "tagFixFamilyTagRemoved": "{tag} removed",

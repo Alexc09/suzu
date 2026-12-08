@@ -11,7 +11,6 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/list_skeleton.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../data/database/enums.dart';
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_host.dart';
@@ -105,9 +104,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     final artist = shownArtist(song.artist, l10n.unknownArtist);
     final tags = details.tags;
     final isAiOn = ref.watch(aiEnabledProvider);
-    final seams = ref.watch(songInfoSeamsProvider);
-    final editTags = seams.editTags;
-    final undoTagFix = seams.undoTagFix;
+    final undoTagFix = ref.watch(songInfoSeamsProvider).undoTagFix;
     return BottomSheetFrame(
       title: l10n.nowPlayingSongInfo,
       subtitle: l10n.nowPlayingSongInfoSubtitle(song.title, artist),
@@ -147,21 +144,6 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
                     _EnergyRow(tags: tags),
                   ],
                   footer: _addInstrument(tags),
-                ),
-              // Design `.sty-edit`: under the AI card, at the end, 4 below.
-              if (editTags != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: PillButton(
-                      label: l10n.songInfoEditTags,
-                      icon: AppIcons.editNote,
-                      style: PillButtonStyle.tonal,
-                      isSmall: true,
-                      onPressed: () => editTags(context, songId),
-                    ),
-                  ),
                 ),
             ],
             const SizedBox(height: AppSpacing.md),

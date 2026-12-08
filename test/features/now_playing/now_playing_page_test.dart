@@ -714,14 +714,12 @@ void main() {
       ),
     );
     final undone = <(int, LabelField)>[];
-    final edited = <int>[];
     await tester.pumpWidget(
       app(
         overrides: [
           songInfoSeamsProvider.overrideWithValue(
             SongInfoSeams(
               undoTagFix: (_, songId, field) => undone.add((songId, field)),
-              editTags: (_, songId) => edited.add(songId),
             ),
           ),
         ],
@@ -737,10 +735,8 @@ void main() {
     await tester.ensureVisible(find.text('Undo'));
     await tester.tap(find.text('Undo'));
     expect(undone, [(ids[0], LabelField.style)]);
-    // "Edit tags" opens the tag editor through the seam; the old note is gone.
-    await tester.ensureVisible(find.text('Edit tags'));
-    await tester.tap(find.text('Edit tags'));
-    expect(edited, [ids[0]]);
+    // Edit tags is only in the menus.
+    expect(find.text('Edit tags'), findsNothing);
     expect(find.textContaining('Tap “Wrong?”'), findsNothing);
     expect(find.text('Vocals'), findsOneWidget);
     expect(find.text('Korean'), findsOneWidget);

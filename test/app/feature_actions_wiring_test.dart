@@ -48,7 +48,6 @@ void main() {
     expect(container.read(homeLibraryLinksProvider), isNot(isA<UnwiredHomeLibraryLinks>()));
     final info = container.read(songInfoSeamsProvider);
     expect(info.undoTagFix, isNotNull);
-    expect(info.editTags, isNotNull);
     final menu = container.read(nowPlayingMenuSeamsProvider);
     expect(menu.openTagEditor, isNotNull);
     expect(menu.openAddToPlaylist, isNotNull);

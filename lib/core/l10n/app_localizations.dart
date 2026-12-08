@@ -6932,12 +6932,6 @@ abstract class AppLocalizations {
   /// **'{bpm} BPM'**
   String songInfoBpm(int bpm);
 
-  /// Song info button under the AI tags that opens the tag editor for this song.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit tags'**
-  String get songInfoEditTags;
-
   /// Screen reader label of a Song info tag row's Wrong? button.
   ///
   /// In en, this message translates to:

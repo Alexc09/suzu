@@ -5250,9 +5250,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get songInfoEditTags => 'Edit tags';
-
-  @override
   String songInfoRowWrongLabel(String label) {
     return '$label is wrong? Change it';
   }
