@@ -182,15 +182,17 @@ class _AiGroup extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final isAiEnabled = ref.watch(appSettingsProvider.select((s) => s.isAiEnabled));
     final isImporting = ref.watch(savedTagsImportProvider) is SavedTagsImportRunning;
+    final progress = ref.watch(analysisProgressProvider).value;
     return SettingsGroup(
       label: l10n.settingsGroupAi,
       children: [
         SettingsSwitchRow(
           icon: AppIcons.autoAwesome,
           title: l10n.settingsAiSwitch,
-          subtitle: isAiEnabled
-              ? aiOnSubtitle(l10n, ref.watch(analysisProgressProvider).value)
-              : l10n.settingsAiOffSubtitle,
+          subtitle: [
+            isAiEnabled ? aiOnSubtitle(l10n, progress) : l10n.settingsAiOffSubtitle,
+            if (progress != null && progress.hasSongsLeft) l10n.settingsAiOnPhone,
+          ].join('\n'),
           value: isAiEnabled,
           onChanged: (isOn) => _setAi(context, ref, isOn),
         ),

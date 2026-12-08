@@ -262,7 +262,8 @@ AnalysisProgress progressOf({
   required int savedCount,
 }) {
   int clamp(int count) => count.clamp(0, songCount);
-  if (wish == AnalysisWish.aiOff) return AnalysisProgress.done;
+  // Off: nothing runs, but Settings still needs to know if songs are left.
+  if (wish == AnalysisWish.aiOff) return _idleProgress(status, wish, songCount, savedCount);
   final duringRun = clamp(songCount - status.remainingCount);
   final isOnlyFillInsLeft = status.remainingCount == 0;
   return switch (status.activity) {

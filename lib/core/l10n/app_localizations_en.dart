@@ -1345,6 +1345,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAiOffSubtitle => 'Off. Tags, suggestions and sound mixes are hidden.';
 
   @override
+  String get settingsAiOnPhone => 'Analysis happens on your phone. Nothing is sent out.';
+
+  @override
   String get settingsAiOffSnack => 'AI features off. Tags, suggestions and sound mixes are hidden.';
 
   @override
@@ -1878,25 +1881,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String homeRowMoreFor(String title) {
     return 'More for $title';
-  }
-
-  @override
-  String get homeAnalysisFasterDetail =>
-      'It goes faster while the app is open. When you leave the app it slows down, so the time left gets longer.';
-
-  @override
-  String get homeAnalysisRunningDetail =>
-      'The app listens to each song once, on your phone, to tag it. Nothing leaves the phone, and you can keep using the app. Sound mixes and tags use the songs analysed so far.';
-
-  @override
-  String homeAnalysisPausedDetail(int done, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      done,
-      locale: localeName,
-      other: '$done of $total songs are done.',
-      zero: 'No songs are done yet.',
-    );
-    return 'You chose to analyse only while charging. It goes on by itself when you plug in the phone. $_temp0 You can change this in Settings › AI features.';
   }
 
   @override

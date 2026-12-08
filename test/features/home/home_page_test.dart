@@ -386,18 +386,10 @@ void main() {
       expect(find.text('Start now'), findsNothing);
       await expectAccessibleTapTargets(tester);
 
-      await tester.tap(find.text('25 of 40 songs analysed'));
-      await tester.pump(const Duration(milliseconds: 500));
+      // The row only shows the state: it does not open.
       expect(
-        find.text(
-          'It goes faster while the app is open. When you leave the app it slows down, so the time '
-          'left gets longer.',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('The app listens to each song once, on your phone'),
-        findsOneWidget,
+        find.ancestor(of: find.text('25 of 40 songs analysed'), matching: find.byType(InkWell)),
+        findsNothing,
       );
       semantics.dispose();
     });
@@ -413,10 +405,6 @@ void main() {
       expect(find.text('25 of 40 songs done'), findsOneWidget);
       expect(find.textContaining('left'), findsNothing);
       await expectAccessibleTapTargets(tester);
-
-      await tester.tap(find.text('Paused · waiting for charging'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('25 of 40 songs are done.'), findsOneWidget);
 
       await tester.tap(find.text('Start now'));
       await tester.pumpAndSettle();

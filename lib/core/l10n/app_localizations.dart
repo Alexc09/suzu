@@ -1952,6 +1952,12 @@ abstract class AppLocalizations {
   /// **'Off. Tags, suggestions and sound mixes are hidden.'**
   String get settingsAiOffSubtitle;
 
+  /// Last line under the AI switch in Settings, on and off, while songs are left to analyse.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis happens on your phone. Nothing is sent out.'**
+  String get settingsAiOnPhone;
+
   /// No description provided for @settingsAiOffSnack.
   ///
   /// In en, this message translates to:
@@ -2731,24 +2737,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More for {title}'**
   String homeRowMoreFor(String title);
-
-  /// First paragraph of Home's opened analysis text while analysing; homeAnalysisRunningDetail follows.
-  ///
-  /// In en, this message translates to:
-  /// **'It goes faster while the app is open. When you leave the app it slows down, so the time left gets longer.'**
-  String get homeAnalysisFasterDetail;
-
-  /// No description provided for @homeAnalysisRunningDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The app listens to each song once, on your phone, to tag it. Nothing leaves the phone, and you can keep using the app. Sound mixes and tags use the songs analysed so far.'**
-  String get homeAnalysisRunningDetail;
-
-  /// No description provided for @homeAnalysisPausedDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'You chose to analyse only while charging. It goes on by itself when you plug in the phone. {done, plural, =0{No songs are done yet.} other{{done} of {total} songs are done.}} You can change this in Settings › AI features.'**
-  String homeAnalysisPausedDetail(int done, int total);
 
   /// No description provided for @homeAccessLostTitle.
   ///

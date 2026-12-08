@@ -51,6 +51,9 @@ class AnalysisProgress {
   /// minute). Null while running: not known yet. In every other [activity] no time is shown.
   final int? minutesLeft;
 
+  /// Also true while the AI features are off ([activity] is then [AnalysisActivity.done]).
+  bool get hasSongsLeft => analysedCount < songCount;
+
   bool get isRunning => activity == AnalysisActivity.running;
 
   /// Home's indicator and the Styles card show only while analysing or waiting for charging.

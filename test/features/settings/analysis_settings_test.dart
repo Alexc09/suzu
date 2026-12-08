@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/glass/glass.dart';
+import 'package:music_player/data/analysis/analysis_running.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/settings/app_settings.dart';
@@ -55,6 +56,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The text under the AI switch while songs are left: [status], then where the analysis happens.
+  Finder switchText(String status) =>
+      find.text('$status\nAnalysis happens on your phone. Nothing is sent out.');
+
   AnalysisStart savedStart() => AppSettings.fromJson(store.saved).analysisStart;
 
   bool chargingSwitch(WidgetTester tester) => tester
@@ -75,7 +80,7 @@ void main() {
     ) async {
       analysis.progress = runningProgress(25, 40, minutesLeft: 75);
       await show(tester, brightness: variant.brightness, textScale: variant.textScale);
-      expect(find.text('25 of 40 songs analysed\nAbout 1 h 15 min left'), findsOneWidget);
+      expect(switchText('25 of 40 songs analysed\nAbout 1 h 15 min left'), findsOneWidget);
       expect(chargingSwitch(tester), isTrue);
       expect(find.text('Start song analysis'), findsNothing);
       expect(find.text('Pause song analysis'), findsOneWidget);
@@ -92,7 +97,7 @@ void main() {
     testWidgets('the first songs: "Working out the time left" (${variant.name})', (tester) async {
       analysis.progress = runningProgress(2, 40);
       await show(tester, brightness: variant.brightness, textScale: variant.textScale);
-      expect(find.text('2 of 40 songs analysed\nWorking out the time left'), findsOneWidget);
+      expect(switchText('2 of 40 songs analysed\nWorking out the time left'), findsOneWidget);
     });
 
     testWidgets('"Not now": the Start row (${variant.name})', (tester) async {
@@ -103,7 +108,7 @@ void main() {
         brightness: variant.brightness,
         textScale: variant.textScale,
       );
-      expect(find.text('10 of 40 songs analysed · not running'), findsOneWidget);
+      expect(switchText('10 of 40 songs analysed · not running'), findsOneWidget);
       expect(find.text('Start song analysis'), findsOneWidget);
       expect(
         find.text('30 songs not analysed yet. You picked “Not now” at setup.'),
@@ -147,7 +152,7 @@ void main() {
   testWidgets('the charging switch sets when analysis runs', (tester) async {
     analysis.progress = waitingProgress(25, 40);
     await show(tester);
-    expect(find.text('Paused · waiting for charging'), findsOneWidget);
+    expect(switchText('Paused · waiting for charging'), findsOneWidget);
     await tester.tap(find.text('Analyse only while charging'));
     await tester.pumpAndSettle();
     expect(savedStart(), AnalysisStart.now);
@@ -177,8 +182,17 @@ void main() {
 
   testWidgets('AI switch off hides the analysis rows', (tester) async {
     analysis.progress = runningProgress(25, 40);
+    const off = 'Off. Tags, suggestions and sound mixes are hidden.';
+    analysis.progress = const AnalysisProgress(
+      activity: AnalysisActivity.done,
+      analysedCount: 25,
+      songCount: 40,
+    );
     await show(tester, isAiEnabled: false);
-    expect(find.text('Off. Tags, suggestions and sound mixes are hidden.'), findsOneWidget);
+    expect(switchText(off), findsOneWidget);
+    analysis.progress = doneProgress(40);
+    await tester.pumpAndSettle();
+    expect(find.text(off), findsOneWidget);
     expect(find.text('Analyse only while charging'), findsNothing);
     expect(find.text('Pause song analysis'), findsNothing);
   });

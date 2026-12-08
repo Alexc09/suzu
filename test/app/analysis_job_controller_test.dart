@@ -298,7 +298,10 @@ void main() {
       const AnalysisProgress(activity: AnalysisActivity.notRunning, analysedCount: 1, songCount: 8),
     );
     await c.apply(AnalysisWish.aiOff);
-    expect(c.current, AnalysisProgress.done);
+    expect(
+      c.current,
+      const AnalysisProgress(activity: AnalysisActivity.done, analysedCount: 1, songCount: 8),
+    );
     await c.dispose();
   });
 
