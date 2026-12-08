@@ -190,8 +190,10 @@ void main() {
   test('Undo restore keeps the AI results and takes back the rest', () async {
     final file = await twoSongBackup();
     final ids = await seedSongs(newPhone.db, [scannedSong(1), scannedSong(2)]);
-    final outcome = await restoreFile(file);
-    await newPhone.service.undo(outcome);
+    // The real isolate, as in the app: it refuses work that holds on to the database.
+    final service = newPhone.serviceWith(Isolate.run);
+    final outcome = await service.restore(await service.read(file));
+    await service.undo(outcome);
 
     expect(await newPhone.db.select(newPhone.db.playlists).get(), isEmpty);
     expect(await newPhone.db.analysisQueries.analysisFor(ids[1]), isNotNull);

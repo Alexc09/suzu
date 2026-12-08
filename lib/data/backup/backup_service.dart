@@ -171,15 +171,7 @@ class BackupService {
     // Sound first: Kotlin refuses settings it can't read before anything else has changed.
     if (backup.soundSettings case final sound?) await _sound.importSettings(sound);
     final songs = await _db.matchableSongs();
-    final tolerance = _tuning.restoreDurationToleranceSeconds;
-    final match = await runInBackground(
-      () => matchBackupSongs(
-        backup.songs,
-        songs,
-        durationToleranceSeconds: tolerance,
-        isPresentFirst: true,
-      ),
-    );
+    final match = await _matchSongs(backup.songs, songs, isPresentFirst: true);
     final (:plan, :skips) = planRestore(backup, match);
     final addedPlayIds = await _db.applyRestorePlan(plan);
     if (backup.settings case final restored?) await _replaceSettings(restored);
@@ -235,6 +227,24 @@ class BackupService {
     );
   }
 
+  /// On its own, so the work sent to the isolate holds only its arguments: next to a closure that
+  /// uses this service it would hold the database too, which can't be sent.
+  Future<BackupSongMatch> _matchSongs(
+    List<BackupSongKey> keys,
+    List<MatchableSong> songs, {
+    bool isPresentFirst = false,
+  }) {
+    final tolerance = _tuning.restoreDurationToleranceSeconds;
+    return runInBackground(
+      () => matchBackupSongs(
+        keys,
+        songs,
+        durationToleranceSeconds: tolerance,
+        isPresentFirst: isPresentFirst,
+      ),
+    );
+  }
+
   Future<void> _saveBeforeRestore(BackupDocument before) async {
     if (await _folder.chosen() == null) return;
     final bytes = await _encodeWithAnalysis(before);
@@ -251,10 +261,7 @@ class BackupService {
   Future<void> undo(RestoreOutcome outcome) async {
     final before = outcome.before;
     final songs = await _db.matchableSongs();
-    final tolerance = _tuning.restoreDurationToleranceSeconds;
-    final match = await runInBackground(
-      () => matchBackupSongs(before.songs, songs, durationToleranceSeconds: tolerance),
-    );
+    final match = await _matchSongs(before.songs, songs);
     final (:plan, skips: _) = planRestore(before, match);
     await _db.transaction(() async {
       await _db.applyRestorePlan(
