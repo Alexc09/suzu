@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Android 7.0 or newer · Open source (GPL-3.0) · No download yet: <a href="#build-it-yourself">build it yourself</a>
+  Android 7.0 or newer · Open source (GPL-3.0) · <a href="https://github.com/Alexc09/music-player/releases/latest">Download the APK</a> or <a href="#build-it-yourself">build it yourself</a>
 </p>
 
 <p align="center">
@@ -104,6 +104,7 @@ can't be undone.
 | Android version | 7.0 or newer. Editing tags and trimming songs need Android 11. |
 | Trim song | MP3, WAV and M4A (AAC). Not FLAC, Ogg or Opus. |
 | App language | English. |
+| Download | An [APK](https://github.com/Alexc09/music-player/releases/latest) of about 160 MB for 64-bit ARM phones, with the AI models in it. For non-commercial use only, because of [their licence](#licence). |
 
 ---
 
@@ -185,10 +186,11 @@ The app's code is under the [GNU General Public License v3](LICENSE).
 
 Some parts have their own licence:
 
-- **Essentia's models** (not in this repository): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/),
-  so an app built with them is for non-commercial use only. Music analysis by Essentia, Music Technology Group,
+- **Essentia's models** (in the APK, not in this repository):
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so the APK, and any app built with them, is for
+  non-commercial use only. The style model is converted to ONNX, otherwise they are unchanged. Music analysis by Essentia, Music Technology Group,
   Universitat Pompeu Fabra.
-- **The Whisper model** (not in this repository): MIT.
+- **The Whisper model** (in the APK, not in this repository): MIT.
 - **The tempo and key code** in `android/app/src/main/cpp/tempokey` builds on Essentia: AGPL-3.0. Its
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
 - **The AutoEq headphone corrections**: MIT.
