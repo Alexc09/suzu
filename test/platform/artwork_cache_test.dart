@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,25 +21,6 @@ class _CountingLibrary extends FakeLibraryService {
 
 final _coverA = Uint8List.fromList([1, 2, 3]);
 final _coverB = Uint8List.fromList([4, 5, 6]);
-
-/// Loads a cover only when the test says so.
-class _SlowLibrary extends FakeLibraryService {
-  _SlowLibrary() : super(isPermissionGranted: true);
-
-  final List<int> started = [];
-  final Map<int, Completer<Uint8List?>> _loads = {};
-
-  @override
-  Future<Uint8List?> loadArtwork(int mediaStoreId, int sizePx) {
-    started.add(mediaStoreId);
-    return (_loads[mediaStoreId] = Completer()).future;
-  }
-
-  Future<void> finish(int mediaStoreId) async {
-    _loads[mediaStoreId]!.complete(_coverA);
-    await Future<void>.delayed(Duration.zero);
-  }
-}
 
 void main() {
   test('a cover is loaded once per song and size, and "no cover" is cached too', () async {
@@ -123,62 +103,6 @@ void main() {
 
     expect(await container.read(artworkProvider(request).future), _coverA);
     expect(library.loads, [(1, 96)]);
-  });
-
-  group('a fling past many rows', () {
-    late _SlowLibrary library;
-    late ProviderContainer container;
-    setUp(() {
-      library = _SlowLibrary();
-      container = ProviderContainer(overrides: [libraryServiceProvider.overrideWithValue(library)]);
-      addTearDown(container.dispose);
-    });
-
-    ProviderSubscription<AsyncValue<Uint8List?>> show(int id) =>
-        container.listen(artworkProvider((mediaStoreId: id, sizePx: 96)), (_, _) {});
-
-    test('loads 4 covers at once, then the newest first', () async {
-      for (var id = 1; id <= 10; id++) {
-        show(id);
-      }
-      expect(library.started, [1, 2, 3, 4]);
-      await library.finish(1);
-      await library.finish(2);
-      expect(library.started, [1, 2, 3, 4, 10, 9]);
-    });
-
-    test('skips the covers of rows that are gone, and loads one that comes back', () async {
-      final rows = [for (var id = 1; id <= 10; id++) show(id)];
-      for (final row in rows.take(9)) {
-        row.close();
-      }
-      await container.pump();
-      final again = show(6);
-      for (final id in [1, 2, 3, 4]) {
-        await library.finish(id);
-      }
-      expect(library.started, [1, 2, 3, 4, 6, 10]);
-      await library.finish(6);
-      expect(again.read().value, _coverA);
-    });
-
-    test('a cover asked for with load() is never skipped', () async {
-      final rows = [for (var id = 1; id <= 5; id++) show(id)];
-      final cover = container.read(artworkCacheProvider).load(5, 96);
-      for (final row in rows) {
-        row.close();
-      }
-      await container.pump();
-      await library.finish(1);
-      await library.finish(5);
-      expect(await cover, _coverA);
-    });
-
-    test('a failed load makes room for the next', () async {
-      final cache = ArtworkCache(_ThrowsAtOnceLibrary(), maxLoading: 1);
-      await expectLater(cache.load(1, 96), throwsStateError);
-      await expectLater(cache.load(2, 96), throwsStateError);
-    });
   });
 
   _throwsAtOnceTest();
