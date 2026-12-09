@@ -43,6 +43,13 @@ class ChordsRepository {
           analysedAt: _clock(),
         ),
       );
+
+  /// The user's pick for this song alone; null: it follows the setting.
+  Stream<ChordModel?> watchPick(int songId) => _db.chordQueries.watchPick(songId);
+
+  Future<ChordModel?> pickOf(int songId) => _db.chordQueries.pickOf(songId);
+
+  Future<void> savePick(int songId, ChordModel model) => _db.chordQueries.savePick(songId, model);
 }
 
 final chordsRepositoryProvider = Provider<ChordsRepository>(

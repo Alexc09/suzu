@@ -7,6 +7,7 @@ mixin _$ChordQueriesMixin on DatabaseAccessor<AppDatabase> {
   $SongsTable get songs => attachedDatabase.songs;
   $SongChordResultsTable get songChordResults =>
       attachedDatabase.songChordResults;
+  $SongChordPicksTable get songChordPicks => attachedDatabase.songChordPicks;
   ChordQueriesManager get managers => ChordQueriesManager(this);
 }
 
@@ -19,5 +20,10 @@ class ChordQueriesManager {
       $$SongChordResultsTableTableManager(
         _db.attachedDatabase,
         _db.songChordResults,
+      );
+  $$SongChordPicksTableTableManager get songChordPicks =>
+      $$SongChordPicksTableTableManager(
+        _db.attachedDatabase,
+        _db.songChordPicks,
       );
 }

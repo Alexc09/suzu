@@ -267,3 +267,14 @@ class SongChordResults extends Table {
   @override
   Set<Column<Object>> get primaryKey => {songId, model};
 }
+
+/// The songs for which the user picked Fast or Detailed (schema v10). Every other song follows the
+/// setting.
+@DataClassName('SongChordPickRow')
+class SongChordPicks extends Table {
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get model => textEnum<ChordModel>()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId};
+}

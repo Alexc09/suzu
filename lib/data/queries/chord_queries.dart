@@ -7,7 +7,7 @@ import '../database/tables.dart';
 part 'chord_queries.g.dart';
 
 /// The saved chords of the songs.
-@DriftAccessor(tables: [SongChordResults])
+@DriftAccessor(tables: [SongChordResults, SongChordPicks])
 class ChordQueries extends DatabaseAccessor<AppDatabase> with _$ChordQueriesMixin {
   ChordQueries(super.attachedDatabase);
 
@@ -18,4 +18,18 @@ class ChordQueries extends DatabaseAccessor<AppDatabase> with _$ChordQueriesMixi
   /// Replaces the song's earlier result of the same model.
   Future<void> save(SongChordResultsCompanion row) =>
       into(songChordResults).insert(row, mode: InsertMode.insertOrReplace);
+
+  Stream<ChordModel?> watchPick(int songId) =>
+      (select(songChordPicks)..where((row) => row.songId.equals(songId)))
+          .map((row) => row.model)
+          .watchSingleOrNull();
+
+  Future<ChordModel?> pickOf(int songId) =>
+      (select(songChordPicks)..where((row) => row.songId.equals(songId)))
+          .map((row) => row.model)
+          .getSingleOrNull();
+
+  Future<void> savePick(int songId, ChordModel model) => into(
+    songChordPicks,
+  ).insertOnConflictUpdate(SongChordPicksCompanion.insert(songId: Value(songId), model: model));
 }

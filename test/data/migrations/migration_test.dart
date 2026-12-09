@@ -486,6 +486,31 @@ void main() {
     await db.close();
   });
 
+  test('v9 to v10: saved chords stay, a song can have its own pick', () async {
+    final schema = await verifier.schemaAt(9);
+    schema.rawDatabase
+      ..execute(
+        'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+        'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+        "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+        "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+      )
+      ..execute(
+        'INSERT INTO song_chord_results (song_id, model, model_version, song_duration_ms, '
+        "chords_json, analysed_at) VALUES (5, 'fast', 1, 60000, '{}', 1700000000)",
+      );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, currentSchemaVersion);
+    expect((await db.select(db.songChordResults).get()).single.chordsJson, '{}');
+    expect(await db.chordQueries.pickOf(5), isNull);
+    await db.chordQueries.savePick(5, ChordModel.fast);
+    await db.chordQueries.savePick(5, ChordModel.detailed);
+    expect(await db.chordQueries.pickOf(5), ChordModel.detailed);
+    await db.customStatement('DELETE FROM songs');
+    expect(await db.chordQueries.pickOf(5), isNull);
+    await db.close();
+  });
+
   for (final from in GeneratedHelper.versions) {
     test('migrates from v$from to v$currentSchemaVersion', () async {
       final connection = await verifier.startAt(from);
