@@ -47,3 +47,24 @@ object SkipAfterFailure {
         }
     }
 }
+
+/**
+ * After the watchdog unfroze the playback thread: a song plays on after its first freeze, and is
+ * skipped like a failed song on a second freeze in the same play, so a song that always freezes
+ * can't loop. A new play (another song, or the same song again) starts with no freeze counted.
+ */
+class SecondFreezeRule {
+    private var frozenSongId: Long? = null
+
+    /** The player moved to a song (another one, a repeat, or the same one picked again). */
+    fun onSongStarted() {
+        frozenSongId = null
+    }
+
+    /** The thread was unfrozen while [songId] played: true when this play of it froze before. */
+    fun isSecondFreeze(songId: Long?): Boolean {
+        if (songId != null && songId == frozenSongId) return true
+        frozenSongId = songId
+        return false
+    }
+}
