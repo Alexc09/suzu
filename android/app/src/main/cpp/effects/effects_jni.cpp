@@ -7,6 +7,16 @@
 
 namespace {
 EffectsEngine& EngineOf(jlong handle) { return *reinterpret_cast<EffectsEngine*>(handle); }
+
+// settings: one float per Setting (effect_settings.h), NaN = standard. A shorter array leaves the rest standard. Copies
+// into the stack, so the audio thread does not allocate.
+Settings SettingsOf(JNIEnv* env, jfloatArray settings) {
+    Settings values = StandardSettings();
+    if (settings == nullptr) return values;
+    const jsize count = std::min<jsize>(env->GetArrayLength(settings), kSettingCount);
+    env->GetFloatArrayRegion(settings, 0, count, values.data());
+    return values;
+}
 }  // namespace
 
 extern "C" {
@@ -19,9 +29,10 @@ JNIEXPORT void JNICALL NATIVE_EFFECTS(start)(JNIEnv*, jobject, jlong handle, jin
     EngineOf(handle).Start(rate, isFresh);
 }
 
-JNIEXPORT void JNICALL NATIVE_EFFECTS(setTargets)(JNIEnv*, jobject, jlong handle, jfloat vocals, jfloat width, jfloat lofi, jfloat chorus,
-                                                  jfloat flanger, jfloat delay, jfloat reverb, jint room, jfloat beatSeconds, jfloat level) {
-    EngineOf(handle).SetTargets({vocals, width, lofi, chorus, flanger, delay, reverb, room, beatSeconds, level});
+JNIEXPORT void JNICALL NATIVE_EFFECTS(setTargets)(JNIEnv* env, jobject, jlong handle, jfloat vocals, jfloat width, jfloat lofi, jfloat chorus,
+                                                  jfloat flanger, jfloat delay, jfloat reverb, jint room, jfloat beatSeconds, jfloat level,
+                                                  jfloatArray settings) {
+    EngineOf(handle).SetTargets({vocals, width, lofi, chorus, flanger, delay, reverb, room, beatSeconds, level, SettingsOf(env, settings)});
 }
 
 // sound: a direct buffer of interleaved floats, changed in place.
@@ -29,8 +40,9 @@ JNIEXPORT jboolean JNICALL NATIVE_EFFECTS(process)(JNIEnv* env, jobject, jlong h
     return EngineOf(handle).Process(static_cast<float*>(env->GetDirectBufferAddress(sound)), frames, channels);
 }
 
-JNIEXPORT jboolean JNICALL NATIVE_EFFECTS(prepare)(JNIEnv*, jobject, jlong handle, jint rate, jboolean isAnyOn, jint roomInUse) {
-    return EngineOf(handle).Prepare(rate, isAnyOn, roomInUse);
+JNIEXPORT jboolean JNICALL NATIVE_EFFECTS(prepare)(JNIEnv* env, jobject, jlong handle, jint rate, jboolean isAnyOn, jint roomInUse,
+                                                   jfloatArray settings) {
+    return EngineOf(handle).Prepare(rate, isAnyOn, roomInUse, SettingsOf(env, settings));
 }
 
 }  // extern "C"

@@ -66,7 +66,7 @@ class ChorusEngine
   private:
     float                    sample_rate_;
     static constexpr int32_t kDelayLength
-        = 8192; // 21 ms at 384 kHz; a power of two is faster
+        = 16384; // 43 ms at 384 kHz, for the deepest setting; a power of two is faster
 
     //triangle lfos
     float lfo_phase_;

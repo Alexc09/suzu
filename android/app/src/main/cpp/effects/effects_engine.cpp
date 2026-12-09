@@ -35,7 +35,22 @@ float Within(float value, float lowest, float highest, float usual) {
 }
 
 bool IsSupported(int rate) { return rate >= kLowestRate && rate <= kHighestRate; }
+
+// How much louder the effects make the sound (dB), with their settings. isRoomHere: the reverb is playing.
+float LouderDb(const EffectTargets& t, bool isRoomHere) {
+    // A deeper cut works like more of the standard one.
+    const float vocals = std::min(1.f, t.vocals * (SettingOf(t.settings, kVocalsCut) / kSettingRanges[kVocalsCut].standard));
+    return VocalsWidthDb(vocals, t.width) + (t.lofi > 0 ? ValueAt(kLofiDb, t.lofi) : 0) + ValueAt(kChorusDb, t.chorus) +
+           ValueAt(kFlangerDb, t.flanger) + ValueAt(kDelayDb, t.delay) + (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
+}
 }  // namespace
+
+Room* EffectsEngine::WantedRoom() const {
+    if (wantedRoomKey_ == 0) return nullptr;
+    for (auto& slot : rooms_)
+        if (slot.Held() && slot.Held()->Key() == wantedRoomKey_) return slot.Held();
+    return nullptr;
+}
 
 void EffectsEngine::Start(int rate, bool isFresh) {
     const bool isNewRate = rate != rate_;
@@ -43,17 +58,20 @@ void EffectsEngine::Start(int rate, bool isFresh) {
     rate_ = rate;
     if (isNewRate) {
         small_.Put(nullptr);
-        for (auto& room : rooms_) room.Put(nullptr);
+        for (auto& slot : rooms_) slot.Put(nullptr);
     }
     if (!IsSupported(rate)) return;
     small_.TakeArriving(rate);
     if (targets_.IsAnyOn() && !small_.Held()) small_.Put(std::make_unique<SmallEffects>(rate));
-    for (int r = 0; r < kRoomCount; r++) {
-        rooms_[r].TakeArriving(rate);
-        if (targets_.RoomInUse() == r && !rooms_[r].Held()) rooms_[r].Put(std::make_unique<Room>(rate, r));
+    for (auto& slot : rooms_) slot.TakeArriving(rate);
+    if (targets_.RoomInUse() >= 0 && !WantedRoom()) {
+        // In a free slot; with none, the first one's reverb is dropped (the sound before is gone or ends here anyway).
+        auto* slot = &rooms_[0];
+        for (auto& free : rooms_) if (!free.Held()) { slot = &free; break; }
+        slot->Put(std::make_unique<Room>(rate, RoomShapeOf(targets_.settings, targets_.room)));
     }
     ApplyTargets();
-    for (auto& room : rooms_) if (room.Held()) Stage::Restart(room.Held()->reverb);
+    for (auto& slot : rooms_) if (slot.Held()) Stage::Restart(slot.Held()->reverb);
     if (SmallEffects* small = small_.Held()) {
         Stage::Restart(small->vocals); Stage::Restart(small->width); Stage::Restart(small->lofi);
         Stage::Restart(small->chorus); Stage::Restart(small->flanger); Stage::Restart(small->delay);
@@ -67,29 +85,44 @@ void EffectsEngine::SetTargets(const EffectTargets& targets) {
     t.width = Within(t.width, -1, 1, 0);
     t.room = std::clamp(t.room, 0, kRoomCount - 1);
     t.level = Within(t.level, kLowestLevel, kHighestLevel, 1);
+    wantedRoomKey_ = t.RoomInUse() >= 0 ? RoomShapeOf(t.settings, t.room).Key() : 0;
     ApplyTargets();
 }
 
 void EffectsEngine::ApplyTargets() {
     const EffectTargets& t = targets_;
-    for (int r = 0; r < kRoomCount; r++)
-        if (Room* room = rooms_[r].Held()) room->reverb.amount.target = t.RoomInUse() == r ? t.reverb * kReverbAtFull : 0;
+    const Settings& s = t.settings;
+    Room* wanted = WantedRoom();
+    for (auto& slot : rooms_) {
+        Room* room = slot.Held();
+        if (!room) continue;
+        room->reverb.amount.target = room == wanted ? t.reverb * kReverbAtFull : 0;
+        if (room == wanted) room->reverb.SetBrightness(SettingOr(s, kReverbHighCut, kRooms[t.room].highCutHz));
+    }
     SmallEffects* small = small_.Held();
     if (!small) return;
-    small->vocals.amount.target = Vocals::AmountFor(t.vocals);
+    small->vocals.Set(SettingOf(s, kVocalsBand), SettingOf(s, kVocalsCut));
+    small->vocals.amount.target = small->vocals.AmountFor(t.vocals);
+    small->width.Set(SettingOf(s, kWidthMonoBass));
     small->width.amount.target = t.width;
     small->lofi.amount.target = t.lofi > 0 ? 1 : 0;
     if (t.lofi > 0) small->lofi.strength.target = t.lofi;
     small->lofi.level.target = t.level;
+    auto share = [&](Setting which) { return SettingOf(s, which) / kSettingRanges[which].standard; };
+    small->lofi.muffled.target = share(kLofiCutoff);
+    small->lofi.wobble.target = share(kLofiWowFlutter);
+    small->lofi.distortion.target = share(kLofiDrive);
+    small->lofi.crackle.target = SettingOf(s, kLofiCrackle) / kSettingRanges[kLofiCrackle].highest;
+    small->lofi.hiss.target = SettingOf(s, kLofiHiss) / kSettingRanges[kLofiHiss].highest;
+    small->chorus.Set(SettingOf(s, kChorusRate), SettingOf(s, kChorusDepth));
     small->chorus.amount.target = t.chorus;
+    small->flanger.Set(SettingOf(s, kFlangerRate), SettingOf(s, kFlangerDepth), SettingOf(s, kFlangerFeedback));
     small->flanger.amount.target = t.flanger;
     small->delay.amount.target = t.delay * kDelayAtFull;
+    small->delay.Set(SettingOf(s, kDelayTime), SettingOf(s, kDelayFeedback), SettingOf(s, kDelayPingPong), SettingOf(s, kDelayTone));
     small->delay.SetBeat(t.beatSeconds);
     // Without its room the sound is not louder yet: a room still on its way is left out until it is here.
-    const bool isRoomHere = t.RoomInUse() >= 0 && rooms_[t.RoomInUse()].Held();
-    const float louderDb = VocalsWidthDb(t.vocals, t.width) + (t.lofi > 0 ? ValueAt(kLofiDb, t.lofi) : 0) +
-                           ValueAt(kChorusDb, t.chorus) + ValueAt(kFlangerDb, t.flanger) + ValueAt(kDelayDb, t.delay) +
-                           (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
+    const float louderDb = LouderDb(t, wanted != nullptr);
     small->output.target = louderDb == 0 ? 1 : powf(10, -louderDb / 20);
 }
 
@@ -97,11 +130,10 @@ bool EffectsEngine::Process(float* sound, int frames, int channels) {
     const int rate = rate_;
     if (!IsSupported(rate) || channels < 1 || channels > kChannels) return false;
     const NoTinyNumbers noTinyNumbers;
-    const bool hadSmall = small_.Held(), hadRoom = targets_.RoomInUse() >= 0 && rooms_[targets_.RoomInUse()].Held();
+    const bool hadSmall = small_.Held(), hadRoom = WantedRoom();
     small_.TakeArriving(rate);
-    for (auto& room : rooms_) room.TakeArriving(rate);
-    const bool hasRoom = targets_.RoomInUse() >= 0 && rooms_[targets_.RoomInUse()].Held();
-    if (hadSmall != (small_.Held() != nullptr) || hadRoom != hasRoom) ApplyTargets();
+    for (auto& slot : rooms_) slot.TakeArriving(rate);
+    if (hadSmall != (small_.Held() != nullptr) || hadRoom != (WantedRoom() != nullptr)) ApplyTargets();
     if (!small_.Held()) return targets_.IsAnyOn();  // still on its way, or all off
 
     const int right = channels - 1;
@@ -118,7 +150,7 @@ bool EffectsEngine::Process(float* sound, int frames, int channels) {
     if (isBusy) return true;
     // Everything has faded out: hand the memory back. If the worker has not collected the last parts yet, come again.
     bool isAllBack = small_.GiveBack();
-    for (auto& room : rooms_) isAllBack &= room.GiveBack();
+    for (auto& slot : rooms_) isAllBack &= slot.GiveBack();
     return !isAllBack;
 }
 
@@ -126,7 +158,7 @@ bool EffectsEngine::ProcessBlock(Block x, int count) {
     SmallEffects& small = *small_.Held();
     bool isBusy = !small.output.IsAt(1) || !small.vocals.IsOff() || !small.width.IsOff() || !small.lofi.IsOff() ||
                   !small.chorus.IsOff() || !small.flanger.IsOff() || !small.delay.IsOff();
-    for (auto& room : rooms_) isBusy |= room.Held() && !room.Held()->reverb.IsOff();
+    for (auto& slot : rooms_) isBusy |= slot.Held() && !slot.Held()->reverb.IsOff();
     if (!isBusy) return false;
 
     Stage::Run(small.vocals, count, x);
@@ -137,11 +169,13 @@ bool EffectsEngine::ProcessBlock(Block x, int count) {
     Stage::Run(small.delay, count, x);
     float beforeReverb[kChannels][kMaxBlock];
     memcpy(beforeReverb, x, sizeof(beforeReverb));
-    for (auto& room : rooms_) {
-        if (!room.Held()) continue;
-        Stage::Run(room.Held()->reverb, count, x, Block(beforeReverb));
-        if (room.Held()->reverb.IsOff()) room.GiveBack();
-    }
+    // Room by room, so the sum is the same whichever slot a reverb is in.
+    for (int room = 0; room < kRoomCount; room++)
+        for (auto& slot : rooms_) {
+            if (!slot.Held() || slot.Held()->reverb.shape.room != room) continue;
+            Stage::Run(slot.Held()->reverb, count, x, Block(beforeReverb));
+            if (slot.Held()->reverb.IsOff()) slot.GiveBack();
+        }
     for (int i = 0; i < count; i++) {
         const float gain = small.output.Next();
         for (int c = 0; c < kChannels; c++) x[c][i] *= gain;
@@ -149,10 +183,32 @@ bool EffectsEngine::ProcessBlock(Block x, int count) {
     return true;
 }
 
-bool EffectsEngine::Prepare(int rate, bool isAnyOn, int roomInUse) {
+bool EffectsEngine::Prepare(int rate, bool isAnyOn, int roomInUse, const Settings& settings) {
     const bool isPossible = IsSupported(rate);
     bool isSettled = small_.Prepare(rate, isAnyOn && isPossible, [&] { return std::make_unique<SmallEffects>(rate); });
-    for (int r = 0; r < kRoomCount; r++)
-        isSettled &= rooms_[r].Prepare(rate, roomInUse == r && isPossible, [&] { return std::make_unique<Room>(rate, r); });
-    return isSettled;
+    // The reverb: the slot that holds or gets the wanted one, and every other slot empties.
+    const bool isWanted = isPossible && roomInUse >= 0 && roomInUse < kRoomCount;
+    const RoomShape shape = isWanted ? RoomShapeOf(settings, roomInUse) : RoomShape{};
+    const uint64_t want = isWanted ? Handover<Room>::KeyOf(rate, shape.Key()) : 0;
+    uint64_t held[kRoomSlots];
+    std::unique_ptr<Room> waiting[kRoomSlots];
+    int home = -1;
+    for (int r = 0; r < kRoomSlots; r++) {
+        rooms_[r].FreeLeaving();
+        held[r] = rooms_[r].HeldKey();
+        waiting[r] = rooms_[r].TakeWaiting();
+        if (want != 0 && held[r] == want) home = r;
+    }
+    for (int r = 0; r < kRoomSlots && want != 0 && home < 0; r++)
+        if (waiting[r] && Handover<Room>::KeyOf(*waiting[r]) == want && held[r] == 0) home = r;
+    for (int r = 0; r < kRoomSlots && want != 0 && home < 0; r++)
+        if (held[r] == 0) home = r;
+    for (int r = 0; r < kRoomSlots; r++) {
+        if (r != home) { isSettled &= held[r] == 0; continue; }
+        if (held[r] == want) continue;
+        const bool isReady = waiting[r] && Handover<Room>::KeyOf(*waiting[r]) == want;
+        rooms_[r].Offer(isReady ? std::move(waiting[r]) : std::make_unique<Room>(rate, shape));
+    }
+    // Every slot still holds a reverb that fades out: build the wanted one when one is free.
+    return isSettled && (want == 0 || home >= 0);
 }
