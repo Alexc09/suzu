@@ -131,7 +131,9 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
     final from = _index;
     final to = _song.chordIndex.value;
     setState(() => _index = to);
+    // The piano's card stays and becomes the next chord; only its keys change.
     final glides =
+        !_isPiano &&
         _look.place.value == null &&
         (to - from).abs() <= _mostCardsToGlide &&
         isCalmChange(_timeline.items[from], _timeline.items[to]) &&
@@ -164,12 +166,11 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
     _song.jumpTo(item);
   }
 
-  _CardSizes get _sizes {
-    final isPiano = widget.chords.instrument == ChordInstrument.piano;
-    return widget.room == ChordsRoom.landscape
-        ? (isPiano ? _CardSizes.landscapePiano : _CardSizes.landscape)
-        : (isPiano ? _CardSizes.piano : _CardSizes.neck);
-  }
+  bool get _isPiano => widget.chords.instrument == ChordInstrument.piano;
+
+  _CardSizes get _sizes => widget.room == ChordsRoom.landscape
+      ? (_isPiano ? _CardSizes.landscapePiano : _CardSizes.landscape)
+      : (_isPiano ? _CardSizes.piano : _CardSizes.neck);
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -210,7 +211,8 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
         children: [
           for (var card = max(0, first); card <= min(_lastCard, first + inSight); card++)
             Positioned(
-              key: ValueKey(card),
+              // The piano's card of the chord now is the same card at every change.
+              key: _isPiano && card == _index ? const ValueKey('now') : ValueKey(card),
               left: 0,
               top: 0,
               bottom: 0,
