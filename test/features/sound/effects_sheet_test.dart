@@ -263,6 +263,49 @@ void main() {
       expect(effects.effects, const SoundEffects(isOn: true, delay: 30, lofi: 50));
       await finish(tester);
     });
+
+    testWidgets('own settings: a tune mark before the amount and "own settings" for the screen '
+        'reader, gone again with the standard', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      final controller = ProviderScope.containerOf(
+        tester.element(find.byType(EffectsSheet)),
+      ).read(effectsProvider.notifier);
+      final tuneMark = find.descendant(of: tile('Delay'), matching: find.byIcon(AppIcons.tune));
+      String readOut() => tester
+          .getSemantics(
+            find.descendant(
+              of: tile('Delay'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is Semantics && (widget.properties.slider ?? false),
+              ),
+            ),
+          )
+          .getSemanticsData()
+          .value;
+      controller.setAmount(SoundEffect.delay, 50);
+      await settle(tester);
+      expect(tuneMark, findsNothing);
+      expect(readOut(), '50%');
+
+      controller.setSetting(EffectSetting.delayFeedback, 60);
+      await settle(tester);
+      expect(effects.effects.settings, {EffectSetting.delayFeedback: 60});
+      expect(tuneMark, findsWidgets);
+      expect(
+        find.descendant(of: tile('Chorus'), matching: find.byIcon(AppIcons.tune)),
+        findsNothing,
+      );
+      expect(readOut(), '50%, own settings');
+
+      controller.resetSettings(SoundEffect.delay);
+      await settle(tester);
+      expect(tuneMark, findsNothing);
+      expect(readOut(), '50%');
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      await finish(tester);
+    });
   });
 
   group('ready-made icons', () {
