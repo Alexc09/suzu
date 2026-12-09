@@ -1,0 +1,137 @@
+package dev.musicplayer.music_player.analysis.chords
+
+import dev.musicplayer.music_player.analysis.AudioDecodeException
+import dev.musicplayer.music_player.analysis.ModelsMissingException
+import java.util.concurrent.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel)
+
+/** Why a song has no chords. */
+enum class ChordFailure { MODEL_MISSING, UNREADABLE_SONG, NOT_ENOUGH_MEMORY, OTHER }
+
+sealed interface ChordEvent {
+    val request: ChordRequest
+
+    /** [done] is 0..1. */
+    data class Progress(override val request: ChordRequest, val done: Double) : ChordEvent
+    data class Finished(override val request: ChordRequest, val chords: SongChords) : ChordEvent
+    data class Failed(override val request: ChordRequest, val failure: ChordFailure) : ChordEvent
+}
+
+/**
+ * The songs whose chords the user asked for: one at a time, in the order asked. They live only in memory; if Android
+ * ends the app they are gone and the user's next press starts again.
+ *
+ * [schedule] makes someone call [runAll] on a background thread ([ChordWorker]). Thread-safe.
+ */
+class ChordJobs(
+    private val schedule: () -> Unit,
+    private val analyse: (ChordRequest, onProgress: (Double) -> Unit, isCancelled: () -> Boolean) -> SongChords,
+    private val logFailure: (ChordRequest, Throwable) -> Unit = { _, _ -> },
+) {
+    private class Job(val request: ChordRequest) {
+        @Volatile var isCancelled = false
+        @Volatile var lastPercent = -1
+    }
+
+    private val lock = Any()
+    private val waiting = ArrayDeque<Job>()
+    private var running: Job? = null
+
+    /** Finished while no screen was listening; given to the next one that asks for the same song and model. */
+    private var unheard: ChordEvent.Finished? = null
+    private val mutableIsBusy = MutableStateFlow(false)
+
+    /** A song is waiting or running: the library analysis waits before its next song. */
+    val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
+
+    /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
+    @Volatile var listener: ((ChordEvent) -> Boolean)? = null
+
+    /** Again for a song and model that is already waiting or running: no second job. */
+    fun add(request: ChordRequest) {
+        val ready = synchronized(lock) {
+            val known = unheard?.takeIf { it.request == request }
+            unheard = null
+            if (known == null) {
+                if (allJobs().any { it.request.songId == request.songId && it.request.model == request.model && !it.isCancelled }) return
+                waiting.addLast(Job(request))
+                mutableIsBusy.value = true
+            }
+            known
+        }
+        if (ready != null) send(ready) else schedule()
+    }
+
+    /** Both models of the song. Nothing is sent for a cancelled song. */
+    fun cancel(songId: Long) = synchronized(lock) {
+        allJobs().filter { it.request.songId == songId }.forEach { it.isCancelled = true }
+        waiting.removeAll { it.isCancelled }
+        updateBusy()
+    }
+
+    /** Works until no song waits. [isStopped]: Android wants the work to stop; the song stays first in line. */
+    fun runAll(isStopped: () -> Boolean) {
+        while (!isStopped()) {
+            val job = synchronized(lock) {
+                if (running != null) return
+                waiting.removeFirstOrNull()?.also { running = it }
+            } ?: return
+            val result = run(job, isStopped)
+            synchronized(lock) {
+                running = null
+                if (result == null && !job.isCancelled) waiting.addFirst(job)
+                updateBusy()
+            }
+            if (result != null && !job.isCancelled) send(result)
+        }
+    }
+
+    /** Null when it was stopped or cancelled. */
+    private fun run(job: Job, isStopped: () -> Boolean): ChordEvent? {
+        val request = job.request
+        return try {
+            val chords = analyse(
+                request,
+                { done ->
+                    val percent = (done * 100).toInt()
+                    if (percent > job.lastPercent && !job.isCancelled) {
+                        job.lastPercent = percent
+                        send(ChordEvent.Progress(request, done))
+                    }
+                },
+                { job.isCancelled || isStopped() },
+            )
+            ChordEvent.Finished(request, chords)
+        } catch (e: CancellationException) {
+            null
+        } catch (e: Exception) {
+            logFailure(request, e)
+            ChordEvent.Failed(
+                request,
+                when (e) {
+                    is ModelsMissingException -> ChordFailure.MODEL_MISSING
+                    is AudioDecodeException -> ChordFailure.UNREADABLE_SONG
+                    else -> ChordFailure.OTHER
+                },
+            )
+        } catch (e: OutOfMemoryError) {
+            logFailure(request, e)
+            ChordEvent.Failed(request, ChordFailure.NOT_ENOUGH_MEMORY)
+        }
+    }
+
+    private fun send(event: ChordEvent) {
+        val isHeard = listener?.invoke(event) ?: false
+        if (!isHeard && event is ChordEvent.Finished) synchronized(lock) { unheard = event }
+    }
+
+    private fun allJobs(): List<Job> = waiting + listOfNotNull(running)
+
+    private fun updateBusy() {
+        mutableIsBusy.value = waiting.isNotEmpty() || running?.isCancelled == false
+    }
+}
