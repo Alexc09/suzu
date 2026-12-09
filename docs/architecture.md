@@ -36,7 +36,7 @@ A free, offline Android music player in Flutter. Playback and the music library 
 Every Pigeon API, with where it is described below. Host APIs are Flutter → Kotlin; the `…Events` Flutter APIs are Kotlin → Flutter.
 - Library and playback: `LibraryHostApi`, `PlayerHostApi`, `PlayerEvents` (this section); `QueueEditHostApi` (Delete songs); `PlaybackSettingsHostApi` (Other bridge calls).
 - System: `SystemHostApi` (Other bridge calls), `BatteryHostApi` (Speed and pitch, battery helper).
-- Analysis: `AnalysisHostApi`, `AnalysisEvents` (Song analysis on the phone).
+- Analysis: `AnalysisHostApi`, `AnalysisEvents` (Song analysis on the phone); `ChordHostApi`, `ChordEvents` (Chords).
 - Lyrics: `LyricsHostApi` (Lyrics on the phone).
 - Sound: `SoundHostApi`, `SoundEvents` (`onSoundStateChanged`; Sound engine).
 - High contrast text: `ContrastHostApi`, `ContrastEvents` (Glass).
@@ -157,6 +157,15 @@ Dart side:
 - Failures: a part that fails (a decode or native error, out of memory) or comes out empty (Whisper or the BPM/key detector gives nothing, a silent song) keeps version 0 and its old value, so it is not "done"; the other parts of the song are still saved. The job records it in `failedParts` (a full analysis that fails goes to `failed`) with the app build (`lastUpdateTime`, which changes with every install or update), and skips it when Flutter asks again in the same build. After an update every failure is tried once more, so a fix reaches songs that failed before it and nothing ever loops. Builds before 2026-12-06 saved a failed fill-in as done with empty values; the fill-in queries also ask for parts saved with a version but no value, so those songs are retried once too.
 - Loudness (schema v5, `loudnessLufs` and `loudnessVersion`): the job measures each song's EBU R128 integrated loudness (`analysis/R128Loudness.kt`, BS.1770-4 in plain Kotlin: K-weighting for the song's own sample rate, 400 ms blocks every 100 ms, −70 LUFS and −10 LU gates; silent → null). The decoder hands it every channel before the mono mix, so it costs no second decode (about 70 ms of CPU for a 4-minute 44.1 kHz stereo song on a laptop JVM); the per-song log line shows its time. It is a part like the others (`SongPart.LOUDNESS`, version `R128Loudness.VERSION`), measured in full analyses and as a fill-in that loads neither EffNet nor Whisper. Unlike the other parts, loudness fill-ins cover imported rows too (the computer's tagger never measured it); the writer then updates only the two loudness columns and keeps the imported tags. The worker also saves each measurement at once in `SongLoudnessStore` (SharedPreferences `song_loudness`), which the playback service reads for loudness levelling, so levelling does not wait for Flutter to take the results.
 - Screens read `analysisProgressProvider` (`AnalysisProgress`: running / waitingForCharging / notRunning / done, with counts over the present songs and, while running, the time left) and act through `analysisControlsProvider` (`lib/data/analysis/analysis_running.dart`).
+
+## Chords
+One song's chords, beats and key, found on the phone when the user asks for them (`ChordHostApi`, `ChordEvents`; Dart `ChordService`, `PigeonChordService`). Kotlin `analysis/chords/`:
+- `ChordJobs`: the songs asked for, one at a time in order, only in memory. `ChordWorker` (WorkManager, unique work `song-chords`) runs them, so the work goes on in the background. A result that came while no screen listened is kept for the next time that song is asked for. Cancel sends no event; while Essentia's last step runs, the thread ends when that step does.
+- With the library analysis: chords go first. `AnalysisWorker` finishes the song it is on, then waits until `ChordJobs.isBusy` is false. The chord thread has a higher priority than the library analysis and a lower one than the app and the player.
+- `ChordAnalyser`: decode → `FastChords` (the features) and `SongBeats` (Essentia's beats and key from `libtempokey.so`, `tempokey_beats`) as the sound streams in, then the network. Songs over 10 minutes are cut into overlapping 10-minute pieces for the beats. Progress: decode 30%, beats 60%, network 10%.
+- Fast = ChordMini's BTC network on `ConstantQ`, which gives librosa's constant-Q values. `ChordTiming` drops chords under 0.5 s and moves each change to the beat or half beat where the notes change most (`NoteTable`). The network hears the level of the sound, so stereo is mixed as (L+R)/√2, as ffmpeg did for the results it was checked with.
+- Detailed is not built yet: asked for, it fails with `modelMissing`. The model file comes from `tool/chords/`; without it Fast fails the same way.
+- Check on a device: `ChordsOnDeviceTest` with songs in the app's `files/chord-check/`.
 
 ## Privacy: no network use but online lyrics
 - The app's only network use is the LRCLIB lookup (see Lyrics: data), off by default. No library sends anything.
