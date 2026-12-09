@@ -1,8 +1,8 @@
-import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/database/reload_on_table_updates.dart';
 import 'package:music_player/data/logic/labels.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/queries/analysis_queries.dart';
@@ -106,17 +106,6 @@ class FamilyFixData {
   final LabelTuning tuning;
 }
 
-/// Ticks when tags or Mood / Instrument fixes change, so an open sheet
-/// shows the new tags.
-final _familyTablesChangedProvider = StreamProvider.autoDispose<void>((ref) {
-  final db = ref.watch(databaseProvider);
-  return db
-      .tableUpdates(
-        TableUpdateQuery.onAllTables([db.songAnalysis, db.tagFamilyFixes]),
-      )
-      .map((_) {});
-});
-
 /// The sheet data for one song and family. Errors when the song has no
 /// tags: the sheet only opens for tagged songs.
 final familyFixDataProvider = FutureProvider.autoDispose
@@ -124,8 +113,9 @@ final familyFixDataProvider = FutureProvider.autoDispose
       ref,
       request,
     ) async {
-      ref.watch(_familyTablesChangedProvider);
       final db = ref.watch(databaseProvider);
+      // An open sheet shows the new tags after each change.
+      reloadOnTableUpdates(ref, db, [db.songAnalysis, db.tagFamilyFixes]);
       final tuning = ref.watch(tuningProvider).labels;
       final songId = request.songId;
       final analysis = await db.analysisQueries.analysisFor(songId);

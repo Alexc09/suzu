@@ -117,6 +117,32 @@ void main() {
       expect(tags.languageValue(l10n), 'Not shown');
     });
 
+    test('follows the user\'s fixes change after change, not only the first', () async {
+      final labels = LabelsRepository(db, clock.asClock, const LabelTuning());
+      final c = container();
+      final provider = nowPlayingSongProvider(ids[0]);
+      c.listen(provider, (_, _) {});
+      Future<bool> hasVocals() async => (await c.read(provider.future)).tags!.hasVocals;
+      Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+      final instrumental = UserLabelFix(
+        songId: ids[0],
+        field: LabelField.vocals,
+        action: LabelFixAction.set,
+        value: VocalsValue.instrumental,
+      );
+      expect(await hasVocals(), isTrue);
+
+      final firstFixId = await labels.addFix(instrumental);
+      await settle();
+      expect(await hasVocals(), isFalse);
+      await labels.removeFix(firstFixId);
+      await settle();
+      expect(await hasVocals(), isTrue);
+      await labels.addFix(instrumental);
+      await settle();
+      expect(await hasVocals(), isFalse);
+    });
+
     test('a song that is not in the library is an error', () async {
       await expectLater(
         container().kept(nowPlayingSongProvider(9999).future),

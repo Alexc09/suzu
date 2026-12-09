@@ -1,9 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
 import 'package:music_player/data/repositories/song_facts_repository.dart';
 import 'package:music_player/features/tag_fixes/family_fix.dart';
@@ -135,6 +137,31 @@ void main() {
       expect((await factsOf()).instruments, isEmpty);
       await undo();
       expect((await factsOf()).instruments, {InstrumentTag.piano});
+    });
+
+    test('the open sheet follows fixes change after change, not only the first', () async {
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(FixedClock(DateTime(2026, 12, 5)).asClock),
+        ],
+      );
+      addTearDown(container.dispose);
+      final provider = familyFixDataProvider((songId: songId, family: TagFamily.mood));
+      container.listen(provider, (_, _) {});
+      Future<List<String>> sheetTags() async => (await container.read(provider.future)).view.tags;
+      Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(await sheetTags(), unorderedEquals(['happy', 'party']));
+
+      final undo = await actions.apply(songId, TagFamily.mood, ['sad']);
+      await settle();
+      expect(await sheetTags(), ['sad']);
+      await undo();
+      await settle();
+      expect(await sheetTags(), unorderedEquals(['happy', 'party']));
+      await actions.apply(songId, TagFamily.mood, ['acoustic']);
+      await settle();
+      expect(await sheetTags(), ['acoustic']);
     });
 
     test('"Back to the AI\'s guess" keeps a label page "Not Violin"', () async {

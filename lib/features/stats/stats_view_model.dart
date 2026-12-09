@@ -1,8 +1,8 @@
-import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
+import '../../data/database/reload_on_table_updates.dart';
 import '../../data/logic/listening_table.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/play_history_repository.dart';
@@ -57,16 +57,12 @@ class StatsListening {
       table.lastDays(DateTime.daysPerWeek).totalMs == table.totalMs;
 }
 
-/// Ticks after each saved play, so the page follows new listening while open.
-final _playsChangedProvider = StreamProvider.autoDispose<void>((ref) {
-  final db = ref.watch(databaseProvider);
-  return db.tableUpdates(TableUpdateQuery.onTable(db.playEvents)).map((_) {});
-});
-
 final statsListeningProvider = FutureProvider.autoDispose<StatsListening>((
   ref,
 ) async {
-  ref.watch(_playsChangedProvider);
+  // The page follows new listening while open.
+  final db = ref.watch(databaseProvider);
+  reloadOnTableUpdates(ref, db, [db.playEvents]);
   final sizes = ref.read(tuningProvider).stats;
   final stats = await ref
       .read(playHistoryRepositoryProvider)

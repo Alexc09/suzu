@@ -1,9 +1,9 @@
-import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/logic/long_mix.dart' show longFileGuess;
 import '../../data/database/app_database.dart';
+import '../../data/database/reload_on_table_updates.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/labels_repository.dart' show tagFamilyFixOf;
@@ -53,25 +53,16 @@ class NowPlayingSong {
   final SongTags? tags;
 }
 
-/// Ticks when the song's row (Edit tags), its tags or the user's fixes change, so Now playing and
-/// Song info show them at once.
-final _songTagTablesChangedProvider = StreamProvider.autoDispose<void>((ref) {
-  final db = ref.watch(databaseProvider);
-  return db
-      .tableUpdates(
-        TableUpdateQuery.onAllTables([
-          db.songs,
-          db.songAnalysis,
-          db.labelFixes,
-          db.tagFamilyFixes,
-        ]),
-      )
-      .map((_) {});
-});
-
 final nowPlayingSongProvider = FutureProvider.autoDispose
     .family<NowPlayingSong, int>((ref, songId) async {
-      ref.watch(_songTagTablesChangedProvider);
+      // Edit tags, new tags and the user's fixes show at once in Now playing and Song info.
+      final db = ref.watch(databaseProvider);
+      reloadOnTableUpdates(ref, db, [
+        db.songs,
+        db.songAnalysis,
+        db.labelFixes,
+        db.tagFamilyFixes,
+      ]);
       final rows = await ref.read(libraryRepositoryProvider).songsByIds([
         songId,
       ]);
@@ -81,7 +72,6 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
       final artwork = await ref.watch(
         artworkProvider((mediaStoreId: song.mediaStoreId, sizePx: nowPlayingArtworkPx)).future,
       );
-      final db = ref.read(databaseProvider);
       final labels = ref.read(labelsRepositoryProvider);
       final analysis = await db.analysisQueries.analysisFor(songId);
       // "Hide this label" on a language is library-wide: Song info says "Not shown".
