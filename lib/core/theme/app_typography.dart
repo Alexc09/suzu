@@ -274,6 +274,15 @@ abstract final class AppEffectsText {
   );
   static final TextStyle monoLine = _body(13, 18, FontWeight.w400);
   static final TextStyle lastLine = _body(12, 17, FontWeight.w400);
+
+  /// An effect's settings (design tonal-fx-more.css): "Lo-fi settings".
+  static final TextStyle settingsTitle = _body(15, 20, AppFontWeights.semiBoldPlus);
+
+  /// The note at the top of the settings, and the line under a setting's name.
+  static final TextStyle settingsNote = _body(12, 16, FontWeight.w400);
+
+  /// The name above a row of choices or beside a switch.
+  static final TextStyle settingsLabel = _body(15, 20, FontWeight.w500);
 }
 
 /// The chords view's text (design tonal-chords.css). Chord names have their own sizes for large text,
