@@ -18,6 +18,7 @@ import '../../../platform/providers.dart';
 import '../sound_format.dart';
 import '../sound_page.dart';
 import 'effect_settings_panel.dart';
+import 'clip_under_pinned.dart';
 import 'effect_tile.dart';
 import 'effects_bar.dart';
 import 'open_effect_settings.dart';
@@ -125,7 +126,7 @@ class _OneColumn extends ConsumerWidget {
         slivers: [
           SliverList.list(children: top),
           if (isSet) PinnedHeaderSliver(child: bar) else SliverToBoxAdapter(child: bar),
-          SliverList.list(children: below),
+          ClipUnderPinned(sliver: SliverList.list(children: below)),
           const SliverToBoxAdapter(child: SizedBox(height: SheetLayout.bodyBottom)),
         ],
       ),

@@ -9,6 +9,7 @@ import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/core/speed_pitch/value_slider.dart';
 import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/features/sound/effects/clip_under_pinned.dart';
 import 'package:music_player/features/sound/effects/effect_settings_control.dart';
 import 'package:music_player/features/sound/effects/effect_settings_panel.dart';
 import 'package:music_player/features/sound/effects/effect_tile.dart';
@@ -515,6 +516,32 @@ void main() {
       }
       await finish(tester);
     });
+
+    for (final variant in themeVariants) {
+      testWidgets('${variant.name}: tiles that scroll up under the pinned bar are not drawn there', (
+        tester,
+      ) async {
+        effects.effects = const SoundEffects(isOn: true, lofi: 60);
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        await toggle(tester, 'Lo-fi');
+        await tester.drag(sheetList.first, const Offset(0, -300));
+        await settle(tester);
+
+        final bar = tester.getRect(find.byKey(const GlobalObjectKey(EffectsBar)));
+        final scrolledUnder = [
+          for (final name in effectNamed.keys)
+            if (tile(name).evaluate().isNotEmpty && tester.getRect(tile(name)).top < bar.bottom)
+              name,
+        ];
+        expect(scrolledUnder, isNotEmpty, reason: 'some tile lies under the bar');
+        final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned));
+        final overlap = clip.constraints.overlap;
+        expect(overlap, greaterThan(0));
+        final clips = tester.layers.whereType<ClipRectLayer>().map((layer) => layer.clipRect!.top);
+        expect(clips, contains(moreOrLessEquals(overlap)), reason: 'drawn only below the bar');
+        await finish(tester);
+      });
+    }
 
     testWidgets('each effect has its knobs with the engine\'s ranges', (tester) async {
       const tuning = EffectsTuning();
