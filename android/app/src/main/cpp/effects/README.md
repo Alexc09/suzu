@@ -31,7 +31,8 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   (standard 0.14); depth above 50 also makes the delay longer; feedback is the real share (standard 35, DaisySP's
   value × 0.97), with the power kept.
 - Lo-fi cutoff, wow and flutter, and drive: shares of the strength (0 to 2 times the standard). Crackle: 4 to 44 a
-  second, the loudest peak -32 to -18 dBFS. Hiss: -62 to -40 dBFS RMS. Both grow with the strength.
+  second, the loudest peak -26 to -10 dBFS. Hiss: -56 to -32 dBFS RMS. Both are added after the muffling and do not
+  depend on the strength (only on the lo-fi tile being on).
 - Lower the vocals band: narrow 500 Hz to 6 kHz, normal 300 Hz to 14 kHz, wide 150 Hz to 18 kHz; cut 3 to 24 dB
   (standard 18). Stereo width mono bass: 0 is off, else 10 to 400 Hz (standard 150).
 - Loudness at either end of any setting stays within 1.3 dB of the standard (flanger depth 0 is the most).

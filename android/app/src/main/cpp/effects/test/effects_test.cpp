@@ -401,8 +401,14 @@ static void SettingsChangeWithoutClicks() {
         const Played played = PlayWhile(3, [&](int, EffectTargets& now) {
             now.settings[dragged] = range.lowest + (range.highest - range.lowest) * float(random() % 11) / 10;
         }, t);
-        printf("  %-22s %.5f\n", name, played.largestBend);
-        Check(played.largestBend < kQuietClick, std::string(name) + " clicks");
+        // Crackle and hiss are noise: they bend the wave by themselves. A drag clicks only if it bends it more than
+        // the noise held at its loudest does.
+        double allowed = kQuietClick;
+        if (setting == kLofiCrackle || setting == kLofiHiss) {
+            allowed += PlayWhile(3, [&](int, EffectTargets& now) { now.settings[dragged] = range.highest; }, t).largestBend;
+        }
+        printf("  %-22s %.5f (allowed %.5f)\n", name, played.largestBend, allowed);
+        Check(played.largestBend < allowed, std::string(name) + " clicks");
     }
 }
 
