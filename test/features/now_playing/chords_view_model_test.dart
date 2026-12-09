@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
+import 'package:music_player/data/chords/chords_repository.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/providers.dart';
@@ -140,18 +141,36 @@ void main() {
     expect(await db.select(db.songChordResults).get(), hasLength(2));
   });
 
-  test('picking Fast stops the work and throws it away; Detailed starts it again', () async {
+  test('Detailed, then Fast, then Detailed: the work goes on where it was, never again', () async {
+    await actions().open(songId);
+    await finish(ChordModel.fast);
+    await actions().pick(songId, ChordModel.detailed);
+    service.sendProgress(songId, 0.42, model: ChordModel.detailed);
+    await actions().pick(songId, ChordModel.fast);
+    await settle();
+    expect(service.cancelled, isEmpty);
+    expect((choice().shown, choice().picked), (ChordModel.fast, ChordModel.fast));
+    service.sendProgress(songId, 0.5, model: ChordModel.detailed);
+    await actions().pick(songId, ChordModel.detailed);
+    await settle();
+    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0.5));
+    expect(service.started, hasLength(2));
+    expect(service.isRunning(songId, ChordModel.detailed), isTrue);
+  });
+
+  test('Detailed finishes while Fast is picked: saved, and Fast stays on screen', () async {
     await actions().open(songId);
     await finish(ChordModel.fast);
     await actions().pick(songId, ChordModel.detailed);
     await actions().pick(songId, ChordModel.fast);
-    expect(service.cancelled, [songId]);
-    await finish(ChordModel.detailed); // It was already on its way.
-    expect(choice().detailed.stage, ChordWorkStage.missing);
-    expect(await db.select(db.songChordResults).get(), hasLength(1));
+    await finish(ChordModel.detailed);
+    expect(await db.select(db.songChordResults).get(), hasLength(2));
+    expect((choice().shown, choice().picked), (ChordModel.fast, ChordModel.fast));
+    expect(await container.read(chordsRepositoryProvider).pickOf(songId), ChordModel.fast);
     await actions().pick(songId, ChordModel.detailed);
-    expect(service.started, hasLength(3));
-    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0));
+    await settle();
+    expect(choice().shown, ChordModel.detailed);
+    expect(service.started, hasLength(2));
   });
 
   test('the setting Fast stops only songs without a pick; a second song waits', () async {
@@ -190,17 +209,22 @@ void main() {
     expect(service.started, hasLength(2), reason: 'the song has its own pick');
   });
 
-  test('Use Fast for this song: Detailed stops, Fast runs and is the pick', () async {
+  test('Use Fast for this song: Fast runs and is the pick; Detailed goes on and is saved', () async {
     await setModel(ChordModel.detailed);
     await actions().returnFromSettings(songId);
     expect(service.started, isEmpty, reason: 'a song without chords waits for the user');
     await actions().open(songId);
+    service.sendProgress(songId, 0.3, model: ChordModel.detailed);
     await actions().pick(songId, ChordModel.fast);
     await settle();
-    expect(service.cancelled, [songId]);
+    expect(service.cancelled, isEmpty);
     expect(view(), const ChordsAnalysing(0));
     await finish(ChordModel.fast);
     expect((choice().shown, choice().wanted), (ChordModel.fast, ChordModel.fast));
+    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0.3));
+    await finish(ChordModel.detailed);
+    expect((choice().shown, choice().wanted), (ChordModel.fast, ChordModel.fast));
+    expect(choice().detailed.stage, ChordWorkStage.ready);
   });
 
   test('only Detailed fails: the fast chords stay, and it can be tried again', () async {

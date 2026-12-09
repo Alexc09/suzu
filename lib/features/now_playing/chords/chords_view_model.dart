@@ -186,16 +186,11 @@ class SongChordActions {
     if (choice != null && choice.shown == null) await _analysis.analyse(songId, choice.wanted);
   }
 
-  /// For this song only, and remembered for it. Work on the other model stops; chords that are not
-  /// there yet are worked out.
+  /// For this song only, and remembered for it. Chords that are not there yet are worked out. Work on
+  /// the other model goes on and is saved, so picking it again later does not start it again.
   Future<void> pick(int songId, ChordModel model) async {
     await _ref.read(chordsRepositoryProvider).savePick(songId, model);
     if (!_ref.mounted) return;
-    final jobs = _ref.read(chordAnalysisProvider);
-    final isOtherAtWork = ChordModel.values.any(
-      (other) => other != model && jobs[(songId: songId, model: other)] is ChordJobRunning,
-    );
-    if (isOtherAtWork) await _analysis.stop(songId);
     final choice = await _choiceOf(songId);
     // The last of several quick picks counts.
     if (choice == null || await _ref.read(chordsRepositoryProvider).pickOf(songId) != model) return;
