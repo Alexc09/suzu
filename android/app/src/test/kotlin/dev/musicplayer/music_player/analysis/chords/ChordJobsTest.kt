@@ -134,6 +134,37 @@ class ChordJobsTest {
     }
 
     @Test
+    fun fastOfTheSameSongPausesItsDetailedWhichGoesOnWhereItWas() {
+        val given = ArrayList<UnfinishedSong>()
+        lateinit var jobs: ChordJobs
+        jobs = ChordJobs({}, { request, unfinished, onProgress, isCancelled ->
+            if (request.model == ChordModel.DETAILED) {
+                given.add(unfinished)
+                if (given.size == 1) {
+                    onProgress(0.4)
+                    jobs.add(song(1))
+                    if (isCancelled()) throw CancellationException()
+                }
+                onProgress(0.4)
+                onProgress(0.7)
+            }
+            none
+        }).also { it.listener = { event -> events.add(event) } }
+        jobs.add(song(1, ChordModel.DETAILED))
+        jobs.runAll { false }
+        assertTrue(given[0] === given[1])
+        assertEquals(
+            listOf(
+                ChordEvent.Progress(song(1, ChordModel.DETAILED), 0.4),
+                ChordEvent.Finished(song(1), none),
+                ChordEvent.Progress(song(1, ChordModel.DETAILED), 0.7),
+                ChordEvent.Finished(song(1, ChordModel.DETAILED), none),
+            ),
+            events,
+        )
+    }
+
+    @Test
     fun onlyDetailedChordsAreLongWork() {
         jobs.add(song(1))
         assertFalse(jobs.hasLongWork.value)
