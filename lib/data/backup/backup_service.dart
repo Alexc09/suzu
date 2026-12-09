@@ -37,6 +37,7 @@ class RestoreOutcome {
     required this.before,
     required this.addedPlayIds,
     this.addedAnalysisMediaStoreIds = const [],
+    this.addedChordSongs = 0,
   });
 
   /// The restored backup (its counts are "What came back").
@@ -54,6 +55,9 @@ class RestoreOutcome {
   /// The songs that got the backup's AI results. Undo leaves them: they are facts about the files,
   /// and making them again takes hours.
   final List<int> addedAnalysisMediaStoreIds;
+
+  /// How many songs got the backup's chords. Undo leaves them too: Detailed takes minutes a song.
+  final int addedChordSongs;
 }
 
 /// Makes backups and restores them (docs/backup-format.md). [isPerPhoneSetting] names the
@@ -189,7 +193,7 @@ class BackupService {
     final addedPlayIds = await _db.applyRestorePlan(plan);
     if (backup.settings case final restored?) await _replaceSettings(restored);
     final addedAnalysis = await _restoreAnalysis(backup.analysis, songs);
-    await _restoreChords(backup.chords, songs);
+    final addedChordSongs = await _restoreChords(backup.chords, songs);
     return RestoreOutcome(
       restored: backup,
       skips: skips,
@@ -198,6 +202,7 @@ class BackupService {
       before: before,
       addedPlayIds: addedPlayIds,
       addedAnalysisMediaStoreIds: addedAnalysis,
+      addedChordSongs: addedChordSongs,
     );
   }
 
@@ -235,19 +240,21 @@ class BackupService {
   }
 
   /// Fills in the saved chords of [songs] that have none of that model. Undo leaves them, as it does
-  /// the AI results. A problem here never undoes or stops the rest of the restore.
-  Future<void> _restoreChords(BackupChords? chords, List<MatchableSong> songs) async {
-    if (chords == null) return;
+  /// the AI results. A problem here never undoes or stops the rest of the restore. Returns how many
+  /// songs got chords.
+  Future<int> _restoreChords(BackupChords? chords, List<MatchableSong> songs) async {
+    if (chords == null) return 0;
     try {
       final placeBySongId = await _matchAnalysis([
         for (final song in chords.songs) song.song,
       ], songs);
-      await _db.addMissingChords([
+      return await _db.addMissingChords([
         for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
           for (final result in chords.songs[place].results) result.copyWith(songId: songId),
       ], {for (final song in songs) song.id: song.durationMs});
     } on Exception catch (error, stack) {
       debugPrint('Restore: the chords could not be saved: $error\n$stack');
+      return 0;
     }
   }
 

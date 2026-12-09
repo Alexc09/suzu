@@ -6,6 +6,7 @@ import '../backup/backup_restore_plan.dart';
 import '../backup/backup_song_matcher.dart';
 import '../database/app_database.dart';
 import '../logic/smart_rules.dart';
+import 'backup_chords_queries.dart';
 
 /// How much of each kind the app holds now ("What a backup holds").
 typedef BackupCounts = ({
@@ -15,6 +16,7 @@ typedef BackupCounts = ({
   int ratings,
   int tagFixes,
   int analysedSongs,
+  int chordSongs,
 });
 
 /// Reads and writes for Settings › Backup and Restore from backup.
@@ -32,6 +34,7 @@ extension BackupQueries on AppDatabase {
       ratings: await count(ratings),
       tagFixes: await count(labelFixes) + await count(tagFamilyFixes),
       analysedSongs: await analysisQueries.presentAnalysedSongCount(),
+      chordSongs: await presentSongsWithChordsCount(),
     );
   }
 

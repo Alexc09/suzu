@@ -66,9 +66,23 @@ extension BackupChordsQueries on AppDatabase {
     return BackupChords(found);
   }
 
+  /// The songs whose files are on the phone and that have chords saved, of either model ("What a
+  /// backup holds").
+  Future<int> presentSongsWithChordsCount() async {
+    final count = songChordResults.songId.count(distinct: true);
+    final query =
+        selectOnly(
+            songChordResults,
+          ).join([innerJoin(songs, songs.id.equalsExp(songChordResults.songId), useColumns: false)])
+          ..addColumns([count])
+          ..where(songs.isMissing.equals(false));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
   /// Saves those of [results] that fit their song, in one transaction. A song that has chords of that
   /// model the app can show keeps its own. [songDurationMsById] says how long each song is now.
-  Future<void> addMissingChords(List<SongChordsRow> results, Map<int, int> songDurationMsById) =>
+  /// Returns how many songs got chords ("What came back").
+  Future<int> addMissingChords(List<SongChordsRow> results, Map<int, int> songDurationMsById) =>
       transaction(() async {
         bool isUsable(int songId, ChordModel model, int modelVersion, int analysedDurationMs) {
           final songDurationMs = songDurationMsById[songId];
@@ -114,5 +128,6 @@ extension BackupChordsQueries on AppDatabase {
             (batch) => batch.insertAll(songChordResults, step, mode: InsertMode.insertOrReplace),
           );
         }
+        return {for (final row in added) row.songId}.length;
       });
 }

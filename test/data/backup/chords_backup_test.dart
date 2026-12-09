@@ -88,7 +88,9 @@ void main() {
       final saved = await oldPhone.serviceWith(Isolate.run).backUpNow();
       final service = newPhone.serviceWith(Isolate.run);
 
-      await service.restore(await service.read(await oldPhone.folder.readFile(saved.fileName)));
+      final outcome = await service.restore(
+        await service.read(await oldPhone.folder.readFile(saved.fileName)),
+      );
 
       expect(await rowsOf(newPhone), {
         (ids[2], ChordModel.fast): chordsRow(ids[2], ChordModel.fast),
@@ -96,6 +98,7 @@ void main() {
         (ids[1], ChordModel.fast): chordsRow(ids[1], ChordModel.fast),
       });
       expect(await picksOf(newPhone), {ids[2]: ChordModel.detailed, ids[0]: ChordModel.fast});
+      expect(outcome.addedChordSongs, 2, reason: 'songs, not results');
     },
   );
 
@@ -105,12 +108,14 @@ void main() {
     final own = chordsRow(ids[0], ChordModel.fast, root: 9);
     await save(newPhone, own);
 
-    await restoreFile(file);
+    final outcome = await restoreFile(file);
 
     expect(await rowsOf(newPhone), {
       (ids[0], ChordModel.fast): own,
       (ids[0], ChordModel.detailed): chordsRow(ids[0], ChordModel.detailed),
     });
+    expect(outcome.addedChordSongs, 1);
+    expect((await restoreFile(file)).addedChordSongs, 0, reason: 'nothing is missing any more');
   });
 
   test('chords the app no longer shows do not stand in the way', () async {
