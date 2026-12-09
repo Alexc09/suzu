@@ -11,7 +11,6 @@ import '../../../core/widgets/pill_button.dart';
 import '../../../data/chords/chords_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import 'big_chord_view.dart';
-import 'chord_analysis_controller.dart';
 import 'chord_cards_view.dart';
 import 'chord_colors.dart';
 import 'chord_table_view.dart';
@@ -30,9 +29,7 @@ class ChordsPane extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    void analyse() => ref
-        .read(chordAnalysisProvider.notifier)
-        .analyse(songId, ref.read(chordsSettingsProvider).model);
+    void analyse() => ref.read(songChordActionsProvider).analyse(songId);
     return KeepScreenOn(
       child: Semantics(
         container: true,

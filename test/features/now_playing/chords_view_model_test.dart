@@ -8,6 +8,7 @@ import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/now_playing/chords/chord_analysis_controller.dart';
 import 'package:music_player/features/now_playing/chords/chords_view_model.dart';
+import 'package:music_player/features/now_playing/chords/song_chord_choice.dart';
 import 'package:music_player/platform/artwork_cache.dart';
 import 'package:music_player/platform/fake_chord_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -87,20 +88,124 @@ void main() {
     expect(view(), isA<NoChordsDetected>());
   });
 
-  test('each model keeps its own result', () async {
-    await analyse();
-    service.finish(songId, _chords());
+  SongChordChoice choice([int? id]) => container.read(songChordChoiceProvider(id ?? songId))!;
+  SongChordActions actions() => container.read(songChordActionsProvider);
+  Future<void> setModel(ChordModel model) async {
+    await container.read(chordsSettingsProvider.notifier).change((s) => s.copyWith(model: model));
     await settle();
-    await container
-        .read(chordsSettingsProvider.notifier)
-        .change((settings) => settings.copyWith(model: ChordModel.detailed));
+  }
+
+  Future<void> finish(ChordModel model) async {
+    service.finish(songId, _chords(model: model));
     await settle();
-    expect(view(), isA<ChordsNotAnalysed>());
-    await analyse(ChordModel.detailed);
-    service.finish(songId, _chords(model: ChordModel.detailed));
+  }
+
+  test('a first analysis uses only the wanted model', () async {
+    await setModel(ChordModel.detailed);
+    await actions().analyseNew(songId);
+    expect(service.started.map((job) => job.model), [ChordModel.detailed]);
+    service.sendProgress(songId, 0.4, model: ChordModel.detailed);
+    expect(view(), const ChordsAnalysing(0.4));
+    await finish(ChordModel.detailed);
+    expect(view(), isA<ChordsReady>());
+    expect(choice().shown, ChordModel.detailed);
+    expect(service.started, hasLength(1));
+  });
+
+  test('Fast stays while Detailed works; both are kept and switching starts nothing', () async {
+    await actions().analyseNew(songId);
+    await finish(ChordModel.fast);
+    await setModel(ChordModel.detailed);
+    expect(service.started, hasLength(1), reason: 'the setting starts nothing');
+    expect((choice().shown, choice().picked), (ChordModel.fast, ChordModel.fast));
+    await setModel(ChordModel.fast);
+
+    await actions().pick(songId, ChordModel.detailed);
+    service.sendProgress(songId, 0.42, model: ChordModel.detailed);
+    expect((choice().shown, choice().picked), (ChordModel.fast, ChordModel.detailed));
+    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0.42));
+    seen.clear();
+    await finish(ChordModel.detailed);
+    expect(choice().shown, ChordModel.detailed);
+    expect(seen, everyElement(isA<ChordsReady>()));
+
+    await actions().pick(songId, ChordModel.fast);
+    await settle();
+    expect(choice().shown, ChordModel.fast);
+    await actions().pick(songId, ChordModel.detailed);
+    await settle();
+    expect(choice().shown, ChordModel.detailed);
+    expect(service.started, hasLength(2));
+    expect(service.cancelled, isEmpty);
+    expect(await db.select(db.songChordResults).get(), hasLength(2));
+  });
+
+  test('picking Fast stops the work and throws it away; Detailed starts it again', () async {
+    await actions().analyseNew(songId);
+    await finish(ChordModel.fast);
+    await actions().pick(songId, ChordModel.detailed);
+    await actions().pick(songId, ChordModel.fast);
+    expect(service.cancelled, [songId]);
+    await finish(ChordModel.detailed); // It was already on its way.
+    expect(choice().detailed.stage, ChordWorkStage.missing);
+    expect(await db.select(db.songChordResults).get(), hasLength(1));
+    await actions().pick(songId, ChordModel.detailed);
+    expect(service.started, hasLength(3));
+    expect(choice().detailed, (stage: ChordWorkStage.running, progress: 0));
+  });
+
+  test('the setting Fast stops only songs without a pick; a second song waits', () async {
+    final other = (await db.select(db.songs).get()).map((song) => song.id).last;
+    container.listen(songChordChoiceProvider(other), (_, _) {});
+    await setModel(ChordModel.detailed);
+    await actions().pick(songId, ChordModel.detailed);
+    await actions().analyseNew(other);
+    expect(choice().detailed.stage, ChordWorkStage.running);
+    expect(choice(other).detailed.stage, ChordWorkStage.waiting);
+    await setModel(ChordModel.fast);
+    expect(service.cancelled, [other]);
+    expect(choice().detailed.stage, ChordWorkStage.running);
+    expect(choice(other).detailed.stage, ChordWorkStage.missing);
+
+    // Fast takes seconds, so it does not wait for Detailed.
+    await actions().analyseNew(other);
+    expect(choice(other).fast.stage, ChordWorkStage.running);
+    expect(choice().detailed.stage, ChordWorkStage.waiting);
+  });
+
+  test('only Detailed fails: the fast chords stay, and it can be tried again', () async {
+    await actions().analyseNew(songId);
+    await finish(ChordModel.fast);
+    await actions().pick(songId, ChordModel.detailed);
+    service.fail(songId, model: ChordModel.detailed);
     await settle();
     expect(view(), isA<ChordsReady>());
-    expect(await db.select(db.songChordResults).get(), hasLength(2));
+    expect(choice().shownWorkOf(ChordModel.detailed).stage, ChordWorkStage.failed);
+    await actions().pick(songId, ChordModel.detailed);
+    expect(service.started, hasLength(3));
+  });
+
+  test('a song with only detailed chords shows them, and a pick of Fast works Fast out', () async {
+    await setModel(ChordModel.detailed);
+    await actions().analyseNew(songId);
+    await finish(ChordModel.detailed);
+    await setModel(ChordModel.fast);
+    expect((choice().shown, choice().picked), (ChordModel.detailed, ChordModel.detailed));
+    await actions().pick(songId, ChordModel.fast);
+    expect(choice().picked, ChordModel.fast);
+    expect(service.started.last.model, ChordModel.fast);
+    await finish(ChordModel.fast);
+    expect(choice().shown, ChordModel.fast);
+  });
+
+  test('after a failed first analysis only Try again starts it', () async {
+    await actions().analyseNew(songId);
+    service.fail(songId);
+    await settle();
+    await actions().analyseNew(songId);
+    expect(service.started, hasLength(1));
+    await actions().analyse(songId);
+    expect(service.started, hasLength(2));
   });
 
   test('chords of a trimmed song or an older model version no longer count', () async {
