@@ -73,6 +73,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
   @override
   Widget build(BuildContext context) {
     final amount = ref.watch(effectsProvider.select((state) => state.amountOf(_effect)));
+    final hasOwnSettings = ref.watch(effectsProvider.select((state) => state.hasOwnSettings(_effect)));
     final range = ref.watch(tuningProvider.select((tuning) => tuning.effects.rangeOf(_effect)));
     final isWidth = _effect == SoundEffect.stereoWidth;
     double shareOf(int amount) => (amount - range.min) / (range.max - range.min);
@@ -111,7 +112,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
               mark: isWidth ? colors.onSurfaceVariant : null,
               markAt: _inReadingDirection(Rect.fromLTRB(middle, 0, middle, 1)).left,
             ),
-            child: _content(amount, _inReadingDirection(filled)),
+            child: _content(amount, _inReadingDirection(filled), hasOwnSettings: hasOwnSettings),
           ),
         ),
       ),
@@ -122,7 +123,7 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       ? Rect.fromLTRB(1 - shares.right, 0, 1 - shares.left, 1)
       : shares;
 
-  Widget _content(int amount, Rect filled) {
+  Widget _content(int amount, Rect filled, {required bool hasOwnSettings}) {
     final colors = context.colors;
     final wording = EffectsWording(AppLocalizations.of(context));
     _TileFace face(Color color) => _TileFace(
@@ -130,12 +131,14 @@ class _EffectTileState extends ConsumerState<EffectTile> {
       name: wording.nameOf(_effect),
       amount: wording.amount(_effect, amount),
       isOn: amount != 0,
+      hasOwnSettings: hasOwnSettings,
       color: color,
     );
     // Drawn twice, so the words stay readable on the filled and on the empty part.
     final words = _slider(
       amount,
       wording,
+      hasOwnSettings: hasOwnSettings,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
@@ -159,17 +162,27 @@ class _EffectTileState extends ConsumerState<EffectTile> {
     );
   }
 
-  Widget _slider(int amount, EffectsWording wording, {required Widget child}) {
+  Widget _slider(
+    int amount,
+    EffectsWording wording, {
+    required bool hasOwnSettings,
+    required Widget child,
+  }) {
     final l10n = AppLocalizations.of(context);
+    String valueOf(int amount) {
+      final value = wording.amount(_effect, amount);
+      return hasOwnSettings ? l10n.effectsOwnSettings(value) : value;
+    }
+
     final more = _tuning.snapped(_effect, amount + _tuning.step);
     final less = _tuning.snapped(_effect, amount - _tuning.step);
     return Semantics(
       container: true,
       slider: true,
       label: wording.nameOf(_effect),
-      value: wording.amount(_effect, amount),
-      increasedValue: more == amount ? null : wording.amount(_effect, more),
-      decreasedValue: less == amount ? null : wording.amount(_effect, less),
+      value: valueOf(amount),
+      increasedValue: more == amount ? null : valueOf(more),
+      decreasedValue: less == amount ? null : valueOf(less),
       onIncrease: more == amount ? null : () => _controller.setAmount(_effect, more),
       onDecrease: less == amount ? null : () => _controller.setAmount(_effect, less),
       onTap: () => _controller.toggle(_effect),
@@ -233,6 +246,7 @@ class _TileFace extends StatelessWidget {
     required this.name,
     required this.amount,
     required this.isOn,
+    required this.hasOwnSettings,
     required this.color,
   });
 
@@ -240,7 +254,13 @@ class _TileFace extends StatelessWidget {
   final String name;
   final String amount;
   final bool isOn;
+
+  /// A small `tune` before the amount: its settings differ from the standard.
+  final bool hasOwnSettings;
   final Color color;
+
+  static const double _ownSettingsIconSize = 16;
+  static const double _ownSettingsGap = 2;
 
   static const double _iconSize = 22;
   static const double _gap = 8;
@@ -261,13 +281,24 @@ class _TileFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = Icon(_iconOf(effect), size: _iconSize, color: color);
     final nameText = Text(name, style: AppEffectsText.tileName.copyWith(color: color));
-    final amountText = Text(
+    final amountWords = Text(
       amount,
       textAlign: TextAlign.end,
       style: (isOn ? AppEffectsText.tileAmountOn : AppEffectsText.tileAmount).copyWith(
         color: color,
       ),
     );
+    final Widget amountText = hasOwnSettings
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: _ownSettingsGap,
+            children: [
+              Icon(AppIcons.tune, size: _ownSettingsIconSize, color: color),
+              Flexible(child: amountWords),
+            ],
+          )
+        : amountWords;
     if (effect == SoundEffect.reverb) {
       // The screen reader's slider is this part alone: it needs a whole touch target.
       return ConstrainedBox(

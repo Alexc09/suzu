@@ -8300,6 +8300,12 @@ abstract class AppLocalizations {
   /// **'switch off'**
   String get effectsTileOffHint;
 
+  /// Screen reader: a tile's value when its effect's settings differ from the standard, e.g. "50%, own settings" (design §1j part 8).
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}, own settings'**
+  String effectsOwnSettings(String amount);
+
   /// One line below the tiles of EQ & FX while it shows a mono song, whether those two effects are on or off.
   ///
   /// In en, this message translates to:

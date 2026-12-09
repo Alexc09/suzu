@@ -2009,6 +2009,8 @@
   "@effectsTileOnHint": {"description": "Screen reader: \"Double tap to switch on\"."},
   "effectsTileOffHint": "switch off",
   "@effectsTileOffHint": {"description": "Screen reader: \"Double tap to switch off\"."},
+  "effectsOwnSettings": "{amount}, own settings",
+  "@effectsOwnSettings": {"description": "Screen reader: a tile's value when its effect's settings differ from the standard, e.g. \"50%, own settings\" (design §1j part 8).", "placeholders": {"amount": {"type": "String", "example": "50%"}}},
   "effectsMono": "This song is mono. Stereo width won’t change it, and Lower the vocals works only a little.",
   "@effectsMono": {"description": "One line below the tiles of EQ & FX while it shows a mono song, whether those two effects are on or off."},
   "effectsStay": "Effects stay on for every song and every output until you switch them off.",
