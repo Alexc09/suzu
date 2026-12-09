@@ -54,10 +54,12 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
   final ValueNotifier<bool> isPlaying = ValueNotifier(false);
   late _TimelineFollower _follower = _TimelineFollower(this, widget.timeline);
 
+  final FollowedPosition _followed = FollowedPosition();
+
+  /// The ticker's time of its last frame, and that frame's raw time stamp (null until the started
+  /// ticker's first frame).
   Duration _elapsed = Duration.zero;
-  Duration _anchorElapsed = Duration.zero;
-  int _anchorPositionMs = 0;
-  int _durationMs = 0;
+  int? _frameStampUs;
 
   @override
   void initState() {
@@ -89,33 +91,37 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
   }
 
   void _onPlayerState(PlayerState state) {
-    _anchorPositionMs = state.positionMs;
-    _durationMs = state.durationMs;
     if (state.isPlaying && !_ticker.isActive) {
       _elapsed = Duration.zero; // A started ticker counts from zero again.
+      _frameStampUs = null;
       _ticker.start();
     } else if (!state.isPlaying && _ticker.isActive) {
       _ticker.stop();
     }
-    _anchorElapsed = _elapsed;
+    _followed.update(
+      positionMs: state.positionMs,
+      isPlaying: state.isPlaying,
+      at: positionReadTime(
+        lastFrame: _elapsed,
+        lastFrameStampUs: _frameStampUs,
+        positionReadAtUs: state.positionAtUs,
+      ),
+      durationMs: state.durationMs,
+      songId: state.currentSongId,
+    );
     isPlaying.value = state.isPlaying;
     _update();
   }
 
   void _onTick(Duration elapsed) {
     _elapsed = elapsed;
+    _frameStampUs = SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
     _update();
   }
 
   void _update() {
     position.value = Duration(
-      milliseconds: estimatedPositionMs(
-        positionMs: _anchorPositionMs,
-        isPlaying: isPlaying.value,
-        sinceUpdate: _elapsed - _anchorElapsed,
-        speed: ref.read(speedPitchProvider).speed,
-        durationMs: _durationMs,
-      ),
+      milliseconds: _followed.positionAt(_elapsed, speed: ref.read(speedPitchProvider).speed),
     );
     _follower.update();
   }
@@ -124,8 +130,7 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
     final target = position + _intoChord;
     ref.read(nowPlayingActionsProvider).seekTo(target);
     // Show it at once; the player's next update confirms it.
-    _anchorPositionMs = target.inMilliseconds;
-    _anchorElapsed = _elapsed;
+    _followed.jumpTo(target.inMilliseconds, _elapsed);
     _update();
   }
 
