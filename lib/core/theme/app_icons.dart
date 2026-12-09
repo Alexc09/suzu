@@ -132,12 +132,14 @@ abstract final class AppIcons {
   static const IconData lyrics = IconData(0xec0b, fontFamily: fontFamily); // lyrics
   static const IconData menuBook = IconData(0xea19, fontFamily: fontFamily); // menu_book
   static const IconData mic = IconData(0xe31d, fontFamily: fontFamily); // mic
+  static const IconData micExternalOn = IconData(0xef5a, fontFamily: fontFamily); // mic_external_on
   static const IconData mood = IconData(0xea22, fontFamily: fontFamily); // mood
   static const IconData moreVert = IconData(0xe5d4, fontFamily: fontFamily); // more_vert
   static const IconData musicNote = IconData(0xe405, fontFamily: fontFamily); // music_note
   static const IconData musicOff = IconData(0xe440, fontFamily: fontFamily); // music_off
   // new_releases is an alias of this glyph in Material Symbols (the font names it verified).
   static const IconData newReleases = IconData(0xef76, fontFamily: fontFamily); // new_releases
+  static const IconData nightlight = IconData(0xf03d, fontFamily: fontFamily); // nightlight
   static const IconData openInNew = IconData(0xe89e, fontFamily: fontFamily); // open_in_new
   static const IconData palette = IconData(0xe40a, fontFamily: fontFamily); // palette
   static const IconData pause = IconData(0xe034, fontFamily: fontFamily); // pause
@@ -202,6 +204,7 @@ abstract final class AppIcons {
   static const IconData speaker = IconData(0xe32d, fontFamily: fontFamily); // speaker
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
+  static const IconData stadium = IconData(0xeb90, fontFamily: fontFamily); // stadium
   static const IconData star = IconData(0xf09a, fontFamily: fontFamily); // star
   static const IconData stop = IconData(0xe047, fontFamily: fontFamily); // stop
   static const IconData starRate = IconData(0xf0ec, fontFamily: fontFamily); // star_rate
