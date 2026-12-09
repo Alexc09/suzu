@@ -97,7 +97,7 @@ class BigChordView extends StatelessWidget {
                       now: Column(
                         children: [
                           _NowName(parts),
-                          SoundsLike(chords: parts.chords, item: parts.item),
+                          ShapeLine(chords: parts.chords, item: parts.item),
                           Expanded(child: _NowShape(parts)),
                         ],
                       ),
@@ -162,7 +162,7 @@ class BigChordView extends StatelessWidget {
                   child: Column(
                     children: [
                       _NowName(parts),
-                      SoundsLike(chords: parts.chords, item: parts.item),
+                      ShapeLine(chords: parts.chords, item: parts.item),
                     ],
                   ),
                 ),
@@ -223,7 +223,7 @@ class BigChordView extends StatelessWidget {
                       left: 0,
                       right: 0,
                       bottom: _soundsBottom,
-                      child: SoundsLike(chords: parts.chords, item: parts.item),
+                      child: ShapeLine(chords: parts.chords, item: parts.item),
                     ),
                   ],
                 ),
@@ -351,6 +351,7 @@ class _NextName extends StatelessWidget {
     noChordStyle: AppChordsText.nextNoChord,
     color: ChordColors.of(context).pale,
     alignment: alignment,
+    canShorten: true,
   );
 }
 

@@ -29,6 +29,7 @@ class PianoPainter extends CustomPainter {
 
   /// A black key's note, and how many white keys of its octave are left of its middle.
   static const Map<int, int> _whitesBefore = {1: 1, 3: 2, 6: 4, 8: 5, 10: 6};
+  static const String _leftHand = 'L';
   static const double _whiteWidth = 24;
   static const double _whiteHeight = 108;
   static const double _blackWidth = 18;
@@ -73,7 +74,8 @@ class PianoPainter extends CustomPainter {
     final width = isBlack ? _blackWidth : _whiteWidth;
     final height = isBlack ? _blackHeight : _whiteHeight;
     final pressed = _shape.keys.indexOf(key);
-    final isPressed = pressed >= 0;
+    final isLeftHand = key == _shape.leftHandKey;
+    final isPressed = pressed >= 0 || isLeftHand;
     final isRoot = isPressed && note == chord.root;
     final rect = RRect.fromRectAndRadius(
       Rect.fromLTWH(left + 1, 1, isBlack ? width : width - 1, height),
@@ -103,7 +105,7 @@ class PianoPainter extends CustomPainter {
     canvas.drawCircle(Offset(x, fingerY), _fingerRadius, Paint()..color = ink);
     drawShapeText(
       canvas,
-      '${_shape.fingers[pressed]}',
+      isLeftHand ? _leftHand : '${_shape.fingers[pressed]}',
       x: x,
       baseline: fingerY + _fingerDrop,
       size: _fingerSize,

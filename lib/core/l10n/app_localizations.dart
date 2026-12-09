@@ -11162,6 +11162,108 @@ abstract class AppLocalizations {
   /// **'Detected by AI. Some chords can be wrong.'**
   String get chordsAiNote;
 
+  /// The line under the chords while the song has only the fast ones, before the button 'Get detailed ones'.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected by AI, can be wrong.'**
+  String get chordsAiNoteShort;
+
+  /// Button in the line under the chords: works out the detailed chords of this song.
+  ///
+  /// In en, this message translates to:
+  /// **'Get detailed ones'**
+  String get chordsGetDetailed;
+
+  /// The line under the chords, before the button 'Try again'. The fast chords stay.
+  ///
+  /// In en, this message translates to:
+  /// **'The detailed chords didn’t work.'**
+  String get chordsDetailedFailed;
+
+  /// The line under the chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed chords: waiting for another song…'**
+  String get chordsDetailedWaiting;
+
+  /// The line under the chords, before a small progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out detailed chords… {percent}%'**
+  String chordsDetailedWorking(int percent);
+
+  /// Message when the detailed chords take the place of the fast ones on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed chords are ready'**
+  String get chordsDetailedReady;
+
+  /// The smaller of the two models that work out chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get chordsModelFast;
+
+  /// Under Fast, in Settings and in the sheet 'Chords of this song'.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses a smaller model, ChordMini BTC. Basic chords (M, m, 7, sus, aug, dim).'**
+  String get chordsModelFastText;
+
+  /// The larger of the two models that work out chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed'**
+  String get chordsModelDetailed;
+
+  /// Under Detailed, in Settings and in the sheet 'Chords of this song'.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses a larger model, Tsumugi Chords. Knows more chord types, such as C/E, add and alt. Takes a few minutes for each song.'**
+  String get chordsModelDetailedText;
+
+  /// Screen reader: the chip that says which chords are on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} chords. Change for this song'**
+  String chordsModelChip(String model);
+
+  /// The sheet that picks Fast or Detailed for one song.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords of this song'**
+  String get chordsOfThisSong;
+
+  /// Sheet 'Chords of this song': under the model that is at work.
+  ///
+  /// In en, this message translates to:
+  /// **'Working on this song… {percent}%'**
+  String chordsWorkingOnSong(int percent);
+
+  /// Sheet 'Chords of this song': under the model that waits.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for another song…'**
+  String get chordsWaitingForSong;
+
+  /// Sheet 'Chords of this song': under the model that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn’t work. Tap to try again.'**
+  String get chordsModelFailed;
+
+  /// Sheet 'Chords of this song': the row that opens Settings › Chords.
+  ///
+  /// In en, this message translates to:
+  /// **'For every song'**
+  String get chordsForEverySong;
+
+  /// Settings › Chords: the row with the switch Fast | Detailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chord detail'**
+  String get chordsDetail;
+
   /// Above the next chord.
   ///
   /// In en, this message translates to:
@@ -11245,6 +11347,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'sounds like {chord}'**
   String chordsSoundsLike(String chord);
+
+  /// At a shape that leaves out the bass note of a chord such as C/E.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass note: {note}'**
+  String chordsBassNote(String note);
 
   /// Button that goes back to the chord playing now.
   ///

@@ -127,6 +127,7 @@ class ChordBeatBox extends StatelessWidget {
               color: ink,
               alignment: Alignment.centerLeft,
               restShare: _restShare,
+              shorterNames: chords.namesOf(chords.timeline.items[chordIndex]).skip(1).toList(),
               weight: isAgain ? _againWeight : null,
             ),
     );

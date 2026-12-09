@@ -86,8 +86,8 @@ class ChordCard extends StatelessWidget {
                   color: ink,
                   noChordColor: ink,
                 ),
-                if (isNow && moment.chords.heardNameOf(item) != null)
-                  SoundsLike(
+                if (isNow && moment.chords.hasLineAt(item))
+                  ShapeLine(
                     chords: moment.chords,
                     item: item,
                     style: AppChordsText.smallSoundsLike,
@@ -152,6 +152,7 @@ class ChordCard extends StatelessWidget {
             size: size,
             height: size * _thenLineHeight,
             fillsWidth: false,
+            canShorten: true,
             noChordStyle: AppChordsText.cardNextNoChord,
             color: ink,
             noChordColor: ink,

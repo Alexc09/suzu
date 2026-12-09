@@ -5,6 +5,10 @@ import '../../../data/chords/chord_names.dart';
 String spokenChord(AppLocalizations l10n, ChordName? name) =>
     name == null ? l10n.chordsNoChord : _spoken(l10n, name);
 
+/// A♯ is "A sharp".
+String spokenNote(AppLocalizations l10n, String note) =>
+    [for (final part in _parts.allMatches(note)) _word(l10n, part[0]!)].join(' ');
+
 /// Note letters, words, numbers and signs of a written name. The brackets are not said.
 final RegExp _parts = RegExp(r'[A-G]|♭|♯|maj|m|dim|aug|sus|add|\d+|/(?=[A-G])');
 

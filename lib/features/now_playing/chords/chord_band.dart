@@ -95,7 +95,7 @@ class _BandNow extends StatelessWidget {
     if (_isOverview) return _isLandscape ? 96 : 56;
     if (_isPiano) return room == ChordsRoom.low ? 34 : 48;
     if (room != ChordsRoom.low) return 56;
-    return moment.chords.heardNameOf(moment.item) == null ? 50 : 40;
+    return moment.chords.hasLineAt(moment.item) ? 40 : 50;
   }
 
   Size get _shapeSize => switch (room) {
@@ -108,10 +108,10 @@ class _BandNow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = moment.item;
-    final hasSounds = moment.chords.heardNameOf(item) != null;
+    final hasSounds = moment.chords.hasLineAt(item);
     // Large words do not fit beside the neck.
     final isSoundsBelow = hasSounds && room == ChordsRoom.largeText;
-    final sounds = SoundsLike(
+    final sounds = ShapeLine(
       chords: moment.chords,
       item: item,
       style: room == ChordsRoom.low ? AppChordsText.note : AppChordsText.smallSoundsLike,
@@ -222,6 +222,7 @@ class _BandNext extends StatelessWidget {
     height: height,
     noChordStyle: AppChordsText.bandNextNoChord,
     color: ChordColors.of(context).pale,
+    canShorten: true,
     alignment: room == ChordsRoom.largeText ? Alignment.center : Alignment.centerLeft,
   );
 

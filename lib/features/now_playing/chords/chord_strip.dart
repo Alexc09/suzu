@@ -160,7 +160,7 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
                       height: ChordStripBlock.height,
                       child: ChordStripBlock(
                         item: item,
-                        name: widget.chords.nameOf(item),
+                        names: widget.chords.namesOf(item),
                         place: index == current
                             ? ChordStripPlace.now
                             : index < current
