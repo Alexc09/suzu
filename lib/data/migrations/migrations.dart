@@ -19,7 +19,8 @@ import '../logic/old_sound_tags.dart';
 ///   are rewritten as mood fixes and pins. (Smart playlist rules are read in the old form too.)
 /// - 8: `sort_key` and `is_sort_descending` in `playlists` and `smart_playlists` (the sort of each
 ///   playlist's page).
-const int currentSchemaVersion = 8;
+/// - 9: the `song_chord_results` table.
+const int currentSchemaVersion = 9;
 
 /// Builds the migration strategy for [db].
 ///
@@ -40,6 +41,7 @@ MigrationStrategy buildMigrationStrategy(AppDatabase db) {
       if (from < 6) await migrator.createTable(db.smartPlaylists);
       if (from < 7) await _moveSoundTagsToMoods(db);
       if (from < 8) await _addPlaylistSorts(db, migrator);
+      if (from < 9) await migrator.createTable(db.songChordResults);
     },
     beforeOpen: (details) async {
       await db.customStatement('PRAGMA foreign_keys = ON');

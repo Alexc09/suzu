@@ -1,0 +1,50 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../platform/models.dart' show ChordModel, SongChords;
+import '../clock.dart';
+import '../database/app_database.dart';
+import '../providers.dart';
+import 'song_chords_codec.dart';
+
+/// The version of each model in this app. Raise one when that model gives better chords: songs with
+/// an older result then count as not analysed.
+const Map<ChordModel, int> chordModelVersions = {ChordModel.fast: 1, ChordModel.detailed: 1};
+
+/// A rescan can read the same file's length a little differently; a trim changes it by more.
+const int _sameLengthToleranceMs = 1000;
+
+/// The chords saved in the app's own data, for each song and model. Song files are never changed.
+class ChordsRepository {
+  ChordsRepository(this._db, this._clock);
+
+  final AppDatabase _db;
+  final Clock _clock;
+
+  /// Null while there is no result that fits the song and the model's version.
+  Stream<SongChords?> watchChords(int songId, ChordModel model, {required int songDurationMs}) =>
+      _db.chordQueries.watch(songId, model).map((row) {
+        if (row == null ||
+            row.modelVersion != chordModelVersions[model] ||
+            (row.songDurationMs - songDurationMs).abs() > _sameLengthToleranceMs) {
+          return null;
+        }
+        return songChordsFromJsonText(row.chordsJson, model);
+      });
+
+  /// [songDurationMs]: the song's length when its analysis started.
+  Future<void> save(int songId, SongChords chords, {required int songDurationMs}) =>
+      _db.chordQueries.save(
+        SongChordResultsCompanion.insert(
+          songId: songId,
+          model: chords.model,
+          modelVersion: chordModelVersions[chords.model]!,
+          songDurationMs: songDurationMs,
+          chordsJson: songChordsToJsonText(chords),
+          analysedAt: _clock(),
+        ),
+      );
+}
+
+final chordsRepositoryProvider = Provider<ChordsRepository>(
+  (ref) => ChordsRepository(ref.watch(databaseProvider), ref.watch(clockProvider)),
+);

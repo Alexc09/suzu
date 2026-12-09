@@ -4,6 +4,7 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/smart_rules.dart';
+import 'package:music_player/platform/models.dart' show ChordModel;
 import 'package:music_player/data/migrations/migrations.dart';
 
 import 'generated/schema.dart';
@@ -455,6 +456,34 @@ void main() {
         await db.close();
       });
     }
+  });
+
+  test('v8 to v9: songs stay, chords can be saved for each model', () async {
+    final schema = await verifier.schemaAt(8);
+    schema.rawDatabase.execute(
+      'INSERT INTO songs (id, media_store_id, path, relative_path, file_name, title, artist, '
+      'album, album_artist, album_id, duration_ms, size_bytes, mime_type, date_added_sec, '
+      "date_modified_sec) VALUES (5, 50, '/a.mp3', 'Music/', 'a.mp3', 'Song', 'Artist', 'Album', "
+      "'Artist', 1, 60000, 1, 'audio/mpeg', 1, 1)",
+    );
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, currentSchemaVersion);
+    expect((await db.select(db.songs).get()).single.title, 'Song');
+    expect(await db.select(db.songChordResults).get(), isEmpty);
+    for (final model in ChordModel.values) {
+      await db.chordQueries.save(
+        SongChordResultsCompanion.insert(
+          songId: 5,
+          model: model,
+          modelVersion: 1,
+          songDurationMs: 60000,
+          chordsJson: '{}',
+          analysedAt: DateTime(2026),
+        ),
+      );
+    }
+    expect(await db.select(db.songChordResults).get(), hasLength(ChordModel.values.length));
+    await db.close();
   });
 
   for (final from in GeneratedHelper.versions) {

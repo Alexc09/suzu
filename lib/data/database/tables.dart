@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../platform/models.dart' show ChordModel;
 import 'enums.dart';
 
 /// Songs found by the library scan. Ids stay stable across rescans
@@ -244,4 +245,25 @@ class SmartPlaylists extends Table {
   /// How its page is sorted (`SongSortKey.name`) and which way; null until the user picks one.
   TextColumn get sortKey => text().nullable()();
   BoolColumn get isSortDescending => boolean().nullable()();
+}
+
+/// The chords of a song (schema v9), worked out on the phone when the user asks. One row for each
+/// song and model, so both results can be kept.
+@DataClassName('SongChordsRow')
+class SongChordResults extends Table {
+  IntColumn get songId => integer().references(Songs, #id, onDelete: KeyAction.cascade)();
+  TextColumn get model => textEnum<ChordModel>()();
+
+  /// Which version of the model made it (`chordModelVersions`): a better one analyses again.
+  IntColumn get modelVersion => integer()();
+
+  /// How long the song was then. A trimmed song has another length, so its chords no longer fit.
+  IntColumn get songDurationMs => integer()();
+
+  /// Always read and written whole (`songChordsToJsonText`).
+  TextColumn get chordsJson => text()();
+  DateTimeColumn get analysedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {songId, model};
 }

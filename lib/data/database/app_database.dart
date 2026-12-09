@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 
+import '../../platform/models.dart' show ChordModel;
 import '../migrations/migrations.dart';
 import '../queries/analysis_queries.dart';
+import '../queries/chord_queries.dart';
 import '../queries/favourite_queries.dart';
 import '../queries/label_queries.dart';
 import '../queries/play_event_queries.dart';
@@ -32,6 +34,7 @@ part 'app_database.g.dart';
     Ratings,
     PinnedLabels,
     SmartPlaylists,
+    SongChordResults,
   ],
   daos: [
     SongQueries,
@@ -42,6 +45,7 @@ part 'app_database.g.dart';
     LabelQueries,
     TagFamilyFixQueries,
     SmartPlaylistQueries,
+    ChordQueries,
   ],
 )
 class AppDatabase extends _$AppDatabase {

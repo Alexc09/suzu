@@ -6298,6 +6298,453 @@ class SmartPlaylistsCompanion extends UpdateCompanion<SmartPlaylistRow> {
   }
 }
 
+class $SongChordResultsTable extends SongChordResults
+    with TableInfo<$SongChordResultsTable, SongChordsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SongChordResultsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES songs (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChordModel, String> model =
+      GeneratedColumn<String>(
+        'model',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ChordModel>($SongChordResultsTable.$convertermodel);
+  static const VerificationMeta _modelVersionMeta = const VerificationMeta(
+    'modelVersion',
+  );
+  @override
+  late final GeneratedColumn<int> modelVersion = GeneratedColumn<int>(
+    'model_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _songDurationMsMeta = const VerificationMeta(
+    'songDurationMs',
+  );
+  @override
+  late final GeneratedColumn<int> songDurationMs = GeneratedColumn<int>(
+    'song_duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chordsJsonMeta = const VerificationMeta(
+    'chordsJson',
+  );
+  @override
+  late final GeneratedColumn<String> chordsJson = GeneratedColumn<String>(
+    'chords_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _analysedAtMeta = const VerificationMeta(
+    'analysedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> analysedAt = GeneratedColumn<DateTime>(
+    'analysed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    songId,
+    model,
+    modelVersion,
+    songDurationMs,
+    chordsJson,
+    analysedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'song_chord_results';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SongChordsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('song_id')) {
+      context.handle(
+        _songIdMeta,
+        songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_songIdMeta);
+    }
+    if (data.containsKey('model_version')) {
+      context.handle(
+        _modelVersionMeta,
+        modelVersion.isAcceptableOrUnknown(
+          data['model_version']!,
+          _modelVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_modelVersionMeta);
+    }
+    if (data.containsKey('song_duration_ms')) {
+      context.handle(
+        _songDurationMsMeta,
+        songDurationMs.isAcceptableOrUnknown(
+          data['song_duration_ms']!,
+          _songDurationMsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_songDurationMsMeta);
+    }
+    if (data.containsKey('chords_json')) {
+      context.handle(
+        _chordsJsonMeta,
+        chordsJson.isAcceptableOrUnknown(data['chords_json']!, _chordsJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chordsJsonMeta);
+    }
+    if (data.containsKey('analysed_at')) {
+      context.handle(
+        _analysedAtMeta,
+        analysedAt.isAcceptableOrUnknown(data['analysed_at']!, _analysedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_analysedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {songId, model};
+  @override
+  SongChordsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SongChordsRow(
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      )!,
+      model: $SongChordResultsTable.$convertermodel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}model'],
+        )!,
+      ),
+      modelVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}model_version'],
+      )!,
+      songDurationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_duration_ms'],
+      )!,
+      chordsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chords_json'],
+      )!,
+      analysedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}analysed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SongChordResultsTable createAlias(String alias) {
+    return $SongChordResultsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ChordModel, String, String> $convertermodel =
+      const EnumNameConverter<ChordModel>(ChordModel.values);
+}
+
+class SongChordsRow extends DataClass implements Insertable<SongChordsRow> {
+  final int songId;
+  final ChordModel model;
+
+  /// Which version of the model made it (`chordModelVersions`): a better one analyses again.
+  final int modelVersion;
+
+  /// How long the song was then. A trimmed song has another length, so its chords no longer fit.
+  final int songDurationMs;
+
+  /// Always read and written whole (`songChordsToJsonText`).
+  final String chordsJson;
+  final DateTime analysedAt;
+  const SongChordsRow({
+    required this.songId,
+    required this.model,
+    required this.modelVersion,
+    required this.songDurationMs,
+    required this.chordsJson,
+    required this.analysedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['song_id'] = Variable<int>(songId);
+    {
+      map['model'] = Variable<String>(
+        $SongChordResultsTable.$convertermodel.toSql(model),
+      );
+    }
+    map['model_version'] = Variable<int>(modelVersion);
+    map['song_duration_ms'] = Variable<int>(songDurationMs);
+    map['chords_json'] = Variable<String>(chordsJson);
+    map['analysed_at'] = Variable<DateTime>(analysedAt);
+    return map;
+  }
+
+  SongChordResultsCompanion toCompanion(bool nullToAbsent) {
+    return SongChordResultsCompanion(
+      songId: Value(songId),
+      model: Value(model),
+      modelVersion: Value(modelVersion),
+      songDurationMs: Value(songDurationMs),
+      chordsJson: Value(chordsJson),
+      analysedAt: Value(analysedAt),
+    );
+  }
+
+  factory SongChordsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SongChordsRow(
+      songId: serializer.fromJson<int>(json['songId']),
+      model: $SongChordResultsTable.$convertermodel.fromJson(
+        serializer.fromJson<String>(json['model']),
+      ),
+      modelVersion: serializer.fromJson<int>(json['modelVersion']),
+      songDurationMs: serializer.fromJson<int>(json['songDurationMs']),
+      chordsJson: serializer.fromJson<String>(json['chordsJson']),
+      analysedAt: serializer.fromJson<DateTime>(json['analysedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'songId': serializer.toJson<int>(songId),
+      'model': serializer.toJson<String>(
+        $SongChordResultsTable.$convertermodel.toJson(model),
+      ),
+      'modelVersion': serializer.toJson<int>(modelVersion),
+      'songDurationMs': serializer.toJson<int>(songDurationMs),
+      'chordsJson': serializer.toJson<String>(chordsJson),
+      'analysedAt': serializer.toJson<DateTime>(analysedAt),
+    };
+  }
+
+  SongChordsRow copyWith({
+    int? songId,
+    ChordModel? model,
+    int? modelVersion,
+    int? songDurationMs,
+    String? chordsJson,
+    DateTime? analysedAt,
+  }) => SongChordsRow(
+    songId: songId ?? this.songId,
+    model: model ?? this.model,
+    modelVersion: modelVersion ?? this.modelVersion,
+    songDurationMs: songDurationMs ?? this.songDurationMs,
+    chordsJson: chordsJson ?? this.chordsJson,
+    analysedAt: analysedAt ?? this.analysedAt,
+  );
+  SongChordsRow copyWithCompanion(SongChordResultsCompanion data) {
+    return SongChordsRow(
+      songId: data.songId.present ? data.songId.value : this.songId,
+      model: data.model.present ? data.model.value : this.model,
+      modelVersion: data.modelVersion.present
+          ? data.modelVersion.value
+          : this.modelVersion,
+      songDurationMs: data.songDurationMs.present
+          ? data.songDurationMs.value
+          : this.songDurationMs,
+      chordsJson: data.chordsJson.present
+          ? data.chordsJson.value
+          : this.chordsJson,
+      analysedAt: data.analysedAt.present
+          ? data.analysedAt.value
+          : this.analysedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongChordsRow(')
+          ..write('songId: $songId, ')
+          ..write('model: $model, ')
+          ..write('modelVersion: $modelVersion, ')
+          ..write('songDurationMs: $songDurationMs, ')
+          ..write('chordsJson: $chordsJson, ')
+          ..write('analysedAt: $analysedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    songId,
+    model,
+    modelVersion,
+    songDurationMs,
+    chordsJson,
+    analysedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SongChordsRow &&
+          other.songId == this.songId &&
+          other.model == this.model &&
+          other.modelVersion == this.modelVersion &&
+          other.songDurationMs == this.songDurationMs &&
+          other.chordsJson == this.chordsJson &&
+          other.analysedAt == this.analysedAt);
+}
+
+class SongChordResultsCompanion extends UpdateCompanion<SongChordsRow> {
+  final Value<int> songId;
+  final Value<ChordModel> model;
+  final Value<int> modelVersion;
+  final Value<int> songDurationMs;
+  final Value<String> chordsJson;
+  final Value<DateTime> analysedAt;
+  final Value<int> rowid;
+  const SongChordResultsCompanion({
+    this.songId = const Value.absent(),
+    this.model = const Value.absent(),
+    this.modelVersion = const Value.absent(),
+    this.songDurationMs = const Value.absent(),
+    this.chordsJson = const Value.absent(),
+    this.analysedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SongChordResultsCompanion.insert({
+    required int songId,
+    required ChordModel model,
+    required int modelVersion,
+    required int songDurationMs,
+    required String chordsJson,
+    required DateTime analysedAt,
+    this.rowid = const Value.absent(),
+  }) : songId = Value(songId),
+       model = Value(model),
+       modelVersion = Value(modelVersion),
+       songDurationMs = Value(songDurationMs),
+       chordsJson = Value(chordsJson),
+       analysedAt = Value(analysedAt);
+  static Insertable<SongChordsRow> custom({
+    Expression<int>? songId,
+    Expression<String>? model,
+    Expression<int>? modelVersion,
+    Expression<int>? songDurationMs,
+    Expression<String>? chordsJson,
+    Expression<DateTime>? analysedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (songId != null) 'song_id': songId,
+      if (model != null) 'model': model,
+      if (modelVersion != null) 'model_version': modelVersion,
+      if (songDurationMs != null) 'song_duration_ms': songDurationMs,
+      if (chordsJson != null) 'chords_json': chordsJson,
+      if (analysedAt != null) 'analysed_at': analysedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SongChordResultsCompanion copyWith({
+    Value<int>? songId,
+    Value<ChordModel>? model,
+    Value<int>? modelVersion,
+    Value<int>? songDurationMs,
+    Value<String>? chordsJson,
+    Value<DateTime>? analysedAt,
+    Value<int>? rowid,
+  }) {
+    return SongChordResultsCompanion(
+      songId: songId ?? this.songId,
+      model: model ?? this.model,
+      modelVersion: modelVersion ?? this.modelVersion,
+      songDurationMs: songDurationMs ?? this.songDurationMs,
+      chordsJson: chordsJson ?? this.chordsJson,
+      analysedAt: analysedAt ?? this.analysedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(
+        $SongChordResultsTable.$convertermodel.toSql(model.value),
+      );
+    }
+    if (modelVersion.present) {
+      map['model_version'] = Variable<int>(modelVersion.value);
+    }
+    if (songDurationMs.present) {
+      map['song_duration_ms'] = Variable<int>(songDurationMs.value);
+    }
+    if (chordsJson.present) {
+      map['chords_json'] = Variable<String>(chordsJson.value);
+    }
+    if (analysedAt.present) {
+      map['analysed_at'] = Variable<DateTime>(analysedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongChordResultsCompanion(')
+          ..write('songId: $songId, ')
+          ..write('model: $model, ')
+          ..write('modelVersion: $modelVersion, ')
+          ..write('songDurationMs: $songDurationMs, ')
+          ..write('chordsJson: $chordsJson, ')
+          ..write('analysedAt: $analysedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6313,6 +6760,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RatingsTable ratings = $RatingsTable(this);
   late final $PinnedLabelsTable pinnedLabels = $PinnedLabelsTable(this);
   late final $SmartPlaylistsTable smartPlaylists = $SmartPlaylistsTable(this);
+  late final $SongChordResultsTable songChordResults = $SongChordResultsTable(
+    this,
+  );
   late final Index songsMediaStoreId = Index(
     'songs_media_store_id',
     'CREATE INDEX songs_media_store_id ON songs (media_store_id)',
@@ -6365,6 +6815,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final SmartPlaylistQueries smartPlaylistQueries = SmartPlaylistQueries(
     this as AppDatabase,
   );
+  late final ChordQueries chordQueries = ChordQueries(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6382,6 +6833,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ratings,
     pinnedLabels,
     smartPlaylists,
+    songChordResults,
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
@@ -6448,6 +6900,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('ratings', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'songs',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('song_chord_results', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6623,6 +7082,26 @@ final class $$SongsTableReferences
     ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_ratingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SongChordResultsTable, List<SongChordsRow>>
+  _songChordResultsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.songChordResults,
+    aliasName: 'songs__id__song_chord_results__song_id',
+  );
+
+  $$SongChordResultsTableProcessedTableManager get songChordResultsRefs {
+    final manager = $$SongChordResultsTableTableManager(
+      $_db,
+      $_db.songChordResults,
+    ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _songChordResultsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6898,6 +7377,31 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
           }) => $$RatingsTableFilterComposer(
             $db: $db,
             $table: $db.ratings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> songChordResultsRefs(
+    Expression<bool> Function($$SongChordResultsTableFilterComposer f) f,
+  ) {
+    final $$SongChordResultsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songChordResults,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongChordResultsTableFilterComposer(
+            $db: $db,
+            $table: $db.songChordResults,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7267,6 +7771,31 @@ class $$SongsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> songChordResultsRefs<T extends Object>(
+    Expression<T> Function($$SongChordResultsTableAnnotationComposer a) f,
+  ) {
+    final $$SongChordResultsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songChordResults,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongChordResultsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songChordResults,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SongsTableTableManager
@@ -7290,6 +7819,7 @@ class $$SongsTableTableManager
             bool playEventsRefs,
             bool favouritesRefs,
             bool ratingsRefs,
+            bool songChordResultsRefs,
           })
         > {
   $$SongsTableTableManager(_$AppDatabase db, $SongsTable table)
@@ -7404,6 +7934,7 @@ class $$SongsTableTableManager
                 playEventsRefs = false,
                 favouritesRefs = false,
                 ratingsRefs = false,
+                songChordResultsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7415,6 +7946,7 @@ class $$SongsTableTableManager
                     if (playEventsRefs) db.playEvents,
                     if (favouritesRefs) db.favourites,
                     if (ratingsRefs) db.ratings,
+                    if (songChordResultsRefs) db.songChordResults,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7555,6 +8087,26 @@ class $$SongsTableTableManager
                           referencedColumn: 'song_id',
                           typedResults: items,
                         ),
+                      if (songChordResultsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Song,
+                          $SongsTable,
+                          SongChordsRow,
+                          $SongChordResultsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SongsTableReferences
+                              ._songChordResultsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SongsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).songChordResultsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'song_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7583,6 +8135,7 @@ typedef $$SongsTableProcessedTableManager =
         bool playEventsRefs,
         bool favouritesRefs,
         bool ratingsRefs,
+        bool songChordResultsRefs,
       })
     >;
 typedef $$MusicFoldersTableCreateCompanionBuilder =
@@ -11276,6 +11829,360 @@ typedef $$SmartPlaylistsTableProcessedTableManager =
       SmartPlaylistRow,
       PrefetchHooks Function()
     >;
+typedef $$SongChordResultsTableCreateCompanionBuilder =
+    SongChordResultsCompanion Function({
+      required int songId,
+      required ChordModel model,
+      required int modelVersion,
+      required int songDurationMs,
+      required String chordsJson,
+      required DateTime analysedAt,
+      Value<int> rowid,
+    });
+typedef $$SongChordResultsTableUpdateCompanionBuilder =
+    SongChordResultsCompanion Function({
+      Value<int> songId,
+      Value<ChordModel> model,
+      Value<int> modelVersion,
+      Value<int> songDurationMs,
+      Value<String> chordsJson,
+      Value<DateTime> analysedAt,
+      Value<int> rowid,
+    });
+
+final class $$SongChordResultsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SongChordResultsTable, SongChordsRow> {
+  $$SongChordResultsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SongsTable _songIdTable(_$AppDatabase db) =>
+      db.songs.createAlias('song_chord_results__song_id__songs__id');
+
+  $$SongsTableProcessedTableManager get songId {
+    final $_column = $_itemColumn<int>('song_id')!;
+
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_songIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SongChordResultsTableFilterComposer
+    extends Composer<_$AppDatabase, $SongChordResultsTable> {
+  $$SongChordResultsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<ChordModel, ChordModel, String> get model =>
+      $composableBuilder(
+        column: $table.model,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get songDurationMs => $composableBuilder(
+    column: $table.songDurationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chordsJson => $composableBuilder(
+    column: $table.chordsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get analysedAt => $composableBuilder(
+    column: $table.analysedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SongsTableFilterComposer get songId {
+    final $$SongsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordResultsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SongChordResultsTable> {
+  $$SongChordResultsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get songDurationMs => $composableBuilder(
+    column: $table.songDurationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chordsJson => $composableBuilder(
+    column: $table.chordsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get analysedAt => $composableBuilder(
+    column: $table.analysedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SongsTableOrderingComposer get songId {
+    final $$SongsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableOrderingComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordResultsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SongChordResultsTable> {
+  $$SongChordResultsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<ChordModel, String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<int> get modelVersion => $composableBuilder(
+    column: $table.modelVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get songDurationMs => $composableBuilder(
+    column: $table.songDurationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chordsJson => $composableBuilder(
+    column: $table.chordsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get analysedAt => $composableBuilder(
+    column: $table.analysedAt,
+    builder: (column) => column,
+  );
+
+  $$SongsTableAnnotationComposer get songId {
+    final $$SongsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordResultsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SongChordResultsTable,
+          SongChordsRow,
+          $$SongChordResultsTableFilterComposer,
+          $$SongChordResultsTableOrderingComposer,
+          $$SongChordResultsTableAnnotationComposer,
+          $$SongChordResultsTableCreateCompanionBuilder,
+          $$SongChordResultsTableUpdateCompanionBuilder,
+          (SongChordsRow, $$SongChordResultsTableReferences),
+          SongChordsRow,
+          PrefetchHooks Function({bool songId})
+        > {
+  $$SongChordResultsTableTableManager(
+    _$AppDatabase db,
+    $SongChordResultsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SongChordResultsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SongChordResultsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SongChordResultsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> songId = const Value.absent(),
+                Value<ChordModel> model = const Value.absent(),
+                Value<int> modelVersion = const Value.absent(),
+                Value<int> songDurationMs = const Value.absent(),
+                Value<String> chordsJson = const Value.absent(),
+                Value<DateTime> analysedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SongChordResultsCompanion(
+                songId: songId,
+                model: model,
+                modelVersion: modelVersion,
+                songDurationMs: songDurationMs,
+                chordsJson: chordsJson,
+                analysedAt: analysedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int songId,
+                required ChordModel model,
+                required int modelVersion,
+                required int songDurationMs,
+                required String chordsJson,
+                required DateTime analysedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SongChordResultsCompanion.insert(
+                songId: songId,
+                model: model,
+                modelVersion: modelVersion,
+                songDurationMs: songDurationMs,
+                chordsJson: chordsJson,
+                analysedAt: analysedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SongChordResultsTable, SongChordsRow>(table),
+                  $$SongChordResultsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({songId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (songId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.songId,
+                                referencedTable:
+                                    $$SongChordResultsTableReferences
+                                        ._songIdTable(db),
+                                referencedColumn:
+                                    $$SongChordResultsTableReferences
+                                        ._songIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SongChordResultsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SongChordResultsTable,
+      SongChordsRow,
+      $$SongChordResultsTableFilterComposer,
+      $$SongChordResultsTableOrderingComposer,
+      $$SongChordResultsTableAnnotationComposer,
+      $$SongChordResultsTableCreateCompanionBuilder,
+      $$SongChordResultsTableUpdateCompanionBuilder,
+      (SongChordsRow, $$SongChordResultsTableReferences),
+      SongChordsRow,
+      PrefetchHooks Function({bool songId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11304,4 +12211,6 @@ class $AppDatabaseManager {
       $$PinnedLabelsTableTableManager(_db, _db.pinnedLabels);
   $$SmartPlaylistsTableTableManager get smartPlaylists =>
       $$SmartPlaylistsTableTableManager(_db, _db.smartPlaylists);
+  $$SongChordResultsTableTableManager get songChordResults =>
+      $$SongChordResultsTableTableManager(_db, _db.songChordResults);
 }
