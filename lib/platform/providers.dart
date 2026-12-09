@@ -7,12 +7,12 @@ import 'battery_service.dart';
 import 'car_service.dart';
 import 'chord_service.dart';
 import 'contrast_service.dart';
-import 'fake_chord_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
 import 'pigeon_battery_service.dart';
 import 'pigeon_car_service.dart';
+import 'pigeon_chord_service.dart';
 import 'pigeon_contrast_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
@@ -121,10 +121,9 @@ final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
   (ref) => const WakelockScreenAwakeService(),
 );
 
-/// Works out a song's chords. Made up until the phone's own analysis is wired in: it starts jobs
-/// that never finish by themselves.
+/// Works out a song's chords in the background. Tests override it with a `FakeChordService`.
 final chordServiceProvider = Provider<ChordService>((ref) {
-  final service = FakeChordService();
+  final service = PigeonChordService();
   ref.onDispose(service.dispose);
   return service;
 });
