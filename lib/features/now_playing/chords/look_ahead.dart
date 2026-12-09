@@ -56,6 +56,12 @@ class LookAhead {
     _place.dispose();
   }
 
+  /// Starts at a place where the user was already looking.
+  void startAt(double place) {
+    _place.value = place;
+    _waitToGoBack();
+  }
+
   /// The finger takes the view.
   void hold() {
     final from = shownPlace;

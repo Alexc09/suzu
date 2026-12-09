@@ -63,6 +63,13 @@ class ChordQuality {
   /// What is written after the root, with ♯ and ♭.
   final String text;
 
+  /// [text] without what is in brackets, in the analysis' name and as written: m(maj7) is m.
+  String get textWithoutBrackets {
+    final bracket = name.indexOf('(');
+    final base = _bases[bracket < 0 ? name : name.substring(0, bracket)]!.text;
+    return base.replaceFirst(RegExp(r'\(.*\)'), '');
+  }
+
   /// The same notes inside one octave.
   Set<int> get pitchClasses => {for (final note in notes) note % semitonesInOctave};
 

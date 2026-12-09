@@ -85,7 +85,12 @@ void main() {
     await phone.db.into(phone.db.songAnalysis).insert(fullResult(id));
     await runBackgroundBackup(phone.container());
     final file = phone.folder.filesByFolder[_folderUri]!.values.single.bytes;
-    final document = decodeBackupZip(file, maxJsonBytes: 1 << 20, maxAnalysisBytes: 1 << 20);
+    final document = decodeBackupZip(
+      file,
+      maxJsonBytes: 1 << 20,
+      maxAnalysisBytes: 1 << 20,
+      maxChordsBytes: 1 << 20,
+    );
     expect(document.analysis!.songs.single.result.embedding, fullResult(id).embedding);
   });
 

@@ -35,6 +35,7 @@ part 'app_database.g.dart';
     PinnedLabels,
     SmartPlaylists,
     SongChordResults,
+    SongChordPicks,
   ],
   daos: [
     SongQueries,

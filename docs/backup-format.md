@@ -9,8 +9,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   `backup-2026-12-06-0930.zip`. When that name is already in the folder, `-2`, `-3` … is added
   (`backup-2026-12-06-0930-2.zip`), so a backup never replaces another file.
 - A zip file holding `backup.json` (UTF-8 JSON) and, when songs are analysed, their AI results in
-  `analysis.json` and `embeddings.bin` (AI results, below). Apps from before 2026-12-08 read only
-  `backup.json`.
+  `analysis.json` and `embeddings.bin` (AI results, below) and their chords in `chords.json`
+  (Chords, below). Apps from before 2026-12-08 read only `backup.json`; an app that does not know
+  one of the other files leaves it out.
 - The folder keeps the newest `backup.keepCount` (tuning.json, 10) files with such names. The app
   deletes only files named like this, never anything else in the folder, and only after a normal
   backup: the copy saved just before a restore deletes nothing. A backup that could not be written
@@ -41,6 +42,7 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   "smartPlaylists": [{"name": "Quiet focus", "createdAt": "…", "updatedAt": "…",
                       "rules": [{"field": "vocals", "op": "is", "values": ["no"]},
                                 {"field": "bpm", "op": "below", "number": 110}]}],
+  "chordPicks": [{"song": 0, "model": "detailed"}],
   "settings": {"themeMode": "dark", "lyrics.onlineLookup": true},
   "soundSettings": {"version": 1, "outputs": [{"id": "bt:Test Buds", "name": "Test Buds",
                     "kind": "BLUETOOTH", "isNew": false, "lastConnectedMs": 1765000000000,
@@ -85,6 +87,9 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   pins and rules, and `mood` as a fix `field` (one mood per song). They still restore: Party and
   Acoustic become moods, a one-mood fix replaces only the first four moods, a rule on Electronic
   becomes the Electronic style family ("party or electronic" becomes the mood Party only), and Electronic pins and fixes are left out.
+- `chordPicks` (optional, added 2026-12-09): the songs for which the user picked Fast (`fast`) or
+  Detailed (`detailed`) chords; every other song follows the setting `chords.model`. A damaged or
+  unknown pick is skipped, and a pick whose song is not on the phone is not listed as missing.
 - `settings` is the app's settings file (`settings.json`) without the keys kept per phone (below).
   New settings are included automatically. Settings the app no longer has (`nowPlaying.style`,
   `colourSource`; `retiredSettingsKeys`) are left out of a restore.
@@ -132,6 +137,40 @@ Added 2026-12-08, so a new phone or a reinstall need not analyse every song agai
   out and the rest of the backup restores. One broken song is skipped. A new backup stops adding
   songs at the same limit.
 
+## Chords
+Added 2026-12-09: the chords worked out by either model. Code: `backup_chords_codec.dart`.
+```json
+{
+  "version": 1,
+  "songs": [
+    {"song": {"path": "…", "relativePath": "Music/Pop/", "fileName": "one.mp3", "title": "One",
+              "artist": "Someone", "album": "First", "durationMs": 200000},
+     "results": [
+       {"model": "detailed", "modelVersion": 1, "songDurationMs": 200000,
+        "analysedAt": "2026-12-09T08:30:00.000Z",
+        "chords": {"key": 7, "minor": false, "beats": [0, 500, 1000, 1500],
+                   "chords": [[0, 1000, 0, "", 4], [1000, 1500, 9, "m7", null],
+                              [1500, 2000, null, "", null]]}}
+     ]}
+  ]
+}
+```
+- `results` has at most one entry for each `model` (`fast`, `detailed`). `songDurationMs` is the
+  song's length when it was analysed.
+- `chords` is the text saved in the app's database (`song_chord_results.chords_json`). Times are in
+  milliseconds, notes 0 (C) to 11 (B). A chord is `[start, end, root, kind, bass]`: root null = no
+  chord, bass null = the root. The kinds are `chordQualityNames` in `chord_quality.dart`; `""` is
+  major. `key` is null when it is not known.
+- Saved are the chords the app would show: of this version of the model, for a song that is on the
+  phone and as long as it was then.
+- A restore only fills gaps, for each model on its own, and finds songs as for the AI results. Chords
+  the app no longer shows (older model, other length) count as a gap. Undo restore keeps the added
+  chords; it puts back the picks, which are in `backup.json`.
+- A damaged result is skipped, and so is one that can't be: a kind or note that does not exist, a
+  time below 0 or over a day, no chord before the end of the song. The same for another
+  `modelVersion`. A file that is no JSON, of a newer `version` or too large
+  (`backup.maxChordsMegabytes`, 64) is left out whole. The rest of the backup always restores.
+
 ## Growing the format
 - New data goes in new optional keys; `version` stays 1. A key that is missing means "this backup
   says nothing about it": a restore leaves that part of the app as it is.
@@ -161,7 +200,7 @@ The list lives in `lib/features/settings/backup/per_phone_settings.dart`.
   how things are now: kept in memory for "Undo restore", and also saved in the backup folder when
   one is picked.
 - Sound settings are replaced first (see `soundSettings`). Then playlists, smart playlists, favourites,
-  ratings, tag fixes, pinned labels and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
+  ratings, tag fixes, pinned labels, chord picks and settings are replaced in one database transaction. Plays are added to the history: a play whose `playKey` is already saved
   (or, without a key, a play of the same song at the same start time) is not added again.
 - Songs are found on this phone by full path; else by `relativePath` + `fileName`; else by title
   and artist with a length within `backup.restoreDurationToleranceSeconds` (tuning.json, 2 s).

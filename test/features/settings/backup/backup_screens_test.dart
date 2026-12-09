@@ -10,6 +10,7 @@ import 'package:music_player/core/l10n/app_localizations_en.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/data/backup/backup_providers.dart';
 import 'package:music_player/data/backup/backup_zip.dart';
+import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/lyrics/lyrics_settings.dart';
 import 'package:music_player/data/providers.dart';
@@ -89,7 +90,9 @@ class _Phone {
 /// A backup zip made on another "phone": a playlist of one song this phone has and [goneTitles],
 /// dark theme.
 Future<Uint8List> _otherPhoneBackup([List<String> goneTitles = const ['Gone song']]) async {
-  final other = _Phone(settings: {'themeMode': 'dark', 'lyrics.onlineLookup': true});
+  final other = _Phone(
+    settings: {'themeMode': 'dark', 'lyrics.onlineLookup': true, 'chords.model': 'detailed'},
+  );
   final container = ProviderContainer(overrides: other.overrides);
   final ids = await seedSongs(other.db, [
     scannedSong(1, title: 'First song'),
@@ -145,6 +148,24 @@ void main() {
         expect(container.read(lyricsSettingsProvider).isOnlineLookupOn, isFalse);
       },
     );
+
+    test('so do the chord settings, with no default in between', () async {
+      phone.store.saved.addAll({'chords.isOn': true, 'chords.model': 'detailed'});
+      final container = ProviderContainer(overrides: phone.overrides);
+      addTearDown(container.dispose);
+      await container.read(chordsSettingsProvider.notifier).reloadSaved();
+      final seen = <(bool, ChordModel)>[];
+      container.listen(chordsSettingsProvider, (_, now) => seen.add((now.isOn, now.model)));
+
+      final actions = container.read(restoreActionsProvider);
+      phone.picker.picks.add((name: 'backup-2026-12-01-0300.zip', bytes: backupBytes));
+      final opening = await actions.pickFile() as RestoreReady;
+      final outcome = await actions.restore(opening.document);
+      await actions.undo(outcome);
+
+      // "Fast" in between would stop a running detailed analysis.
+      expect(seen, [(false, ChordModel.detailed), (true, ChordModel.detailed)]);
+    });
   });
 
   test('an old backup with a theme and a colour theme restores as one theme and the switch', () async {

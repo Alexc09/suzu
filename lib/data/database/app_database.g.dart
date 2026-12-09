@@ -6745,6 +6745,214 @@ class SongChordResultsCompanion extends UpdateCompanion<SongChordsRow> {
   }
 }
 
+class $SongChordPicksTable extends SongChordPicks
+    with TableInfo<$SongChordPicksTable, SongChordPickRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SongChordPicksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _songIdMeta = const VerificationMeta('songId');
+  @override
+  late final GeneratedColumn<int> songId = GeneratedColumn<int>(
+    'song_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES songs (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ChordModel, String> model =
+      GeneratedColumn<String>(
+        'model',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ChordModel>($SongChordPicksTable.$convertermodel);
+  @override
+  List<GeneratedColumn> get $columns => [songId, model];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'song_chord_picks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SongChordPickRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('song_id')) {
+      context.handle(
+        _songIdMeta,
+        songId.isAcceptableOrUnknown(data['song_id']!, _songIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {songId};
+  @override
+  SongChordPickRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SongChordPickRow(
+      songId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}song_id'],
+      )!,
+      model: $SongChordPicksTable.$convertermodel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}model'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $SongChordPicksTable createAlias(String alias) {
+    return $SongChordPicksTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ChordModel, String, String> $convertermodel =
+      const EnumNameConverter<ChordModel>(ChordModel.values);
+}
+
+class SongChordPickRow extends DataClass
+    implements Insertable<SongChordPickRow> {
+  final int songId;
+  final ChordModel model;
+  const SongChordPickRow({required this.songId, required this.model});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['song_id'] = Variable<int>(songId);
+    {
+      map['model'] = Variable<String>(
+        $SongChordPicksTable.$convertermodel.toSql(model),
+      );
+    }
+    return map;
+  }
+
+  SongChordPicksCompanion toCompanion(bool nullToAbsent) {
+    return SongChordPicksCompanion(songId: Value(songId), model: Value(model));
+  }
+
+  factory SongChordPickRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SongChordPickRow(
+      songId: serializer.fromJson<int>(json['songId']),
+      model: $SongChordPicksTable.$convertermodel.fromJson(
+        serializer.fromJson<String>(json['model']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'songId': serializer.toJson<int>(songId),
+      'model': serializer.toJson<String>(
+        $SongChordPicksTable.$convertermodel.toJson(model),
+      ),
+    };
+  }
+
+  SongChordPickRow copyWith({int? songId, ChordModel? model}) =>
+      SongChordPickRow(
+        songId: songId ?? this.songId,
+        model: model ?? this.model,
+      );
+  SongChordPickRow copyWithCompanion(SongChordPicksCompanion data) {
+    return SongChordPickRow(
+      songId: data.songId.present ? data.songId.value : this.songId,
+      model: data.model.present ? data.model.value : this.model,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongChordPickRow(')
+          ..write('songId: $songId, ')
+          ..write('model: $model')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(songId, model);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SongChordPickRow &&
+          other.songId == this.songId &&
+          other.model == this.model);
+}
+
+class SongChordPicksCompanion extends UpdateCompanion<SongChordPickRow> {
+  final Value<int> songId;
+  final Value<ChordModel> model;
+  const SongChordPicksCompanion({
+    this.songId = const Value.absent(),
+    this.model = const Value.absent(),
+  });
+  SongChordPicksCompanion.insert({
+    this.songId = const Value.absent(),
+    required ChordModel model,
+  }) : model = Value(model);
+  static Insertable<SongChordPickRow> custom({
+    Expression<int>? songId,
+    Expression<String>? model,
+  }) {
+    return RawValuesInsertable({
+      if (songId != null) 'song_id': songId,
+      if (model != null) 'model': model,
+    });
+  }
+
+  SongChordPicksCompanion copyWith({
+    Value<int>? songId,
+    Value<ChordModel>? model,
+  }) {
+    return SongChordPicksCompanion(
+      songId: songId ?? this.songId,
+      model: model ?? this.model,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (songId.present) {
+      map['song_id'] = Variable<int>(songId.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(
+        $SongChordPicksTable.$convertermodel.toSql(model.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SongChordPicksCompanion(')
+          ..write('songId: $songId, ')
+          ..write('model: $model')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6763,6 +6971,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SongChordResultsTable songChordResults = $SongChordResultsTable(
     this,
   );
+  late final $SongChordPicksTable songChordPicks = $SongChordPicksTable(this);
   late final Index songsMediaStoreId = Index(
     'songs_media_store_id',
     'CREATE INDEX songs_media_store_id ON songs (media_store_id)',
@@ -6834,6 +7043,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pinnedLabels,
     smartPlaylists,
     songChordResults,
+    songChordPicks,
     songsMediaStoreId,
     songsFileName,
     labelFixesSong,
@@ -6907,6 +7117,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('song_chord_results', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'songs',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('song_chord_picks', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -7102,6 +7319,24 @@ final class $$SongsTableReferences
     final cache = $_typedResult.readTableOrNull(
       _songChordResultsRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SongChordPicksTable, List<SongChordPickRow>>
+  _songChordPicksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.songChordPicks,
+    aliasName: 'songs__id__song_chord_picks__song_id',
+  );
+
+  $$SongChordPicksTableProcessedTableManager get songChordPicksRefs {
+    final manager = $$SongChordPicksTableTableManager(
+      $_db,
+      $_db.songChordPicks,
+    ).filter((f) => f.songId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_songChordPicksRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -7402,6 +7637,31 @@ class $$SongsTableFilterComposer extends Composer<_$AppDatabase, $SongsTable> {
           }) => $$SongChordResultsTableFilterComposer(
             $db: $db,
             $table: $db.songChordResults,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> songChordPicksRefs(
+    Expression<bool> Function($$SongChordPicksTableFilterComposer f) f,
+  ) {
+    final $$SongChordPicksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songChordPicks,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongChordPicksTableFilterComposer(
+            $db: $db,
+            $table: $db.songChordPicks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7796,6 +8056,31 @@ class $$SongsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> songChordPicksRefs<T extends Object>(
+    Expression<T> Function($$SongChordPicksTableAnnotationComposer a) f,
+  ) {
+    final $$SongChordPicksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.songChordPicks,
+      getReferencedColumn: (t) => t.songId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongChordPicksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songChordPicks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SongsTableTableManager
@@ -7820,6 +8105,7 @@ class $$SongsTableTableManager
             bool favouritesRefs,
             bool ratingsRefs,
             bool songChordResultsRefs,
+            bool songChordPicksRefs,
           })
         > {
   $$SongsTableTableManager(_$AppDatabase db, $SongsTable table)
@@ -7935,6 +8221,7 @@ class $$SongsTableTableManager
                 favouritesRefs = false,
                 ratingsRefs = false,
                 songChordResultsRefs = false,
+                songChordPicksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7947,6 +8234,7 @@ class $$SongsTableTableManager
                     if (favouritesRefs) db.favourites,
                     if (ratingsRefs) db.ratings,
                     if (songChordResultsRefs) db.songChordResults,
+                    if (songChordPicksRefs) db.songChordPicks,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8107,6 +8395,26 @@ class $$SongsTableTableManager
                           referencedColumn: 'song_id',
                           typedResults: items,
                         ),
+                      if (songChordPicksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Song,
+                          $SongsTable,
+                          SongChordPickRow,
+                          $SongChordPicksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SongsTableReferences
+                              ._songChordPicksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SongsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).songChordPicksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'song_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8136,6 +8444,7 @@ typedef $$SongsTableProcessedTableManager =
         bool favouritesRefs,
         bool ratingsRefs,
         bool songChordResultsRefs,
+        bool songChordPicksRefs,
       })
     >;
 typedef $$MusicFoldersTableCreateCompanionBuilder =
@@ -12183,6 +12492,264 @@ typedef $$SongChordResultsTableProcessedTableManager =
       SongChordsRow,
       PrefetchHooks Function({bool songId})
     >;
+typedef $$SongChordPicksTableCreateCompanionBuilder =
+    SongChordPicksCompanion Function({
+      Value<int> songId,
+      required ChordModel model,
+    });
+typedef $$SongChordPicksTableUpdateCompanionBuilder =
+    SongChordPicksCompanion Function({
+      Value<int> songId,
+      Value<ChordModel> model,
+    });
+
+final class $$SongChordPicksTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SongChordPicksTable, SongChordPickRow> {
+  $$SongChordPicksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SongsTable _songIdTable(_$AppDatabase db) =>
+      db.songs.createAlias('song_chord_picks__song_id__songs__id');
+
+  $$SongsTableProcessedTableManager get songId {
+    final $_column = $_itemColumn<int>('song_id')!;
+
+    final manager = $$SongsTableTableManager(
+      $_db,
+      $_db.songs,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_songIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SongChordPicksTableFilterComposer
+    extends Composer<_$AppDatabase, $SongChordPicksTable> {
+  $$SongChordPicksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<ChordModel, ChordModel, String> get model =>
+      $composableBuilder(
+        column: $table.model,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$SongsTableFilterComposer get songId {
+    final $$SongsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableFilterComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordPicksTableOrderingComposer
+    extends Composer<_$AppDatabase, $SongChordPicksTable> {
+  $$SongChordPicksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SongsTableOrderingComposer get songId {
+    final $$SongsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableOrderingComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordPicksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SongChordPicksTable> {
+  $$SongChordPicksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<ChordModel, String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  $$SongsTableAnnotationComposer get songId {
+    final $$SongsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.songId,
+      referencedTable: $db.songs,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.songs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SongChordPicksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SongChordPicksTable,
+          SongChordPickRow,
+          $$SongChordPicksTableFilterComposer,
+          $$SongChordPicksTableOrderingComposer,
+          $$SongChordPicksTableAnnotationComposer,
+          $$SongChordPicksTableCreateCompanionBuilder,
+          $$SongChordPicksTableUpdateCompanionBuilder,
+          (SongChordPickRow, $$SongChordPicksTableReferences),
+          SongChordPickRow,
+          PrefetchHooks Function({bool songId})
+        > {
+  $$SongChordPicksTableTableManager(
+    _$AppDatabase db,
+    $SongChordPicksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SongChordPicksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SongChordPicksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SongChordPicksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> songId = const Value.absent(),
+                Value<ChordModel> model = const Value.absent(),
+              }) => SongChordPicksCompanion(songId: songId, model: model),
+          createCompanionCallback:
+              ({
+                Value<int> songId = const Value.absent(),
+                required ChordModel model,
+              }) =>
+                  SongChordPicksCompanion.insert(songId: songId, model: model),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SongChordPicksTable, SongChordPickRow>(table),
+                  $$SongChordPicksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({songId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (songId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.songId,
+                                referencedTable: $$SongChordPicksTableReferences
+                                    ._songIdTable(db),
+                                referencedColumn:
+                                    $$SongChordPicksTableReferences
+                                        ._songIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SongChordPicksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SongChordPicksTable,
+      SongChordPickRow,
+      $$SongChordPicksTableFilterComposer,
+      $$SongChordPicksTableOrderingComposer,
+      $$SongChordPicksTableAnnotationComposer,
+      $$SongChordPicksTableCreateCompanionBuilder,
+      $$SongChordPicksTableUpdateCompanionBuilder,
+      (SongChordPickRow, $$SongChordPicksTableReferences),
+      SongChordPickRow,
+      PrefetchHooks Function({bool songId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12213,4 +12780,6 @@ class $AppDatabaseManager {
       $$SmartPlaylistsTableTableManager(_db, _db.smartPlaylists);
   $$SongChordResultsTableTableManager get songChordResults =>
       $$SongChordResultsTableTableManager(_db, _db.songChordResults);
+  $$SongChordPicksTableTableManager get songChordPicks =>
+      $$SongChordPicksTableTableManager(_db, _db.songChordPicks);
 }

@@ -21,7 +21,7 @@ class ChordStripBlock extends StatelessWidget {
   const ChordStripBlock({
     super.key,
     required this.item,
-    required this.name,
+    required this.names,
     required this.place,
     required this.isLargeText,
     required this.passedX,
@@ -31,8 +31,8 @@ class ChordStripBlock extends StatelessWidget {
 
   final TimelineChord item;
 
-  /// Null: no chord.
-  final ChordName? name;
+  /// The full name first, then shorter ones; empty: no chord.
+  final List<ChordName> names;
   final ChordStripPlace place;
   final bool isLargeText;
 
@@ -66,8 +66,7 @@ class ChordStripBlock extends StatelessWidget {
     final scheme = context.colors;
     final colors = ChordColors.of(context);
     final isNow = place == ChordStripPlace.now;
-    final isNoChord = name == null;
-    final written = name == null ? l10n.chordsNoChord : name!.root + name!.rest;
+    final isNoChord = names.isEmpty;
     final ink = isNoChord
         ? (isNow ? colors.text : colors.pale)
         : switch (place) {
@@ -78,7 +77,10 @@ class ChordStripBlock extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isNow,
-      label: l10n.chordsJumpTo(spokenChord(l10n, name), formatSongDuration(item.chord.start)),
+      label: l10n.chordsJumpTo(
+        spokenChord(l10n, names.firstOrNull),
+        formatSongDuration(item.chord.start),
+      ),
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -88,7 +90,7 @@ class ChordStripBlock extends StatelessWidget {
           padding: const EdgeInsets.only(right: _gap),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.cover),
+              borderRadius: BorderRadius.circular(AppRadii.chordBox),
               color: isNoChord
                   ? null
                   : switch (place) {
@@ -105,7 +107,9 @@ class ChordStripBlock extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) => _name(
-                item.beats > _noChordWordsBeats || !isNoChord ? written : _noChordDash,
+                isNoChord
+                    ? [item.beats > _noChordWordsBeats ? l10n.chordsNoChord : _noChordDash]
+                    : [for (final name in names) name.root + name.rest],
                 ink,
                 constraints.maxWidth,
               ),
@@ -116,16 +120,19 @@ class ChordStripBlock extends StatelessWidget {
     );
   }
 
-  Widget _name(String text, Color ink, double width) {
+  /// The first of [texts] that can be read; the last if none can.
+  Widget _name(List<String> texts, Color ink, double width) {
     final isShort = item.beats <= 1;
     final padding = isShort ? _shortNamePadding : _namePadding;
     final room = max(0.0, width - 2 * padding);
     final largest =
-        (isLargeText ? _largeTextLargestName : _largestName) * (name == null ? _noChordShare : 1);
-    final size = max(
-      isLargeText ? _largeTextSmallestName : _smallestName,
-      min(largest, room / (text.length * _letterWidth)),
+        (isLargeText ? _largeTextLargestName : _largestName) * (names.isEmpty ? _noChordShare : 1);
+    final smallest = isLargeText ? _largeTextSmallestName : _smallestName;
+    final text = texts.firstWhere(
+      (text) => text.length * _letterWidth * smallest <= room,
+      orElse: () => texts.last,
     );
+    final size = max(smallest, min(largest, room / (text.length * _letterWidth)));
     final words = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text.rich(

@@ -5,6 +5,8 @@ import 'package:archive/archive.dart';
 
 import 'backup_analysis.dart';
 import 'backup_analysis_codec.dart';
+import 'backup_chords.dart';
+import 'backup_chords_codec.dart';
 import 'backup_codec.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
@@ -16,12 +18,17 @@ const String backupEntryName = 'backup.json';
 const String backupAnalysisEntryName = 'analysis.json';
 const String backupEmbeddingsEntryName = 'embeddings.bin';
 
-/// A backup file: a zip holding [backupEntryName] and [analysis]'s two files (at most
-/// [maxAnalysisBytes] together). Pure and synchronous: call it in `Isolate.run`.
+/// The saved chords, when there are any.
+const String backupChordsEntryName = 'chords.json';
+
+/// A backup file: a zip holding [backupEntryName], [analysis]'s two files (at most
+/// [maxAnalysisBytes] together) and [chords]' file (at most [maxChordsBytes]). Pure and synchronous: call it in `Isolate.run`.
 Uint8List encodeBackupZip(
   BackupDocument document, {
   BackupAnalysis? analysis,
   int maxAnalysisBytes = 0,
+  BackupChords? chords,
+  int maxChordsBytes = 0,
 }) {
   final json = utf8.encode(jsonEncode(backupToJson(document)));
   final archive = Archive()..add(ArchiveFile.bytes(backupEntryName, json));
@@ -40,16 +47,22 @@ Uint8List encodeBackupZip(
         ),
       );
   }
+  final encodedChords = chords == null
+      ? null
+      : encodeBackupChords(chords, maxBytes: maxChordsBytes);
+  if (encodedChords != null) archive.add(ArchiveFile.bytes(backupChordsEntryName, encodedChords));
   return ZipEncoder().encodeBytes(archive, modified: document.createdAt);
 }
 
 /// Reads a backup file. Throws [BackupFileException]; [maxJsonBytes] stops a file that would
 /// unpack to more than that from filling the phone's memory. AI results that are damaged or over
-/// [maxAnalysisBytes] are left out, and the rest is read.
+/// [maxAnalysisBytes] are left out, chords that are damaged or over [maxChordsBytes] too, and the
+/// rest is read.
 BackupDocument decodeBackupZip(
   List<int> bytes, {
   required int maxJsonBytes,
   required int maxAnalysisBytes,
+  required int maxChordsBytes,
 }) {
   if (!_looksLikeZip(bytes)) {
     throw const BackupFileException(BackupFileProblem.notABackup, 'not a zip file');
@@ -84,7 +97,22 @@ BackupDocument decodeBackupZip(
   } on FormatException catch (e) {
     throw BackupFileException(BackupFileProblem.damaged, 'JSON: ${e.message}');
   }
-  return backupFromJson(json, analysis: _readAnalysis(archive, maxBytes: maxAnalysisBytes));
+  return backupFromJson(
+    json,
+    analysis: _readAnalysis(archive, maxBytes: maxAnalysisBytes),
+    chords: _readChords(archive, maxBytes: maxChordsBytes),
+  );
+}
+
+/// Null when the zip has no chords this app can use.
+BackupChords? _readChords(Archive archive, {required int maxBytes}) {
+  final json = archive.findFile(backupChordsEntryName);
+  if (json == null || json.size > maxBytes) return null;
+  try {
+    return decodeBackupChords(_contentOf(json));
+  } on Exception {
+    return null; // The user can analyse a song again; their own data must still come back.
+  }
 }
 
 /// Null when the zip has no AI results this app can use.

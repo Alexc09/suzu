@@ -82,9 +82,7 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
     isMotionReduced: () => AppMotion.isReduced(context),
   );
   late final Listenable _movement = Listenable.merge([_topRow, _look.place]);
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _topRow.value * _rowStep,
-  );
+  late final ScrollController _scroll = ScrollController(initialScrollOffset: _look.shownPlace);
 
   /// The table scrolls itself, not the user.
   bool _isOwnMove = false;
@@ -92,6 +90,13 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    final columns = widget.sizes.columns;
+    if (_song.takeLookedAtBefore() case final before?) {
+      _look.startAt(_timeline.beatAt(before) / columns * _rowStep);
+    }
+    _song.lookedAt = () => _look.place.value == null || _look.isGoingBack
+        ? null
+        : _timeline.timeAtBeat(_look.shownPlace / _rowStep * columns);
     _song.position.addListener(_onPosition);
     _movement.addListener(_follow);
   }
@@ -191,7 +196,12 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
                 controller: _scroll,
                 physics: const ClampingScrollPhysics(),
                 // Also the last row can be the second one.
-                padding: widget.side.copyWith(bottom: max(0, constraints.maxHeight - 2 * _rowStep)),
+                // The outer boxes line up with the band: the gap beside them is outside of it.
+                padding: EdgeInsets.only(
+                  left: max(0, widget.side.left - ChordTableSizes.gap / 2),
+                  right: max(0, widget.side.right - ChordTableSizes.gap / 2),
+                  bottom: max(0, constraints.maxHeight - 2 * _rowStep),
+                ),
                 itemExtent: _rowStep,
                 itemCount: (_chordOfBox.length / widget.sizes.columns).ceil(),
                 itemBuilder: (context, row) => ValueListenableBuilder<int>(

@@ -48,6 +48,7 @@ class ItemName extends StatelessWidget {
     this.alignment = Alignment.center,
     this.fillsWidth = true,
     this.isStacked = false,
+    this.canShorten = false,
   });
 
   final ShownChords chords;
@@ -66,6 +67,9 @@ class ItemName extends StatelessWidget {
 
   /// See [ChordNameText.isStacked].
   final bool isStacked;
+
+  /// A small place: a name that would be too small to read leaves something out.
+  final bool canShorten;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +95,7 @@ class ItemName extends StatelessWidget {
                 color: color,
                 alignment: alignment,
                 isStacked: isStacked,
+                shorterNames: canShorten ? chords.namesOf(item).skip(1).toList() : const [],
               ),
       ),
     );
@@ -132,9 +137,10 @@ class HeldShape extends StatelessWidget {
   }
 }
 
-/// With a capo: "sounds like D".
-class SoundsLike extends StatelessWidget {
-  const SoundsLike({
+/// The small line at a shape. With a capo "sounds like D", otherwise "Bass note: E" when the shape
+/// leaves the bass note out.
+class ShapeLine extends StatelessWidget {
+  const ShapeLine({
     super.key,
     required this.chords,
     required this.item,
@@ -151,15 +157,22 @@ class SoundsLike extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final heard = chords.heardNameOf(item);
-    if (heard == null) return const SizedBox.shrink();
+    if (!chords.hasLineAt(item)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    final text = l10n.chordsSoundsLike(heard.root + heard.rest);
+    final (text, spoken) = switch ((chords.heardNameOf(item), chords.bassNoteOf(item))) {
+      (final heard?, _) => (
+        l10n.chordsSoundsLike(heard.root + heard.rest),
+        l10n.chordsSoundsLike(spokenChord(l10n, heard)),
+      ),
+      (_, final bass?) => (l10n.chordsBassNote(bass), l10n.chordsBassNote(spokenNote(l10n, bass))),
+      // Only keeps the place.
+      _ => ('', null),
+    };
     final color = this.color ?? ChordColors.of(context).pale;
     final style = this.style ?? AppChordsText.soundsLike;
     final size = MediaQuery.textScalerOf(context).scale(style.fontSize!);
     return Semantics(
-      label: l10n.chordsSoundsLike(spokenChord(l10n, heard)),
+      label: spoken,
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(

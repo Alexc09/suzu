@@ -28,10 +28,27 @@ class ChordKey {
 /// A chord's name in the parts the screen draws at different sizes.
 typedef ChordName = ({String root, String rest});
 
-ChordName chordName(PlayedChord chord, ChordKey key) {
-  final bass = chord.bass;
+ChordName chordName(PlayedChord chord, ChordKey key) =>
+    _named(chord, key, ChordQuality.of(chord.quality).text, hasBass: true);
+
+/// The full name first, then shorter ones for a small place: without the part in brackets, then also
+/// without the bass note.
+List<ChordName> chordNames(PlayedChord chord, ChordKey key) {
+  final full = ChordQuality.of(chord.quality).text;
+  final plain = ChordQuality.of(chord.quality).textWithoutBrackets;
+  // C9 is as short as C7, and says more.
+  final short = plain.length < full.length ? plain : full;
+  return [
+    chordName(chord, key),
+    if (short != full) _named(chord, key, short, hasBass: true),
+    if (chord.bass != null) _named(chord, key, short, hasBass: false),
+  ];
+}
+
+ChordName _named(PlayedChord chord, ChordKey key, String text, {required bool hasBass}) {
+  final bass = hasBass ? chord.bass : null;
   return (
     root: key.noteName(chord.root),
-    rest: ChordQuality.of(chord.quality).text + (bass == null ? '' : '/${key.noteName(bass)}'),
+    rest: text + (bass == null ? '' : '/${key.noteName(bass)}'),
   );
 }

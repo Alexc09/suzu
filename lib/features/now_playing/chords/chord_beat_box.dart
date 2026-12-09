@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import 'chord_colors.dart';
@@ -10,8 +11,8 @@ import 'chord_table.dart';
 import 'shown_chords.dart';
 import 'spoken_chord.dart';
 
-/// One beat of the table. The boxes of one chord stand close together, with round corners only at its
-/// two ends; its name is in the first one, and again where a row starts.
+/// One beat of the table. Every box looks the same; a chord's name is in its first one, and again where
+/// a row starts. The gaps around it are part of its tap area.
 class ChordBeatBox extends StatelessWidget {
   const ChordBeatBox({
     super.key,
@@ -38,11 +39,12 @@ class ChordBeatBox extends StatelessWidget {
   final double nameSize;
   final VoidCallback onTap;
 
-  static const double _endRadius = 14;
-  static const double _insideRadius = 4;
-  static const double _endInset = 3;
-  static const double _insideInset = 1;
-  static const EdgeInsets _namePadding = EdgeInsets.only(left: 12, right: 6);
+  static const EdgeInsets _gaps = EdgeInsets.only(
+    left: ChordTableSizes.gap / 2,
+    right: ChordTableSizes.gap / 2,
+    bottom: ChordTableSizes.gap,
+  );
+  static const EdgeInsets _namePadding = EdgeInsets.only(left: 10, right: 6);
   static const double _restShare = 0.7;
   static const FontWeight _againWeight = FontWeight(550);
   static const String _noChordDash = '–';
@@ -56,9 +58,8 @@ class ChordBeatBox extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        // The gap below is part of the tap area.
-        padding: const EdgeInsets.only(bottom: ChordTableSizes.gap),
-        child: _tile(context, isFirst: isFirst, isLast: box == item.endBox - 1),
+        padding: _gaps,
+        child: _tile(context, isFirst: isFirst),
       ),
     );
     if (!isFirst) return ExcludeSemantics(child: tile);
@@ -76,7 +77,7 @@ class ChordBeatBox extends StatelessWidget {
     );
   }
 
-  Widget _tile(BuildContext context, {required bool isFirst, required bool isLast}) {
+  Widget _tile(BuildContext context, {required bool isFirst}) {
     final colors = ChordColors.of(context);
     final name = chords.nameOf(chords.timeline.items[chordIndex]);
     final isAgain = isRowStart && !isFirst;
@@ -89,12 +90,7 @@ class ChordBeatBox extends StatelessWidget {
         : isAgain
         ? colors.nameAgain
         : colors.text;
-    Radius radius({required bool isEnd}) => Radius.circular(isEnd ? _endRadius : _insideRadius);
     return Container(
-      margin: EdgeInsets.only(
-        left: isFirst ? _endInset : _insideInset,
-        right: isLast ? _endInset : _insideInset,
-      ),
       decoration: BoxDecoration(
         color: isNow
             ? colors.accent
@@ -106,12 +102,9 @@ class ChordBeatBox extends StatelessWidget {
             ? colors.oddBeat
             : colors.tile,
         border: name == null && !isNow ? Border.all(color: colors.noChordBeatOutline) : null,
-        borderRadius: BorderRadius.horizontal(
-          left: radius(isEnd: isFirst),
-          right: radius(isEnd: isLast),
-        ),
+        borderRadius: BorderRadius.circular(AppRadii.chordBox),
       ),
-      padding: _namePadding - EdgeInsets.only(left: isFirst ? _endInset : _insideInset),
+      padding: _namePadding,
       alignment: Alignment.centerLeft,
       child: !isFirst && !isRowStart
           ? null
@@ -127,6 +120,7 @@ class ChordBeatBox extends StatelessWidget {
               color: ink,
               alignment: Alignment.centerLeft,
               restShare: _restShare,
+              shorterNames: chords.namesOf(chords.timeline.items[chordIndex]).skip(1).toList(),
               weight: isAgain ? _againWeight : null,
             ),
     );

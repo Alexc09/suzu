@@ -7,6 +7,7 @@ import '../../../data/backup/backup_file_exception.dart';
 import '../../../data/backup/backup_file_names.dart';
 import '../../../data/backup/backup_providers.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../data/chords/chords_settings.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../data/settings/settings_providers.dart';
@@ -109,6 +110,7 @@ class RestoreActions {
     await _ref.read(appSettingsProvider.notifier).reloadSaved();
     _ref.invalidate(lyricsSettingsProvider);
     _ref.invalidate(speedPitchProvider);
+    await _ref.read(chordsSettingsProvider.notifier).reloadSaved();
     _ref.read(settingsRestoredProvider)();
     await _ref.read(backupViewModelProvider.notifier).refresh();
   }

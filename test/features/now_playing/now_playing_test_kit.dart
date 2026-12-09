@@ -113,6 +113,11 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   @override
   void openSound(BuildContext context) => openSoundCount++;
 
+  int openChordSettingsCount = 0;
+
+  @override
+  Future<void> openChordSettings(BuildContext context) async => openChordSettingsCount++;
+
   @override
   Widget wrongTagView(
     BuildContext sheetContext,

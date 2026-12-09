@@ -285,7 +285,12 @@ void main() {
       final size =
           zip.findFile(backupAnalysisEntryName)!.size + zip.findFile(backupEmbeddingsEntryName)!.size;
       BackupDocument read(int maxAnalysisBytes) =>
-          decodeBackupZip(file, maxJsonBytes: 1 << 20, maxAnalysisBytes: maxAnalysisBytes);
+          decodeBackupZip(
+            file,
+            maxJsonBytes: 1 << 20,
+            maxAnalysisBytes: maxAnalysisBytes,
+            maxChordsBytes: 1 << 20,
+          );
       expect(read(size).analysis!.songs, hasLength(2));
       expect(read(size - 1).analysis, isNull);
       expect(read(size - 1).playlists, hasLength(1));

@@ -8181,6 +8181,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
+  String get chordsAnalysingDetailedText =>
+      'Detailed chords take a few minutes. After analysis, they are saved for this song, so you don’t have to do it again. You can keep listening.';
+
+  @override
+  String get chordsUseFast => 'Use Fast for this song';
+
+  @override
   String get chordsNotAnalysed => 'This song isn’t analysed yet';
 
   @override
@@ -8197,6 +8204,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordsAiNote => 'Detected by AI. Some chords can be wrong.';
+
+  @override
+  String get chordsAiNoteShort => 'Detected by AI, can be wrong.';
+
+  @override
+  String get chordsGetDetailed => 'Get detailed ones';
+
+  @override
+  String get chordsDetailedFailed => 'The detailed chords didn’t work.';
+
+  @override
+  String get chordsDetailedWaiting => 'Detailed chords: waiting for another song…';
+
+  @override
+  String chordsDetailedWorking(int percent) {
+    return 'Working out detailed chords… $percent%';
+  }
+
+  @override
+  String chordsFastWorking(int percent) {
+    return 'Working out fast chords… $percent%';
+  }
+
+  @override
+  String get chordsDetailedReady => 'Detailed chords are ready';
+
+  @override
+  String get chordsModelFast => 'Fast';
+
+  @override
+  String get chordsModelFastText =>
+      'Uses a smaller model, ChordMini BTC. Basic chords (M, m, 7, sus, aug, dim).';
+
+  @override
+  String get chordsModelDetailed => 'Detailed';
+
+  @override
+  String get chordsModelDetailedText =>
+      'Uses a larger model, Tsumugi Chords. Knows more chord types, such as C/E, add and alt. Takes a few minutes for each song.';
+
+  @override
+  String chordsModelChip(String model) {
+    return '$model chords. Change for this song';
+  }
+
+  @override
+  String get chordsOfThisSong => 'Chords of this song';
+
+  @override
+  String chordsWorkingOnSong(int percent) {
+    return 'Working on this song… $percent%';
+  }
+
+  @override
+  String get chordsWaitingForSong => 'Waiting for another song…';
+
+  @override
+  String get chordsModelFailed => 'Didn’t work. Tap to try again.';
+
+  @override
+  String get chordsForEverySong => 'For every song';
+
+  @override
+  String get chordsDetail => 'Chord detail';
 
   @override
   String get chordsNext => 'Next';
@@ -8292,6 +8363,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String chordsSoundsLike(String chord) {
     return 'sounds like $chord';
+  }
+
+  @override
+  String chordsBassNote(String note) {
+    return 'Bass note: $note';
   }
 
   @override

@@ -64,7 +64,63 @@ void main() {
     expect(frets(chord(5), ChordInstrument.guitar), '1 3 3 2 1 1');
     expect(frets(chord(0), ChordInstrument.ukulele), '0 0 0 3');
     expect(frets(chord(0), ChordInstrument.bass), 'x 3 5 5');
-    expect(frets(chord(0, '', 4), ChordInstrument.bass), '0 x 2 x', reason: 'C/E starts on E');
+  });
+
+  test('every slash chord: only right notes, the bass note lowest or named in words', () {
+    var known = 0;
+    for (final quality in chordQualityNames) {
+      for (var root = 0; root < semitonesInOctave; root++) {
+        for (var bass = 0; bass < semitonesInOctave; bass++) {
+          if (bass == root) continue;
+          final played = chord(root, quality, bass);
+          final why = '$root "$quality" / $bass';
+          final chordNotes = {
+            for (final note in ChordQuality.of(quality).pitchClasses) pitchClass(root + note),
+          };
+          for (final instrument in ChordInstrument.values.where((i) => i.strings.isNotEmpty)) {
+            final shape = fretShape(played, instrument);
+            final notes = [
+              for (final (string, fret) in shape.frets.indexed)
+                if (fret != null) pitchClass(instrument.strings[string] + fret),
+            ];
+            expect({...chordNotes, bass}.containsAll(notes), isTrue, reason: '$why $instrument');
+            expect(shape.fingers.every((finger) => finger <= 4), isTrue, reason: why);
+            final pressed = shape.frets.whereType<int>().where((fret) => fret > 0);
+            for (final fret in pressed) {
+              expect(fret - shape.lowestPressedFret, lessThan(4), reason: '$why $instrument');
+            }
+            if (isBassInShape(played, instrument)) {
+              expect(notes.first, bass, reason: '$why $instrument');
+              if (instrument == ChordInstrument.guitar) known++;
+            } else {
+              expect(shape.frets, fretShape(chord(root, quality), instrument).frets);
+            }
+          }
+          final piano = pianoShape(played);
+          expect(piano.leftHandKey, bass);
+          expect(piano.keys.first, greaterThan(bass), reason: why);
+          expect(piano.keys.last, lessThan(pianoKeyCount), reason: why);
+          expect(piano.keys.toSet(), hasLength(piano.fingers.length), reason: why);
+          expect(chordNotes.containsAll(piano.keys.map(pitchClass)), isTrue, reason: why);
+        }
+      }
+    }
+    expect(known, 47);
+    expect(frets(chord(0, '', 4), ChordInstrument.guitar), '0 3 2 0 1 0');
+    expect(frets(chord(0, '', 4), ChordInstrument.bass), '0 3 2 x', reason: 'E, then C and E');
+    expect(pianoShape(chord(0, '', 4)).keys, [12, 16, 19]);
+    expect(pianoShape(chord(7, '', 2)).keys, [7, 11, 14]);
+  });
+
+  test('in a small place the brackets go first, then the bass note', () {
+    List<String> names(PlayedChord chord) => [
+      for (final name in chordNames(chord, const ChordKey(0))) name.root + name.rest,
+    ];
+    expect(names(chord(0)), ['C']);
+    expect(names(chord(0, '', 4)), ['C/E', 'C']);
+    expect(names(chord(6, 'mM7', 10)), ['F♯m(maj7)/A♯', 'F♯m/A♯', 'F♯m']);
+    expect(names(chord(0, '7(9,b13)')), ['C9♭13', 'C7']);
+    expect(names(chord(0, 'm7(9)')), ['Cm9'], reason: 'Cm7 is no shorter');
   });
 
   test('a kind without a shape gets the fullest simpler chord', () {

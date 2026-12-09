@@ -20,7 +20,7 @@
          Counts only the songs in this update ("1 of 3 songs updated"). -->
     <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
     <!-- While the detailed chords of a song are worked out. -->
-    <string name="chords_notification_title">Finding chords</string>
+    <string name="chords_notification_title">Analysing chords</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>

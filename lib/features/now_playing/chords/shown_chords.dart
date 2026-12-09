@@ -28,6 +28,26 @@ class ShownChords {
     null => null,
   };
 
+  /// The full name first, then shorter ones for a small place; empty for "no chord".
+  List<ChordName> namesOf(TimelineChord item) => switch (heldOf(item)) {
+    final held? => chordNames(held, key),
+    null => const [],
+  };
+
+  /// Without a capo: the bass note, when the shape leaves it out.
+  String? bassNoteOf(TimelineChord item) {
+    final held = heldOf(item);
+    if (held == null || settings.isOverview || settings.capo > 0) return null;
+    return isBassInShape(held, instrument) ? null : key.noteName(held.bass!);
+  }
+
+  /// Some chords of this song have the line "Bass note: E". Its place then stays at every chord, so the
+  /// shapes keep their size.
+  late final bool hasBassNotes = timeline.items.any((item) => bassNoteOf(item) != null);
+
+  /// Whether [ShapeLine] takes room at [item].
+  bool hasLineAt(TimelineChord item) => hasBassNotes || heardNameOf(item) != null;
+
   /// With a capo: the chord one hears.
   ChordName? heardNameOf(TimelineChord item) {
     final heard = playedChord(item.chord, semitones: pitchSemitones);

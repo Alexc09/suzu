@@ -13,6 +13,17 @@ const Map<ChordModel, int> chordModelVersions = {ChordModel.fast: 1, ChordModel.
 /// A rescan can read the same file's length a little differently; a trim changes it by more.
 const int _sameLengthToleranceMs = 1000;
 
+/// Whether saved chords still count: made by this version of [model], for a song as long as it is
+/// now.
+bool isChordResultUsable(
+  ChordModel model, {
+  required int modelVersion,
+  required int analysedDurationMs,
+  required int songDurationMs,
+}) =>
+    modelVersion == chordModelVersions[model] &&
+    (analysedDurationMs - songDurationMs).abs() <= _sameLengthToleranceMs;
+
 /// The chords saved in the app's own data, for each song and model. Song files are never changed.
 class ChordsRepository {
   ChordsRepository(this._db, this._clock);
@@ -24,8 +35,12 @@ class ChordsRepository {
   Stream<SongChords?> watchChords(int songId, ChordModel model, {required int songDurationMs}) =>
       _db.chordQueries.watch(songId, model).map((row) {
         if (row == null ||
-            row.modelVersion != chordModelVersions[model] ||
-            (row.songDurationMs - songDurationMs).abs() > _sameLengthToleranceMs) {
+            !isChordResultUsable(
+              model,
+              modelVersion: row.modelVersion,
+              analysedDurationMs: row.songDurationMs,
+              songDurationMs: songDurationMs,
+            )) {
           return null;
         }
         return songChordsFromJsonText(row.chordsJson, model);
@@ -43,6 +58,13 @@ class ChordsRepository {
           analysedAt: _clock(),
         ),
       );
+
+  /// The user's pick for this song alone; null: it follows the setting.
+  Stream<ChordModel?> watchPick(int songId) => _db.chordQueries.watchPick(songId);
+
+  Future<ChordModel?> pickOf(int songId) => _db.chordQueries.pickOf(songId);
+
+  Future<void> savePick(int songId, ChordModel model) => _db.chordQueries.savePick(songId, model);
 }
 
 final chordsRepositoryProvider = Provider<ChordsRepository>(

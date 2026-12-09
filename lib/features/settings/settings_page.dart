@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/format/clock_time_format.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
@@ -23,6 +24,7 @@ import 'look_section.dart';
 import 'open_source_sheet.dart';
 import 'reanalyse_sheet.dart';
 import 'car_section.dart';
+import 'chords_section.dart';
 import 'lyrics_section.dart';
 import 'playback/playback_settings_row.dart';
 import 'saved_tags_import_view_model.dart';
@@ -30,13 +32,55 @@ import 'settings_ports.dart';
 import 'whats_new/whats_new_row.dart';
 import '../../core/widgets/settings_group.dart';
 
-/// Settings (spec §4.20): Library, Playback, Sound, AI features, Lyrics, Car and
+/// Settings (spec §4.20): Library, Playback, Sound, AI features, Lyrics, Chords, Car and
 /// Bluetooth, Backup, Look and About.
-class SettingsPage extends ConsumerWidget {
-  const SettingsPage({super.key});
+class SettingsPage extends ConsumerStatefulWidget {
+  const SettingsPage({super.key, this.startsAtChords = false});
+
+  /// Opens with the group Chords at the top (from the chords in Now playing).
+  final bool startsAtChords;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends ConsumerState<SettingsPage> {
+  final GlobalKey _chordsKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startsAtChords) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToChords();
+        // Rows above can appear a moment later, when what they show has been read.
+        final opening = ModalRoute.of(context)?.animation;
+        void onStatus(AnimationStatus status) {
+          if (!status.isCompleted) return;
+          opening?.removeStatusListener(onStatus);
+          if (mounted) WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToChords());
+        }
+
+        opening?.addStatusListener(onStatus);
+      });
+    }
+  }
+
+  void _scrollToChords() {
+    final group = mounted ? _chordsKey.currentContext : null;
+    if (group == null) return;
+    final box = group.findRenderObject()!;
+    final position = Scrollable.of(group).position;
+    // The top bar lies over the list.
+    final top =
+        RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset -
+        MediaQuery.paddingOf(context).top -
+        AppSizes.topBarHeight;
+    position.jumpTo(top.clamp(0, position.maxScrollExtent));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     ref.listen(savedTagsImportProvider, (_, next) => _onImportChanged(context, ref, next));
     return TabPageScaffold(
@@ -49,6 +93,7 @@ class SettingsPage extends ConsumerWidget {
         const SliverToBoxAdapter(child: _SoundGroup()),
         const SliverToBoxAdapter(child: _AiGroup()),
         const SliverToBoxAdapter(child: LyricsSection()),
+        SliverToBoxAdapter(child: ChordsSection(key: _chordsKey)),
         const SliverToBoxAdapter(child: CarSection()),
         const SliverToBoxAdapter(child: BackupSettingsGroup()),
         const SliverToBoxAdapter(child: LookSection()),
