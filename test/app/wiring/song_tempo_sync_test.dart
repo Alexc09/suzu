@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/song_tempo_sync.dart';
 import 'package:music_player/data/database/app_database.dart';
-import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/platform/fake_sound_service.dart';
 import 'package:music_player/platform/providers.dart';
