@@ -104,6 +104,38 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
         songAnalysis.source.equalsValue(AnalysisSource.phone) & filter,
       );
 
+  /// Every present song's BPM by MediaStore id: the user's own where there is one, else the
+  /// analysis'. Songs without one are left out.
+  Future<Map<int, double>> presentBpmByMediaStoreId() async {
+    final labelFixes = attachedDatabase.labelFixes;
+    final query =
+        selectOnly(songs).join([
+            leftOuterJoin(songAnalysis, songAnalysis.songId.equalsExp(songs.id), useColumns: false),
+          ])
+          ..addColumns([songs.id, songs.mediaStoreId, songAnalysis.bpm])
+          ..where(songs.isMissing.equals(false));
+    final fixes =
+        await (select(labelFixes)
+              ..where((f) => f.field.equalsValue(LabelField.bpm))
+              ..orderBy([(f) => OrderingTerm.asc(f.id)]))
+            .get();
+    final fixedBpm = <int, double?>{};
+    for (final fix in fixes) {
+      final songId = fix.songId;
+      if (songId == null) continue;
+      if (fix.action == LabelFixAction.clear) fixedBpm[songId] = null;
+      final bpm = double.tryParse(fix.value ?? '');
+      if (fix.action == LabelFixAction.set && bpm != null) fixedBpm[songId] = bpm;
+    }
+    final tempos = <int, double>{};
+    for (final row in await query.get()) {
+      final songId = row.read(songs.id)!;
+      final bpm = fixedBpm.containsKey(songId) ? fixedBpm[songId] : row.read(songAnalysis.bpm);
+      if (bpm != null && bpm > 0) tempos[row.read(songs.mediaStoreId)!] = bpm;
+    }
+    return tempos;
+  }
+
   Future<List<int>> _presentMediaStoreIds(Expression<bool> filter) async {
     final query =
         selectOnly(songAnalysis).join([

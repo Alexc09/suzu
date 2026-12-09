@@ -847,12 +847,66 @@ abstract class SoundHostApi {
   /// measured: a restored backup brings many songs' at once. Returns when it is on the disk.
   @async
   void saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
+
+  /// Replaces every song's BPM by MediaStore id, for the delay effect: playback needs it also while
+  /// Flutter is not running. Returns when it is on the disk.
+  @async
+  void replaceSongTempos(Map<int, double> bpmByMediaStoreId);
 }
 
 /// Kotlin → Flutter: sent when the output changes or a new device connects.
 @FlutterApi()
 abstract class SoundEvents {
   void onSoundStateChanged(SoundState state);
+}
+
+// Sound effects: one set for every song and output.
+
+enum ReverbRoom { smallRoom, stage, hall }
+
+/// Amounts are percent, 0 = off.
+class SoundEffects {
+  SoundEffects({
+    required this.isOn,
+    required this.reverb,
+    required this.room,
+    required this.delay,
+    required this.chorus,
+    required this.flanger,
+    required this.lowerVocals,
+    required this.stereoWidth,
+    required this.lofi,
+  });
+
+  /// False plays the original and keeps the amounts.
+  bool isOn;
+  int reverb;
+  ReverbRoom room;
+  int delay;
+  int chorus;
+  int flanger;
+  int lowerVocals;
+
+  /// -100 (mono) to 100 (double), 0 = original.
+  int stereoWidth;
+  int lofi;
+}
+
+@HostApi()
+abstract class EffectsHostApi {
+  SoundEffects getSoundEffects();
+
+  /// Plays with [effects] at once and saves them shortly after; many calls per second are fine.
+  void setSoundEffects(SoundEffects effects);
+
+  /// Whether the playing song is mono; the last one's answer while nothing plays.
+  bool isSongMono();
+}
+
+/// Kotlin → Flutter: sent when the answer of [EffectsHostApi.isSongMono] changes.
+@FlutterApi()
+abstract class EffectsEvents {
+  void onSongMonoChanged(bool isMono);
 }
 
 // ---------------------------------------------------------------------------

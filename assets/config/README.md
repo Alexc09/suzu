@@ -115,6 +115,13 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `sound.loudnessTargetsLufs` | `[-18, -14, -11]` | three rising numbers, −30–0 | Loudness levelling targets Quiet, Normal and Loud, in LUFS. |
 | `sound.autoEqResultLimit` | 50 | 5–500 | "Find your headphones" shows at most this many results; typing more narrows the list. |
 | `sound.autoEqPopularIds` | 8 well-known models | ids from `assets/autoeq/autoeq.json` | "Popular models", shown when the search is empty, in this order. The content test checks each id is in the AutoEq file. |
+| `effects.step` | 5 | 1–25 | EQ & FX: a drag on a tile, and the screen reader, move in steps of this many %. |
+| `effects.widthCatch` | 10 | 0–40 | A finger on Stereo width stays on the original this near to it. |
+| `effects.startRoom` | `"stage"` | `smallRoom`, `stage`, `hall` | Reverb's room until the user picks one, and after Clear. |
+| `effects.ranges.<effect>.max` | 100 | 5–100 | The amount at the right end of the tile. The effects: `reverb`, `delay`, `chorus`, `flanger`, `lofi`, `lowerVocals`, `stereoWidth`. |
+| `effects.ranges.stereoWidth.min` | −100 | −100–0 | The amount at the left end: −100 is mono. The others start at 0. |
+| `effects.ranges.<effect>.start` | 35, 30, 40, 40, 50, 80, 40 | not 0, up to `max` | The amount when a tile is first switched on (in the order above). |
+| `effects.readyMade` | 4 sounds | see below | The chips under "Ready-made", in this order. Each has an `id` (`slowed`, `singAlong`, `lofi`, `concertHall`: the app's names for them), any of the effects with an amount, `room` for Reverb, and if it changes them `speed` (1 is normal) and `pitchSemitones`. One bad entry means the built-in list. |
 | `playlistImport.durationToleranceSeconds` | 2 | 0–60 | Playlists › Import playlist: when a line of the file gives only a file name that several songs share, the song whose length is within this many seconds of the line's `#EXTINF` length is taken. If none or several are that close, the song counts as not on this phone. |
 | `backup.keepCount` | 10 | 1–1000 | Settings › Backup: the backup folder keeps this many backups. After each new backup, older files named `backup-…zip` are deleted; other files in the folder are never touched. |
 | `backup.restoreDurationToleranceSeconds` | 2 | 0–60 | Restore from backup on another phone: a song not found by path or by folder and file name is matched by title and artist when exactly one such song is within this many seconds of its length. |

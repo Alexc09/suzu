@@ -5994,7 +5994,153 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCreditLrclibText => 'Only when “Find lyrics online” is on';
 
   @override
-  String get soundTitle => 'Sound';
+  String get effectsTitle => 'EQ & FX';
+
+  @override
+  String get effectsSettingsSubtitle => 'Equalizer, effects and headphones';
+
+  @override
+  String effectsEqualizerSummary(String preset, String output) {
+    return '$preset · $output';
+  }
+
+  @override
+  String effectsPresetWithAutoEq(String preset) {
+    return '$preset + AutoEq';
+  }
+
+  @override
+  String get effectsBarTitle => 'Effects';
+
+  @override
+  String get effectsOff => 'Off';
+
+  @override
+  String get effectsAllOff => 'Off. You hear the original.';
+
+  @override
+  String effectsCountOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count effects on',
+      one: '1 effect on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get effectsHint => 'Tap a tile to switch it on. Drag it sideways to set how much.';
+
+  @override
+  String get effectsClear => 'Clear';
+
+  @override
+  String get effectsClearLabel => 'Clear all effects';
+
+  @override
+  String get effectsCleared => 'Effects cleared';
+
+  @override
+  String get effectsReadyMade => 'Ready-made';
+
+  @override
+  String get effectsSlowedReverb => 'Slowed + reverb';
+
+  @override
+  String get effectsSingAlong => 'Sing along';
+
+  @override
+  String get effectsConcertHall => 'Concert hall';
+
+  @override
+  String get effectsSlowed => 'Slowed';
+
+  @override
+  String get effectsLowerPitch => 'Lower pitch';
+
+  @override
+  String get effectsReverb => 'Reverb';
+
+  @override
+  String get effectsDelay => 'Delay';
+
+  @override
+  String get effectsChorus => 'Chorus';
+
+  @override
+  String get effectsFlanger => 'Flanger';
+
+  @override
+  String get effectsLofi => 'Lo-fi';
+
+  @override
+  String get effectsLowerVocals => 'Lower the vocals';
+
+  @override
+  String get effectsStereoWidth => 'Stereo width';
+
+  @override
+  String get effectsRoomLabel => 'Kind of room';
+
+  @override
+  String get effectsSmallRoom => 'Small room';
+
+  @override
+  String get effectsStage => 'Stage';
+
+  @override
+  String get effectsHall => 'Hall';
+
+  @override
+  String effectsPercent(int amount) {
+    return '$amount%';
+  }
+
+  @override
+  String effectsWider(int amount) {
+    return '$amount% wider';
+  }
+
+  @override
+  String effectsNarrower(int amount) {
+    return '$amount% narrower';
+  }
+
+  @override
+  String get effectsOriginalWidth => 'Original';
+
+  @override
+  String get effectsTileOnHint => 'switch on';
+
+  @override
+  String get effectsTileOffHint => 'switch off';
+
+  @override
+  String get effectsMonoVocals => 'This song is mono, so this works only a little.';
+
+  @override
+  String get effectsMonoWidth => 'This song is mono, so you won’t hear a difference.';
+
+  @override
+  String effectsMonoLine(String effect) {
+    return '$effect: ';
+  }
+
+  @override
+  String get effectsStay =>
+      'Effects stay on for every song and every output until you switch them off.';
+
+  @override
+  String get effectsBadge => 'FX';
+
+  @override
+  String effectsBadgeLabel(String names) {
+    return 'Effects on: $names. Open effects';
+  }
+
+  @override
+  String get soundTitle => 'Equalizer';
 
   @override
   String soundPlayingOn(String output) {
@@ -6331,12 +6477,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get soundSettingsEqualizer => 'Equalizer';
-
-  @override
-  String get soundSettingsEqualizerSubtitle => 'Presets, bass and treble';
-
-  @override
   String get soundSettingsLevelling => 'Loudness levelling';
 
   @override
@@ -6344,9 +6484,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soundSettingsGroup => 'Sound';
-
-  @override
-  String get soundNowPlayingAction => 'Sound';
 
   @override
   String autoEqSubtitle(String output) {

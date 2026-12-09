@@ -50,21 +50,50 @@ class BottomSheetFrame extends StatelessWidget {
   /// For a short form (a name field and its buttons). See [SheetLayout.keepsEndInView].
   final bool keepsEndInView;
 
+  @override
+  Widget build(BuildContext context) => SheetLayout(
+    head: SheetHead(
+      title: title,
+      subtitle: subtitle,
+      subtitleMaxLines: subtitleMaxLines,
+      isSubtitleProminent: isSubtitleProminent,
+    ),
+    pinned: pinned,
+    footer: footer,
+    keepsEndInView: keepsEndInView,
+    child: child,
+  );
+}
+
+/// The drag handle, the title and the subtitle of a [BottomSheetFrame], for a sheet that lays itself
+/// out.
+class SheetHead extends StatelessWidget {
+  const SheetHead({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.subtitleMaxLines = 2,
+    this.isSubtitleProminent = false,
+  });
+
+  final String title;
+  final String? subtitle;
+
+  /// See [BottomSheetFrame.subtitleMaxLines].
+  final int subtitleMaxLines;
+
+  /// See [BottomSheetFrame.isSubtitleProminent].
+  final bool isSubtitleProminent;
+
   static const double _handleAreaHeight = 36;
   static const double _handleWidth = 32;
   static const double _handleHeight = 4;
   static const double _handleOpacity = 0.45;
 
   @override
-  Widget build(BuildContext context) => SheetLayout(
-    head: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [_handle(context), _header(context)],
-    ),
-    pinned: pinned,
-    footer: footer,
-    keepsEndInView: keepsEndInView,
-    child: child,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [_handle(context), _header(context)],
   );
 
   Widget _handle(BuildContext context) => Semantics(
@@ -130,8 +159,30 @@ class SheetActions extends StatelessWidget {
   Widget build(BuildContext context) => EvenButtonRow(gap: gap, children: children);
 }
 
+/// How much of the screen a sheet may take.
+enum SheetSize {
+  normal,
+
+  /// EQ & FX: a little higher, and in landscape as wide as the screen, with two columns.
+  large;
+
+  static const double _largeHeight = 0.9;
+  static const double _largeLandscapeHeight = 0.92;
+
+  double maxHeightOn(Size screen) =>
+      screen.height *
+      switch (this) {
+        normal => AppSizes.sheetMaxHeightFraction,
+        large => screen.width > screen.height ? _largeLandscapeHeight : _largeHeight,
+      };
+
+  double maxWidthOn(Size screen) => this == large && screen.width > screen.height
+      ? double.infinity
+      : _SheetPlace.maxWidth + 2 * _SheetPlace.margin;
+}
+
 /// Opens a sheet: a piece of glass [_SheetPlace.margin] from the screen's edges, at most 86% of the
-/// screen high, over the dimmed page. Drag down or tap the dimmed page to close (Flutter's own
+/// screen high (or as [size] says), over the dimmed page. Drag down or tap the dimmed page to close (Flutter's own
 /// thresholds, close to the prototype's 110 dp / 0.5 dp/ms), unless a [SheetLock] in it says no. Use no other way to open a sheet.
 /// Clears the snackbar first, so it never covers the sheet (design 2026-12-05).
 ///
@@ -139,7 +190,11 @@ class SheetActions extends StatelessWidget {
 /// navigation instead of sliding under them (review R1-D01). The height limit follows the screen,
 /// so it stays right after a rotation. It has the app's own colours: from [context] Flutter would take
 /// a copy of the page's or the sheet's below, which stays light when the phone turns dark.
-Future<T?> showAppBottomSheet<T>({required BuildContext context, required WidgetBuilder builder}) {
+Future<T?> showAppBottomSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  SheetSize size = SheetSize.normal,
+}) {
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   return showModalBottomSheet<T>(
     context: Navigator.of(context, rootNavigator: true).context,
@@ -150,14 +205,17 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
     // Material stays invisible; nothing may cut off the glass's shadow.
     backgroundColor: Colors.transparent,
     clipBehavior: Clip.none,
-    constraints: const BoxConstraints(maxWidth: _SheetPlace.maxWidth + 2 * _SheetPlace.margin),
+    // _SheetPlace limits the width, so it stays right after a rotation.
+    constraints: const BoxConstraints(),
     sheetAnimationStyle: AnimationStyle(
       duration: AppMotion.standard.settleDuration,
       reverseDuration: AppMotion.standard.settleDuration,
       curve: AppMotion.standard.curve,
       reverseCurve: AppMotion.standard.curve.flipped,
     ),
-    builder: (_) => SheetLockArea(child: _SheetPlace(builder: builder)),
+    builder: (_) => SheetLockArea(
+      child: _SheetPlace(size: size, builder: builder),
+    ),
   );
 }
 
@@ -168,8 +226,9 @@ Future<T?> showAppBottomSheet<T>({required BuildContext context, required Widget
 /// The bottom padding of that [MediaQuery] is the space the sheet's content keeps from the glass's
 /// lower edge.
 class _SheetPlace extends StatelessWidget {
-  const _SheetPlace({required this.builder});
+  const _SheetPlace({required this.size, required this.builder});
 
+  final SheetSize size;
   final WidgetBuilder builder;
 
   static const double margin = 8;
@@ -193,10 +252,11 @@ class _SheetPlace extends StatelessWidget {
       _bottomPadding,
       media.padding.bottom - margin - SheetLayout.bodyBottom,
     );
-    return Padding(
+    return Container(
+      constraints: BoxConstraints(maxWidth: size.maxWidthOn(media.size)),
       padding: EdgeInsets.fromLTRB(margin, 0, margin, margin + media.viewInsets.bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: media.size.height * AppSizes.sheetMaxHeightFraction),
+        constraints: BoxConstraints(maxHeight: size.maxHeightOn(media.size)),
         child: GlassPane(
           kind: GlassKind.sheet,
           child: MediaQuery(

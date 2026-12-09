@@ -38,6 +38,10 @@ class PigeonSoundService implements SoundService {
   Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId) =>
       _hostApi.saveMeasuredLoudness(lufsByMediaStoreId);
 
+  @override
+  Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId) =>
+      _hostApi.replaceSongTempos(bpmByMediaStoreId);
+
   void dispose() {
     pg.SoundEvents.setUp(null);
     _states.close();

@@ -49,3 +49,6 @@ add_subdirectory(tempokey)
 
 # MP3 decoding for the analysis (AudioDecoder), in the app's own process instead of MediaCodec.
 add_subdirectory(mp3decoder)
+
+# Sound effects of playback (NativeEffects): DaisySP and CloudSeedCore (MIT) kept as source in effects/ (README there).
+add_subdirectory(effects)

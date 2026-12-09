@@ -46,9 +46,13 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showFloatingMessage(
   DismissDirection? dismissDirection,
 }) => (messenger..removeCurrentSnackBar()).showSnackBar(
   SnackBar(
-    content: _MessageMotion(
-      kind: kind,
-      child: GlassPane(kind: kind.glass, child: content),
+    content: MetaData(
+      metaData: kind,
+      behavior: HitTestBehavior.opaque,
+      child: _MessageMotion(
+        kind: kind,
+        child: GlassPane(kind: kind.glass, child: content),
+      ),
     ),
     behavior: SnackBarBehavior.floating,
     backgroundColor: Colors.transparent,

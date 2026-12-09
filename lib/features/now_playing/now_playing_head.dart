@@ -16,6 +16,10 @@ import 'sleep_timer/sleep_timer.dart';
 import 'sleep_timer/sleep_timer_sheet.dart';
 import 'song_info_sheet.dart';
 import 'speed_pitch_badge.dart';
+import '../../core/speed_pitch/speed_badge.dart';
+import '../../data/playback/speed_pitch_controller.dart';
+import '../../data/sound/effects_controller.dart';
+import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
 /// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch when
@@ -96,6 +100,9 @@ class NowPlayingHead extends ConsumerWidget {
   static const double _height = 56;
   static const double _gap = AppSpacing.xs;
 
+  /// Above this text size the speed badge goes speed over pitch beside FX.
+  static const double _largestBesideScale = 1.3;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -105,6 +112,11 @@ class NowPlayingHead extends ConsumerWidget {
     final listName =
         ref.watch(nowPlayingSessionProvider.select((s) => s.listName)) ?? l10n.navLibrary;
     final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
+    final hasEffects = ref.watch(effectsSummaryProvider.select((summary) => summary.isPlaying));
+    final isLargeText = MediaQuery.textScalerOf(context).scale(1) > _largestBesideScale;
+    final hasSpeed = !ref.watch(speedPitchProvider.select((value) => value.isNormal));
+    // Both badges need the width (design `.ch-big .has-fx .np-from`).
+    final isFromHidden = isLargeText && hasEffects && hasSpeed;
     // At least 56 high; grows at large text so "Playing from" and the list name never clip.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _height),
@@ -113,24 +125,31 @@ class NowPlayingHead extends ConsumerWidget {
         children: [
           const NowPlayingCloseButton(),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  l10n.nowPlayingPlayingFrom,
-                  style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-                ),
-                Text(
-                  listName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NowPlayingText.listName.copyWith(color: colors.onSurface),
-                ),
-                if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
-              ],
+            child: Visibility.maintain(
+              visible: !isFromHidden,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    l10n.nowPlayingPlayingFrom,
+                    style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  Text(
+                    listName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NowPlayingText.listName.copyWith(color: colors.onSurface),
+                  ),
+                  if (shuffleKind != ShuffleKind.off) _ShuffleLine(kind: shuffleKind),
+                ],
+              ),
             ),
           ),
-          const NowPlayingSpeedBadge(placeholder: SizedBox.shrink()),
+          NowPlayingSpeedBadge(
+            placeholder: const SizedBox.shrink(),
+            isStacked: isLargeText && hasEffects,
+          ),
+          if (hasEffects) const _EffectsBadge(),
           menuButton ?? const SizedBox(width: AppSizes.iconButton),
         ],
       ),
@@ -147,6 +166,23 @@ class NowPlayingCloseButton extends StatelessWidget {
     tooltip: AppLocalizations.of(context).nowPlayingClose,
     icon: const Icon(AppIcons.keyboardArrowDown),
   );
+}
+
+/// "FX" while effects play: opens "EQ & FX". The mini player has no sign.
+class _EffectsBadge extends ConsumerWidget {
+  const _EffectsBadge();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final summary = ref.watch(effectsSummaryProvider);
+    return SpeedBadge(
+      text: l10n.effectsBadge,
+      hasIcon: false,
+      semanticLabel: l10n.effectsBadgeLabel(EffectsWording(l10n).names(summary)),
+      onTap: () => ref.read(nowPlayingHostProvider).openEffects(context),
+    );
+  }
 }
 
 /// The third line under "Playing from": "Shuffle on" or "Shuffle by similarity on" (design

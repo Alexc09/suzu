@@ -18,6 +18,7 @@ export 'models/song_chords.dart';
 export 'models/song_failure.dart';
 export 'models/song_play_event.dart';
 export 'models/song_record.dart';
+export 'models/sound_effects.dart';
 export 'models/sound_settings.dart';
 export 'models/text_file.dart';
 

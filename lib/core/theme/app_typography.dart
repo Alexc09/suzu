@@ -257,6 +257,25 @@ abstract final class NowPlayingText {
   static final TextStyle chipLabel = _body(13, 18, FontWeight.w400);
 }
 
+/// The sheet "EQ & FX" (design tonal-fx.css).
+abstract final class AppEffectsText {
+  static final TextStyle barTitle = _display(20, 24, FontWeight.w700);
+  static final TextStyle barLine = _body(13, 18, FontWeight.w400);
+  static final TextStyle clear = _body(14, 20, AppFontWeights.semiBoldPlus);
+  static final TextStyle hint = _body(14, 20, FontWeight.w400);
+  static final TextStyle tileName = _body(15, 20, FontWeight.w600);
+  static final TextStyle tileAmount = _body(
+    13,
+    18,
+    FontWeight.w400,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+  static final TextStyle tileAmountOn = tileAmount.copyWith(
+    fontWeight: AppFontWeights.semiBoldPlus,
+  );
+  static final TextStyle monoLine = _body(13, 18, FontWeight.w400);
+  static final TextStyle lastLine = _body(12, 17, FontWeight.w400);
+}
+
 /// The chords view's text (design tonal-chords.css). Chord names have their own sizes for large text,
 /// because a name must fit its place: they never grow with the text size by themselves.
 abstract final class AppChordsText {

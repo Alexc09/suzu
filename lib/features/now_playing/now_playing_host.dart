@@ -15,9 +15,7 @@ class NowPlayingSession {
 
   @override
   bool operator ==(Object other) =>
-      other is NowPlayingSession &&
-      other.listName == listName &&
-      other.shuffleKind == shuffleKind;
+      other is NowPlayingSession && other.listName == listName && other.shuffleKind == shuffleKind;
 
   @override
   int get hashCode => Object.hash(listName, shuffleKind);
@@ -38,8 +36,8 @@ abstract interface class NowPlayingHost {
 
   void openQueue(BuildContext context);
 
-  /// Opens the Sound page (equalizer, loudness levelling).
-  void openSound(BuildContext context);
+  /// Opens the sheet "EQ & FX" (the equalizer page is one tap further).
+  void openEffects(BuildContext context);
 
   /// Opens Settings at the group Chords; ends when the user comes back.
   Future<void> openChordSettings(BuildContext context);
@@ -73,9 +71,8 @@ abstract interface class NowPlayingHost {
 class UnwiredNowPlayingHost implements NowPlayingHost {
   const UnwiredNowPlayingHost();
 
-  static Never _unwired() => throw StateError(
-    'nowPlayingHostProvider is not wired: override it in lib/app.',
-  );
+  static Never _unwired() =>
+      throw StateError('nowPlayingHostProvider is not wired: override it in lib/app.');
 
   @override
   Future<void> chooseShuffle(BuildContext context) async => _unwired();
@@ -90,7 +87,7 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   void openQueue(BuildContext context) => _unwired();
 
   @override
-  void openSound(BuildContext context) => _unwired();
+  void openEffects(BuildContext context) => _unwired();
 
   @override
   Future<void> openChordSettings(BuildContext context) async => _unwired();
@@ -113,15 +110,10 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   }) => _unwired();
 
   @override
-  void undoFamilyFix(BuildContext context, int songId, TagFamily family) =>
-      _unwired();
+  void undoFamilyFix(BuildContext context, int songId, TagFamily family) => _unwired();
 }
 
-final nowPlayingHostProvider = Provider<NowPlayingHost>(
-  (ref) => const UnwiredNowPlayingHost(),
-);
+final nowPlayingHostProvider = Provider<NowPlayingHost>((ref) => const UnwiredNowPlayingHost());
 
 /// The session; the app overrides it with one that follows the player bar's controller.
-final nowPlayingSessionProvider = Provider<NowPlayingSession>(
-  (ref) => const NowPlayingSession(),
-);
+final nowPlayingSessionProvider = Provider<NowPlayingSession>((ref) => const NowPlayingSession());

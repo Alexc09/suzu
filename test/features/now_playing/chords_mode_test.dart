@@ -39,12 +39,12 @@ void main() {
     await kit.open(opensChords: false);
     expect(
       [
-        for (final word in ['Add', 'Queue', 'Sound', 'Chords', 'Lyrics'])
+        for (final word in ['Add', 'Queue', 'EQ & FX', 'Chords', 'Lyrics'])
           tester.getCenter(find.text(word)).dx,
       ],
       orderedEquals(
         [
-          for (final word in ['Add', 'Queue', 'Sound', 'Chords', 'Lyrics'])
+          for (final word in ['Add', 'Queue', 'EQ & FX', 'Chords', 'Lyrics'])
             tester.getCenter(find.text(word)).dx,
         ]..sort(),
       ),

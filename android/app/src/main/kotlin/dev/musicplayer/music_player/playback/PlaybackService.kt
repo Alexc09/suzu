@@ -43,6 +43,7 @@ import dev.musicplayer.music_player.sound.PlayingSongLeveller
 import dev.musicplayer.music_player.sound.SongLoudnessLookup
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongLoudnessTracker
+import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
@@ -123,7 +124,9 @@ class PlaybackService : MediaLibraryService() {
             KnownSongs.inThisProcess::mediaStoreIdOf,
             SongLoudnessStore.inThisProcess(this),
         )
-        val loudnessTracker = SongLoudnessTracker(loudnessLookup::loudnessOf)
+        val tempoStore = SongTempoStore.of(this)
+        val bpmOf = { songId: Long -> KnownSongs.inThisProcess.mediaStoreIdOf(songId)?.let(tempoStore::bpm) }
+        val loudnessTracker = SongLoudnessTracker(loudnessLookup::loudnessOf, bpmOf)
         val processor = soundEngine.newProcessor(loudnessTracker)
         soundProcessor = processor
         val playbackChoices = PlaybackChoicesStore.inThisProcess(this)
@@ -135,6 +138,9 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        // Flutter sends it again when it runs; without Flutter (the car, a widget) this keeps
+        // the speed and pitch in step with the sound effects, which Kotlin restores itself.
+        player.playbackParameters = SpeedAndPitchStore.inThisProcess(this).parameters()
         val autoPlaySetting = BluetoothAutoPlaySetting(this)
         val guard = BluetoothResumeGuard(
             getSystemService(AudioManager::class.java),
@@ -151,7 +157,7 @@ class PlaybackService : MediaLibraryService() {
             player.addListener(it)
             PlayingFileHoldLink.inThisProcess.link(it)
         }
-        songLeveller = PlayingSongLeveller(player, processor, loudnessLookup).also(player::addListener)
+        songLeveller = PlayingSongLeveller(player, processor, loudnessLookup, bpmOf).also(player::addListener)
         val executor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
         artworkExecutor = executor
         val callback = PlaybackSessionCallback(

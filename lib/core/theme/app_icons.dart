@@ -14,7 +14,9 @@ abstract final class AppIcons {
     0xe43e,
     fontFamily: fontFamily,
   ); // add_photo_alternate
+  static const IconData air = IconData(0xefd8, fontFamily: fontFamily); // air
   static const IconData album = IconData(0xe019, fontFamily: fontFamily); // album
+  static const IconData animation = IconData(0xe71c, fontFamily: fontFamily); // animation
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
   static const IconData arrowDropDown = IconData(0xe5c5, fontFamily: fontFamily); // arrow_drop_down
@@ -157,6 +159,7 @@ abstract final class AppIcons {
     fontFamily: fontFamily,
   ); // radio_button_unchecked
   static const IconData queueMusic = IconData(0xe03d, fontFamily: fontFamily); // queue_music
+  static const IconData radio = IconData(0xe03e, fontFamily: fontFamily); // radio
   static const IconData refresh = IconData(0xe5d5, fontFamily: fontFamily); // refresh
   static const IconData remove = IconData(0xe15b, fontFamily: fontFamily); // remove
   static const IconData removeCircle = IconData(
@@ -195,6 +198,7 @@ abstract final class AppIcons {
   static const IconData smartphone = IconData(0xe7ba, fontFamily: fontFamily); // smartphone
   static const IconData sortByAlpha = IconData(0xe053, fontFamily: fontFamily); // sort_by_alpha
   static const IconData spa = IconData(0xeb4c, fontFamily: fontFamily); // spa
+  static const IconData spatialAudio = IconData(0xebeb, fontFamily: fontFamily); // spatial_audio
   static const IconData speaker = IconData(0xe32d, fontFamily: fontFamily); // speaker
   static const IconData speed = IconData(0xe9e4, fontFamily: fontFamily); // speed
   static const IconData spellcheck = IconData(0xe8ce, fontFamily: fontFamily); // spellcheck
@@ -222,6 +226,7 @@ abstract final class AppIcons {
   static const IconData verifiedUser = IconData(0xf013, fontFamily: fontFamily); // verified_user
   static const IconData visibility = IconData(0xe8f4, fontFamily: fontFamily); // visibility
   static const IconData visibilityOff = IconData(0xe8f5, fontFamily: fontFamily); // visibility_off
+  static const IconData voiceOverOff = IconData(0xe94a, fontFamily: fontFamily); // voice_over_off
   static const IconData volumeDown = IconData(0xe04d, fontFamily: fontFamily); // volume_down
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning

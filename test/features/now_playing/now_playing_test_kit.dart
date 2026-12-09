@@ -56,11 +56,7 @@ Future<(AppDatabase, List<int>)> nowPlayingDatabase({
 }
 
 /// A queue item for a seeded song.
-QueueItem queueItem(
-  int songId, {
-  String title = 'Song',
-  int durationMs = 200000,
-}) => QueueItem(
+QueueItem queueItem(int songId, {String title = 'Song', int durationMs = 200000}) => QueueItem(
   songId: songId,
   mediaStoreId: songId,
   uri: 'content://media/external/audio/media/$songId',
@@ -91,27 +87,25 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   int toggleShuffleCount = 0;
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
-  int openSoundCount = 0;
+  int openEffectsCount = 0;
   final List<(int, LabelField)> wrongTagCalls = [];
   final List<(int, TagFamily, String?)> wrongFamilyCalls = [];
   final List<(int, TagFamily)> undoFamilyCalls = [];
 
   @override
-  Future<void> chooseShuffle(BuildContext context) async =>
-      chooseShuffleCount++;
+  Future<void> chooseShuffle(BuildContext context) async => chooseShuffleCount++;
 
   @override
   Future<void> toggleShuffle() async => toggleShuffleCount++;
 
   @override
-  Future<void> playAllNext(List<int> songIds) async =>
-      playAllNextCalls.add(songIds);
+  Future<void> playAllNext(List<int> songIds) async => playAllNextCalls.add(songIds);
 
   @override
   void openQueue(BuildContext context) => openQueueCount++;
 
   @override
-  void openSound(BuildContext context) => openSoundCount++;
+  void openEffects(BuildContext context) => openEffectsCount++;
 
   int openChordSettingsCount = 0;
 

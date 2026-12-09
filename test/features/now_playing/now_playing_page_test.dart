@@ -246,7 +246,7 @@ void main() {
     find.text('More like this'),
     find.text('Song info'),
     find.text('Queue'),
-    find.text('Sound'),
+    find.text('EQ & FX'),
     find.text('Speed'),
     find.text('Lyrics'),
   ];
@@ -335,7 +335,7 @@ void main() {
       expectTextWhole(tester, find.text(label));
     }
     final words = [
-      for (final label in ['Add', 'Queue', 'Sound', 'Speed', 'Lyrics'])
+      for (final label in ['Add', 'Queue', 'EQ & FX', 'Speed', 'Lyrics'])
         tester.getRect(find.text(label)),
     ];
     for (var i = 1; i < words.length; i++) {
@@ -535,14 +535,14 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('the Sound quick action opens the Sound page through the host', (tester) async {
+  testWidgets('the EQ & FX quick action opens the sheet EQ & FX through the host', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
     await tester.pumpWidget(app());
     await settle(tester);
 
-    await tapText(tester, 'Sound');
-    expect(host.openSoundCount, 1);
+    await tapText(tester, 'EQ & FX');
+    expect(host.openEffectsCount, 1);
     expect(host.openQueueCount, 0);
     await finish(tester);
   });
@@ -734,9 +734,7 @@ void main() {
       app(
         overrides: [
           songInfoSeamsProvider.overrideWithValue(
-            SongInfoSeams(
-              undoTagFix: (_, songId, field) => undone.add((songId, field)),
-            ),
+            SongInfoSeams(undoTagFix: (_, songId, field) => undone.add((songId, field))),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/playback/speed_pitch_controller.dart';
+import '../data/sound/effects_controller.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/library_scan/music_folder_picker_view_model.dart';
@@ -29,6 +30,7 @@ import 'wiring/play_recorder.dart';
 import 'wiring/player_failure_messages.dart';
 import 'wiring/interrupted_zip_message.dart';
 import 'wiring/rescan_on_resume.dart';
+import 'wiring/song_tempo_sync.dart';
 import 'wiring/start_page.dart';
 
 /// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
@@ -97,6 +99,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(analysisJobRunnerProvider);
     // Speed and pitch stay until reset (design): read the saved value and send it to the player.
     ref.read(speedPitchProvider);
+    // The effects for every song: the player's badge and the sheet EQ & FX show them.
+    ref.read(effectsProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
     // A song that can't be played: says so in a snackbar (the service skips it).
@@ -111,6 +115,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(serviceQueueSyncProvider);
     // The theme's colours follow the playing song's cover.
     ref.read(coverHueSyncProvider);
+    // The delay effect keeps the beat: the playback service needs each song's BPM.
+    ref.read(songTempoSyncProvider);
     // Export: says so when the app's end cut off a .zip, and deletes its half file.
     ref.read(interruptedZipMessageProvider);
     // Songs the app's end broke while they were trimmed or their tags saved: asks to put them back.

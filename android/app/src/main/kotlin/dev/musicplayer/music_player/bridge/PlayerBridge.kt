@@ -22,6 +22,7 @@ import dev.musicplayer.music_player.playback.PlayHistoryInbox
 import dev.musicplayer.music_player.playback.PlaybackService
 import dev.musicplayer.music_player.playback.SleepControlsLink
 import dev.musicplayer.music_player.playback.SpeedAndPitch
+import dev.musicplayer.music_player.playback.SpeedAndPitchStore
 import dev.musicplayer.music_player.widget.ExtrasColourStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ class PlayerBridge(
     private val colourStore: ExtrasColourStore = ExtrasColourStore.inThisProcess(context),
     private val openRequests: OpenRequests = OpenRequests.inThisProcess,
     private val queueReplacements: QueueReplacements = QueueReplacements.inThisProcess,
+    private val speedStore: SpeedAndPitchStore = SpeedAndPitchStore.inThisProcess(context),
 ) : PlayerHostApi, QueueEditHostApi {
     private val scope: CoroutineScope = MainScope()
     private val controllerFuture = MediaController.Builder(
@@ -187,8 +189,12 @@ class PlayerBridge(
 
     override suspend fun getState(): PlayerState = QueueItemMapping.toPlayerState(controller())
 
-    /** ExoPlayer keeps playback parameters across songs, so one call covers the session. */
+    /**
+     * ExoPlayer keeps playback parameters across songs, so one call covers the session. Saved
+     * too, for a service that starts without Flutter.
+     */
     override suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long) {
+        speedStore.save(speed, pitchSemitones)
         controller().playbackParameters = SpeedAndPitch.toPlaybackParameters(speed, pitchSemitones)
     }
 

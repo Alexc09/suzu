@@ -8090,10 +8090,256 @@ abstract class AppLocalizations {
   /// **'Only when “Find lyrics online” is on'**
   String get settingsCreditLrclibText;
 
-  /// Title of the Sound page (equalizer, headphone correction, loudness levelling).
+  /// Design wording (tonal-fx-view.js). The player's button, the sheet it opens and the row in Settings › Sound.
   ///
   /// In en, this message translates to:
-  /// **'Sound'**
+  /// **'EQ & FX'**
+  String get effectsTitle;
+
+  /// Under "EQ & FX" in Settings › Sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer, effects and headphones'**
+  String get effectsSettingsSubtitle;
+
+  /// Under "Equalizer" in the sheet EQ & FX: the preset (or Off) and the output that plays.
+  ///
+  /// In en, this message translates to:
+  /// **'{preset} · {output}'**
+  String effectsEqualizerSummary(String preset, String output);
+
+  /// The preset in effectsEqualizerSummary while a headphone correction is on.
+  ///
+  /// In en, this message translates to:
+  /// **'{preset} + AutoEq'**
+  String effectsPresetWithAutoEq(String preset);
+
+  /// The bar with the switch for all effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get effectsBarTitle;
+
+  /// An effect's tile while it is off; also the equalizer in effectsEqualizerSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get effectsOff;
+
+  /// Under "Effects" while all are switched off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. You hear the original.'**
+  String get effectsAllOff;
+
+  /// Under "Effects" when their names are too long.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 effect on} other{{count} effects on}}'**
+  String effectsCountOn(int count);
+
+  /// In place of the bar until an effect is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a tile to switch it on. Drag it sideways to set how much.'**
+  String get effectsHint;
+
+  /// Button: takes all effects away.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get effectsClear;
+
+  /// Screen reader: the Clear button.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all effects'**
+  String get effectsClearLabel;
+
+  /// Message with Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects cleared'**
+  String get effectsCleared;
+
+  /// Heading over the ready-made sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made'**
+  String get effectsReadyMade;
+
+  /// A ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowed + reverb'**
+  String get effectsSlowedReverb;
+
+  /// A ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sing along'**
+  String get effectsSingAlong;
+
+  /// A ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Concert hall'**
+  String get effectsConcertHall;
+
+  /// In the list of what is on: what is left of "Slowed + reverb" once it is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowed'**
+  String get effectsSlowed;
+
+  /// In the list of what is on: what is left of "Slowed + reverb" once its speed is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower pitch'**
+  String get effectsLowerPitch;
+
+  /// No description provided for @effectsReverb.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverb'**
+  String get effectsReverb;
+
+  /// No description provided for @effectsDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay'**
+  String get effectsDelay;
+
+  /// No description provided for @effectsChorus.
+  ///
+  /// In en, this message translates to:
+  /// **'Chorus'**
+  String get effectsChorus;
+
+  /// No description provided for @effectsFlanger.
+  ///
+  /// In en, this message translates to:
+  /// **'Flanger'**
+  String get effectsFlanger;
+
+  /// An effect, and a ready-made sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Lo-fi'**
+  String get effectsLofi;
+
+  /// No description provided for @effectsLowerVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the vocals'**
+  String get effectsLowerVocals;
+
+  /// No description provided for @effectsStereoWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo width'**
+  String get effectsStereoWidth;
+
+  /// Screen reader: the three buttons in Reverb's tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of room'**
+  String get effectsRoomLabel;
+
+  /// No description provided for @effectsSmallRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Small room'**
+  String get effectsSmallRoom;
+
+  /// No description provided for @effectsStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage'**
+  String get effectsStage;
+
+  /// No description provided for @effectsHall.
+  ///
+  /// In en, this message translates to:
+  /// **'Hall'**
+  String get effectsHall;
+
+  /// An effect's amount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}%'**
+  String effectsPercent(int amount);
+
+  /// Stereo width above the original.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}% wider'**
+  String effectsWider(int amount);
+
+  /// Stereo width below the original.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount}% narrower'**
+  String effectsNarrower(int amount);
+
+  /// Stereo width while it changes nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get effectsOriginalWidth;
+
+  /// Screen reader: "Double tap to switch on".
+  ///
+  /// In en, this message translates to:
+  /// **'switch on'**
+  String get effectsTileOnHint;
+
+  /// Screen reader: "Double tap to switch off".
+  ///
+  /// In en, this message translates to:
+  /// **'switch off'**
+  String get effectsTileOffHint;
+
+  /// After "Lower the vocals:", below the tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is mono, so this works only a little.'**
+  String get effectsMonoVocals;
+
+  /// After "Stereo width:", below the tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This song is mono, so you won’t hear a difference.'**
+  String get effectsMonoWidth;
+
+  /// The bold start of effectsMonoVocals and effectsMonoWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'{effect}: '**
+  String effectsMonoLine(String effect);
+
+  /// Last line of the sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects stay on for every song and every output until you switch them off.'**
+  String get effectsStay;
+
+  /// Badge in the player while effects are on.
+  ///
+  /// In en, this message translates to:
+  /// **'FX'**
+  String get effectsBadge;
+
+  /// Screen reader: the FX badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects on: {names}. Open effects'**
+  String effectsBadgeLabel(String names);
+
+  /// Title of the equalizer page (equalizer, headphone correction, loudness levelling).
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
   String get soundTitle;
 
   /// Top line of the Sound page; the output name is shown in bold.
@@ -8636,18 +8882,6 @@ abstract class AppLocalizations {
   /// **'Copied {from}’s settings to {to}'**
   String soundCopied(String from, String to);
 
-  /// Settings › Sound row that opens the Sound page.
-  ///
-  /// In en, this message translates to:
-  /// **'Equalizer'**
-  String get soundSettingsEqualizer;
-
-  /// Subtitle of that row.
-  ///
-  /// In en, this message translates to:
-  /// **'Presets, bass and treble'**
-  String get soundSettingsEqualizerSubtitle;
-
   /// Settings › Sound row that opens the Sound page at loudness levelling.
   ///
   /// In en, this message translates to:
@@ -8665,12 +8899,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sound'**
   String get soundSettingsGroup;
-
-  /// Now playing quick action that opens the Sound page.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound'**
-  String get soundNowPlayingAction;
 
   /// Subtitle of the Find your headphones sheet.
   ///

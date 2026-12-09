@@ -8,8 +8,8 @@ import androidx.media3.common.audio.AudioProcessor.StreamMetadata
 import androidx.media3.common.util.UnstableApi
 
 /**
- * Finds out which song a new audio stream plays and how loud it is, so levelling changes exactly
- * where that song's sound starts.
+ * Finds out which song a new audio stream plays, how loud it is and its tempo, so levelling and the
+ * delay effect change exactly where that song's sound starts.
  *
  * Media3 configures the audio sink for each stream with the stream's format (which carries the
  * file's tags) and its period id, and later flushes the audio steps with the same period id when
@@ -17,10 +17,13 @@ import androidx.media3.common.util.UnstableApi
  * [songOf] turns the period into our song id (the media item's id) and its loudness.
  *
  * [loudnessOf] gets the song id and its tag gain (null when untagged) and applies the levelling
- * rule (tag → measured → assumed).
+ * rule (tag → measured → assumed). [bpmOf] gets the song id.
  */
 @OptIn(UnstableApi::class)
-class SongLoudnessTracker(private val loudnessOf: (songId: Long, tagGainDb: Double?) -> SongLoudness) {
+class SongLoudnessTracker(
+    private val loudnessOf: (songId: Long, tagGainDb: Double?) -> SongLoudness,
+    private val bpmOf: (songId: Long) -> Double?,
+) {
     /** Tag gain by period id, for the few streams configured but not yet started. */
     private val tagGainByPeriod = object : LinkedHashMap<Any, Double?>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Double?>?) = size > REMEMBERED_STREAMS
@@ -36,7 +39,7 @@ class SongLoudnessTracker(private val loudnessOf: (songId: Long, tagGainDb: Doub
         val periodUid = stream.periodUid ?: return null
         val songId = songIdOf(stream.timeline, periodUid) ?: return null
         val tagGainDb = synchronized(this) { tagGainByPeriod[periodUid] }
-        return StreamSong(songId, loudnessOf(songId, tagGainDb))
+        return StreamSong(songId, loudnessOf(songId, tagGainDb), bpmOf(songId))
     }
 
     private fun songIdOf(timeline: Timeline, periodUid: Any): Long? {

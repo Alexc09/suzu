@@ -1,0 +1,105 @@
+import 'package:flutter/foundation.dart';
+
+import '../../platform/models.dart';
+import '../playback/speed_pitch.dart';
+import 'sound_effect.dart';
+
+/// The effects as set, without the speed and pitch that a ready-made sound uses: those are loans in
+/// [SpeedPitch].
+@immutable
+class EffectsState {
+  const EffectsState({
+    this.effects = const SoundEffects(),
+    this.pickedId,
+    this.lastAmounts = const {},
+  });
+
+  /// What the playback service plays.
+  final SoundEffects effects;
+
+  /// The ready-made sound picked last, if no effect was changed since.
+  final String? pickedId;
+
+  /// What a tap goes back to, for effects that are off and had an amount.
+  final Map<SoundEffect, int> lastAmounts;
+
+  int amountOf(SoundEffect effect) => effect.amountIn(effects);
+
+  @override
+  bool operator ==(Object other) =>
+      other is EffectsState &&
+      other.effects == effects &&
+      other.pickedId == pickedId &&
+      mapEquals(other.lastAmounts, lastAmounts);
+
+  @override
+  int get hashCode => Object.hash(effects, pickedId, lastAmounts.length);
+}
+
+/// What the bar, the chips and the player's badge show: which effects are set, not how much. So a
+/// drag on a tile rebuilds only that tile.
+@immutable
+class EffectsSummary {
+  const EffectsSummary({
+    required this.isOn,
+    required this.pickedId,
+    required this.hasSpeed,
+    required this.hasPitch,
+    required this.effects,
+  });
+
+  /// [needsSpeed] and [needsPitch]: what the picked ready-made sound uses.
+  factory EffectsSummary.of(
+    EffectsState state,
+    SpeedPitch speedPitch, {
+    required bool needsSpeed,
+    required bool needsPitch,
+  }) {
+    final hasSpeed = speedPitch.speedLoan != null;
+    final hasPitch = speedPitch.pitchLoan != null;
+    final effects = [
+      for (final effect in SoundEffect.values)
+        if (state.amountOf(effect) != 0) effect,
+    ];
+    return EffectsSummary(
+      isOn: state.effects.isOn,
+      // Speed or pitch changed by hand: it is no longer the picked sound.
+      pickedId: (needsSpeed && !hasSpeed) || (needsPitch && !hasPitch) ? null : state.pickedId,
+      hasSpeed: hasSpeed,
+      hasPitch: hasPitch,
+      effects: effects,
+    );
+  }
+
+  /// The switch. Nothing is heard while [isAnySet] is false.
+  final bool isOn;
+
+  /// The picked ready-made sound.
+  final String? pickedId;
+
+  /// A ready-made sound uses the speed or the pitch.
+  final bool hasSpeed;
+  final bool hasPitch;
+
+  /// The effects that are set, in the order of the tiles.
+  final List<SoundEffect> effects;
+
+  bool get isAnySet => effects.isNotEmpty || hasSpeed || hasPitch;
+
+  /// Set, but switched off to compare.
+  bool get isOff => isAnySet && !isOn;
+
+  bool get isPlaying => isAnySet && isOn;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EffectsSummary &&
+      other.isOn == isOn &&
+      other.pickedId == pickedId &&
+      other.hasSpeed == hasSpeed &&
+      other.hasPitch == hasPitch &&
+      listEquals(other.effects, effects);
+
+  @override
+  int get hashCode => Object.hash(isOn, pickedId, hasSpeed, hasPitch, Object.hashAll(effects));
+}

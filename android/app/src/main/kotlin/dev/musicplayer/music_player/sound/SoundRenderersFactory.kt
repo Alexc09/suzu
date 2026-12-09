@@ -32,7 +32,20 @@ class SoundRenderersFactory(
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .setAudioProcessorChain(SoundAudioProcessorChain(soundProcessor))
             .build()
-        return TagReadingAudioSink(wrapSink(sink), tracker)
+        return TagReadingAudioSink(wrapSink(DropReportingAudioSink(sink, soundProcessor)), tracker)
+    }
+}
+
+/**
+ * Passes every call on, and tells the sound step when the player throws sound away. The sink's own
+ * flushes between two songs or speeds don't come through here: there the music goes on.
+ */
+@OptIn(UnstableApi::class)
+private class DropReportingAudioSink(sink: AudioSink, private val soundProcessor: SoundAudioProcessor) :
+    ForwardingAudioSink(sink) {
+    override fun flush() {
+        soundProcessor.onSoundDropped()
+        super.flush()
     }
 }
 

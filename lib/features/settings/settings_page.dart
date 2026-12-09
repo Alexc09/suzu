@@ -302,8 +302,8 @@ class _PlaybackGroup extends StatelessWidget {
   }
 }
 
-/// Sound (milestone 3, design `set-eq` / `set-loudness`): both rows open the Sound page; the
-/// second scrolls to loudness levelling.
+/// Sound (design `set-eq` / `set-loudness`): "EQ & FX" opens that sheet, "Loudness levelling" the
+/// equalizer page at loudness levelling.
 class _SoundGroup extends ConsumerWidget {
   const _SoundGroup();
 
@@ -311,6 +311,7 @@ class _SoundGroup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final soundPage = ref.watch(settingsSoundPageProvider);
+    final openEffects = ref.watch(settingsOpenEffectsProvider);
     if (soundPage == null) return const SizedBox.shrink();
     void open({required bool showLevelling}) => Navigator.of(
       context,
@@ -319,13 +320,14 @@ class _SoundGroup extends ConsumerWidget {
     return SettingsGroup(
       label: l10n.soundSettingsGroup,
       children: [
-        OptionRow(
-          icon: AppIcons.equalizer,
-          title: l10n.soundSettingsEqualizer,
-          subtitle: l10n.soundSettingsEqualizerSubtitle,
-          trailing: const _Chevron(),
-          onTap: () => open(showLevelling: false),
-        ),
+        if (openEffects != null)
+          OptionRow(
+            icon: AppIcons.equalizer,
+            title: l10n.effectsTitle,
+            subtitle: l10n.effectsSettingsSubtitle,
+            trailing: const _Chevron(),
+            onTap: () => openEffects(context),
+          ),
         OptionRow(
           icon: AppIcons.volumeUp,
           title: l10n.soundSettingsLevelling,

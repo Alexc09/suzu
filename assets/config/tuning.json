@@ -135,6 +135,26 @@
       "oratory1990-moondrop-aria"
     ]
   },
+  "effects": {
+    "step": 5,
+    "widthCatch": 10,
+    "startRoom": "stage",
+    "ranges": {
+      "reverb": { "max": 100, "start": 35 },
+      "delay": { "max": 100, "start": 30 },
+      "chorus": { "max": 100, "start": 40 },
+      "flanger": { "max": 100, "start": 40 },
+      "lofi": { "max": 100, "start": 50 },
+      "lowerVocals": { "max": 100, "start": 80 },
+      "stereoWidth": { "min": -100, "max": 100, "start": 40 }
+    },
+    "readyMade": [
+      { "id": "slowed", "speed": 0.85, "pitchSemitones": -3, "reverb": 35, "room": "hall" },
+      { "id": "singAlong", "lowerVocals": 80 },
+      { "id": "lofi", "lofi": 60 },
+      { "id": "concertHall", "reverb": 30, "room": "hall", "stereoWidth": 40 }
+    ]
+  },
   "playlistImport": {
     "durationToleranceSeconds": 2
   },

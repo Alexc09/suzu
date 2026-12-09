@@ -194,6 +194,8 @@ Some parts have their own licence:
   [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), converted to ONNX.
 - **The tempo and key code** in `android/app/src/main/cpp/tempokey` builds on Essentia: AGPL-3.0. Its
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
+- **The [DaisySP](https://github.com/electro-smith/DaisySP) effects code** in `android/app/src/main/cpp/effects`: MIT.
+- **The [CloudSeedCore](https://github.com/GhostNoteAudio/CloudSeedCore) reverb code** in `android/app/src/main/cpp/effects`: MIT.
 - **The [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone corrections**: MIT.
 
 &lt;APP&gt; lists all its libraries and their licences under Settings › About and credits.
