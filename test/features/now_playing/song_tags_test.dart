@@ -7,6 +7,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/long_mix.dart';
 import 'package:music_player/features/now_playing/song_tags.dart';
 import 'package:music_player/features/now_playing/song_tags_wording.dart';
 
@@ -417,6 +418,60 @@ void main() {
       );
       expect(tags.languageValue(l10n), 'Unknown');
       expect(tags.languageHint(l10n), 'You said: not Korean');
+    });
+  });
+
+  group('long mixes (design §1k)', () {
+    const mix = LongFileGuess(isLong: true, mixWord: 'Mix');
+    const onePiece = LongFileGuess(isLong: true);
+    SongTags longTags(LongFileGuess guess, {List<LabelFix> fixes = const [], double score = 0.5}) =>
+        songTags(
+          analysis(styles: [('Electronic---Ambient', score)]),
+          fixes,
+          const LabelTuning(),
+          const SongTagTuning(),
+          longFile: guess,
+        );
+
+    test('a mix shows "Mix" for tempo and key, its tags as a blend, and a "Long file" row', () {
+      final tags = longTags(mix);
+      expect(tags.longFileValue(l10n), (
+        value: 'Mix of many songs',
+        hint: 'Tempo and key change from song to song',
+      ));
+      expect((tags.tempoValue(l10n), tags.keyValue(l10n)), ('Mix', 'Mix'));
+      expect(tags.mixChangesHint(l10n, LabelField.bpm), 'Changes from song to song');
+      expect(tags.mixStyleHint(l10n), 'A blend of the whole mix');
+      expect(longTags(mix, score: 0.25).mixStyleHint(l10n), 'A blend of the whole mix, a rough guess');
+      expect(tags.mixMoodHint(l10n), 'A blend of the whole mix');
+      expect(tags.isFixed(LabelField.longFile), isFalse);
+    });
+
+    test('one piece keeps its tempo and key; a short song has no "Long file" row', () {
+      final tags = longTags(onePiece);
+      expect(tags.longFileValue(l10n)?.value, 'One piece');
+      expect((tags.tempoValue(l10n), tags.keyValue(l10n)), ('120 BPM (medium)', 'C major'));
+      expect(tags.mixStyleHint(l10n), isNull);
+      expect(longTags(LongFileGuess.short).longFileValue(l10n), isNull);
+    });
+
+    test("the user's answer wins with \"The app said\", and a tempo they set still shows", () {
+      final tags = longTags(
+        mix,
+        fixes: [
+          fix(LabelField.longFile, LabelFixAction.set, LongFileValue.onePiece),
+        ],
+      );
+      expect(tags.isMix, isFalse);
+      expect(tags.isFixed(LabelField.longFile), isTrue);
+      expect(tags.aiSaid(l10n, LabelField.longFile), 'Mix of many songs');
+      expect(tags.tempoValue(l10n), '120 BPM (medium)');
+
+      final djMix = longTags(mix, fixes: [fix(LabelField.bpm, LabelFixAction.set, '128')]);
+      expect(djMix.tempoValue(l10n), '128 BPM (medium)');
+      expect(djMix.mixChangesHint(l10n, LabelField.bpm), isNull);
+      expect(djMix.aiSaid(l10n, LabelField.bpm), 'Mix');
+      expect(djMix.keyValue(l10n), 'Mix');
     });
   });
 }

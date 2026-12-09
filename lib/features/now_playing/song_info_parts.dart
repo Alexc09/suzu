@@ -87,9 +87,17 @@ class SongInfoFixedMark extends StatelessWidget {
 /// (design `.sty-fixline`: 6 above, gaps 4 down and 10 across). [onUndo]
 /// null leaves the Undo button out.
 class SongInfoFixLine extends StatelessWidget {
-  const SongInfoFixLine({super.key, required this.aiSaid, required this.onUndo});
+  const SongInfoFixLine({
+    super.key,
+    required this.aiSaid,
+    required this.onUndo,
+    this.isAppGuess = false,
+  });
 
   final String aiSaid;
+
+  /// A rule of the app guessed, not the AI: "The app said: …".
+  final bool isAppGuess;
   final VoidCallback? onUndo;
 
   static const double _topGap = 6;
@@ -109,7 +117,7 @@ class SongInfoFixLine extends StatelessWidget {
         children: [
           SongInfoFixedMark(label: l10n.nowPlayingFixedByYou),
           Text(
-            l10n.tagFixAiSaid(aiSaid),
+            isAppGuess ? l10n.songInfoAppSaid(aiSaid) : l10n.tagFixAiSaid(aiSaid),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
           if (onUndo != null)
@@ -221,6 +229,7 @@ class SongInfoRow extends StatelessWidget {
     this.isHintStrong = false,
     this.isFixed = false,
     this.aiSaid,
+    this.isAppGuess = false,
     this.onUndo,
     this.onWrong,
     this.keepsWordsWhole = false,
@@ -235,6 +244,9 @@ class SongInfoRow extends StatelessWidget {
 
   /// "AI said: …" on a fixed row.
   final String? aiSaid;
+
+  /// "The app said: …" instead, when a rule guessed (the "Long file" row).
+  final bool isAppGuess;
 
   /// "Undo" on a fixed row; null hides it.
   final VoidCallback? onUndo;
@@ -262,7 +274,8 @@ class SongInfoRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: AppSpacing.xs),
               child: _HintBadge(text: hint!, isStrong: isHintStrong),
             ),
-          if (isFixed) SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo),
+          if (isFixed)
+            SongInfoFixLine(aiSaid: aiSaid ?? '', onUndo: onUndo, isAppGuess: isAppGuess),
         ],
       ),
     );

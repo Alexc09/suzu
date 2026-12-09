@@ -119,15 +119,19 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
     final sound = ref.read(soundRepositoryProvider);
     final matrix = await sound.embeddingMatrix();
     if (matrix.songCount == 0) return null;
-    final seedId = await sound.newestPlayedSongWithSoundTags();
+    // A long mix's tags are a blend that matches almost anything, so no row is built from one
+    // and none is suggested (design §1k).
+    final mixIds = await ref.read(songFactsRepositoryProvider).mixSongIds();
+    final seedId = await sound.newestPlayedSongWithSoundTags(excluding: mixIds);
     final nearest = seedId == null
         ? const <SimilarSong>[]
-        : await sound.similarSongs(seedId, sizes.moreLikeCount);
+        : await sound.similarSongs(seedId, sizes.moreLikeCount, excluding: mixIds);
     final shownMixes = ref.read(shownMixesStoreProvider);
     final pick = await sound.homeMixes(
       shownYesterdayMixIndexes: await shownMixes.shownYesterday(),
       row1SongId: seedId,
       hiddenMixCodes: hiddenMixCodes,
+      excludingPlayed: mixIds,
     );
     await shownMixes.recordShown([for (final scored in pick.shown) scored.mix.mixIndex]);
     final stripCandidates = {
@@ -164,7 +168,7 @@ class HomeViewModel extends AsyncNotifier<HomeState> {
       exampleNames: ref.read(homeHostProvider).mixExampleNames,
       styleWords: styleWords,
       recentStyle: recentStyleName(
-        recentIds.take(tuning.recentSongsForCloseness).toList(),
+        recentIds.where((id) => !mixIds.contains(id)).take(tuning.recentSongsForCloseness).toList(),
         labels.stylesBySongId,
       ),
     );

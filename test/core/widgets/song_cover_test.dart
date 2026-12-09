@@ -40,6 +40,8 @@ void main() {
     expect(formatSongDuration(const Duration(minutes: 3, seconds: 16)), '3:16');
     expect(formatSongDuration(const Duration(seconds: 5)), '0:05');
     expect(formatSongDuration(const Duration(hours: 1, minutes: 2, seconds: 5)), '1:02:05');
+    // A long mix: hours, not "354:00" (design §1k).
+    expect(formatSongDuration(const Duration(minutes: 354)), '5:54:00');
     expect(formatSongDuration(const Duration(seconds: -3)), '0:00');
   });
 }

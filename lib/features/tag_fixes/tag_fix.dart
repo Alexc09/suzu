@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/long_mix.dart';
 
 /// What the user picked in a "Wrong tag?" sheet (spec §4.12).
 @immutable
@@ -76,13 +77,26 @@ final class KeyChoice extends TagChoice {
   LabelField get field => LabelField.key;
 }
 
+/// "This is a mix" ([isMix] true) or "This is one piece" (false) for a long file (design §1k).
+/// It has no "None of these".
+final class LongFileChoice extends TagChoice {
+  const LongFileChoice({required this.isMix});
+  final bool isMix;
+  @override
+  bool operator ==(Object other) => other is LongFileChoice && other.isMix == isMix;
+  @override
+  int get hashCode => Object.hash(LongFileChoice, isMix);
+  @override
+  LabelField get field => LabelField.longFile;
+}
+
 /// Whether the choice takes a wrong tag away without naming the right one.
 /// Only those offer "Fix similar songs too?" (spec §6.9).
 bool removesTag(TagChoice choice) => switch (choice) {
   StyleChoice(:final styleLabel) => styleLabel == null,
   LanguageChoice(:final languageCode) => languageCode == null,
   VoiceChoice(:final hasSinging) => hasSinging == false,
-  TempoChoice() || KeyChoice() => false,
+  TempoChoice() || KeyChoice() || LongFileChoice() => false,
 };
 
 /// The fixes that make [choice] true for [songId], in the order to save
@@ -161,6 +175,17 @@ bool removesTag(TagChoice choice) => switch (choice) {
         fixes: [setOrClear(LabelField.key, musicalKey)],
         fields: {LabelField.key},
       );
+    case LongFileChoice(:final isMix):
+      return (
+        fixes: [
+          fix(
+            LabelField.longFile,
+            LabelFixAction.set,
+            isMix ? LongFileValue.mix : LongFileValue.onePiece,
+          ),
+        ],
+        fields: {LabelField.longFile},
+      );
   }
 }
 
@@ -193,6 +218,11 @@ TagChoice? currentChoice(LabelField field, List<UserLabelFix> fixes) {
     ),
     LabelField.bpm => TempoChoice(value == null ? null : int.tryParse(value)),
     LabelField.key => KeyChoice(value),
+    LabelField.longFile => switch (value) {
+      LongFileValue.mix => const LongFileChoice(isMix: true),
+      LongFileValue.onePiece => const LongFileChoice(isMix: false),
+      _ => null,
+    },
   };
 }
 

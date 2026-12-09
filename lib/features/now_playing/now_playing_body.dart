@@ -183,6 +183,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
             child: AiTagChip(
               confidence: tags.chipConfidence,
               styleNames: tags.styleNames,
+              isMix: tags.isMix,
               onTap: () => showSongInfoSheet(this.context, songId),
             ),
           )

@@ -153,7 +153,8 @@ void main() {
   };
 
   for (final variant in themeVariants) {
-    for (final field in LabelField.values) {
+    // "Mix or one piece?" has its own test (long_mix_sheet_test.dart).
+    for (final field in titles.keys) {
       testWidgets('${titles[field]} shows the AI guess and the answers (${variant.name})', (
         tester,
       ) async {

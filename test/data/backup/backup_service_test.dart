@@ -200,6 +200,37 @@ void main() {
       expect(data['labelFixes'], hasLength(2));
     });
 
+    test('"Mix or one piece?" answers come back like other tag fixes', () async {
+      final oldIds = await seedSongs(oldPhone.db, [
+        scannedSong(1, fileName: 'Rainy Cafe Jazz Mix.mp3', durationMs: 1500000),
+      ]);
+      await oldPhone.db
+          .into(oldPhone.db.labelFixes)
+          .insert(
+            LabelFixesCompanion.insert(
+              songId: Value(oldIds.single),
+              field: LabelField.longFile,
+              action: LabelFixAction.set,
+              value: const Value('onePiece'),
+              createdAt: DateTime.utc(2026, 12, 9),
+            ),
+          );
+      final document = backupFromJson(
+        jsonDecode(jsonEncode(backupToJson(await oldPhone.service.snapshot())))
+            as Map<String, Object?>,
+      );
+      final newId = (await seedSongs(newPhone.db, [
+        scannedSong(101, fileName: 'Rainy Cafe Jazz Mix.mp3', durationMs: 1500000),
+      ])).single;
+      await newPhone.service.restore(document);
+      final fix = (await newPhone.db.labelQueries.fixesForSong(newId)).single;
+      expect((fix.field, fix.action, fix.value), (
+        LabelField.longFile,
+        LabelFixAction.set,
+        'onePiece',
+      ));
+    });
+
     test('plays are merged: a play already in the history is not added twice', () async {
       await seedUserData(oldPhone);
       final document = await oldPhone.service.snapshot();

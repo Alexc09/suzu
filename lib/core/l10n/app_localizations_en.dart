@@ -3968,6 +3968,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'language': 'Wrong language?',
       'vocals': 'Singing or instrumental?',
       'bpm': 'Wrong tempo?',
+      'longFile': 'Mix or one piece?',
       'other': 'Wrong key?',
     });
     return '$_temp0';
@@ -3980,6 +3981,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagFixBackToSongInfo => 'Back to song info';
+
+  @override
+  String get aiTagMix => 'Mix of many songs';
+
+  @override
+  String aiTagMixStyle(String style) {
+    return 'Mix · $style';
+  }
+
+  @override
+  String get songInfoLongFileLabel => 'Long file';
+
+  @override
+  String get songInfoLongFileMix => 'Mix of many songs';
+
+  @override
+  String get songInfoLongFileMixHint => 'Tempo and key change from song to song';
+
+  @override
+  String get songInfoLongFileOnePiece => 'One piece';
+
+  @override
+  String get songInfoLongFileOnePieceHint => 'One song, with its own tempo and key';
+
+  @override
+  String songInfoAppSaid(String value) {
+    return 'The app said: $value';
+  }
+
+  @override
+  String get songInfoMixValue => 'Mix';
+
+  @override
+  String get songInfoMixChanges => 'Changes from song to song';
+
+  @override
+  String get songInfoMixBlend => 'A blend of the whole mix';
+
+  @override
+  String get songInfoMixBlendRough => 'A blend of the whole mix, a rough guess';
+
+  @override
+  String get songInfoMixLanguage => 'From one part of the mix';
+
+  @override
+  String get tagFixAppGuessed => 'The app guessed';
+
+  @override
+  String tagFixLongMixNote(int minutes, String word) {
+    return 'Over $minutes minutes, and “$word” is in its name.';
+  }
+
+  @override
+  String tagFixLongOnePieceNote(int minutes) {
+    return 'Over $minutes minutes, but no word like “mix” in its name.';
+  }
+
+  @override
+  String get tagFixThisIsMix => 'This is a mix';
+
+  @override
+  String get tagFixThisIsMixDetail =>
+      'Many songs in one file. Tempo and key show “Mix”, and it stays out of tempo and key filters.';
+
+  @override
+  String get tagFixThisIsOnePiece => 'This is one piece';
+
+  @override
+  String get tagFixThisIsOnePieceDetail =>
+      'One long song or piece. It shows its own tempo and key.';
+
+  @override
+  String get tagFixMarkedMix => 'Marked as a mix';
+
+  @override
+  String get tagFixMarkedOnePiece => 'Marked as one piece';
+
+  @override
+  String get tagFixBackToApp => 'Back to the app’s guess';
+
+  @override
+  String get tagFixMixGuess => 'Mix (changes from song to song)';
+
+  @override
+  String tagFixMixHeardTempo(int minutes, int bpm) {
+    return 'For the middle $minutes minutes it heard $bpm BPM.';
+  }
+
+  @override
+  String tagFixMixHeardKey(int minutes, String key) {
+    return 'For the middle $minutes minutes it heard $key.';
+  }
 
   @override
   String get tagFixAiGuessed => 'The AI guessed';

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/logic/long_mix.dart' show longFileGuess;
 import '../../data/database/app_database.dart';
 import '../../data/logic/similarity.dart';
 import '../../data/providers.dart';
@@ -103,6 +104,12 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
                   tagFamilyFixOf(fix),
               ],
               hiddenLanguages: hiddenLanguages,
+              longFile: longFileGuess(
+                durationMs: song.durationMs,
+                title: song.title,
+                fileName: song.fileName,
+                tuning: ref.read(tuningProvider).longMixes,
+              ),
             );
       return NowPlayingSong(song: song, artwork: artwork, tags: tags);
     });
