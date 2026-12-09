@@ -196,7 +196,12 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
                 controller: _scroll,
                 physics: const ClampingScrollPhysics(),
                 // Also the last row can be the second one.
-                padding: widget.side.copyWith(bottom: max(0, constraints.maxHeight - 2 * _rowStep)),
+                // The outer boxes line up with the band: the gap beside them is outside of it.
+                padding: EdgeInsets.only(
+                  left: max(0, widget.side.left - ChordTableSizes.gap / 2),
+                  right: max(0, widget.side.right - ChordTableSizes.gap / 2),
+                  bottom: max(0, constraints.maxHeight - 2 * _rowStep),
+                ),
                 itemExtent: _rowStep,
                 itemCount: (_chordOfBox.length / widget.sizes.columns).ceil(),
                 itemBuilder: (context, row) => ValueListenableBuilder<int>(

@@ -54,6 +54,32 @@ void main() {
     await kit.close();
   });
 
+  for (final (name, saved) in [
+    ('Table', table),
+    ('the Overview table', {'chords.isOverview': true, 'chords.overview': 'table'}),
+  ]) {
+    testWidgets('$name: every box has the same corners and gaps, in line with the band', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final kit = ChordsKit(tester);
+      await kit.open(chords: usualChords, positionMs: 4100, saved: saved);
+      Finder tileOf(int beat) =>
+          find.descendant(of: box(beat), matching: find.byType(DecoratedBox)).first;
+      Rect tile(int beat) => tester.getRect(tileOf(beat));
+      for (var beat = 4; beat < 16; beat++) {
+        final look = tester.widget<DecoratedBox>(tileOf(beat)).decoration as BoxDecoration;
+        expect(look.borderRadius, BorderRadius.circular(14), reason: 'box $beat');
+        if (beat % 4 != 3) expect(tile(beat + 1).left - tile(beat).right, closeTo(6, 0.01));
+        if (beat < 12) expect(tile(beat + 4).top - tile(beat).bottom, closeTo(6, 0.01));
+      }
+      final band = tester.getRect(find.byType(ChordBand));
+      expect(tile(4).left, closeTo(band.left, 0.01));
+      expect(tile(7).right, closeTo(band.right, 0.01));
+      await kit.close();
+    });
+  }
+
   testWidgets('the row now stays the second one and moves in 300 ms', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);

@@ -80,6 +80,9 @@ abstract final class AppRadii {
   /// `--r-card`: cards, settings groups, mini player, tiles.
   static const double card = 16;
 
+  /// Chord boxes: the table's beats and the strip's blocks.
+  static const double chordBox = 14;
+
   /// Row covers (52), album card covers, menus, text fields.
   static const double cover = 12;
 

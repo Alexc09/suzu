@@ -90,7 +90,7 @@ class ChordStripBlock extends StatelessWidget {
           padding: const EdgeInsets.only(right: _gap),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.cover),
+              borderRadius: BorderRadius.circular(AppRadii.chordBox),
               color: isNoChord
                   ? null
                   : switch (place) {
