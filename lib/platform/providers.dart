@@ -23,6 +23,7 @@ import 'pigeon_system_service.dart';
 import 'pigeon_tag_editor_service.dart';
 import 'pigeon_trim_service.dart';
 import 'player_service.dart';
+import 'screen_awake_service.dart';
 import 'song_lyrics_service.dart';
 import 'sound_service.dart';
 import 'song_rescue_service.dart';
@@ -115,6 +116,10 @@ final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());
 
 /// Export › "Playlist and its songs". Tests override it with a `FakeSongZipService`.
 final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipService());
+
+final screenAwakeServiceProvider = Provider<ScreenAwakeService>(
+  (ref) => const WakelockScreenAwakeService(),
+);
 
 /// Works out a song's chords. Made up until the phone's own analysis is wired in: it starts jobs
 /// that never finish by themselves.

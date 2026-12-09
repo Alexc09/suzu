@@ -9,6 +9,7 @@
     { "name": "archive", "licence": "mit", "flutterPackages": ["archive"] },
     { "name": "yaml", "licence": "mit", "flutterPackages": ["yaml"] },
     { "name": "package_info_plus", "licence": "bsd-3-clause", "flutterPackages": ["package_info_plus"] },
+    { "name": "wakelock_plus", "licence": "bsd-3-clause", "flutterPackages": ["wakelock_plus"] },
     { "name": "path, path_provider, collection, intl", "licence": "bsd-3-clause", "flutterPackages": ["path", "path_provider", "collection", "intl"] },
     { "name": "whisper.cpp (ggml)", "licence": "mit", "nativeLibraries": ["whisper_cpp"], "licenceFile": "assets/licences/whisper-cpp-mit.txt" },
     { "name": "Essentia", "licence": "agpl-3.0", "nativeLibraries": ["tempokey"], "licenceFile": "android/app/src/main/cpp/tempokey/third_party/essentia/COPYING.txt" },
