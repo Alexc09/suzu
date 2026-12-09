@@ -233,7 +233,6 @@ void main() {
       await effects(c).reloadSaved();
       await pumpEventQueue();
       expect(plays(c, SpeedPitch.normal), isTrue);
-      print('SENT $sent');
       expect(sent.last.speed, 1.0, reason: 'the player plays what the screen shows');
     },
   );
