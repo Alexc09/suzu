@@ -23,7 +23,20 @@ class SpeedBadge extends StatelessWidget {
     required this.text,
     required this.onTap,
     this.size = SpeedBadgeSize.regular,
+    this.isStacked = false,
+    this.hasIcon = true,
+    this.semanticLabel,
   });
+
+  /// Speed over pitch, without the icon: at large text beside the FX badge (design `.ch-big
+  /// .has-fx`).
+  final bool isStacked;
+
+  /// The regular badge's `speed` icon ("FX" has none).
+  final bool hasIcon;
+
+  /// Null: "Speed and pitch changed: …".
+  final String? semanticLabel;
 
   final String text;
   final VoidCallback onTap;
@@ -34,6 +47,9 @@ class SpeedBadge extends StatelessWidget {
   static const double _regularIconSize = 16;
   static const double _smallFontSize = 11;
   static const double _popInFromScale = 0.4;
+  static const double _stackedMaxWidth = 112;
+  static const double _stackedRadius = 16;
+  static const String _separator = ' · ';
 
   @override
   Widget build(BuildContext context) {
@@ -48,43 +64,47 @@ class SpeedBadge extends StatelessWidget {
       height: 1,
     );
     final pill = Container(
-      height: isSmall ? _smallHeight : _regularHeight,
-      padding: EdgeInsetsDirectional.only(
-        start: isSmall ? 6 : 8,
-        end: isSmall ? 6 : 10,
-      ),
+      height: isStacked ? null : (isSmall ? _smallHeight : _regularHeight),
+      constraints: isStacked
+          ? const BoxConstraints(minHeight: _regularHeight, maxWidth: _stackedMaxWidth)
+          : null,
+      padding: isStacked
+          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+          : EdgeInsetsDirectional.only(start: isSmall ? 6 : 8, end: isSmall ? 6 : 10),
       decoration: BoxDecoration(
         color: colors.primary,
-        borderRadius: BorderRadius.circular(_regularHeight),
+        borderRadius: BorderRadius.circular(isStacked ? _stackedRadius : _regularHeight),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!isSmall) ...[
-            Icon(
-              AppIcons.speed,
-              size: _regularIconSize,
-              color: colors.onPrimary,
-            ),
+          if (!isSmall && !isStacked && hasIcon) ...[
+            Icon(AppIcons.speed, size: _regularIconSize, color: colors.onPrimary),
             const SizedBox(width: 4),
           ],
-          Text(text, maxLines: 1, style: style),
+          if (isStacked)
+            Flexible(
+              child: Text(
+                text.split(_separator).join('\n'),
+                textAlign: TextAlign.center,
+                style: style.copyWith(height: null),
+              ),
+            )
+          else
+            Text(text, maxLines: 1, style: style),
         ],
       ),
     );
     final badge = Semantics(
       button: true,
-      label: AppLocalizations.of(context).speedPitchBadgeLabel(text),
+      label: semanticLabel ?? AppLocalizations.of(context).speedPitchBadgeLabel(text),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         // The pill is smaller than a finger; the padding widens the tap area (design `::after`).
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: isSmall ? 6 : 10,
-            horizontal: 4,
-          ),
+          padding: EdgeInsets.symmetric(vertical: isSmall ? 6 : 10, horizontal: 4),
           child: Center(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
@@ -94,8 +114,7 @@ class SpeedBadge extends StatelessWidget {
       tween: Tween(begin: _popInFromScale, end: 1),
       duration: AppMotion.bouncy.settleDuration,
       curve: AppMotion.bouncy.curve,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
       child: badge,
     );
   }

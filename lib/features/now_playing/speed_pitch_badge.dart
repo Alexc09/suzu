@@ -9,7 +9,10 @@ import 'speed_pitch_sheet.dart';
 
 /// Now playing's head badge ("1.25× · +2 st"); nothing while speed and pitch are normal.
 class NowPlayingSpeedBadge extends ConsumerWidget {
-  const NowPlayingSpeedBadge({super.key, required this.placeholder});
+  const NowPlayingSpeedBadge({super.key, required this.placeholder, this.isStacked = false});
+
+  /// Speed over pitch: at large text beside the FX badge.
+  final bool isStacked;
 
   /// Shown instead of the badge while speed and pitch are normal.
   final Widget placeholder;
@@ -24,6 +27,6 @@ class NowPlayingSpeedBadge extends ConsumerWidget {
       isPitchNormal: value.isPitchNormal,
     );
     if (text == null) return placeholder;
-    return SpeedBadge(text: text, onTap: () => showSpeedPitchSheet(context));
+    return SpeedBadge(text: text, isStacked: isStacked, onTap: () => showSpeedPitchSheet(context));
   }
 }

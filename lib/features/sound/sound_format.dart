@@ -98,6 +98,20 @@ class SoundFormat {
     AutoEqFit.earbud => l10n.autoEqFitEarbud,
   };
 
+  /// Under "Equalizer" in the sheet "EQ & FX": "Vocal + AutoEq · Phone speaker", "Off · …".
+  String summary(SoundOutput output) {
+    final sound = output.sound;
+    final preset = presetName(sound.preset);
+    return l10n.effectsEqualizerSummary(
+      !sound.isEqOn
+          ? l10n.effectsOff
+          : sound.hasAutoEq
+          ? l10n.effectsPresetWithAutoEq(preset)
+          : preset,
+      outputName(output),
+    );
+  }
+
   /// The equalizer card's subtitle: "On · Vocal", "On · Custom + AutoEq", "Off · …".
   String eqSubtitle(OutputSound sound) {
     if (!sound.isEqOn) return l10n.soundEqOff;

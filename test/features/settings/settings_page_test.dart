@@ -56,6 +56,12 @@ void main() {
         settingsSoundPageProvider.overrideWithValue(
           ({required showLevelling}) => Text('Sound page stand-in, levelling $showLevelling'),
         ),
+      if (hasSoundPage)
+        settingsOpenEffectsProvider.overrideWithValue(
+          (context) => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const Text('EQ & FX stand-in')),
+          ),
+        ),
       appVersionProvider.overrideWithValue('1.0.0 (1)'),
       libraryCreditsProvider.overrideWith(
         (ref) => Credits.parse(File(Credits.assetPath).readAsStringSync()).libraries,
@@ -287,19 +293,19 @@ void main() {
     expect(AppSettings.fromJson(store.saved).appLanguage, isNull);
   });
 
-  testWidgets('the Sound rows open the Sound page, the second at Loudness levelling', (
+  testWidgets('EQ & FX opens its sheet, Loudness levelling the equalizer page there', (
     tester,
   ) async {
     usePhoneWindow(tester);
     await tester.pumpWidget(app(const SettingsPage(), hasSoundPage: true));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Presets, bass and treble'), 300);
+    await tester.scrollUntilVisible(find.text('Equalizer, effects and headphones'), 300);
     // Moves the group clear of the top bar.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 250));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Presets, bass and treble'));
+    await tester.tap(find.text('Equalizer, effects and headphones'));
     await tester.pumpAndSettle();
-    expect(find.text('Sound page stand-in, levelling false'), findsOneWidget);
+    expect(find.text('EQ & FX stand-in'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

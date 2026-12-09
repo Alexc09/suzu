@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -7,6 +9,7 @@ import '../core/settings/colours_follow_song.dart';
 import '../data/config/tuning.dart';
 import '../data/providers.dart' as data;
 import '../data/settings/settings_providers.dart';
+import '../data/sound/effects_controller.dart';
 import '../data/settings/settings_store.dart';
 import '../features/library/songs_tab_view_model.dart';
 import '../features/library_scan/library_scan_state.dart';
@@ -17,6 +20,7 @@ import '../features/settings/app_settings.dart';
 import '../features/settings/app_settings_view_model.dart';
 import '../features/settings/playback/playback_settings_view_model.dart';
 import '../features/settings/settings_ports.dart';
+import '../features/sound/effects/effects_sheet.dart';
 import '../features/sound/sound_page.dart';
 import '../platform/providers.dart';
 import 'analysis/analysis_wiring.dart';
@@ -97,6 +101,8 @@ List<Override> appOverrides(StartupValues startup) => [
     (ref) => () {
       ref.invalidate(songSortProvider);
       ref.invalidate(playbackSettingsProvider);
+      // The backup replaced the effects in the playback service.
+      unawaited(ref.read(effectsProvider.notifier).reloadSaved());
     },
   ),
   automaticBackupScheduleProvider.overrideWith(
@@ -110,6 +116,7 @@ List<Override> appOverrides(StartupValues startup) => [
   settingsSoundPageProvider.overrideWithValue(
     ({required bool showLevelling}) => SoundPage(showLevelling: showLevelling),
   ),
+  settingsOpenEffectsProvider.overrideWithValue(showEffectsSheet),
   ...playerOverrides(),
   ...featureActionOverrides(),
   ...analysisOverrides(),

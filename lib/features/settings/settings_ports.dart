@@ -53,6 +53,9 @@ typedef SettingsSoundPageBuilder = Widget Function({required bool showLevelling}
 /// The Sound page. Null hides the Sound group.
 final settingsSoundPageProvider = Provider<SettingsSoundPageBuilder?>((ref) => null);
 
+/// Opens the sheet "EQ & FX" (sound's `showEffectsSheet`).
+final settingsOpenEffectsProvider = Provider<Future<void> Function(BuildContext)?>((ref) => null);
+
 /// The app version, such as "1.0.0 (1)", read at start by lib/app. Null when the platform
 /// could not say; About then leaves the line out.
 final appVersionProvider = Provider<String?>((ref) => null);

@@ -9,12 +9,13 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/chords_icon.dart';
 import '../../data/chords/chords_settings.dart';
 import '../../data/playback/speed_pitch_controller.dart';
+import '../../data/sound/effects_controller.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
 import 'now_playing_mode.dart';
 import 'speed_pitch_sheet.dart';
 
-/// The quick actions (design `.np-quick`): Add, Queue, Sound, Speed (or Chords, when it is on
+/// The quick actions (design `.np-quick`): Add, Queue, EQ & FX (highlighted while effects play), Speed (or Chords, when it is on
 /// in Developer options), Lyrics, spread over the width, 4 inside the page padding.
 class NowPlayingQuickActions extends ConsumerWidget {
   const NowPlayingQuickActions({
@@ -55,8 +56,9 @@ class NowPlayingQuickActions extends ConsumerWidget {
             ),
             _QuickAction(
               icon: const Icon(AppIcons.equalizer),
-              label: l10n.soundNowPlayingAction,
-              onTap: () => host.openSound(context),
+              label: l10n.effectsTitle,
+              isHighlighted: ref.watch(effectsSummaryProvider.select((s) => s.isPlaying)),
+              onTap: () => host.openEffects(context),
             ),
             if (ref.watch(chordsSettingsProvider.select((settings) => settings.isOn)))
               _QuickAction(
@@ -124,7 +126,8 @@ class _QuickAction extends StatelessWidget {
   /// What the screen reader says, when it differs from [label] ("Speed and pitch").
   final String? semanticLabel;
 
-  /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed).
+  /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed, EQ & FX while
+  /// effects play).
   final bool isHighlighted;
 
   /// For on/off actions (Lyrics, Chords): on gets a `secondaryContainer` background. Null for plain

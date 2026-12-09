@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/playback/speed_pitch_controller.dart';
+import '../data/sound/effects_controller.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/library_scan/music_folder_picker_view_model.dart';
@@ -98,6 +99,8 @@ class _MainShellState extends ConsumerState<_MainShell> {
     ref.read(analysisJobRunnerProvider);
     // Speed and pitch stay until reset (design): read the saved value and send it to the player.
     ref.read(speedPitchProvider);
+    // The effects for every song: the player's badge and the sheet EQ & FX show them.
+    ref.read(effectsProvider);
     // Play stats: saves the songs the playback service recorded, also while the app was closed.
     ref.read(playRecorderRunnerProvider);
     // A song that can't be played: says so in a snackbar (the service skips it).

@@ -85,6 +85,13 @@ abstract final class AppMotion {
   /// Selection mode (design tonal-select.js): a long-press this long without moving starts it.
   static const Duration selectionLongPress = Duration(milliseconds: 450);
 
+  /// EQ & FX: a tapped tile fills or empties; the bar takes the hint's place.
+  static const Duration effectChange = Duration(milliseconds: 220);
+  static const Curve effectChangeCurve = Cubic(0.2, 0, 0, 1);
+
+  /// EQ & FX: chips and tiles turn pale while the effects are off.
+  static const Duration effectsDim = Duration(milliseconds: 260);
+
   /// The picked row of an option list and its icon tile change colour.
   static const Duration optionColorChange = Duration(milliseconds: 220);
 
