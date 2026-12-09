@@ -1905,7 +1905,12 @@ data class SoundEffects (
   val lowerVocals: Long,
   /** -100 (mono) to 100 (double), 0 = original. */
   val stereoWidth: Long,
-  val lofi: Long
+  val lofi: Long,
+  /**
+   * Each effect's own settings ("More controls") by name (`reverbDecay`, `delayFeedback`, ...), only those that
+   * differ from the standard; names the app does not know are dropped.
+   */
+  val settings: Map<String, Double>
 )
  {
   companion object {
@@ -1919,7 +1924,8 @@ data class SoundEffects (
       val lowerVocals = pigeonVar_list[6] as Long
       val stereoWidth = pigeonVar_list[7] as Long
       val lofi = pigeonVar_list[8] as Long
-      return SoundEffects(isOn, reverb, room, delay, chorus, flanger, lowerVocals, stereoWidth, lofi)
+      val settings = pigeonVar_list[9] as Map<String, Double>
+      return SoundEffects(isOn, reverb, room, delay, chorus, flanger, lowerVocals, stereoWidth, lofi, settings)
     }
   }
   fun toList(): List<Any?> {
@@ -1933,6 +1939,7 @@ data class SoundEffects (
       lowerVocals,
       stereoWidth,
       lofi,
+      settings,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1943,7 +1950,7 @@ data class SoundEffects (
       return true
     }
     val other = other as SoundEffects
-    return BridgePigeonUtils.deepEquals(this.isOn, other.isOn) && BridgePigeonUtils.deepEquals(this.reverb, other.reverb) && BridgePigeonUtils.deepEquals(this.room, other.room) && BridgePigeonUtils.deepEquals(this.delay, other.delay) && BridgePigeonUtils.deepEquals(this.chorus, other.chorus) && BridgePigeonUtils.deepEquals(this.flanger, other.flanger) && BridgePigeonUtils.deepEquals(this.lowerVocals, other.lowerVocals) && BridgePigeonUtils.deepEquals(this.stereoWidth, other.stereoWidth) && BridgePigeonUtils.deepEquals(this.lofi, other.lofi)
+    return BridgePigeonUtils.deepEquals(this.isOn, other.isOn) && BridgePigeonUtils.deepEquals(this.reverb, other.reverb) && BridgePigeonUtils.deepEquals(this.room, other.room) && BridgePigeonUtils.deepEquals(this.delay, other.delay) && BridgePigeonUtils.deepEquals(this.chorus, other.chorus) && BridgePigeonUtils.deepEquals(this.flanger, other.flanger) && BridgePigeonUtils.deepEquals(this.lowerVocals, other.lowerVocals) && BridgePigeonUtils.deepEquals(this.stereoWidth, other.stereoWidth) && BridgePigeonUtils.deepEquals(this.lofi, other.lofi) && BridgePigeonUtils.deepEquals(this.settings, other.settings)
   }
 
   override fun hashCode(): Int {
@@ -1957,10 +1964,11 @@ data class SoundEffects (
     result = 31 * result + BridgePigeonUtils.deepHash(this.lowerVocals)
     result = 31 * result + BridgePigeonUtils.deepHash(this.stereoWidth)
     result = 31 * result + BridgePigeonUtils.deepHash(this.lofi)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.settings)
     return result
   }
   override fun toString(): String {
-    return "SoundEffects(isOn=$isOn, reverb=$reverb, room=$room, delay=$delay, chorus=$chorus, flanger=$flanger, lowerVocals=$lowerVocals, stereoWidth=$stereoWidth, lofi=$lofi)"
+    return "SoundEffects(isOn=$isOn, reverb=$reverb, room=$room, delay=$delay, chorus=$chorus, flanger=$flanger, lowerVocals=$lowerVocals, stereoWidth=$stereoWidth, lofi=$lofi, settings=$settings)"
   }
 }
 

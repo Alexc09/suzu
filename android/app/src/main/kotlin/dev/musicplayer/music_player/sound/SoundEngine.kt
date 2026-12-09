@@ -93,9 +93,10 @@ class SoundEngine private constructor(
     /**
      * Plays with [effects] at once and saves them shortly after, so a drag (many calls per second)
      * writes the file only now and then. Never blocks; call it on one thread, so the last call wins.
+     * Settings the engine does not know are dropped.
      */
     fun setSoundEffects(effects: SoundEffects) {
-        this.effects = effects
+        this.effects = effects.copy(settings = EngineSetting.known(effects.settings))
         pushEffects()
         worker.execute {
             if (isEffectsSavePlanned) return@execute

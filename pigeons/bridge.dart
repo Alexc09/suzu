@@ -876,6 +876,7 @@ class SoundEffects {
     required this.lowerVocals,
     required this.stereoWidth,
     required this.lofi,
+    required this.settings,
   });
 
   /// False plays the original and keeps the amounts.
@@ -890,6 +891,10 @@ class SoundEffects {
   /// -100 (mono) to 100 (double), 0 = original.
   int stereoWidth;
   int lofi;
+
+  /// Each effect's own settings ("More controls") by name (`reverbDecay`, `delayFeedback`, ...), only those that
+  /// differ from the standard; names the app does not know are dropped.
+  Map<String, double> settings;
 }
 
 @HostApi()

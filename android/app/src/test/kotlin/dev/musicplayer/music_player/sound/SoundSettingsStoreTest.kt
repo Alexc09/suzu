@@ -164,7 +164,26 @@ class SoundSettingsStoreTest {
 
     private val effects = SoundEffects(
         isOn = true, reverb = 35, room = ReverbRoom.HALL, delay = 30, chorus = 5, flanger = 10, lowerVocals = 80, stereoWidth = -40, lofi = 50,
+        settings = mapOf("reverbDecay" to 6.5, "delayPingPong" to 1.0, "lofiCrackle" to 30.0),
     )
+
+    @Test
+    fun `each effect's settings are kept, and a file from before them has none`() {
+        store().saveEffects(effects)
+        assertEquals(effects.settings, store().effects().settings)
+        val before = """{"effects": {"isOn": true, "reverb": 35, "room": "HALL", "delay": 0, "chorus": 0, "flanger": 0,
+            "lowerVocals": 0, "stereoWidth": 0, "lofi": 0}}"""
+        assertEquals(emptyMap<String, Double>(), SoundSettingsCodec.decodeEffects(before).settings)
+        assertEquals(35L, SoundSettingsCodec.decodeEffects(before).reverb)
+    }
+
+    @Test
+    fun `saved settings the app does not know, or that are no number, are dropped`() {
+        val text = """{"effects": {"isOn": true, "reverb": 35, "room": "HALL", "delay": 0, "chorus": 0, "flanger": 0,
+            "lowerVocals": 0, "stereoWidth": 0, "lofi": 0,
+            "settings": {"reverbDecay": 2.5, "warpDrive": 9, "chorusRate": "fast", "lofiHiss": null}}}"""
+        assertEquals(mapOf("reverbDecay" to 2.5), SoundSettingsCodec.decodeEffects(text).settings)
+    }
 
     @Test
     fun `the effects are off at first and kept over a restart`() {

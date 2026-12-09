@@ -57,7 +57,7 @@ class EffectsInPlaybackOnDeviceTest {
             KnownSongs.inThisProcess.remember(songId, ContentUris.parseId(uri))
             MediaItem.Builder().setMediaId(songId.toString()).build()
         }
-        val all = SoundEffects(true, 60, ReverbRoom.HALL, 50, 50, 50, 50, 50, 50)
+        val all = SoundEffects(true, 60, ReverbRoom.HALL, 50, 50, 50, 50, 50, 50, emptyMap())
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val player = MediaController.Builder(context, token).setApplicationLooper(context.mainLooper).buildAsync().get(20, TimeUnit.SECONDS)
         controller = player

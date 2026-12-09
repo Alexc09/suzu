@@ -5,6 +5,65 @@ import dev.musicplayer.music_player.bridge.SoundEffects
 import java.nio.ByteBuffer
 
 /**
+ * Each effect's own settings, in the units the screens show. The order is the C++ `Setting` enum's
+ * (effect_settings.h); [key] is the name in the bridge and the settings file. New ones go at the end.
+ */
+enum class EngineSetting(val key: String) {
+    REVERB_DECAY("reverbDecay"),
+    REVERB_PRE_DELAY("reverbPreDelay"),
+    REVERB_HIGH_CUT("reverbHighCut"),
+    REVERB_SIZE("reverbSize"),
+    DELAY_TIME("delayTime"),
+    DELAY_FEEDBACK("delayFeedback"),
+    DELAY_PING_PONG("delayPingPong"),
+    DELAY_TONE("delayTone"),
+    CHORUS_RATE("chorusRate"),
+    CHORUS_DEPTH("chorusDepth"),
+    FLANGER_RATE("flangerRate"),
+    FLANGER_DEPTH("flangerDepth"),
+    FLANGER_FEEDBACK("flangerFeedback"),
+    LOFI_CUTOFF("lofiCutoff"),
+    LOFI_WOW_FLUTTER("lofiWowFlutter"),
+    LOFI_DRIVE("lofiDrive"),
+    LOFI_CRACKLE("lofiCrackle"),
+    LOFI_HISS("lofiHiss"),
+    VOCALS_BAND("vocalsBand"),
+    VOCALS_CUT("vocalsCut"),
+    WIDTH_MONO_BASS("widthMonoBass"),
+    ;
+
+    companion object {
+        private val byKey = entries.associateBy { it.key }
+
+        /** The settings the engine knows, with a number; the rest is dropped. Ranges are the engine's to keep. */
+        fun known(settings: Map<String, Double>): Map<String, Double> =
+            settings.filter { (key, value) -> key in byKey && value.isFinite() }
+
+        fun of(key: String): EngineSetting? = byKey[key]
+    }
+}
+
+/** One float per [EngineSetting], NaN = standard. Compared by content. */
+class EngineSettings private constructor(val values: FloatArray) {
+    override fun equals(other: Any?) = other is EngineSettings && values.contentEquals(other.values)
+
+    override fun hashCode() = values.contentHashCode()
+
+    override fun toString() = EngineSetting.entries.zip(values.asList()).filter { !it.second.isNaN() }.toString()
+
+    companion object {
+        val STANDARD = EngineSettings(FloatArray(EngineSetting.entries.size) { Float.NaN })
+
+        fun of(settings: Map<String, Double>): EngineSettings {
+            if (settings.isEmpty()) return STANDARD
+            val values = FloatArray(EngineSetting.entries.size) { Float.NaN }
+            EngineSetting.known(settings).forEach { (key, value) -> values[EngineSetting.of(key)!!.ordinal] = value.toFloat() }
+            return EngineSettings(values)
+        }
+    }
+}
+
+/**
  * What the effects should do to the playing song. Shares run from 0 (off) to 1, [width] from −1
  * (mono) over 0 (original) to 1.
  */
@@ -21,6 +80,7 @@ data class EffectTargets(
     val beatSeconds: Float = FALLBACK_BEAT_SECONDS,
     /** The gain the sound already got (levelling and preamp): lo-fi's distortion depends on the level. */
     val level: Float = 1f,
+    val settings: EngineSettings = EngineSettings.STANDARD,
 ) {
     val isAnyOn: Boolean
         get() = vocals > 0 || width != 0f || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0
@@ -46,6 +106,7 @@ data class EffectTargets(
                 delay = share(effects.delay),
                 reverb = share(effects.reverb),
                 room = effects.room,
+                settings = EngineSettings.of(effects.settings),
             )
         }
     }
@@ -70,7 +131,7 @@ interface EffectsEngine {
      */
     fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean
 
-    /** Builds what [targets] need and frees what they don't. False: call again a little later. */
+    /** Builds what [targets] need (the reverb for their room and settings) and frees what they don't. False: call again a little later. */
     fun prepare(sampleRateHz: Int, targets: EffectTargets): Boolean
 
     fun release()
@@ -83,13 +144,13 @@ class NativeEffects : EffectsEngine {
     override fun start(sampleRateHz: Int, isFresh: Boolean) = start(handle, sampleRateHz, isFresh)
 
     override fun setTargets(targets: EffectTargets) = with(targets) {
-        setTargets(handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level)
+        setTargets(handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level, settings.values)
     }
 
     override fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean = process(handle, sound, frames, channels)
 
     override fun prepare(sampleRateHz: Int, targets: EffectTargets): Boolean =
-        prepare(handle, sampleRateHz, targets.isAnyOn, if (targets.reverb > 0) roomNumber(targets.room) else NO_ROOM)
+        prepare(handle, sampleRateHz, targets.isAnyOn, if (targets.reverb > 0) roomNumber(targets.room) else NO_ROOM, targets.settings.values)
 
     override fun release() = destroy(handle)
 
@@ -105,10 +166,10 @@ class NativeEffects : EffectsEngine {
     private external fun start(handle: Long, sampleRateHz: Int, isFresh: Boolean)
     private external fun setTargets(
         handle: Long, vocals: Float, width: Float, lofi: Float, chorus: Float, flanger: Float, delay: Float,
-        reverb: Float, room: Int, beatSeconds: Float, level: Float,
+        reverb: Float, room: Int, beatSeconds: Float, level: Float, settings: FloatArray,
     )
     private external fun process(handle: Long, sound: ByteBuffer, frames: Int, channels: Int): Boolean
-    private external fun prepare(handle: Long, sampleRateHz: Int, isAnyOn: Boolean, roomInUse: Int): Boolean
+    private external fun prepare(handle: Long, sampleRateHz: Int, isAnyOn: Boolean, roomInUse: Int, settings: FloatArray): Boolean
 
     private companion object {
         const val NO_ROOM = -1

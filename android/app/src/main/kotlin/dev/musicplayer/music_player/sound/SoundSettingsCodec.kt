@@ -23,7 +23,8 @@ data class KnownOutput(
 
 /**
  * The sound settings file's format: `{"version": 1, "outputs": [...], "effects": {...}}`
- * (files from before the effects have no `effects`). Enum values are saved by
+ * (files from before the effects have no `effects`, and from before the effects' own settings no
+ * `effects.settings`). Enum values are saved by
  * name, so reordering them in the bridge can't change saved settings. An entry that can't be read
  * is skipped (that output falls back to its starting settings); it never stops the others.
  */
@@ -34,6 +35,7 @@ object SoundSettingsCodec {
     /** A new phone's effects. The room is the design's first one. */
     val NO_EFFECTS = SoundEffects(
         isOn = false, reverb = 0, room = ReverbRoom.STAGE, delay = 0, chorus = 0, flanger = 0, lowerVocals = 0, stereoWidth = 0, lofi = 0,
+        settings = emptyMap(),
     )
 
     fun encode(outputs: Collection<KnownOutput>, effects: SoundEffects): String {
@@ -61,12 +63,20 @@ object SoundSettingsCodec {
                 lowerVocals = percent("lowerVocals"),
                 stereoWidth = percent("stereoWidth", lowest = -FULL_PERCENT),
                 lofi = percent("lofi"),
+                settings = decodeSettings(json.optJSONObject("settings")),
             )
         } catch (e: JSONException) {
             NO_EFFECTS
         } catch (e: IllegalArgumentException) {
             NO_EFFECTS // an unknown room
         }
+    }
+
+    /** A file without settings (from before them) means every one standard; unknown names are dropped. */
+    private fun decodeSettings(json: JSONObject?): Map<String, Double> {
+        if (json == null) return emptyMap()
+        val read = json.keys().asSequence().mapNotNull { key -> (json.opt(key) as? Number)?.let { key to it.toDouble() } }.toMap()
+        return EngineSetting.known(read)
     }
 
     private fun encodeEffects(effects: SoundEffects): JSONObject = JSONObject()
@@ -79,6 +89,7 @@ object SoundSettingsCodec {
         .put("lowerVocals", effects.lowerVocals)
         .put("stereoWidth", effects.stereoWidth)
         .put("lofi", effects.lofi)
+        .put("settings", JSONObject(EngineSetting.known(effects.settings)))
 
     /** The outputs in [text]; empty for an empty or unreadable file. */
     fun decode(text: String): List<KnownOutput> {
