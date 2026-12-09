@@ -61,7 +61,8 @@ Code: `lib/data/backup/` (format: `backup_codec.dart`, zip: `backup_zip.dart`).
   page starts in the playlist's own order, or by title for a smart playlist.
 - `playEvents[].outcome` is `completed` or `skipped`; `playKey` is missing for plays saved before
   the playback service gave keys.
-- Fixes: `field` is one of `style`, `language`, `vocals`, `bpm`, `key`; `family` is
+- Fixes: `field` is one of `style`, `language`, `vocals`, `bpm`, `key`, `longFile` (the answer to
+  "Mix or one piece?": action `set`, value `mix` or `onePiece`; an older app skips it); `family` is
   `mood` or `instrument`; `action` is `remove`, `set`, `clear` or `hide`. `song` is missing for
   library-wide fixes ("Hide this label"); `value` is missing only for `clear`.
   A mood `clear` may have the value `firstFour` (relaxed, happy, sad, aggressive) or
