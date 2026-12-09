@@ -106,6 +106,9 @@ abstract final class AppMotion {
   /// Chords: the new chord comes in from the right (tonal-chords.css `chArrive`).
   static const Duration chordChange = Duration(milliseconds: 180);
 
+  /// Chords, piano: the keys' colours go over and the fingers fade over, on a keyboard that stays.
+  static const Duration pianoKeys = Duration(milliseconds: 160);
+
   /// Chords, Cards: the row glides by one card; Table: the table moves by a row.
   static const Duration chordCards = Duration(milliseconds: 260);
   static const Duration chordTable = Duration(milliseconds: 300);
