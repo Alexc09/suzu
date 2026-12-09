@@ -120,6 +120,32 @@ void main() {
     });
   }
 
+  for (final brightness in Brightness.values) {
+    testWidgets('at 200% text the tabs keep a gap and the row scrolls ($brightness)', (
+      tester,
+    ) async {
+      useS23Window(tester);
+      await tester.runAsync(seedLibrary);
+      await tester.pumpWidget(app(brightness: brightness, textScale: largeTextScale));
+      await settle(tester);
+
+      const names = ['Songs', 'Albums', 'Artists', 'Folders'];
+      for (final (index, name) in names.indexed) {
+        expectTextWhole(tester, find.text(name), within: find.widgetWithText(InkWell, name));
+        if (index == 0) continue;
+        final gap =
+            tester.getRect(find.text(name)).left - tester.getRect(find.text(names[index - 1])).right;
+        // The design's 16 each side of a name (tonal-app.css), not the squeezed 4.
+        expect(gap, greaterThanOrEqualTo(32), reason: 'space before $name');
+      }
+      // The picked tab's drop starts on screen, with room before its name.
+      final songs = tester.getRect(find.widgetWithText(InkWell, 'Songs'));
+      expect(songs.left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(find.text('Songs')).left - songs.left, greaterThanOrEqualTo(16));
+      await expectAccessibleTapTargets(tester);
+    });
+  }
+
   int shownTabIndex(WidgetTester tester) =>
       tester.widget<LibraryTabsRow>(find.byType(LibraryTabsRow)).pickedIndex;
 

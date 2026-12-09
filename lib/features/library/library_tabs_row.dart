@@ -134,7 +134,9 @@ class _LibraryTabsRowState extends State<LibraryTabsRow> {
   }
 
   /// The space each side of a name: the usual 16 when the tabs fit, less with large text so all
-  /// five still fit and none is cut mid-word (review R2-G04), down to 4. Past that the row scrolls.
+  /// five still fit and none is cut mid-word (review R2-G04), down to 4. When even 4 is not enough
+  /// (200% text), the design's 16 again and the row scrolls, so the names never touch and the
+  /// picked one's drop has room around it (bug hunt 2026-12-09).
   double _fittingSidePadding(double width, TextStyle style) {
     final textScaler = MediaQuery.textScalerOf(context);
     var textWidth = 0.0;
@@ -148,6 +150,7 @@ class _LibraryTabsRowState extends State<LibraryTabsRow> {
       painter.dispose();
     }
     final fitting = (width - textWidth) / (2 * widget.names.length);
+    if (fitting < _minSidePadding) return _sidePadding;
     return fitting.clamp(_minSidePadding, _sidePadding).floorToDouble();
   }
 }
