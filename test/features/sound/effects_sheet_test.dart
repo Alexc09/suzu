@@ -16,7 +16,7 @@ import 'package:music_player/platform/providers.dart';
 import '../../core/ui_test_kit.dart';
 
 /// The sheet "EQ & FX" (design §1j): tiles by tap and drag, the ready-made chips, the bar, Clear with
-/// Undo after the sheet closed, the mono notes, and the layouts.
+/// Undo after the sheet closed, the line for a mono song, and the layouts.
 void main() {
   late FakeEffectsService effects;
   late FakeSoundService sound;
@@ -265,24 +265,108 @@ void main() {
   });
 
   group('mono song', () {
-    testWidgets('notes only for the set effects that do little on it', (tester) async {
+    const monoLine =
+        'This song is mono. Stereo width won’t change it, and Lower the vocals works only a little.';
+    const bothOn = SoundEffects(isOn: true, lowerVocals: 80, stereoWidth: 40);
+
+    Future<void> openToFirstFrame(WidgetTester tester) async {
+      usePhoneWindow(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await tester.tap(find.text('open'));
+      // Frame by frame until the sheet is first built.
+      for (var frame = 0; frame < 20 && find.byType(EffectsSheet).evaluate().isEmpty; frame++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump();
+      }
+    }
+
+    testWidgets('the line is there from the first frame, with both effects off', (tester) async {
+      effects.playSong(isMono: true);
+      await openToFirstFrame(tester);
+      expect(find.byType(EffectsSheet), findsOneWidget);
+      expect(find.text(monoLine), findsOneWidget);
+      await settle(tester);
+      expect(find.text(monoLine), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('the line is there with both effects on', (tester) async {
+      effects
+        ..effects = bothOn
+        ..playSong(isMono: true);
       await open(tester);
+      expect(effects.effects, bothOn, reason: 'nothing changed them');
+      expect(find.text(monoLine), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('switching the effects on or off moves no tile and keeps one line', (tester) async {
+      effects.playSong(isMono: true);
+      await open(tester);
+      final places = {for (final name in effectNamed.keys) name: tester.getRect(tile(name))};
+      final linePlace = tester.getRect(find.text(monoLine));
+      for (final name in ['Lower the vocals', 'Stereo width', 'Lower the vocals']) {
+        await tester.tap(tile(name));
+        await tester.pump();
+        for (final entry in places.entries) {
+          expect(tester.getRect(tile(entry.key)), entry.value, reason: '${entry.key} after $name');
+        }
+        expect(tester.getRect(find.text(monoLine)), linePlace);
+      }
+      await settle(tester);
+      expect(effects.effects.stereoWidth, 40);
+      expect(effects.effects.lowerVocals, 0);
+      expect(find.text(monoLine), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('a stereo song has no line, with the effects off or on', (tester) async {
+      await open(tester);
+      expect(find.textContaining('This song is mono'), findsNothing);
       await tester.tap(tile('Lower the vocals'));
       await tester.tap(tile('Stereo width'));
       await settle(tester);
-      expect(find.textContaining('This song is mono'), findsNothing, reason: 'a stereo song');
-      effects.playSong(isMono: true);
-      await settle(tester);
-      expect(
-        find.textContaining('This song is mono, so this works only a little.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('you won’t hear a difference'), findsOneWidget);
-      await tester.tap(tile('Stereo width'));
-      await settle(tester);
-      expect(find.textContaining('you won’t hear a difference'), findsNothing);
+      expect(effects.effects.stereoWidth, 40);
+      expect(find.textContaining('This song is mono'), findsNothing);
       await finish(tester);
     });
+
+    testWidgets('the next song never adds or removes the line while the sheet is open', (
+      tester,
+    ) async {
+      await open(tester);
+      effects.playSong(isMono: true);
+      await settle(tester);
+      expect(find.text(monoLine), findsNothing, reason: 'opened on a stereo song');
+      await finish(tester);
+      await open(tester);
+      expect(find.text(monoLine), findsOneWidget, reason: 'opened again on the mono song');
+      effects.playSong(isMono: false);
+      await settle(tester);
+      expect(find.text(monoLine), findsOneWidget);
+      await finish(tester);
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('${variant.name}: the line fits and nothing overflows', (tester) async {
+        effects
+          ..effects = bothOn
+          ..playSong(isMono: true);
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        await tester.ensureVisible(find.text(monoLine));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        final line = tester.getRect(find.text(monoLine));
+        final lastTile = tester.getRect(tile('Lo-fi'));
+        expect(line.top, greaterThanOrEqualTo(lastTile.bottom), reason: 'below the tiles');
+        final text = tester.widget<Text>(find.text(monoLine));
+        final scheme = Theme.of(tester.element(find.text(monoLine))).colorScheme;
+        expect(text.style?.color, scheme.onSurface);
+        expect(text.style?.fontSize, 13);
+        await finish(tester);
+      });
+    }
   });
 
   group('layouts', () {
