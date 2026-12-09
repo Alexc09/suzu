@@ -111,11 +111,7 @@ class NowPlayingHead extends ConsumerWidget {
       child: Row(
         spacing: _gap,
         children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            tooltip: l10n.nowPlayingClose,
-            icon: const Icon(AppIcons.keyboardArrowDown),
-          ),
+          const NowPlayingCloseButton(),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -140,6 +136,17 @@ class NowPlayingHead extends ConsumerWidget {
       ),
     );
   }
+}
+
+class NowPlayingCloseButton extends StatelessWidget {
+  const NowPlayingCloseButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: () => Navigator.of(context).maybePop(),
+    tooltip: AppLocalizations.of(context).nowPlayingClose,
+    icon: const Icon(AppIcons.keyboardArrowDown),
+  );
 }
 
 /// The third line under "Playing from": "Shuffle on" or "Shuffle by similarity on" (design

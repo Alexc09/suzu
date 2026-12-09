@@ -67,13 +67,16 @@ class NextChordCount extends StatelessWidget {
             if (hasDots) ...[
               Opacity(
                 opacity: isNear ? 1 : 0,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: _dotGap,
-                  children: [
-                    for (var dot = 0; dot < min(_mostDots, max(1, item.beats.ceil())); dot++)
-                      _Dot(isLeft: dot < left.beats, color: colors.accent),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: _dotGap,
+                    children: [
+                      for (var dot = 0; dot < min(_mostDots, max(1, item.beats.ceil())); dot++)
+                        _Dot(isLeft: dot < left.beats, color: colors.accent),
+                    ],
+                  ),
                 ),
               ),
               SizedBox(height: gap),

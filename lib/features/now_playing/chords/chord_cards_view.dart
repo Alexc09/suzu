@@ -12,6 +12,7 @@ import 'build_on_change.dart';
 import 'chord_card.dart';
 import 'chord_moment.dart';
 import 'chords_frame.dart';
+import 'chords_note.dart';
 import 'chords_now_button.dart';
 import 'look_ahead.dart';
 import 'shown_chords.dart';
@@ -35,7 +36,7 @@ class ChordCardsView extends StatelessWidget {
         minAreaHeight: switch (room) {
           ChordsRoom.normal || ChordsRoom.low => 236,
           ChordsRoom.largeText => isPiano ? 400 : 380,
-          ChordsRoom.landscape => 180,
+          ChordsRoom.landscape => ChordsNote.isLargeText(context) ? 250 : 180,
         },
         area: _CardRow(chords: chords, song: song, room: room),
       );

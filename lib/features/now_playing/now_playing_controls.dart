@@ -132,15 +132,35 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
   }
 }
 
+enum NowPlayingControlsSize {
+  normal(height: 72, sidePadding: 8, skip: 64, skipIcon: 32, play: Size(92, 80)),
+
+  /// Beside the seek bar, under the chords in landscape (`.ch-land .np-controls`).
+  slim(height: 56, sidePadding: 4, skip: 48, skipIcon: 28, play: Size(72, 56));
+
+  const NowPlayingControlsSize({
+    required this.height,
+    required this.sidePadding,
+    required this.skip,
+    required this.skipIcon,
+    required this.play,
+  });
+
+  final double height;
+  final double sidePadding;
+  final double skip;
+  final double skipIcon;
+  final Size play;
+
+  static const double slimWidth = 304;
+}
+
 /// Shuffle · Previous · Play/Pause · Next · Repeat in one capsule of glass (design `.lq
 /// .np-controls`). Play is solid and stands out of it above and below.
 class NowPlayingControls extends ConsumerWidget {
-  const NowPlayingControls({super.key});
+  const NowPlayingControls({super.key, this.size = NowPlayingControlsSize.normal});
 
-  static const double _height = 72;
-  static const double _sidePadding = 8;
-  static const double _skipSize = 64;
-  static const double _skipIconSize = 32;
+  final NowPlayingControlsSize size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -149,25 +169,25 @@ class NowPlayingControls extends ConsumerWidget {
     NowPlayingActions actions() => ref.read(nowPlayingActionsProvider);
     final shuffleKind = ref.watch(nowPlayingSessionProvider.select((s) => s.shuffleKind));
     Widget skip(IconData icon, String tooltip, VoidCallback onPressed) => Flexible(
-      flex: _skipSize.round(),
+      flex: size.skip.round(),
       child: SizedBox(
-        width: _skipSize,
-        height: _skipSize,
+        width: size.skip,
+        height: size.skip,
         child: IconButton(
           onPressed: onPressed,
           tooltip: tooltip,
           // A narrow screen takes a few dp off the button, not off the icon.
           padding: EdgeInsets.zero,
-          icon: Icon(icon, size: _skipIconSize, fill: 1, color: context.colors.onSurface),
+          icon: Icon(icon, size: size.skipIcon, fill: 1, color: context.colors.onSurface),
         ),
       ),
     );
     return GlassPane(
       kind: GlassKind.playerControls,
       child: SizedBox(
-        height: _height,
+        height: size.height,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
+          padding: EdgeInsets.symmetric(horizontal: size.sidePadding),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -178,8 +198,8 @@ class NowPlayingControls extends ConsumerWidget {
               ),
               skip(AppIcons.skipPrevious, l10n.previous, () => actions().previous()),
               Flexible(
-                flex: _PlayButton.size.width.round(),
-                child: _PlayButton(onTap: () => actions().playPause()),
+                flex: size.play.width.round(),
+                child: _PlayButton(size: size.play, onTap: () => actions().playPause()),
               ),
               skip(AppIcons.skipNext, l10n.next, () => actions().next()),
               _RepeatButton(onTap: () => actions().cycleRepeat()),
@@ -196,17 +216,17 @@ Color _onCircle(BuildContext context) => context.colors.primary.withValues(alpha
 
 /// Play or Pause (design `.lq .play-btn`): solid primary, wider and flatter while held.
 class _PlayButton extends ConsumerWidget {
-  const _PlayButton({required this.onTap});
+  const _PlayButton({required this.size, required this.onTap});
 
+  final Size size;
   final VoidCallback onTap;
 
-  static const Size size = Size(92, 80);
-  static const BorderRadius _radius = BorderRadius.all(Radius.circular(40));
   static const double _iconSize = 38;
   static const Size _pressedScale = Size(1.05, 0.92);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final radius = BorderRadius.circular(size.height / 2);
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final isPlaying = ref.watch(
@@ -224,7 +244,7 @@ class _PlayButton extends ConsumerWidget {
           onTap: onTap,
           child: Pressable(
             onTap: onTap,
-            borderRadius: _radius,
+            borderRadius: radius,
             pressedScale: _pressedScale.height,
             pressedWidthScale: _pressedScale.width,
             // Not an Ink: it would cut off the shadow.
@@ -232,7 +252,7 @@ class _PlayButton extends ConsumerWidget {
               height: size.height,
               decoration: BoxDecoration(
                 color: colors.primary,
-                borderRadius: _radius,
+                borderRadius: radius,
                 boxShadow: [
                   BoxShadow(
                     color: colors.primary.withValues(alpha: 0.34),

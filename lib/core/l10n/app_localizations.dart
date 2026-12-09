@@ -11365,12 +11365,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turns the shapes around'**
   String get chordsLeftHandedText;
-
-  /// Stands in for a style that is still being built.
-  ///
-  /// In en, this message translates to:
-  /// **'This view isn’t ready yet'**
-  String get chordsComingLater;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

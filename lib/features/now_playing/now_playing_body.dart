@@ -11,6 +11,8 @@ import '../../core/widgets/pill_button.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
+import 'chords/chords_frame.dart';
+import 'chords/chords_landscape_layout.dart';
 import 'chords/chords_pane.dart';
 import 'chords/chords_tool_chips.dart';
 import 'lyrics/lyrics_pane.dart';
@@ -100,6 +102,29 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
       NowPlayingMode.chords => (ChordsToolChips(songId: songId), ChordsPane(songId: songId)),
     };
     if (view case (final tools, final pane)) {
+      if (widget.mode == NowPlayingMode.chords && ChordsRoom.isLandscape(context)) {
+        return ChordsLandscapeLayout(
+          songId: songId,
+          swap: _swap,
+          tools: tools,
+          pane: pane,
+          menuButton: _menuButton,
+          titleRow: _part(
+            OpeningPart.title,
+            NowPlayingTitle(songId: songId, isCompact: true, isOneLine: true),
+          ),
+          seekBar: _part(
+            OpeningPart.seekBar,
+            const NowPlayingSeekBar(gapAbove: NowPlayingGaps.lyricsSeek),
+          ),
+          controls: const OpeningPart(
+            index: OpeningPart.controls,
+            fades: false,
+            child: NowPlayingControls(size: NowPlayingControlsSize.slim),
+          ),
+          onPaneRect: widget.onPaneRect,
+        );
+      }
       return PaneModeLayout(
         songId: songId,
         swap: _swap,
@@ -130,15 +155,12 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     child: NowPlayingControls(),
   );
 
+  NowPlayingMenuButton get _menuButton =>
+      NowPlayingMenuButton(songId: widget.songId, mode: widget.mode, onToggle: widget.onToggle);
+
   Widget _head() => OpeningPart(
     index: OpeningPart.head,
-    child: NowPlayingHead(
-      menuButton: NowPlayingMenuButton(
-        songId: widget.songId,
-        mode: widget.mode,
-        onToggle: widget.onToggle,
-      ),
-    ),
+    child: NowPlayingHead(menuButton: _menuButton),
   );
 
   Widget _cover() => _swap.cover(

@@ -8,13 +8,14 @@ import 'chord_colors.dart';
 import 'chord_moment.dart';
 import 'chord_shape_view.dart';
 import 'chord_strip.dart';
+import 'chords_frame.dart';
 import 'chords_note.dart';
 import 'next_chord_count.dart';
 import 'shown_chords.dart';
 import 'song_follower.dart';
 
 /// The style "Big chord" (tonal-chords-big.js): the chord now with its shape, the next one with a
-/// count, and the strip of coming chords.
+/// count, and the strip of coming chords. Overview › Big letters is the same without shapes.
 class BigChordView extends StatelessWidget {
   const BigChordView({super.key, required this.chords, required this.song});
 
@@ -43,11 +44,17 @@ class BigChordView extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final isLargeText = ChordsNote.isLargeText(context);
-      final isPiano = chords.instrument == ChordInstrument.piano;
+      final isLandscape = ChordsRoom.isLandscape(context);
+      final isLetters = chords.settings.isOverview;
+      final isPiano = _isPiano;
       final height = constraints.maxHeight;
       final isLow = height < (isPiano ? _lowPianoBelow : _lowBelow);
-      final sizes = isLargeText
-          ? _Sizes.largeText
+      final sizes = isLandscape
+          ? (isLetters ? _Sizes.landscapeLetters : _Sizes.landscape)
+          : isLargeText
+          ? (isLetters ? _Sizes.largeTextLetters : _Sizes.largeText)
+          : isLetters
+          ? (isLow ? _Sizes.lowLetters : _Sizes.letters)
           : !isLow
           ? _Sizes.normal
           : isPiano
@@ -58,6 +65,7 @@ class BigChordView extends StatelessWidget {
         valueListenable: song.chordIndex,
         builder: (context, index, _) {
           final parts = _Parts(chords: chords, song: song, index: index, sizes: sizes);
+          if (isLandscape) return _landscape(parts, strip);
           if (isLargeText || height < _compactBelow) {
             return _compact(parts, strip, scrollsWhole: height < _scrollsWholeBelow);
           }
@@ -65,7 +73,11 @@ class BigChordView extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isPiano) ...[
+              if (isLetters) ...[
+                Expanded(child: _side(Center(child: _NowName(parts)))),
+                gap,
+                _side(_LettersNextTile(parts, isLow: isLow)),
+              ] else if (isPiano) ...[
                 _side(
                   IntrinsicHeight(
                     child: _columns(
@@ -104,6 +116,8 @@ class BigChordView extends StatelessWidget {
     },
   );
 
+  bool get _isPiano => !chords.settings.isOverview && chords.instrument == ChordInstrument.piano;
+
   static Widget _side(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
     child: child,
@@ -127,9 +141,10 @@ class BigChordView extends StatelessWidget {
   static const double _compactKeysHeight = 96;
 
   Widget _compact(_Parts parts, Widget strip, {required bool scrollsWhole}) {
-    final isPiano = chords.instrument == ChordInstrument.piano;
     final now = _side(
-      isPiano
+      chords.settings.isOverview
+          ? _NowName(parts)
+          : _isPiano
           ? Column(
               children: [
                 _NowName(parts),
@@ -184,6 +199,69 @@ class BigChordView extends StatelessWidget {
             ),
     );
   }
+
+  static const double _landscapeNowShare = 1.6;
+  static const double _landscapeKeysShare = 1.5;
+  static const double _landscapeGap = 16;
+  static const double _soundsBottom = 4;
+
+  /// Now and next across the width, the strip below.
+  Widget _landscape(_Parts parts, Widget strip) {
+    int flex(double share) => (share * 10).round();
+    final now = chords.settings.isOverview
+        ? Center(child: _NowName(parts))
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: _landscapeGap,
+            children: [
+              Expanded(
+                flex: flex(1),
+                child: Stack(
+                  children: [
+                    Center(child: _NowName(parts)),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: _soundsBottom,
+                      child: SoundsLike(chords: parts.chords, item: parts.item),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(flex: flex(_isPiano ? _landscapeKeysShare : 1), child: _NowShape(parts)),
+            ],
+          );
+    const gap = SizedBox(height: _lowRowGap);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _landscapeGap,
+              children: [
+                Expanded(flex: flex(_landscapeNowShare), child: now),
+                Expanded(
+                  flex: flex(1),
+                  child: ScrollIfNeeded(
+                    children: [
+                      Expanded(child: _LandscapeNextTile(parts)),
+                      gap,
+                      _note,
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        gap,
+        strip,
+      ],
+    );
+  }
 }
 
 /// Sizes of the names, and of the next chord's tile.
@@ -191,7 +269,12 @@ enum _Sizes {
   normal(now: 96, nowHeight: 104, next: 44, nextHeight: 48),
   low(now: 80, nowHeight: 84, next: 44, nextHeight: 48),
   lowPiano(now: 80, nowHeight: 84, next: 32, nextHeight: 34, isNextTight: true),
-  largeText(now: 112, nowHeight: 122, next: 56, nextHeight: 60);
+  largeText(now: 112, nowHeight: 122, next: 56, nextHeight: 60),
+  letters(now: 144, nowHeight: 156, next: 64, nextHeight: 70),
+  lowLetters(now: 104, nowHeight: 113, next: 64, nextHeight: 70),
+  largeTextLetters(now: 120, nowHeight: 130, next: 56, nextHeight: 60),
+  landscape(now: 96, nowHeight: 104, next: 56, nextHeight: 60),
+  landscapeLetters(now: 144, nowHeight: 156, next: 56, nextHeight: 60);
 
   const _Sizes({
     required this.now,
@@ -233,7 +316,9 @@ class _NowName extends StatelessWidget {
       item: parts.item,
       size: parts.sizes.now,
       height: parts.sizes.nowHeight,
-      noChordStyle: AppChordsText.noChord,
+      noChordStyle: parts.chords.settings.isOverview
+          ? AppChordsText.bigNoChord
+          : AppChordsText.noChord,
       color: ChordColors.of(context).text,
     ),
   );
@@ -363,10 +448,7 @@ class _WideNextTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        AppLocalizations.of(context).chordsNext,
-                        style: AppChordsText.label.copyWith(color: ChordColors.of(context).pale),
-                      ),
+                      const _NextLabel(),
                       _NextName(parts, alignment: Alignment.centerLeft),
                     ],
                   ),
@@ -378,13 +460,106 @@ class _WideNextTile extends StatelessWidget {
                     index: parts.index,
                   ),
                 ),
-                SizedBox(
-                  width: _shapeWidth,
-                  height: _shapeHeight,
-                  child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
-                ),
+                if (!parts.chords.settings.isOverview)
+                  SizedBox(
+                    width: _shapeWidth,
+                    height: _shapeHeight,
+                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
+                  ),
               ],
             ),
     );
   }
+}
+
+/// Big letters: the next chord across the width, in large letters too.
+class _LettersNextTile extends StatelessWidget {
+  const _LettersNextTile(this.parts, {required this.isLow});
+
+  final _Parts parts;
+  final bool isLow;
+
+  static const double _minHeight = 88;
+  static const double _lowMinHeight = 64;
+  static const double _gap = 12;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: isLow ? _lowMinHeight : _minHeight),
+    child: NextChordFrame(
+      moment: parts,
+      padding: EdgeInsets.symmetric(
+        vertical: isLow ? AppSpacing.xs : AppSpacing.sm,
+        horizontal: AppSpacing.lg,
+      ),
+      child: parts.next == null
+          ? const SizedBox.shrink()
+          : Row(
+              spacing: _gap,
+              children: [
+                const _NextLabel(),
+                Expanded(child: _NextName(parts, alignment: Alignment.centerLeft)),
+                NextChordCount(
+                  timeline: parts.chords.timeline,
+                  song: parts.song,
+                  index: parts.index,
+                ),
+              ],
+            ),
+    ),
+  );
+}
+
+/// Landscape: the words at the left, the shape at the right.
+class _LandscapeNextTile extends StatelessWidget {
+  const _LandscapeNextTile(this.parts);
+
+  final _Parts parts;
+
+  static const double _gap = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = parts.next;
+    return NextChordFrame(
+      moment: parts,
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.lg),
+      child: next == null
+          ? const SizedBox.shrink()
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const _NextLabel(),
+                      _NextName(parts),
+                      NextChordCount(
+                        timeline: parts.chords.timeline,
+                        song: parts.song,
+                        index: parts.index,
+                      ),
+                    ],
+                  ),
+                ),
+                if (!parts.chords.settings.isOverview)
+                  Expanded(
+                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _NextLabel extends StatelessWidget {
+  const _NextLabel();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    AppLocalizations.of(context).chordsNext,
+    style: AppChordsText.label.copyWith(color: ChordColors.of(context).pale),
+  );
 }

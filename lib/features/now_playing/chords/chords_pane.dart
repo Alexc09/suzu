@@ -92,7 +92,7 @@ class _Style extends StatelessWidget {
     if (settings.isOverview) {
       return switch (settings.overview) {
         ChordOverview.table => ChordTableView(chords: chords, song: song),
-        ChordOverview.bigLetters => const _NotBuiltYet(),
+        ChordOverview.bigLetters => BigChordView(chords: chords, song: song),
       };
     }
     return switch (settings.style) {
@@ -101,14 +101,6 @@ class _Style extends StatelessWidget {
       ChordStyle.table => ChordTableView(chords: chords, song: song),
     };
   }
-}
-
-class _NotBuiltYet extends StatelessWidget {
-  const _NotBuiltYet();
-
-  @override
-  Widget build(BuildContext context) =>
-      _Message(icon: const ChordsIcon(), title: AppLocalizations.of(context).chordsComingLater);
 }
 
 /// An icon, a title and what to do, in the middle (design `.lyr-none`, as "No lyrics").

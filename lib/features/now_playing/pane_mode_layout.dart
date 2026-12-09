@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_dimensions.dart';
 import 'cover_swap.dart';
 import 'intrinsic_floor.dart';
-import 'now_playing_cover.dart';
 import 'now_playing_gaps.dart';
 import 'opening/opening_part.dart';
+import 'pane_mode_cover.dart';
 import 'snack_bar_place.dart';
 
 /// Now playing with the lyrics (spec §4.10 "Lyrics mode") or the chords: the cover shrinks to 64
@@ -89,13 +89,8 @@ class PaneModeLayout extends StatelessWidget {
     child: Row(
       children: [
         Padding(
-          padding: _SmallCover.padding,
-          child: swap.cover(
-            RectReporter(
-              onRect: (rect) => swap.coverRect = rect,
-              child: _SmallCover(songId: songId),
-            ),
-          ),
+          padding: PaneModeCover.padding,
+          child: PaneModeCover(songId: songId, swap: swap),
         ),
         const SizedBox(width: _coverGap),
         Expanded(child: titleRow),
@@ -172,43 +167,4 @@ class PaneModeLayout extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// The cover at 64 dp, radius 12, beside the title. It is drawn at about the big
-/// cover's size and scaled down, so it is sharp while it flies and needs no new decoding.
-class _SmallCover extends StatelessWidget {
-  const _SmallCover({required this.songId});
-
-  final int songId;
-
-  static const double _size = 64;
-
-  /// `.player.lyrmode .np-cover-wrap { padding: 4px 0 4px 4px }`.
-  static const EdgeInsetsDirectional padding = EdgeInsetsDirectional.fromSTEB(
-    AppSpacing.xs,
-    AppSpacing.xs,
-    0,
-    AppSpacing.xs,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final drawnSize =
-        MediaQuery.sizeOf(context).shortestSide -
-        2 * (NowPlayingGaps.pageSide + NowPlayingGaps.coverSide);
-    return BigCoverPlace(
-      radius: AppRadii.cover,
-      drawnSize: drawnSize,
-      child: SizedBox.square(
-        dimension: _size,
-        child: FittedBox(
-          child: NowPlayingCover(
-            songId: songId,
-            size: drawnSize,
-            radius: AppRadii.cover * drawnSize / _size,
-          ),
-        ),
-      ),
-    );
-  }
 }

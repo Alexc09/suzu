@@ -65,30 +65,47 @@ class ChordsFrame extends StatelessWidget {
           const SizedBox(width: AppSpacing.xl),
           SizedBox(
             width: _landscapeBandWidth,
-            child: _scrollsIfNeeded([Expanded(child: band), gap, const ChordsNote()]),
+            child: ScrollIfNeeded(
+              children: [
+                Expanded(child: band),
+                gap,
+                const ChordsNote(),
+              ],
+            ),
           ),
           const SizedBox(width: _landscapeColumnGap),
           Expanded(child: area),
         ],
       );
     }
-    return _scrollsIfNeeded([
-      if (band != null) ...[
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
-          child: band,
+    return ScrollIfNeeded(
+      children: [
+        if (band != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+            child: band,
+          ),
+          gap,
+        ],
+        Expanded(
+          child: IntrinsicFloor(minHeight: minAreaHeight, child: area),
         ),
         gap,
+        const ChordsNote(),
       ],
-      Expanded(
-        child: IntrinsicFloor(minHeight: minAreaHeight, child: area),
-      ),
-      gap,
-      const ChordsNote(),
-    ]);
+    );
   }
+}
 
-  static Widget _scrollsIfNeeded(List<Widget> children) => LayoutBuilder(
+/// A column as high as its place. One of [children] can be [Expanded]; what does not fit can be reached
+/// by scrolling.
+class ScrollIfNeeded extends StatelessWidget {
+  const ScrollIfNeeded({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => NotificationListener<ScrollNotification>(
       // It scrolls on its own: a drag here never pulls Now playing down.
       onNotification: (_) => true,

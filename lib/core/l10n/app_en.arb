@@ -3042,7 +3042,5 @@
   "chordsLeftHanded": "Left-handed",
   "@chordsLeftHanded": {"description": "Chords view sheet."},
   "chordsLeftHandedText": "Turns the shapes around",
-  "@chordsLeftHandedText": {"description": "Chords view sheet, under Left-handed."},
-  "chordsComingLater": "This view isn’t ready yet",
-  "@chordsComingLater": {"description": "Stands in for a style that is still being built."}
+  "@chordsLeftHandedText": {"description": "Chords view sheet, under Left-handed."}
 }

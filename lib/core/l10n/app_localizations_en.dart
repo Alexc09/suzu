@@ -8360,7 +8360,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chordsLeftHandedText => 'Turns the shapes around';
-
-  @override
-  String get chordsComingLater => 'This view isn’t ready yet';
 }

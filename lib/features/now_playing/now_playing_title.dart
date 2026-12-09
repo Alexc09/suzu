@@ -12,12 +12,20 @@ import 'now_playing_view_model.dart';
 
 /// The title, the artist and the heart.
 class NowPlayingTitle extends ConsumerWidget {
-  const NowPlayingTitle({super.key, required this.songId, this.isCompact = false});
+  const NowPlayingTitle({
+    super.key,
+    required this.songId,
+    this.isCompact = false,
+    this.isOneLine = false,
+  });
 
   final int songId;
 
   /// Beside the small cover in lyrics mode.
   final bool isCompact;
+
+  /// With [isCompact]: in the slim line above the chords in landscape.
+  final bool isOneLine;
 
   /// `.np-meta { gap: 8px }`: between the titles and the heart.
   static const double _heartGap = AppSpacing.sm;
@@ -30,14 +38,23 @@ class NowPlayingTitle extends ConsumerWidget {
     final isFavourite = ref.watch(nowPlayingIsFavouriteProvider(songId)).value ?? false;
     final artist = shownArtist(song?.artist, l10n.unknownArtist);
     final (titleBase, artistBase, artistGap) = isCompact
-        ? (AppLyricsText.compactTitle, AppLyricsText.compactArtist, 1.0)
+        ? (
+            isOneLine ? AppLyricsText.slimTitle : AppLyricsText.compactTitle,
+            AppLyricsText.compactArtist,
+            isOneLine ? 0.0 : 1.0,
+          )
         : (NowPlayingText.title, NowPlayingText.artist, 2.0);
     final titleStyle = titleBase.copyWith(color: colors.onSurface);
     final artistStyle = artistBase.copyWith(color: colors.onSurfaceVariant);
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(song?.title ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: titleStyle),
+        Text(
+          song?.title ?? '',
+          maxLines: isOneLine ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          style: titleStyle,
+        ),
         SizedBox(height: artistGap),
         Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: artistStyle),
       ],

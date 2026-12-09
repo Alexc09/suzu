@@ -228,6 +228,7 @@ abstract final class AppLyricsText {
 
   /// The title and artist beside the small cover in lyrics mode.
   static final TextStyle compactTitle = _display(18, 23, FontWeight.w700);
+  static final TextStyle slimTitle = _display(16, 20, FontWeight.w700);
   static final TextStyle compactArtist = _body(13, 18, FontWeight.w400);
 
   /// The source line under the lyrics ("Lyrics from LRCLIB").
