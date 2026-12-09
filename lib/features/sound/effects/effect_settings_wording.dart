@@ -60,8 +60,8 @@ class EffectSettingWording {
     EffectSetting.widthMonoBass => _l10n.effectsMonoBass,
   };
 
-  /// The smaller line under the name; null for most.
-  String? hintOf(EffectSetting setting) => switch (setting) {
+  /// The smaller line under the name.
+  String hintOf(EffectSetting setting) => switch (setting) {
     EffectSetting.reverbDecay => _l10n.effectsDecayHint,
     EffectSetting.reverbPreDelay => _l10n.effectsPreDelayHint,
     EffectSetting.delayTime => _l10n.effectsTimeHint,
@@ -69,7 +69,20 @@ class EffectSettingWording {
     EffectSetting.lofiCrackle => _l10n.effectsCrackleHint,
     EffectSetting.vocalsBand => _l10n.effectsBandHint,
     EffectSetting.widthMonoBass => _l10n.effectsMonoBassHint,
-    _ => null,
+    EffectSetting.lofiCutoff => _l10n.effectsLowPassHint,
+    EffectSetting.lofiWowFlutter => _l10n.effectsWowFlutterHint,
+    EffectSetting.lofiDrive => _l10n.effectsDriveHint,
+    EffectSetting.lofiHiss => _l10n.effectsHissHint,
+    EffectSetting.reverbHighCut => _l10n.effectsHighCutHint,
+    EffectSetting.reverbSize => _l10n.effectsSizeHint,
+    EffectSetting.delayFeedback => _l10n.effectsFeedbackHint,
+    EffectSetting.delayTone => _l10n.effectsToneHint,
+    EffectSetting.chorusRate => _l10n.effectsChorusRateHint,
+    EffectSetting.chorusDepth => _l10n.effectsChorusDepthHint,
+    EffectSetting.flangerRate => _l10n.effectsFlangerRateHint,
+    EffectSetting.flangerDepth => _l10n.effectsFlangerDepthHint,
+    EffectSetting.flangerFeedback => _l10n.effectsFlangerFeedbackHint,
+    EffectSetting.vocalsCut => _l10n.effectsCutHint,
   };
 
   /// The words under a slider's two ends. Where the design names none, the value at that end.

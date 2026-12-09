@@ -8579,7 +8579,7 @@ abstract class AppLocalizations {
   /// Under Ping-pong.
   ///
   /// In en, this message translates to:
-  /// **'The echoes jump between left and right'**
+  /// **'The echoes jump from ear to ear'**
   String get effectsPingPongHint;
 
   /// Delay setting: dark to bright.
@@ -8629,6 +8629,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Soft, as on an old record'**
   String get effectsCrackleHint;
+
+  /// Under Low-pass (Lo-fi).
+  ///
+  /// In en, this message translates to:
+  /// **'Cuts the highs, like a small old speaker'**
+  String get effectsLowPassHint;
+
+  /// Under Wow & flutter (Lo-fi).
+  ///
+  /// In en, this message translates to:
+  /// **'The pitch wobble of a worn tape'**
+  String get effectsWowFlutterHint;
+
+  /// Under Drive (Lo-fi).
+  ///
+  /// In en, this message translates to:
+  /// **'Warm distortion, like a tape pushed hard'**
+  String get effectsDriveHint;
+
+  /// Under Tape hiss (Lo-fi).
+  ///
+  /// In en, this message translates to:
+  /// **'The quiet noise of an old tape'**
+  String get effectsHissHint;
+
+  /// Under High cut (Reverb).
+  ///
+  /// In en, this message translates to:
+  /// **'Takes the bright top off the reverb'**
+  String get effectsHighCutHint;
+
+  /// Under Size (Reverb).
+  ///
+  /// In en, this message translates to:
+  /// **'How big the room sounds'**
+  String get effectsSizeHint;
+
+  /// Under Feedback (Delay).
+  ///
+  /// In en, this message translates to:
+  /// **'How many echoes, each quieter than the last'**
+  String get effectsFeedbackHint;
+
+  /// Under Tone (Delay).
+  ///
+  /// In en, this message translates to:
+  /// **'Makes the echoes darker or brighter'**
+  String get effectsToneHint;
+
+  /// Under Rate (Chorus).
+  ///
+  /// In en, this message translates to:
+  /// **'How fast the doubled sound sways'**
+  String get effectsChorusRateHint;
+
+  /// Under Depth (Chorus).
+  ///
+  /// In en, this message translates to:
+  /// **'How far it sways from the original'**
+  String get effectsChorusDepthHint;
+
+  /// Under Rate (Flanger).
+  ///
+  /// In en, this message translates to:
+  /// **'How fast the whoosh sweeps up and down'**
+  String get effectsFlangerRateHint;
+
+  /// Under Depth (Flanger).
+  ///
+  /// In en, this message translates to:
+  /// **'How far the whoosh sweeps'**
+  String get effectsFlangerDepthHint;
+
+  /// Under Feedback (Flanger).
+  ///
+  /// In en, this message translates to:
+  /// **'How metallic it rings'**
+  String get effectsFlangerFeedbackHint;
+
+  /// Under Cut (Lower the vocals).
+  ///
+  /// In en, this message translates to:
+  /// **'How much quieter the voice gets'**
+  String get effectsCutHint;
 
   /// Lo-fi setting.
   ///

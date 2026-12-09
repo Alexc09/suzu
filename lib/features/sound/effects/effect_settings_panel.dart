@@ -374,8 +374,7 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
               ),
             ],
           ),
-          if (hint != null)
-            Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
+          Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
           ValueSlider(
             label: name,
             value: value.clamp(tuning.min, tuning.max),
@@ -422,8 +421,7 @@ class _SettingChoice extends ConsumerWidget {
               style: AppEffectsText.settingsLabel.copyWith(color: colors.onSurface),
             ),
           ),
-          if (hint != null)
-            Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
+          Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
           const SizedBox(height: _gap),
           GlassChoice<double>(
             semanticLabel: name,
@@ -475,13 +473,12 @@ class _SettingToggle extends ConsumerWidget {
                           wording.nameOf(setting),
                           style: AppEffectsText.settingsLabel.copyWith(color: colors.onSurface),
                         ),
-                        if (hint != null)
-                          Text(
-                            hint,
-                            style: AppEffectsText.settingsNote.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                        Text(
+                          hint,
+                          style: AppEffectsText.settingsNote.copyWith(
+                            color: colors.onSurfaceVariant,
                           ),
+                        ),
                       ],
                     ),
                   ),

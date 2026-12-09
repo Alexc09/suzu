@@ -6281,7 +6281,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsPingPong => 'Ping-pong';
 
   @override
-  String get effectsPingPongHint => 'The echoes jump between left and right';
+  String get effectsPingPongHint => 'The echoes jump from ear to ear';
 
   @override
   String get effectsTone => 'Tone';
@@ -6306,6 +6306,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effectsCrackleHint => 'Soft, as on an old record';
+
+  @override
+  String get effectsLowPassHint => 'Cuts the highs, like a small old speaker';
+
+  @override
+  String get effectsWowFlutterHint => 'The pitch wobble of a worn tape';
+
+  @override
+  String get effectsDriveHint => 'Warm distortion, like a tape pushed hard';
+
+  @override
+  String get effectsHissHint => 'The quiet noise of an old tape';
+
+  @override
+  String get effectsHighCutHint => 'Takes the bright top off the reverb';
+
+  @override
+  String get effectsSizeHint => 'How big the room sounds';
+
+  @override
+  String get effectsFeedbackHint => 'How many echoes, each quieter than the last';
+
+  @override
+  String get effectsToneHint => 'Makes the echoes darker or brighter';
+
+  @override
+  String get effectsChorusRateHint => 'How fast the doubled sound sways';
+
+  @override
+  String get effectsChorusDepthHint => 'How far it sways from the original';
+
+  @override
+  String get effectsFlangerRateHint => 'How fast the whoosh sweeps up and down';
+
+  @override
+  String get effectsFlangerDepthHint => 'How far the whoosh sweeps';
+
+  @override
+  String get effectsFlangerFeedbackHint => 'How metallic it rings';
+
+  @override
+  String get effectsCutHint => 'How much quieter the voice gets';
 
   @override
   String get effectsHiss => 'Tape hiss';
