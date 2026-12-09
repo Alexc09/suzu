@@ -2,15 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../../platform/models.dart' show ChordModel;
 
-/// The model of a song's first analysis: the one it wants, and no other. The one place of this rule.
-ChordModel firstAnalysisModel(ChordModel wanted) => wanted;
-
 enum ChordWorkStage {
   /// The chords are saved.
   ready,
   running,
 
-  /// Another song is worked on.
+  /// Detailed only: another song is worked on. Fast goes before it.
   waiting,
   failed,
 
@@ -58,12 +55,18 @@ class SongChordChoice {
     return work.stage == ChordWorkStage.ready || wanted == model ? work : noChordWork;
   }
 
-  /// The analysis a song without chords waits for.
-  ChordWork get firstWork => [
-    workOf(wanted),
-    fast,
-    detailed,
-  ].firstWhere((work) => work.stage.isActive, orElse: () => workOf(wanted));
+  /// The model a song without chords waits for: one that is at work, otherwise the wanted one.
+  ChordModel get awaited => [
+    wanted,
+    ...ChordModel.values,
+  ].firstWhere((model) => workOf(model).stage.isActive, orElse: () => wanted);
+
+  /// What starts when the user opens the chords: the wanted model, and only that one. After a failure
+  /// only "Try again" starts it. A song with only detailed chords keeps them while Fast is the setting.
+  ChordModel? get startsOnOpening {
+    final isUseful = shown == null || wanted == ChordModel.detailed;
+    return isUseful && workOf(awaited).stage == ChordWorkStage.missing ? wanted : null;
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -75,3 +78,6 @@ class SongChordChoice {
   @override
   int get hashCode => Object.hash(wanted, fast, detailed);
 }
+
+/// The small addition: 0.29 × 100 is a little under 29.
+int chordPercent(ChordWork work) => (work.progress * 100 + 0.001).floor();

@@ -73,6 +73,13 @@ class ChordTimeline {
 
   Duration timeOfBeat(int beat) => _beatTimes[beat.clamp(0, beatCount)];
 
+  /// The other way round than [beatAt].
+  Duration timeAtBeat(double beat) {
+    final whole = beat.floor();
+    final start = timeOfBeat(whole);
+    return start + (timeOfBeat(whole + 1) - start) * (beat - whole);
+  }
+
   /// The beat at [position] with the share of it that has passed: 4.5 = half of the fifth beat.
   double beatAt(Duration position) => _beatAt(_beatTimes, position);
 

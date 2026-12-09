@@ -64,6 +64,19 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
   late final Listenable _movement = Listenable.merge([_song.position, _look.place]);
 
   @override
+  void initState() {
+    super.initState();
+    final timeline = widget.chords.timeline;
+    if (_song.takeLookedAtBefore() case final before?) {
+      _look.startAt(timeline.beatAt(before) * _beatPx);
+    }
+    _song.lookedAt = () => switch (_look.place.value) {
+      final place? when !_look.isGoingBack => timeline.timeAtBeat(place / _beatPx),
+      _ => null,
+    };
+  }
+
+  @override
   void dispose() {
     _look.dispose();
     super.dispose();

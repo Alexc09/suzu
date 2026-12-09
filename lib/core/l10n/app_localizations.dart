@@ -11126,6 +11126,18 @@ abstract class AppLocalizations {
   /// **'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingText;
 
+  /// As chordsAnalysingText, while the detailed chords are worked out.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed chords take a few minutes. After analysis, they are saved for this song, so you don’t have to do it again. You can keep listening.'**
+  String get chordsAnalysingDetailedText;
+
+  /// Button while a song waits for its detailed chords, or after they failed. Fast is the name of the other model.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Fast for this song'**
+  String get chordsUseFast;
+
   /// Chords view when another song starts while it is open.
   ///
   /// In en, this message translates to:
@@ -11191,6 +11203,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Working out detailed chords… {percent}%'**
   String chordsDetailedWorking(int percent);
+
+  /// As chordsDetailedWorking, for a song that has only detailed chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out fast chords… {percent}%'**
+  String chordsFastWorking(int percent);
 
   /// Message when the detailed chords take the place of the fast ones on screen.
   ///

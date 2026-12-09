@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
+import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/features/settings/about_page.dart';
 import 'package:music_player/features/settings/app_settings.dart';
 import 'package:music_player/features/settings/credits.dart';
@@ -91,6 +92,48 @@ void main() {
       await tester.scrollUntilVisible(find.text('ONNX Runtime'), 300);
       expect(find.text('MIT License'), findsWidgets);
       await expectAccessibleTapTargets(tester);
+    });
+  }
+
+  testWidgets('without the Chords switch there is no group Chords', (tester) async {
+    usePhoneWindow(tester);
+    await tester.pumpWidget(app(const SettingsPage()));
+    await tester.pumpAndSettle();
+    expect(find.text('Chord detail', skipOffstage: false), findsNothing);
+    expect(find.text('Chords', skipOffstage: false), findsNothing);
+  });
+
+  for (final variant in themeVariants) {
+    testWidgets('Settings › Chords in ${variant.name}', (tester) async {
+      usePhoneWindow(tester);
+      await store.write({'chords.isOn': true});
+      await tester.pumpWidget(
+        app(
+          Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SettingsPage(startsAtChords: true)),
+              ),
+              // As in the app, the setting is read before Settings opens.
+              child: Text('Open, chords on: ${ref.watch(chordsSettingsProvider).isOn}'),
+            ),
+          ),
+          brightness: variant.brightness,
+          textScale: variant.textScale,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open, chords on: true'));
+      await tester.pumpAndSettle();
+      final heading = tester.getTopLeft(find.text('Chords')).dy;
+      expect(heading, inInclusiveRange(40, 200), reason: 'just below the top bar');
+      final words = find.text('Detailed').hitTestable();
+      final place = tester.getTopLeft(words);
+      await tester.tap(words);
+      await tester.pumpAndSettle();
+      expect((await store.read())['chords.model'], 'detailed');
+      expect(tester.getTopLeft(words), place, reason: 'the row keeps its height');
+      expect(tester.takeException(), isNull);
     });
   }
 

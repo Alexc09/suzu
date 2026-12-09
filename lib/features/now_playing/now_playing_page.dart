@@ -51,7 +51,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   void _onToggle(int songId, NowPlayingMode mode) {
     setState(() => _pickedMode = _mode.toggled(mode));
     if (_pickedMode == NowPlayingMode.chords) {
-      ref.read(songChordActionsProvider).analyseNew(songId);
+      ref.read(songChordActionsProvider).open(songId);
     }
   }
 

@@ -41,6 +41,9 @@ abstract interface class NowPlayingHost {
   /// Opens the Sound page (equalizer, loudness levelling).
   void openSound(BuildContext context);
 
+  /// Opens Settings at the group Chords; ends when the user comes back.
+  Future<void> openChordSettings(BuildContext context);
+
   /// Song info › "Wrong?" on a tag row: what the sheet shows to fix [field] of [songId], in place
   /// of Song info. It calls [onClose] to go back to Song info. [sheetContext] is the sheet's own
   /// context: it stays when this view goes, for the snackbar and what follows.
@@ -88,6 +91,9 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
 
   @override
   void openSound(BuildContext context) => _unwired();
+
+  @override
+  Future<void> openChordSettings(BuildContext context) async => _unwired();
 
   @override
   Widget wrongTagView(

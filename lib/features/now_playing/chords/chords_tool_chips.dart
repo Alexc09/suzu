@@ -10,10 +10,11 @@ import '../../../data/chords/chords_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../speed_pitch_sheet.dart';
 import 'chord_instrument_wording.dart';
+import 'chord_model_sheet.dart';
 import 'chords_view_model.dart';
 import 'chords_view_sheet.dart';
 
-/// The two chips above the chords: the view ("Guitar · capo 2") and the speed. None without chords.
+/// The chips above the chords: the view ("Guitar · capo 2"), Fast or Detailed, and the speed. None without chords.
 class ChordsToolChips extends ConsumerWidget {
   const ChordsToolChips({super.key, required this.songId});
 
@@ -26,6 +27,7 @@ class ChordsToolChips extends ConsumerWidget {
     final hasChords = ref.watch(chordsViewProvider(songId).select((view) => view is ChordsReady));
     if (!hasChords) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
+    final model = ref.watch(songChordChoiceProvider(songId).select((choice) => choice?.shown));
     final settings = ref.watch(chordsSettingsProvider);
     final speedPitch = ref.watch(speedPitchProvider);
     final format = SpeedPitchFormat(l10n);
@@ -52,6 +54,12 @@ class ChordsToolChips extends ConsumerWidget {
             semanticLabel: l10n.chordsViewChip(view),
             onTap: () => showChordsViewSheet(context),
           ),
+          if (model != null)
+            _MenuChip(
+              label: model.label(l10n),
+              semanticLabel: l10n.chordsModelChip(model.label(l10n)),
+              onTap: () => showChordModelSheet(context, ref, songId),
+            ),
           _MenuChip(
             label: speed,
             semanticLabel: '${l10n.speedPitchTitle}: $speed',

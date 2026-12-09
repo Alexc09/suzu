@@ -111,6 +111,12 @@ class _CardRowState extends State<_CardRow> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _song.chordIndex.addListener(_onChord);
+    if (_song.takeLookedAtBefore() case final before?) {
+      _look.startAt(min(_timeline.indexAt(before), _lastCard).toDouble());
+    }
+    _song.lookedAt = () => _look.place.value == null || _look.isGoingBack
+        ? null
+        : _timeline.items[_look.shownPlace.round().clamp(0, _lastCard)].chord.start;
   }
 
   @override

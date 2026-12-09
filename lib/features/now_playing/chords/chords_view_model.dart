@@ -21,20 +21,36 @@ final class ChordsNotAnalysed extends ChordsViewState {
 }
 
 final class ChordsAnalysing extends ChordsViewState {
-  const ChordsAnalysing(this.progress);
+  const ChordsAnalysing(this.progress, {this.model = ChordModel.fast, this.isWaiting = false});
 
   /// 0 to 1.
   final double progress;
+  final ChordModel model;
+
+  /// Another song is worked on.
+  final bool isWaiting;
 
   @override
-  bool operator ==(Object other) => other is ChordsAnalysing && other.progress == progress;
+  bool operator ==(Object other) =>
+      other is ChordsAnalysing &&
+      other.progress == progress &&
+      other.model == model &&
+      other.isWaiting == isWaiting;
 
   @override
-  int get hashCode => progress.hashCode;
+  int get hashCode => Object.hash(progress, model, isWaiting);
 }
 
 final class ChordsFailed extends ChordsViewState {
-  const ChordsFailed();
+  const ChordsFailed({this.model = ChordModel.fast});
+
+  final ChordModel model;
+
+  @override
+  bool operator ==(Object other) => other is ChordsFailed && other.model == model;
+
+  @override
+  int get hashCode => model.hashCode;
 }
 
 /// "No chords detected".
@@ -75,7 +91,9 @@ final _workProvider = Provider.autoDispose.family<ChordWork?, ChordJob>((ref, jo
   final isWaiting = ref.watch(chordAnalysisProvider.select((jobs) => isChordJobWaiting(jobs, job)));
   return switch (ref.watch(chordAnalysisProvider.select((jobs) => jobs[job]))) {
     ChordJobRunning(:final progress) => (
-      stage: isWaiting ? ChordWorkStage.waiting : ChordWorkStage.running,
+      stage: isWaiting && job.model == ChordModel.detailed
+          ? ChordWorkStage.waiting
+          : ChordWorkStage.running,
       progress: progress,
     ),
     ChordJobFailed() => (stage: ChordWorkStage.failed, progress: 0),
@@ -119,10 +137,15 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
   if (choice.shown case final model?) {
     return ref.watch(_timelineProvider((songId: songId, model: model)));
   }
-  final work = choice.firstWork;
+  final model = choice.awaited;
+  final work = choice.workOf(model);
   return switch (work.stage) {
-    ChordWorkStage.running || ChordWorkStage.waiting => ChordsAnalysing(work.progress),
-    ChordWorkStage.failed => const ChordsFailed(),
+    ChordWorkStage.running || ChordWorkStage.waiting => ChordsAnalysing(
+      work.progress,
+      model: model,
+      isWaiting: work.stage == ChordWorkStage.waiting,
+    ),
+    ChordWorkStage.failed => ChordsFailed(model: model),
     ChordWorkStage.ready || ChordWorkStage.missing => const ChordsNotAnalysed(),
   };
 });
@@ -144,32 +167,35 @@ class SongChordActions {
 
   ChordAnalysisController get _analysis => _ref.read(chordAnalysisProvider.notifier);
 
-  /// For the button Chords: starts the analysis of a song that has no saved chords yet. A song whose
-  /// analysis failed keeps its "Try again".
-  Future<void> analyseNew(int songId) async {
+  /// The user presses Chords.
+  Future<void> open(int songId) async {
+    final model = (await _choiceOf(songId))?.startsOnOpening;
+    if (model != null) await _analysis.analyse(songId, model);
+  }
+
+  /// Back from Settings: a song that has no chords waits for the user, as before.
+  Future<void> returnFromSettings(int songId) async {
     final choice = await _choiceOf(songId);
-    if (choice == null || choice.shown != null) return;
-    if (choice.firstWork.stage == ChordWorkStage.missing) await _analyseFirst(songId, choice);
+    if (choice?.shown == null) return;
+    if (choice!.startsOnOpening case final model?) await _analysis.analyse(songId, model);
   }
 
   /// "Analyse song" and "Try again" of a song without chords.
   Future<void> analyse(int songId) async {
     final choice = await _choiceOf(songId);
-    if (choice != null && choice.shown == null) await _analyseFirst(songId, choice);
+    if (choice != null && choice.shown == null) await _analysis.analyse(songId, choice.wanted);
   }
 
-  Future<void> _analyseFirst(int songId, SongChordChoice choice) =>
-      _analysis.analyse(songId, firstAnalysisModel(choice.wanted));
-
-  /// For this song only, and remembered for it. Chords that are not there yet are worked out; Fast
-  /// stops the detailed work.
+  /// For this song only, and remembered for it. Work on the other model stops; chords that are not
+  /// there yet are worked out.
   Future<void> pick(int songId, ChordModel model) async {
     await _ref.read(chordsRepositoryProvider).savePick(songId, model);
     if (!_ref.mounted) return;
-    final ChordJob detailed = (songId: songId, model: ChordModel.detailed);
-    if (model == ChordModel.fast && _ref.read(chordAnalysisProvider)[detailed] is ChordJobRunning) {
-      await _analysis.stop(songId);
-    }
+    final jobs = _ref.read(chordAnalysisProvider);
+    final isOtherAtWork = ChordModel.values.any(
+      (other) => other != model && jobs[(songId: songId, model: other)] is ChordJobRunning,
+    );
+    if (isOtherAtWork) await _analysis.stop(songId);
     final choice = await _choiceOf(songId);
     // The last of several quick picks counts.
     if (choice == null || await _ref.read(chordsRepositoryProvider).pickOf(songId) != model) return;

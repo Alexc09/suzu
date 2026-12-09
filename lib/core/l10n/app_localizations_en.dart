@@ -8181,6 +8181,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
+  String get chordsAnalysingDetailedText =>
+      'Detailed chords take a few minutes. After analysis, they are saved for this song, so you don’t have to do it again. You can keep listening.';
+
+  @override
+  String get chordsUseFast => 'Use Fast for this song';
+
+  @override
   String get chordsNotAnalysed => 'This song isn’t analysed yet';
 
   @override
@@ -8213,6 +8220,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String chordsDetailedWorking(int percent) {
     return 'Working out detailed chords… $percent%';
+  }
+
+  @override
+  String chordsFastWorking(int percent) {
+    return 'Working out fast chords… $percent%';
   }
 
   @override

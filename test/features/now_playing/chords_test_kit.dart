@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
+import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/data/chords/chords_repository.dart';
 import 'package:music_player/data/chords/chords_settings.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -135,6 +136,15 @@ class ChordsKit {
       await settle();
     }
   }
+
+  Future<void> show(String instrument, String style) => container
+      .read(chordsSettingsProvider.notifier)
+      .change(
+        (settings) => settings.copyWith(
+          instrument: ChordInstrument.values.byName(instrument),
+          style: ChordStyle.values.byName(style),
+        ),
+      );
 
   /// Lets the database and streams finish. Never waits for the song's ticker to stop.
   Future<void> settle({int rounds = 8}) async {

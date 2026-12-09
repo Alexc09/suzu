@@ -82,6 +82,7 @@ class OptionRow extends StatelessWidget {
     this.titleLocale,
     this.subtitle,
     this.subtitleSpan,
+    this.subtitleRoomFor = const [],
     this.trailing,
     this.below,
     this.onTap,
@@ -109,6 +110,9 @@ class OptionRow extends StatelessWidget {
 
   /// In place of [subtitle], when a part of it has another colour.
   final InlineSpan? subtitleSpan;
+
+  /// Other texts the subtitle can change to: the row is always high enough for each of them.
+  final List<String> subtitleRoomFor;
   final Widget? trailing;
   final Widget? below;
   final VoidCallback? onTap;
@@ -186,11 +190,20 @@ class OptionRow extends StatelessWidget {
               ),
               if (subtitleSpan != null) ...[
                 const SizedBox(height: 2),
-                Text.rich(
-                  subtitleSpan,
-                  maxLines: maxLines,
-                  overflow: overflow,
-                  style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                Stack(
+                  children: [
+                    for (final text in subtitleRoomFor)
+                      Visibility.maintain(
+                        visible: false,
+                        child: Text(text, style: context.appText.rowSubtitle),
+                      ),
+                    Text.rich(
+                      subtitleSpan,
+                      maxLines: maxLines,
+                      overflow: overflow,
+                      style: context.appText.rowSubtitle.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
                 ),
               ],
               if (below != null) ...[const SizedBox(height: AppSpacing.md), below],
@@ -235,6 +248,7 @@ class OptionRadioRow<T> extends StatelessWidget {
     this.icon,
     this.tileChild,
     this.subtitle,
+    this.subtitleRoomFor = const [],
     this.titleLocale,
     this.onDisabledTap,
   });
@@ -244,6 +258,9 @@ class OptionRadioRow<T> extends StatelessWidget {
   final String title;
   final Locale? titleLocale;
   final String? subtitle;
+
+  /// See [OptionRow.subtitleRoomFor].
+  final List<String> subtitleRoomFor;
   final IconData? icon;
   final Widget? tileChild;
 
@@ -263,6 +280,7 @@ class OptionRadioRow<T> extends StatelessWidget {
         title: title,
         titleLocale: titleLocale,
         subtitle: subtitle,
+        subtitleRoomFor: subtitleRoomFor,
         isPicked: isPicked,
         isDimmed: onPicked == null,
         onTap: onPicked == null ? onDisabledTap : () => onPicked(value),

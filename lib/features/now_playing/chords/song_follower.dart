@@ -22,10 +22,17 @@ abstract interface class SongFollower {
 
   /// For a place inside a chord.
   void jumpToPosition(Duration position);
+
+  /// Set by a style that can look ahead: the moment of the song it shows, null while it follows.
+  abstract ValueGetter<Duration?>? lookedAt;
+
+  /// Other chords took the place of the ones on screen: where the user was looking then. Only once.
+  Duration? takeLookedAtBefore();
 }
 
 /// Follows the song for the style built by [builder]. The ticker runs only while the song plays and
-/// the page shows. Give it a key per [timeline].
+/// the page shows. Another [timeline] of the same song is followed from the same moment; what
+/// [builder] returns then starts anew.
 class SongFollowerScope extends ConsumerStatefulWidget {
   const SongFollowerScope({super.key, required this.timeline, required this.builder});
 
@@ -37,19 +44,15 @@ class SongFollowerScope extends ConsumerStatefulWidget {
 }
 
 class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
-    with SingleTickerProviderStateMixin
-    implements SongFollower {
+    with SingleTickerProviderStateMixin {
   /// A jump lands this far inside the chord or beat, so that rounding never shows the one before.
   static const Duration _intoChord = Duration(milliseconds: 10);
 
   late final Ticker _ticker = createTicker(_onTick);
 
-  @override
   final ValueNotifier<Duration> position = ValueNotifier(Duration.zero);
-  @override
-  final ValueNotifier<int> chordIndex = ValueNotifier(0);
-  @override
   final ValueNotifier<bool> isPlaying = ValueNotifier(false);
+  late _TimelineFollower _follower = _TimelineFollower(this, widget.timeline);
 
   Duration _elapsed = Duration.zero;
   Duration _anchorElapsed = Duration.zero;
@@ -67,10 +70,20 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
   }
 
   @override
+  void didUpdateWidget(SongFollowerScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.timeline, widget.timeline)) return;
+    final old = _follower;
+    _follower = _TimelineFollower(this, widget.timeline, lookedAtBefore: old.lookedAt?.call());
+    // The old style still listens to it until the end of this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.chordIndex.dispose());
+  }
+
+  @override
   void dispose() {
     _ticker.dispose();
     position.dispose();
-    chordIndex.dispose();
+    _follower.chordIndex.dispose();
     isPlaying.dispose();
     super.dispose();
   }
@@ -104,13 +117,9 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
         durationMs: _durationMs,
       ),
     );
-    chordIndex.value = widget.timeline.indexAt(position.value);
+    _follower.update();
   }
 
-  @override
-  void jumpTo(TimelineChord item) => jumpToPosition(item.chord.start);
-
-  @override
   void jumpToPosition(Duration position) {
     final target = position + _intoChord;
     ref.read(nowPlayingActionsProvider).seekTo(target);
@@ -121,5 +130,43 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, this);
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: ObjectKey(_follower),
+    child: Builder(builder: (context) => widget.builder(context, _follower)),
+  );
+}
+
+/// The song on one timeline.
+class _TimelineFollower implements SongFollower {
+  _TimelineFollower(this._scope, this._timeline, {this._lookedAtBefore})
+    : chordIndex = ValueNotifier(_timeline.indexAt(_scope.position.value));
+
+  final _SongFollowerScopeState _scope;
+  final ChordTimeline _timeline;
+  Duration? _lookedAtBefore;
+
+  @override
+  final ValueNotifier<int> chordIndex;
+  @override
+  ValueGetter<Duration?>? lookedAt;
+
+  @override
+  ValueListenable<Duration> get position => _scope.position;
+  @override
+  ValueListenable<bool> get isPlaying => _scope.isPlaying;
+
+  void update() => chordIndex.value = _timeline.indexAt(position.value);
+
+  @override
+  void jumpTo(TimelineChord item) => jumpToPosition(item.chord.start);
+
+  @override
+  void jumpToPosition(Duration position) => _scope.jumpToPosition(position);
+
+  @override
+  Duration? takeLookedAtBefore() {
+    final before = _lookedAtBefore;
+    _lookedAtBefore = null;
+    return before;
+  }
 }

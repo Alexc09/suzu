@@ -82,9 +82,7 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
     isMotionReduced: () => AppMotion.isReduced(context),
   );
   late final Listenable _movement = Listenable.merge([_topRow, _look.place]);
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _topRow.value * _rowStep,
-  );
+  late final ScrollController _scroll = ScrollController(initialScrollOffset: _look.shownPlace);
 
   /// The table scrolls itself, not the user.
   bool _isOwnMove = false;
@@ -92,6 +90,13 @@ class _ChordTableState extends State<ChordTable> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    final columns = widget.sizes.columns;
+    if (_song.takeLookedAtBefore() case final before?) {
+      _look.startAt(_timeline.beatAt(before) / columns * _rowStep);
+    }
+    _song.lookedAt = () => _look.place.value == null || _look.isGoingBack
+        ? null
+        : _timeline.timeAtBeat(_look.shownPlace / _rowStep * columns);
     _song.position.addListener(_onPosition);
     _movement.addListener(_follow);
   }
