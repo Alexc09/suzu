@@ -171,9 +171,9 @@ class Width : public Stage {
 // Soft crackle, as on an old record, and tape hiss, for lo-fi. Its own random numbers, so the sound never depends on
 // the buffer size. Levels are of full scale, before lo-fi's muffling.
 class OldNoise {
-    static constexpr float kHissLowestDb = -62.f, kHissHighestDb = -40.f;  // RMS at 1 % and 100 %
+    static constexpr float kHissLowestDb = -56.f, kHissHighestDb = -32.f;  // RMS at 1 % and 100 %
     static constexpr float kPopsLeast = 4.f, kPopsMost = 44.f;              // crackles a second
-    static constexpr float kPopLowestDb = -32.f, kPopHighestDb = -18.f;     // the loudest crackle's peak
+    static constexpr float kPopLowestDb = -26.f, kPopHighestDb = -10.f;     // the loudest crackle's peak
     static constexpr float kPopSeconds = 0.00025f, kPopToneHz = 3500.f;    // a short, soft tick
     static constexpr float kUniformRms = 0.57735f;
     uint32_t random_ = 0x2545F491u;
@@ -197,7 +197,7 @@ class OldNoise {
     void Clear() { for (int c = 0; c < kChannels; c++) { pop_[c] = 0; tone_[c].Reset(); } }
     void Next(float* out) {
         if (popChance_ > 0 && Uniform() * 0.5f + 0.5f < popChance_) {
-            const float size = Uniform() * 0.5f + 0.5f, place = Uniform() * 0.5f + 0.5f, peak = popPeak_ * size * size * size;
+            const float size = Uniform() * 0.5f + 0.5f, place = Uniform() * 0.5f + 0.5f, peak = popPeak_ * size * size;
             pop_[0] = peak * (1 - 0.4f * place);
             pop_[1] = peak * (0.6f + 0.4f * place);
         }
@@ -273,8 +273,8 @@ class Lofi : public Stage {
                 const float wavering = tape_[c].ReadHermite(delay);
                 const float bent = (Bend(drive * (wavering / arriving) + kBias) - restBias) / sqrtf(drive) * arriving;
                 float warm = wavering + (sd < 0.25f ? 4 * sd : 1) * (bent - wavering);  // 0 % leaves the sound clean
-                if (isNoisy) warm += s * arriving * added[c];
-                const float muffledSound = low_[c].Process(high2_[c].Process(high1_[c].Process(warm)));
+                // The record's crackle and the tape's hiss come after the muffling, or the low-pass would take them away.
+                const float muffledSound = low_[c].Process(high2_[c].Process(high1_[c].Process(warm))) + (isNoisy ? arriving * added[c] : 0.f);
                 x[c][i] += a * (muffledSound - x[c][i]);
             }
         }
