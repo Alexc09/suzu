@@ -6,9 +6,9 @@ import kotlin.math.sqrt
  * How strong each of the 12 notes is over time (librosa's `chroma_cqt` with tuning 0), to hear where the notes change.
  * [push] mono sound at [FastChords.SAMPLE_RATE], then [finish].
  */
-class NoteTable {
+class NoteTable(private val hop: Int = HOP) {
     private val table = FrameTable(NOTES)
-    private val cqt = ConstantQ(FastChords.SAMPLE_RATE, HOP, OCTAVES, BINS_PER_OCTAVE) { frame, firstBin, values, count ->
+    private val cqt = ConstantQ(FastChords.SAMPLE_RATE, hop, OCTAVES, BINS_PER_OCTAVE) { frame, firstBin, values, count ->
         // Each note takes the bin on its pitch and the one on each side.
         for (i in 0 until count) table.add(frame, (firstBin + i + 1) / BINS_PER_NOTE % NOTES, values[i])
     }
@@ -26,8 +26,36 @@ class NoteTable {
     /** How much the notes differ between just before and just after [seconds] (0 = the same). */
     fun change(seconds: Double): Double {
         if (cqt.frameCount < 2) return 0.0
-        val before = mean(seconds - LOOK, seconds - GAP)
-        val after = mean(seconds + GAP, seconds + LOOK)
+        return difference(mean(seconds - LOOK, seconds - GAP), mean(seconds + GAP, seconds + LOOK))
+    }
+
+    /** How much the notes differ between the time from the beat before to each of the [beats], and from it to the next beat. */
+    fun changesAt(beats: DoubleArray): DoubleArray {
+        val edges = IntArray(beats.size + 2) { i ->
+            when (i) {
+                0 -> 0
+                beats.size + 1 -> cqt.frameCount
+                else -> (beats[i - 1] * FastChords.SAMPLE_RATE / hop).toInt().coerceIn(0, cqt.frameCount)
+            }
+        }
+        val between = Array(beats.size + 1) { middle(edges[it], edges[it + 1]) }
+        return DoubleArray(beats.size) { i ->
+            val before = between[i]
+            val after = between[i + 1]
+            if (before == null || after == null) 0.0 else difference(before, after)
+        }
+    }
+
+    /** The middle value (median) of each note in the frames; null when there are none. */
+    private fun middle(from: Int, to: Int): DoubleArray? {
+        if (to <= from) return null
+        return DoubleArray(NOTES) { note ->
+            val values = FloatArray(to - from) { table.get(from + it, note) }.apply { sort() }
+            (values[(values.size - 1) / 2].toDouble() + values[values.size / 2]) / 2
+        }
+    }
+
+    private fun difference(before: DoubleArray, after: DoubleArray): Double {
         var dot = 0.0
         for (n in 0 until NOTES) dot += before[n] * after[n]
         return 1 - dot / (length(before) * length(after) + 1e-9)
@@ -40,19 +68,21 @@ class NoteTable {
     }
 
     private fun frameAt(seconds: Double): Int =
-        (seconds * FastChords.SAMPLE_RATE / HOP).coerceIn(0.0, cqt.frameCount - 2.0).toInt()
+        (seconds * FastChords.SAMPLE_RATE / hop).coerceIn(0.0, cqt.frameCount - 2.0).toInt()
 
     private fun length(v: DoubleArray) = sqrt(v.sumOf { it * it })
 
-    private companion object {
-        const val NOTES = 12
-        const val OCTAVES = 7
-        const val BINS_PER_NOTE = 3
-        const val BINS_PER_OCTAVE = NOTES * BINS_PER_NOTE
-        const val HOP = 512
+    companion object {
+        /** The frame distance that the guess of the downbeats was made with. */
+        const val DOWNBEAT_HOP = 1024
+        private const val HOP = 512
+        private const val NOTES = 12
+        private const val OCTAVES = 7
+        private const val BINS_PER_NOTE = 3
+        private const val BINS_PER_OCTAVE = NOTES * BINS_PER_NOTE
 
         /** Seconds looked at on each side, and the gap left around the time itself. */
-        const val LOOK = 0.35
-        const val GAP = 0.03
+        private const val LOOK = 0.35
+        private const val GAP = 0.03
     }
 }
