@@ -9,7 +9,7 @@ import 'package:music_player/core/theme/app_typography.dart';
 /// `.info.sty-guess`): 4 above, padding 12 16, an `auto_awesome` icon 22 in
 /// `primary`, 14 to the text, the label 12/16.
 class AiGuessCard extends StatelessWidget {
-  const AiGuessCard({super.key, required this.children, this.title});
+  const AiGuessCard({super.key, required this.children, this.title, this.icon});
 
   /// The guess lines under "The AI guessed".
   final List<Widget> children;
@@ -17,6 +17,9 @@ class AiGuessCard extends StatelessWidget {
   /// Another heading, such as "The app guessed" when a rule guessed, not the AI; null keeps
   /// "The AI guessed".
   final String? title;
+
+  /// Another icon when a rule guessed, because the sparkle means the AI; null keeps the sparkle.
+  final IconData? icon;
 
   static const double _iconSize = 22;
   static const double _iconGap = 14;
@@ -42,7 +45,7 @@ class AiGuessCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(AppIcons.autoAwesome, size: _iconSize, color: colors.primary),
+                child: Icon(icon ?? AppIcons.autoAwesome, size: _iconSize, color: colors.primary),
               ),
               const SizedBox(width: _iconGap),
               Expanded(

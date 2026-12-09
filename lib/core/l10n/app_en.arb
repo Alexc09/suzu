@@ -1301,6 +1301,7 @@
   "tagFixAiGuessPercent": "AI guess, {percent}%",
   "@tagFixAiGuessPercent": { "placeholders": { "percent": { "type": "int" } } },
   "tagFixTheAisGuess": "The AI’s guess",
+  "tagFixTheAppsGuess": "The app’s guess",
   "tagFixKeepTyping": "Keep typing to see more.",
   "tagFixNoMatch": "{field, select, style{Nothing starts with “{typed}”. The AI only knows a fixed list of styles.} other{Nothing starts with “{typed}”. The AI only knows a fixed list of languages.}}",
   "@tagFixNoMatch": { "placeholders": { "field": { "type": "String" }, "typed": { "type": "String" } } },

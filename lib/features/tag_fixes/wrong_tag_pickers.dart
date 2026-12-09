@@ -54,17 +54,21 @@ class _LongFilePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isMix = data.longFile.isMix;
+    final isRuleMix = data.longFileGuess.isMix;
+    // "The app's guess" on the rule's answer, as the other sheets mark the AI's.
+    String detail(String text, {required bool isRuleGuess}) =>
+        isRuleGuess ? [l10n.tagFixTheAppsGuess, text].join(_dot(l10n)) : text;
     return ChoiceGroup(
       children: [
         ChoiceRow(
           title: l10n.tagFixThisIsMix,
-          subtitle: l10n.tagFixThisIsMixDetail,
+          subtitle: detail(l10n.tagFixThisIsMixDetail, isRuleGuess: isRuleMix),
           isSelected: isMix,
           onTap: () => onChoose(const LongFileChoice(isMix: true)),
         ),
         ChoiceRow(
           title: l10n.tagFixThisIsOnePiece,
-          subtitle: l10n.tagFixThisIsOnePieceDetail,
+          subtitle: detail(l10n.tagFixThisIsOnePieceDetail, isRuleGuess: !isRuleMix),
           isSelected: !isMix,
           onTap: () => onChoose(const LongFileChoice(isMix: false)),
         ),

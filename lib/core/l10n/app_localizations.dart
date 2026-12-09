@@ -5528,6 +5528,12 @@ abstract class AppLocalizations {
   /// **'The AI’s guess'**
   String get tagFixTheAisGuess;
 
+  /// No description provided for @tagFixTheAppsGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'The app’s guess'**
+  String get tagFixTheAppsGuess;
+
   /// No description provided for @tagFixKeepTyping.
   ///
   /// In en, this message translates to:

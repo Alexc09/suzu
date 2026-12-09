@@ -4179,6 +4179,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagFixTheAisGuess => 'The AI’s guess';
 
   @override
+  String get tagFixTheAppsGuess => 'The app’s guess';
+
+  @override
   String get tagFixKeepTyping => 'Keep typing to see more.';
 
   @override

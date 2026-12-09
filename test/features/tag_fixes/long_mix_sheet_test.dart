@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/labels/style_catalogue.dart';
 import 'package:music_player/data/logic/long_mix.dart';
@@ -102,6 +103,14 @@ void main() {
       expect(find.text('The app guessed'), findsOneWidget);
       expect(find.text('Mix of many songs'), findsOneWidget);
       expect(find.text('Over 20 minutes, and “BGM” is in its name.'), findsOneWidget);
+      // A rule guessed, not the AI: no sparkle, and the rule's answer says so.
+      expect(find.byIcon(AppIcons.autoAwesome), findsNothing);
+      expect(find.byIcon(AppIcons.queueMusic), findsOneWidget);
+      expect(
+        find.textContaining('The app’s guess · Many songs in one file.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('The app’s guess'), findsOneWidget);
       expect(find.text('This is a mix'), findsOneWidget);
       expect(find.text('This is one piece'), findsOneWidget);
       expect(find.text('None of these / don’t tag'), findsNothing);
@@ -145,6 +154,8 @@ void main() {
     await open(tester, app(() => ids[1], LabelField.longFile));
     expect(find.text('One piece'), findsOneWidget);
     expect(find.text('Over 20 minutes, but no word like “mix” in its name.'), findsOneWidget);
+    expect(find.byIcon(AppIcons.audioFile), findsOneWidget);
+    expect(find.textContaining('The app’s guess · One long song or piece.'), findsOneWidget);
     await tester.tap(find.text('This is a mix'));
     await settle(tester);
     expect(find.text('Marked as a mix'), findsOneWidget);

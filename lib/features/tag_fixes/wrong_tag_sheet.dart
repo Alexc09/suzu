@@ -118,8 +118,13 @@ class _GuessBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isAppGuess = field == LabelField.longFile;
     return AiGuessCard(
-      title: field == LabelField.longFile ? l10n.tagFixAppGuessed : null,
+      title: isAppGuess ? l10n.tagFixAppGuessed : null,
+      // A rule guessed, not the AI (design §1k): the Long file row's own icon, not the sparkle.
+      icon: isAppGuess
+          ? (data.longFileGuess.isMix ? AppIcons.queueMusic : AppIcons.audioFile)
+          : null,
       children: _guess(l10n),
     );
   }
