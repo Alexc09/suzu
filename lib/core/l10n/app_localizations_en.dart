@@ -8339,15 +8339,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.';
 
   @override
-  String get chordsAnalysing => 'Analysing the song…';
+  String get chordsAnalysingFast => 'Analysing the song with Fast chords…';
+
+  @override
+  String get chordsAnalysingDetailed => 'Analysing the song with Detailed chords…';
 
   @override
   String get chordsAnalysingText =>
-      'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.';
+      'Fast chords take a few seconds. They are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
   String get chordsAnalysingDetailedText =>
-      'Detailed chords take a few minutes. After analysis, they are saved for this song, so you don’t have to do it again. You can keep listening.';
+      'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.';
 
   @override
   String get chordsUseFast => 'Use Fast for this song';
@@ -8380,20 +8383,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsDetailedFailed => 'The detailed chords didn’t work.';
 
   @override
-  String get chordsDetailedWaiting => 'Detailed chords: waiting for another song…';
+  String get chordsDetailedWaiting => 'Detailed chords are waiting for another song…';
 
   @override
   String chordsDetailedWorking(int percent) {
-    return 'Working out detailed chords… $percent%';
+    return 'Working out Detailed chords… $percent%';
   }
 
   @override
   String chordsFastWorking(int percent) {
-    return 'Working out fast chords… $percent%';
+    return 'Working out Fast chords… $percent%';
   }
 
   @override
   String get chordsDetailedReady => 'Detailed chords are ready';
+
+  @override
+  String get chordsShowDetailed => 'Show';
 
   @override
   String get chordsModelFast => 'Fast';

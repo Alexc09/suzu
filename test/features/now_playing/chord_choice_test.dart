@@ -47,7 +47,7 @@ void main() {
     await kit.settle();
     kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
     await kit.settle();
-    expect(find.text('Working out detailed chords… 42%'), findsOneWidget);
+    expect(find.text('Working out Detailed chords… 42%'), findsOneWidget);
     expect(find.text('Fast'), findsOneWidget);
 
     // Looking ahead while paused stays through the swap.
@@ -69,8 +69,8 @@ void main() {
     final kit = ChordsKit(tester);
     await kit.open(saved: _detailedSetting);
     expect(kit.service.started.single.model, ChordModel.detailed);
-    expect(find.text('Analysing the song…'), findsOneWidget);
-    expect(find.textContaining('Detailed chords take a few minutes.'), findsOneWidget);
+    expect(find.text('Analysing the song with Detailed chords…'), findsOneWidget);
+    expect(find.textContaining('Detailed chords take about as long as the song.'), findsOneWidget);
     expect(find.text(_useFast), findsOneWidget);
     kit.service.finish(kit.ids[0], _detailed);
     await kit.settle();
@@ -95,6 +95,59 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('Fast picked: Detailed goes on with its percent, then "Show" picks it', (tester) async {
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 2500);
+    final actions = kit.container.read(songChordActionsProvider);
+    await tester.tap(find.text('Get detailed ones'));
+    await kit.settle();
+    unawaited(actions.pick(kit.ids[0], ChordModel.fast));
+    await kit.settle();
+    kit.service.sendProgress(kit.ids[0], 0.42, model: ChordModel.detailed);
+    await kit.settle();
+    expect(kit.service.cancelled, isEmpty);
+    expect(find.text('Working out Detailed chords… 42%'), findsOneWidget);
+    expect(find.text('Fast'), findsOneWidget);
+
+    kit.service.finish(kit.ids[0], _detailed);
+    await kit.settle();
+    expect(find.text('Detailed chords are ready'), findsOneWidget);
+    expect(find.text('Fast'), findsOneWidget, reason: 'the fast chords stay');
+    expect(find.text('Detected by AI. Some chords can be wrong.'), findsOneWidget);
+    await tester.tap(find.text('Show'));
+    await kit.settle();
+    expect(find.text('Detailed'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^F major over A')), findsWidgets);
+    expect(kit.service.started, hasLength(1), reason: 'Show starts nothing');
+    await kit.close();
+  });
+
+  testWidgets('no chords yet, Fast fails while Detailed runs: the Detailed wait stays', (
+    tester,
+  ) async {
+    final kit = ChordsKit(tester);
+    await kit.open(saved: _detailedSetting);
+    kit.service.sendProgress(kit.ids[0], 0.3, model: ChordModel.detailed);
+    await kit.settle();
+    await tester.tap(find.text(_useFast));
+    await kit.settle();
+    expect(find.text('Analysing the song with Fast chords…'), findsOneWidget);
+    kit.service.fail(kit.ids[0]);
+    await kit.settle();
+    expect(find.text('Analysing the song with Detailed chords…'), findsOneWidget);
+    expect(find.text(_useFast), findsNothing);
+    expect(find.text('Couldn’t analyse this song'), findsNothing);
+
+    kit.service.fail(kit.ids[0], model: ChordModel.detailed);
+    await kit.settle();
+    expect(find.text('Couldn’t analyse this song'), findsOneWidget);
+    expect(find.text(_useFast), findsNothing);
+    await tester.tap(find.text('Try again'));
+    await kit.settle();
+    expect(kit.service.started.last.model, ChordModel.detailed);
+    await kit.close();
+  });
+
   testWidgets('a second song waits; only Detailed failed keeps the fast chords', (tester) async {
     final kit = ChordsKit(tester);
     await kit.open(chords: usualChords);
@@ -103,7 +156,7 @@ void main() {
     await kit.settle();
     await tester.tap(find.text('Get detailed ones'));
     await kit.settle();
-    expect(find.text('Detailed chords: waiting for another song…'), findsOneWidget);
+    expect(find.text('Detailed chords are waiting for another song…'), findsOneWidget);
     kit.service.fail(kit.ids[0], model: ChordModel.detailed);
     await kit.settle();
     expect(find.text('The detailed chords didn’t work.'), findsOneWidget);
@@ -173,7 +226,7 @@ void main() {
         // With large text the line is below the part in sight.
         final isInSight = textScale == 1 || size.width > size.height;
         expect(
-          find.text('Working out detailed chords… 42%'),
+          find.text('Working out Detailed chords… 42%'),
           isInSight ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);

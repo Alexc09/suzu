@@ -21,6 +21,7 @@ import 'chords_view_model.dart';
 import 'keep_screen_on.dart';
 import 'paused_chord_speech.dart';
 import 'shown_chords.dart';
+import 'song_chord_choice.dart';
 import 'song_follower.dart';
 
 /// The middle of Now playing with the chords: the style the user picked, or why there are none.
@@ -34,7 +35,8 @@ class ChordsPane extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final actions = ref.read(songChordActionsProvider);
     void analyse() => actions.analyse(songId);
-    PillButton? useFastInstead(ChordModel model) => model == ChordModel.fast
+    PillButton? useFastInstead(ChordModel model, {bool canUseFast = true}) =>
+        model == ChordModel.fast || !canUseFast
         ? null
         : PillButton(
             label: l10n.chordsUseFast,
@@ -42,14 +44,20 @@ class ChordsPane extends ConsumerWidget {
             onPressed: () => actions.pick(songId, ChordModel.fast),
           );
     ref.listen(songChordChoiceProvider(songId), (before, now) {
-      final isSwapped =
+      final isDetailedDone =
           before?.shown == ChordModel.fast &&
           before!.detailed.stage.isActive &&
-          now?.shown == ChordModel.detailed;
+          now?.detailed.stage == ChordWorkStage.ready;
       // Not under another page.
-      if (isSwapped && TickerMode.valuesOf(context).enabled) {
-        showAppSnackBar(context, message: l10n.chordsDetailedReady);
-      }
+      if (!isDetailedDone || !TickerMode.valuesOf(context).enabled) return;
+      // Fast picked for the song: its chords stay, and "Show" picks Detailed.
+      final isFastKept = now!.shown == ChordModel.fast;
+      showAppSnackBar(
+        context,
+        message: l10n.chordsDetailedReady,
+        actionLabel: isFastKept ? l10n.chordsShowDetailed : null,
+        onUndo: isFastKept ? () => actions.pick(songId, ChordModel.detailed) : null,
+      );
     });
     return KeepScreenOn(
       child: Semantics(
@@ -70,15 +78,20 @@ class ChordsPane extends ConsumerWidget {
               song: song,
             ),
           ),
-          ChordsAnalysing(:final progress, :final model, :final isWaiting) => _Message(
-            icon: const ChordsIcon(),
-            title: isWaiting ? l10n.chordsWaitingForSong : l10n.chordsAnalysing,
-            progress: progress,
-            text: model == ChordModel.detailed
-                ? l10n.chordsAnalysingDetailedText
-                : l10n.chordsAnalysingText,
-            buttons: [?useFastInstead(model)],
-          ),
+          ChordsAnalysing(:final progress, :final model, :final isWaiting, :final canUseFast) =>
+            _Message(
+              icon: const ChordsIcon(),
+              title: isWaiting
+                  ? l10n.chordsWaitingForSong
+                  : model == ChordModel.detailed
+                  ? l10n.chordsAnalysingDetailed
+                  : l10n.chordsAnalysingFast,
+              progress: progress,
+              text: model == ChordModel.detailed
+                  ? l10n.chordsAnalysingDetailedText
+                  : l10n.chordsAnalysingText,
+              buttons: [?useFastInstead(model, canUseFast: canUseFast)],
+            ),
           ChordsNotAnalysed() => _Message(
             icon: const ChordsIcon(),
             title: l10n.chordsNotAnalysed,
@@ -89,12 +102,15 @@ class ChordsPane extends ConsumerWidget {
             title: l10n.chordsNone,
             text: l10n.chordsNoneText,
           ),
-          ChordsFailed(:final model) => _Message(
+          ChordsFailed(:final model, :final canUseFast) => _Message(
             icon: const ChordsIcon(),
             title: l10n.chordsFailed,
             buttons: [
-              PillButton(label: l10n.lyricsTryAgain, onPressed: analyse),
-              ?useFastInstead(model),
+              PillButton(
+                label: l10n.lyricsTryAgain,
+                onPressed: () => actions.analyse(songId, model),
+              ),
+              ?useFastInstead(model, canUseFast: canUseFast),
             ],
           ),
         },
@@ -160,7 +176,6 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     // Landscape is low: the button must be in sight.
     final isWide = progress != null && ChordsRoom.isLandscape(context);
@@ -199,7 +214,7 @@ class _Message extends StatelessWidget {
                       borderRadius: AppRadii.pillRadius,
                       backgroundColor: ChordColors.of(context).progressTrack,
                       color: colors.primary,
-                      semanticsLabel: l10n.chordsAnalysing,
+                      semanticsLabel: title,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs + 2),

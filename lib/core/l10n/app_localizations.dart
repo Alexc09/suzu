@@ -11378,22 +11378,28 @@ abstract class AppLocalizations {
   /// **'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.'**
   String get chordsSwitchText;
 
-  /// Chords view while the song is analysed.
+  /// Chords view while the song is analysed with the model Fast.
   ///
   /// In en, this message translates to:
-  /// **'Analysing the song…'**
-  String get chordsAnalysing;
+  /// **'Analysing the song with Fast chords…'**
+  String get chordsAnalysingFast;
+
+  /// Chords view while the song is analysed with the model Detailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing the song with Detailed chords…'**
+  String get chordsAnalysingDetailed;
 
   /// Chords view, under the progress bar.
   ///
   /// In en, this message translates to:
-  /// **'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.'**
+  /// **'Fast chords take a few seconds. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingText;
 
   /// As chordsAnalysingText, while the detailed chords are worked out.
   ///
   /// In en, this message translates to:
-  /// **'Detailed chords take a few minutes. After analysis, they are saved for this song, so you don’t have to do it again. You can keep listening.'**
+  /// **'Detailed chords take about as long as the song. They are saved for this song, so you don’t have to do it again. You can keep listening.'**
   String get chordsAnalysingDetailedText;
 
   /// Button while a song waits for its detailed chords, or after they failed. Fast is the name of the other model.
@@ -11459,26 +11465,32 @@ abstract class AppLocalizations {
   /// The line under the chords.
   ///
   /// In en, this message translates to:
-  /// **'Detailed chords: waiting for another song…'**
+  /// **'Detailed chords are waiting for another song…'**
   String get chordsDetailedWaiting;
 
   /// The line under the chords, before a small progress bar.
   ///
   /// In en, this message translates to:
-  /// **'Working out detailed chords… {percent}%'**
+  /// **'Working out Detailed chords… {percent}%'**
   String chordsDetailedWorking(int percent);
 
   /// As chordsDetailedWorking, for a song that has only detailed chords.
   ///
   /// In en, this message translates to:
-  /// **'Working out fast chords… {percent}%'**
+  /// **'Working out Fast chords… {percent}%'**
   String chordsFastWorking(int percent);
 
-  /// Message when the detailed chords take the place of the fast ones on screen.
+  /// Message when the detailed chords are done while the fast ones are on screen.
   ///
   /// In en, this message translates to:
   /// **'Detailed chords are ready'**
   String get chordsDetailedReady;
+
+  /// Button in the message 'Detailed chords are ready' while Fast is picked: shows the detailed chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get chordsShowDetailed;
 
   /// The smaller of the two models that work out chords.
   ///

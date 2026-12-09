@@ -49,10 +49,13 @@ class SongChordChoice {
     ChordWorkStage.ready || ChordWorkStage.missing => shown ?? wanted,
   };
 
-  /// What to say about [model]. Not wanted and not there is missing, whatever happened before.
+  /// What to say about [model]. Work that goes on shows also when the model is not wanted (Detailed
+  /// while Fast is picked). Not wanted, not there and not at work is missing, whatever happened
+  /// before.
   ChordWork shownWorkOf(ChordModel model) {
     final work = workOf(model);
-    return work.stage == ChordWorkStage.ready || wanted == model ? work : noChordWork;
+    final isShown = work.stage == ChordWorkStage.ready || work.stage.isActive || wanted == model;
+    return isShown ? work : noChordWork;
   }
 
   /// The model a song without chords waits for: one that is at work, otherwise the wanted one.
@@ -60,6 +63,17 @@ class SongChordChoice {
     wanted,
     ...ChordModel.values,
   ].firstWhere((model) => workOf(model).stage.isActive, orElse: () => wanted);
+
+  /// "Use Fast for this song" on a song that waits for its detailed chords. Not after Fast failed:
+  /// the wait goes on, because Detailed is still coming.
+  bool get canUseFast => fast.stage != ChordWorkStage.failed;
+
+  /// The model that "Try again" runs for a song without chords: the wanted one, but Detailed when
+  /// both failed (Fast failed while Detailed was still coming).
+  ChordModel get retried =>
+      fast.stage == ChordWorkStage.failed && detailed.stage == ChordWorkStage.failed
+      ? ChordModel.detailed
+      : wanted;
 
   /// What starts when the user opens the chords: the wanted model, and only that one. After a failure
   /// only "Try again" starts it. A song with only detailed chords keeps them while Fast is the setting.

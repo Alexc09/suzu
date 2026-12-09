@@ -21,7 +21,12 @@ final class ChordsNotAnalysed extends ChordsViewState {
 }
 
 final class ChordsAnalysing extends ChordsViewState {
-  const ChordsAnalysing(this.progress, {this.model = ChordModel.fast, this.isWaiting = false});
+  const ChordsAnalysing(
+    this.progress, {
+    this.model = ChordModel.fast,
+    this.isWaiting = false,
+    this.canUseFast = true,
+  });
 
   /// 0 to 1.
   final double progress;
@@ -30,27 +35,36 @@ final class ChordsAnalysing extends ChordsViewState {
   /// Another song is worked on.
   final bool isWaiting;
 
+  /// Detailed only: "Use Fast for this song" shows.
+  final bool canUseFast;
+
   @override
   bool operator ==(Object other) =>
       other is ChordsAnalysing &&
       other.progress == progress &&
       other.model == model &&
-      other.isWaiting == isWaiting;
+      other.isWaiting == isWaiting &&
+      other.canUseFast == canUseFast;
 
   @override
-  int get hashCode => Object.hash(progress, model, isWaiting);
+  int get hashCode => Object.hash(progress, model, isWaiting, canUseFast);
 }
 
 final class ChordsFailed extends ChordsViewState {
-  const ChordsFailed({this.model = ChordModel.fast});
+  const ChordsFailed({this.model = ChordModel.fast, this.canUseFast = true});
 
+  /// What "Try again" runs.
   final ChordModel model;
 
-  @override
-  bool operator ==(Object other) => other is ChordsFailed && other.model == model;
+  /// Detailed only: "Use Fast for this song" shows.
+  final bool canUseFast;
 
   @override
-  int get hashCode => model.hashCode;
+  bool operator ==(Object other) =>
+      other is ChordsFailed && other.model == model && other.canUseFast == canUseFast;
+
+  @override
+  int get hashCode => Object.hash(model, canUseFast);
 }
 
 /// "No chords detected".
@@ -144,8 +158,9 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
       work.progress,
       model: model,
       isWaiting: work.stage == ChordWorkStage.waiting,
+      canUseFast: choice.canUseFast,
     ),
-    ChordWorkStage.failed => ChordsFailed(model: model),
+    ChordWorkStage.failed => ChordsFailed(model: choice.retried, canUseFast: choice.canUseFast),
     ChordWorkStage.ready || ChordWorkStage.missing => const ChordsNotAnalysed(),
   };
 });
@@ -180,10 +195,12 @@ class SongChordActions {
     if (choice!.startsOnOpening case final model?) await _analysis.analyse(songId, model);
   }
 
-  /// "Analyse song" and "Try again" of a song without chords.
-  Future<void> analyse(int songId) async {
+  /// "Analyse song" and "Try again" of a song without chords: [model], otherwise the wanted one.
+  Future<void> analyse(int songId, [ChordModel? model]) async {
     final choice = await _choiceOf(songId);
-    if (choice != null && choice.shown == null) await _analysis.analyse(songId, choice.wanted);
+    if (choice != null && choice.shown == null) {
+      await _analysis.analyse(songId, model ?? choice.wanted);
+    }
   }
 
   /// For this song only, and remembered for it. Chords that are not there yet are worked out. Work on
