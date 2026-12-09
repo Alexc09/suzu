@@ -12,6 +12,7 @@
 #include "Utility/delayline.h"
 #include "DSP/ReverbController.h"
 #include "Programs.h"
+#include "effect_settings.h"
 
 constexpr int kChannels = 2;
 constexpr int kMaxBlock = BUFFER_SIZE;
@@ -40,6 +41,7 @@ class Glide {
     void JumpTo(float value) { now = target = value; waitSamples_ = 0; }
     void JumpToTarget() { JumpTo(target); }
     bool IsAt(float value) const { return now == value && target == value; }
+    bool IsMoving() const { return now != target; }
 };
 
 inline daisysp::OnePole MakeFilter(daisysp::OnePole::FilterMode mode, float hz, float rate) {
@@ -85,21 +87,49 @@ class Stage {
     }
 };
 
-// Turns down what is the same left and right, but only between the bass and the top of the voice.
+// Settings that change while music plays glide like the amounts; filters follow them every kFollowSamples samples.
+constexpr int kFollowSamples = 32;
+
+// Turns down what is the same left and right, but only in a band between the bass and the top of the voice.
 class Vocals : public Stage {
-    static constexpr float kCutDb = 18.f, kFullCutFromHz = 300.f, kNoCutFromHz = 14000.f;
+    static constexpr float kBandHz[3][2] = {{500.f, 6000.f}, {300.f, 14000.f}, {150.f, 18000.f}};  // narrow, normal, wide
     Cloudseed::Biquad cut_, restore_;
+    Glide cutDb_, fromHz_, toHz_;
+    int sinceFollow_ = 0;
+    void Follow() {
+        cut_.SetGainDb(-cutDb_.now); cut_.Frequency = fromHz_.now; cut_.Update();
+        restore_.SetGainDb(cutDb_.now); restore_.Frequency = std::min(toHz_.now, rate_ * kHighestShareOfRate); restore_.Update();
+    }
   public:
     explicit Vocals(float rate)
-        : Stage(rate, 0.02f), cut_(Cloudseed::Biquad::FilterType::HighShelf, rate), restore_(Cloudseed::Biquad::FilterType::HighShelf, rate) {
-        cut_.SetGainDb(-kCutDb); cut_.Frequency = kFullCutFromHz; cut_.Update();
-        restore_.SetGainDb(kCutDb); restore_.Frequency = std::min(kNoCutFromHz, rate * kHighestShareOfRate); restore_.Update();
+        : Stage(rate, 0.02f), cut_(Cloudseed::Biquad::FilterType::HighShelf, rate), restore_(Cloudseed::Biquad::FilterType::HighShelf, rate),
+          cutDb_(rate), fromHz_(rate), toHz_(rate) {
+        Set(kSettingRanges[kVocalsBand].standard, kSettingRanges[kVocalsCut].standard);
+        cutDb_.JumpToTarget(); fromHz_.JumpToTarget(); toHz_.JumpToTarget();
+        Follow();
     }
-    // 100 % = kCutDb quieter, 50 % = half as many dB.
-    static float AmountFor(float share) { return (1 - powf(10, -kCutDb * share / 20)) / (1 - powf(10, -kCutDb / 20)); }
-    void Clear(bool) { cut_.ClearBuffers(); restore_.ClearBuffers(); }
+    void Set(float band, float cutDb) {
+        const int b = std::clamp(int(lroundf(band)), 0, 2);
+        fromHz_.target = kBandHz[b][0];
+        toHz_.target = kBandHz[b][1];
+        cutDb_.target = cutDb;
+    }
+    // 100 % = the whole cut quieter, 50 % = half as many dB.
+    float AmountFor(float share) const {
+        const float cutDb = cutDb_.target;
+        return (1 - powf(10, -cutDb * share / 20)) / (1 - powf(10, -cutDb / 20));
+    }
+    bool IsMoving() const { return cutDb_.IsMoving() || fromHz_.IsMoving() || toHz_.IsMoving(); }
+    void Clear(bool) {
+        if (IsMoving()) { cutDb_.JumpToTarget(); fromHz_.JumpToTarget(); toHz_.JumpToTarget(); Follow(); }
+        cut_.ClearBuffers(); restore_.ClearBuffers();
+    }
     void Process(Block x, int count) {
         for (int i = 0; i < count; i++) {
+            if (IsMoving()) {
+                cutDb_.Next(); fromHz_.Next(); toHz_.Next();
+                if (++sinceFollow_ >= kFollowSamples || !IsMoving()) { sinceFollow_ = 0; Follow(); }
+            }
             const float middle = (x[0][i] + x[1][i]) * 0.5f;
             const float change = amount.Next() * (restore_.Process(cut_.Process(middle)) - middle);
             x[0][i] += change;
@@ -110,22 +140,77 @@ class Vocals : public Stage {
 
 // Scales the difference between left and right. amount: -1 = mono, 0 = original, 1 = double.
 class Width : public Stage {
-    static constexpr float kBassHz = 150.f;
     daisysp::OnePole bass_;
+    Glide bassHz_, bassShare_;  // wider keeps the bass below bassHz in the middle; share 0 lets it widen too
   public:
-    explicit Width(float rate) : Stage(rate, 0.01f), bass_(MakeFilter(kLowPass, kBassHz, rate)) {}
-    void Clear(bool) { bass_.Reset(); }
+    explicit Width(float rate)
+        : Stage(rate, 0.01f), bass_(MakeFilter(kLowPass, kSettingRanges[kWidthMonoBass].standard, rate)), bassHz_(rate), bassShare_(rate) {
+        bassHz_.JumpTo(kSettingRanges[kWidthMonoBass].standard);
+        bassShare_.JumpTo(1);
+    }
+    void Set(float bassHz) {
+        bassShare_.target = bassHz < kMonoBassFromHz ? 0.f : 1.f;
+        if (bassHz >= kMonoBassFromHz) bassHz_.target = bassHz;
+    }
+    void Clear(bool) {
+        bass_.Reset();
+        bassShare_.JumpToTarget();
+        if (bassHz_.IsMoving()) { bassHz_.JumpToTarget(); bass_.SetFrequency(bassHz_.now / rate_); }
+    }
     void Process(Block x, int count) {
         for (int i = 0; i < count; i++) {
-            const float side = (x[0][i] - x[1][i]) * 0.5f, bass = bass_.Process(side), a = amount.Next();
-            const float change = a < 0 ? a * side : a * (side - 2 * bass);  // wider: the bass moves to the middle instead
+            if (bassHz_.IsMoving()) bass_.SetFrequency(bassHz_.Next() / rate_);
+            const float side = (x[0][i] - x[1][i]) * 0.5f, bass = bass_.Process(side), a = amount.Next(), share = bassShare_.Next();
+            const float change = a < 0 ? a * side : a * (side - 2 * bass * share);  // wider: the bass moves to the middle instead
             x[0][i] += change;
             x[1][i] -= change;
         }
     }
 };
 
-// Lo-fi, like a worn tape: detuned and wavering, warm distortion and muffled highs. All of them grow with "strength".
+// Soft crackle, as on an old record, and tape hiss, for lo-fi. Its own random numbers, so the sound never depends on
+// the buffer size. Levels are of full scale, before lo-fi's muffling.
+class OldNoise {
+    static constexpr float kHissLowestDb = -62.f, kHissHighestDb = -40.f;  // RMS at 1 % and 100 %
+    static constexpr float kPopsLeast = 4.f, kPopsMost = 44.f;              // crackles a second
+    static constexpr float kPopLowestDb = -32.f, kPopHighestDb = -18.f;     // the loudest crackle's peak
+    static constexpr float kPopSeconds = 0.00025f, kPopToneHz = 3500.f;    // a short, soft tick
+    static constexpr float kUniformRms = 0.57735f;
+    uint32_t random_ = 0x2545F491u;
+    float pop_[kChannels] = {}, popFade_;
+    daisysp::OnePole tone_[kChannels];
+    float hissGain_ = 0, popChance_ = 0, popPeak_ = 0;
+    float Uniform() {  // -1 to 1
+        random_ ^= random_ << 13; random_ ^= random_ >> 17; random_ ^= random_ << 5;
+        return float(int32_t(random_)) * (1.f / 2147483648.f);
+    }
+  public:
+    explicit OldNoise(float rate) : popFade_(expf(-1 / (kPopSeconds * rate))) {
+        for (auto& tone : tone_) tone = MakeFilter(kLowPass, kPopToneHz, rate);
+    }
+    // crackle and hiss: 0 to 1.
+    void Set(float crackle, float hiss, float rate) {
+        hissGain_ = hiss > 0 ? powf(10, (kHissLowestDb + (kHissHighestDb - kHissLowestDb) * hiss) / 20) / kUniformRms : 0;
+        popChance_ = crackle > 0 ? (kPopsLeast + (kPopsMost - kPopsLeast) * crackle) / rate : 0;
+        popPeak_ = crackle > 0 ? powf(10, (kPopLowestDb + (kPopHighestDb - kPopLowestDb) * crackle) / 20) : 0;
+    }
+    void Clear() { for (int c = 0; c < kChannels; c++) { pop_[c] = 0; tone_[c].Reset(); } }
+    void Next(float* out) {
+        if (popChance_ > 0 && Uniform() * 0.5f + 0.5f < popChance_) {
+            const float size = Uniform() * 0.5f + 0.5f, place = Uniform() * 0.5f + 0.5f, peak = popPeak_ * size * size * size;
+            pop_[0] = peak * (1 - 0.4f * place);
+            pop_[1] = peak * (0.6f + 0.4f * place);
+        }
+        for (int c = 0; c < kChannels; c++) {
+            const float crackle = pop_[c] != 0 ? tone_[c].Process(pop_[c] * Uniform()) : 0.f;
+            pop_[c] = pop_[c] < 1e-6f ? 0.f : pop_[c] * popFade_;
+            out[c] = crackle + (hissGain_ > 0 ? hissGain_ * Uniform() : 0.f);
+        }
+    }
+};
+
+// Lo-fi, like a worn tape: detuned and wavering, warm distortion and muffled highs. All of them grow with "strength";
+// muffled, wobble and distortion are shares of it (1 = standard, up to 2), crackle and hiss are added to it.
 class Lofi : public Stage {
     static constexpr float kCentreSeconds = 0.009f;
     static constexpr float kWowHz = 0.55f, kWowSeconds = 0.0052f;          // about 31 cents of pitch at full strength
@@ -135,9 +220,10 @@ class Lofi : public Stage {
     static constexpr float kDrive = 5.f, kBias = 0.25f;  // the bias bends one half of the wave more, which sounds warm
     static constexpr float kHighestHz = 12000.f, kLowestHz = 2800.f, kLowCutHz = 90.f;
     static constexpr float kWarmUpSeconds = 0.03f;  // the longest the tape's delay gets, and the low cut's start
-    static constexpr size_t kTapeSamples = 8192;    // 17 ms at kHighestRate
+    static constexpr size_t kTapeSamples = 16384;   // 43 ms at kHighestRate: twice the wobble at full strength
     daisysp::DelayLine<float, kTapeSamples> tape_[kChannels];
     daisysp::OnePole high1_[kChannels], high2_[kChannels], low_[kChannels];
+    OldNoise noise_;
     float wow_ = 0, drift_ = 0, flutter_ = 0;
     void Turn(float& phase, float hz) const {
         phase += hz / rate_;
@@ -150,8 +236,11 @@ class Lofi : public Stage {
     // How much louder or quieter than the song's own level the sound arrives (levelling, preamp). The distortion depends
     // on the level, so it works at the song's own.
     Glide level;
-    explicit Lofi(float rate) : Stage(rate, kWarmUpSeconds), strength(rate), level(rate) {
+    Glide muffled, wobble, distortion, crackle, hiss;
+    explicit Lofi(float rate)
+        : Stage(rate, kWarmUpSeconds), noise_(rate), strength(rate), level(rate), muffled(rate), wobble(rate), distortion(rate), crackle(rate), hiss(rate) {
         level.JumpTo(1);
+        muffled.JumpTo(1); wobble.JumpTo(1); distortion.JumpTo(1);
         for (int c = 0; c < kChannels; c++) {
             high1_[c] = high2_[c] = MakeFilter(kLowPass, kHighestHz, rate);
             low_[c] = MakeFilter(kHighPass, kLowCutHz, rate);
@@ -159,27 +248,34 @@ class Lofi : public Stage {
     }
     void Clear(bool) {
         for (int c = 0; c < kChannels; c++) { tape_[c].Init(); high1_[c].Reset(); high2_[c].Reset(); low_[c].Reset(); }
+        noise_.Clear();
         wow_ = drift_ = flutter_ = 0;
-        strength.JumpToTarget();
-        level.JumpToTarget();
+        for (Glide* glide : {&strength, &level, &muffled, &wobble, &distortion, &crackle, &hiss}) glide->JumpToTarget();
     }
     void Process(Block x, int count) {
-        const float cutoff = kHighestHz * powf(kLowestHz / kHighestHz, strength.now) / rate_;
+        const float cutoff = kHighestHz * powf(kLowestHz / kHighestHz, strength.now * muffled.now) / rate_;
         for (int c = 0; c < kChannels; c++) { high1_[c].SetFrequency(cutoff); high2_[c].SetFrequency(cutoff); }
+        const bool isNoisy = !crackle.IsAt(0) || !hiss.IsAt(0);
+        if (isNoisy) noise_.Set(crackle.now, hiss.now, rate_);
         const float restBias = Bend(kBias);
         const float centre = kCentreSeconds * rate_, wow = kWowSeconds * rate_, drift = kDriftSeconds * rate_, flutter = kFlutterSeconds * rate_;
         for (int i = 0; i < count; i++) {
             const float a = amount.Next(), s = strength.Next(), arriving = level.Next();
+            muffled.Next();
+            const float sw = s * wobble.Next(), sd = s * distortion.Next();
+            float added[kChannels] = {0, 0};
+            if (isNoisy) { crackle.Next(); hiss.Next(); noise_.Next(added); }
             Turn(wow_, kWowHz); Turn(drift_, kDriftHz); Turn(flutter_, kFlutterHz);
-            const float drive = 1 + s * (kDrive - 1);
+            const float drive = 1 + sd * (kDrive - 1);
             for (int c = 0; c < kChannels; c++) {
-                const float delay = centre + s * (wow * Wave(wow_ - c * kSideTurn) + drift * Wave(drift_) + flutter * Wave(flutter_));
+                const float delay = centre + sw * (wow * Wave(wow_ - c * kSideTurn) + drift * Wave(drift_) + flutter * Wave(flutter_));
                 tape_[c].Write(x[c][i]);
                 const float wavering = tape_[c].ReadHermite(delay);
                 const float bent = (Bend(drive * (wavering / arriving) + kBias) - restBias) / sqrtf(drive) * arriving;
-                const float warm = wavering + (s < 0.25f ? 4 * s : 1) * (bent - wavering);  // 0 % leaves the sound clean
-                const float muffled = low_[c].Process(high2_[c].Process(high1_[c].Process(warm)));
-                x[c][i] += a * (muffled - x[c][i]);
+                float warm = wavering + (sd < 0.25f ? 4 * sd : 1) * (bent - wavering);  // 0 % leaves the sound clean
+                if (isNoisy) warm += s * arriving * added[c];
+                const float muffledSound = low_[c].Process(high2_[c].Process(high1_[c].Process(warm)));
+                x[c][i] += a * (muffledSound - x[c][i]);
             }
         }
     }
@@ -187,65 +283,114 @@ class Lofi : public Stage {
 
 // Chorus and flanger: the DaisySP classes take one channel and return (original + copy) / 2. Each side gets its own,
 // with a slightly different sweep, and only the copy is added. copyLevel makes the copy as loud as a typical song.
-template <typename Device>
+// Self has Follow(), which sets its moving settings on the devices, and IsMoving().
+template <typename Device, typename Self>
 class Sweep : public Stage {
   protected:
     Device device_[kChannels];
     float copyLevel_;
-    Sweep(float rate, float warmUpSeconds, float copyLevel) : Stage(rate, warmUpSeconds), copyLevel_(copyLevel) {}
+    Sweep(float rate, float warmUpSeconds, float copyLevel) : Stage(rate, warmUpSeconds), copyLevel_(copyLevel), loudness(rate) { loudness.JumpTo(1); }
   public:
+    Glide loudness;  // keeps the copy as loud as with the standard settings
     void Process(Block x, int count) {
+        Self& self = static_cast<Self&>(*this);
         for (int i = 0; i < count; i++) {
-            const float a = amount.Next() * copyLevel_;
+            if (self.IsMoving()) self.Follow();
+            const float a = amount.Next() * copyLevel_ * loudness.Next();
             for (int c = 0; c < kChannels; c++) x[c][i] += a * (2.f * device_[c].Process(x[c][i]) - x[c][i]);
         }
     }
 };
 
-class Chorus : public Sweep<daisysp::Chorus> {
+class Chorus : public Sweep<daisysp::Chorus, Chorus> {
+    static constexpr float kSweepHz[kChannels][2] = {{0.31f, 0.47f}, {0.37f, 0.41f}};
+    static constexpr float kDepth = 0.28f;  // a share of the delay
+    Glide speed_, depth_;  // shares of the standard
   public:
-    explicit Chorus(float rate) : Sweep(rate, 0.02f, 1.4f) { Clear(false); }
+    explicit Chorus(float rate) : Sweep(rate, 0.02f, 1.4f), speed_(rate), depth_(rate) {
+        speed_.JumpTo(1); depth_.JumpTo(1);
+        Clear(false);
+    }
+    void Set(float speedHz, float depthPercent) {
+        speed_.target = speedHz / kSettingRanges[kChorusRate].standard;
+        depth_.target = depthPercent / kSettingRanges[kChorusDepth].standard;
+    }
+    bool IsMoving() const { return speed_.IsMoving() || depth_.IsMoving(); }
+    void Follow() {
+        const float speed = speed_.Next(), depth = depth_.Next();
+        for (int c = 0; c < kChannels; c++) {
+            device_[c].SetLfoDepth(kDepth * depth);
+            device_[c].SetLfoFreq(kSweepHz[c][0] * speed, kSweepHz[c][1] * speed);
+        }
+    }
     void Clear(bool) {
-        const float sweepHz[kChannels][2] = {{0.31f, 0.47f}, {0.37f, 0.41f}};
         const float delayMs[kChannels][2] = {{11.f, 15.f}, {12.5f, 14.f}};
+        speed_.JumpToTarget(); depth_.JumpToTarget();
         for (int c = 0; c < kChannels; c++) {
             device_[c].Init(rate_);
             device_[c].SetPan(0.f);  // both voices into the value Process() returns
             device_[c].SetDelayMs(delayMs[c][0], delayMs[c][1]);
-            device_[c].SetLfoDepth(0.28f);  // a share of the delay, so it is set after the delay
-            device_[c].SetLfoFreq(sweepHz[c][0], sweepHz[c][1]);
+            device_[c].SetLfoDepth(kDepth * depth_.now);  // a share of the delay, so it is set after the delay
+            device_[c].SetLfoFreq(kSweepHz[c][0] * speed_.now, kSweepHz[c][1] * speed_.now);
             device_[c].SetFeedback(0.f);
         }
     }
 };
 
-class Flanger : public Sweep<daisysp::Flanger> {
+class Flanger : public Sweep<daisysp::Flanger, Flanger> {
+    static constexpr float kSweepHz[kChannels] = {0.13f, 0.15f};
+    static constexpr float kDelayMs = 2.2f, kDepth = 0.9f, kFeedback = 0.35f;
+    Glide speed_, depth_, ring_;  // shares of the standard
+    // Up to the standard depth the sweep grows; above it the delay grows too, so the sweep reaches lower notes.
+    void Configure(daisysp::Flanger& device, int c) {
+        const float depth = depth_.now;
+        device.SetDelayMs(kDelayMs * std::max(depth, 1.f));
+        device.SetLfoDepth(kDepth * std::min(depth, 1.f));
+        device.SetLfoFreq(kSweepHz[c] * speed_.now);
+        device.SetFeedback(kFeedback * ring_.now);
+    }
   public:
-    explicit Flanger(float rate) : Sweep(rate, 0.02f, 0.95f) { Clear(false); }
+    explicit Flanger(float rate) : Sweep(rate, 0.02f, 0.95f), speed_(rate), depth_(rate), ring_(rate) {
+        speed_.JumpTo(1); depth_.JumpTo(1); ring_.JumpTo(1);
+        Clear(false);
+    }
+    void Set(float rateHz, float depthPercent, float feedbackPercent) {
+        speed_.target = rateHz / kSettingRanges[kFlangerRate].standard;  // the two sides sweep a little apart
+        depth_.target = depthPercent / kSettingRanges[kFlangerDepth].standard;
+        ring_.target = feedbackPercent / 100 / kFeedback;
+        // Feedback adds the copy to itself: louder by about 1 / (1 - feedback²) in power (DaisySP takes 0.97 of it).
+        const float standard = kFeedback * 0.97f, now = kFeedback * ring_.target * 0.97f;
+        loudness.target = sqrtf((1 - now * now) / (1 - standard * standard));
+    }
+    bool IsMoving() const { return speed_.IsMoving() || depth_.IsMoving() || ring_.IsMoving(); }
+    void Follow() {
+        speed_.Next(); depth_.Next(); ring_.Next();
+        for (int c = 0; c < kChannels; c++) Configure(device_[c], c);
+    }
     void Clear(bool) {
-        const float sweepHz[kChannels] = {0.13f, 0.15f};
+        speed_.JumpToTarget(); depth_.JumpToTarget(); ring_.JumpToTarget(); loudness.JumpToTarget();
         for (int c = 0; c < kChannels; c++) {
             device_[c].Init(rate_);
-            device_[c].SetDelayMs(2.2f);
-            device_[c].SetLfoDepth(0.9f);
-            device_[c].SetLfoFreq(sweepHz[c]);
-            device_[c].SetFeedback(0.35f);
+            Configure(device_[c], c);
         }
     }
 };
 
-// Echoes in time with the beat. A new echo time (another song, another speed) fades from the old one.
+// Echoes in time with the beat. A new echo time (another song, another speed, other beats) fades from the old one.
 class Delay : public Stage {
-    static constexpr float kLongestSeconds = 1.f, kEchoBeats = 0.75f, kFeedback = 0.35f, kEchoLevel = 1.2f;
+    static constexpr float kLongestSeconds = 1.f, kFeedback = 0.35f, kEchoLevel = 1.2f;
     static constexpr float kLowCutHz = 180.f, kHighCutHz = 4500.f;  // each repeat gets thinner, so bass and cymbals do not pile up
+    static constexpr float kHighCutOctaves = 1.5f;                  // how far Tone moves the high cut; the low cut moves 1
     static constexpr float kTimeFadeSeconds = 0.03f;
     static constexpr float kShortestSeconds = 0.01f;
     std::vector<float> line_[kChannels];
     int write_ = 0;
     daisysp::OnePole low_[kChannels], high_[kChannels];
     float echoSamples_, oldEchoSamples_, wantedEchoSamples_;
+    float beatSeconds_ = kUsualBeatSeconds, echoBeats_ = kSettingRanges[kDelayTime].standard;
     int timeFadeSamples_, timeFadeLeft_ = 0;
     Glide feed_;  // the music fades into an empty line, or its first echo would start with a click
+    Glide feedback_, echoGain_, tone_, pingPong_;
     float ReadAt(int c, float delaySamples) const {
         const int whole = int(delaySamples), size = int(line_[c].size());
         int at = write_ - whole;
@@ -253,21 +398,44 @@ class Delay : public Stage {
         const float a = line_[c][at], b = line_[c][at > 0 ? at - 1 : size - 1];
         return a + (b - a) * (delaySamples - whole);
     }
+    void FollowTone() {
+        for (int c = 0; c < kChannels; c++) {
+            low_[c].SetFrequency(kLowCutHz * exp2f(tone_.now) / rate_);
+            high_[c].SetFrequency(kHighCutHz * exp2f(kHighCutOctaves * tone_.now) / rate_);
+        }
+    }
+    void SetEchoTime() {
+        float echoSeconds = std::max(beatSeconds_ * echoBeats_, kShortestSeconds);
+        while (echoSeconds > kLongestSeconds) echoSeconds /= 2;  // longer than the line: half of it is still on the beat
+        wantedEchoSamples_ = echoSeconds * rate_;
+    }
   public:
-    explicit Delay(float rate) : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate) {
+    explicit Delay(float rate)
+        : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate), feedback_(rate), echoGain_(rate), tone_(rate), pingPong_(rate) {
         for (int c = 0; c < kChannels; c++) {
             line_[c].assign(size_t(kLongestSeconds * rate) + 2, 0.f);
             low_[c] = MakeFilter(kHighPass, kLowCutHz, rate);
             high_[c] = MakeFilter(kLowPass, kHighCutHz, rate);
         }
+        feedback_.JumpTo(kFeedback);
+        echoGain_.JumpTo(1);
         SetBeat(kUsualBeatSeconds);
         echoSamples_ = oldEchoSamples_ = wantedEchoSamples_;
     }
     void SetBeat(float seconds) {
         if (!std::isfinite(seconds) || seconds <= 0) seconds = kUsualBeatSeconds;  // infinity would never leave the loop below
-        float echoSeconds = std::max(seconds * kEchoBeats, kShortestSeconds);
-        while (echoSeconds > kLongestSeconds) echoSeconds /= 2;  // longer than the line: half of it is still on the beat
-        wantedEchoSamples_ = echoSeconds * rate_;
+        beatSeconds_ = seconds;
+        SetEchoTime();
+    }
+    void Set(float beats, float feedbackPercent, float pingPong, float tonePercent) {
+        echoBeats_ = beats;
+        SetEchoTime();
+        const float feedback = feedbackPercent / 100;
+        feedback_.target = feedback;
+        // More feedback adds up to more sound: the echoes get quieter by as much, so the loudness correction still holds.
+        echoGain_.target = sqrtf((1 - feedback * feedback) / (1 - kFeedback * kFeedback));
+        tone_.target = (tonePercent - kSettingRanges[kDelayTone].standard) / kSettingRanges[kDelayTone].standard;
+        pingPong_.target = pingPong >= 0.5f ? 1.f : 0.f;
     }
     void Clear(bool isMidMusic) {
         for (int c = 0; c < kChannels; c++) { std::fill(line_[c].begin(), line_[c].end(), 0.f); low_[c].Reset(); high_[c].Reset(); }
@@ -275,6 +443,8 @@ class Delay : public Stage {
         timeFadeLeft_ = 0;
         feed_.now = isMidMusic ? 0.f : 1.f;
         feed_.target = 1;
+        feedback_.JumpToTarget(); echoGain_.JumpToTarget(); pingPong_.JumpToTarget();
+        if (tone_.IsMoving()) { tone_.JumpToTarget(); FollowTone(); }
     }
     void Process(Block x, int count) {
         for (int i = 0; i < count; i++) {
@@ -283,27 +453,32 @@ class Delay : public Stage {
                 echoSamples_ = wantedEchoSamples_;
                 timeFadeLeft_ = timeFadeSamples_;
             }
+            if (tone_.IsMoving()) { tone_.Next(); FollowTone(); }
             const float oldShare = float(timeFadeLeft_) / timeFadeSamples_;
-            const float a = amount.Next() * kEchoLevel, feed = feed_.Next();
+            const float a = amount.Next() * kEchoLevel * echoGain_.Next(), feed = feed_.Next(), feedback = feedback_.Next();
+            float echo[kChannels];
             for (int c = 0; c < kChannels; c++) {
                 float heard = ReadAt(c, echoSamples_);
                 if (timeFadeLeft_ > 0) heard += oldShare * (ReadAt(c, oldEchoSamples_) - heard);
-                const float echo = high_[c].Process(low_[c].Process(heard));
-                line_[c][write_] = x[c][i] * feed + echo * kFeedback;
-                x[c][i] += a * echo;
+                echo[c] = high_[c].Process(low_[c].Process(heard));
             }
+            if (pingPong_.IsAt(0)) {
+                for (int c = 0; c < kChannels; c++) line_[c][write_] = x[c][i] * feed + echo[c] * feedback;
+            } else {
+                // From ear to ear: the music goes in on the left, and each echo comes back on the other side.
+                const float p = pingPong_.Next(), middle = (x[0][i] + x[1][i]) * 0.5f;
+                const float crossed[kChannels] = {middle * feed + echo[1] * feedback, echo[0] * feedback};
+                for (int c = 0; c < kChannels; c++) {
+                    const float straight = x[c][i] * feed + echo[c] * feedback;
+                    line_[c][write_] = straight + p * (crossed[c] - straight);
+                }
+            }
+            for (int c = 0; c < kChannels; c++) x[c][i] += a * echo[c];
             if (timeFadeLeft_ > 0) timeFadeLeft_--;
             if (++write_ == int(line_[0].size())) write_ = 0;
         }
     }
 };
-
-// What makes the rooms differ: how long the sound stays, how long it takes to come back, and how dull it has become.
-// CloudSeed's decay setting counts only its delay lines. The diffusers inside the loop make the real reverb longer, so
-// decaySeconds was chosen by measuring how long a click rings (time to fall by 60 dB): about 0.3, 1.5 and 4 seconds.
-struct RoomSound { double decaySeconds, lineMs, diffuseMs, diffuseFeedback, preDelayMs; float highCutHz, level; };
-constexpr RoomSound kRooms[] = {{0.07, 14, 8, 0.5, 0, 14000.f, 4.4f}, {0.42, 45, 20, 0.62, 18, 7000.f, 4.1f}, {1.2, 95, 38, 0.68, 45, 3800.f, 3.9f}};
-constexpr int kRoomCount = 3;
 
 class RoomReverb : public Stage {
     static constexpr int kPhasesPerReverb = 338;       // how many random numbers one CloudSeed reverb takes
@@ -311,7 +486,7 @@ class RoomReverb : public Stage {
     Cloudseed::ReverbController reverb_;
     daisysp::OnePole highCut_[kChannels];
     float level_;
-    Glide feed_;
+    Glide feed_, highCutHz_;
     int mostSamples_;
     // CloudSeed settings are 0..1; this finds the one that gives a real value such as 2 seconds.
     static double SettingFor(int parameter, double wanted) {
@@ -322,33 +497,45 @@ class RoomReverb : public Stage {
         }
         return high;
     }
+    void FollowHighCut() { for (auto& filter : highCut_) filter.SetFrequency(highCutHz_.now / rate_); }
   public:
-    RoomReverb(float rate, int room) : Stage(rate, 0), reverb_(int(rate)), level_(kRooms[room].level), feed_(rate) {
+    const RoomShape shape;
+    RoomReverb(float rate, const RoomShape& roomShape)
+        : Stage(rate, 0), reverb_(int(rate)), feed_(rate), highCutHz_(rate), shape(roomShape) {
         namespace P = Cloudseed::Parameter;
-        const RoomSound& sound = kRooms[room];
+        const RoomSound& sound = kRooms[shape.room];
+        const RoomShapePoint at = RoomShapeAt(shape.sizePercent);
+        // The decay is the measured one at this size, scaled (README.md, Settings). Longer sounds louder: the level
+        // keeps the reverb's power, so the loudness correction still holds. Shorter is not made up for: the diffusers
+        // ring on, so its power falls less than the decay, and turning it up would make it louder than before.
+        const double lengthShare = double(shape.lengthSeconds) / double(at.lengthSeconds);
+        level_ = sound.level * float(1 / sqrt(std::max(lengthShare, 1.0)));
+        highCutHz_.JumpTo(sound.highCutHz);
         for (auto& filter : highCut_) filter = MakeFilter(kLowPass, sound.highCutHz, rate);
         float plate[P::COUNT];
         Cloudseed::LoadDarkPlate(plate);  // the only preset in the library is the base of all three rooms
         for (int p = 0; p < P::COUNT; p++) reverb_.SetParameter(p, plate[p]);
         reverb_.SetParameter(P::DryOut, 0);  // 0 = muted: only the reverb itself
-        reverb_.SetParameter(P::LateLineDecay, SettingFor(P::LateLineDecay, sound.decaySeconds));
-        reverb_.SetParameter(P::LateLineSize, SettingFor(P::LateLineSize, sound.lineMs));
-        reverb_.SetParameter(P::LateDiffuseDelay, SettingFor(P::LateDiffuseDelay, sound.diffuseMs));
-        reverb_.SetParameter(P::LateDiffuseFeedback, sound.diffuseFeedback);
-        reverb_.SetParameter(P::TapPredelay, SettingFor(P::TapPredelay, sound.preDelayMs));
+        reverb_.SetParameter(P::LateLineDecay, SettingFor(P::LateLineDecay, at.lineDecaySeconds * lengthShare));
+        reverb_.SetParameter(P::LateLineSize, SettingFor(P::LateLineSize, at.lineMs));
+        reverb_.SetParameter(P::LateDiffuseDelay, SettingFor(P::LateDiffuseDelay, at.diffuseMs));
+        reverb_.SetParameter(P::LateDiffuseFeedback, at.diffuseFeedback);
+        reverb_.SetParameter(P::TapPredelay, SettingFor(P::TapPredelay, shape.gapMs));
         const double highestHz = rate * kHighestShareOfRate;
         if (Cloudseed::ScaleParam(plate[P::EqHighFreq], P::EqHighFreq) > highestHz)
             reverb_.SetParameter(P::EqHighFreq, SettingFor(P::EqHighFreq, highestHz));
         reverb_.SetSamplerate(int(rate));
         Cloudseed::PhaseSource phases;
-        phases.Skip(room * kPhasesPerReverb);
+        phases.Skip(shape.room * kPhasesPerReverb);
         const int feedbackWait = int(lroundf(kFeedbackWaitSeconds * rate));
         reverb_.FitBuffers(phases, feedbackWait);
         mostSamples_ = std::min(kMaxBlock, feedbackWait);
     }
+    void SetBrightness(float hz) { highCutHz_.target = hz; }
     void Clear(bool isMidMusic) {
         reverb_.ClearBuffers();
         for (auto& filter : highCut_) filter.Reset();
+        if (highCutHz_.IsMoving()) { highCutHz_.JumpToTarget(); FollowHighCut(); }
         feed_.now = isMidMusic ? 0.f : 1.f;
         feed_.target = 1;
     }
@@ -364,6 +551,7 @@ class RoomReverb : public Stage {
         }
         reverb_.Process(fed[0], fed[1], wet[0], wet[1], count);
         for (int i = 0; i < count; i++) {
+            if (highCutHz_.IsMoving()) { highCutHz_.Next(); FollowHighCut(); }
             const float a = amount.Next() * level_;
             for (int c = 0; c < kChannels; c++) out[c][from + i] += a * highCut_[c].Process(wet[c][i]);
         }

@@ -152,7 +152,7 @@ static Played PlayWhile(double seconds, const std::function<void(int tick, Effec
     for (int tick = 0; tick < int(seconds * 100); tick++) {
         change(tick, targets);
         engine.SetTargets(targets);
-        engine.Prepare(rate, targets.IsAnyOn(), targets.RoomInUse());
+        engine.Prepare(rate, targets.IsAnyOn(), targets.RoomInUse(), targets.settings);
         Sound part(size_t(frames) * 2);
         for (int i = 0; i < frames; i++) {
             const double t = double(tick * frames + i) / rate;
@@ -318,6 +318,180 @@ static void NonsenseSettingsAreHarmless() {
     Check(Render(infinite, song, 48000) == Render(usual, song, 48000), "an infinite beat is not the usual one");
 }
 
+
+// The settings ("More controls"). Each list entry: a setting, the effect it belongs to, switched on.
+struct SettingCase { const char* name; Setting setting; std::function<void(EffectTargets&)> on; };
+static std::vector<SettingCase> SettingCases() {
+    auto room = [](int r) { return [r](EffectTargets& t) { t.reverb = 1; t.room = r; }; };
+    auto lofi = [](EffectTargets& t) { t.lofi = 1; };
+    return {
+        {"reverb decay", kReverbDecay, room(1)}, {"reverb pre-delay", kReverbPreDelay, room(1)}, {"reverb high cut", kReverbHighCut, room(1)},
+        {"reverb size", kReverbSize, room(1)}, {"hall decay", kReverbDecay, room(2)}, {"small room decay", kReverbDecay, room(0)},
+        {"delay time", kDelayTime, [](auto& t) { t.delay = 1; }}, {"delay feedback", kDelayFeedback, [](auto& t) { t.delay = 1; }},
+        {"delay ping-pong", kDelayPingPong, [](auto& t) { t.delay = 1; }}, {"delay tone", kDelayTone, [](auto& t) { t.delay = 1; }},
+        {"chorus rate", kChorusRate, [](auto& t) { t.chorus = 1; }}, {"chorus depth", kChorusDepth, [](auto& t) { t.chorus = 1; }},
+        {"flanger rate", kFlangerRate, [](auto& t) { t.flanger = 1; }}, {"flanger depth", kFlangerDepth, [](auto& t) { t.flanger = 1; }},
+        {"flanger feedback", kFlangerFeedback, [](auto& t) { t.flanger = 1; }},
+        {"lo-fi cutoff", kLofiCutoff, lofi}, {"lo-fi wow and flutter", kLofiWowFlutter, lofi}, {"lo-fi drive", kLofiDrive, lofi},
+        {"lo-fi crackle", kLofiCrackle, lofi}, {"lo-fi hiss", kLofiHiss, lofi},
+        {"vocals band", kVocalsBand, [](auto& t) { t.vocals = 1; }}, {"vocals cut", kVocalsCut, [](auto& t) { t.vocals = 1; }},
+        {"width mono bass", kWidthMonoBass, [](auto& t) { t.width = 1; }},
+    };
+}
+
+// The standard of a setting as the engine plays it (the reverb's from the room).
+static float StandardOf(Setting setting, int room) {
+    const RoomShape shape = RoomShapeOf(StandardSettings(), room);
+    switch (setting) {
+        case kReverbDecay: return shape.lengthSeconds;
+        case kReverbPreDelay: return shape.gapMs;
+        case kReverbSize: return shape.sizePercent;
+        case kReverbHighCut: return kRooms[room].highCutHz;
+        default: return kSettingRanges[setting].standard;
+    }
+}
+
+static void StandardSettingsAreTheSoundOfBefore() {
+    // Every setting sent with its standard value sounds bit for bit like sending none (NaN): the sound of before.
+    const Sound song = MadeUpSong(44100);
+    for (const auto& [name, targets] : ReferenceCases()) {
+        EffectTargets standard = targets;
+        for (int s = 0; s < kSettingCount; s++) standard.settings[s] = StandardOf(Setting(s), targets.room);
+        Check(Render(standard, song, 44100) == Render(targets, song, 44100), std::string(name) + " with standard settings sounds different");
+    }
+}
+
+static void EachSettingChangesTheSoundAndStaysInBounds() {
+    printf("Level against the dry song after the loudness correction (dB), each setting at its ends, its effect at 100%%\n");
+    const Sound song = MadeUpSong(48000);
+    for (const auto& [name, setting, on] : SettingCases()) {
+        EffectTargets t;
+        on(t);
+        const Sound standard = Render(t, song, 48000);
+        const double standardDb = Db(Rms(standard) / Rms(song));
+        printf("  %-22s %6.2f", name, standardDb);
+        for (float end : {kSettingRanges[setting].lowest, kSettingRanges[setting].highest}) {
+            EffectTargets changed = t;
+            changed.settings[setting] = end;
+            const Sound out = Render(changed, song, 48000);
+            bool isFinite = true;
+            for (float sample : out) isFinite &= std::isfinite(sample) && fabsf(sample) < 4;
+            const double db = Db(Rms(out) / Rms(song));
+            printf("  %g: %6.2f", end, db);
+            Check(isFinite, std::string(name) + " at " + std::to_string(end) + " runs away");
+            // Not louder than the loudness correction allows: at most 1.5 dB more than with the standard settings.
+            Check(db < standardDb + 1.5, std::string(name) + " at " + std::to_string(end) + " is too loud");
+            if (end != StandardOf(setting, t.room)) Check(out != standard, std::string(name) + " at " + std::to_string(end) + " changes nothing");
+        }
+        printf("\n");
+    }
+}
+
+static void SettingsChangeWithoutClicks() {
+    constexpr double kQuietClick = 0.01;
+    printf("Largest bend of the wave while a setting is dragged between its ends every 10 ms\n");
+    for (const auto& [name, setting, on] : SettingCases()) {
+        if (setting == kReverbDecay || setting == kReverbPreDelay || setting == kReverbSize) continue;  // rebuilt, below
+        EffectTargets t;
+        on(t);
+        t.reverb = std::min(t.reverb, 0.5f);
+        const Setting dragged = setting;
+        std::mt19937 random(4);
+        const SettingRange range = kSettingRanges[setting];
+        const Played played = PlayWhile(3, [&](int, EffectTargets& now) {
+            now.settings[dragged] = range.lowest + (range.highest - range.lowest) * float(random() % 11) / 10;
+        }, t);
+        printf("  %-22s %.5f\n", name, played.largestBend);
+        Check(played.largestBend < kQuietClick, std::string(name) + " clicks");
+    }
+}
+
+static void AnotherDecayBuildsTheReverbAnew() {
+    // A new decay, pre-delay or size is a new reverb, built by the worker and crossfaded, without a click; the old one
+    // is given back. After a seek the long one rings longer.
+    EffectTargets on;
+    on.reverb = 0.5f;
+    on.room = 1;
+    const Played played = PlayWhile(5, [](int tick, EffectTargets& t) {
+        t.settings[kReverbDecay] = tick / 50 % 2 ? 6.f : 0.5f;
+        t.settings[kReverbSize] = tick / 100 % 2 ? 90.f : 30.f;
+        t.settings[kReverbPreDelay] = float(tick / 70 % 3) * 40;
+    }, on);
+    printf("Decay, size and pre-delay changed: largest bend %.5f\n", played.largestBend);
+    Check(played.largestBend < 0.01, "a new reverb clicks");
+
+    auto tail = [](float decay) {
+        EffectTargets t;
+        t.reverb = 1;
+        t.settings[kReverbDecay] = decay;
+        EffectsEngine engine;
+        engine.SetTargets(t);
+        engine.Start(48000, true);
+        Sound song = MadeUpSong(48000);
+        engine.Process(song.data(), int(song.size()) / 2, 2);
+        t.reverb = 0;  // the music stops; what is left is the tail
+        Sound silence(48000 * 2, 0.f);
+        engine.Process(silence.data(), 48000, 2);
+        return Rms(silence, 48000, 96000);  // the second half of that second
+    };
+    Check(tail(6) > 4 * tail(1.2f), "a longer decay does not ring longer");
+
+    const long before = bytesHeld;
+    {
+        EffectsEngine engine;
+        EffectTargets t;
+        t.reverb = 1;
+        engine.SetTargets(t);
+        engine.Start(48000, true);
+        Sound sound(48000 * 2, 0.1f);
+        for (float decay : {0.5f, 2.f, 4.f, 8.f, 1.f}) {
+            t.settings[kReverbDecay] = decay;
+            engine.SetTargets(t);
+            for (int i = 0; i < 20; i++) {
+                engine.Prepare(48000, true, t.RoomInUse(), t.settings);
+                engine.Process(sound.data(), 4800, 2);
+            }
+        }
+        t.reverb = 0;
+        engine.SetTargets(t);
+        bool isSettled = false;
+        for (int i = 0; i < 20 && !isSettled; i++) {
+            engine.Process(sound.data(), 4800, 2);
+            isSettled = engine.Prepare(48000, true, -1, t.settings);
+        }
+        Check(isSettled, "the old reverbs are not given back");
+    }
+    Check(bytesHeld == before, "reverbs leak");
+}
+
+static void CrackleAndHissAreSoftAndOnlyWhenAsked() {
+    const Sound silence(48000 * 2 * 2, 0.f);
+    EffectTargets t;
+    t.lofi = 1;
+    Check(Rms(Render(t, silence, 48000)) == 0, "lo-fi alone makes a noise");
+    for (Setting noise : {kLofiCrackle, kLofiHiss}) {
+        EffectTargets noisy = t;
+        noisy.settings[noise] = 100;
+        const Sound out = Render(noisy, silence, 48000);
+        float peak = 0;
+        for (float sample : out) peak = std::max(peak, fabsf(sample));
+        printf("%s at 100%% on silence: %.1f dB RMS, peak %.1f dB of full scale\n", noise == kLofiCrackle ? "Crackle" : "Hiss", Db(Rms(out)), Db(peak));
+        Check(Rms(out) > 0, "no noise");
+        Check(peak < 0.2f, "the noise is sharp");
+    }
+}
+
+static void NonsenseSettingsAreHarmlessToo() {
+    const Sound song = MadeUpSong(48000);
+    for (float bad : {NAN, INFINITY, -INFINITY, -1e30f, 1e30f, 0.f}) {
+        EffectTargets t = ReferenceCases().back().targets;
+        t.settings.fill(bad);
+        bool isFine = true;
+        for (float sample : Render(t, song, 48000)) isFine &= std::isfinite(sample) && fabsf(sample) < 4;
+        Check(isFine, "settings of " + std::to_string(bad) + " break the sound");
+    }
+}
+
 int main() {
     NonsenseSettingsAreHarmless();
     SoundsLikeTheOriginalChain();
@@ -329,6 +503,12 @@ int main() {
     ASeekDropsTheEchoesAndTheNextSongKeepsThem();
     MemoryIsSmallAndGivenBack();
     TwoThreadsWorkTogether();
+    StandardSettingsAreTheSoundOfBefore();
+    EachSettingChangesTheSoundAndStaysInBounds();
+    SettingsChangeWithoutClicks();
+    AnotherDecayBuildsTheReverbAnew();
+    CrackleAndHissAreSoftAndOnlyWhenAsked();
+    NonsenseSettingsAreHarmlessToo();
     printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

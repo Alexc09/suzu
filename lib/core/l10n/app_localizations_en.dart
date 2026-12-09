@@ -6117,6 +6117,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsTileOffHint => 'switch off';
 
   @override
+  String effectsOwnSettings(String amount) {
+    return '$amount, own settings';
+  }
+
+  @override
   String get effectsMono =>
       'This song is mono. Stereo width won’t change it, and Lower the vocals works only a little.';
 
@@ -6131,6 +6136,198 @@ class AppLocalizationsEn extends AppLocalizations {
   String effectsBadgeLabel(String names) {
     return 'Effects on: $names. Open effects';
   }
+
+  @override
+  String effectsSettingsOf(String effect) {
+    return '$effect settings';
+  }
+
+  @override
+  String effectsSettingsChanged(String effect) {
+    return '$effect settings, changed';
+  }
+
+  @override
+  String get effectsStandardSound => 'Standard sound';
+
+  @override
+  String get effectsReverbSettingsNote =>
+      'Small room, Stage and Hall each start from their own settings.';
+
+  @override
+  String get effectsLofiSettingsNote => 'The amount on the tile moves all of these together.';
+
+  @override
+  String get effectsDecay => 'Decay';
+
+  @override
+  String get effectsDecayHint => 'How long the reverb rings on';
+
+  @override
+  String get effectsPreDelay => 'Pre-delay';
+
+  @override
+  String get effectsPreDelayHint => 'A gap before the reverb starts';
+
+  @override
+  String get effectsHighCut => 'High cut';
+
+  @override
+  String get effectsSize => 'Size';
+
+  @override
+  String get effectsTime => 'Time';
+
+  @override
+  String get effectsTimeHint => 'Synced to the song’s BPM';
+
+  @override
+  String get effectsFeedback => 'Feedback';
+
+  @override
+  String get effectsPingPong => 'Ping-pong';
+
+  @override
+  String get effectsPingPongHint => 'The echoes jump between left and right';
+
+  @override
+  String get effectsTone => 'Tone';
+
+  @override
+  String get effectsRate => 'Rate';
+
+  @override
+  String get effectsDepth => 'Depth';
+
+  @override
+  String get effectsLowPass => 'Low-pass';
+
+  @override
+  String get effectsWowFlutter => 'Wow & flutter';
+
+  @override
+  String get effectsDrive => 'Drive';
+
+  @override
+  String get effectsCrackle => 'Vinyl crackle';
+
+  @override
+  String get effectsCrackleHint => 'Soft, as on an old record';
+
+  @override
+  String get effectsHiss => 'Tape hiss';
+
+  @override
+  String get effectsBand => 'Band';
+
+  @override
+  String get effectsBandHint =>
+      'Narrow keeps more of the instruments. Wide takes more of the voice.';
+
+  @override
+  String get effectsBandNarrow => 'Narrow';
+
+  @override
+  String get effectsBandNormal => 'Normal';
+
+  @override
+  String get effectsBandWide => 'Wide';
+
+  @override
+  String get effectsCut => 'Cut';
+
+  @override
+  String get effectsMonoBass => 'Mono bass';
+
+  @override
+  String get effectsMonoBassHint => 'The bass below this stays in the middle';
+
+  @override
+  String get effectsBeatQuarter => '¼ beat';
+
+  @override
+  String get effectsBeatHalf => '½ beat';
+
+  @override
+  String get effectsBeatThreeQuarters => '¾ beat';
+
+  @override
+  String get effectsBeatOne => '1 beat';
+
+  @override
+  String effectsSeconds(String value) {
+    return '$value s';
+  }
+
+  @override
+  String effectsMilliseconds(String value) {
+    return '$value ms';
+  }
+
+  @override
+  String effectsBelow(String frequency) {
+    return 'Below $frequency';
+  }
+
+  @override
+  String get effectsNone => 'None';
+
+  @override
+  String get effectsEndDark => 'Dark';
+
+  @override
+  String get effectsEndBright => 'Bright';
+
+  @override
+  String get effectsEndSmall => 'Small';
+
+  @override
+  String get effectsEndBig => 'Big';
+
+  @override
+  String get effectsEndOneEcho => 'One echo';
+
+  @override
+  String get effectsEndManyEchoes => 'Many echoes';
+
+  @override
+  String get effectsEndSlow => 'Slow';
+
+  @override
+  String get effectsEndFast => 'Fast';
+
+  @override
+  String get effectsEndLight => 'Light';
+
+  @override
+  String get effectsEndDeep => 'Deep';
+
+  @override
+  String get effectsEndSoft => 'Soft';
+
+  @override
+  String get effectsEndMetallic => 'Metallic';
+
+  @override
+  String get effectsEndClear => 'Clear';
+
+  @override
+  String get effectsEndDull => 'Dull';
+
+  @override
+  String get effectsEndSteady => 'Steady';
+
+  @override
+  String get effectsEndWobbly => 'Wobbly';
+
+  @override
+  String get effectsEndClean => 'Clean';
+
+  @override
+  String get effectsEndWarm => 'Warm';
+
+  @override
+  String get effectsEndALot => 'A lot';
 
   @override
   String get soundTitle => 'Equalizer';

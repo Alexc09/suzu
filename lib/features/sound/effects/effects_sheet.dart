@@ -17,8 +17,10 @@ import '../../../platform/models.dart';
 import '../../../platform/providers.dart';
 import '../sound_format.dart';
 import '../sound_page.dart';
+import 'effect_settings_panel.dart';
 import 'effect_tile.dart';
 import 'effects_bar.dart';
+import 'open_effect_settings.dart';
 import 'ready_made_chips.dart';
 
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
@@ -238,9 +240,9 @@ class _ReadyMade extends StatelessWidget {
   );
 }
 
-/// Reverb in a row of its own, the others side by side, the line for a mono song, and how long
-/// effects stay.
-class _Tiles extends StatelessWidget {
+/// Reverb in a row of its own, the others side by side, the open settings below their tile's row,
+/// the line for a mono song, and how long effects stay.
+class _Tiles extends ConsumerStatefulWidget {
   const _Tiles({required this.columns, required this.isMono});
 
   final int columns;
@@ -249,42 +251,72 @@ class _Tiles extends StatelessWidget {
   static const double _gap = 8;
 
   @override
+  ConsumerState<_Tiles> createState() => _TilesState();
+}
+
+class _TilesState extends ConsumerState<_Tiles> {
+  /// The row whose settings are open.
+  final _openRowKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
+    final columns = widget.columns;
+    final open = ref.watch(openEffectSettingsProvider);
     final small = SoundEffect.values.where((effect) => effect != SoundEffect.reverb).toList();
+    final rows = [
+      [SoundEffect.reverb],
+      for (var first = 0; first < small.length; first += columns)
+        small.skip(first).take(columns).toList(),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Dimmed(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.listSide,
-              0,
-              AppSpacing.listSide,
-              AppSpacing.md,
-            ),
-            child: Column(
-              spacing: _gap,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const EffectTile(effect: SoundEffect.reverb),
-                for (var first = 0; first < small.length; first += columns)
-                  IntrinsicHeight(
-                    child: Row(
-                      spacing: _gap,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final effect in small.skip(first).take(columns))
-                          Expanded(
-                            child: EffectTile(key: ValueKey(effect), effect: effect),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.listSide,
+            0,
+            AppSpacing.listSide,
+            AppSpacing.md,
+          ),
+          child: Column(
+            spacing: _Tiles._gap,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in rows) ...[
+                // Not the settings: they can be changed while the effects are off.
+                _Dimmed(
+                  child: KeyedSubtree(
+                    key: row.contains(open) ? _openRowKey : null,
+                    child: row.first == SoundEffect.reverb
+                        ? const EffectTile(effect: SoundEffect.reverb)
+                        : IntrinsicHeight(
+                            child: Row(
+                              spacing: _Tiles._gap,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final effect in row)
+                                  Expanded(
+                                    child: EffectTile(key: ValueKey(effect), effect: effect),
+                                  ),
+                              ],
+                            ),
                           ),
-                      ],
-                    ),
+                  ),
+                ),
+                if (open != null && row.contains(open))
+                  EffectSettingsPanel(
+                    key: ValueKey(open),
+                    effect: open,
+                    column: row.indexOf(open),
+                    columns: open == SoundEffect.reverb ? 1 : columns,
+                    gap: _Tiles._gap,
+                    rowKey: _openRowKey,
                   ),
               ],
-            ),
+            ],
           ),
         ),
-        if (isMono) const _MonoLine(),
+        if (widget.isMono) const _MonoLine(),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
           child: Text(

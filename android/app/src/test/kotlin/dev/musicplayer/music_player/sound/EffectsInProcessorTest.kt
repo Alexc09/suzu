@@ -134,9 +134,29 @@ class EffectsInProcessorTest {
 
     @Test
     fun `amounts out of range are clamped before they reach the engine`() {
-        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50)
+        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, emptyMap())
         val targets = EffectTargets.of(tooMuch)
         assertEquals(EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL), targets)
+    }
+
+    @Test
+    fun `each setting reaches the engine in the place of its C++ Setting, the others standard`() {
+        val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
+        val values = EffectTargets.of(effects).settings.values
+        assertEquals(21, values.size)
+        assertEquals(6f, values[0], 0f)    // kReverbDecay
+        assertEquals(80f, values[20], 0f)  // kWidthMonoBass
+        assertEquals(19, values.count { it.isNaN() })
+        assertEquals(EngineSettings.STANDARD, EffectTargets.of(effects.copy(settings = emptyMap())).settings)
+        // The C++ order (effect_settings.h): a new name only ever goes at the end.
+        assertEquals(
+            listOf(
+                "reverbDecay", "reverbPreDelay", "reverbHighCut", "reverbSize", "delayTime", "delayFeedback", "delayPingPong",
+                "delayTone", "chorusRate", "chorusDepth", "flangerRate", "flangerDepth", "flangerFeedback", "lofiCutoff",
+                "lofiWowFlutter", "lofiDrive", "lofiCrackle", "lofiHiss", "vocalsBand", "vocalsCut", "widthMonoBass",
+            ),
+            EngineSetting.entries.map { it.key },
+        )
     }
 
     @Test

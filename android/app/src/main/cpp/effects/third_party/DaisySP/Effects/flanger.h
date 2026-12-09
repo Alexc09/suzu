@@ -63,7 +63,7 @@ class Flanger
 
   private:
     float                    sample_rate_;
-    static constexpr int32_t kDelayLength = 2048; // 5 ms at 384 kHz; a power of two is faster
+    static constexpr int32_t kDelayLength = 4096; // 11 ms at 384 kHz, for the deepest setting; a power of two is faster
 
     float feedback_;
 

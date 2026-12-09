@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, mapEquals;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,10 +71,13 @@ class EffectsController extends Notifier<EffectsState> {
   ReadyMadeSound? _readyMade(String? id) =>
       _tuning.readyMade.where((sound) => sound.id == id).firstOrNull;
 
-  /// Without Reverb its room makes no difference.
+  /// Without Reverb its room makes no difference, and an effect that is off has no say with its settings.
   static bool _isSame(SoundEffects a, SoundEffects b) =>
       SoundEffect.values.every((effect) => effect.amountIn(a) == effect.amountIn(b)) &&
-      (a.reverb == 0 || a.room == b.room);
+      (a.reverb == 0 || a.room == b.room) &&
+      EffectSetting.values.every(
+        (setting) => setting.effect.amountIn(a) == 0 || a.settings[setting] == b.settings[setting],
+      );
 
   /// What a tap on the tile switches on.
   int lastAmountOf(SoundEffect effect) {
@@ -106,12 +109,50 @@ class EffectsController extends Notifier<EffectsState> {
     if (isSwitchedOn && !wasOn) unawaited(_speedPitch.playLoans(isPlaying: true));
   }
 
+  /// The reverb's own settings start again from the new room's.
   void setRoom(ReverbRoom room) {
     if (!_isLoaded || room == state.effects.room) return;
     _change(
       EffectsState(
-        effects: state.effects.copyWith(room: room),
+        effects: state.effects.copyWith(room: room, settings: _without(SoundEffect.reverb)),
         pickedId: state.effects.reverb == 0 ? state.pickedId : null,
+        lastAmounts: state.lastAmounts,
+      ),
+    );
+  }
+
+  /// The value [setting] plays with: its own, or the standard (the reverb's is its room's).
+  double settingOf(EffectSetting setting) =>
+      state.effects.settings[setting] ??
+      _tuning.settingOf(setting).standardIn(state.effects.room);
+
+  /// Sets one of an effect's own settings to the nearest step, also while the effect is off (it waits
+  /// for it). The standard value is kept as no setting at all.
+  void setSetting(EffectSetting setting, num value) {
+    if (!_isLoaded) return;
+    final tuning = _tuning.settingOf(setting);
+    final next = tuning.snapped(value);
+    final settings = {...state.effects.settings}..remove(setting);
+    if (next != tuning.standardIn(state.effects.room)) settings[setting] = next;
+    _changeSettings(setting.effect, settings);
+  }
+
+  /// "Standard sound": [effect]'s settings back to the standard; its amount stays.
+  void resetSettings(SoundEffect effect) {
+    if (!_isLoaded) return;
+    _changeSettings(effect, _without(effect));
+  }
+
+  Map<EffectSetting, double> _without(SoundEffect effect) =>
+      {...state.effects.settings}..removeWhere((setting, _) => setting.effect == effect);
+
+  /// A change to an effect that is on is no longer the picked ready-made sound.
+  void _changeSettings(SoundEffect effect, Map<EffectSetting, double> settings) {
+    if (mapEquals(settings, state.effects.settings)) return;
+    _change(
+      EffectsState(
+        effects: state.effects.copyWith(settings: Map.unmodifiable(settings)),
+        pickedId: state.amountOf(effect) == 0 ? state.pickedId : null,
         lastAmounts: state.lastAmounts,
       ),
     );

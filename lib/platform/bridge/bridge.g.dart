@@ -1921,6 +1921,7 @@ class SoundEffects {
     required this.lowerVocals,
     required this.stereoWidth,
     required this.lofi,
+    required this.settings,
   });
 
   /// False plays the original and keeps the amounts.
@@ -1943,6 +1944,10 @@ class SoundEffects {
 
   int lofi;
 
+  /// Each effect's own settings ("More controls") by name (`reverbDecay`, `delayFeedback`, ...), only those that
+  /// differ from the standard; names the app does not know are dropped.
+  Map<String, double> settings;
+
   List<Object?> _toList() {
     return <Object?>[
       isOn,
@@ -1954,6 +1959,7 @@ class SoundEffects {
       lowerVocals,
       stereoWidth,
       lofi,
+      settings,
     ];
   }
 
@@ -1972,6 +1978,7 @@ class SoundEffects {
       lowerVocals: result[6]! as int,
       stereoWidth: result[7]! as int,
       lofi: result[8]! as int,
+      settings: (result[9]! as Map<Object?, Object?>).cast<String, double>(),
     );
   }
 
@@ -1984,7 +1991,7 @@ class SoundEffects {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isOn, other.isOn) && _deepEquals(reverb, other.reverb) && _deepEquals(room, other.room) && _deepEquals(delay, other.delay) && _deepEquals(chorus, other.chorus) && _deepEquals(flanger, other.flanger) && _deepEquals(lowerVocals, other.lowerVocals) && _deepEquals(stereoWidth, other.stereoWidth) && _deepEquals(lofi, other.lofi);
+    return _deepEquals(isOn, other.isOn) && _deepEquals(reverb, other.reverb) && _deepEquals(room, other.room) && _deepEquals(delay, other.delay) && _deepEquals(chorus, other.chorus) && _deepEquals(flanger, other.flanger) && _deepEquals(lowerVocals, other.lowerVocals) && _deepEquals(stereoWidth, other.stereoWidth) && _deepEquals(lofi, other.lofi) && _deepEquals(settings, other.settings);
   }
 
   @override
@@ -1993,7 +2000,7 @@ class SoundEffects {
 
   @override
   String toString() {
-    return 'SoundEffects(isOn: $isOn, reverb: $reverb, room: $room, delay: $delay, chorus: $chorus, flanger: $flanger, lowerVocals: $lowerVocals, stereoWidth: $stereoWidth, lofi: $lofi)';
+    return 'SoundEffects(isOn: $isOn, reverb: $reverb, room: $room, delay: $delay, chorus: $chorus, flanger: $flanger, lowerVocals: $lowerVocals, stereoWidth: $stereoWidth, lofi: $lofi, settings: $settings)';
   }
 }
 

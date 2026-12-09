@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +7,12 @@ import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
+import 'package:music_player/core/speed_pitch/value_slider.dart';
+import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/features/sound/effects/effect_settings_control.dart';
+import 'package:music_player/features/sound/effects/effect_settings_panel.dart';
 import 'package:music_player/features/sound/effects/effect_tile.dart';
+import 'package:music_player/features/sound/effects/effects_bar.dart';
 import 'package:music_player/features/sound/effects/effects_sheet.dart';
 import 'package:music_player/features/sound/effects/ready_made_chips.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
@@ -414,6 +420,365 @@ void main() {
     }
   });
 
+  group('each effect\'s settings', () {
+    EffectsController controllerOf(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(EffectsSheet)),
+    ).read(effectsProvider.notifier);
+    Finder control(String name) =>
+        find.descendant(of: tile(name), matching: find.byType(EffectSettingsButton));
+    Finder dot(String name) => find.descendant(
+      of: tile(name),
+      matching: find.byKey(const ValueKey('effect-settings-dot')),
+    );
+    final panel = find.byType(EffectSettingsPanel);
+    Finder slider(String name) => find.descendant(
+      of: panel,
+      matching: find.byWidgetPredicate((widget) => widget is ValueSlider && widget.label == name),
+    );
+    Future<void> toggle(WidgetTester tester, String name) async {
+      await tester.ensureVisible(control(name));
+      await tester.pump();
+      await tester.tap(control(name));
+      await settle(tester);
+    }
+
+    SoundEffect? openTitle(WidgetTester tester) =>
+        panel.evaluate().isEmpty ? null : tester.widget<EffectSettingsPanel>(panel).effect;
+
+    testWidgets('the control opens the settings in place below the row at full width, the same '
+        'control closes them, and only one is open', (tester) async {
+      await open(tester);
+      expect(panel, findsNothing);
+      await toggle(tester, 'Delay');
+      expect(openTitle(tester), SoundEffect.delay);
+      expect(find.text('Delay settings'), findsOneWidget);
+      final settings = tester.getRect(panel);
+      final reverb = tester.getRect(tile('Reverb'));
+      expect(settings.left, reverb.left);
+      expect(settings.right, reverb.right, reason: 'as wide as the tiles');
+      expect(settings.top, greaterThan(tester.getRect(tile('Chorus')).bottom));
+      expect(settings.bottom, lessThan(tester.getRect(tile('Flanger')).top));
+      expect(effects.effects.delay, 0, reason: 'the control does not switch the effect on');
+
+      await toggle(tester, 'Lo-fi');
+      expect(find.byType(EffectSettingsPanel), findsOneWidget);
+      expect(openTitle(tester), SoundEffect.lofi);
+      expect(find.text('Delay settings'), findsNothing);
+      expect(tester.getRect(panel).top, greaterThan(tester.getRect(tile('Lo-fi')).bottom));
+
+      await toggle(tester, 'Lo-fi');
+      expect(panel, findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('the tile keeps its tap, and a drag that starts on the control does nothing', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(tile('Chorus'));
+      await settle(tester);
+      expect(effects.effects.chorus, 40);
+      expect(panel, findsNothing);
+      final start = tester.getCenter(control('Chorus'));
+      final gesture = await tester.startGesture(start);
+      await gesture.moveBy(const Offset(-20, 0));
+      await gesture.moveTo(tester.getRect(tile('Chorus')).centerLeft);
+      await gesture.up();
+      await settle(tester);
+      expect(effects.effects.chorus, 40);
+      expect(panel, findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('on a short screen the sheet scrolls to show the settings and keeps the tile in '
+        'sight below the bar', (tester) async {
+      effects.effects = const SoundEffects(isOn: true, lofi: 60);
+      await open(tester, size: const Size(360, 640));
+      final position = tester.state<ScrollableState>(sheetList.first).position;
+      for (final name in ['Lo-fi', 'Reverb', 'Stereo width']) {
+        await tester.ensureVisible(control(name));
+        await tester.pump();
+        final before = position.pixels;
+        await tester.tap(control(name));
+        await settle(tester);
+        final bar = tester.getRect(find.byKey(const GlobalObjectKey(EffectsBar)));
+        final view = tester.getRect(sheetList.first);
+        expect(tester.getRect(tile(name)).top, greaterThanOrEqualTo(bar.bottom), reason: name);
+        if (name == 'Lo-fi') expect(position.pixels, greaterThan(before));
+        expect(tester.getRect(tile(name)).bottom, lessThanOrEqualTo(view.bottom), reason: name);
+        final shown = tester.getRect(panel);
+        expect(
+          shown.bottom <= view.bottom || tester.getRect(tile(name)).top - bar.bottom < 16,
+          isTrue,
+          reason: '$name: the whole panel, or the tile right under the bar',
+        );
+      }
+      await finish(tester);
+    });
+
+    testWidgets('each effect has its knobs with the engine\'s ranges', (tester) async {
+      const tuning = EffectsTuning();
+      const sliders = {
+        'Reverb': {
+          'Decay': EffectSetting.reverbDecay,
+          'Pre-delay': EffectSetting.reverbPreDelay,
+          'High cut': EffectSetting.reverbHighCut,
+          'Size': EffectSetting.reverbSize,
+        },
+        'Delay': {'Feedback': EffectSetting.delayFeedback, 'Tone': EffectSetting.delayTone},
+        'Chorus': {'Rate': EffectSetting.chorusRate, 'Depth': EffectSetting.chorusDepth},
+        'Flanger': {
+          'Rate': EffectSetting.flangerRate,
+          'Depth': EffectSetting.flangerDepth,
+          'Feedback': EffectSetting.flangerFeedback,
+        },
+        'Lo-fi': {
+          'Low-pass': EffectSetting.lofiCutoff,
+          'Wow & flutter': EffectSetting.lofiWowFlutter,
+          'Drive': EffectSetting.lofiDrive,
+          'Vinyl crackle': EffectSetting.lofiCrackle,
+          'Tape hiss': EffectSetting.lofiHiss,
+        },
+        'Lower the vocals': {'Cut': EffectSetting.vocalsCut},
+        'Stereo width': {'Mono bass': EffectSetting.widthMonoBass},
+      };
+      const others = {
+        'Delay': ['Time', '¼ beat', '½ beat', '¾ beat', '1 beat', 'Ping-pong'],
+        'Lower the vocals': ['Band', 'Narrow', 'Normal', 'Wide'],
+      };
+      await open(tester);
+      for (final MapEntry(key: effect, value: knobs) in sliders.entries) {
+        await toggle(tester, effect);
+        expect(find.text('$effect settings'), findsOneWidget);
+        expect(
+          find.descendant(of: panel, matching: find.byType(ValueSlider)),
+          findsNWidgets(knobs.length),
+          reason: effect,
+        );
+        for (final MapEntry(key: name, value: setting) in knobs.entries) {
+          final shown = tester.widget<ValueSlider>(slider(name));
+          final range = tuning.settingOf(setting);
+          expect((shown.min, shown.max), (range.min, range.max), reason: '$effect $name');
+          expect(shown.divisions, ((range.max - range.min) / range.step).round());
+        }
+        for (final word in others[effect] ?? const <String>[]) {
+          expect(find.descendant(of: panel, matching: find.text(word)), findsOneWidget);
+        }
+      }
+      // The engine's ranges where the design's differ.
+      await toggle(tester, 'Delay');
+      final feedback = tester.widget<ValueSlider>(slider('Feedback'));
+      expect((feedback.min, feedback.max), (5, 75));
+      expect(find.text('35%'), findsOneWidget, reason: 'its standard');
+      await finish(tester);
+    });
+
+    testWidgets('choices, the switch and a live slider send at once', (tester) async {
+      await open(tester);
+      final controller = controllerOf(tester);
+      await toggle(tester, 'Delay');
+      await tester.tap(find.text('¼ beat'));
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.delayTime], 0.25);
+      await tester.tap(find.text('Ping-pong'));
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.delayPingPong], 1);
+
+      final tone = tester.getRect(slider('Tone'));
+      final gesture = await tester.startGesture(tone.center);
+      await gesture.moveTo(tone.center + Offset(tone.width / 4, 0));
+      await tester.pump();
+      expect(controller.settingOf(EffectSetting.delayTone), greaterThan(60));
+      await gesture.up();
+      await settle(tester);
+      expect(effects.effects.delay, 0, reason: 'settings wait while the effect is off');
+      await finish(tester);
+    });
+
+    testWidgets('Decay, Pre-delay and Size are sent when the finger lets go; the number follows '
+        'the finger', (tester) async {
+      await open(tester);
+      final controller = controllerOf(tester);
+      await toggle(tester, 'Reverb');
+      for (final (name, setting, standardText) in [
+        ('Decay', EffectSetting.reverbDecay, '1.2 s'),
+        ('Pre-delay', EffectSetting.reverbPreDelay, '18 ms'),
+        ('Size', EffectSetting.reverbSize, '50%'),
+      ]) {
+        await tester.ensureVisible(slider(name));
+        await tester.pump();
+        final before = controller.settingOf(setting);
+        final line = tester.getRect(slider(name));
+        final gesture = await tester.startGesture(line.topCenter + const Offset(0, 24));
+        await gesture.moveTo(line.topRight + const Offset(-30, 24));
+        await tester.pump();
+        expect(controller.settingOf(setting), before, reason: '$name not yet sent');
+        expect(effects.effects.settings.containsKey(setting), isFalse, reason: name);
+        expect(
+          find.descendant(of: panel, matching: find.text(standardText)),
+          findsNothing,
+          reason: '$name: the number follows the finger',
+        );
+        await gesture.up();
+        await settle(tester);
+        expect(controller.settingOf(setting), greaterThan(before), reason: name);
+        expect(effects.effects.settings.containsKey(setting), isTrue, reason: name);
+      }
+      // High cut is live.
+      await tester.ensureVisible(slider('High cut'));
+      await tester.pump();
+      final line = tester.getRect(slider('High cut'));
+      final gesture = await tester.startGesture(line.topCenter + const Offset(0, 24));
+      await gesture.moveTo(line.topRight + const Offset(-30, 24));
+      await tester.pump();
+      expect(effects.effects.settings.containsKey(EffectSetting.reverbHighCut), isTrue);
+      await gesture.up();
+      await finish(tester);
+    });
+
+    testWidgets('"Standard sound" is dimmed while standard, and sets the settings back but not '
+        'the amount', (tester) async {
+      effects.effects = const SoundEffects(isOn: true, chorus: 60);
+      await open(tester);
+      final controller = controllerOf(tester);
+      await toggle(tester, 'Chorus');
+      Opacity dimming() => tester.widget<Opacity>(
+        find.ancestor(of: find.text('Standard sound'), matching: find.byType(Opacity)).first,
+      );
+      TextButton button() => tester.widget<TextButton>(
+        find.ancestor(of: find.text('Standard sound'), matching: find.byType(TextButton)),
+      );
+      expect(dimming().opacity, 0.45);
+      expect(button().onPressed, isNull);
+      controller.setSetting(EffectSetting.chorusDepth, 80);
+      await settle(tester);
+      expect(dimming().opacity, 1);
+      await tester.tap(find.text('Standard sound'));
+      await settle(tester);
+      expect(effects.effects.settings, isEmpty);
+      expect(effects.effects.chorus, 60);
+      expect(dimming().opacity, 0.45);
+      await finish(tester);
+    });
+
+    testWidgets('a changed effect shows a dot on its control and reads "own settings" and '
+        '"settings, changed"', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      final controller = controllerOf(tester);
+      String readOut() => tester
+          .getSemantics(
+            find.descendant(
+              of: tile('Delay'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is Semantics && (widget.properties.slider ?? false),
+              ),
+            ),
+          )
+          .getSemanticsData()
+          .value;
+      controller.setAmount(SoundEffect.delay, 50);
+      await settle(tester);
+      expect(dot('Delay'), findsNothing);
+      expect(readOut(), '50%');
+      expect(tester.getSemantics(control('Delay')).label, 'Delay settings');
+
+      controller.setSetting(EffectSetting.delayFeedback, 60);
+      await settle(tester);
+      expect(dot('Delay'), findsWidgets);
+      expect(dot('Chorus'), findsNothing);
+      expect(readOut(), '50%, own settings');
+      expect(tester.getSemantics(control('Delay')).label, 'Delay settings, changed');
+
+      controller.resetSettings(SoundEffect.delay);
+      await settle(tester);
+      expect(dot('Delay'), findsNothing);
+      expect(readOut(), '50%');
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('TalkBack: the control is a button that says whether it is open, and a slider '
+        'reads its name and value; a step sends Decay at once', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester);
+      expect(
+        tester.getSemantics(control('Lo-fi')),
+        matchesSemantics(
+          label: 'Lo-fi settings',
+          isButton: true,
+          hasExpandedState: true,
+          hasTapAction: true,
+        ),
+      );
+      await tester.ensureVisible(control('Reverb'));
+      await tester.pump();
+      tester.semantics.tap(
+        find.semantics.byPredicate(
+          (node) =>
+              node.label == 'Reverb settings' &&
+              node.getSemanticsData().hasAction(SemanticsAction.tap),
+        ),
+      );
+      await settle(tester);
+      expect(panel, findsOneWidget);
+      expect(
+        tester.getSemantics(control('Reverb')),
+        matchesSemantics(
+          label: 'Reverb settings',
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: true,
+          hasTapAction: true,
+        ),
+      );
+      // As on the equalizer page: the name on the slider's group, the value on the slider.
+      final decayGroup = tester.getSemantics(
+        find.descendant(of: slider('Decay'), matching: find.byType(Slider)),
+      );
+      expect(decayGroup.label, 'Decay');
+      final decay = find.semantics.byPredicate(
+        (node) =>
+            node.getSemanticsData().hasAction(SemanticsAction.increase) &&
+            node.getSemanticsData().value == '1.2 s',
+      );
+      expect(decay.evaluate(), hasLength(1));
+      tester.semantics.increase(decay);
+      await settle(tester);
+      expect(effects.effects.settings[EffectSetting.reverbDecay], greaterThan(1.2));
+      semantics.dispose();
+      await finish(tester);
+    });
+
+    for (final variant in themeVariants) {
+      testWidgets('${variant.name}: every effect\'s settings fit and nothing overflows', (
+        tester,
+      ) async {
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        for (final name in effectNamed.keys) {
+          await toggle(tester, name);
+          expect(panel, findsOneWidget, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+        }
+        await expectAccessibleTapTargets(tester);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('landscape: below the row in the tiles\' column, pointing at the third tile', (
+      tester,
+    ) async {
+      await open(tester, size: const Size(800, 360));
+      await toggle(tester, 'Flanger');
+      expect(tester.takeException(), isNull);
+      final settings = tester.getRect(panel);
+      expect(settings.left, tester.getRect(tile('Delay')).left);
+      expect(settings.right, tester.getRect(tile('Flanger')).right);
+      expect(settings.top, greaterThan(tester.getRect(tile('Flanger')).bottom));
+      await finish(tester);
+    });
+  });
+
   group('layouts', () {
     Future<void> setSome(WidgetTester tester) async {
       for (final name in ['Reverb', 'Stereo width', 'Lower the vocals']) {
@@ -437,6 +802,9 @@ void main() {
         final isLarge = variant.textScale > 1;
         // 200%: one tile in a row; otherwise two.
         expect(topOf(tester, 'Delay') == topOf(tester, 'Chorus'), !isLarge);
+        // A control half under the bar that stays at the top would count as too small.
+        tester.state<ScrollableState>(sheetList.first).position.jumpTo(0);
+        await tester.pump();
         await expectAccessibleTapTargets(tester);
         await finish(tester);
       });

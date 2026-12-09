@@ -153,7 +153,30 @@
       { "id": "singAlong", "lowerVocals": 80 },
       { "id": "lofi", "lofi": 60 },
       { "id": "concertHall", "reverb": 30, "room": "hall", "stereoWidth": 40 }
-    ]
+    ],
+    "settings": {
+      "reverbDecay": { "min": 0.2, "max": 8, "step": 0.1, "standard": { "smallRoom": 0.3, "stage": 1.2, "hall": 3.1 } },
+      "reverbPreDelay": { "min": 0, "max": 120, "step": 1, "standard": { "smallRoom": 0, "stage": 18, "hall": 45 } },
+      "reverbHighCut": { "min": 2000, "max": 16000, "step": 100, "standard": { "smallRoom": 14000, "stage": 7000, "hall": 3800 } },
+      "reverbSize": { "min": 0, "max": 100, "step": 1, "standard": { "smallRoom": 20, "stage": 50, "hall": 85 } },
+      "delayTime": { "min": 0.25, "max": 1, "step": 0.25, "standard": 0.75 },
+      "delayFeedback": { "min": 5, "max": 75, "step": 1, "standard": 35 },
+      "delayPingPong": { "min": 0, "max": 1, "step": 1, "standard": 0 },
+      "delayTone": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "chorusRate": { "min": 0.1, "max": 2, "step": 0.05, "standard": 0.4 },
+      "chorusDepth": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "flangerRate": { "min": 0.05, "max": 0.5, "step": 0.01, "standard": 0.14 },
+      "flangerDepth": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "flangerFeedback": { "min": 0, "max": 80, "step": 1, "standard": 35 },
+      "lofiCutoff": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "lofiWowFlutter": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "lofiDrive": { "min": 0, "max": 100, "step": 1, "standard": 50 },
+      "lofiCrackle": { "min": 0, "max": 100, "step": 1, "standard": 0 },
+      "lofiHiss": { "min": 0, "max": 100, "step": 1, "standard": 0 },
+      "vocalsBand": { "min": 0, "max": 2, "step": 1, "standard": 1 },
+      "vocalsCut": { "min": 3, "max": 24, "step": 1, "standard": 18 },
+      "widthMonoBass": { "min": 0, "max": 400, "step": 10, "standard": 150 }
+    }
   },
   "playlistImport": {
     "durationToleranceSeconds": 2

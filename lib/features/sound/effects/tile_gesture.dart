@@ -18,9 +18,19 @@ class TileGestureRecognizer extends OneSequenceGestureRecognizer {
   late void Function() onDragEnd;
   late bool Function() canScroll;
 
+  /// The finger came down on the settings control: the tile leaves it alone, so a drag that starts
+  /// there does nothing.
+  bool Function(Offset globalPosition) isOnControl = _nowhere;
+
+  static bool _nowhere(Offset _) => false;
+
   _Phase _phase = _Phase.idle;
   bool _hasWon = false;
   Offset _start = Offset.zero;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      super.isPointerAllowed(event) && !isOnControl(event.position);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {

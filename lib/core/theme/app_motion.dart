@@ -92,6 +92,9 @@ abstract final class AppMotion {
   /// EQ & FX: chips and tiles turn pale while the effects are off.
   static const Duration effectsDim = Duration(milliseconds: 260);
 
+  /// An effect's settings grow open below its tile, and the sheet scrolls to show them.
+  static const Duration effectSettingsOpen = Duration(milliseconds: 240);
+
   /// The picked row of an option list and its icon tile change colour.
   static const Duration optionColorChange = Duration(milliseconds: 220);
 
