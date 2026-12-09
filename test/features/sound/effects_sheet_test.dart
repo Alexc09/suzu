@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/theme/app_icons.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
@@ -262,6 +263,50 @@ void main() {
       expect(effects.effects, const SoundEffects(isOn: true, delay: 30, lofi: 50));
       await finish(tester);
     });
+  });
+
+  group('ready-made icons', () {
+    const iconOf = {
+      'Slowed + reverb': AppIcons.nightlight,
+      'Sing along': AppIcons.micExternalOn,
+      'Lo-fi': AppIcons.album,
+      'Concert hall': AppIcons.stadium,
+    };
+    Icon iconIn(WidgetTester tester, String name) => tester.widget<Icon>(
+      find.descendant(
+        of: find.ancestor(of: chip(name), matching: find.byType(InkWell)).first,
+        matching: find.byType(Icon),
+      ),
+    );
+
+    for (final variant in themeVariants) {
+      testWidgets('${variant.name}: each chip shows its icon at 1.3 times the text, and the picked '
+          'one shows the check in its place', (tester) async {
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        final textSize = variant.textScale * tester.widget<Text>(chip('Lo-fi')).style!.fontSize!;
+        for (final MapEntry(key: name, value: icon) in iconOf.entries) {
+          final shown = iconIn(tester, name);
+          expect(shown.icon, icon, reason: name);
+          expect(shown.size, closeTo(textSize * 1.3, 0.01), reason: name);
+          expect(shown.color, tester.widget<Text>(chip(name)).style!.color, reason: name);
+        }
+        final before = tester.getRect(chip('Lo-fi'));
+        await tester.ensureVisible(chip('Lo-fi'));
+        await tester.pump();
+        await tester.tap(chip('Lo-fi'));
+        await settle(tester);
+        final picked = iconIn(tester, 'Lo-fi');
+        expect(picked.icon, AppIcons.check);
+        expect(picked.size, closeTo(textSize * 1.3, 0.01));
+        expect(find.byIcon(AppIcons.album), findsNothing);
+        expect(tester.getRect(chip('Lo-fi')).size, before.size);
+        for (final name in ['Slowed + reverb', 'Sing along', 'Concert hall']) {
+          expect(iconIn(tester, name).icon, iconOf[name], reason: name);
+        }
+        expect(tester.takeException(), isNull);
+        await finish(tester);
+      });
+    }
   });
 
   group('mono song', () {
