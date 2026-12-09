@@ -25,15 +25,15 @@ class ChordColors {
   Color get beatMark => _onFaint(0.42);
   Color get progressTrack => _onFaint(0.16);
 
-  /// [isSmall]: the next chord, whose dots are paler.
-  NeckColors neck({bool isSmall = false}) => (
+  /// [isPale]: not the chord playing now.
+  NeckColors neck({bool isPale = false}) => (
     fret: _onMixed(0.45),
     string: _onMixed(0.62),
     nut: _scheme.onSurface,
-    dot: isSmall ? pale : _scheme.primary,
-    digit: _scheme.onPrimary,
+    dot: isPale ? pale : _scheme.primary,
+    digit: isPale ? _scheme.surface : _scheme.onPrimary,
     softDot: _scheme.secondaryContainer,
-    softOutline: isSmall ? pale : _scheme.primary,
+    softOutline: isPale ? pale : _scheme.primary,
     softDigit: _scheme.onSecondaryContainer,
     pale: pale,
     mainOpen: _scheme.primary,

@@ -8208,6 +8208,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chordsNoChord => 'No chord';
 
   @override
+  String chordsSpokenPart(String part) {
+    String _temp0 = intl.Intl.selectLogic(part, {
+      'flat': 'flat',
+      'sharp': 'sharp',
+      'major': 'major',
+      'minor': 'minor',
+      'dim': 'diminished',
+      'aug': 'augmented',
+      'sus': 'sus',
+      'add': 'add',
+      'over': 'over',
+      'n2': 'two',
+      'n4': 'four',
+      'n5': 'five',
+      'n6': 'six',
+      'n7': 'seven',
+      'n9': 'nine',
+      'n11': 'eleven',
+      'n13': 'thirteen',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String chordsSoundsLike(String chord) {
     return 'sounds like $chord';
   }

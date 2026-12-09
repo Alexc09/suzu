@@ -16,6 +16,7 @@ class NeckPainter extends CustomPainter {
     required this.instrument,
     required this.isLeftHanded,
     required this.size,
+    this.drawnScale = 1,
     required this.colors,
   }) : _shape = fretShape(chord, instrument);
 
@@ -23,6 +24,7 @@ class NeckPainter extends CustomPainter {
   final ChordInstrument instrument;
   final bool isLeftHanded;
   final ChordShapeSize size;
+  final double drawnScale;
   final NeckColors colors;
   final FretShape _shape;
 
@@ -72,7 +74,8 @@ class NeckPainter extends CustomPainter {
         ? _tightOtherSide
         : _tightNumberSide;
     final scale = fitDrawing(canvas, box, Size(width, _top + _rows * _fretHeight + _bottom));
-    final hasDigits = size != ChordShapeSize.small && _digitSize * scale >= smallestShapeDigit;
+    final hasDigits =
+        size != ChordShapeSize.small && _digitSize * scale * drawnScale >= smallestShapeDigit;
 
     double xOf(int string) => start + gap * (isLeftHanded ? stringCount - 1 - string : string);
     double yOf(int fret) => _top + (fret - firstFret + 0.5) * _fretHeight;
@@ -207,5 +210,6 @@ class NeckPainter extends CustomPainter {
       oldDelegate.instrument != instrument ||
       oldDelegate.isLeftHanded != isLeftHanded ||
       oldDelegate.size != size ||
+      oldDelegate.drawnScale != drawnScale ||
       oldDelegate.colors != colors;
 }

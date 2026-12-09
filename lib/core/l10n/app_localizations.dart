@@ -11162,6 +11162,12 @@ abstract class AppLocalizations {
   /// **'No chord'**
   String get chordsNoChord;
 
+  /// Screen reader: one word of a chord's name, such as 'B flat major seven over D'. n7 is the number 7.
+  ///
+  /// In en, this message translates to:
+  /// **'{part, select, flat{flat} sharp{sharp} major{major} minor{minor} dim{diminished} aug{augmented} sus{sus} add{add} over{over} n2{two} n4{four} n5{five} n6{six} n7{seven} n9{nine} n11{eleven} n13{thirteen} other{}}'**
+  String chordsSpokenPart(String part);
+
   /// With a capo: the chord one hears. The big name is the shape the hand holds.
   ///
   /// In en, this message translates to:

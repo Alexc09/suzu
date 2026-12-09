@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,9 +7,11 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
-import '../../../core/widgets/pill_button.dart';
+import 'build_on_change.dart';
 import 'chord_colors.dart';
 import 'chord_strip_block.dart';
+import 'chords_now_button.dart';
+import 'look_ahead.dart';
 import 'shown_chords.dart';
 import 'song_follower.dart';
 
@@ -46,105 +47,41 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
   static final double _flickDrag = exp(-1 / 0.22);
   static const double _flickStopSpeed = 20;
 
-  /// Where the strip stands, from the song's start, while it does not follow the song.
-  final ValueNotifier<double?> _lookX = ValueNotifier(null);
-  late final AnimationController _flick = AnimationController.unbounded(vsync: this)
-    ..addListener(_onFlick);
-  late final AnimationController _goBack =
-      AnimationController(vsync: this, duration: AppMotion.chordsGoBack)
-        ..addListener(_onGoBack)
-        ..addStatusListener((status) {
-          if (status == AnimationStatus.completed) _lookX.value = null;
-        });
-  double _goBackFrom = 0;
-  Timer? _goBackTimer;
-  bool _isDragged = false;
+  late final LookAhead _look = LookAhead(
+    vsync: this,
+    isPlaying: _song.isPlaying,
+    nowPlace: () => _nowX,
+    lastPlace: () => _endX,
+    isMotionReduced: () => AppMotion.isReduced(context),
+  );
 
   SongFollower get _song => widget.song;
   double get _beatPx => widget.isLargeText ? _largeTextBeatWidth : _beatWidth;
   double get _nowX => widget.chords.timeline.beatAt(_song.position.value) * _beatPx;
-  double get _x => _lookX.value ?? _nowX;
+  double get _x => _look.shownPlace;
   double get _endX => widget.chords.timeline.beatCount * _beatPx;
 
-  late final Listenable _movement = Listenable.merge([_song.position, _lookX]);
-
-  @override
-  void initState() {
-    super.initState();
-    _song.isPlaying.addListener(_goBackSoon);
-  }
+  late final Listenable _movement = Listenable.merge([_song.position, _look.place]);
 
   @override
   void dispose() {
-    _song.isPlaying.removeListener(_goBackSoon);
-    _goBackTimer?.cancel();
-    _flick.dispose();
-    _goBack.dispose();
-    _lookX.dispose();
+    _look.dispose();
     super.dispose();
   }
 
-  void _onFlick() {
-    if (_flick.isAnimating) _lookX.value = _flick.value.clamp(0, _endX);
-  }
-
-  /// The song moves on meanwhile, so the way back ends where it is then.
-  void _onGoBack() {
-    if (!_goBack.isAnimating) return;
-    final share = Curves.easeOutCubic.transform(_goBack.value);
-    _lookX.value = _goBackFrom + (_nowX - _goBackFrom) * share;
-  }
-
-  void _stop() {
-    _goBackTimer?.cancel();
-    _flick.stop();
-    _goBack.stop();
-  }
-
-  void _follow() {
-    _goBackFrom = _x;
-    _stop();
-    if (AppMotion.isReduced(context)) {
-      _lookX.value = null;
-    } else {
-      _lookX.value = _goBackFrom;
-      _goBack.forward(from: 0);
-    }
-  }
-
-  void _goBackSoon() {
-    _goBackTimer?.cancel();
-    if (_lookX.value == null || _isDragged || _goBack.isAnimating || !_song.isPlaying.value) return;
-    _goBackTimer = Timer(AppMotion.chordsLookAhead, _follow);
-  }
-
-  void _onDragStart(DragStartDetails _) {
-    final from = _x;
-    _stop();
-    _isDragged = true;
-    _lookX.value = from;
-  }
-
-  void _onDragUpdate(DragUpdateDetails details) =>
-      _lookX.value = (_x - details.delta.dx).clamp(0, _endX);
-
-  void _onDragEnd(double speed) {
-    _isDragged = false;
-    if (speed.abs() > _flickStopSpeed && !AppMotion.isReduced(context)) {
-      _flick.animateWith(
-        FrictionSimulation(
-          _flickDrag,
-          _x,
-          -speed,
-          tolerance: const Tolerance(velocity: _flickStopSpeed),
-        ),
-      );
-    }
-    _goBackSoon();
-  }
+  void _onDragEnd(double speed) => _look.release(
+    flick: speed.abs() > _flickStopSpeed && !AppMotion.isReduced(context)
+        ? FrictionSimulation(
+            _flickDrag,
+            _x,
+            -speed,
+            tolerance: const Tolerance(velocity: _flickStopSpeed),
+          )
+        : null,
+  );
 
   void _jumpTo(int index) {
-    _follow();
+    _look.goBack();
     _song.jumpTo(widget.chords.timeline.items[index]);
   }
 
@@ -159,8 +96,8 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
         textDirection: TextDirection.ltr,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: _onDragStart,
-          onHorizontalDragUpdate: _onDragUpdate,
+          onHorizontalDragStart: (_) => _look.hold(),
+          onHorizontalDragUpdate: (details) => _look.moveTo(_x - details.delta.dx),
           onHorizontalDragEnd: (details) => _onDragEnd(details.velocity.pixelsPerSecond.dx),
           onHorizontalDragCancel: () => _onDragEnd(0),
           child: SizedBox(
@@ -205,7 +142,7 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
       child: SizedBox(
         width: _endX + width,
         height: ChordStripBlock.height,
-        child: _OnChange(
+        child: BuildOnChange(
           listenable: _movement,
           valueOf: () => _x ~/ (_beatsAtATime * _beatPx),
           builder: (context, part) => ValueListenableBuilder<int>(
@@ -270,7 +207,7 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
   /// −1: the song is further left, 1: further right, 0: it shows.
   int get _nowDirection {
     final away = _x - _nowX;
-    if (_goBack.isAnimating || away.abs() <= _beatPx) return 0;
+    if (_look.isGoingBack || away.abs() <= _beatPx) return 0;
     return away > 0 ? -1 : 1;
   }
 
@@ -278,7 +215,7 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
     right: AppSpacing.listSide,
     top: 0,
     bottom: 0,
-    child: _OnChange(
+    child: BuildOnChange(
       listenable: _movement,
       valueOf: () => _nowDirection,
       builder: (context, direction) => direction == 0
@@ -288,11 +225,9 @@ class _ChordStripState extends State<ChordStrip> with TickerProviderStateMixin {
               child: Align(
                 alignment: Alignment.topCenter,
                 widthFactor: 1,
-                child: PillButton(
-                  label: AppLocalizations.of(context).chordsNow,
+                child: ChordsNowButton(
                   icon: direction < 0 ? AppIcons.arrowBack : AppIcons.arrowForward,
-                  isSmall: true,
-                  onPressed: _follow,
+                  onPressed: _look.goBack,
                 ),
               ),
             ),
@@ -329,46 +264,4 @@ class _BeatMarksPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BeatMarksPainter oldDelegate) =>
       oldDelegate.beatWidth != beatWidth || oldDelegate.color != color;
-}
-
-/// Builds when [valueOf] gives something new, not each time [listenable] speaks.
-class _OnChange extends StatefulWidget {
-  const _OnChange({required this.listenable, required this.valueOf, required this.builder});
-
-  final Listenable listenable;
-  final ValueGetter<int> valueOf;
-  final Widget Function(BuildContext context, int value) builder;
-
-  @override
-  State<_OnChange> createState() => _OnChangeState();
-}
-
-class _OnChangeState extends State<_OnChange> {
-  late int _value = widget.valueOf();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.listenable.addListener(_check);
-  }
-
-  @override
-  void didUpdateWidget(_OnChange oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _value = widget.valueOf();
-  }
-
-  @override
-  void dispose() {
-    widget.listenable.removeListener(_check);
-    super.dispose();
-  }
-
-  void _check() {
-    final value = widget.valueOf();
-    if (value != _value) setState(() => _value = value);
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _value);
 }

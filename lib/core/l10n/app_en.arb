@@ -2975,6 +2975,8 @@
   "@chordsNoMore": {"description": "In place of Next after the last chord."},
   "chordsNoChord": "No chord",
   "@chordsNoChord": {"description": "A part of the song without a chord."},
+  "chordsSpokenPart": "{part, select, flat{flat} sharp{sharp} major{major} minor{minor} dim{diminished} aug{augmented} sus{sus} add{add} over{over} n2{two} n4{four} n5{five} n6{six} n7{seven} n9{nine} n11{eleven} n13{thirteen} other{}}",
+  "@chordsSpokenPart": {"description": "Screen reader: one word of a chord's name, such as 'B flat major seven over D'. n7 is the number 7.", "placeholders": {"part": {"type": "String"}}},
   "chordsSoundsLike": "sounds like {chord}",
   "@chordsSoundsLike": {"description": "With a capo: the chord one hears. The big name is the shape the hand holds.", "placeholders": {"chord": {"type": "String", "example": "D"}}},
   "chordsNow": "Now",

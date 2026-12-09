@@ -29,10 +29,9 @@ class ShownChords {
   };
 
   /// With a capo: the chord one hears.
-  String? heardNameOf(TimelineChord item) {
+  ChordName? heardNameOf(TimelineChord item) {
     final heard = playedChord(item.chord, semitones: pitchSemitones);
     if (settings.capo == 0 || heard == null) return null;
-    final name = chordName(heard, timeline.key.movedBy(pitchSemitones));
-    return name.root + name.rest;
+    return chordName(heard, timeline.key.movedBy(pitchSemitones));
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/chords/chord_names.dart';
 import 'chord_sign.dart';
+import 'spoken_chord.dart';
 
 /// A chord's name: the root at [size], the rest smaller. Too wide for its place, it gets smaller.
 class ChordNameText extends StatelessWidget {
@@ -12,6 +14,9 @@ class ChordNameText extends StatelessWidget {
     required this.size,
     required this.color,
     this.alignment = Alignment.center,
+    this.restShare = 0.46,
+    this.weight,
+    this.isStacked = false,
   });
 
   final ChordName name;
@@ -19,8 +24,15 @@ class ChordNameText extends StatelessWidget {
   final Color color;
   final Alignment alignment;
 
-  /// `.ch-qual { font-size: .46em; margin-left: .04em }`.
-  static const double _restShare = 0.46;
+  /// How large the rest is beside the root (`.ch-qual { font-size: .46em }`).
+  final double restShare;
+  final FontWeight? weight;
+
+  /// The rest stands under the root, so that the root stays large where there is little width.
+  final bool isStacked;
+
+  /// `.ch-qual { margin-left: .04em }`, or stacked `margin-top: -.12em`.
+  static const double _stackedRise = 0.12;
   static const double _restGap = 0.04;
   static const double _restLetterSpacing = -0.01;
 
@@ -30,45 +42,55 @@ class ChordNameText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppChordsText.name(size).copyWith(color: color);
-    final restSize = size * _restShare;
+    final style = AppChordsText.name(size).copyWith(color: color, fontWeight: weight);
+    final restSize = size * restShare;
     final restStyle = style.copyWith(
       fontSize: restSize,
       letterSpacing: restSize * _restLetterSpacing,
     );
+    final root = chordTextSpans(
+      name.root,
+      size: size,
+      color: color,
+      signHeight: _rootSignHeight,
+      signRise: _rootSignRise,
+    );
+    final rest = chordTextSpans(name.rest, size: restSize, color: color);
     return Semantics(
-      label: name.root + name.rest,
+      label: spokenChord(AppLocalizations.of(context), name),
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: alignment,
-        child: Text.rich(
-          TextSpan(
-            style: style,
-            children: [
-              ...chordTextSpans(
-                name.root,
-                size: size,
-                color: color,
-                signHeight: _rootSignHeight,
-                signRise: _rootSignRise,
-              ),
-              if (name.rest.isNotEmpty) ...[
-                WidgetSpan(child: SizedBox(width: restSize * _restGap)),
-                TextSpan(
-                  style: restStyle,
-                  children: chordTextSpans(name.rest, size: restSize, color: color),
-                ),
-              ],
-            ],
-          ),
-          maxLines: 1,
-          softWrap: false,
-          textScaler: TextScaler.noScaling,
-        ),
+        child: isStacked && name.rest.isNotEmpty
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _line(root, style),
+                  Transform.translate(
+                    offset: Offset(0, -restSize * _stackedRise),
+                    child: _line(rest, restStyle),
+                  ),
+                ],
+              )
+            : _line([
+                ...root,
+                if (name.rest.isNotEmpty) ...[
+                  WidgetSpan(child: SizedBox(width: restSize * _restGap)),
+                  TextSpan(style: restStyle, children: rest),
+                ],
+              ], style),
       ),
     );
   }
+
+  static Widget _line(List<InlineSpan> spans, TextStyle style) => Text.rich(
+    TextSpan(style: style, children: spans),
+    maxLines: 1,
+    softWrap: false,
+    textScaler: TextScaler.noScaling,
+  );
 }
 
 /// [text] with its ♯ and ♭ drawn, because the app's fonts have none. Give the [size] and [color] the

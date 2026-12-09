@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/format/duration_format.dart';
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_dimensions.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/pressable.dart';
+import '../../../data/chords/chord_timeline.dart';
+import 'chord_colors.dart';
+import 'chord_name_text.dart';
+import 'chord_shape_view.dart';
+import 'next_chord_count.dart';
+import 'shown_chords.dart';
+import 'song_follower.dart';
+import 'spoken_chord.dart';
+
+/// The chord playing now and the one after it.
+class ChordMoment {
+  const ChordMoment({required this.chords, required this.song, required this.index});
+
+  final ShownChords chords;
+  final SongFollower song;
+  final int index;
+
+  TimelineChord get item => chords.timeline.items[index];
+  TimelineChord? get next => chords.timeline.nextOf(index);
+}
+
+/// The chord's name, or "No chord".
+class ItemName extends StatelessWidget {
+  const ItemName({
+    super.key,
+    required this.chords,
+    required this.item,
+    required this.size,
+    required this.height,
+    required this.noChordStyle,
+    required this.color,
+    this.alignment = Alignment.center,
+  });
+
+  final ShownChords chords;
+  final TimelineChord item;
+  final double size;
+  final double height;
+  final TextStyle noChordStyle;
+  final Color color;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = chords.nameOf(item);
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Align(
+        alignment: alignment,
+        child: name == null
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  AppLocalizations.of(context).chordsNoChord,
+                  style: noChordStyle.copyWith(color: ChordColors.of(context).pale),
+                ),
+              )
+            : ChordNameText(name, size: size, color: color, alignment: alignment),
+      ),
+    );
+  }
+}
+
+/// What the hand holds for [item]; nothing for "no chord".
+class HeldShape extends StatelessWidget {
+  const HeldShape({
+    super.key,
+    required this.chords,
+    required this.item,
+    required this.size,
+    this.isPale = false,
+    this.drawnScale = 1,
+  });
+
+  final ShownChords chords;
+  final TimelineChord item;
+  final ChordShapeSize size;
+  final bool isPale;
+
+  /// See [ChordShapeView.drawnScale].
+  final double drawnScale;
+
+  @override
+  Widget build(BuildContext context) {
+    final held = chords.heldOf(item);
+    if (held == null) return const SizedBox.expand();
+    return ChordShapeView(
+      chord: held,
+      chordKey: chords.key,
+      instrument: chords.instrument,
+      isLeftHanded: chords.isLeftHanded,
+      size: size,
+      isPale: isPale,
+      drawnScale: drawnScale,
+    );
+  }
+}
+
+/// With a capo: "sounds like D".
+class SoundsLike extends StatelessWidget {
+  const SoundsLike({
+    super.key,
+    required this.chords,
+    required this.item,
+    this.style,
+    this.color,
+    this.textAlign = TextAlign.center,
+  });
+
+  final ShownChords chords;
+  final TimelineChord item;
+  final TextStyle? style;
+  final Color? color;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final heard = chords.heardNameOf(item);
+    if (heard == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final text = l10n.chordsSoundsLike(heard.root + heard.rest);
+    final color = this.color ?? ChordColors.of(context).pale;
+    final style = this.style ?? AppChordsText.soundsLike;
+    final size = MediaQuery.textScalerOf(context).scale(style.fontSize!);
+    return Semantics(
+      label: l10n.chordsSoundsLike(spokenChord(l10n, heard)),
+      excludeSemantics: true,
+      child: Text.rich(
+        TextSpan(
+          children: chordTextSpans(text, size: size, color: color),
+        ),
+        style: style.copyWith(color: color, fontSize: size),
+        textScaler: TextScaler.noScaling,
+        textAlign: textAlign,
+      ),
+    );
+  }
+}
+
+/// A new chord comes in from the right. Quick changes just swap.
+class ArrivingChord extends StatefulWidget {
+  const ArrivingChord({super.key, required this.moment, required this.child});
+
+  final ChordMoment moment;
+  final Widget child;
+
+  @override
+  State<ArrivingChord> createState() => _ArrivingChordState();
+}
+
+class _ArrivingChordState extends State<ArrivingChord> with SingleTickerProviderStateMixin {
+  static const double _fromRight = 14;
+  static const double _fromOpacity = 0.3;
+
+  /// No motion if either chord is shorter than this.
+  static const double _calmBeats = 2;
+
+  late final AnimationController _arrival = AnimationController(
+    vsync: this,
+    duration: AppMotion.chordChange,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(ArrivingChord oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.moment.index == widget.moment.index) return;
+    final isCalm =
+        oldWidget.moment.item.beats >= _calmBeats && widget.moment.item.beats >= _calmBeats;
+    if (isCalm && !AppMotion.isReduced(context)) {
+      _arrival.forward(from: 0);
+    } else {
+      _arrival.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _arrival.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _arrival,
+    builder: (context, child) {
+      final share = Curves.easeOut.transform(_arrival.value);
+      return Transform.translate(
+        offset: Offset(_fromRight * (1 - share), 0),
+        child: Opacity(opacity: _fromOpacity + (1 - _fromOpacity) * share, child: child),
+      );
+    },
+    child: widget.child,
+  );
+}
+
+/// The tile of the next chord; a tap jumps there. At the end of the song only words.
+class NextChordFrame extends StatelessWidget {
+  const NextChordFrame({
+    super.key,
+    required this.moment,
+    required this.padding,
+    required this.child,
+  });
+
+  final ChordMoment moment;
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = moment.next;
+    if (next == null) {
+      return Center(
+        child: NextChordCount(
+          timeline: moment.chords.timeline,
+          song: moment.song,
+          index: moment.index,
+        ),
+      );
+    }
+    final l10n = AppLocalizations.of(context);
+    final spoken = spokenChord(l10n, moment.chords.nameOf(next));
+    return Semantics(
+      button: true,
+      label:
+          '${l10n.chordsNext}: '
+          '${l10n.chordsJumpTo(spoken, formatSongDuration(next.chord.start))}',
+      onTap: () => moment.song.jumpTo(next),
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: () => moment.song.jumpTo(next),
+        borderRadius: AppRadii.cardRadius,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ChordColors.of(context).tile,
+            borderRadius: AppRadii.cardRadius,
+          ),
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}

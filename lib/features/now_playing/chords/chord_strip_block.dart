@@ -12,6 +12,7 @@ import '../../../data/chords/chord_names.dart';
 import '../../../data/chords/chord_timeline.dart';
 import 'chord_colors.dart';
 import 'chord_name_text.dart';
+import 'spoken_chord.dart';
 
 enum ChordStripPlace { past, now, coming }
 
@@ -66,7 +67,7 @@ class ChordStripBlock extends StatelessWidget {
     final colors = ChordColors.of(context);
     final isNow = place == ChordStripPlace.now;
     final isNoChord = name == null;
-    final spoken = name == null ? l10n.chordsNoChord : name!.root + name!.rest;
+    final written = name == null ? l10n.chordsNoChord : name!.root + name!.rest;
     final ink = isNoChord
         ? (isNow ? colors.text : colors.pale)
         : switch (place) {
@@ -77,7 +78,7 @@ class ChordStripBlock extends StatelessWidget {
     return Semantics(
       button: true,
       selected: isNow,
-      label: l10n.chordsJumpTo(spoken, formatSongDuration(item.chord.start)),
+      label: l10n.chordsJumpTo(spokenChord(l10n, name), formatSongDuration(item.chord.start)),
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -104,7 +105,7 @@ class ChordStripBlock extends StatelessWidget {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) => _name(
-                item.beats > _noChordWordsBeats || !isNoChord ? spoken : _noChordDash,
+                item.beats > _noChordWordsBeats || !isNoChord ? written : _noChordDash,
                 ink,
                 constraints.maxWidth,
               ),

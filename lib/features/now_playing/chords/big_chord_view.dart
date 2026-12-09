@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
-import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/pressable.dart';
 import '../../../data/chords/chord_shapes.dart';
-import '../../../data/chords/chord_timeline.dart';
 import 'chord_colors.dart';
-import 'chord_name_text.dart';
+import 'chord_moment.dart';
 import 'chord_shape_view.dart';
 import 'chord_strip.dart';
 import 'chords_note.dart';
@@ -89,7 +85,7 @@ class BigChordView extends StatelessWidget {
                       now: Column(
                         children: [
                           _NowName(parts),
-                          _SoundsLike(parts),
+                          SoundsLike(chords: parts.chords, item: parts.item),
                           Expanded(child: _NowShape(parts)),
                         ],
                       ),
@@ -147,7 +143,14 @@ class BigChordView extends StatelessWidget {
           : Row(
               spacing: AppSpacing.sm,
               children: [
-                Expanded(child: Column(children: [_NowName(parts), _SoundsLike(parts)])),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _NowName(parts),
+                      SoundsLike(chords: parts.chords, item: parts.item),
+                    ],
+                  ),
+                ),
                 SizedBox(
                   width: _compactShapeWidth,
                   height: _compactShapeHeight,
@@ -205,64 +208,16 @@ enum _Sizes {
   final bool isNextTight;
 }
 
-/// What the parts of the view show at one moment.
-class _Parts {
+/// What the parts of this view show at one moment, and how large.
+class _Parts extends ChordMoment {
   const _Parts({
-    required this.chords,
-    required this.song,
-    required this.index,
+    required super.chords,
+    required super.song,
+    required super.index,
     required this.sizes,
   });
 
-  final ShownChords chords;
-  final SongFollower song;
-  final int index;
   final _Sizes sizes;
-
-  TimelineChord get item => chords.timeline.items[index];
-  TimelineChord? get next => chords.timeline.nextOf(index);
-}
-
-/// The chord's name, or "No chord".
-class _Name extends StatelessWidget {
-  const _Name({
-    required this.parts,
-    required this.item,
-    required this.size,
-    required this.height,
-    required this.noChordStyle,
-    required this.color,
-    this.alignment = Alignment.center,
-  });
-
-  final _Parts parts;
-  final TimelineChord item;
-  final double size;
-  final double height;
-  final TextStyle noChordStyle;
-  final Color color;
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = parts.chords.nameOf(item);
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Align(
-        alignment: alignment,
-        child: name == null
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  AppLocalizations.of(context).chordsNoChord,
-                  style: noChordStyle.copyWith(color: ChordColors.of(context).pale),
-                ),
-              )
-            : ChordNameText(name, size: size, color: color, alignment: alignment),
-      ),
-    );
-  }
 }
 
 class _NowName extends StatelessWidget {
@@ -271,10 +226,10 @@ class _NowName extends StatelessWidget {
   final _Parts parts;
 
   @override
-  Widget build(BuildContext context) => _Arriving(
-    parts: parts,
-    child: _Name(
-      parts: parts,
+  Widget build(BuildContext context) => ArrivingChord(
+    moment: parts,
+    child: ItemName(
+      chords: parts.chords,
       item: parts.item,
       size: parts.sizes.now,
       height: parts.sizes.nowHeight,
@@ -290,150 +245,10 @@ class _NowShape extends StatelessWidget {
   final _Parts parts;
 
   @override
-  Widget build(BuildContext context) =>
-      _Arriving(parts: parts, child: _shapeOf(parts, parts.item, ChordShapeSize.large));
-}
-
-Widget _shapeOf(_Parts parts, TimelineChord item, ChordShapeSize size) {
-  final held = parts.chords.heldOf(item);
-  if (held == null) return const SizedBox.expand();
-  return ChordShapeView(
-    chord: held,
-    chordKey: parts.chords.key,
-    instrument: parts.chords.instrument,
-    isLeftHanded: parts.chords.isLeftHanded,
-    size: size,
+  Widget build(BuildContext context) => ArrivingChord(
+    moment: parts,
+    child: HeldShape(chords: parts.chords, item: parts.item, size: ChordShapeSize.large),
   );
-}
-
-/// With a capo: "sounds like D".
-class _SoundsLike extends StatelessWidget {
-  const _SoundsLike(this.parts);
-
-  final _Parts parts;
-
-  @override
-  Widget build(BuildContext context) {
-    final heard = parts.chords.heardNameOf(parts.item);
-    if (heard == null) return const SizedBox.shrink();
-    final text = AppLocalizations.of(context).chordsSoundsLike(heard);
-    final color = ChordColors.of(context).pale;
-    final size = MediaQuery.textScalerOf(context).scale(AppChordsText.soundsLike.fontSize!);
-    return Semantics(
-      label: text,
-      excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: chordTextSpans(text, size: size, color: color),
-        ),
-        style: AppChordsText.soundsLike.copyWith(color: color, fontSize: size),
-        textScaler: TextScaler.noScaling,
-        textAlign: TextAlign.center,
-      ),
-    );
-  }
-}
-
-/// A new chord comes in from the right. Quick changes just swap.
-class _Arriving extends StatefulWidget {
-  const _Arriving({required this.parts, required this.child});
-
-  final _Parts parts;
-  final Widget child;
-
-  @override
-  State<_Arriving> createState() => _ArrivingState();
-}
-
-class _ArrivingState extends State<_Arriving> with SingleTickerProviderStateMixin {
-  static const double _fromRight = 14;
-  static const double _fromOpacity = 0.3;
-
-  /// No motion if either chord is shorter than this.
-  static const double _calmBeats = 2;
-
-  late final AnimationController _arrival = AnimationController(
-    vsync: this,
-    duration: AppMotion.chordChange,
-    value: 1,
-  );
-
-  @override
-  void didUpdateWidget(_Arriving oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.parts.index == widget.parts.index) return;
-    final isCalm =
-        oldWidget.parts.item.beats >= _calmBeats && widget.parts.item.beats >= _calmBeats;
-    if (isCalm && !AppMotion.isReduced(context)) {
-      _arrival.forward(from: 0);
-    } else {
-      _arrival.value = 1;
-    }
-  }
-
-  @override
-  void dispose() {
-    _arrival.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _arrival,
-    builder: (context, child) {
-      final share = Curves.easeOut.transform(_arrival.value);
-      return Transform.translate(
-        offset: Offset(_fromRight * (1 - share), 0),
-        child: Opacity(opacity: _fromOpacity + (1 - _fromOpacity) * share, child: child),
-      );
-    },
-    child: widget.child,
-  );
-}
-
-/// The tile of the next chord; a tap jumps there. At the end of the song only words.
-class _NextFrame extends StatelessWidget {
-  const _NextFrame({required this.parts, required this.padding, required this.child});
-
-  final _Parts parts;
-  final EdgeInsets padding;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final next = parts.next;
-    if (next == null) {
-      return Center(
-        child: NextChordCount(
-          timeline: parts.chords.timeline,
-          song: parts.song,
-          index: parts.index,
-        ),
-      );
-    }
-    final l10n = AppLocalizations.of(context);
-    final name = parts.chords.nameOf(next);
-    final spoken = name == null ? l10n.chordsNoChord : name.root + name.rest;
-    return Semantics(
-      button: true,
-      label:
-          '${l10n.chordsNext}: '
-          '${l10n.chordsJumpTo(spoken, formatSongDuration(next.chord.start))}',
-      onTap: () => parts.song.jumpTo(next),
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: () => parts.song.jumpTo(next),
-        borderRadius: AppRadii.cardRadius,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: ChordColors.of(context).tile,
-            borderRadius: AppRadii.cardRadius,
-          ),
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
-    );
-  }
 }
 
 class _NextName extends StatelessWidget {
@@ -443,8 +258,8 @@ class _NextName extends StatelessWidget {
   final Alignment alignment;
 
   @override
-  Widget build(BuildContext context) => _Name(
-    parts: parts,
+  Widget build(BuildContext context) => ItemName(
+    chords: parts.chords,
     item: parts.next!,
     size: parts.sizes.next,
     height: parts.sizes.nextHeight,
@@ -474,8 +289,8 @@ class _NextTile extends StatelessWidget {
     final next = parts.next;
     final isTight = parts.sizes.isNextTight;
     final small = AppChordsText.note;
-    return _NextFrame(
-      parts: parts,
+    return NextChordFrame(
+      moment: parts,
       padding: isTight ? _tightPadding : _padding,
       child: next == null
           ? const SizedBox.shrink()
@@ -496,7 +311,11 @@ class _NextTile extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxHeight: _shapeMaxHeight),
-                        child: _shapeOf(parts, next, ChordShapeSize.small),
+                        child: HeldShape(
+                          chords: parts.chords,
+                          item: next,
+                          size: ChordShapeSize.small,
+                        ),
                       ),
                     ),
                   )
@@ -504,7 +323,7 @@ class _NextTile extends StatelessWidget {
                   SizedBox(
                     height: _keysHeight,
                     width: double.infinity,
-                    child: _shapeOf(parts, next, ChordShapeSize.small),
+                    child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
                   ),
                 NextChordCount(
                   timeline: parts.chords.timeline,
@@ -532,8 +351,8 @@ class _WideNextTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final next = parts.next;
-    return _NextFrame(
-      parts: parts,
+    return NextChordFrame(
+      moment: parts,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm, horizontal: AppSpacing.md),
       child: next == null
           ? const SizedBox.shrink()
@@ -562,7 +381,7 @@ class _WideNextTile extends StatelessWidget {
                 SizedBox(
                   width: _shapeWidth,
                   height: _shapeHeight,
-                  child: _shapeOf(parts, next, ChordShapeSize.small),
+                  child: HeldShape(chords: parts.chords, item: next, size: ChordShapeSize.small),
                 ),
               ],
             ),

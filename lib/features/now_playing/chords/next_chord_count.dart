@@ -6,6 +6,7 @@ import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/chords/chord_timeline.dart';
+import 'build_on_change.dart';
 import 'chord_colors.dart';
 import 'song_follower.dart';
 
@@ -47,9 +48,9 @@ class NextChordCount extends StatelessWidget {
         textAlign: TextAlign.center,
       );
     }
-    return _Changing(
-      song: song,
-      valueOf: (position) => _leftAt(item, position),
+    return BuildOnChange(
+      listenable: song.position,
+      valueOf: () => _leftAt(item, song.position.value),
       builder: (context, left) {
         final isNear = left.beats <= _mostDots;
         return Column(
@@ -108,53 +109,4 @@ class _Dot extends StatelessWidget {
       border: Border.all(color: color),
     ),
   );
-}
-
-/// Builds only when the value changes, not on every frame.
-class _Changing<T> extends StatefulWidget {
-  const _Changing({required this.song, required this.valueOf, required this.builder});
-
-  final SongFollower song;
-  final T Function(Duration position) valueOf;
-  final Widget Function(BuildContext context, T value) builder;
-
-  @override
-  State<_Changing<T>> createState() => _ChangingState<T>();
-}
-
-class _ChangingState<T> extends State<_Changing<T>> {
-  late T _value;
-
-  T _read() => widget.valueOf(widget.song.position.value);
-
-  @override
-  void initState() {
-    super.initState();
-    _value = _read();
-    widget.song.position.addListener(_onPosition);
-  }
-
-  @override
-  void didUpdateWidget(_Changing<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.song != widget.song) {
-      oldWidget.song.position.removeListener(_onPosition);
-      widget.song.position.addListener(_onPosition);
-    }
-    _value = _read();
-  }
-
-  @override
-  void dispose() {
-    widget.song.position.removeListener(_onPosition);
-    super.dispose();
-  }
-
-  void _onPosition() {
-    final value = _read();
-    if (value != _value) setState(() => _value = value);
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.builder(context, _value);
 }

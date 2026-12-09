@@ -29,6 +29,8 @@ class ChordShapeView extends StatelessWidget {
     this.isLeftHanded = false,
     this.size = ChordShapeSize.large,
     this.isOnAccent = false,
+    this.isPale = false,
+    this.drawnScale = 1,
   });
 
   final PlayedChord chord;
@@ -42,6 +44,13 @@ class ChordShapeView extends StatelessWidget {
   /// On a tile filled with the main colour.
   final bool isOnAccent;
 
+  /// A chord that is not playing now, with its numbers.
+  final bool isPale;
+
+  /// The shape is laid out at its full size and then drawn at this share of it. Decides whether its
+  /// numbers can be read.
+  final double drawnScale;
+
   @override
   Widget build(BuildContext context) {
     final colors = ChordColors.of(context);
@@ -49,15 +58,22 @@ class ChordShapeView extends StatelessWidget {
       child: CustomPaint(
         size: Size.infinite,
         painter: instrument == ChordInstrument.piano
-            ? PianoPainter(chord: chord, chordKey: chordKey, colors: colors.keys, size: size)
+            ? PianoPainter(
+                chord: chord,
+                chordKey: chordKey,
+                colors: colors.keys,
+                size: size,
+                drawnScale: drawnScale,
+              )
             : NeckPainter(
                 chord: chord,
                 instrument: instrument,
                 isLeftHanded: isLeftHanded,
                 size: size,
+                drawnScale: drawnScale,
                 colors: isOnAccent
                     ? colors.neckOnAccent
-                    : colors.neck(isSmall: size == ChordShapeSize.small),
+                    : colors.neck(isPale: isPale || size == ChordShapeSize.small),
               ),
       ),
     );

@@ -15,12 +15,14 @@ class PianoPainter extends CustomPainter {
     required this.chordKey,
     required this.colors,
     required this.size,
+    this.drawnScale = 1,
   }) : _shape = pianoShape(chord);
 
   final PlayedChord chord;
   final ChordKey chordKey;
   final KeyColors colors;
   final ChordShapeSize size;
+  final double drawnScale;
   final PianoShape _shape;
 
   static const List<int> _whiteNotes = [0, 2, 4, 5, 7, 9, 11];
@@ -92,22 +94,21 @@ class PianoPainter extends CustomPainter {
           ..color = isBlack ? colors.white : colors.whiteOutline
           ..style = PaintingStyle.stroke,
       );
-    if (!isPressed || size == ChordShapeSize.small) return;
+    final isReadable = _fingerSize * scale * drawnScale >= smallestShapeDigit;
+    if (!isPressed || size == ChordShapeSize.small || !isReadable) return;
 
     final x = left + 1 + width / 2;
     final ink = isRoot ? colors.rootInk : colors.noteInk;
     final fingerY = height - _fingerRise;
-    if (_fingerSize * scale >= smallestShapeDigit) {
-      canvas.drawCircle(Offset(x, fingerY), _fingerRadius, Paint()..color = ink);
-      drawShapeText(
-        canvas,
-        '${_shape.fingers[pressed]}',
-        x: x,
-        baseline: fingerY + _fingerDrop,
-        size: _fingerSize,
-        color: fill,
-      );
-    }
+    canvas.drawCircle(Offset(x, fingerY), _fingerRadius, Paint()..color = ink);
+    drawShapeText(
+      canvas,
+      '${_shape.fingers[pressed]}',
+      x: x,
+      baseline: fingerY + _fingerDrop,
+      size: _fingerSize,
+      color: fill,
+    );
     if (!_isTight) {
       drawNoteName(
         canvas,
@@ -125,5 +126,6 @@ class PianoPainter extends CustomPainter {
       oldDelegate.chord != chord ||
       oldDelegate.chordKey.usesFlats != chordKey.usesFlats ||
       oldDelegate.colors != colors ||
-      oldDelegate.size != size;
+      oldDelegate.size != size ||
+      oldDelegate.drawnScale != drawnScale;
 }
