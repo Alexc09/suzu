@@ -33,6 +33,16 @@ TEMPOKEY_API int tempokey_detect(const float* samples, long n_samples, int sampl
 TEMPOKEY_API int tempokey_detect_window(const float* samples, long n_samples, int sample_rate, double max_seconds,
                                         tempokey_result* out);
 
+/* Told how much of the beat tracking is done (0..1); returns 0 to stop it. */
+typedef int (*tempokey_progress)(void* context, float done);
+
+/* The beats (seconds from the first sample) and the key of the whole input, with the same algorithms and
+ * settings as tempokey_detect. On success *beats is an array of *n_beats values to free with tempokey_free_beats
+ * (NULL when there are none) and key is filled in ("Eb major"). Returns 1 when on_progress stopped it. */
+TEMPOKEY_API int tempokey_beats(const float* samples, long n_samples, int sample_rate, tempokey_progress on_progress,
+                                void* context, float** beats, long* n_beats, char key[16]);
+TEMPOKEY_API void tempokey_free_beats(float* beats);
+
 /* Text of the last error on the calling thread ("" if none). */
 TEMPOKEY_API const char* tempokey_error_message(void);
 
