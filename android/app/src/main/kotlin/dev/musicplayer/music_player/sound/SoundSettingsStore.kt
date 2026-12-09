@@ -1,6 +1,7 @@
 package dev.musicplayer.music_player.sound
 
 import dev.musicplayer.music_player.bridge.OutputSound
+import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutput
 import dev.musicplayer.music_player.bridge.SoundOutputKind
 import dev.musicplayer.music_player.bridge.SoundState
@@ -8,7 +9,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Every output's sound settings and the devices the phone has played on, in one JSON file
+ * Every output's sound settings, the devices the phone has played on and the effects (one set for
+ * all outputs), in one JSON file
  * (written to a temporary file, then renamed, so a crash never leaves half a file). Read once
  * when created. Kotlin owns these settings because the playback service applies them, and
  * switches them when the output changes, also while Flutter is not running.
@@ -16,14 +18,30 @@ import java.io.IOException
  * Outputs never saved play with [DefaultOutputSounds]. All methods are thread safe.
  */
 class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) {
-    private val outputs: MutableMap<String, KnownOutput> =
-        load().associateByTo(LinkedHashMap()) { it.id }
+    private val outputs: MutableMap<String, KnownOutput>
+    private var effects: SoundEffects
+
+    init {
+        val text = if (file.exists()) file.readText() else ""
+        outputs = SoundSettingsCodec.decode(text).associateByTo(LinkedHashMap()) { it.id }
+        effects = SoundSettingsCodec.decodeEffects(text)
+    }
 
     /** When each forgotten device last connected, so Undo puts it back in its place. */
     private val forgottenConnectedMs = HashMap<String, Long>()
 
     @Synchronized
     fun soundOf(outputId: String): OutputSound = outputs[outputId]?.sound ?: DefaultOutputSounds.forOutput(outputId)
+
+    @Synchronized
+    fun effects(): SoundEffects = effects
+
+    @Synchronized
+    fun saveEffects(effects: SoundEffects) {
+        if (effects == this.effects) return
+        this.effects = effects
+        write()
+    }
 
     /**
      * Notes that music now plays on [output]. A Bluetooth or other device seen for the first time
@@ -72,10 +90,11 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
 
     /** The whole file's text, for a backup. */
     @Synchronized
-    fun exportJson(): String = SoundSettingsCodec.encode(outputs.values)
+    fun exportJson(): String = SoundSettingsCodec.encode(outputs.values, effects)
 
     /**
-     * Replaces every output's settings with [text] (from [exportJson], maybe on another phone).
+     * Replaces every output's settings and the effects with [text] (from [exportJson], maybe on
+     * another phone). Text from before there were effects switches them off.
      * Throws IllegalArgumentException, changing nothing, when [text] is not a sound settings file.
      */
     @Synchronized
@@ -83,6 +102,7 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
         val restored = SoundSettingsCodec.decodeStrict(text)
         outputs.clear()
         restored.forEach { outputs[it.id] = it }
+        effects = SoundSettingsCodec.decodeEffects(text)
         forgottenConnectedMs.clear()
         write()
     }
@@ -108,12 +128,9 @@ class SoundSettingsStore(private val file: File, private val nowMs: () -> Long) 
 
     private fun KnownOutput.toSoundOutput() = SoundOutput(id, name, kind, isNew, sound)
 
-    private fun load(): List<KnownOutput> =
-        if (file.exists()) SoundSettingsCodec.decode(file.readText()) else emptyList()
-
     private fun write() {
         val temporary = File(file.parentFile, file.name + TEMPORARY_SUFFIX)
-        temporary.writeText(SoundSettingsCodec.encode(outputs.values))
+        temporary.writeText(SoundSettingsCodec.encode(outputs.values, effects))
         if (!temporary.renameTo(file)) throw IOException("Could not replace ${file.name}")
     }
 

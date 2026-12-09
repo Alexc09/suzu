@@ -2,6 +2,7 @@ package dev.musicplayer.music_player.bridge
 
 import android.util.Log
 import dev.musicplayer.music_player.sound.SongLoudnessStore
+import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ class SoundBridge(
     private val engine: SoundEngine,
     private val events: SoundEvents,
     private val loudnessStore: SongLoudnessStore,
+    private val tempoStore: SongTempoStore,
 ) : SoundHostApi {
     private val scope: CoroutineScope = MainScope()
 
@@ -60,6 +62,10 @@ class SoundBridge(
 
     override suspend fun saveMeasuredLoudness(lufsByMediaStoreId: Map<Long, Double>) = withContext(Dispatchers.IO) {
         loudnessStore.saveAllMeasured(lufsByMediaStoreId)
+    }
+
+    override suspend fun replaceSongTempos(bpmByMediaStoreId: Map<Long, Double>) = withContext(Dispatchers.IO) {
+        tempoStore.replaceAll(bpmByMediaStoreId)
     }
 
     /** Stops sending events; the engine keeps running for the playback service. */

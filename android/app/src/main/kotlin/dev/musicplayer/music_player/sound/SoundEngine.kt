@@ -5,12 +5,14 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutput
 import dev.musicplayer.music_player.bridge.SoundState
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Ties the sound settings, the output detector and the playback service's sound processor
@@ -28,8 +30,20 @@ class SoundEngine private constructor(
     private val processors = CopyOnWriteArrayList<SoundAudioProcessor>()
     private val stateListeners = CopyOnWriteArrayList<(SoundState) -> Unit>()
 
-    /** Output changes save the file; this keeps that off the main thread. */
-    private val worker = Executors.newSingleThreadExecutor()
+    private val monoListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+
+    /** Whether the playing song is mono (the last one's answer while nothing plays). */
+    @Volatile
+    var isSongMono = false
+        private set
+
+    /** Output changes save the file, and effects are built and freed; this keeps both off the main and audio threads. */
+    private val worker = Executors.newSingleThreadScheduledExecutor()
+
+    /** The newest effects; the file follows [EFFECTS_SAVE_DELAY_MS] later. */
+    @Volatile
+    private var effects: SoundEffects = store.effects()
+    private var isEffectsSavePlanned = false // the worker's
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val detector = OutputDetector(audioManager, mainHandler) { output ->
@@ -45,6 +59,8 @@ class SoundEngine private constructor(
             initialSpec = specOf(activeOutputId),
             streamSongOf = streamSongOf::songOf,
             log = { Log.i(TAG, it) },
+            effects = EffectsStep(worker, EffectTargets.of(effects)),
+            onMonoChanged = { isMono -> worker.execute { onMonoChanged(isMono) } },
         )
         processors.add(processor)
         return processor
@@ -52,6 +68,7 @@ class SoundEngine private constructor(
 
     fun release(processor: SoundAudioProcessor) {
         processors.remove(processor)
+        processor.release()
     }
 
     /** Called with the whole state when the output changes or a new device connects. */
@@ -71,21 +88,71 @@ class SoundEngine private constructor(
         if (output.id == activeOutputId) pushSpec()
     }
 
+    fun soundEffects(): SoundEffects = effects
+
+    /**
+     * Plays with [effects] at once and saves them shortly after, so a drag (many calls per second)
+     * writes the file only now and then. Never blocks; call it on one thread, so the last call wins.
+     */
+    fun setSoundEffects(effects: SoundEffects) {
+        this.effects = effects
+        pushEffects()
+        worker.execute {
+            if (isEffectsSavePlanned) return@execute
+            isEffectsSavePlanned = true
+            worker.schedule(::saveEffects, EFFECTS_SAVE_DELAY_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun saveEffects() {
+        isEffectsSavePlanned = false
+        try {
+            store.saveEffects(effects)
+        } catch (e: IOException) {
+            // They still play; only a restart would forget them.
+            Log.e(TAG, "Effects not saved", e)
+        }
+    }
+
+    private fun pushEffects() {
+        val targets = EffectTargets.of(effects)
+        processors.forEach { it.setEffects(targets) }
+    }
+
+    fun addMonoListener(listener: (Boolean) -> Unit) {
+        monoListeners.add(listener)
+    }
+
+    fun removeMonoListener(listener: (Boolean) -> Unit) {
+        monoListeners.remove(listener)
+    }
+
+    private fun onMonoChanged(isMono: Boolean) {
+        if (isMono == isSongMono) return
+        isSongMono = isMono
+        monoListeners.forEach { it(isMono) }
+    }
+
     /** Throws IllegalArgumentException for the fixed outputs and the one playing now. */
     fun forgetOutput(outputId: String) {
         store.forget(outputId, activeOutputId)
     }
 
     /** The whole sound settings file's text, for a backup. */
-    fun exportSettings(): String = store.exportJson()
+    fun exportSettings(): String {
+        store.saveEffects(effects)
+        return store.exportJson()
+    }
 
     /**
-     * Replaces every output's settings (a restore) and plays the active output's at once. Throws
+     * Replaces every output's settings and the effects (a restore) and plays the active output's at once. Throws
      * IllegalArgumentException, changing nothing, for text that is not a sound settings file.
      */
     fun importSettings(text: String) {
         store.replaceAll(text)
+        effects = store.effects()
         pushSpec()
+        pushEffects()
         val state = soundState()
         stateListeners.forEach { it(state) }
     }
@@ -112,6 +179,7 @@ class SoundEngine private constructor(
 
     companion object {
         private const val TAG = "SoundEngine"
+        private const val EFFECTS_SAVE_DELAY_MS = 300L
         private const val SETTINGS_FILE_NAME = "sound_settings.json"
 
         @Volatile

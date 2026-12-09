@@ -28,7 +28,7 @@ class SoundAudioProcessorChain(private val soundProcessor: SoundAudioProcessor) 
     override fun getAudioProcessors(): Array<AudioProcessor> = defaultChain.audioProcessors + soundProcessor
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters =
-        defaultChain.applyPlaybackParameters(playbackParameters)
+        defaultChain.applyPlaybackParameters(playbackParameters).also { soundProcessor.setSpeed(it.speed) }
 
     override fun applySkipSilenceEnabled(skipSilenceEnabled: Boolean): Boolean =
         defaultChain.applySkipSilenceEnabled(skipSilenceEnabled)

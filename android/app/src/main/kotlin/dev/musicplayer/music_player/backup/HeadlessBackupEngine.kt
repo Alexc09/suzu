@@ -9,6 +9,7 @@ import dev.musicplayer.music_player.bridge.SoundBridge
 import dev.musicplayer.music_player.bridge.SoundEvents
 import dev.musicplayer.music_player.bridge.SoundHostApi
 import dev.musicplayer.music_player.sound.SongLoudnessStore
+import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.system.BackupFolderFiles
 import io.flutter.FlutterInjector
@@ -52,7 +53,12 @@ class HeadlessBackupEngine(context: Context) : BackgroundBackupRunner {
         val engine = FlutterEngine(context)
         val messenger = engine.dartExecutor.binaryMessenger
         BackupFolderHostApi.setUp(messenger, BackupFolderBridge(BackupFolderFiles(context.contentResolver)))
-        val sound = SoundBridge(SoundEngine.inThisProcess(context), SoundEvents(messenger), SongLoudnessStore.inThisProcess(context))
+        val sound = SoundBridge(
+            SoundEngine.inThisProcess(context),
+            SoundEvents(messenger),
+            SongLoudnessStore.inThisProcess(context),
+            SongTempoStore.of(context),
+        )
         SoundHostApi.setUp(messenger, sound)
         BackgroundBackupJobHostApi.setUp(
             messenger,

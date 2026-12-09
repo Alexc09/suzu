@@ -138,6 +138,13 @@ class FakeSoundService implements SoundService {
     measuredLoudness.addAll(lufsByMediaStoreId);
   }
 
+  /// Each [replaceSongTempos] call's tempos.
+  final List<Map<int, double>> sentTempos = [];
+
+  @override
+  Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId) async =>
+      sentTempos.add(bpmByMediaStoreId);
+
   @override
   Future<void> forget(String outputId) async {
     final index = _outputs.indexWhere((known) => known.id == outputId);

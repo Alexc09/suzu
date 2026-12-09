@@ -4,6 +4,8 @@ import dev.musicplayer.music_player.bridge.EqFilter
 import dev.musicplayer.music_player.bridge.EqFilterType
 import dev.musicplayer.music_player.bridge.EqPoint
 import dev.musicplayer.music_player.bridge.OutputSound
+import dev.musicplayer.music_player.bridge.ReverbRoom
+import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutputKind
 import org.json.JSONArray
 import org.json.JSONException
@@ -20,18 +22,63 @@ data class KnownOutput(
 )
 
 /**
- * The sound settings file's format: `{"version": 1, "outputs": [...]}`. Enum values are saved by
+ * The sound settings file's format: `{"version": 1, "outputs": [...], "effects": {...}}`
+ * (files from before the effects have no `effects`). Enum values are saved by
  * name, so reordering them in the bridge can't change saved settings. An entry that can't be read
  * is skipped (that output falls back to its starting settings); it never stops the others.
  */
 object SoundSettingsCodec {
     private const val FORMAT_VERSION = 1
+    private const val FULL_PERCENT = 100L
 
-    fun encode(outputs: Collection<KnownOutput>): String {
+    /** A new phone's effects. The room is the design's first one. */
+    val NO_EFFECTS = SoundEffects(
+        isOn = false, reverb = 0, room = ReverbRoom.STAGE, delay = 0, chorus = 0, flanger = 0, lowerVocals = 0, stereoWidth = 0, lofi = 0,
+    )
+
+    fun encode(outputs: Collection<KnownOutput>, effects: SoundEffects): String {
         val list = JSONArray()
         outputs.forEach { list.put(encodeOutput(it)) }
-        return JSONObject().put("version", FORMAT_VERSION).put("outputs", list).toString()
+        return JSONObject()
+            .put("version", FORMAT_VERSION)
+            .put("outputs", list)
+            .put("effects", encodeEffects(effects))
+            .toString()
     }
+
+    /** The effects in [text]; off when it has none or they can't be read. */
+    fun decodeEffects(text: String): SoundEffects {
+        return try {
+            val json = JSONObject(text).getJSONObject("effects")
+            fun percent(name: String, lowest: Long = 0) = json.getLong(name).coerceIn(lowest, FULL_PERCENT)
+            SoundEffects(
+                isOn = json.getBoolean("isOn"),
+                reverb = percent("reverb"),
+                room = ReverbRoom.valueOf(json.getString("room")),
+                delay = percent("delay"),
+                chorus = percent("chorus"),
+                flanger = percent("flanger"),
+                lowerVocals = percent("lowerVocals"),
+                stereoWidth = percent("stereoWidth", lowest = -FULL_PERCENT),
+                lofi = percent("lofi"),
+            )
+        } catch (e: JSONException) {
+            NO_EFFECTS
+        } catch (e: IllegalArgumentException) {
+            NO_EFFECTS // an unknown room
+        }
+    }
+
+    private fun encodeEffects(effects: SoundEffects): JSONObject = JSONObject()
+        .put("isOn", effects.isOn)
+        .put("reverb", effects.reverb)
+        .put("room", effects.room.name)
+        .put("delay", effects.delay)
+        .put("chorus", effects.chorus)
+        .put("flanger", effects.flanger)
+        .put("lowerVocals", effects.lowerVocals)
+        .put("stereoWidth", effects.stereoWidth)
+        .put("lofi", effects.lofi)
 
     /** The outputs in [text]; empty for an empty or unreadable file. */
     fun decode(text: String): List<KnownOutput> {

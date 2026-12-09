@@ -7,6 +7,7 @@ import 'battery_service.dart';
 import 'car_service.dart';
 import 'chord_service.dart';
 import 'contrast_service.dart';
+import 'effects_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
@@ -14,6 +15,7 @@ import 'pigeon_battery_service.dart';
 import 'pigeon_car_service.dart';
 import 'pigeon_chord_service.dart';
 import 'pigeon_contrast_service.dart';
+import 'pigeon_effects_service.dart';
 import 'pigeon_library_service.dart';
 import 'pigeon_player_service.dart';
 import 'pigeon_song_lyrics_service.dart';
@@ -71,6 +73,13 @@ final batteryServiceProvider = Provider<BatteryService>((ref) => PigeonBatterySe
 /// The lyrics on the phone: `.lrc` files next to songs and lyrics in their tags. Tests override
 /// it with a `FakeSongLyricsService`.
 final songLyricsServiceProvider = Provider<SongLyricsService>((ref) => PigeonSongLyricsService());
+
+/// The sound effects. Tests override it with a `FakeEffectsService`.
+final effectsServiceProvider = Provider<EffectsService>((ref) {
+  final service = PigeonEffectsService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 /// The sound engine's per-output settings. Tests override it with a `FakeSoundService`.
 final soundServiceProvider = Provider<SoundService>((ref) {

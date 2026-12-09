@@ -25,3 +25,7 @@
 -keepclassmembers class * implements dev.musicplayer.music_player.analysis.chords.BeatProgress {
     boolean onProgress(float);
 }
+
+# Sound effects (src/main/cpp/effects): libeffects.so's JNI functions are looked up by class and
+# method name (Java_dev_musicplayer_music_1player_sound_NativeEffects_*), so keep both.
+-keep class dev.musicplayer.music_player.sound.NativeEffects { *; }

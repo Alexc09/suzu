@@ -18,11 +18,11 @@ abstract interface class SoundService {
   /// and the output that plays now.
   Future<void> forget(String outputId);
 
-  /// Every output's settings as Kotlin keeps them (`{"version": 1, "outputs": [...]}`), for a
-  /// backup. Dart does not look inside.
+  /// Every output's settings as Kotlin keeps them (`{"version": 1, "outputs": [...], "effects": {...}}`),
+  /// with the effects, for a backup. Dart does not look inside.
   Future<Map<String, Object?>> exportSettings();
 
-  /// Replaces every output's settings with [settings] from [exportSettings] (a restore) and plays
+  /// Replaces every output's settings and the effects (off when [settings] has none) with [settings] from [exportSettings] (a restore) and plays
   /// the active output's at once. Throws a `PlatformException` (`invalid-sound-settings`) for
   /// something that is not such settings; nothing changes then.
   Future<void> importSettings(Map<String, Object?> settings);
@@ -30,4 +30,7 @@ abstract interface class SoundService {
   /// Gives the player the measured loudness (LUFS) of many songs at once, by MediaStore id (a
   /// restore). Songs the phone measures itself are saved by Kotlin, without Dart.
   Future<void> saveMeasuredLoudness(Map<int, double> lufsByMediaStoreId);
+
+  /// Gives the player every song's BPM by MediaStore id, in place of the ones it had.
+  Future<void> replaceSongTempos(Map<int, double> bpmByMediaStoreId);
 }

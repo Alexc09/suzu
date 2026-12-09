@@ -28,6 +28,9 @@ import dev.musicplayer.music_player.bridge.PlayerHostApi
 import dev.musicplayer.music_player.bridge.SongZipBridge
 import dev.musicplayer.music_player.bridge.SongZipEvents
 import dev.musicplayer.music_player.bridge.SongZipHostApi
+import dev.musicplayer.music_player.bridge.EffectsBridge
+import dev.musicplayer.music_player.bridge.EffectsEvents
+import dev.musicplayer.music_player.bridge.EffectsHostApi
 import dev.musicplayer.music_player.bridge.SoundBridge
 import dev.musicplayer.music_player.bridge.SoundEvents
 import dev.musicplayer.music_player.bridge.SoundHostApi
@@ -77,6 +80,7 @@ import dev.musicplayer.music_player.playback.PlaybackChoicesStore
 import dev.musicplayer.music_player.playback.PlaybackSettingsBridge
 import dev.musicplayer.music_player.playback.PlayingFileHoldLink
 import dev.musicplayer.music_player.sound.SongLoudnessStore
+import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.songwrite.MediaStoreRescuedSongs
 import dev.musicplayer.music_player.songwrite.SafeSongWrite
@@ -126,6 +130,7 @@ class MainActivity : FlutterActivity() {
     private var playerBridge: PlayerBridge? = null
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
+    private var effectsBridge: EffectsBridge? = null
     private var trimBridge: TrimBridge? = null
     private var chordBridge: ChordBridge? = null
     private var songZipBridge: SongZipBridge? = null
@@ -219,9 +224,13 @@ class MainActivity : FlutterActivity() {
             SoundEngine.inThisProcess(applicationContext),
             SoundEvents(messenger),
             SongLoudnessStore.inThisProcess(applicationContext),
+            SongTempoStore.of(applicationContext),
         )
         SoundHostApi.setUp(messenger, sound)
         soundBridge = sound
+        val effects = EffectsBridge(SoundEngine.inThisProcess(applicationContext), EffectsEvents(messenger))
+        EffectsHostApi.setUp(messenger, effects)
+        effectsBridge = effects
         // Android Auto and Bluetooth auto-play (milestone 6).
         CarHostApi.setUp(
             messenger,
@@ -323,6 +332,8 @@ class MainActivity : FlutterActivity() {
         CarHostApi.setUp(messenger, null)
         soundBridge?.release()
         soundBridge = null
+        effectsBridge?.release()
+        effectsBridge = null
         TagEditorHostApi.setUp(messenger, null)
         SongTrashHostApi.setUp(messenger, null)
         SongRescueHostApi.setUp(messenger, null)

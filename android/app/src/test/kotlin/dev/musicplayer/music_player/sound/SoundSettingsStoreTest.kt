@@ -3,6 +3,8 @@ package dev.musicplayer.music_player.sound
 import dev.musicplayer.music_player.bridge.EqFilter
 import dev.musicplayer.music_player.bridge.EqFilterType
 import dev.musicplayer.music_player.bridge.SoundOutput
+import dev.musicplayer.music_player.bridge.ReverbRoom
+import dev.musicplayer.music_player.bridge.SoundEffects
 import dev.musicplayer.music_player.bridge.SoundOutputKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -158,5 +160,36 @@ class SoundSettingsStoreTest {
             assertThrows(IllegalArgumentException::class.java) { store.replaceAll(text) }
         }
         assertEquals(sound, store().soundOf("wired"))
+    }
+
+    private val effects = SoundEffects(
+        isOn = true, reverb = 35, room = ReverbRoom.HALL, delay = 30, chorus = 5, flanger = 10, lowerVocals = 80, stereoWidth = -40, lofi = 50,
+    )
+
+    @Test
+    fun `the effects are off at first and kept over a restart`() {
+        assertEquals(SoundSettingsCodec.NO_EFFECTS, store().effects())
+        store().saveEffects(effects)
+        assertEquals(effects, store().effects())
+    }
+
+    @Test
+    fun `a backup brings its effects, and one from before the effects switches them off`() {
+        val store = store()
+        store.saveEffects(effects)
+        val backup = store.exportJson()
+        store.replaceAll("""{"version": 1, "outputs": []}""")
+        assertEquals(SoundSettingsCodec.NO_EFFECTS, store().effects())
+        store.replaceAll(backup)
+        assertEquals(effects, store().effects())
+    }
+
+    @Test
+    fun `effects that can't be read are off, and amounts stay in their range`() {
+        assertEquals(SoundSettingsCodec.NO_EFFECTS, SoundSettingsCodec.decodeEffects("""{"effects": {"isOn": true, "room": "CAVE"}}"""))
+        val tooMuch = SoundSettingsCodec.encode(emptyList(), effects.copy(reverb = 900, stereoWidth = -900))
+        val read = SoundSettingsCodec.decodeEffects(tooMuch)
+        assertEquals(100L, read.reverb)
+        assertEquals(-100L, read.stereoWidth)
     }
 }

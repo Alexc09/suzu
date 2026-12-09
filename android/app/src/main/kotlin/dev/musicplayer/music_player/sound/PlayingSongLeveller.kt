@@ -16,6 +16,7 @@ class PlayingSongLeveller(
     private val player: Player,
     private val processor: SoundAudioProcessor,
     private val lookup: SongLoudnessLookup,
+    private val bpmOf: (songId: Long) -> Double?,
 ) : Player.Listener {
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = levelPlayingSong()
 
@@ -24,7 +25,7 @@ class PlayingSongLeveller(
     private fun levelPlayingSong() {
         val songId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: return
         val tagGainDb = ReplayGainTags.trackGainDb(selectedAudioMetadata(player.currentTracks))
-        processor.onSongPlaying(StreamSong(songId, lookup.loudnessOf(songId, tagGainDb)))
+        processor.onSongPlaying(StreamSong(songId, lookup.loudnessOf(songId, tagGainDb), bpmOf(songId)))
     }
 
     private fun selectedAudioMetadata(tracks: Tracks): Metadata? {

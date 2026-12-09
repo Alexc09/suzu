@@ -13,12 +13,12 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** The song a stream plays and how loud it is. */
-data class StreamSong(val songId: Long, val loudness: SongLoudness)
+/** The song a stream plays, how loud it is and its tempo (null when not known). */
+data class StreamSong(val songId: Long, val loudness: SongLoudness, val bpm: Double? = null)
 
 /**
  * The sound engine's audio step, last in ExoPlayer's chain (after speed and pitch). Each frame:
- * preamp and levelling gain → equalizer filters → peak limiter. Takes 16-bit or float PCM with any
+ * preamp and levelling gain → equalizer filters → effects ([EffectsStep]) → peak limiter. Takes 16-bit or float PCM with any
  * rate and channel count and always sends float, so boosts keep their detail until the limiter.
  *
  * It is always active, even with nothing to do (a bypass would need a reconfigure, which is a
@@ -27,17 +27,26 @@ data class StreamSong(val songId: Long, val loudness: SongLoudness)
  * a new curve crossfades from the old one over [CURVE_CROSSFADE_SECONDS].
  *
  * [streamSongOf] says which song a new stream plays (see [SongLoudnessTracker]); [log] gets one
- * line per song.
+ * line per song; [onMonoChanged] hears on the audio thread whether the playing song is mono.
  */
 @OptIn(UnstableApi::class)
 class SoundAudioProcessor(
     initialSpec: SoundChainSpec,
     private val streamSongOf: (StreamMetadata) -> StreamSong? = { null },
     private val log: (String) -> Unit = {},
+    private val effects: EffectsStep? = null,
+    private val onMonoChanged: (Boolean) -> Unit = {},
 ) : BaseAudioProcessor() {
     @Volatile
     private var pendingSpec: SoundChainSpec = initialSpec
     private val playingSong = AtomicReference<StreamSong?>(null)
+
+    /** How fast the music plays: the delay's echoes keep the beat that is heard. */
+    @Volatile
+    private var speed = 1f
+
+    @Volatile
+    private var isSoundDropped = false
 
     // Everything below is used by the audio thread only.
     private var appliedSpec: SoundChainSpec? = null
@@ -56,10 +65,37 @@ class SoundAudioProcessor(
 
     /** The stream ended and the limiter's last frames still have to go out. */
     private var isTailPending = false
+    private val monoDetector = MonoDetector()
+    private var monoCheckedSongId: Long? = null
+    private var songForEffects = SongForEffects(EffectTargets.FALLBACK_BEAT_SECONDS, level = 1f, isMono = false)
 
     /** Plays with [spec] from the next buffer on. Any thread. */
     fun setSpec(spec: SoundChainSpec) {
         pendingSpec = spec
+    }
+
+    /** Plays with these effects from the next buffer on. Any thread. */
+    fun setEffects(targets: EffectTargets) {
+        effects?.setTargets(targets)
+    }
+
+    /** The speed of the sound that follows the next flush (Sonic, before this step, changes it). */
+    fun setSpeed(speed: Float) {
+        this.speed = speed
+    }
+
+    /**
+     * The sink threw away its sound (a seek, another song picked, stop): the next flush is a fresh
+     * start. Without this call a flush goes on with the music (the next song of the queue, another
+     * speed), and the effects' echoes ring on.
+     */
+    fun onSoundDropped() {
+        isSoundDropped = true
+    }
+
+    /** The player was released: frees what the effects hold. */
+    fun release() {
+        effects?.release()
     }
 
     /**
@@ -88,6 +124,11 @@ class SoundAudioProcessor(
         // A flush is a fresh start (seek or new song): no old sound to glide from.
         applyPendingChanges()
         gain.jumpTo(targetGain())
+        startMonoCheck()
+        val isFresh = isSoundDropped
+        isSoundDropped = false
+        updateSongForEffects()
+        effects?.start(sampleRateHz, channelCount, isFresh, songForEffects)
     }
 
     override fun onReset() {
@@ -110,13 +151,58 @@ class SoundAudioProcessor(
         applyPendingChanges()
         val frameCount = inputBuffer.remaining() / inputAudioFormat.bytesPerFrame
         if (frameCount == 0) return
+        if (monoDetector.look(inputBuffer, inputAudioFormat.encoding)) onMonoChanged(monoDetector.isMono)
+        updateSongForEffects()
+        effects?.apply(songForEffects)
         val output = replaceOutputBuffer(frameCount * channelCount * Float.SIZE_BYTES)
-        repeat(frameCount) {
+        var framesLeft = frameCount
+        while (framesLeft > 0 && effects != null && effects.isActive) {
+            val frames = minOf(framesLeft, EffectsStep.FRAMES_PER_CALL)
+            processWithEffects(effects, inputBuffer, frames, limiter, output)
+            framesLeft -= frames
+        }
+        repeat(framesLeft) {
             for (channel in 0 until channelCount) frame[channel] = readSample(inputBuffer)
             processFrame()
             if (limiter.process(frame, limitedFrame)) writeFrame(output)
         }
         output.flip()
+    }
+
+    /** The same steps as without effects, but in blocks: the effects take many frames at once. */
+    private fun processWithEffects(effects: EffectsStep, input: ByteBuffer, frames: Int, limiter: PeakLimiter, output: ByteBuffer) {
+        val sound = effects.sound
+        sound.clear()
+        repeat(frames) {
+            for (channel in 0 until channelCount) frame[channel] = readSample(input)
+            processFrame()
+            for (channel in 0 until channelCount) sound.putFloat(frame[channel].toFloat())
+        }
+        effects.process(frames)
+        sound.flip()
+        repeat(frames) {
+            for (channel in 0 until channelCount) frame[channel] = sound.float.toDouble()
+            if (limiter.process(frame, limitedFrame)) writeFrame(output)
+        }
+    }
+
+    /** A new song is looked at afresh; a seek or a new speed keeps what is known. */
+    private fun startMonoCheck() {
+        val songId = playingSong.get()?.songId
+        if (songId != null && songId == monoCheckedSongId) return
+        monoCheckedSongId = songId
+        monoDetector.startSong(sampleRateHz, channelCount)
+        onMonoChanged(monoDetector.isMono)
+    }
+
+    private fun updateSongForEffects() {
+        val bpm = appliedSong?.bpm
+        val songBeatSeconds = if (bpm == null) EffectTargets.FALLBACK_BEAT_SECONDS else (SECONDS_PER_MINUTE / bpm).toFloat()
+        val beatSeconds = songBeatSeconds / speed
+        val level = targetGain().toFloat()
+        val known = songForEffects
+        if (known.beatSeconds == beatSeconds && known.level == level && known.isMono == monoDetector.isMono) return
+        songForEffects = SongForEffects(beatSeconds, level, monoDetector.isMono)
     }
 
     /**
@@ -256,6 +342,8 @@ class SoundAudioProcessor(
 
         /** A new equalizer curve fades in over this long. */
         const val CURVE_CROSSFADE_SECONDS = 0.02
+
+        private const val SECONDS_PER_MINUTE = 60.0
 
         /** 16-bit samples run from −32768 to 32767. */
         private const val PCM_16BIT_FULL_SCALE = 32768.0
