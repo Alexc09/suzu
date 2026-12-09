@@ -87,7 +87,7 @@ void main() {
       await tester.pumpWidget(app(brightness: variant.brightness, textScale: variant.textScale));
       await settle(tester);
 
-      expect(find.text('Sound'), findsWidgets);
+      expect(find.text('Equalizer'), findsWidgets);
       expect(find.text('Playing on: Phone speaker'), findsOneWidget);
       expect(find.text('On · Vocal'), findsOneWidget);
       expect(find.text('Vocal'), findsWidgets);
