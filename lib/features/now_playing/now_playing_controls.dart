@@ -61,7 +61,6 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     final songId = ref.watch(nowPlayingSongIdProvider);
     final dragMs = songId == _dragSongId ? _dragMs : null;
     final shownMs = (dragMs ?? positionMs.toDouble()).clamp(0.0, maxMs);
-    final position = formatSongDuration(Duration(milliseconds: shownMs.round()));
     // The length the Library and Song info show (review R1-A04: the player's own length can be
     // a few ms shorter, so a 40 s song read 0:39 here and 0:40 there).
     final libraryMs = songId == null
@@ -70,6 +69,11 @@ class _NowPlayingSeekBarState extends ConsumerState<NowPlayingSeekBar> {
     final duration = formatSongDuration(
       Duration(milliseconds: (libraryMs ?? 0) > 0 ? libraryMs! : durationMs),
     );
+    // At the bar's end (a song played to the end of the queue) both times agree: the player's
+    // shorter length would read 0:11 of 0:12.
+    final position = durationMs > 0 && shownMs >= maxMs
+        ? duration
+        : formatSongDuration(Duration(milliseconds: shownMs.round()));
     final timeStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
       fontFeatures: const [FontFeature.tabularFigures()],
