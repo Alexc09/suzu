@@ -6257,13 +6257,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsDecay => 'Decay';
 
   @override
-  String get effectsDecayHint => 'How long the reverb rings on';
+  String get effectsDecayHint =>
+      'How long the reverb takes to fade, so the space sounds smaller or larger.';
 
   @override
   String get effectsPreDelay => 'Pre-delay';
 
   @override
-  String get effectsPreDelayHint => 'A gap before the reverb starts';
+  String get effectsPreDelayHint =>
+      'Delays the start of the reverb, so the original stays clearer.';
 
   @override
   String get effectsHighCut => 'High cut';
@@ -6275,7 +6277,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsTime => 'Time';
 
   @override
-  String get effectsTimeHint => 'Synced to the song’s BPM';
+  String get effectsTimeHint => 'Time between echoes, in beats, synced to the song’s BPM.';
 
   @override
   String get effectsFeedback => 'Feedback';
@@ -6284,7 +6286,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsPingPong => 'Ping-pong';
 
   @override
-  String get effectsPingPongHint => 'The echoes jump from ear to ear';
+  String get effectsPingPongHint => 'Alternates the echoes between left and right.';
 
   @override
   String get effectsTone => 'Tone';
@@ -6308,49 +6310,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsCrackle => 'Vinyl crackle';
 
   @override
-  String get effectsCrackleHint => 'Soft, as on an old record';
+  String get effectsCrackleHint => 'Adds random clicks and pops.';
 
   @override
-  String get effectsLowPassHint => 'Cuts the highs, like a small old speaker';
+  String get effectsLowPassHint => 'Cuts higher frequencies, so it sounds darker and more muffled.';
 
   @override
-  String get effectsWowFlutterHint => 'The pitch wobble of a worn tape';
+  String get effectsWowFlutterHint => 'Wavers the pitch, so notes drift slightly out of tune.';
 
   @override
-  String get effectsDriveHint => 'Warm distortion, like a tape pushed hard';
+  String get effectsDriveHint => 'Adds harmonic distortion, so it sounds warmer and grittier.';
 
   @override
-  String get effectsHissHint => 'The quiet noise of an old tape';
+  String get effectsHissHint => 'Adds steady high-frequency noise under the music.';
 
   @override
-  String get effectsHighCutHint => 'Takes the bright top off the reverb';
+  String get effectsHighCutHint => 'Cuts the reverb’s higher frequencies.';
 
   @override
-  String get effectsSizeHint => 'How big the room sounds';
+  String get effectsSizeHint =>
+      'Sets the size of the room, so the reflections spread further apart.';
 
   @override
-  String get effectsFeedbackHint => 'How many echoes, each quieter than the last';
+  String get effectsFeedbackHint => 'Feeds each echo back in, so more repeats follow.';
 
   @override
-  String get effectsToneHint => 'Makes the echoes darker or brighter';
+  String get effectsToneHint => 'Filters the echoes, from darker to brighter.';
 
   @override
-  String get effectsChorusRateHint => 'How fast the doubled sound sways';
+  String get effectsChorusRateHint => 'Speed of the pitch modulation.';
 
   @override
-  String get effectsChorusDepthHint => 'How far it sways from the original';
+  String get effectsChorusDepthHint => 'Amount of pitch modulation, so the copy detunes further.';
 
   @override
-  String get effectsFlangerRateHint => 'How fast the whoosh sweeps up and down';
+  String get effectsFlangerRateHint => 'Speed of the sweep.';
 
   @override
-  String get effectsFlangerDepthHint => 'How far the whoosh sweeps';
+  String get effectsFlangerDepthHint => 'Range of the sweep.';
 
   @override
-  String get effectsFlangerFeedbackHint => 'How metallic it rings';
+  String get effectsFlangerFeedbackHint => 'Feeds the sweep back in, so it rings more metallic.';
 
   @override
-  String get effectsCutHint => 'How much quieter the voice gets';
+  String get effectsCutHint => 'How much the centre is lowered, in dB.';
 
   @override
   String get effectsHiss => 'Tape hiss';
@@ -6360,7 +6363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get effectsBandHint =>
-      'Narrow keeps more of the instruments. Wide takes more of the voice.';
+      'Frequency range cut from the centre. Narrow keeps more instruments; wide removes more voice.';
 
   @override
   String get effectsBandNarrow => 'Narrow';
@@ -6378,7 +6381,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsMonoBass => 'Mono bass';
 
   @override
-  String get effectsMonoBassHint => 'The bass below this stays in the middle';
+  String get effectsMonoBassHint =>
+      'Keeps frequencies below this in mono, so the bass stays tight.';
 
   @override
   String get effectsBeatQuarter => '¼ beat';

@@ -8531,7 +8531,7 @@ abstract class AppLocalizations {
   /// Under Decay.
   ///
   /// In en, this message translates to:
-  /// **'How long the reverb rings on'**
+  /// **'How long the reverb takes to fade, so the space sounds smaller or larger.'**
   String get effectsDecayHint;
 
   /// Reverb setting: a gap before the reverb starts (audio term).
@@ -8543,7 +8543,7 @@ abstract class AppLocalizations {
   /// Under Pre-delay.
   ///
   /// In en, this message translates to:
-  /// **'A gap before the reverb starts'**
+  /// **'Delays the start of the reverb, so the original stays clearer.'**
   String get effectsPreDelayHint;
 
   /// Reverb setting: where its highs fall away (audio term).
@@ -8567,7 +8567,7 @@ abstract class AppLocalizations {
   /// Under Time.
   ///
   /// In en, this message translates to:
-  /// **'Synced to the song’s BPM'**
+  /// **'Time between echoes, in beats, synced to the song’s BPM.'**
   String get effectsTimeHint;
 
   /// Delay and Flanger setting: how much comes back (audio term).
@@ -8585,7 +8585,7 @@ abstract class AppLocalizations {
   /// Under Ping-pong.
   ///
   /// In en, this message translates to:
-  /// **'The echoes jump from ear to ear'**
+  /// **'Alternates the echoes between left and right.'**
   String get effectsPingPongHint;
 
   /// Delay setting: dark to bright.
@@ -8633,91 +8633,91 @@ abstract class AppLocalizations {
   /// Under Vinyl crackle.
   ///
   /// In en, this message translates to:
-  /// **'Soft, as on an old record'**
+  /// **'Adds random clicks and pops.'**
   String get effectsCrackleHint;
 
   /// Under Low-pass (Lo-fi).
   ///
   /// In en, this message translates to:
-  /// **'Cuts the highs, like a small old speaker'**
+  /// **'Cuts higher frequencies, so it sounds darker and more muffled.'**
   String get effectsLowPassHint;
 
   /// Under Wow & flutter (Lo-fi).
   ///
   /// In en, this message translates to:
-  /// **'The pitch wobble of a worn tape'**
+  /// **'Wavers the pitch, so notes drift slightly out of tune.'**
   String get effectsWowFlutterHint;
 
   /// Under Drive (Lo-fi).
   ///
   /// In en, this message translates to:
-  /// **'Warm distortion, like a tape pushed hard'**
+  /// **'Adds harmonic distortion, so it sounds warmer and grittier.'**
   String get effectsDriveHint;
 
   /// Under Tape hiss (Lo-fi).
   ///
   /// In en, this message translates to:
-  /// **'The quiet noise of an old tape'**
+  /// **'Adds steady high-frequency noise under the music.'**
   String get effectsHissHint;
 
   /// Under High cut (Reverb).
   ///
   /// In en, this message translates to:
-  /// **'Takes the bright top off the reverb'**
+  /// **'Cuts the reverb’s higher frequencies.'**
   String get effectsHighCutHint;
 
   /// Under Size (Reverb).
   ///
   /// In en, this message translates to:
-  /// **'How big the room sounds'**
+  /// **'Sets the size of the room, so the reflections spread further apart.'**
   String get effectsSizeHint;
 
   /// Under Feedback (Delay).
   ///
   /// In en, this message translates to:
-  /// **'How many echoes, each quieter than the last'**
+  /// **'Feeds each echo back in, so more repeats follow.'**
   String get effectsFeedbackHint;
 
   /// Under Tone (Delay).
   ///
   /// In en, this message translates to:
-  /// **'Makes the echoes darker or brighter'**
+  /// **'Filters the echoes, from darker to brighter.'**
   String get effectsToneHint;
 
   /// Under Rate (Chorus).
   ///
   /// In en, this message translates to:
-  /// **'How fast the doubled sound sways'**
+  /// **'Speed of the pitch modulation.'**
   String get effectsChorusRateHint;
 
   /// Under Depth (Chorus).
   ///
   /// In en, this message translates to:
-  /// **'How far it sways from the original'**
+  /// **'Amount of pitch modulation, so the copy detunes further.'**
   String get effectsChorusDepthHint;
 
   /// Under Rate (Flanger).
   ///
   /// In en, this message translates to:
-  /// **'How fast the whoosh sweeps up and down'**
+  /// **'Speed of the sweep.'**
   String get effectsFlangerRateHint;
 
   /// Under Depth (Flanger).
   ///
   /// In en, this message translates to:
-  /// **'How far the whoosh sweeps'**
+  /// **'Range of the sweep.'**
   String get effectsFlangerDepthHint;
 
   /// Under Feedback (Flanger).
   ///
   /// In en, this message translates to:
-  /// **'How metallic it rings'**
+  /// **'Feeds the sweep back in, so it rings more metallic.'**
   String get effectsFlangerFeedbackHint;
 
   /// Under Cut (Lower the vocals).
   ///
   /// In en, this message translates to:
-  /// **'How much quieter the voice gets'**
+  /// **'How much the centre is lowered, in dB.'**
   String get effectsCutHint;
 
   /// Lo-fi setting.
@@ -8735,7 +8735,7 @@ abstract class AppLocalizations {
   /// Under Band.
   ///
   /// In en, this message translates to:
-  /// **'Narrow keeps more of the instruments. Wide takes more of the voice.'**
+  /// **'Frequency range cut from the centre. Narrow keeps more instruments; wide removes more voice.'**
   String get effectsBandHint;
 
   /// A choice of Band.
@@ -8771,7 +8771,7 @@ abstract class AppLocalizations {
   /// Under Mono bass.
   ///
   /// In en, this message translates to:
-  /// **'The bass below this stays in the middle'**
+  /// **'Keeps frequencies below this in mono, so the bass stays tight.'**
   String get effectsMonoBassHint;
 
   /// A choice of Delay's Time.
