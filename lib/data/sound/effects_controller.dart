@@ -217,8 +217,3 @@ EffectsSummary _summaryOf(EffectsState state, SpeedPitch speedPitch, EffectsTuni
     needsPitch: picked?.pitchSemitones != null,
   );
 }
-
-/// Whether the playing song is mono: two effects then do little or nothing.
-final isSongMonoProvider = StreamProvider.autoDispose<bool>(
-  (ref) => ref.watch(effectsServiceProvider).isSongMono,
-);

@@ -6117,15 +6117,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsTileOffHint => 'switch off';
 
   @override
-  String get effectsMonoVocals => 'This song is mono, so this works only a little.';
-
-  @override
-  String get effectsMonoWidth => 'This song is mono, so you won’t hear a difference.';
-
-  @override
-  String effectsMonoLine(String effect) {
-    return '$effect: ';
-  }
+  String get effectsMono =>
+      'This song is mono. Stereo width won’t change it, and Lower the vocals works only a little.';
 
   @override
   String get effectsStay =>

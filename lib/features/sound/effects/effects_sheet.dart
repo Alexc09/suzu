@@ -15,7 +15,6 @@ import '../../../core/widgets/sheet_message.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../platform/models.dart';
 import '../../../platform/providers.dart';
-import '../../../shared/effects/effects_wording.dart';
 import '../sound_format.dart';
 import '../sound_page.dart';
 import 'effect_tile.dart';
@@ -23,24 +22,31 @@ import 'effects_bar.dart';
 import 'ready_made_chips.dart';
 
 /// Opens "EQ & FX" over the player or Settings. "Equalizer" closes it, so Back from that page
-/// returns to [context]'s page.
+/// returns to [context]'s page. Whether the song is mono is read once here, so the mono line is
+/// there from the first frame and never appears or goes while the sheet is open.
 Future<void> showEffectsSheet(BuildContext context) async {
   final page = ScaffoldMessenger.of(context);
+  final effects = ProviderScope.containerOf(context, listen: false).read(effectsServiceProvider);
+  final isMono = await effects.isSongMono.first;
+  if (!context.mounted) return;
   final message = SheetMessage();
   await showAppBottomSheet<void>(
     context: context,
     size: SheetSize.large,
-    builder: (_) => EffectsSheet(message: message),
+    builder: (_) => EffectsSheet(message: message, isMono: isMono),
   );
   message.moveToPage(page);
 }
 
 /// The equalizer's row, the bar, the ready-made sounds and a tile for each effect.
 class EffectsSheet extends ConsumerWidget {
-  const EffectsSheet({super.key, required this.message});
+  const EffectsSheet({super.key, required this.message, required this.isMono});
 
   /// "Effects cleared", with Undo.
   final SheetMessage message;
+
+  /// The song was mono when the sheet opened: one line below the tiles says what that means.
+  final bool isMono;
 
   /// Above this, one tile in a row, and Clear under the words of the bar.
   static const double _largeTextFrom = 1.3;
@@ -62,7 +68,7 @@ class EffectsSheet extends ConsumerWidget {
       onCleared: (cleared) => _sayCleared(context, ref, cleared),
     );
     final readyMade = _ReadyMade(isWrapped: isLandscape);
-    final tiles = _Tiles(columns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0));
+    final tiles = _Tiles(columns: (isLandscape ? 3 : 2) - (isLargeText ? 1 : 0), isMono: isMono);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Column(
@@ -232,12 +238,13 @@ class _ReadyMade extends StatelessWidget {
   );
 }
 
-/// Reverb in a row of its own, the others side by side, the notes for a mono song, and how long
+/// Reverb in a row of its own, the others side by side, the line for a mono song, and how long
 /// effects stay.
 class _Tiles extends StatelessWidget {
-  const _Tiles({required this.columns});
+  const _Tiles({required this.columns, required this.isMono});
 
   final int columns;
+  final bool isMono;
 
   static const double _gap = 8;
 
@@ -277,7 +284,7 @@ class _Tiles extends StatelessWidget {
             ),
           ),
         ),
-        const _MonoNotes(),
+        if (isMono) const _MonoLine(),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, 0),
           child: Text(
@@ -291,53 +298,27 @@ class _Tiles extends StatelessWidget {
   }
 }
 
-/// While a mono song plays: which of the effects that are set do little or nothing.
-class _MonoNotes extends ConsumerWidget {
-  const _MonoNotes();
+/// A mono song: Stereo width won't change it, and Lower the vocals works only a little. Shown
+/// whether those effects are on or off, so no tile moves when one is switched on.
+class _MonoLine extends StatelessWidget {
+  const _MonoLine();
 
   static const double _iconSize = 16;
   static const double _gap = 6;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!(ref.watch(isSongMonoProvider).value ?? false)) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    final wording = EffectsWording(l10n);
-    final set = ref.watch(effectsSummaryProvider.select((summary) => summary.effects));
+  Widget build(BuildContext context) {
     final style = AppEffectsText.monoLine.copyWith(color: context.colors.onSurface);
-    return Column(
-      children: [
-        for (final (effect, note) in [
-          (SoundEffect.lowerVocals, l10n.effectsMonoVocals),
-          (SoundEffect.stereoWidth, l10n.effectsMonoWidth),
-        ])
-          if (set.contains(effect))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.sm),
-              child: Row(
-                spacing: _gap,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(AppIcons.info, size: _iconSize, color: style.color),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: l10n.effectsMonoLine(wording.nameOf(effect)),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                        children: [
-                          TextSpan(
-                            text: note,
-                            style: const TextStyle(fontWeight: FontWeight.w400),
-                          ),
-                        ],
-                      ),
-                      style: style,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.sm),
+      child: Row(
+        spacing: _gap,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(AppIcons.info, size: _iconSize, color: style.color),
+          Expanded(child: Text(AppLocalizations.of(context).effectsMono, style: style)),
+        ],
+      ),
     );
   }
 }

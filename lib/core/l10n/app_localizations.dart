@@ -8300,23 +8300,11 @@ abstract class AppLocalizations {
   /// **'switch off'**
   String get effectsTileOffHint;
 
-  /// After "Lower the vocals:", below the tiles.
+  /// One line below the tiles of EQ & FX while it shows a mono song, whether those two effects are on or off.
   ///
   /// In en, this message translates to:
-  /// **'This song is mono, so this works only a little.'**
-  String get effectsMonoVocals;
-
-  /// After "Stereo width:", below the tiles.
-  ///
-  /// In en, this message translates to:
-  /// **'This song is mono, so you won’t hear a difference.'**
-  String get effectsMonoWidth;
-
-  /// The bold start of effectsMonoVocals and effectsMonoWidth.
-  ///
-  /// In en, this message translates to:
-  /// **'{effect}: '**
-  String effectsMonoLine(String effect);
+  /// **'This song is mono. Stereo width won’t change it, and Lower the vocals works only a little.'**
+  String get effectsMono;
 
   /// Last line of the sheet.
   ///
