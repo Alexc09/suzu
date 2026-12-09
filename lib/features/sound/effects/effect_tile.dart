@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/glass/glass.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
@@ -268,15 +269,19 @@ class _TileFace extends StatelessWidget {
       ),
     );
     if (effect == SoundEffect.reverb) {
-      return Padding(
-        padding: _widePadding,
-        child: Row(
-          spacing: _gap,
-          children: [
-            icon,
-            Expanded(child: nameText),
-            amountText,
-          ],
+      // The screen reader's slider is this part alone: it needs a whole touch target.
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
+        child: Padding(
+          padding: _widePadding,
+          child: Row(
+            spacing: _gap,
+            children: [
+              icon,
+              Expanded(child: nameText),
+              amountText,
+            ],
+          ),
         ),
       );
     }
