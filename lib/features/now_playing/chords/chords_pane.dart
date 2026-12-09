@@ -14,6 +14,7 @@ import 'big_chord_view.dart';
 import 'chord_analysis_controller.dart';
 import 'chord_cards_view.dart';
 import 'chord_colors.dart';
+import 'chord_table_view.dart';
 import 'chords_view_model.dart';
 import 'keep_screen_on.dart';
 import 'shown_chords.dart';
@@ -90,14 +91,14 @@ class _Style extends StatelessWidget {
     final settings = chords.settings;
     if (settings.isOverview) {
       return switch (settings.overview) {
-        ChordOverview.table => const _NotBuiltYet(),
+        ChordOverview.table => ChordTableView(chords: chords, song: song),
         ChordOverview.bigLetters => const _NotBuiltYet(),
       };
     }
     return switch (settings.style) {
       ChordStyle.bigChord => BigChordView(chords: chords, song: song),
       ChordStyle.cards => ChordCardsView(chords: chords, song: song),
-      ChordStyle.table => const _NotBuiltYet(),
+      ChordStyle.table => ChordTableView(chords: chords, song: song),
     };
   }
 }

@@ -19,6 +19,9 @@ abstract interface class SongFollower {
   ValueListenable<bool> get isPlaying;
 
   void jumpTo(TimelineChord item);
+
+  /// For a place inside a chord.
+  void jumpToPosition(Duration position);
 }
 
 /// Follows the song for the style built by [builder]. The ticker runs only while the song plays and
@@ -36,7 +39,7 @@ class SongFollowerScope extends ConsumerStatefulWidget {
 class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
     with SingleTickerProviderStateMixin
     implements SongFollower {
-  /// A jump lands this far inside the chord, so that rounding never shows the one before.
+  /// A jump lands this far inside the chord or beat, so that rounding never shows the one before.
   static const Duration _intoChord = Duration(milliseconds: 10);
 
   late final Ticker _ticker = createTicker(_onTick);
@@ -105,8 +108,11 @@ class _SongFollowerScopeState extends ConsumerState<SongFollowerScope>
   }
 
   @override
-  void jumpTo(TimelineChord item) {
-    final target = item.chord.start + _intoChord;
+  void jumpTo(TimelineChord item) => jumpToPosition(item.chord.start);
+
+  @override
+  void jumpToPosition(Duration position) {
+    final target = position + _intoChord;
     ref.read(nowPlayingActionsProvider).seekTo(target);
     // Show it at once; the player's next update confirms it.
     _anchorPositionMs = target.inMilliseconds;

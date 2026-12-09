@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/core/widgets/pill_button.dart';
+import 'package:music_player/data/chords/chord_shapes.dart';
+import 'package:music_player/features/now_playing/chords/chord_band.dart';
+import 'package:music_player/features/now_playing/chords/chord_beat_box.dart';
+import 'package:music_player/features/now_playing/chords/chord_shape_view.dart';
+import 'package:music_player/features/now_playing/chords/chord_table.dart';
+
+import '../../core/ui_test_kit.dart';
+import 'chords_test_kit.dart';
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  const table = {'chords.style': 'table'};
+  final now = find.widgetWithText(PillButton, 'Now');
+  Finder box(int beat) =>
+      find.byWidgetPredicate((widget) => widget is ChordBeatBox && widget.box == beat);
+  ChordBeatBox boxOf(WidgetTester tester, int beat) => tester.widget(box(beat));
+  double rowTop(WidgetTester tester, int beat) =>
+      tester.getTopLeft(box(beat)).dy - tester.getTopLeft(find.byType(ChordTable)).dy;
+
+  testWidgets('a chord on a half beat is in the nearest box and plays from its real start', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 5749, saved: table);
+    // G m7 starts at beat 11.5, half-way through box 11, which is its first one.
+    expect(boxOf(tester, 11).chordIndex, 3);
+    expect(boxOf(tester, 10).isNow, isTrue);
+    expect(boxOf(tester, 11).isNow, isFalse);
+    await kit.player.seekTo(5750);
+    await kit.settle();
+    expect(boxOf(tester, 11).isNow, isTrue);
+    expect(boxOf(tester, 12).isChordNow, isTrue);
+    expect(boxOf(tester, 10).isChordNow, isFalse);
+    await kit.close();
+  });
+
+  testWidgets('a tap on a first box jumps to the chord, on another one to that beat', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 4100, saved: table);
+    await tester.tap(box(11));
+    await kit.settle();
+    expect(kit.player.state.positionMs, 5760);
+    await tester.tap(box(14));
+    await kit.settle();
+    expect(kit.player.state.positionMs, 7010);
+    await kit.close();
+  });
+
+  testWidgets('the row now stays the second one and moves in 300 ms', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 5900, saved: table, disableAnimations: false);
+    expect(rowTop(tester, 8), 62);
+    await kit.player.seekTo(6000);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(rowTop(tester, 12), inExclusiveRange(62, 124));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(rowTop(tester, 12), 62);
+    await kit.close();
+  });
+
+  testWidgets('with Remove animations the row changes at once', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 5900, saved: table);
+    await kit.player.seekTo(6000);
+    await tester.pump();
+    await tester.pump();
+    expect(rowTop(tester, 12), 62);
+    await kit.close();
+  });
+
+  testWidgets('scrolling looks ahead: paused it stays until Now, playing it goes back', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 6000, saved: table, disableAnimations: false);
+    Future<void> lookAhead() async {
+      await tester.timedDrag(
+        find.byType(ChordTable),
+        const Offset(0, -180),
+        const Duration(seconds: 1),
+      );
+      await tester.pump();
+    }
+
+    await lookAhead();
+    expect(kit.player.state.positionMs, 6000);
+    await tester.pump(const Duration(seconds: 5));
+    expect(now, findsOneWidget);
+    await tester.tap(now);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 430));
+    await tester.pump();
+    expect(now, findsNothing);
+    expect(rowTop(tester, 12), 62);
+
+    await lookAhead();
+    await kit.player.play();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2800));
+    expect(now, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 430));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(now, findsNothing);
+    await kit.close();
+  });
+
+  testWidgets('Overview has the same table without shapes', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 4100, saved: {'chords.isOverview': true});
+    expect(find.byType(ChordTable), findsOneWidget);
+    expect(find.byType(ChordShapeView), findsNothing);
+    expect(tester.getSize(find.byType(ChordBand)).height, 76);
+    await kit.close();
+  });
+
+  for (final (:name, :brightness, :textScale) in themeVariants) {
+    for (final instrument in [...ChordInstrument.values, null]) {
+      testWidgets('the table fits for ${instrument?.name ?? 'Overview'}, $name', (tester) async {
+        usePhoneWindow(tester, size: const Size(360, 800));
+        final kit = ChordsKit(tester);
+        await kit.open(
+          chords: usualChords,
+          positionMs: 4100,
+          brightness: brightness,
+          textScale: textScale,
+          saved: {
+            ...table,
+            'chords.isOverview': instrument == null,
+            'chords.instrument': (instrument ?? ChordInstrument.guitar).name,
+            'chords.guitarCapo': 2,
+          },
+        );
+        for (final positionMs in [14000, 44500, 199900]) {
+          await kit.player.seekTo(positionMs);
+          await kit.settle();
+        }
+        expect(find.byType(ChordTable), findsOneWidget);
+        await expectAccessibleTapTargets(tester);
+        expect(tester.takeException(), isNull);
+        await kit.close();
+      });
+    }
+  }
+}

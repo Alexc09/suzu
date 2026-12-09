@@ -41,7 +41,7 @@ class ItemName extends StatelessWidget {
     required this.chords,
     required this.item,
     required this.size,
-    required this.height,
+    this.height,
     required this.noChordStyle,
     required this.color,
     this.noChordColor,
@@ -53,7 +53,9 @@ class ItemName extends StatelessWidget {
   final ShownChords chords;
   final TimelineChord item;
   final double size;
-  final double height;
+
+  /// Null: as high as the name.
+  final double? height;
   final TextStyle noChordStyle;
   final Color color;
 
@@ -74,6 +76,7 @@ class ItemName extends StatelessWidget {
       child: Align(
         alignment: alignment,
         widthFactor: fillsWidth ? null : 1,
+        heightFactor: height == null ? 1 : null,
         child: name == null
             ? FittedBox(
                 fit: BoxFit.scaleDown,
