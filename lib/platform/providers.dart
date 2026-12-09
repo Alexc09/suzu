@@ -5,7 +5,9 @@ import 'automatic_backup_service.dart';
 import 'backup_folder_service.dart';
 import 'battery_service.dart';
 import 'car_service.dart';
+import 'chord_service.dart';
 import 'contrast_service.dart';
+import 'fake_chord_service.dart';
 import 'library_service.dart';
 import 'pigeon_analysis_job_service.dart';
 import 'pigeon_backup_folder_service.dart';
@@ -113,3 +115,11 @@ final carServiceProvider = Provider<CarService>((ref) => PigeonCarService());
 
 /// Export › "Playlist and its songs". Tests override it with a `FakeSongZipService`.
 final songZipServiceProvider = Provider<SongZipService>((ref) => PigeonSongZipService());
+
+/// Works out a song's chords. Made up until the phone's own analysis is wired in: it starts jobs
+/// that never finish by themselves.
+final chordServiceProvider = Provider<ChordService>((ref) {
+  final service = FakeChordService();
+  ref.onDispose(service.dispose);
+  return service;
+});
