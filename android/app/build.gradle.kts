@@ -34,6 +34,13 @@ android {
         versionName = flutter.versionName
         // On-device tests (src/androidTest): TagLib and Android's media reader need a real phone.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // A switch that freezes the playback thread on purpose, to test the playback watchdog:
+        // `ORG_GRADLE_PROJECT_freezeSwitch=true flutter build apk --release`. Off in every normal build.
+        buildConfigField("boolean", "IS_FREEZE_SWITCH_ON", (findProperty("freezeSwitch") == "true").toString())
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     // Native song analysis (src/main/cpp): whisper.cpp language detection and Essentia BPM/key;

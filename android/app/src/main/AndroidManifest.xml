@@ -27,6 +27,9 @@
         android:label="music_player"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Lets `simpleperf` profile the release app over adb (the shell user only), to see
+             where a frozen playback thread spins on a real phone. -->
+        <profileable android:shell="true" tools:targetApi="29" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

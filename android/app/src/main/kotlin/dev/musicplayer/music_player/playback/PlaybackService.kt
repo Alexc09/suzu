@@ -14,6 +14,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
@@ -22,6 +23,7 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import androidx.core.content.ContextCompat
+import dev.musicplayer.music_player.BuildConfig
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.car.CarSong
@@ -44,6 +46,7 @@ import dev.musicplayer.music_player.sound.SongLoudnessLookup
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import dev.musicplayer.music_player.sound.SongLoudnessTracker
 import dev.musicplayer.music_player.sound.SongTempoStore
+import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundEngine
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
@@ -75,6 +78,14 @@ class PlaybackService : MediaLibraryService() {
     private var playbackExtras: PlaybackExtras? = null
     private var fileHold: PlayingFileHold? = null
     private var failuresInARow = 0
+    private var watchdog: PlaybackWatchdog? = null
+
+    /** The song that was last unfrozen: a second freeze in it skips it like a failed song. */
+    private var lastUnfrozenSongId: Long? = null
+
+    /** The player's speed and pitch, for the watchdog's thread (the player is the main thread's). */
+    @Volatile
+    private var playerParameters = PlaybackParameters.DEFAULT
     private var widgetUpdater: PlayerWidgetUpdater? = null
     private var sessionButtonWords: ResourceSessionButtonWords? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -100,7 +111,18 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlayerError(error: PlaybackException) {
             val player = session?.player ?: return
-            onSongFailed(player, error)
+            if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
+                watchdog?.logStackNow("Media3 says the player is stuck: ${error.cause?.message}")
+            }
+            if (generateSequence(error.cause, Throwable::cause).any { it is PlaybackUnfrozenException }) {
+                onUnfrozen(player, error)
+            } else {
+                onSongFailed(player, error)
+            }
+        }
+
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            playerParameters = playbackParameters
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -152,7 +174,14 @@ class PlaybackService : MediaLibraryService() {
         guard.start()
         bluetoothGuard = guard
         startPlayStats(player)
+        playerParameters = player.playbackParameters
         player.addListener(failureListener)
+        watchdog = PlaybackWatchdog(
+            player.playbackLooper,
+            describeState = { describePlayback(soundEngine, playbackChoices, processor) },
+            unfreeze = processor::requestUnfreeze,
+            onThawed = processor::cancelUnfreeze,
+        ).also(PlaybackWatchdog::start)
         fileHold = PlayingFileHold(player, KnownSongs.inThisProcess::mediaStoreIdOf, WakeLockKeepAwake(this)).also {
             player.addListener(it)
             PlayingFileHoldLink.inThisProcess.link(it)
@@ -175,6 +204,11 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (startWidgetShuffleAll(intent)) return START_NOT_STICKY
+        if (BuildConfig.IS_FREEZE_SWITCH_ON && intent?.action == ACTION_FREEZE_FOR_TEST) {
+            Log.w(TAG, "Freeze test switch: the playback thread spins in the sound step now")
+            soundProcessor?.freezeForTest()
+            return START_NOT_STICKY
+        }
         return super.onStartCommand(intent, flags, startId)
     }
 
@@ -329,6 +363,8 @@ class PlaybackService : MediaLibraryService() {
         session
 
     override fun onDestroy() {
+        watchdog?.stop()
+        watchdog = null
         session?.player?.let(::stopNowPlayingExtras)
         fileHold?.let(PlayingFileHoldLink.inThisProcess::unlink)
         fileHold = null
@@ -415,6 +451,32 @@ class PlaybackService : MediaLibraryService() {
         if (songId != null) PlaybackFailures.inThisProcess.report(SongFailure(songId, isSkipped = next != null))
     }
 
+    /**
+     * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
+     * [PlaybackUnfrozenException] and kept the position where the sound stopped. Play on from
+     * there, with the same queue and settings. A second freeze in the same song skips it instead,
+     * so a song that always freezes can't loop.
+     */
+    private fun onUnfrozen(player: Player, error: PlaybackException) {
+        val songId = player.currentMediaItem?.let(::songIdOf)
+        if (songId != null && songId == lastUnfrozenSongId) {
+            onSongFailed(player, error)
+            return
+        }
+        lastUnfrozenSongId = songId
+        Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
+        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
+        player.prepare()
+        player.play()
+    }
+
+    /** One line for the watchdog's log. Any thread: each part is safe to read from any thread. */
+    private fun describePlayback(engine: SoundEngine, choices: PlaybackChoicesStore, processor: SoundAudioProcessor): String {
+        val parameters = playerParameters
+        return "Speed ${parameters.speed} (sound step ${processor.speedInSoundStep}), pitch ${parameters.pitch}, " +
+            "skip silence ${choices.choices().isSkipSilenceOn}, effects ${engine.soundEffects()}"
+    }
+
     /** The song id in the item's media id (the rule of the bridge's QueueItemMapping.songIdOf). */
     private fun songIdOf(item: MediaItem): Long? = item.mediaId.toLongOrNull()
 
@@ -442,6 +504,9 @@ class PlaybackService : MediaLibraryService() {
 
     private companion object {
         const val TAG = "PlaybackService"
+
+        /** Freezes the playback thread on purpose; only in builds made with the freezeSwitch Gradle property. */
+        const val ACTION_FREEZE_FOR_TEST = "dev.musicplayer.music_player.FREEZE_FOR_TEST"
 
         /**
          * The lists the car reloads when the app sends a new snapshot. A folder or artist page
