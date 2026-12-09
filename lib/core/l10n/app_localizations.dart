@@ -8330,6 +8330,366 @@ abstract class AppLocalizations {
   /// **'Effects on: {names}. Open effects'**
   String effectsBadgeLabel(String names);
 
+  /// Heading of an effect's own settings, opened in place in EQ & FX (design §1j part 8); also the screen reader's name of the button on the tile that opens them.
+  ///
+  /// In en, this message translates to:
+  /// **'{effect} settings'**
+  String effectsSettingsOf(String effect);
+
+  /// Screen reader: the button on a tile that opens its settings, while they differ from the standard.
+  ///
+  /// In en, this message translates to:
+  /// **'{effect} settings, changed'**
+  String effectsSettingsChanged(String effect);
+
+  /// Button in an effect's settings: sets its settings back to the standard. The amount on the tile stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard sound'**
+  String get effectsStandardSound;
+
+  /// Note at the top of Reverb's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Small room, Stage and Hall each start from their own settings.'**
+  String get effectsReverbSettingsNote;
+
+  /// Note at the top of Lo-fi's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount on the tile moves all of these together.'**
+  String get effectsLofiSettingsNote;
+
+  /// Reverb setting: how long the reverb rings on (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Decay'**
+  String get effectsDecay;
+
+  /// Under Decay.
+  ///
+  /// In en, this message translates to:
+  /// **'How long the reverb rings on'**
+  String get effectsDecayHint;
+
+  /// Reverb setting: a gap before the reverb starts (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-delay'**
+  String get effectsPreDelay;
+
+  /// Under Pre-delay.
+  ///
+  /// In en, this message translates to:
+  /// **'A gap before the reverb starts'**
+  String get effectsPreDelayHint;
+
+  /// Reverb setting: where its highs fall away (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'High cut'**
+  String get effectsHighCut;
+
+  /// Reverb setting: the size of the room.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get effectsSize;
+
+  /// Delay setting: the time between echoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get effectsTime;
+
+  /// Under Time.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced to the song’s BPM'**
+  String get effectsTimeHint;
+
+  /// Delay and Flanger setting: how much comes back (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get effectsFeedback;
+
+  /// Delay setting, a switch (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Ping-pong'**
+  String get effectsPingPong;
+
+  /// Under Ping-pong.
+  ///
+  /// In en, this message translates to:
+  /// **'The echoes jump between left and right'**
+  String get effectsPingPongHint;
+
+  /// Delay setting: dark to bright.
+  ///
+  /// In en, this message translates to:
+  /// **'Tone'**
+  String get effectsTone;
+
+  /// Chorus and Flanger setting: how fast it sweeps (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get effectsRate;
+
+  /// Chorus and Flanger setting: how deep it sweeps (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Depth'**
+  String get effectsDepth;
+
+  /// Lo-fi setting: how much it muffles the highs (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Low-pass'**
+  String get effectsLowPass;
+
+  /// Lo-fi setting: the tape's wobble (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Wow & flutter'**
+  String get effectsWowFlutter;
+
+  /// Lo-fi setting: warm distortion (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Drive'**
+  String get effectsDrive;
+
+  /// Lo-fi setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Vinyl crackle'**
+  String get effectsCrackle;
+
+  /// Under Vinyl crackle.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft, as on an old record'**
+  String get effectsCrackleHint;
+
+  /// Lo-fi setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Tape hiss'**
+  String get effectsHiss;
+
+  /// Lower the vocals setting: which part of the sound is lowered.
+  ///
+  /// In en, this message translates to:
+  /// **'Band'**
+  String get effectsBand;
+
+  /// Under Band.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow keeps more of the instruments. Wide takes more of the voice.'**
+  String get effectsBandHint;
+
+  /// A choice of Band.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get effectsBandNarrow;
+
+  /// A choice of Band.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get effectsBandNormal;
+
+  /// A choice of Band.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get effectsBandWide;
+
+  /// Lower the vocals setting: how much lower, in dB.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get effectsCut;
+
+  /// Stereo width setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Mono bass'**
+  String get effectsMonoBass;
+
+  /// Under Mono bass.
+  ///
+  /// In en, this message translates to:
+  /// **'The bass below this stays in the middle'**
+  String get effectsMonoBassHint;
+
+  /// A choice of Delay's Time.
+  ///
+  /// In en, this message translates to:
+  /// **'¼ beat'**
+  String get effectsBeatQuarter;
+
+  /// A choice of Delay's Time.
+  ///
+  /// In en, this message translates to:
+  /// **'½ beat'**
+  String get effectsBeatHalf;
+
+  /// A choice of Delay's Time.
+  ///
+  /// In en, this message translates to:
+  /// **'¾ beat'**
+  String get effectsBeatThreeQuarters;
+
+  /// A choice of Delay's Time.
+  ///
+  /// In en, this message translates to:
+  /// **'1 beat'**
+  String get effectsBeatOne;
+
+  /// A time in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} s'**
+  String effectsSeconds(String value);
+
+  /// A time in milliseconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} ms'**
+  String effectsMilliseconds(String value);
+
+  /// Mono bass's value.
+  ///
+  /// In en, this message translates to:
+  /// **'Below {frequency}'**
+  String effectsBelow(String frequency);
+
+  /// A setting at 0: Pre-delay, Vinyl crackle, Tape hiss.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get effectsNone;
+
+  /// Left end of a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get effectsEndDark;
+
+  /// Right end of a slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Bright'**
+  String get effectsEndBright;
+
+  /// Left end of Size.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get effectsEndSmall;
+
+  /// Right end of Size.
+  ///
+  /// In en, this message translates to:
+  /// **'Big'**
+  String get effectsEndBig;
+
+  /// Left end of Delay's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'One echo'**
+  String get effectsEndOneEcho;
+
+  /// Right end of Delay's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Many echoes'**
+  String get effectsEndManyEchoes;
+
+  /// Left end of Rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get effectsEndSlow;
+
+  /// Right end of Rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get effectsEndFast;
+
+  /// Left end of Depth.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get effectsEndLight;
+
+  /// Right end of Depth.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep'**
+  String get effectsEndDeep;
+
+  /// Left end of Flanger's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft'**
+  String get effectsEndSoft;
+
+  /// Right end of Flanger's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Metallic'**
+  String get effectsEndMetallic;
+
+  /// Left end of Low-pass (no muffling).
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get effectsEndClear;
+
+  /// Right end of Low-pass (the most muffling).
+  ///
+  /// In en, this message translates to:
+  /// **'Dull'**
+  String get effectsEndDull;
+
+  /// Left end of Wow & flutter.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get effectsEndSteady;
+
+  /// Right end of Wow & flutter.
+  ///
+  /// In en, this message translates to:
+  /// **'Wobbly'**
+  String get effectsEndWobbly;
+
+  /// Left end of Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get effectsEndClean;
+
+  /// Right end of Drive.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get effectsEndWarm;
+
+  /// Right end of Vinyl crackle and Tape hiss.
+  ///
+  /// In en, this message translates to:
+  /// **'A lot'**
+  String get effectsEndALot;
+
   /// Title of the equalizer page (equalizer, headphone correction, loudness levelling).
   ///
   /// In en, this message translates to:
