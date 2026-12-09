@@ -297,7 +297,29 @@ static void TwoThreadsWorkTogether() {
     audio.join();
 }
 
+static void NonsenseSettingsAreHarmless() {
+    const Sound song = MadeUpSong(48000);
+    for (float bad : {NAN, INFINITY, -INFINITY, 0.f, -0.5f, 1e-30f, 1e30f}) {
+        EffectTargets beat;
+        beat.delay = 1;
+        beat.beatSeconds = bad;
+        EffectTargets every = {bad, bad, bad, bad, bad, bad, bad, 99, bad, bad};
+        EffectTargets lowRoom = every;
+        lowRoom.room = -7;
+        for (const EffectTargets& targets : {beat, every, lowRoom}) {
+            bool isFine = true;
+            for (float sample : Render(targets, song, 48000)) isFine &= std::isfinite(sample) && fabsf(sample) < 4;
+            Check(isFine, "a setting of " + std::to_string(bad) + " breaks the sound");
+        }
+    }
+    EffectTargets usual, infinite;
+    usual.delay = infinite.delay = 1;
+    infinite.beatSeconds = INFINITY;
+    Check(Render(infinite, song, 48000) == Render(usual, song, 48000), "an infinite beat is not the usual one");
+}
+
 int main() {
+    NonsenseSettingsAreHarmless();
     SoundsLikeTheOriginalChain();
     OtherRatesSoundTheSame();
     BufferSizesDoNotMatter();

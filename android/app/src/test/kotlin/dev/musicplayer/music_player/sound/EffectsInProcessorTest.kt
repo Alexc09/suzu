@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player.sound
 
+import dev.musicplayer.music_player.bridge.ReverbRoom
+import dev.musicplayer.music_player.bridge.SoundEffects
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -111,6 +113,30 @@ class EffectsInProcessorTest {
     fun `a song without a tempo gets the usual beat`() {
         ProcessorHarness(processor(hall))
         assertEquals(0.5f, engine.targets.last().beatSeconds, 0f)
+    }
+
+    private val badNumbers =
+        listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 0.0, 1e-40, 1e-6, -120.0, 19.0, 401.0, 1e30)
+
+    @Test
+    fun `a tempo that can't be one gives the usual beat, and so does a speed that can't be one`() {
+        for (bpm in badNumbers) {
+            ProcessorHarness(processor(hall, StreamSong(1L, SongLevelling.loudnessOf(null, null), bpm)))
+            assertEquals("$bpm BPM", 0.5f, engine.targets.last().beatSeconds, 0f)
+        }
+        for (speed in listOf(Float.NaN, Float.POSITIVE_INFINITY, 0f, -1f)) {
+            val processor = processor(hall)
+            processor.setSpeed(speed)
+            ProcessorHarness(processor)
+            assertEquals("speed $speed", 0.5f, engine.targets.last().beatSeconds, 0f)
+        }
+    }
+
+    @Test
+    fun `amounts out of range are clamped before they reach the engine`() {
+        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50)
+        val targets = EffectTargets.of(tooMuch)
+        assertEquals(EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL), targets)
     }
 
     @Test

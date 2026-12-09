@@ -81,7 +81,7 @@ class SoundAudioProcessor(
 
     /** The speed of the sound that follows the next flush (Sonic, before this step, changes it). */
     fun setSpeed(speed: Float) {
-        this.speed = speed
+        this.speed = if (speed.isFinite() && speed > 0f) speed else 1f
     }
 
     /**
@@ -196,7 +196,7 @@ class SoundAudioProcessor(
     }
 
     private fun updateSongForEffects() {
-        val bpm = appliedSong?.bpm
+        val bpm = appliedSong?.bpm?.takeIf(SongTempoStore::isMusical)
         val songBeatSeconds = if (bpm == null) EffectTargets.FALLBACK_BEAT_SECONDS else (SECONDS_PER_MINUTE / bpm).toFloat()
         val beatSeconds = songBeatSeconds / speed
         val level = targetGain().toFloat()

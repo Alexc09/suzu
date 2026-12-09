@@ -11,17 +11,22 @@ import java.io.IOException
  */
 class SongTempoStore(private val prefs: SharedPreferences) {
     fun bpm(mediaStoreId: Long): Double? =
-        prefs.getFloat(mediaStoreId.toString(), 0f).takeIf { it > 0f }?.toDouble()
+        prefs.getFloat(mediaStoreId.toString(), 0f).toDouble().takeIf(::isMusical)
 
-    /** Replaces every tempo; on the disk when it returns. Blocking. */
+    /** Replaces every tempo, leaving out those that can't be one; on the disk when it returns. Blocking. */
     fun replaceAll(bpmByMediaStoreId: Map<Long, Double>) {
         val editor = prefs.edit().clear()
-        bpmByMediaStoreId.forEach { (id, bpm) -> editor.putFloat(id.toString(), bpm.toFloat()) }
+        bpmByMediaStoreId.forEach { (id, bpm) -> if (isMusical(bpm)) editor.putFloat(id.toString(), bpm.toFloat()) }
         if (!editor.commit()) throw IOException("Could not save the tempo of ${bpmByMediaStoreId.size} songs")
     }
 
     companion object {
         private const val PREFS_NAME = "song_tempo"
+        private const val SLOWEST_BPM = 20.0
+        private const val FASTEST_BPM = 400.0
+
+        /** Imported tags and backups can hold any number; one outside this range (or NaN) counts as not known. */
+        fun isMusical(bpm: Double): Boolean = bpm in SLOWEST_BPM..FASTEST_BPM
 
         // Android gives every caller in the process the same SharedPreferences, so this needs no instance of its own.
         fun of(context: Context) =

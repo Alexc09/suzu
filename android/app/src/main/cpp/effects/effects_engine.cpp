@@ -2,7 +2,7 @@
 
 namespace {
 constexpr float kDelayAtFull = 0.7f, kReverbAtFull = 1.f;  // at 100 %, where 1 is about as loud as the song
-constexpr float kLowestLevel = 0.01f;
+constexpr float kLowestLevel = 0.01f, kHighestLevel = 100.f;
 
 // Echoes fade into numbers so small that many processors get slow with them; this makes them zero.
 class NoTinyNumbers {
@@ -28,6 +28,11 @@ class NoTinyNumbers {
     NoTinyNumbers() {}  // 32-bit ARM: its vector unit does this by itself
 #endif
 };
+
+// A number outside its range goes to the nearest end; one that is no number becomes `usual`.
+float Within(float value, float lowest, float highest, float usual) {
+    return std::isnan(value) ? usual : std::clamp(value, lowest, highest);
+}
 
 bool IsSupported(int rate) { return rate >= kLowestRate && rate <= kHighestRate; }
 }  // namespace
@@ -57,7 +62,11 @@ void EffectsEngine::Start(int rate, bool isFresh) {
 }
 
 void EffectsEngine::SetTargets(const EffectTargets& targets) {
-    targets_ = targets;
+    EffectTargets& t = targets_ = targets;
+    for (float* share : {&t.vocals, &t.lofi, &t.chorus, &t.flanger, &t.delay, &t.reverb}) *share = Within(*share, 0, 1, 0);
+    t.width = Within(t.width, -1, 1, 0);
+    t.room = std::clamp(t.room, 0, kRoomCount - 1);
+    t.level = Within(t.level, kLowestLevel, kHighestLevel, 1);
     ApplyTargets();
 }
 
@@ -71,7 +80,7 @@ void EffectsEngine::ApplyTargets() {
     small->width.amount.target = t.width;
     small->lofi.amount.target = t.lofi > 0 ? 1 : 0;
     if (t.lofi > 0) small->lofi.strength.target = t.lofi;
-    small->lofi.level.target = std::max(t.level, kLowestLevel);
+    small->lofi.level.target = t.level;
     small->chorus.amount.target = t.chorus;
     small->flanger.amount.target = t.flanger;
     small->delay.amount.target = t.delay * kDelayAtFull;

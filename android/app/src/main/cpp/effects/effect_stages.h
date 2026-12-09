@@ -18,6 +18,8 @@ constexpr int kMaxBlock = BUFFER_SIZE;
 constexpr int kLowestRate = 8000, kHighestRate = 384000;
 constexpr float kHighestShareOfRate = 0.45f;  // a filter above half the sample rate would be unstable
 
+constexpr float kUsualBeatSeconds = 0.5f;  // when the tempo is not known
+
 using Block = float (*)[kMaxBlock];  // [channel][sample], changed in place
 
 // A value that glides to its target in a few milliseconds: switching is instant to the ear but does not click.
@@ -237,6 +239,7 @@ class Delay : public Stage {
     static constexpr float kLongestSeconds = 1.f, kEchoBeats = 0.75f, kFeedback = 0.35f, kEchoLevel = 1.2f;
     static constexpr float kLowCutHz = 180.f, kHighCutHz = 4500.f;  // each repeat gets thinner, so bass and cymbals do not pile up
     static constexpr float kTimeFadeSeconds = 0.03f;
+    static constexpr float kShortestSeconds = 0.01f;
     std::vector<float> line_[kChannels];
     int write_ = 0;
     daisysp::OnePole low_[kChannels], high_[kChannels];
@@ -257,11 +260,12 @@ class Delay : public Stage {
             low_[c] = MakeFilter(kHighPass, kLowCutHz, rate);
             high_[c] = MakeFilter(kLowPass, kHighCutHz, rate);
         }
-        SetBeat(0.5f);
+        SetBeat(kUsualBeatSeconds);
         echoSamples_ = oldEchoSamples_ = wantedEchoSamples_;
     }
     void SetBeat(float seconds) {
-        float echoSeconds = seconds * kEchoBeats;
+        if (!std::isfinite(seconds) || seconds <= 0) seconds = kUsualBeatSeconds;  // infinity would never leave the loop below
+        float echoSeconds = std::max(seconds * kEchoBeats, kShortestSeconds);
         while (echoSeconds > kLongestSeconds) echoSeconds /= 2;  // longer than the line: half of it is still on the beat
         wantedEchoSamples_ = echoSeconds * rate_;
     }

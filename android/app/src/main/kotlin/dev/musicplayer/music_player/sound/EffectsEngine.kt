@@ -28,20 +28,23 @@ data class EffectTargets(
     companion object {
         /** For a song whose tempo is not known: 120 BPM, a common one. */
         const val FALLBACK_BEAT_SECONDS = 0.5f
-        private const val PERCENT = 100f
+        private const val FULL_PERCENT = 100L
 
         val OFF = EffectTargets()
+
+        private fun share(percent: Long, lowest: Long = 0): Float =
+            percent.coerceIn(lowest, FULL_PERCENT).toFloat() / FULL_PERCENT
 
         fun of(effects: SoundEffects): EffectTargets {
             if (!effects.isOn) return OFF
             return EffectTargets(
-                vocals = effects.lowerVocals / PERCENT,
-                width = effects.stereoWidth / PERCENT,
-                lofi = effects.lofi / PERCENT,
-                chorus = effects.chorus / PERCENT,
-                flanger = effects.flanger / PERCENT,
-                delay = effects.delay / PERCENT,
-                reverb = effects.reverb / PERCENT,
+                vocals = share(effects.lowerVocals),
+                width = share(effects.stereoWidth, lowest = -FULL_PERCENT),
+                lofi = share(effects.lofi),
+                chorus = share(effects.chorus),
+                flanger = share(effects.flanger),
+                delay = share(effects.delay),
+                reverb = share(effects.reverb),
                 room = effects.room,
             )
         }

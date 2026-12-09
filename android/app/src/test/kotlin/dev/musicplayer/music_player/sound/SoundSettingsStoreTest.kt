@@ -187,6 +187,14 @@ class SoundSettingsStoreTest {
     @Test
     fun `effects that can't be read are off, and amounts stay in their range`() {
         assertEquals(SoundSettingsCodec.NO_EFFECTS, SoundSettingsCodec.decodeEffects("""{"effects": {"isOn": true, "room": "CAVE"}}"""))
+        for (bad in listOf("\"loud\"", "null", "[]", "{}")) {
+            val text = SoundSettingsCodec.encode(emptyList(), effects).replace("\"reverb\":35", "\"reverb\":$bad")
+            assertEquals(bad, SoundSettingsCodec.NO_EFFECTS, SoundSettingsCodec.decodeEffects(text))
+        }
+        for (bad in listOf("NaN", "1e300", "-1e300", "-3")) {
+            val text = SoundSettingsCodec.encode(emptyList(), effects).replace("\"reverb\":35", "\"reverb\":$bad")
+            assertTrue(bad, SoundSettingsCodec.decodeEffects(text).reverb in 0L..100L)
+        }
         val tooMuch = SoundSettingsCodec.encode(emptyList(), effects.copy(reverb = 900, stereoWidth = -900))
         val read = SoundSettingsCodec.decodeEffects(tooMuch)
         assertEquals(100L, read.reverb)

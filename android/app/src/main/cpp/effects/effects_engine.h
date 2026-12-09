@@ -16,7 +16,7 @@
 struct EffectTargets {
     float vocals = 0, width = 0, lofi = 0, chorus = 0, flanger = 0, delay = 0, reverb = 0;
     int room = 0;
-    float beatSeconds = 0.5f;  // of the sound as it arrives here, so after a change of speed
+    float beatSeconds = kUsualBeatSeconds;  // of the sound as it arrives here, so after a change of speed
     float level = 1;           // the gain the sound already got (levelling, preamp)
 
     bool IsAnyOn() const { return vocals > 0 || width != 0 || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0; }
