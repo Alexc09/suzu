@@ -11066,6 +11066,12 @@ abstract class AppLocalizations {
   /// **'Features still being tested.'**
   String get developerOptionsIntro;
 
+  /// Chip above the lyrics, beside Karaoke and Translation: shows the chords' names above the words.
+  ///
+  /// In en, this message translates to:
+  /// **'With chords'**
+  String get lyricsWithChords;
+
   /// The switch in Developer options, Now playing's button, and the name of the chords view.
   ///
   /// In en, this message translates to:
@@ -11197,6 +11203,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{part, select, flat{flat} sharp{sharp} major{major} minor{minor} dim{diminished} aug{augmented} sus{sus} add{add} over{over} n2{two} n4{four} n5{five} n6{six} n7{seven} n9{nine} n11{eleven} n13{thirteen} other{}}'**
   String chordsSpokenPart(String part);
+
+  /// Screen reader, while the song is paused: the chord now and the next one.
+  ///
+  /// In en, this message translates to:
+  /// **'{now}. Next: {next}'**
+  String chordsSpokenNowAndNext(String now, String next);
 
   /// With a capo: the chord one hears. The big name is the shape the hand holds.
   ///

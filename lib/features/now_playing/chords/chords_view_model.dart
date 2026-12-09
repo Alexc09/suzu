@@ -97,6 +97,15 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
   };
 });
 
+/// The chords for "With chords" in the lyrics; null while the song has none or chords are off.
+final lyricsChordsProvider = Provider.autoDispose.family<ChordTimeline?, int>((ref, songId) {
+  if (!ref.watch(chordsSettingsProvider.select((settings) => settings.isOn))) return null;
+  return switch (ref.watch(chordsViewProvider(songId))) {
+    ChordsReady(:final timeline) => timeline,
+    _ => null,
+  };
+});
+
 /// For the button Chords: starts the analysis of a song that has no saved chords yet. A song whose
 /// analysis failed keeps its "Try again".
 final analyseNewSongProvider = Provider<Future<void> Function(int songId)>(

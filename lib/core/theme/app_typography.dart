@@ -214,6 +214,9 @@ abstract final class AppLyricsText {
   /// A synced lyric line.
   static final TextStyle line = _display(24, 31, FontWeight.w700, letterSpacing: -0.12);
 
+  /// `.lc`: a chord's name above a word.
+  static final TextStyle chordName = _display(17, 22, FontWeight.w700);
+
   /// The translation under a line.
   static final TextStyle translation = _body(15, 21, FontWeight.w500);
 

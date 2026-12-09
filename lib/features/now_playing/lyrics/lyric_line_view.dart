@@ -8,6 +8,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/lyrics/lyrics_models.dart';
 import '../../../data/lyrics/lyrics_timing.dart';
+import 'lyric_chord_names.dart';
+import 'lyric_chords.dart';
 
 /// Where a line is relative to the song (design `.ll`, `.ll.cur`, `.ll.past`).
 enum LyricLinePlace { past, current, upcoming }
@@ -44,6 +46,8 @@ class LyricLineView extends StatelessWidget {
     required this.showsTranslation,
     required this.isKaraokeOn,
     required this.onTap,
+    this.withChords,
+    this.lineChords,
   });
 
   final LyricLine line;
@@ -54,8 +58,32 @@ class LyricLineView extends StatelessWidget {
   final bool isKaraokeOn;
   final VoidCallback onTap;
 
+  /// "With chords": both, or neither.
+  final LyricsWithChords? withChords;
+  final LyricLineChords? lineChords;
+
   static const double _verticalPadding = 10;
   static const double _sidePadding = 12;
+
+  static const double _gapNamesGap = 4;
+
+  bool get _hasNames =>
+      lineChords != null &&
+      (lineChords!.tail.isNotEmpty || lineChords!.pieces.any((piece) => piece.chords.isNotEmpty));
+
+  /// The chords' names above the dots, at the text size the lines have.
+  Widget _gapWithNames(BuildContext context, Widget dots) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: _gapNamesGap,
+    children: [
+      Text.rich(
+        WidgetSpan(
+          child: LyricChordNames(lyrics: withChords!, indexes: lineChords!.tail),
+        ),
+      ),
+      dots,
+    ],
+  );
 
   bool get _isCurrent => place == LyricLinePlace.current;
 
@@ -74,7 +102,7 @@ class LyricLineView extends StatelessWidget {
         : _lineColourChange;
     final Widget content;
     if (line.isGap) {
-      content = _GapDots(
+      final dots = _GapDots(
         isCurrent: _isCurrent,
         color: textColor,
         // Only the current gap follows the song.
@@ -82,19 +110,27 @@ class LyricLineView extends StatelessWidget {
         line: line,
         songDurationMs: songDurationMs,
       );
+      content = _hasNames ? _gapWithNames(context, dots) : dots;
     } else {
       final translation = line.translation;
       content = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_isCurrent && isKaraokeOn && line.hasWordTiming)
-            _KaraokeText(line: line, position: position)
+            _KaraokeText(
+              line: line,
+              position: position,
+              withChords: _hasNames ? withChords : null,
+              lineChords: lineChords,
+            )
           else
             AnimatedDefaultTextStyle(
               duration: duration,
               curve: Curves.easeOut,
               style: AppLyricsText.line.copyWith(color: textColor),
-              child: Text(line.text),
+              child: _hasNames
+                  ? _TextWithChords(line: line, withChords: withChords!, lineChords: lineChords!)
+                  : Text(line.text),
             ),
           if (showsTranslation && translation != null) ...[
             const SizedBox(height: 3),
@@ -140,13 +176,90 @@ class LyricLineView extends StatelessWidget {
   }
 }
 
+/// A line with chord names; room for them only where a chord stands.
+class _TextWithChords extends StatelessWidget {
+  const _TextWithChords({required this.line, required this.withChords, required this.lineChords});
+
+  final LyricLine line;
+  final LyricsWithChords withChords;
+  final LyricLineChords lineChords;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        for (final (:word, :chords) in lineChords.pieces)
+          if (chords.isEmpty)
+            TextSpan(text: word.text)
+          else
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: _WordWithNames(
+                withChords: withChords,
+                chords: chords,
+                word: Text(word.text, textScaler: TextScaler.noScaling),
+              ),
+            ),
+        if (lineChords.tail.isNotEmpty) _tailSpan(withChords, lineChords.tail),
+      ],
+    ),
+    semanticsLabel: line.text,
+  );
+}
+
+/// Chords after the last word, at the end of the line, as high as those above a word.
+WidgetSpan _tailSpan(LyricsWithChords withChords, List<int> tail) => WidgetSpan(
+  alignment: PlaceholderAlignment.baseline,
+  baseline: TextBaseline.alphabetic,
+  child: _WordWithNames(
+    withChords: withChords,
+    chords: tail,
+    word: Text(' ', style: AppLyricsText.line, textScaler: TextScaler.noScaling),
+  ),
+);
+
+class _WordWithNames extends StatelessWidget {
+  const _WordWithNames({required this.withChords, required this.chords, required this.word});
+
+  final LyricsWithChords withChords;
+  final List<int> chords;
+  final Widget word;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    // From below, because a column stands on the baseline of its first child.
+    verticalDirection: VerticalDirection.up,
+    children: [
+      word,
+      ExcludeSemantics(child: LyricChordNames(lyrics: withChords, indexes: chords)),
+    ],
+  );
+}
+
 /// The current line with karaoke on: each word fills left to right as it is sung
 /// (spec §6.18: fill = (now − word start) / (word end − word start)).
 class _KaraokeText extends StatelessWidget {
-  const _KaraokeText({required this.line, required this.position});
+  const _KaraokeText({
+    required this.line,
+    required this.position,
+    this.withChords,
+    this.lineChords,
+  });
 
   final LyricLine line;
   final ValueNotifier<int> position;
+  final LyricsWithChords? withChords;
+  final LyricLineChords? lineChords;
+
+  Widget _withNames(int index, Widget word) {
+    final chords = withChords == null ? const <int>[] : lineChords!.pieces[index].chords;
+    return chords.isEmpty
+        ? word
+        : _WordWithNames(withChords: withChords!, chords: chords, word: word);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,26 +270,31 @@ class _KaraokeText extends StatelessWidget {
     return Text.rich(
       TextSpan(
         children: [
-          for (final word in line.words)
+          for (final (index, word) in line.words.indexed)
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
-              child: ValueListenableBuilder<int>(
-                valueListenable: position,
-                builder: (context, positionMs, child) => LyricWordFill(
-                  fill: wordFill(word, positionMs),
-                  sungColor: onSurface,
-                  unsungColor: unsung,
-                  child: child!,
-                ),
-                // The paragraph already scales its inline widgets by the text size setting.
-                child: Text(
-                  word.text,
-                  style: style,
-                  textScaler: TextScaler.noScaling,
+              child: _withNames(
+                index,
+                ValueListenableBuilder<int>(
+                  valueListenable: position,
+                  builder: (context, positionMs, child) => LyricWordFill(
+                    fill: wordFill(word, positionMs),
+                    sungColor: onSurface,
+                    unsungColor: unsung,
+                    child: child!,
+                  ),
+                  // The paragraph already scales its inline widgets by the text size setting.
+                  child: Text(
+                    word.text,
+                    style: style,
+                    textScaler: TextScaler.noScaling,
+                  ),
                 ),
               ),
             ),
+          if (withChords != null && lineChords!.tail.isNotEmpty)
+            _tailSpan(withChords!, lineChords!.tail),
         ],
       ),
       // The words carry the line's text for screen readers.

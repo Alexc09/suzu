@@ -8,8 +8,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/pill_button.dart';
 import '../../../core/widgets/undo_snackbar.dart';
+import '../../../data/chords/chords_settings.dart';
 import '../../../data/lyrics/lyrics_models.dart';
 import '../../../data/lyrics/lyrics_settings.dart';
+import '../../../data/playback/speed_pitch_controller.dart';
+import '../chords/chords_view_model.dart';
+import '../chords/shown_chords.dart';
 import 'lyrics_edge_fade.dart';
 import 'lyrics_view_model.dart';
 import 'synced_lyrics_view.dart';
@@ -21,6 +25,18 @@ class LyricsPane extends ConsumerWidget {
   const LyricsPane({super.key, required this.songId});
 
   final int songId;
+
+  /// "With chords": as the chords view names them, with pitch and capo. Null: without.
+  ShownChords? _chords(WidgetRef ref) {
+    final settings = ref.watch(chordsSettingsProvider);
+    final timeline = ref.watch(lyricsChordsProvider(songId));
+    if (timeline == null || !settings.isWithLyrics) return null;
+    return ShownChords(
+      timeline: timeline,
+      settings: settings,
+      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchSemitones)),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,6 +57,7 @@ class LyricsPane extends ConsumerWidget {
                     lyrics: lyrics,
                     showsTranslation: settings.showsTranslation,
                     isKaraokeOn: settings.isKaraokeWordByWord,
+                    chords: _chords(ref),
                   ),
                   PlainLyrics() => _PlainLyricsList(lyrics: lyrics),
                 },

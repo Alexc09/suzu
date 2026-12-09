@@ -217,6 +217,45 @@ void main() {
     await kit.close();
   });
 
+  testWidgets('the screen reader says the chord only while the song is paused', (tester) async {
+    usePhoneWindow(tester);
+    final kit = ChordsKit(tester);
+    await kit.open(chords: usualChords, positionMs: 4100);
+    Finder said(String text) =>
+        find.byWidgetPredicate((w) => w is Semantics && w.properties.label == text);
+    expect(said('B flat major seven. Next: G minor seven'), findsOneWidget);
+    await kit.player.seekTo(5750);
+    await kit.settle();
+    final widget = tester.widget<Semantics>(said('G minor seven. Next: C seven'));
+    expect(widget.properties.liveRegion, isTrue);
+    await kit.player.play();
+    await kit.settle();
+    expect(
+      find.byWidgetPredicate((w) => w is Semantics && (w.properties.liveRegion ?? false)),
+      findsNothing,
+    );
+    await kit.close();
+  });
+
+  for (final isReduced in [false, true]) {
+    testWidgets('a new chord comes in from the right, Remove animations: $isReduced', (
+      tester,
+    ) async {
+      usePhoneWindow(tester);
+      final kit = ChordsKit(tester);
+      await kit.open(chords: usualChords, positionMs: 5740, disableAnimations: isReduced);
+      await kit.player.seekTo(5750);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      final early = tester.getTopLeft(name('G minor seven')).dx;
+      await tester.pump(const Duration(milliseconds: 200));
+      final late = tester.getTopLeft(name('G minor seven')).dx;
+      expect(early, isReduced ? late : greaterThan(late));
+      await kit.close();
+    });
+  }
+
   testWidgets('pitch moves the names, a capo shows the shape to hold', (tester) async {
     usePhoneWindow(tester);
     final kit = ChordsKit(tester);

@@ -50,6 +50,15 @@ final SongChords usualChords = madeUpChords([
   (5, '', 4),
 ]);
 
+/// Made-up lyrics for [usualChords]: B♭maj7 starts with "line" of the first line, G m7 with "made-up"
+/// and C7 after the last word of the second, whose words have times. The third has none.
+const String madeUpLrc = '''
+[00:02.00]<00:02.00>First <00:03.00>made-up <00:04.00>line<00:05.00>
+[00:05.00]<00:05.00>Second <00:05.50>made-up <00:06.50>line<00:07.50>
+[00:10.00]Third line of words without times
+[00:40.00]Last line after a gap
+''';
+
 /// Now playing with the chords switched on, on a made-up song.
 class ChordsKit {
   ChordsKit(this.tester);
@@ -66,7 +75,7 @@ class ChordsKit {
       ProviderScope.containerOf(tester.element(find.byType(NowPlayingPage)));
   ChordsSettings get settings => container.read(chordsSettingsProvider);
 
-  /// [chords] are already saved for the first song; null: it is not analysed.
+  /// [chords] are already saved for the first song; null: it is not analysed. [lrc]: its lyrics.
   Future<void> open({
     SongChords? chords,
     int positionMs = 0,
@@ -77,6 +86,7 @@ class ChordsKit {
     double textScale = 1,
     bool disableAnimations = true,
     bool opensChords = true,
+    String? lrc,
   }) async {
     await _lyrics.settings.write({...await _lyrics.settings.read(), ...saved, 'chords.isOn': isOn});
     await tester.runAsync(() async {
@@ -87,6 +97,12 @@ class ChordsKit {
         await ChordsRepository(db, DateTime.now).save(ids[0], chords, songDurationMs: 200000);
       }
     });
+    if (lrc != null) {
+      final song = await tester.runAsync(
+        () => (db.select(db.songs)..where((row) => row.id.equals(ids[0]))).getSingle(),
+      );
+      _lyrics.lrcFile(song!.mediaStoreId, lrc);
+    }
     await player.setQueue([
       for (var i = 0; i < 2; i++)
         queueItem(ids[i], title: madeUpTitles[i], durationMs: 200000 + i * 1000),

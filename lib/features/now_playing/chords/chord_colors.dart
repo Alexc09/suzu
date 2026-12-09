@@ -19,6 +19,9 @@ class ChordColors {
 
   /// Paler text that is still easy to read on the soft cover.
   Color get pale => _onMixed(0.8);
+
+  /// A chord's name above the lyrics.
+  Color get lyricName => Color.lerp(_scheme.onSurface, _scheme.primary, 0.7)!;
   Color get tile => _onFaint(0.07);
 
   /// The card of the chord playing now.

@@ -11,7 +11,10 @@ import '../../../data/lyrics/lyrics_providers.dart';
 import '../../../data/lyrics/lyrics_timing.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import '../../../platform/models.dart';
+import '../chords/shown_chords.dart';
 import '../now_playing_view_model.dart';
+import 'lyric_chord_names.dart';
+import 'lyric_chords.dart';
 import 'lyric_line_view.dart';
 import 'lyrics_edge_fade.dart';
 import 'lyrics_position.dart';
@@ -29,11 +32,15 @@ class SyncedLyricsView extends ConsumerStatefulWidget {
     required this.lyrics,
     required this.showsTranslation,
     required this.isKaraokeOn,
+    this.chords,
   });
 
   final SyncedLyrics lyrics;
   final bool showsTranslation;
   final bool isKaraokeOn;
+
+  /// "With chords"; null: without.
+  final ShownChords? chords;
 
   @override
   ConsumerState<SyncedLyricsView> createState() => _SyncedLyricsViewState();
@@ -62,6 +69,37 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
   Duration? _lastUserScroll;
   bool _hasPlacedFirstLine = false;
 
+  /// The chord playing now, and the chords of each line; worked out again for another song's length
+  /// or chords.
+  final ValueNotifier<int> _chordIndex = ValueNotifier(-1);
+  List<LyricLineChords>? _lineChords;
+
+  List<LyricLineChords>? _findLineChords() {
+    final timeline = widget.chords?.timeline;
+    if (timeline == null) return null;
+    return _lineChords ??= [
+      for (final line in _lines)
+        chordsInLine(
+          line,
+          timeline,
+          endMs: line.endMs ?? timeline.timeOfBeat(timeline.beatCount).inMilliseconds,
+        ),
+    ];
+  }
+
+  @override
+  void didUpdateWidget(SyncedLyricsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chords?.timeline == widget.chords?.timeline) return;
+    _lineChords = null;
+    _updateChord();
+    // The lines have new heights.
+    _followCurrentLine(isAnimated: false);
+  }
+
+  void _updateChord() => _chordIndex.value =
+      widget.chords?.timeline.indexAt(Duration(milliseconds: _position.value)) ?? -1;
+
   List<LyricLine> get _lines => widget.lyrics.lines;
 
   KaraokeConfig get _karaoke =>
@@ -83,6 +121,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     _scroll.dispose();
     _position.dispose();
     _currentIndex.dispose();
+    _chordIndex.dispose();
     super.dispose();
   }
 
@@ -114,6 +153,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
       durationMs: _durationMs,
     );
     _position.value = positionMs;
+    _updateChord();
     final index = currentLineIndex(_lines, positionMs, karaoke: _karaoke);
     if (index != _currentIndex.value) {
       _currentIndex.value = index;
@@ -192,6 +232,10 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
 
   @override
   Widget build(BuildContext context) {
+    final lineChords = _findLineChords();
+    final withChords = widget.chords == null
+        ? null
+        : LyricsWithChords(chords: widget.chords!, chordIndex: _chordIndex);
     if (!_hasPlacedFirstLine) _followCurrentLine(isAnimated: false);
     return LayoutBuilder(
       builder: (context, constraints) =>
@@ -226,6 +270,8 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                           songDurationMs: _durationMs,
                           showsTranslation: widget.showsTranslation,
                           isKaraokeOn: widget.isKaraokeOn,
+                          withChords: withChords,
+                          lineChords: lineChords?[index],
                           onTap: () => _seekTo(line),
                         ),
                     ],

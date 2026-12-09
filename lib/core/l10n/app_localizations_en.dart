@@ -8148,6 +8148,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get developerOptionsIntro => 'Features still being tested.';
 
   @override
+  String get lyricsWithChords => 'With chords';
+
+  @override
   String get chordsTitle => 'Chords';
 
   @override
@@ -8263,6 +8266,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'other': '',
     });
     return '$_temp0';
+  }
+
+  @override
+  String chordsSpokenNowAndNext(String now, String next) {
+    return '$now. Next: $next';
   }
 
   @override

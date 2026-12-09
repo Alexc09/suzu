@@ -17,6 +17,7 @@ import 'chord_colors.dart';
 import 'chord_table_view.dart';
 import 'chords_view_model.dart';
 import 'keep_screen_on.dart';
+import 'paused_chord_speech.dart';
 import 'shown_chords.dart';
 import 'song_follower.dart';
 
@@ -87,7 +88,10 @@ class _Style extends StatelessWidget {
   final SongFollower song;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      PausedChordSpeech(chords: chords, song: song, child: _view());
+
+  Widget _view() {
     final settings = chords.settings;
     if (settings.isOverview) {
       return switch (settings.overview) {
