@@ -9,13 +9,11 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dev.musicplayer.music_player.R
 import dev.musicplayer.music_player.analysis.AudioDecoder
-import dev.musicplayer.music_player.analysis.job.WorkNotification
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -31,20 +29,29 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val jobs = ChordWork.jobs(applicationContext)
         return coroutineScope {
-            val promotion = launch {
-                jobs.hasLongWork.first { it }
-                promote()
-            }
+            val notifying = launch { notify(jobs) }
             runJobs(jobs)
-            promotion.cancel()
+            notifying.cancel()
             if (isStopped) Result.retry() else Result.success()
         }
     }
 
-    private suspend fun promote() {
-        val notification = WorkNotification(applicationContext, WorkNotification.CHORDS_ID)
-        val isPromoted = notification.tryPromote(this) { it.setContentTitle(applicationContext.getString(R.string.chords_notification_title)) }
-        Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
+    /**
+     * Shows each new [ChordJobs.detailedStatus] in the notification, at most once a second: the status changes for
+     * each percent, and a StateFlow keeps only the newest while this waits.
+     */
+    private suspend fun notify(jobs: ChordJobs) {
+        val notification = ChordNotification(applicationContext)
+        var wasPromoted: Boolean? = null
+        jobs.detailedStatus.collect { status ->
+            if (status == null) return@collect
+            val isPromoted = notification.tryPromote(this, status)
+            if (isPromoted != wasPromoted) {
+                Log.i(TAG, if (isPromoted) "Runs as a foreground service" else "Runs without a foreground service: ${notification.lastRefusal}")
+                wasPromoted = isPromoted
+            }
+            delay(MIN_UPDATE_MS)
+        }
     }
 
     private suspend fun runJobs(jobs: ChordJobs) {
@@ -60,6 +67,9 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     private companion object {
         const val TAG = "ChordWorker"
+
+        /** Android drops notification updates that come faster than a few each second. */
+        const val MIN_UPDATE_MS = 1_000L
     }
 }
 

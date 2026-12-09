@@ -39,8 +39,14 @@ abstract interface class ChordService {
   Stream<ChordAnalysisEvent> get events;
 
   /// Starts the analysis. It goes on when the screen closes or another song starts. Asked again
-  /// for the same song and model while it runs, it starts no second job.
-  Future<void> analyse({required int songId, required String uri, required ChordModel model});
+  /// for the same song and model while it runs, it starts no second job. [title] names the song in
+  /// the notification.
+  Future<void> analyse({
+    required int songId,
+    required String uri,
+    required String title,
+    required ChordModel model,
+  });
 
   /// Stops every analysis of [songId].
   Future<void> cancel({required int songId});

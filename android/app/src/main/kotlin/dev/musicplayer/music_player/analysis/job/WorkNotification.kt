@@ -13,6 +13,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
+import dev.musicplayer.music_player.extras.OpenRequests
 
 /**
  * The small, silent notification Android requires while a worker runs as a foreground service
@@ -25,11 +26,15 @@ class WorkNotification(private val context: Context, private val notificationId:
      * Asks WorkManager to run [worker] as a foreground service; [fill] adds the words. Android
      * refuses this while the app is in the background; the worker then runs as normal background
      * work, which WorkManager stops after about 10 minutes and starts again later. Returns whether
-     * it worked.
+     * it worked. A tap opens the app, and asks for [open] ([OpenRequests]) when given.
      */
-    suspend fun tryPromote(worker: CoroutineWorker, fill: (NotificationCompat.Builder) -> Unit): Boolean =
+    suspend fun tryPromote(
+        worker: CoroutineWorker,
+        open: String? = null,
+        fill: (NotificationCompat.Builder) -> Unit,
+    ): Boolean =
         try {
-            worker.setForeground(info(fill))
+            worker.setForeground(info(open, fill))
             true
         } catch (e: IllegalStateException) {
             lastRefusal = e.message
@@ -40,12 +45,12 @@ class WorkNotification(private val context: Context, private val notificationId:
     var lastRefusal: String? = null
         private set
 
-    private fun info(fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
+    private fun info(open: String?, fill: (NotificationCompat.Builder) -> Unit): ForegroundInfo {
         createChannel()
         val notification: Notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_analysis_notification)
             .also(fill)
-            .setContentIntent(openApp())
+            .setContentIntent(openApp(open))
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -63,10 +68,11 @@ class WorkNotification(private val context: Context, private val notificationId:
         }
     }
 
-    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+    /** One request code for each notification, so one's [open] does not replace the other's. */
+    private fun openApp(open: String?): PendingIntent = PendingIntent.getActivity(
         context,
-        0,
-        Intent(context, MainActivity::class.java),
+        notificationId,
+        Intent(context, MainActivity::class.java).apply { if (open != null) putExtra(OpenRequests.EXTRA_OPEN, open) },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

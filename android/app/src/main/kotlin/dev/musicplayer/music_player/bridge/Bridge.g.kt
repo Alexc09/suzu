@@ -6266,9 +6266,9 @@ class ContrastEvents(private val binaryMessenger: BinaryMessenger, private val m
 interface ChordHostApi {
   /**
    * Returns at once; the events tell the rest. One song at a time, in the order asked. Again for
-   * the same song and model while it waits or runs does nothing.
+   * the same song and model while it waits or runs does nothing. [title] is for the notification.
    */
-  fun analyse(songId: Long, uri: String, model: ChordModelChoice)
+  fun analyse(songId: Long, uri: String, title: String, model: ChordModelChoice)
   /** Stops the song's analysis, both models. Sends no event. */
   fun cancel(songId: Long)
 
@@ -6288,9 +6288,10 @@ interface ChordHostApi {
             val args = message as List<Any?>
             val songIdArg = args[0] as Long
             val uriArg = args[1] as String
-            val modelArg = args[2] as ChordModelChoice
+            val titleArg = args[2] as String
+            val modelArg = args[3] as ChordModelChoice
             val wrapped: List<Any?> = try {
-              api.analyse(songIdArg, uriArg, modelArg)
+              api.analyse(songIdArg, uriArg, titleArg, modelArg)
               listOf(null)
             } catch (exception: Throwable) {
               BridgePigeonUtils.wrapError(exception)

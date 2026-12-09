@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/chords/chords_settings.dart';
 import '../data/playback/speed_pitch_controller.dart';
 import '../data/sound/effects_controller.dart';
 import '../features/library_scan/library_scan_view_model.dart';
 import '../features/library_scan/music_folder_picker_step.dart';
 import '../features/library_scan/music_folder_picker_view_model.dart';
+import '../features/now_playing/now_playing_mode.dart';
 import '../features/now_playing/now_playing_page.dart';
+import '../features/now_playing/now_playing_view_model.dart';
 import '../features/now_playing/speed_pitch_sheet.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/onboarding_state.dart';
@@ -35,6 +38,23 @@ import 'wiring/start_page.dart';
 
 /// What a widget's cover or title tap asks for (Kotlin extras/OpenRequests.NOW_PLAYING).
 const String openNowPlayingRequest = 'now_playing';
+
+/// A tap on the notification "Analysing chords" asks for a song's chords: this and the song's id
+/// (Kotlin extras/OpenRequests.CHORDS_OF).
+const String openChordsRequestPrefix = 'chords:';
+
+/// Where a tap from outside the app opens Now playing, and in which mode; null: the app stays where
+/// it was. The chords open only for the song playing (design §1i, the notification).
+NowPlayingMode? nowPlayingModeOf(
+  String? request, {
+  required int? playingSongId,
+  required bool isChordsOn,
+}) {
+  if (request == openNowPlayingRequest) return NowPlayingMode.cover;
+  if (request == null || !request.startsWith(openChordsRequestPrefix)) return null;
+  final songId = int.tryParse(request.substring(openChordsRequestPrefix.length));
+  return isChordsOn && songId != null && songId == playingSongId ? NowPlayingMode.chords : null;
+}
 
 AnalysisStart _analysisStart(OnboardingAnalysisChoice choice) => switch (choice) {
   OnboardingAnalysisChoice.startNow => AnalysisStart.now,
@@ -139,8 +159,18 @@ class _MainShellState extends ConsumerState<_MainShell> {
 
   Future<void> _openRequested() async {
     final request = await ref.read(playerServiceProvider).takeOpenRequest();
-    if (request != openNowPlayingRequest || !mounted) return;
-    unawaited(Navigator.of(context).push(NowPlayingPage.route()));
+    if (!mounted) return;
+    final mode = nowPlayingModeOf(
+      request,
+      playingSongId: ref.read(nowPlayingSongIdProvider),
+      isChordsOn: ref.read(chordsSettingsProvider).isOn,
+    );
+    if (mode == null) return;
+    unawaited(
+      Navigator.of(
+        context,
+      ).push(NowPlayingPage.route(startsInChords: mode == NowPlayingMode.chords)),
+    );
   }
 
   @override

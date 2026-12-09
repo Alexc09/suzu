@@ -4,6 +4,7 @@ import dev.musicplayer.music_player.analysis.ModelsMissingException
 import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -165,12 +166,35 @@ class ChordJobsTest {
     }
 
     @Test
-    fun onlyDetailedChordsAreLongWork() {
+    fun onlyDetailedChordsHaveAStatus() {
         jobs.add(song(1))
-        assertFalse(jobs.hasLongWork.value)
+        assertNull(jobs.detailedStatus.value)
         jobs.add(song(2, ChordModel.DETAILED))
-        assertTrue(jobs.hasLongWork.value)
+        assertEquals(DetailedChordStatus(2, "", percent = 0, othersWaiting = 0), jobs.detailedStatus.value)
         jobs.cancel(2)
-        assertFalse(jobs.hasLongWork.value)
+        assertNull(jobs.detailedStatus.value)
+    }
+
+    @Test
+    fun theStatusFollowsTheDetailedSongAtWorkAndCountsTheOthers() {
+        val seen = ArrayList<DetailedChordStatus?>()
+        work = { request, onProgress, _ ->
+            if (request.songId == 1L) {
+                onProgress(0.4)
+                seen.add(jobs.detailedStatus.value)
+                onProgress(0.405)
+                seen.add(jobs.detailedStatus.value)
+            }
+            none
+        }
+        jobs.add(ChordRequest(1, "content://song/1", ChordModel.DETAILED, "Paper Lanterns"))
+        jobs.add(ChordRequest(2, "content://song/2", ChordModel.DETAILED, "Night Ferry"))
+        jobs.add(ChordRequest(3, "content://song/3", ChordModel.DETAILED, "Glass River"))
+        jobs.add(song(4))
+        assertEquals(DetailedChordStatus(1, "Paper Lanterns", 0, othersWaiting = 2), jobs.detailedStatus.value)
+        jobs.runAll { false }
+        val fortyPercent = DetailedChordStatus(1, "Paper Lanterns", 40, othersWaiting = 2)
+        assertEquals(listOf(fortyPercent, fortyPercent), seen)
+        assertNull(jobs.detailedStatus.value)
     }
 }

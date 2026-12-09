@@ -30,8 +30,8 @@ class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) 
         jobs.listener = listener
     }
 
-    override fun analyse(songId: Long, uri: String, model: ChordModelChoice) = jobs.add(
-        ChordRequest(songId, uri, if (model == ChordModelChoice.FAST) ChordModel.FAST else ChordModel.DETAILED),
+    override fun analyse(songId: Long, uri: String, title: String, model: ChordModelChoice) = jobs.add(
+        ChordRequest(songId, uri, if (model == ChordModelChoice.FAST) ChordModel.FAST else ChordModel.DETAILED, title),
     )
 
     override fun cancel(songId: Long) = jobs.cancel(songId)

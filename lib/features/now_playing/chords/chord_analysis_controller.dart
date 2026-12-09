@@ -72,6 +72,7 @@ class ChordAnalysisController extends Notifier<Map<ChordJob, ChordJobState>> {
           .analyse(
             songId: songId,
             uri: '$mediaStoreAudioUriBase/${song.mediaStoreId}',
+            title: song.title,
             model: model,
           );
     } on Object catch (error, stack) {

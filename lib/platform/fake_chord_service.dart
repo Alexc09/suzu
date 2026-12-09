@@ -20,6 +20,7 @@ class FakeChordService implements ChordService {
   Future<void> analyse({
     required int songId,
     required String uri,
+    required String title,
     required ChordModel model,
   }) async {
     if (_running.add((songId, model))) started.add((songId: songId, uri: uri, model: model));

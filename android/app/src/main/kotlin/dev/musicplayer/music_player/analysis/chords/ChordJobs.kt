@@ -7,7 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel)
+/** [title] names the song in the notification. */
+data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "")
+
+/**
+ * What the notification shows while Detailed chords are waiting or at work: the song first in line, its [percent]
+ * (0..100), and how many other songs wait for their Detailed chords.
+ */
+data class DetailedChordStatus(val songId: Long, val title: String, val percent: Int, val othersWaiting: Int)
 
 /** Why a song has no chords. */
 enum class ChordFailure { MODEL_MISSING, UNREADABLE_SONG, NOT_ENOUGH_MEMORY, OTHER }
@@ -53,10 +60,13 @@ class ChordJobs(
     /** A song is waiting or running: the library analysis waits before its next song. */
     val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
 
-    private val mutableHasLongWork = MutableStateFlow(false)
+    private val mutableDetailedStatus = MutableStateFlow<DetailedChordStatus?>(null)
 
-    /** Detailed chords are waiting or running: they can take longer than the 10 minutes Android gives to ordinary work. */
-    val hasLongWork: StateFlow<Boolean> = mutableHasLongWork.asStateFlow()
+    /**
+     * Not null while Detailed chords are waiting or running: they can take longer than the 10 minutes Android gives
+     * to ordinary work, and the user sees them in a notification. Changes at most once for each percent.
+     */
+    val detailedStatus: StateFlow<DetailedChordStatus?> = mutableDetailedStatus.asStateFlow()
 
     /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
     @Volatile var listener: ((ChordEvent) -> Boolean)? = null
@@ -112,6 +122,7 @@ class ChordJobs(
                     val percent = (done * 100).toInt()
                     if (percent > job.lastPercent && !job.isCancelled) {
                         job.lastPercent = percent
+                        if (request.model == ChordModel.DETAILED) synchronized(lock) { updateDetailedStatus() }
                         send(ChordEvent.Progress(request, done))
                     }
                 },
@@ -150,6 +161,20 @@ class ChordJobs(
         isFastWaiting = waitingFast() > 0
         val wanted = allJobs().filter { !it.isCancelled }
         mutableIsBusy.value = wanted.isNotEmpty()
-        mutableHasLongWork.value = wanted.any { it.request.model == ChordModel.DETAILED }
+        updateDetailedStatus()
+    }
+
+    /** The detailed song at work, otherwise the first that waits. Called with [lock]. */
+    private fun updateDetailedStatus() {
+        val detailed = allJobs().filter { !it.isCancelled && it.request.model == ChordModel.DETAILED }
+        val first = detailed.firstOrNull { it === running } ?: detailed.firstOrNull()
+        mutableDetailedStatus.value = first?.let { job ->
+            DetailedChordStatus(
+                songId = job.request.songId,
+                title = job.request.title,
+                percent = job.lastPercent.coerceIn(0, 100),
+                othersWaiting = detailed.count { it !== job },
+            )
+        }
     }
 }

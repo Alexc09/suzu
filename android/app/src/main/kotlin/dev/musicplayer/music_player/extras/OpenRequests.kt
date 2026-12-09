@@ -34,6 +34,10 @@ class OpenRequests {
         const val EXTRA_OPEN = "dev.musicplayer.music_player.OPEN"
 
         const val NOW_PLAYING = "now_playing"
+
+        /** The chords of a song (the notification "Analysing chords"); Flutter opens them if the song plays. */
+        fun chordsOf(songId: Long): String = "chords:$songId"
+
         val inThisProcess = OpenRequests()
     }
 }

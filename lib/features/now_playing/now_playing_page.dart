@@ -23,14 +23,20 @@ import 'snack_bar_place.dart';
 
 /// Now playing (spec §4.10): the big cover, its lyrics and chords, and the ⋮ menu.
 class NowPlayingPage extends ConsumerStatefulWidget {
-  const NowPlayingPage({super.key, this.startsInLyrics = false});
+  const NowPlayingPage({super.key, this.startsInLyrics = false, this.startsInChords = false});
 
   /// Opens in lyrics mode (a Lyrics result in Search).
   final bool startsInLyrics;
 
+  /// Opens with the chords (a tap on the notification "Analysing chords").
+  final bool startsInChords;
+
   /// The cover flies out of the mini player while the page fades in (see [NowPlayingRoute]).
-  static Route<void> route({bool startsInLyrics = false}) =>
-      NowPlayingRoute(builder: (_) => NowPlayingPage(startsInLyrics: startsInLyrics));
+  static Route<void> route({bool startsInLyrics = false, bool startsInChords = false}) =>
+      NowPlayingRoute(
+        builder: (_) =>
+            NowPlayingPage(startsInLyrics: startsInLyrics, startsInChords: startsInChords),
+      );
 
   @override
   ConsumerState<NowPlayingPage> createState() => _NowPlayingPageState();
@@ -40,6 +46,8 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   /// What the quick actions Lyrics and Chords picked.
   late NowPlayingMode _pickedMode = widget.startsInLyrics
       ? NowPlayingMode.lyrics
+      : widget.startsInChords
+      ? NowPlayingMode.chords
       : NowPlayingMode.cover;
 
   /// The chords can be switched off while the page is open behind Settings.

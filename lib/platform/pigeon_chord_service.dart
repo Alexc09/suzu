@@ -16,11 +16,15 @@ class PigeonChordService implements ChordService {
   Stream<ChordAnalysisEvent> get events => _events.stream;
 
   @override
-  Future<void> analyse({required int songId, required String uri, required ChordModel model}) =>
-      _hostApi.analyse(songId, uri, switch (model) {
-        ChordModel.fast => pg.ChordModelChoice.fast,
-        ChordModel.detailed => pg.ChordModelChoice.detailed,
-      });
+  Future<void> analyse({
+    required int songId,
+    required String uri,
+    required String title,
+    required ChordModel model,
+  }) => _hostApi.analyse(songId, uri, title, switch (model) {
+    ChordModel.fast => pg.ChordModelChoice.fast,
+    ChordModel.detailed => pg.ChordModelChoice.detailed,
+  });
 
   @override
   Future<void> cancel({required int songId}) => _hostApi.cancel(songId);
