@@ -1,25 +1,34 @@
-import 'dart:math';
-
 import '../../platform/models.dart' show SongChord, SongChords;
 import 'chord_names.dart';
 import 'chord_quality.dart';
 
-/// One chord (or a part without one) on the song's beats.
+/// One chord (or a part without one) at its real time, which can be between two beats.
 class TimelineChord {
-  const TimelineChord({required this.chord, required this.firstBeat, required this.beatCount});
+  const TimelineChord({
+    required this.chord,
+    required this.startBeat,
+    required this.endBeat,
+    required this.firstBox,
+    required this.boxCount,
+  });
 
-  /// Its start and end are the times of its beats.
   final SongChord chord;
-  final int firstBeat;
 
-  /// At least 1.
-  final int beatCount;
+  /// Where it really starts and ends, in beats: 2.5 is half-way through the third beat.
+  final double startBeat;
+  final double endBeat;
 
-  int get endBeat => firstBeat + beatCount;
+  /// Only for the style Table, which has one box for each beat: the boxes from the beat nearest to
+  /// the start. 0 boxes when the chords beside it take them.
+  final int firstBox;
+  final int boxCount;
+
+  double get beats => endBeat - startBeat;
+  int get endBox => firstBox + boxCount;
   bool get isNoChord => chord.rootPitchClass == null;
 }
 
-/// A song's chords laid on its beats, whatever the analysis gave: no holes, no overlaps, from the
+/// A song's chords in order with its beats, whatever the analysis gave: no holes, no overlaps, from the
 /// start to the end of the song, the same chord never twice in a row.
 class ChordTimeline {
   ChordTimeline._(this.items, this._beatTimes, this.key);
@@ -40,7 +49,7 @@ class ChordTimeline {
     ]..sort((a, b) => a.start.compareTo(b.start));
     if (chords.isEmpty) return null;
     final beatTimes = _beatGrid(song.beats, songLength);
-    final items = _onBeats(chords, beatTimes);
+    final items = _itemsOf(chords, beatTimes);
     if (items.every((item) => item.isNoChord)) return null;
     return ChordTimeline._(
       items,
@@ -60,12 +69,7 @@ class ChordTimeline {
   Duration timeOfBeat(int beat) => _beatTimes[beat.clamp(0, beatCount)];
 
   /// The beat at [position] with the share of it that has passed: 4.5 = half of the fifth beat.
-  double beatAt(Duration position) {
-    final beat = _lastAtOrBefore(beatCount, (i) => _beatTimes[i], position);
-    final start = _beatTimes[beat];
-    final length = _beatTimes[beat + 1] - start;
-    return beat + ((position - start).inMicroseconds / length.inMicroseconds).clamp(0.0, 1.0);
-  }
+  double beatAt(Duration position) => _beatAt(_beatTimes, position);
 
   /// The index in [items] of the chord at [position]; the last one after the end.
   int indexAt(Duration position) =>
@@ -85,6 +89,9 @@ const Duration _fallbackBeat = Duration(milliseconds: 600);
 /// Beats closer together than this (300 a minute) are a mistake of the analysis.
 const Duration _shortestBeat = Duration(milliseconds: 200);
 
+/// Beats further apart than this (30 a minute) have others missing between them.
+const Duration _longestBeat = Duration(seconds: 2);
+
 /// The last of [count] sorted times that is at or before [position]; 0 when all are later.
 int _lastAtOrBefore(int count, Duration Function(int index) timeOf, Duration position) {
   var low = 0;
@@ -103,7 +110,10 @@ List<Duration> _beatGrid(List<Duration> beats, Duration songLength) {
     if (beat < Duration.zero || beat >= songLength) continue;
     if (found.isEmpty || beat - found.last >= _shortestBeat) found.add(beat);
   }
-  final gaps = [for (var i = 1; i < found.length; i++) found[i] - found[i - 1]]..sort();
+  final gaps = [
+    for (var i = 1; i < found.length; i++)
+      if (found[i] - found[i - 1] <= _longestBeat) found[i] - found[i - 1],
+  ]..sort();
   final period = gaps.isEmpty ? _fallbackBeat : gaps[gaps.length ~/ 2];
   final grid = [Duration.zero];
   for (final mark in [...found, songLength]) {
@@ -122,45 +132,68 @@ List<Duration> _beatGrid(List<Duration> beats, Duration songLength) {
   return grid;
 }
 
-/// Every chord starts on its nearest beat. One that gets no beat (shorter than about half of one)
-/// is left out.
-List<TimelineChord> _onBeats(List<SongChord> chords, List<Duration> beatTimes) {
-  final beatCount = beatTimes.length - 1;
-  int nearestBeat(Duration time) {
-    final beat = _lastAtOrBefore(beatTimes.length, (i) => beatTimes[i], time);
-    if (beat == beatCount) return beat;
-    return time - beatTimes[beat] <= beatTimes[beat + 1] - time ? beat : beat + 1;
-  }
+double _beatAt(List<Duration> beatTimes, Duration position) {
+  final beat = _lastAtOrBefore(beatTimes.length - 1, (i) => beatTimes[i], position);
+  final start = beatTimes[beat];
+  final length = beatTimes[beat + 1] - start;
+  return beat + ((position - start).inMicroseconds / length.inMicroseconds).clamp(0.0, 1.0);
+}
 
-  final chordOfBeat = List<SongChord?>.filled(beatCount, null);
-  for (final (index, chord) in chords.indexed) {
-    final nextStart = index + 1 < chords.length ? chords[index + 1].start : chord.end;
-    final end = chord.end < nextStart ? chord.end : nextStart;
-    for (var beat = nearestBeat(chord.start); beat < min(beatCount, nearestBeat(end)); beat++) {
-      chordOfBeat[beat] = chord;
+/// A chord or a hole shorter than this is a mistake of the analysis.
+const double _shortestChordBeats = 0.25;
+
+/// Every chord at its real start. What is too short goes to the chord before it.
+List<TimelineChord> _itemsOf(List<SongChord> chords, List<Duration> beatTimes) {
+  final songEnd = beatTimes.last;
+  bool isTooShort(Duration start, Duration end) =>
+      _beatAt(beatTimes, end) - _beatAt(beatTimes, start) < _shortestChordBeats;
+
+  // Where something new starts; it lasts until the next start.
+  final starts = <({Duration at, SongChord? chord})>[];
+  void add(Duration at, SongChord? chord) {
+    if (starts.isEmpty) {
+      starts.add((at: Duration.zero, chord: chord));
+    } else if (!_isSameChord(starts.last.chord, chord)) {
+      starts.add((at: at, chord: chord));
     }
   }
-  final items = <TimelineChord>[];
-  var first = 0;
-  for (var beat = 1; beat <= beatCount; beat++) {
-    if (beat < beatCount && _isSameChord(chordOfBeat[beat], chordOfBeat[first])) continue;
-    final chord = chordOfBeat[first];
-    items.add(
-      TimelineChord(
-        chord: SongChord(
-          start: beatTimes[first],
-          end: beatTimes[beat],
-          rootPitchClass: chord == null ? null : pitchClass(chord.rootPitchClass!),
-          quality: chord?.quality ?? '',
-          bassPitchClass: chord?.bassPitchClass,
-        ),
-        firstBeat: first,
-        beatCount: beat - first,
-      ),
-    );
-    first = beat;
+
+  var filledUntil = Duration.zero;
+  for (final (index, chord) in chords.indexed) {
+    final start = chord.start < Duration.zero ? Duration.zero : chord.start;
+    var end = chord.end < songEnd ? chord.end : songEnd;
+    if (index + 1 < chords.length && chords[index + 1].start < end) end = chords[index + 1].start;
+    if (end <= start || isTooShort(start, end)) continue;
+    if (!isTooShort(filledUntil, start)) add(filledUntil, null);
+    add(start, chord);
+    filledUntil = end;
   }
-  return items;
+  if (starts.isEmpty || !isTooShort(filledUntil, songEnd)) add(filledUntil, null);
+
+  return [
+    for (final (index, (:at, :chord)) in starts.indexed)
+      _item(chord, at, index + 1 < starts.length ? starts[index + 1].at : songEnd, beatTimes),
+  ];
+}
+
+TimelineChord _item(SongChord? chord, Duration start, Duration end, List<Duration> beatTimes) {
+  final startBeat = _beatAt(beatTimes, start);
+  final endBeat = _beatAt(beatTimes, end);
+  // Half-way between two beats is the earlier box.
+  int nearestBox(double beat) => (beat - 0.5).ceil();
+  return TimelineChord(
+    chord: SongChord(
+      start: start,
+      end: end,
+      rootPitchClass: chord == null ? null : pitchClass(chord.rootPitchClass!),
+      quality: chord?.quality ?? '',
+      bassPitchClass: chord?.bassPitchClass,
+    ),
+    startBeat: startBeat,
+    endBeat: endBeat,
+    firstBox: nearestBox(startBeat),
+    boxCount: nearestBox(endBeat) - nearestBox(startBeat),
+  );
 }
 
 bool _isSameChord(SongChord? a, SongChord? b) =>

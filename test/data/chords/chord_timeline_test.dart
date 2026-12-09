@@ -20,7 +20,7 @@ ChordTimeline? timeline(List<SongChord> chords, {int lengthMs = 10000, List<Dura
     );
 
 List<(int?, int, int)> laid(ChordTimeline timeline) => [
-  for (final item in timeline.items) (item.chord.rootPitchClass, item.firstBeat, item.beatCount),
+  for (final item in timeline.items) (item.chord.rootPitchClass, item.firstBox, item.boxCount),
 ];
 
 void expectWhole(ChordTimeline timeline, int lengthMs) {
@@ -28,15 +28,18 @@ void expectWhole(ChordTimeline timeline, int lengthMs) {
   expect(timeline.items.last.chord.end, ms(lengthMs));
   for (var i = 0; i < timeline.items.length; i++) {
     final item = timeline.items[i];
-    expect(item.beatCount, greaterThan(0));
+    expect(item.boxCount, greaterThanOrEqualTo(0));
     expect(item.chord.end, greaterThan(item.chord.start));
-    if (i > 0) expect(item.firstBeat, timeline.items[i - 1].endBeat);
+    if (i > 0) {
+      expect(item.chord.start, timeline.items[i - 1].chord.end);
+      expect(item.firstBox, timeline.items[i - 1].endBox);
+    }
   }
-  expect(timeline.items.last.endBeat, timeline.beatCount);
+  expect(timeline.items.last.endBox, timeline.beatCount);
 }
 
 void main() {
-  test('chords go to their nearest beats, holes and the end have no chord', () {
+  test('the table has chords in their nearest boxes, holes and the end have no chord', () {
     final song = timeline([chord(980, 3040, 0), chord(3040, 5000, 7), chord(6000, 8000, 7)])!;
     expect(laid(song), [
       (null, 0, 2),
@@ -61,6 +64,26 @@ void main() {
     expect(song.nextOf(2), isNull, reason: 'the silence at the end is not next');
   });
 
+  test('a change between two beats happens at its real time', () {
+    // Beats every 500 ms: G starts on 2.5, F on 3, and A lasts less than a quarter of a beat.
+    final song = timeline([
+      chord(0, 1250, 0),
+      chord(1250, 1500, 7),
+      chord(1500, 4900, 5),
+      chord(4900, 5000, 9),
+      chord(5000, 10000, 2),
+    ])!;
+    expect([for (final item in song.items) item.chord.rootPitchClass], [0, 7, 5, 2]);
+    expect([for (final item in song.items) item.startBeat], [0, 2.5, 3, 10]);
+    expect(song.items[1].chord.start, ms(1250));
+    expect(song.items[1].beats, 0.5);
+    expect(song.indexAt(ms(1249)), 0);
+    expect(song.indexAt(ms(1250)), 1);
+    expect(song.nextOf(0)!.chord.start, ms(1250));
+    expect(laid(song), [(0, 0, 2), (7, 2, 1), (5, 3, 7), (2, 10, 10)]);
+    expectWhole(song, 10000);
+  });
+
   test('the same chord twice in a row is one', () {
     expect(laid(timeline([chord(0, 5000, 2), chord(5000, 10000, 2)])!), [(2, 0, 20)]);
   });
@@ -69,7 +92,7 @@ void main() {
     expect(timeline([]), isNull);
     expect(timeline([chord(0, 10000, null)]), isNull);
     expect(timeline([chord(500, 400, 3)]), isNull);
-    final hundreds = [for (var i = 0; i < 900; i++) chord(i * 70, i * 70 + 70, i % 12)];
+    final hundreds = [for (var i = 0; i < 300; i++) chord(i * 200, i * 200 + 200, i % 12)];
     for (final beats in [
       <Duration>[],
       [ms(3000)],
