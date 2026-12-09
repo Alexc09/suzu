@@ -19,6 +19,15 @@ class ReadyMadeChips extends ConsumerWidget {
 
   static const double _gap = 8;
 
+  /// The mood of each sound (design §1j, the user's pick "Own icons").
+  static IconData _iconOf(String id) => switch (id) {
+    'slowed' => AppIcons.nightlight,
+    'singAlong' => AppIcons.micExternalOn,
+    'lofi' => AppIcons.album,
+    'concertHall' => AppIcons.stadium,
+    _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without an icon'),
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -29,6 +38,7 @@ class ReadyMadeChips extends ConsumerWidget {
         _ReadyMadeChip(
           key: ValueKey(sound.id),
           name: wording.readyMadeName(sound.id),
+          icon: _iconOf(sound.id),
           isPicked: sound.id == pickedId,
           onTap: () => ref.read(effectsProvider.notifier).pickReadyMade(sound.id),
         ),
@@ -56,11 +66,13 @@ class _ReadyMadeChip extends StatefulWidget {
   const _ReadyMadeChip({
     super.key,
     required this.name,
+    required this.icon,
     required this.isPicked,
     required this.onTap,
   });
 
   final String name;
+  final IconData icon;
   final bool isPicked;
   final VoidCallback onTap;
 
@@ -69,8 +81,9 @@ class _ReadyMadeChip extends StatefulWidget {
 }
 
 class _ReadyMadeChipState extends State<_ReadyMadeChip> {
-  static const double _checkSize = 18;
-  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(start: 8, end: 14);
+  /// The icon is 1.3 times the text: 18 at the normal size, and it grows with large text.
+  static const double _iconToText = 1.3;
+  static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.only(start: 10, end: 14);
 
   @override
   void didUpdateWidget(_ReadyMadeChip old) {
@@ -101,6 +114,8 @@ class _ReadyMadeChipState extends State<_ReadyMadeChip> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final ink = widget.isPicked ? colors.onSecondaryContainer : colors.onSurface;
+    final textStyle = context.appText.filterChip.copyWith(color: ink);
+    final iconSize = MediaQuery.textScalerOf(context).scale(textStyle.fontSize!) * _iconToText;
     return Semantics(
       button: true,
       selected: widget.isPicked,
@@ -125,13 +140,10 @@ class _ReadyMadeChipState extends State<_ReadyMadeChip> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Its place is always kept, so a pick never moves the other chips.
-                  Visibility.maintain(
-                    visible: widget.isPicked,
-                    child: Icon(AppIcons.check, size: _checkSize, color: ink),
-                  ),
+                  // The check takes the icon's place at the same size, so a pick moves nothing.
+                  Icon(widget.isPicked ? AppIcons.check : widget.icon, size: iconSize, color: ink),
                   const SizedBox(width: AppSpacing.xs),
-                  Text(widget.name, style: context.appText.filterChip.copyWith(color: ink)),
+                  Text(widget.name, style: textStyle),
                 ],
               ),
             ),
