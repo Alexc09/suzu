@@ -1,7 +1,9 @@
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/smart_rules.dart';
+import '../../platform/models.dart' show ChordModel;
 import 'backup_analysis.dart';
+import 'backup_chords.dart';
 
 /// What a backup holds (docs/backup-format.md). Songs are listed once in [songs] and referred to
 /// by their place in that list, so the same song key is not written for every play.
@@ -24,6 +26,8 @@ class BackupDocument {
     this.soundSettings,
     this.smartPlaylists,
     this.analysis,
+    this.chordPicks,
+    this.chords,
   });
 
   final DateTime createdAt;
@@ -55,6 +59,13 @@ class BackupDocument {
   /// The AI results of a backup that was read; null when it has none this app can use. Not set on
   /// `BackupService.snapshot`: Undo keeps that in memory and leaves AI results alone.
   final BackupAnalysis? analysis;
+
+  /// The songs for which the user picked Fast or Detailed chords. Null in backups made before they
+  /// were included: a restore then leaves them as they are.
+  final List<BackupChordPick>? chordPicks;
+
+  /// The saved chords, with the same rules as [analysis].
+  final BackupChords? chords;
 
   /// Tag fixes as the screens count them: song fixes and "hide this label" of both kinds.
   int get tagFixCount => (labelFixes?.length ?? 0) + (tagFamilyFixes?.length ?? 0);
@@ -129,6 +140,13 @@ class BackupRating {
   final int song;
   final int stars;
   final DateTime ratedAt;
+}
+
+class BackupChordPick {
+  const BackupChordPick({required this.song, required this.model});
+
+  final int song;
+  final ChordModel model;
 }
 
 class BackupPlayEvent {

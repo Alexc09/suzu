@@ -23,7 +23,15 @@ String songChordsToJsonText(SongChords song) => jsonEncode({
 /// Null when [text] is damaged: the song then counts as not analysed, and can be analysed again.
 SongChords? songChordsFromJsonText(String text, ChordModel model) {
   try {
-    final json = jsonDecode(text);
+    return songChordsFromJson(jsonDecode(text), model);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// The same from [songChordsToJsonText]'s decoded JSON.
+SongChords? songChordsFromJson(Object? json, ChordModel model) {
+  try {
     if (json case {
       'key': final int? key,
       'minor': final bool isMinor,

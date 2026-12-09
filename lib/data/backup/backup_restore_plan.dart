@@ -1,5 +1,6 @@
 import '../logic/song_sort.dart';
 import '../database/enums.dart';
+import '../../platform/models.dart' show ChordModel;
 import 'backup_document.dart';
 import 'backup_song_matcher.dart';
 
@@ -16,6 +17,7 @@ class RestorePlan {
     this.tagFamilyFixes,
     this.pinnedLabels,
     this.smartPlaylists,
+    this.chordPicks,
   });
 
   final List<
@@ -48,6 +50,9 @@ class RestorePlan {
 
   /// Replaces every smart playlist. No songs to find: their rules name no song.
   final List<BackupSmartPlaylist>? smartPlaylists;
+
+  /// Fast or Detailed chords by song id. Replaces every pick.
+  final Map<int, ChordModel>? chordPicks;
 }
 
 /// What could not come back because its song is not on this phone, per kind, and which songs.
@@ -184,6 +189,13 @@ class RestoreSkips {
     ));
   }
 
+  // A pick whose song is not here is nothing to tell the user about, so it counts as no skip.
+  final chordPicks = <int, ChordModel>{};
+  for (final pick in document.chordPicks ?? const <BackupChordPick>[]) {
+    final id = match.songIds[pick.song];
+    if (id != null) chordPicks.putIfAbsent(id, () => pick.model);
+  }
+
   final plan = RestorePlan(
     playlists: playlists,
     favourites: document.favourites == null ? null : favourites,
@@ -193,6 +205,7 @@ class RestoreSkips {
     tagFamilyFixes: document.tagFamilyFixes == null ? null : tagFamilyFixes,
     pinnedLabels: document.pinnedLabels,
     smartPlaylists: document.smartPlaylists,
+    chordPicks: document.chordPicks == null ? null : chordPicks,
   );
   final skips = RestoreSkips(
     playlistSongs: playlistSongsSkipped,

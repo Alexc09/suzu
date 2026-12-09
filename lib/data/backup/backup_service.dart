@@ -10,10 +10,12 @@ import '../database/app_database.dart';
 import '../playlist_import/playlist_importer.dart' show BackgroundRunner;
 import '../logic/embedding_codec.dart';
 import '../queries/backup_analysis_queries.dart';
+import '../queries/backup_chords_queries.dart';
 import '../queries/backup_queries.dart';
 import '../settings/backup_settings_store.dart';
 import '../settings/key_value_settings.dart';
 import 'backup_analysis.dart';
+import 'backup_chords.dart';
 import 'backup_document.dart';
 import 'backup_file_names.dart';
 import 'backup_folder.dart';
@@ -86,7 +88,7 @@ class BackupService {
   /// Zipping, unzipping and matching run away from the UI thread; tests may run them in place.
   final BackgroundRunner runInBackground;
 
-  /// Everything a backup made now would hold, but the AI results.
+  /// Everything a backup made now would hold, but the AI results and the saved chords.
   Future<BackupDocument> snapshot() async {
     final saved = await _settings.readAll();
     return _db.readBackupSnapshot(
@@ -117,8 +119,16 @@ class BackupService {
   Future<Uint8List> _encodeWithAnalysis(BackupDocument document) async {
     final maxBytes = _tuning.maxAnalysisBytes;
     final analysis = await _db.readBackupAnalysis(maxSongs: maxBytes ~/ embeddingBytes);
+    final maxChordsBytes = _tuning.maxChordsBytes;
+    final chords = await _db.readBackupChords(maxBytes: maxChordsBytes);
     return runInBackground(
-      () => encodeBackupZip(document, analysis: analysis, maxAnalysisBytes: maxBytes),
+      () => encodeBackupZip(
+        document,
+        analysis: analysis,
+        maxAnalysisBytes: maxBytes,
+        chords: chords,
+        maxChordsBytes: maxChordsBytes,
+      ),
     );
   }
 
@@ -152,17 +162,20 @@ class BackupService {
   Future<BackupDocument> read(Uint8List bytes) {
     final maxJsonBytes = _tuning.maxBackupJsonBytes;
     final maxAnalysisBytes = _tuning.maxAnalysisBytes;
+    final maxChordsBytes = _tuning.maxChordsBytes;
     return runInBackground(
       () => decodeBackupZip(
         bytes,
         maxJsonBytes: maxJsonBytes,
         maxAnalysisBytes: maxAnalysisBytes,
+        maxChordsBytes: maxChordsBytes,
       ),
     );
   }
 
   /// Replaces playlists, favourites, ratings, tag fixes, pins, settings and sound settings with
-  /// [backup]'s, adds its plays to the history, and gives songs without AI results the backup's.
+  /// [backup]'s, adds its plays to the history, and gives songs without AI results or chords the
+  /// backup's.
   /// How things were first is kept in the outcome for Undo, and
   /// saved in the folder too when one is picked.
   Future<RestoreOutcome> restore(BackupDocument backup) async {
@@ -176,6 +189,7 @@ class BackupService {
     final addedPlayIds = await _db.applyRestorePlan(plan);
     if (backup.settings case final restored?) await _replaceSettings(restored);
     final addedAnalysis = await _restoreAnalysis(backup.analysis, songs);
+    await _restoreChords(backup.chords, songs);
     return RestoreOutcome(
       restored: backup,
       skips: skips,
@@ -196,7 +210,9 @@ class BackupService {
   ) async {
     if (analysis == null) return const [];
     try {
-      final placeBySongId = await _matchAnalysis(analysis, songs);
+      final placeBySongId = await _matchAnalysis([
+        for (final song in analysis.songs) song.song,
+      ], songs);
       final mediaStoreIds = await _db.presentSongsWithoutAnalysis();
       final added = [
         for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
@@ -218,8 +234,24 @@ class BackupService {
     }
   }
 
-  Future<Map<int, int>> _matchAnalysis(BackupAnalysis analysis, List<MatchableSong> songs) {
-    final keys = [for (final song in analysis.songs) song.song];
+  /// Fills in the saved chords of [songs] that have none of that model. Undo leaves them, as it does
+  /// the AI results. A problem here never undoes or stops the rest of the restore.
+  Future<void> _restoreChords(BackupChords? chords, List<MatchableSong> songs) async {
+    if (chords == null) return;
+    try {
+      final placeBySongId = await _matchAnalysis([
+        for (final song in chords.songs) song.song,
+      ], songs);
+      await _db.addMissingChords([
+        for (final MapEntry(key: songId, value: place) in placeBySongId.entries)
+          for (final result in chords.songs[place].results) result.copyWith(songId: songId),
+      ], {for (final song in songs) song.id: song.durationMs});
+    } on Exception catch (error, stack) {
+      debugPrint('Restore: the chords could not be saved: $error\n$stack');
+    }
+  }
+
+  Future<Map<int, int>> _matchAnalysis(List<BackupSongKey> keys, List<MatchableSong> songs) {
     final present = songs.where((song) => !song.isMissing).toList();
     final tolerance = _tuning.restoreDurationToleranceSeconds;
     return runInBackground(
@@ -273,6 +305,7 @@ class BackupService {
           tagFamilyFixes: plan.tagFamilyFixes,
           pinnedLabels: plan.pinnedLabels,
           smartPlaylists: plan.smartPlaylists,
+          chordPicks: plan.chordPicks,
         ),
       );
       await _db.deletePlayEvents(outcome.addedPlayIds);

@@ -166,6 +166,10 @@ class ChordsSettingsController extends Notifier<ChordsSettings> {
     if (ref.mounted) state = saved;
   }
 
+  /// After a restore wrote the settings file. The old values stay until the new ones are read: with
+  /// the defaults in between, a running detailed analysis would stop.
+  Future<void> reloadSaved() => _restoring = _restore();
+
   /// Waits for the saved values first, so an early change never saves defaults over them.
   Future<void> change(ChordsSettings Function(ChordsSettings settings) update) async {
     await _restoring;

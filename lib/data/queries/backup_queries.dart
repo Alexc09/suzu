@@ -73,6 +73,7 @@ extension BackupQueries on AppDatabase {
       pinnedLabels,
     )..orderBy([(p) => OrderingTerm(expression: p.position)])).get();
     final smartRows = await smartPlaylistQueries.all();
+    final chordPickRows = await select(songChordPicks).get();
 
     final songKeys = <BackupSongKey>[];
     final placeBySongId = <int, int>{};
@@ -83,6 +84,7 @@ extension BackupQueries on AppDatabase {
       for (final p in playRows) p.songId,
       for (final f in labelFixRows) ?f.songId,
       for (final f in familyFixRows) ?f.songId,
+      for (final p in chordPickRows) p.songId,
     };
     final songQuery = selectOnly(songs)
       ..addColumns([
@@ -169,6 +171,9 @@ extension BackupQueries on AppDatabase {
           ),
       ],
       pinnedLabels: [for (final p in pinRows) BackupPinnedLabel(kind: p.kind, label: p.label)],
+      chordPicks: [
+        for (final p in chordPickRows) BackupChordPick(song: place(p.songId), model: p.model),
+      ],
       settings: settings,
       soundSettings: soundSettings,
       smartPlaylists: [
@@ -308,6 +313,15 @@ extension BackupQueries on AppDatabase {
               sortKey: Value(p.sort?.key.name),
               isSortDescending: Value(p.sort?.isDescending),
             ),
+        ]),
+      );
+    }
+    if (plan.chordPicks case final planned?) {
+      await delete(songChordPicks).go();
+      await batch(
+        (batch) => batch.insertAll(songChordPicks, [
+          for (final MapEntry(key: songId, value: model) in planned.entries)
+            SongChordPicksCompanion.insert(songId: Value(songId), model: model),
         ]),
       );
     }

@@ -7,6 +7,7 @@ class BackupTuning {
     this.restoreDurationToleranceSeconds = 2,
     this.maxBackupMegabytes = 64,
     this.maxAnalysisMegabytes = 128,
+    this.maxChordsMegabytes = 64,
   });
 
   factory BackupTuning._read(_Reader r) {
@@ -26,6 +27,7 @@ class BackupTuning {
         min: 1,
         max: 1024,
       ),
+      maxChordsMegabytes: r.integer('maxChordsMegabytes', d.maxChordsMegabytes, min: 1, max: 1024),
     );
   }
 
@@ -46,9 +48,14 @@ class BackupTuning {
   /// ones are left out and the rest restores; a new backup stops adding songs' results there.
   final int maxAnalysisMegabytes;
 
+  /// The same for a backup's saved chords (`chords.json`).
+  final int maxChordsMegabytes;
+
   int get maxBackupJsonBytes => maxBackupMegabytes * _bytesPerMegabyte;
 
   int get maxAnalysisBytes => maxAnalysisMegabytes * _bytesPerMegabyte;
+
+  int get maxChordsBytes => maxChordsMegabytes * _bytesPerMegabyte;
 
   static const int _bytesPerMegabyte = 1024 * 1024;
 }

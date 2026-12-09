@@ -2,7 +2,9 @@ import '../logic/song_sort.dart';
 import '../database/enums.dart';
 import '../logic/old_sound_tags.dart';
 import '../logic/smart_rules.dart';
+import '../../platform/models.dart' show ChordModel;
 import 'backup_analysis.dart';
+import 'backup_chords.dart';
 import 'backup_document.dart';
 import 'backup_file_exception.dart';
 
@@ -92,14 +94,18 @@ Map<String, Object?> backupToJson(BackupDocument document) => {
           if (playlist.sort case final sort?) 'sort': _sortToJson(sort),
         },
     ],
+  if (document.chordPicks case final picks?)
+    'chordPicks': [
+      for (final pick in picks) {'song': pick.song, 'model': pick.model.name},
+    ],
   'settings': ?document.settings,
   'soundSettings': ?document.soundSettings,
 };
 
 /// Reads `backup.json`'s decoded JSON. Throws [BackupFileException]. An entry with an enum value
 /// this version does not know (a newer app's fix kind) is skipped, so newer backups still restore.
-/// [analysis] comes from the zip's other files.
-BackupDocument backupFromJson(Object? json, {BackupAnalysis? analysis}) {
+/// [analysis] and [chords] come from the zip's other files.
+BackupDocument backupFromJson(Object? json, {BackupAnalysis? analysis, BackupChords? chords}) {
   if (json is! Map<String, Object?> || json['format'] != backupFormatId) {
     throw const BackupFileException(BackupFileProblem.notABackup, 'no backup format marker');
   }
@@ -114,7 +120,7 @@ BackupDocument backupFromJson(Object? json, {BackupAnalysis? analysis}) {
     );
   }
   try {
-    return _Reader(json).document(analysis);
+    return _Reader(json).document(analysis, chords);
   } on _DamagedEntry catch (e) {
     throw BackupFileException(BackupFileProblem.damaged, e.message);
   }
@@ -151,7 +157,7 @@ class _Reader {
   final Map<String, Object?> _json;
   int _songCount = 0;
 
-  BackupDocument document(BackupAnalysis? analysis) {
+  BackupDocument document(BackupAnalysis? analysis, BackupChords? chords) {
     final songs = _list('songs', _song) ?? const <BackupSongKey>[];
     _songCount = songs.length;
     final settings = _json['settings'];
@@ -174,6 +180,8 @@ class _Reader {
       soundSettings: soundSettings as Map<String, Object?>?,
       smartPlaylists: _list('smartPlaylists', _smartPlaylist),
       analysis: analysis,
+      chordPicks: _chordPicks(),
+      chords: chords,
     );
   }
 
@@ -187,6 +195,18 @@ class _Reader {
         if (entry is Map<String, Object?>) ?read(entry) else _damaged('$key entry'),
     ];
   }
+
+  /// Only a convenience, so a damaged pick is skipped and never stops a restore.
+  List<BackupChordPick>? _chordPicks() => switch (_json['chordPicks']) {
+    final List<Object?> picks => [
+      for (final pick in picks)
+        if (pick case {'song': final int song, 'model': final String name}
+            when song >= 0 && song < _songCount)
+          for (final model in ChordModel.values)
+            if (model.name == name) BackupChordPick(song: song, model: model),
+    ],
+    _ => null,
+  };
 
   static BackupSongKey _song(Map<String, Object?> e) => BackupSongKey(
     path: _string(e, 'path'),
