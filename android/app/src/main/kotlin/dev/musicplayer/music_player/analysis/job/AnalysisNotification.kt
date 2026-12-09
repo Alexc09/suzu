@@ -1,52 +1,29 @@
 package dev.musicplayer.music_player.analysis.job
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
-import dev.musicplayer.music_player.MainActivity
 import dev.musicplayer.music_player.R
 
-/**
- * The small, silent notification Android requires while the worker runs as a foreground service
- * (so it is not stopped after 10 minutes). Type mediaProcessing on Android 15+, dataSync before
- * (its documented uses include local file processing).
- */
+/** What the library analysis' [WorkNotification] shows. */
 class AnalysisNotification(private val context: Context) {
+    private val notification = WorkNotification(context, WorkNotification.LIBRARY_ID)
 
     /**
      * Asks WorkManager to run the worker as a foreground service, showing [state]'s progress
      * and the time left for [musicLeftMs] of music.
      * Android refuses this while the app is in the background (for example the charger was
-     * plugged in later); the worker then runs as normal background work, which WorkManager stops
-     * after about 10 minutes and starts again later. The worker asks again before each song, so
-     * the notification shows up once the user opens the app. Returns whether it worked.
+     * plugged in later). The worker asks again before each song, so the notification shows up once
+     * the user opens the app. Returns whether it worked.
      */
     suspend fun tryPromote(worker: CoroutineWorker, state: AnalysisJobState, musicLeftMs: () -> Long?): Boolean =
-        try {
-            worker.setForeground(info(state, musicLeftMs))
-            true
-        } catch (e: IllegalStateException) {
-            lastRefusal = e.message
-            false
-        }
+        notification.tryPromote(worker) { builder -> fill(builder, contentOf(state, musicLeftMs)) }
 
     /** Why Android last refused [tryPromote], for the log. */
-    var lastRefusal: String? = null
-        private set
+    val lastRefusal: String? get() = notification.lastRefusal
 
-    private fun info(state: AnalysisJobState, musicLeftMs: () -> Long?): ForegroundInfo {
-        createChannel()
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_analysis_notification)
-        val content = contentOf(state, musicLeftMs)
+    private fun fill(builder: NotificationCompat.Builder, content: Content) {
         builder.setContentTitle(textOf(content.title))
         if (content.text != null) {
             val text = textOf(content.text)
@@ -54,42 +31,9 @@ class AnalysisNotification(private val context: Context) {
             // Two sentences: opened, Android then shows all of them, also with large text.
             if (content.isLongText) builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
-        val notification = builder
-            .setContentIntent(openApp())
-            .setOngoing(true)
-            .setSilent(true)
-            .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
-        } else {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        }
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(NOTIFICATION_ID, notification, type)
-        } else {
-            ForegroundInfo(NOTIFICATION_ID, notification)
-        }
     }
 
     private fun textOf(words: Words): String = context.getString(words.id, *words.numbers.toTypedArray())
-
-    private fun openApp(): PendingIntent = PendingIntent.getActivity(
-        context,
-        0,
-        Intent(context, MainActivity::class.java),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val manager = context.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.analysis_notification_channel), NotificationManager.IMPORTANCE_LOW),
-        )
-    }
 
     /**
      * What the notification shows: [done] of [total], with the same words as Home.
@@ -175,10 +119,5 @@ class AnalysisNotification(private val context: Context) {
             val done = state.doneCount
             return Progress(done, maxOf(state.totalCount, done + AnalysisJobPlan.fullCount(state)), isFillIn = false)
         }
-
-        private const val CHANNEL_ID = "song-analysis"
-
-        /** Media3's playback notification uses 1001. */
-        private const val NOTIFICATION_ID = 2001
     }
 }

@@ -15,7 +15,7 @@ class ChordJobsTest {
     private val none = SongChords(emptyList(), emptyList(), null, false)
     private val jobs = ChordJobs(
         { scheduled++ },
-        { request, onProgress, isCancelled ->
+        { request, _, onProgress, isCancelled ->
             analysed.add(request.songId)
             work(request, onProgress, isCancelled)
         },
@@ -88,5 +88,35 @@ class ChordJobsTest {
         jobs.add(song(1))
         assertEquals(1, analysed.size)
         assertEquals(listOf<ChordEvent>(ChordEvent.Finished(song(1), none)), events)
+    }
+
+    @Test
+    fun aStoppedSongKeepsWhatItHasForTheNextRun() {
+        val given = ArrayList<UnfinishedSong>()
+        var isStopped = false
+        val jobs = ChordJobs({}, { _, unfinished, _, isCancelled ->
+            given.add(unfinished)
+            if (given.size == 1) isStopped = true
+            if (isCancelled()) throw CancellationException()
+            none
+        })
+        jobs.add(song(1, ChordModel.DETAILED))
+        jobs.runAll { isStopped }
+        assertTrue(jobs.isBusy.value)
+        isStopped = false
+        jobs.runAll { isStopped }
+        assertEquals(2, given.size)
+        assertTrue(given[0] === given[1])
+        assertFalse(jobs.isBusy.value)
+    }
+
+    @Test
+    fun onlyDetailedChordsAreLongWork() {
+        jobs.add(song(1))
+        assertFalse(jobs.hasLongWork.value)
+        jobs.add(song(2, ChordModel.DETAILED))
+        assertTrue(jobs.hasLongWork.value)
+        jobs.cancel(2)
+        assertFalse(jobs.hasLongWork.value)
     }
 }
