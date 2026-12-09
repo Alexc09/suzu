@@ -8,6 +8,7 @@ import 'package:music_player/core/widgets/empty_state.dart';
 import 'package:music_player/core/widgets/list_skeleton.dart';
 import 'package:music_player/data/database/enums.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/long_mix.dart' show tempoKeyMiddleMinutes;
 
 import 'choice_rows.dart';
 import 'ai_guess_card.dart';
@@ -76,17 +77,19 @@ class _Body extends StatelessWidget {
         _GuessBlock(data: data, field: field),
         SheetGroupLabel(l10n.tagFixPickRight),
         WrongTagPicker(data: data, field: field, onChoose: choose),
-        ChoiceGroup(
-          children: [
-            ChoiceRow(
-              icon: AppIcons.block,
-              title: l10n.tagFixNone,
-              subtitle: l10n.tagFixNoneDetail(field.name),
-              isSelected: current == none,
-              onTap: () => choose(none),
-            ),
-          ],
-        ),
+        // "Mix or one piece?" has no "None of these" (design §1k).
+        if (none != null)
+          ChoiceGroup(
+            children: [
+              ChoiceRow(
+                icon: AppIcons.block,
+                title: l10n.tagFixNone,
+                subtitle: l10n.tagFixNoneDetail(field.name),
+                isSelected: current == none,
+                onTap: () => choose(none),
+              ),
+            ],
+          ),
         // One note at the end (design `.why.sty-quiet`, after the list's 8).
         SheetNote(icon: AppIcons.smartphone, text: l10n.tagFixStaysInApp, top: 0),
       ],
@@ -94,13 +97,14 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// "None of these / don't tag" for [field].
-TagChoice _noneChoice(LabelField field) => switch (field) {
+/// "None of these / don't tag" for [field]; null when the sheet has none.
+TagChoice? _noneChoice(LabelField field) => switch (field) {
   LabelField.style => const StyleChoice(null),
   LabelField.language => const LanguageChoice(null),
   LabelField.vocals => const VoiceChoice(hasSinging: null),
   LabelField.bpm => const TempoChoice(null),
   LabelField.key => const KeyChoice(null),
+  LabelField.longFile => null,
 };
 
 /// "The AI guessed" (spec §4.12). The "Fixed by you" mark, "AI said" and
@@ -114,7 +118,10 @@ class _GuessBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AiGuessCard(children: _guess(l10n));
+    return AiGuessCard(
+      title: field == LabelField.longFile ? l10n.tagFixAppGuessed : null,
+      children: _guess(l10n),
+    );
   }
 
   List<Widget> _guess(AppLocalizations l10n) {
@@ -150,6 +157,28 @@ class _GuessBlock extends StatelessWidget {
                 ? l10n.tagFixLanguageSure(percentOf(probability))
                 : l10n.tagFixLanguageTooUnsure(percentOf(probability)),
           ),
+        ];
+      case LabelField.longFile:
+        final guess = data.longFileGuess;
+        final word = guess.mixWord;
+        return [
+          AiGuessValue(aiGuessText(l10n, data, field)),
+          AiGuessNote(
+            guess.isMix && word != null
+                ? l10n.tagFixLongMixNote(data.longMixMinutes, word)
+                : l10n.tagFixLongOnePieceNote(data.longMixMinutes),
+          ),
+        ];
+      case LabelField.bpm || LabelField.key when data.longFile.isMix:
+        // A mix: the AI's tempo or key is of one part only (design §1k).
+        final bpm = data.aiBpm;
+        final key = data.aiMusicalKey;
+        return [
+          AiGuessValue(l10n.tagFixMixGuess),
+          if (field == LabelField.bpm && bpm != null)
+            AiGuessNote(l10n.tagFixMixHeardTempo(tempoKeyMiddleMinutes, bpm.round()))
+          else if (field == LabelField.key && key != null)
+            AiGuessNote(l10n.tagFixMixHeardKey(tempoKeyMiddleMinutes, keyText(l10n, key))),
         ];
       case LabelField.vocals || LabelField.bpm || LabelField.key:
         return [AiGuessValue(aiGuessText(l10n, data, field))];

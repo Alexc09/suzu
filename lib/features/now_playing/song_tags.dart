@@ -1,6 +1,7 @@
 import '../../data/config/tuning.dart';
 import '../../data/database/app_database.dart';
 import '../../data/logic/labels.dart';
+import '../../data/logic/long_mix.dart';
 import '../../data/logic/song_facts.dart' show songEnergy, songEnergyScalePosition;
 import '../../data/queries/analysis_queries.dart' show moodInstrumentScoresOf;
 
@@ -76,6 +77,7 @@ class SongTags {
     this.isTempoFixed = false,
     this.isKeyFixed = false,
     this.ai = const SongAiGuess(),
+    this.longFile = LongFileState.short,
   });
 
   final StyleConfidence styleConfidence;
@@ -117,6 +119,11 @@ class SongTags {
 
   /// The AI's own guesses, for "AI said: …" on a fixed row.
   final SongAiGuess ai;
+
+  /// Whether the file is a long mix of many songs (design §1k), with the user's answer.
+  final LongFileState longFile;
+
+  bool get isMix => longFile.isMix;
 }
 
 /// What the AI guessed before any fix, for "AI said: …" in Song info.
@@ -152,6 +159,7 @@ SongTags songTags(
   SongTagTuning words, {
   List<TagFamilyFix> familyFixes = const [],
   Set<String> hiddenLanguages = const {},
+  LongFileGuess longFile = LongFileGuess.short,
 }) {
   final guesses = [
     (analysis.style1, analysis.style1Score),
@@ -221,10 +229,13 @@ SongTags songTags(
 
   final bpmFix = _lastSheetFix(fixes, LabelField.bpm);
   final keyFix = _lastSheetFix(fixes, LabelField.key);
+  final longFileState = LongFileState(guess: longFile, userSaysMix: userSaysMix(userFixes));
+  // A mix has no tempo or key of its own; one the user set still shows (design §1k).
+  final isMix = longFileState.isMix;
 
   final aiBpm = analysis.bpm?.round();
   final bpm = bpmFix == null
-      ? aiBpm
+      ? (isMix ? null : aiBpm)
       : bpmFix.action == LabelFixAction.set
       ? int.tryParse(bpmFix.value ?? '')
       : null;
@@ -250,12 +261,13 @@ SongTags songTags(
         ? Tempo.medium
         : Tempo.fast,
     musicalKey: keyFix == null
-        ? analysis.musicalKey
+        ? (isMix ? null : analysis.musicalKey)
         : keyFix.action == LabelFixAction.set
         ? keyFix.value
         : null,
     isTempoFixed: bpmFix != null,
     isKeyFixed: keyFix != null,
+    longFile: longFileState,
     ai: SongAiGuess(
       styleName: present.isEmpty ? null : shortStyleName(present.first.$1),
       hasVocals: analysis.hasVocals,

@@ -207,6 +207,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
         isHintStrong: isHintStrong,
         isFixed: isFixed,
         aiSaid: isFixed ? tags.aiSaid(l10n, field) : null,
+        isAppGuess: field == LabelField.longFile,
         onUndo: onUndo == null ? null : () => onUndo(field),
         onWrong: () => onWrong(field),
       );
@@ -214,14 +215,28 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
 
     final tempo = tags.tempoValue(l10n);
     final key = tags.keyValue(l10n);
+    final longFile = tags.longFileValue(l10n);
+    final mixStyleHint = tags.mixStyleHint(l10n);
+    // A mix's language comes from one part of it (design §1k).
+    final mixLanguageHint = tags.isMix && tags.language is LanguageShown && !tags.isLanguageFixed
+        ? l10n.songInfoMixLanguage
+        : null;
     return [
+      if (longFile != null)
+        row(
+          LabelField.longFile,
+          tags.isMix ? AppIcons.queueMusic : AppIcons.audioFile,
+          l10n.songInfoLongFileLabel,
+          longFile.value,
+          hint: longFile.hint,
+        ),
       row(
         LabelField.style,
         AppIcons.graphicEq,
         l10n.nowPlayingStyleLabel,
         tags.styleValue(l10n),
-        hint: tags.styleHint(l10n),
-        isHintStrong: tags.styleConfidence == StyleConfidence.sure,
+        hint: mixStyleHint ?? tags.styleHint(l10n),
+        isHintStrong: mixStyleHint == null && tags.styleConfidence == StyleConfidence.sure,
       ),
       row(LabelField.vocals, AppIcons.mic, l10n.nowPlayingVoiceLabel, tags.voiceValue(l10n)),
       row(
@@ -229,10 +244,24 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
         AppIcons.translate,
         l10n.nowPlayingLanguageLabel,
         tags.languageValue(l10n),
-        hint: tags.languageHint(l10n),
+        hint: mixLanguageHint ?? tags.languageHint(l10n),
       ),
-      if (tempo != null) row(LabelField.bpm, AppIcons.speed, l10n.nowPlayingTempoLabel, tempo),
-      if (key != null) row(LabelField.key, AppIcons.musicNote, l10n.nowPlayingKeyLabel, key),
+      if (tempo != null)
+        row(
+          LabelField.bpm,
+          AppIcons.speed,
+          l10n.nowPlayingTempoLabel,
+          tempo,
+          hint: tags.mixChangesHint(l10n, LabelField.bpm),
+        ),
+      if (key != null)
+        row(
+          LabelField.key,
+          AppIcons.musicNote,
+          l10n.nowPlayingKeyLabel,
+          key,
+          hint: tags.mixChangesHint(l10n, LabelField.key),
+        ),
     ];
   }
 
@@ -242,6 +271,7 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
       icon: AppIcons.mood,
       label: l10n.nowPlayingMoodLabel,
       value: tags.moodValue(l10n),
+      hint: tags.mixMoodHint(l10n),
       keepsWordsWhole: true,
       isFixed: isFixed,
       aiSaid: isFixed ? tags.aiSaidMoods(l10n) : null,

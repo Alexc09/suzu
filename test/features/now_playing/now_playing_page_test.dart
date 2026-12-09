@@ -448,6 +448,38 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a long mix: the chip says Mix, Song info starts with "Long file" and shows '
+      '"Mix" for tempo and key, in hours', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    // A made-up 1 h 12 min file with "Mix" in its title.
+    await tester.runAsync(
+      () => (db.update(db.songs)..where((s) => s.id.equals(ids[0]))).write(
+        const SongsCompanion(title: Value('Rainy Cafe Jazz Mix'), durationMs: Value(4320000)),
+      ),
+    );
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Mix · K-pop'), findsOneWidget);
+    expect(find.text('Sounds like: K-pop'), findsNothing);
+    expect(find.text('1:12:00'), findsWidgets);
+
+    await tapText(tester, 'Song info');
+    expect(find.text('Long file'), findsOneWidget);
+    expect(find.text('Mix of many songs'), findsOneWidget);
+    expect(find.text('Tempo and key change from song to song'), findsOneWidget);
+    expect(find.text('Mix'), findsNWidgets(2));
+    expect(find.text('Changes from song to song'), findsNWidgets(2));
+    expect(find.text('A blend of the whole mix'), findsWidgets);
+    expect(
+      tester.getTopLeft(find.text('Long file')).dy,
+      lessThan(tester.getTopLeft(find.text('Style')).dy),
+      reason: '"Long file" is the first tag row',
+    );
+    await expectAccessibleTapTargets(tester);
+    await finish(tester);
+  });
+
   testWidgets('a song with no analysis has no chip and says "Not analysed yet"', (tester) async {
     usePhoneWindow(tester);
     await start(tester);

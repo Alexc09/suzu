@@ -79,6 +79,28 @@ void main() {
     );
   });
 
+  testWidgets('a long mix chip says "Mix", unless the user fixed the style', (tester) async {
+    Widget chip(AiTagConfidence confidence) => AiTagChip(
+      confidence: confidence,
+      styleNames: const ['Ambient', 'Jazz'],
+      isMix: true,
+    );
+    await tester.pumpWidget(
+      themedApp(
+        Column(
+          children: [
+            chip(AiTagConfidence.sure),
+            chip(AiTagConfidence.maybe),
+            chip(AiTagConfidence.fixedByYou),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('Mix · Ambient'), findsOneWidget);
+    expect(find.text('Mix of many songs'), findsOneWidget);
+    expect(find.text('Sounds like: Ambient · Jazz'), findsOneWidget);
+  });
+
   testWidgets('a list has Search in its top bar, and ⋮ only with choices of its own', (
     tester,
   ) async {

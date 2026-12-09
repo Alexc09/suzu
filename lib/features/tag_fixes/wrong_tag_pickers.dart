@@ -39,7 +39,38 @@ class WrongTagPicker extends StatelessWidget {
     LabelField.vocals => _VoicePicker(data: data, onChoose: onChoose),
     LabelField.bpm => _TempoPicker(data: data, onChoose: onChoose),
     LabelField.key => _KeyPicker(data: data, onChoose: onChoose),
+    LabelField.longFile => _LongFilePicker(data: data, onChoose: onChoose),
   };
+}
+
+/// "This is a mix" / "This is one piece" (design §1k). A tap saves at once.
+class _LongFilePicker extends StatelessWidget {
+  const _LongFilePicker({required this.data, required this.onChoose});
+
+  final WrongTagData data;
+  final ValueChanged<TagChoice> onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isMix = data.longFile.isMix;
+    return ChoiceGroup(
+      children: [
+        ChoiceRow(
+          title: l10n.tagFixThisIsMix,
+          subtitle: l10n.tagFixThisIsMixDetail,
+          isSelected: isMix,
+          onTap: () => onChoose(const LongFileChoice(isMix: true)),
+        ),
+        ChoiceRow(
+          title: l10n.tagFixThisIsOnePiece,
+          subtitle: l10n.tagFixThisIsOnePieceDetail,
+          isSelected: !isMix,
+          onTap: () => onChoose(const LongFileChoice(isMix: false)),
+        ),
+      ],
+    );
+  }
 }
 
 /// Style and language: a search field over the AI's list, then the matches

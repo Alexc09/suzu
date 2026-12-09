@@ -5,6 +5,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/labels/style_catalogue.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/long_mix.dart';
 import 'package:music_player/data/providers.dart';
 
 import 'tag_fix.dart';
@@ -39,6 +40,8 @@ class WrongTagData {
     required this.knownStyles,
     required this.labelTuning,
     required this.tagTuning,
+    this.longFileGuess = LongFileGuess.short,
+    this.longMixMinutes = 20,
   });
 
   final int songId;
@@ -71,6 +74,14 @@ class WrongTagData {
   final List<String> knownStyles;
   final LabelTuning labelTuning;
   final SongTagTuning tagTuning;
+
+  /// What the long-mix rule says about the file (design §1k), and its minute limit.
+  final LongFileGuess longFileGuess;
+  final int longMixMinutes;
+
+  /// The file's mix state after the user's answer.
+  LongFileState get longFile =>
+      LongFileState(guess: longFileGuess, userSaysMix: userSaysMix(fixes));
 
   /// The user's choice for [field], or null when it shows the AI's guess.
   TagChoice? choiceFor(LabelField field) => currentChoice(field, fixes);
@@ -130,6 +141,13 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
     knownStyles: knownStyles,
     labelTuning: tuning.labels,
     tagTuning: tuning.songTags,
+    longFileGuess: longFileGuess(
+      durationMs: song.durationMs,
+      title: song.title,
+      fileName: song.fileName,
+      tuning: tuning.longMixes,
+    ),
+    longMixMinutes: tuning.longMixes.minMinutes,
   );
 });
 

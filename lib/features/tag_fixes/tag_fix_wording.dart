@@ -57,6 +57,8 @@ String aiGuessText(AppLocalizations l10n, WrongTagData data, LabelField field) {
       return key == null
           ? l10n.tagFixUnknown
           : l10n.tagFixKeyGuess(keyText(l10n, key));
+    case LabelField.longFile:
+      return data.longFileGuess.isMix ? l10n.songInfoLongFileMix : l10n.songInfoLongFileOnePiece;
   }
 }
 
@@ -85,6 +87,7 @@ String fixDoneText(
     KeyChoice(:final musicalKey?) => l10n.tagFixKeySet(
       keyText(l10n, musicalKey),
     ),
+    LongFileChoice(:final isMix) => isMix ? l10n.tagFixMarkedMix : l10n.tagFixMarkedOnePiece,
     _ => removed(),
   };
 }

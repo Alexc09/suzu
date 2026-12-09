@@ -81,5 +81,8 @@ Future<void> backToTagAiGuess(
   final actions = ProviderScope.containerOf(context, listen: false).read(tagFixActionsProvider);
   final l10n = AppLocalizations.of(context);
   await actions.backToAiGuess(songId, field);
-  if (context.mounted) showAppSnackBar(context, message: l10n.tagFixBackToAi);
+  if (!context.mounted) return;
+  // "Mix or one piece?" was the app's rule's guess, not the AI's (design §1k).
+  final message = field == LabelField.longFile ? l10n.tagFixBackToApp : l10n.tagFixBackToAi;
+  showAppSnackBar(context, message: message);
 }

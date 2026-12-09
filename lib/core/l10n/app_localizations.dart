@@ -5249,7 +5249,7 @@ abstract class AppLocalizations {
   /// No description provided for @tagFixTitle.
   ///
   /// In en, this message translates to:
-  /// **'{field, select, style{Wrong style?} language{Wrong language?} vocals{Singing or instrumental?} bpm{Wrong tempo?} other{Wrong key?}}'**
+  /// **'{field, select, style{Wrong style?} language{Wrong language?} vocals{Singing or instrumental?} bpm{Wrong tempo?} longFile{Mix or one piece?} other{Wrong key?}}'**
   String tagFixTitle(String field);
 
   /// No description provided for @tagFixSongLine.
@@ -5263,6 +5263,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to song info'**
   String get tagFixBackToSongInfo;
+
+  /// No description provided for @aiTagMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix of many songs'**
+  String get aiTagMix;
+
+  /// No description provided for @aiTagMixStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix · {style}'**
+  String aiTagMixStyle(String style);
+
+  /// No description provided for @songInfoLongFileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Long file'**
+  String get songInfoLongFileLabel;
+
+  /// No description provided for @songInfoLongFileMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix of many songs'**
+  String get songInfoLongFileMix;
+
+  /// No description provided for @songInfoLongFileMixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo and key change from song to song'**
+  String get songInfoLongFileMixHint;
+
+  /// No description provided for @songInfoLongFileOnePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'One piece'**
+  String get songInfoLongFileOnePiece;
+
+  /// No description provided for @songInfoLongFileOnePieceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One song, with its own tempo and key'**
+  String get songInfoLongFileOnePieceHint;
+
+  /// No description provided for @songInfoAppSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The app said: {value}'**
+  String songInfoAppSaid(String value);
+
+  /// No description provided for @songInfoMixValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix'**
+  String get songInfoMixValue;
+
+  /// No description provided for @songInfoMixChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes from song to song'**
+  String get songInfoMixChanges;
+
+  /// No description provided for @songInfoMixBlend.
+  ///
+  /// In en, this message translates to:
+  /// **'A blend of the whole mix'**
+  String get songInfoMixBlend;
+
+  /// No description provided for @songInfoMixBlendRough.
+  ///
+  /// In en, this message translates to:
+  /// **'A blend of the whole mix, a rough guess'**
+  String get songInfoMixBlendRough;
+
+  /// No description provided for @songInfoMixLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'From one part of the mix'**
+  String get songInfoMixLanguage;
+
+  /// No description provided for @tagFixAppGuessed.
+  ///
+  /// In en, this message translates to:
+  /// **'The app guessed'**
+  String get tagFixAppGuessed;
+
+  /// No description provided for @tagFixLongMixNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {minutes} minutes, and “{word}” is in its name.'**
+  String tagFixLongMixNote(int minutes, String word);
+
+  /// No description provided for @tagFixLongOnePieceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {minutes} minutes, but no word like “mix” in its name.'**
+  String tagFixLongOnePieceNote(int minutes);
+
+  /// No description provided for @tagFixThisIsMix.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a mix'**
+  String get tagFixThisIsMix;
+
+  /// No description provided for @tagFixThisIsMixDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Many songs in one file. Tempo and key show “Mix”, and it stays out of tempo and key filters.'**
+  String get tagFixThisIsMixDetail;
+
+  /// No description provided for @tagFixThisIsOnePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'This is one piece'**
+  String get tagFixThisIsOnePiece;
+
+  /// No description provided for @tagFixThisIsOnePieceDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'One long song or piece. It shows its own tempo and key.'**
+  String get tagFixThisIsOnePieceDetail;
+
+  /// No description provided for @tagFixMarkedMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as a mix'**
+  String get tagFixMarkedMix;
+
+  /// No description provided for @tagFixMarkedOnePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as one piece'**
+  String get tagFixMarkedOnePiece;
+
+  /// No description provided for @tagFixBackToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the app’s guess'**
+  String get tagFixBackToApp;
+
+  /// No description provided for @tagFixMixGuess.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix (changes from song to song)'**
+  String get tagFixMixGuess;
+
+  /// No description provided for @tagFixMixHeardTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'For the middle {minutes} minutes it heard {bpm} BPM.'**
+  String tagFixMixHeardTempo(int minutes, int bpm);
+
+  /// No description provided for @tagFixMixHeardKey.
+  ///
+  /// In en, this message translates to:
+  /// **'For the middle {minutes} minutes it heard {key}.'**
+  String tagFixMixHeardKey(int minutes, String key);
 
   /// No description provided for @tagFixAiGuessed.
   ///

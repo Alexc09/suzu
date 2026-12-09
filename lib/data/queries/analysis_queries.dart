@@ -305,6 +305,7 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
       a.songId, a.style1, a.style1Score, a.style2, a.style2Score, a.style3, //
       a.style3Score, a.hasVocals, a.languageCode, a.languageProbability, //
       a.bpm, a.danceability, a.musicalKey, //
+      songs.durationMs, songs.title, songs.fileName, //
       ..._moodInstrumentColumns,
     ]);
     if (songIds != null) query.where(a.songId.isIn(songIds));
@@ -326,6 +327,9 @@ class AnalysisQueries extends DatabaseAccessor<AppDatabase>
           bpm: row.read(a.bpm),
           danceability: row.read(a.danceability)!,
           musicalKey: row.read(a.musicalKey),
+          durationMs: row.read(songs.durationMs)!,
+          title: row.read(songs.title)!,
+          fileName: row.read(songs.fileName)!,
         ),
     ];
   }

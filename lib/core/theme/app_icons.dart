@@ -23,6 +23,7 @@ abstract final class AppIcons {
   static const IconData arrowForward = IconData(0xe5c8, fontFamily: fontFamily); // arrow_forward
   static const IconData arrowUpward = IconData(0xe5d8, fontFamily: fontFamily); // arrow_upward
   static const IconData artist = IconData(0xe01a, fontFamily: fontFamily); // artist
+  static const IconData audioFile = IconData(0xeb82, fontFamily: fontFamily); // audio_file
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome
   static const IconData autoDelete = IconData(0xea4c, fontFamily: fontFamily); // auto_delete
   static const IconData autoFixHigh = IconData(0xe663, fontFamily: fontFamily); // auto_fix_high

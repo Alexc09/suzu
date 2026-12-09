@@ -13,9 +13,20 @@ enum AiTagConfidence { sure, maybe, unsure, fixedByYou }
 /// The style chip on Now playing. Confident and fixed chips are filled; unsure ones have a
 /// dashed border and muted text. 32 high with a 48 dp touch target.
 class AiTagChip extends StatelessWidget {
-  const AiTagChip({super.key, required this.confidence, required this.styleNames, this.onTap});
+  const AiTagChip({
+    super.key,
+    required this.confidence,
+    required this.styleNames,
+    this.onTap,
+    this.isMix = false,
+  });
 
   final AiTagConfidence confidence;
+
+  /// A long file of many songs (design §1k): "Mix of many songs", or "Mix · Ambient" when the
+  /// style is fairly sure, with no fill and no dashed border. A style the user fixed still shows
+  /// as fixed.
+  final bool isMix;
 
   /// Style names, joined with " · ". Ignored when [confidence] is [AiTagConfidence.unsure].
   final List<String> styleNames;
@@ -29,9 +40,18 @@ class AiTagChip extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final styles = styleNames.join(l10n.nowPlayingStyleSeparator);
-    final isFilled = confidence == AiTagConfidence.sure || confidence == AiTagConfidence.fixedByYou;
+    final showsMix = isMix && confidence != AiTagConfidence.fixedByYou;
+    final isFilled =
+        !showsMix &&
+        (confidence == AiTagConfidence.sure || confidence == AiTagConfidence.fixedByYou);
 
     final (icon, label) = switch (confidence) {
+      _ when showsMix => (
+        AppIcons.queueMusic,
+        confidence == AiTagConfidence.sure && styleNames.isNotEmpty
+            ? l10n.aiTagMixStyle(styleNames.first)
+            : l10n.aiTagMix,
+      ),
       AiTagConfidence.sure => (AppIcons.autoAwesome, l10n.aiTagSure(styles)),
       AiTagConfidence.maybe => (AppIcons.help, l10n.aiTagMaybe(styles)),
       AiTagConfidence.unsure => (AppIcons.help, l10n.aiTagUnsure),
@@ -40,7 +60,11 @@ class AiTagChip extends StatelessWidget {
     final semanticLabel = confidence == AiTagConfidence.fixedByYou
         ? l10n.aiTagFixedByYou(styles)
         : label;
-    final foreground = isFilled ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+    final foreground = isFilled
+        ? colors.onSecondaryContainer
+        : showsMix
+        ? colors.onSurface
+        : colors.onSurfaceVariant;
 
     final chip = Container(
       constraints: const BoxConstraints(minHeight: AppSizes.chipHeight),
@@ -79,7 +103,7 @@ class AiTagChip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: touchRoom),
-          child: isFilled
+          child: isFilled || showsMix
               ? chip
               : CustomPaint(
                   painter: DashedBorderPainter(color: colors.outlineVariant, radius: AppRadii.chip),

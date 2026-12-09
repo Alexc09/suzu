@@ -51,10 +51,15 @@ class SoundRepository {
   }
 
   /// Songs most like [songId], best first. Empty when the song has no tags.
-  Future<List<SimilarSong>> similarSongs(int songId, int limit) async {
+  Future<List<SimilarSong>> similarSongs(
+    int songId,
+    int limit, {
+    Set<int> excluding = const {},
+  }) async {
     final matrix = await embeddingMatrix();
     if (!matrix.contains(songId)) return const [];
-    return mostSimilarSongsInBackground(matrix, songId, limit);
+    final similar = await mostSimilarSongsInBackground(matrix, songId, limit + excluding.length);
+    return similar.where((s) => !excluding.contains(s.songId)).take(limit).toList();
   }
 
   /// A "Play more like this" queue after [seedSongId] (seed not included).
@@ -84,13 +89,15 @@ class SoundRepository {
   /// present song that has sound tags, among the last
   /// `home.row1SearchDepth` different songs played. Null when none has
   /// tags. Home and the mix pages use this, so "On Home now" matches Home.
-  Future<int?> newestPlayedSongWithSoundTags() async {
+  Future<int?> newestPlayedSongWithSoundTags({Set<int> excluding = const {}}) async {
     final recent = await _db.playEventQueries
         .recentlyPlayedSongIds(_tuning.plays, _tuning.home.row1SearchDepth);
     if (recent.isEmpty) return null;
     final tagged =
         await _db.analysisQueries.presentSongIdsWithSoundTags(recent);
-    return recent.where(tagged.contains).firstOrNull;
+    return recent
+        .where((id) => tagged.contains(id) && !excluding.contains(id))
+        .firstOrNull;
   }
 
   /// All sound mixes, in k-means group order.
@@ -107,11 +114,13 @@ class SoundRepository {
   }
 
   /// The mixes for Home's rows 2–3 and "See all mixes".
-  /// [shownYesterdayMixIndexes] and [row1SongId] come from the Home screen.
+  /// [shownYesterdayMixIndexes] and [row1SongId] come from the Home screen. Songs in
+  /// [excludingPlayed] (long mixes) don't count as recent listening.
   Future<HomeMixPick> homeMixes({
     required Set<int> shownYesterdayMixIndexes,
     required int? row1SongId,
     List<String> hiddenMixCodes = const [],
+    Set<int> excludingPlayed = const {},
   }) async {
     final mixes = await soundMixes();
     final matrix = await embeddingMatrix();
@@ -121,7 +130,10 @@ class SoundRepository {
     return pickHomeMixes(
       mixes: mixes,
       matrix: matrix,
-      lastPlayedSongIds: lastPlayed,
+      lastPlayedSongIds: [
+        for (final id in lastPlayed)
+          if (!excludingPlayed.contains(id)) id,
+      ],
       now: _clock(),
       shownYesterdayMixIndexes: shownYesterdayMixIndexes,
       row1SongId: row1SongId,

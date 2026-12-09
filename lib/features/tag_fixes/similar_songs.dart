@@ -79,7 +79,7 @@ List<int> similarSongCandidates(
               !song.hasStyleFix)
             song.songId,
       ];
-    case TempoChoice() || KeyChoice():
+    case TempoChoice() || KeyChoice() || LongFileChoice():
       return const [];
   }
 }

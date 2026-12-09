@@ -206,5 +206,15 @@
     "previewLastSeconds": 3,
     "smallStepMs": 100,
     "bigStepMs": 1000
+  },
+  "longMixes": {
+    "minMinutes": 20,
+    "mixWords": [
+      "mix", "medley", "playlist", "bgm", "album", "collection", "compilation", "hour",
+      "1h", "2h", "study", "sleep", "relax", "lullaby", "piano cover", "nonstop", "non-stop",
+      "best of", "メドレー", "ミックス", "作業用", "睡眠", "まとめ", "詰め合わせ", "플레이리스트",
+      "모음", "메들리", "믹스", "合集"
+    ],
+    "wholeMixWords": ["ost"]
   }
 }

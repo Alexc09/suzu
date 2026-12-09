@@ -246,7 +246,7 @@ class _SongLabelState {
         _applyLanguage(fix);
       case LabelField.vocals:
         _applyVocals(fix);
-      case LabelField.bpm || LabelField.key:
+      case LabelField.bpm || LabelField.key || LabelField.longFile:
         break; // These fields carry no Styles-tab label.
     }
   }

@@ -66,18 +66,48 @@ extension SongTagsWording on SongTags {
     _ => false,
   };
 
-  /// "120 BPM (medium)", or "Not tagged" after "don't tag"; null when the AI
+  /// "120 BPM (medium)", "Mix" for a mix, or "Not tagged" after "don't tag"; null when the AI
   /// gave no tempo and the user set none (the row is hidden).
   String? tempoValue(AppLocalizations l10n) {
+    if (isMix && !isTempoFixed) return l10n.songInfoMixValue;
     if (bpm == null || tempo == null) {
       return isTempoFixed ? l10n.songInfoNotTagged : null;
     }
     return l10n.nowPlayingTempo(bpm!, tempo!.name);
   }
 
-  /// "C major", or "Not tagged" after "don't tag"; null hides the row.
-  String? keyValue(AppLocalizations l10n) =>
-      musicalKey ?? (isKeyFixed ? l10n.songInfoNotTagged : null);
+  /// "C major", "Mix" for a mix, or "Not tagged" after "don't tag"; null hides the row.
+  String? keyValue(AppLocalizations l10n) {
+    if (isMix && !isKeyFixed) return l10n.songInfoMixValue;
+    return musicalKey ?? (isKeyFixed ? l10n.songInfoNotTagged : null);
+  }
+
+  /// "Changes from song to song" under a mix's Tempo or Key ([field]); null otherwise.
+  String? mixChangesHint(AppLocalizations l10n, LabelField field) {
+    final isFixed = field == LabelField.bpm ? isTempoFixed : isKeyFixed;
+    return isMix && !isFixed ? l10n.songInfoMixChanges : null;
+  }
+
+  /// The "Long file" row's value and small line; null hides the row (design §1k).
+  ({String value, String hint})? longFileValue(AppLocalizations l10n) {
+    if (!longFile.isShown) return null;
+    return isMix
+        ? (value: l10n.songInfoLongFileMix, hint: l10n.songInfoLongFileMixHint)
+        : (value: l10n.songInfoLongFileOnePiece, hint: l10n.songInfoLongFileOnePieceHint);
+  }
+
+  /// The Style hint on a mix: "A blend of the whole mix", with ", a rough guess" when the style
+  /// is not fairly sure; null when the file is no mix or the style is the user's.
+  String? mixStyleHint(AppLocalizations l10n) => switch (styleConfidence) {
+    _ when !isMix => null,
+    StyleConfidence.fixedByYou => null,
+    StyleConfidence.sure => l10n.songInfoMixBlend,
+    StyleConfidence.maybe || StyleConfidence.unsure => l10n.songInfoMixBlendRough,
+  };
+
+  /// The Mood hint on a mix; null when the file is no mix or the moods are the user's.
+  String? mixMoodHint(AppLocalizations l10n) =>
+      isMix && !moods.isFixed ? l10n.songInfoMixBlend : null;
 
   /// "Happy · Party", or "Not tagged" after "don't tag".
   String moodValue(AppLocalizations l10n) =>
@@ -98,6 +128,7 @@ extension SongTagsWording on SongTags {
     LabelField.language => isLanguageFixed,
     LabelField.bpm => isTempoFixed,
     LabelField.key => isKeyFixed,
+    LabelField.longFile => longFile.isFixed,
   };
 
   /// What the AI said for [field], for "AI said: …" on a fixed row.
@@ -112,11 +143,17 @@ extension SongTagsWording on SongTags {
         if (!ai.hasVocals) return l10n.nowPlayingNoSinging;
         final code = ai.languageCode;
         return code == null ? unknown : languageName(code, l10n);
+      case LabelField.bpm when longFile.guess.isMix:
+        return l10n.songInfoMixValue;
       case LabelField.bpm:
         final bpm = ai.bpm;
         return bpm == null ? unknown : l10n.songInfoBpm(bpm);
+      case LabelField.key when longFile.guess.isMix:
+        return l10n.songInfoMixValue;
       case LabelField.key:
         return ai.musicalKey ?? unknown;
+      case LabelField.longFile:
+        return longFile.guess.isMix ? l10n.songInfoLongFileMix : l10n.songInfoLongFileOnePiece;
     }
   }
 

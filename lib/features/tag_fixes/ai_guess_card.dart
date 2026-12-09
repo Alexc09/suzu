@@ -9,10 +9,14 @@ import 'package:music_player/core/theme/app_typography.dart';
 /// `.info.sty-guess`): 4 above, padding 12 16, an `auto_awesome` icon 22 in
 /// `primary`, 14 to the text, the label 12/16.
 class AiGuessCard extends StatelessWidget {
-  const AiGuessCard({super.key, required this.children});
+  const AiGuessCard({super.key, required this.children, this.title});
 
   /// The guess lines under "The AI guessed".
   final List<Widget> children;
+
+  /// Another heading, such as "The app guessed" when a rule guessed, not the AI; null keeps
+  /// "The AI guessed".
+  final String? title;
 
   static const double _iconSize = 22;
   static const double _iconGap = 14;
@@ -45,7 +49,7 @@ class AiGuessCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.tagFixAiGuessed, style: aiGuessSmallStyle(context)),
+                    Text(title ?? l10n.tagFixAiGuessed, style: aiGuessSmallStyle(context)),
                     ...children,
                   ],
                 ),

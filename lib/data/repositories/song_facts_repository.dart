@@ -4,6 +4,7 @@ import '../config/tuning.dart';
 import '../database/app_database.dart';
 import '../logic/labels.dart';
 import '../logic/song_facts.dart';
+import '../logic/long_mix.dart';
 import 'labels_repository.dart' show tagFamilyFixOf, userLabelFixOf;
 
 export '../logic/song_facts.dart' show LibraryFacts, SongEnergy, SongFacts, SongTempo;
@@ -15,11 +16,17 @@ export '../logic/mood_instrument_tags.dart'
 /// songs too?". One query for the tags and one for the fixes; the rules run
 /// in a background isolate.
 class SongFactsRepository {
-  SongFactsRepository(this._db, this._labelTuning, this._tagTuning);
+  SongFactsRepository(
+    this._db,
+    this._labelTuning,
+    this._tagTuning, [
+    this._longMixTuning = const LongMixTuning(),
+  ]);
 
   final AppDatabase _db;
   final LabelTuning _labelTuning;
   final SongTagTuning _tagTuning;
+  final LongMixTuning _longMixTuning;
 
   /// The library's labels and the facts of every present analysed song.
   Future<LibraryFacts> libraryFacts() async {
@@ -48,6 +55,32 @@ class SongFactsRepository {
     return facts.factsBySongId;
   }
 
+  /// Present songs that are long mixes of many songs (design §1k), analysed or not, after the
+  /// user's "Mix or one piece?" answers. Home never builds a row from them or suggests them.
+  Future<Set<int>> mixSongIds() async {
+    final long = await _db.songQueries.presentSongsLongerThan(
+      _longMixTuning.minLength.inMilliseconds,
+    );
+    if (long.isEmpty) return const {};
+    final fixesBySong = <int, List<UserLabelFix>>{};
+    for (final fix in await _db.labelQueries.fixesForSongs([for (final s in long) s.id])) {
+      (fixesBySong[fix.songId!] ??= []).add(userLabelFixOf(fix));
+    }
+    return {
+      for (final song in long)
+        if (LongFileState(
+          guess: longFileGuess(
+            durationMs: song.durationMs,
+            title: song.title,
+            fileName: song.fileName,
+            tuning: _longMixTuning,
+          ),
+          userSaysMix: userSaysMix(fixesBySong[song.id] ?? const []),
+        ).isMix)
+          song.id,
+    };
+  }
+
   Future<LibraryFacts> _compute(
     List<SongTagGuesses> guesses,
     List<UserLabelFix> fixes,
@@ -55,6 +88,7 @@ class SongFactsRepository {
   ) {
     final labelTuning = _labelTuning;
     final tagTuning = _tagTuning;
+    final longMixTuning = _longMixTuning;
     return Isolate.run(
       () => computeLibraryFacts(
         guesses,
@@ -62,6 +96,7 @@ class SongFactsRepository {
         labelTuning: labelTuning,
         tagTuning: tagTuning,
         familyFixes: familyFixes,
+        longMixTuning: longMixTuning,
       ),
     );
   }

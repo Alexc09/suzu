@@ -58,7 +58,7 @@ final labelsRepositoryProvider = Provider<LabelsRepository>((ref) =>
 final songFactsRepositoryProvider = Provider<SongFactsRepository>((ref) {
   final tuning = ref.watch(tuningProvider);
   return SongFactsRepository(
-      ref.watch(databaseProvider), tuning.labels, tuning.songTags);
+      ref.watch(databaseProvider), tuning.labels, tuning.songTags, tuning.longMixes);
 });
 
 /// Keeps the embedding matrix and mixes cached for the app's lifetime; call
