@@ -120,7 +120,7 @@ Tunable numbers for the AI features and the Sound page. Read by `lib/data/config
 | `backup.restoreDurationToleranceSeconds` | 2 | 0–60 | Restore from backup on another phone: a song not found by path or by folder and file name is matched by title and artist when exactly one such song is within this many seconds of its length. |
 | `backup.maxBackupMegabytes` | 64 | 1–1024 | A backup whose `backup.json` unpacks to more than this is refused as damaged, so a broken file can't fill the phone's memory. |
 | `backup.maxAnalysisMegabytes` | 128 | 1–1024 | The same for a backup's AI results (`analysis.json` and `embeddings.bin` together, about 7 KB a song). Bigger ones are left out and the rest restores; a new backup stops adding songs' results at this size. |
-| `backup.maxChordsMegabytes` | 64 | 1–1024 | The same for a backup's saved chords (`chords.json`, about 15 KB a song with Fast and Detailed). |
+| `backup.maxChordsMegabytes` | 64 | 1–1024 | The same for a backup's saved chords (`chords.json`, about 12 KB a song with Fast and Detailed, a quarter of that in the zip). |
 
 ## not_music_folders.json
 
