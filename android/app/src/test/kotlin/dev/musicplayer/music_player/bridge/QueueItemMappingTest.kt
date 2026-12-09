@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +44,18 @@ class QueueItemMappingTest {
         assertEquals(34L, state.currentSongId)
         // The index points into queueSongIds, so it skips the dropped item too.
         assertEquals(1L, state.currentIndex)
+    }
+
+    @Test
+    fun playerStateSaysWhenThePositionWasRead() {
+        player.setMediaItems(listOf(item("12")), /* startIndex= */ 0, 0L)
+        val beforeUs = System.nanoTime() / 1_000
+
+        val state = QueueItemMapping.toPlayerState(player)
+
+        val afterUs = System.nanoTime() / 1_000
+        val readAtUs = state.positionAtUs!!
+        assertTrue(readAtUs in beforeUs..afterUs)
     }
 
     @Test

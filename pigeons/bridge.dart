@@ -104,6 +104,7 @@ class PlayerState {
     required this.currentIndex,
     this.currentSongId,
     required this.positionMs,
+    this.positionAtUs,
     required this.durationMs,
     required this.bufferedMs,
     required this.repeatMode,
@@ -117,6 +118,11 @@ class PlayerState {
   int currentIndex;
   int? currentSongId;
   int positionMs;
+
+  /// When [positionMs] was read, in microseconds of the monotonic clock (Kotlin's
+  /// System.nanoTime() / 1000, the clock of Dart's Timeline.now and the frame times), so a view
+  /// can allow for the time the state took to arrive. Null when not known.
+  int? positionAtUs;
   int durationMs;
   int bufferedMs;
   RepeatMode repeatMode;
