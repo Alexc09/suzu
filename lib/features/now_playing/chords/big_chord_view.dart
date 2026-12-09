@@ -330,10 +330,12 @@ class _NowShape extends StatelessWidget {
   final _Parts parts;
 
   @override
-  Widget build(BuildContext context) => ArrivingChord(
-    moment: parts,
-    child: HeldShape(chords: parts.chords, item: parts.item, size: ChordShapeSize.large),
-  );
+  Widget build(BuildContext context) {
+    final shape = HeldShape(chords: parts.chords, item: parts.item, size: ChordShapeSize.large);
+    // The keyboard stays still; only its keys change.
+    if (parts.chords.instrument == ChordInstrument.piano) return shape;
+    return ArrivingChord(moment: parts, child: shape);
+  }
 }
 
 class _NextName extends StatelessWidget {
@@ -372,6 +374,23 @@ class _NextTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tile = _tile(context);
+    final first = _Parts(chords: parts.chords, song: parts.song, index: 0, sizes: parts.sizes);
+    if (fillsHeight || parts.next != null || first.next == null) return tile;
+    // At the end of the song the tile keeps its height, so that the keys below don't move.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Visibility.maintain(
+          visible: false,
+          child: _NextTile(first, hasShape: hasShape, fillsHeight: false),
+        ),
+        tile,
+      ],
+    );
+  }
+
+  Widget _tile(BuildContext context) {
     final next = parts.next;
     final isTight = parts.sizes.isNextTight;
     final small = AppChordsText.note;

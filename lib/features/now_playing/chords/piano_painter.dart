@@ -16,14 +16,23 @@ class PianoPainter extends CustomPainter {
     required this.colors,
     required this.size,
     this.drawnScale = 1,
-  }) : _shape = pianoShape(chord);
+    this.before,
+    this.change = 1,
+  }) : _shape = pianoShape(chord),
+       _beforeShape = before == null || change >= 1 ? null : pianoShape(before);
 
   final PlayedChord chord;
   final ChordKey chordKey;
   final KeyColors colors;
   final ChordShapeSize size;
   final double drawnScale;
+
+  /// The chord shown before a change, while [change] goes from 0 to 1: the keys' colours go over,
+  /// its fingers and notes fade out while the new ones fade in.
+  final PlayedChord? before;
+  final double change;
   final PianoShape _shape;
+  final PianoShape? _beforeShape;
 
   static const List<int> _whiteNotes = [0, 2, 4, 5, 7, 9, 11];
 
@@ -51,43 +60,63 @@ class PianoPainter extends CustomPainter {
   void paint(Canvas canvas, Size box) {
     if (box.isEmpty) return;
     const octaves = pianoKeyCount ~/ semitonesInOctave;
-    final scale = fitDrawing(
-      canvas,
-      box,
-      Size(octaves * _whiteNotes.length * _whiteWidth + 2, _whiteHeight + 2),
-    );
+    final drawing = Size(octaves * _whiteNotes.length * _whiteWidth + 2, _whiteHeight + 2);
+    final scale = fitDrawing(canvas, box, drawing);
     for (final isBlack in [false, true]) {
       for (var key = 0; key < pianoKeyCount; key++) {
         if (_whitesBefore.containsKey(key % semitonesInOctave) == isBlack) {
-          _paintKey(canvas, key, isBlack: isBlack, scale: scale);
+          _paintKey(canvas, key, isBlack: isBlack);
         }
       }
     }
+    final isReadable = _fingerSize * scale * drawnScale >= smallestShapeDigit;
+    if (size == ChordShapeSize.small || !isReadable) return;
+    // The marks of white keys are below the black keys, so they can all be drawn last.
+    final beforeShape = _beforeShape;
+    if (beforeShape == null) {
+      _paintMarks(canvas, _shape, chord);
+      return;
+    }
+    for (final (shape, played, opacity) in [
+      (beforeShape, before!, 1 - change),
+      (_shape, chord, change),
+    ]) {
+      canvas.saveLayer(Offset.zero & drawing, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+      _paintMarks(canvas, shape, played);
+      canvas.restore();
+    }
   }
 
-  void _paintKey(Canvas canvas, int key, {required bool isBlack, required double scale}) {
+  static bool _isBlack(int key) => _whitesBefore.containsKey(key % semitonesInOctave);
+
+  static double _leftOf(int key) {
     final note = key % semitonesInOctave;
     final whitesInOctaves = key ~/ semitonesInOctave * _whiteNotes.length;
-    final left = isBlack
+    return _isBlack(key)
         ? (whitesInOctaves + _whitesBefore[note]!) * _whiteWidth - _blackWidth / 2
         : (whitesInOctaves + _whiteNotes.indexOf(note)) * _whiteWidth;
+  }
+
+  Color _fillOf(int key, PianoShape shape, PlayedChord played) {
+    final isPressed = shape.keys.contains(key) || key == shape.leftHandKey;
+    if (isPressed && key % semitonesInOctave == played.root) return colors.root;
+    if (isPressed) return colors.note;
+    return _isBlack(key) ? colors.black : colors.white;
+  }
+
+  void _paintKey(Canvas canvas, int key, {required bool isBlack}) {
+    final left = _leftOf(key);
     final width = isBlack ? _blackWidth : _whiteWidth;
     final height = isBlack ? _blackHeight : _whiteHeight;
-    final pressed = _shape.keys.indexOf(key);
-    final isLeftHand = key == _shape.leftHandKey;
-    final isPressed = pressed >= 0 || isLeftHand;
-    final isRoot = isPressed && note == chord.root;
     final rect = RRect.fromRectAndRadius(
       Rect.fromLTWH(left + 1, 1, isBlack ? width : width - 1, height),
       const Radius.circular(_keyRadius),
     );
-    final fill = isRoot
-        ? colors.root
-        : isPressed
-        ? colors.note
-        : isBlack
-        ? colors.black
-        : colors.white;
+    final now = _fillOf(key, _shape, chord);
+    final beforeShape = _beforeShape;
+    final fill = beforeShape == null
+        ? now
+        : Color.lerp(_fillOf(key, beforeShape, before!), now, change)!;
     canvas
       ..drawRRect(rect, Paint()..color = fill)
       ..drawRRect(
@@ -96,36 +125,47 @@ class PianoPainter extends CustomPainter {
           ..color = isBlack ? colors.white : colors.whiteOutline
           ..style = PaintingStyle.stroke,
       );
-    final isReadable = _fingerSize * scale * drawnScale >= smallestShapeDigit;
-    if (!isPressed || size == ChordShapeSize.small || !isReadable) return;
+  }
 
-    final x = left + 1 + width / 2;
-    final ink = isRoot ? colors.rootInk : colors.noteInk;
-    final fingerY = height - _fingerRise;
-    canvas.drawCircle(Offset(x, fingerY), _fingerRadius, Paint()..color = ink);
-    drawShapeText(
-      canvas,
-      isLeftHand ? _leftHand : '${_shape.fingers[pressed]}',
-      x: x,
-      baseline: fingerY + _fingerDrop,
-      size: _fingerSize,
-      color: fill,
-    );
-    if (!_isTight) {
-      drawNoteName(
+  /// The fingers' dots and numbers, and the notes' names, of [shape].
+  void _paintMarks(Canvas canvas, PianoShape shape, PlayedChord played) {
+    for (final key in {...shape.keys, ?shape.leftHandKey}) {
+      final note = key % semitonesInOctave;
+      final isBlack = _isBlack(key);
+      final height = isBlack ? _blackHeight : _whiteHeight;
+      final isRoot = note == played.root;
+      final fill = isRoot ? colors.root : colors.note;
+      final x = _leftOf(key) + 1 + (isBlack ? _blackWidth : _whiteWidth) / 2;
+      final ink = isRoot ? colors.rootInk : colors.noteInk;
+      final fingerY = height - _fingerRise;
+      final pressed = shape.keys.indexOf(key);
+      canvas.drawCircle(Offset(x, fingerY), _fingerRadius, Paint()..color = ink);
+      drawShapeText(
         canvas,
-        chordKey.noteName(note),
+        key == shape.leftHandKey ? _leftHand : '${shape.fingers[pressed]}',
         x: x,
-        baseline: height - _noteRise,
-        size: isBlack ? _blackNoteSize : _whiteNoteSize,
-        color: ink,
+        baseline: fingerY + _fingerDrop,
+        size: _fingerSize,
+        color: fill,
       );
+      if (!_isTight) {
+        drawNoteName(
+          canvas,
+          chordKey.noteName(note),
+          x: x,
+          baseline: height - _noteRise,
+          size: isBlack ? _blackNoteSize : _whiteNoteSize,
+          color: ink,
+        );
+      }
     }
   }
 
   @override
   bool shouldRepaint(PianoPainter oldDelegate) =>
       oldDelegate.chord != chord ||
+      oldDelegate.before != before ||
+      oldDelegate.change != change ||
       oldDelegate.chordKey.usesFlats != chordKey.usesFlats ||
       oldDelegate.colors != colors ||
       oldDelegate.size != size ||

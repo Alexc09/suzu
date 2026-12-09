@@ -87,6 +87,9 @@ class _BandNow extends StatelessWidget {
   static const double _largeTextKeysHeight = 66;
   static const double _landscapeMinHeight = 106;
 
+  /// A name with a smaller rest (Cmaj7) is about 1.15 of its size high, a plain one (C) 1.08.
+  static const double _keysNameHeight = 1.16;
+
   bool get _isPiano => moment.chords.instrument == ChordInstrument.piano;
   bool get _isOverview => moment.chords.settings.isOverview;
   bool get _isLandscape => room == ChordsRoom.landscape;
@@ -127,6 +130,8 @@ class _BandNow extends StatelessWidget {
             chords: moment.chords,
             item: item,
             size: _nameSize,
+            // Above the keys: as high for every name, so that the keys don't move.
+            height: _isPiano && !_isOverview ? _nameSize * _keysNameHeight : null,
             noChordStyle: AppChordsText.bandNoChord,
             color: ChordColors.of(context).text,
             alignment: Alignment.centerLeft,
@@ -140,14 +145,13 @@ class _BandNow extends StatelessWidget {
     if (_isOverview || item.isNoChord) {
       return Align(alignment: Alignment.centerLeft, child: words);
     }
-    final shape = ArrivingChord(
-      moment: moment,
-      child: HeldShape(
-        chords: moment.chords,
-        item: item,
-        size: _isPiano ? ChordShapeSize.large : ChordShapeSize.tight,
-      ),
+    final held = HeldShape(
+      chords: moment.chords,
+      item: item,
+      size: _isPiano ? ChordShapeSize.large : ChordShapeSize.tight,
     );
+    // The keyboard stays still; only its keys change.
+    final shape = _isPiano ? held : ArrivingChord(moment: moment, child: held);
     if (_isPiano) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,12 +238,25 @@ class _BandNext extends StatelessWidget {
       padding: isLandscape ? _landscapePadding : _padding,
       child: moment.next == null ? const SizedBox.shrink() : _content(context),
     );
-    return isLandscape
-        ? ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _landscapeMinHeight),
-            child: tile,
-          )
-        : tile;
+    if (isLandscape) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _landscapeMinHeight),
+        child: tile,
+      );
+    }
+    final first = ChordMoment(chords: moment.chords, song: moment.song, index: 0);
+    if (room != ChordsRoom.largeText || moment.next != null || first.next == null) return tile;
+    // At the end of the song the tile keeps its height, so that the keys beside it don't move.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Visibility.maintain(
+          visible: false,
+          child: _BandNext(moment: first, room: room),
+        ),
+        Positioned.fill(child: tile),
+      ],
+    );
   }
 
   Widget _content(BuildContext context) {
