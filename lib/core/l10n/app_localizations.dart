@@ -11408,12 +11408,6 @@ abstract class AppLocalizations {
   /// **'{instrument} · capo {fret}'**
   String chordsWithCapo(String instrument, int fret);
 
-  /// The speed chip above the chords while speed and pitch are normal.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed {speed}'**
-  String chordsSpeedChip(String speed);
-
   /// Chords view sheet: chords with their fingerings.
   ///
   /// In en, this message translates to:

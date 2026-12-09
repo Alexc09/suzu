@@ -3052,8 +3052,6 @@
   "@chordsViewChip": {"description": "Screen reader: the chip above the chords.", "placeholders": {"view": {"type": "String", "example": "Guitar"}}},
   "chordsWithCapo": "{instrument} · capo {fret}",
   "@chordsWithCapo": {"description": "The chip above the chords when a capo is set.", "placeholders": {"instrument": {"type": "String", "example": "Guitar"}, "fret": {"type": "int"}}},
-  "chordsSpeedChip": "Speed {speed}",
-  "@chordsSpeedChip": {"description": "The speed chip above the chords while speed and pitch are normal.", "placeholders": {"speed": {"type": "String", "example": "1×"}}},
   "chordsShapes": "Shapes",
   "@chordsShapes": {"description": "Chords view sheet: chords with their fingerings."},
   "chordsOverview": "Overview",

@@ -8395,11 +8395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chordsSpeedChip(String speed) {
-    return 'Speed $speed';
-  }
-
-  @override
   String get chordsShapes => 'Shapes';
 
   @override

@@ -43,7 +43,7 @@ class ChordsToolChips extends ConsumerWidget {
           isSpeedNormal: speedPitch.isSpeedNormal,
           isPitchNormal: speedPitch.isPitchNormal,
         ) ??
-        l10n.chordsSpeedChip(format.speed(speedPitch.speed));
+        format.speed(speedPitch.speed);
     return Padding(
       padding: _padding,
       child: Wrap(
@@ -62,6 +62,7 @@ class ChordsToolChips extends ConsumerWidget {
             ),
           _MenuChip(
             label: speed,
+            icon: AppIcons.speed,
             semanticLabel: '${l10n.speedPitchTitle}: $speed',
             onTap: () => showSpeedPitchSheet(context),
           ),
@@ -73,9 +74,17 @@ class ChordsToolChips extends ConsumerWidget {
 
 /// A chip that opens a sheet. 32 high with a 48 high tap area.
 class _MenuChip extends StatelessWidget {
-  const _MenuChip({required this.label, required this.semanticLabel, required this.onTap});
+  const _MenuChip({
+    required this.label,
+    required this.semanticLabel,
+    required this.onTap,
+    this.icon,
+  });
 
   final String label;
+
+  /// Before the label.
+  final IconData? icon;
   final String semanticLabel;
   final VoidCallback onTap;
 
@@ -93,6 +102,7 @@ class _MenuChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 2,
         children: [
+          if (icon != null) Icon(icon, size: _arrowSize),
           Flexible(child: Text(label)),
           const Icon(AppIcons.arrowDropDown, size: _arrowSize),
         ],
