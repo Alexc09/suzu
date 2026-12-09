@@ -22,7 +22,8 @@ sealed interface ChordEvent {
 }
 
 /**
- * The songs whose chords the user asked for: one at a time, in the order asked. They live only in memory; if Android
+ * The songs whose chords the user asked for: one at a time, in the order asked, but Fast (seconds) before Detailed
+ * (minutes): a detailed song that is running pauses for it and then goes on. They live only in memory; if Android
  * ends the app they are gone and the user's next press starts again.
  *
  * [schedule] makes someone call [runAll] on a background thread ([ChordWorker]). Thread-safe.
@@ -43,6 +44,7 @@ class ChordJobs(
     private val lock = Any()
     private val waiting = ArrayDeque<Job>()
     private var running: Job? = null
+    @Volatile private var isFastWaiting = false
 
     /** Finished while no screen was listening; given to the next one that asks for the same song and model. */
     private var unheard: ChordEvent.Finished? = null
@@ -66,7 +68,8 @@ class ChordJobs(
             unheard = null
             if (known == null) {
                 if (allJobs().any { it.request.songId == request.songId && it.request.model == request.model && !it.isCancelled }) return
-                waiting.addLast(Job(request))
+                val job = Job(request)
+                if (request.model == ChordModel.FAST) waiting.add(waitingFast(), job) else waiting.addLast(job)
                 updateBusy()
             }
             known
@@ -86,12 +89,12 @@ class ChordJobs(
         while (!isStopped()) {
             val job = synchronized(lock) {
                 if (running != null) return
-                waiting.removeFirstOrNull()?.also { running = it }
+                waiting.removeFirstOrNull()?.also { running = it; updateBusy() }
             } ?: return
             val result = run(job, isStopped)
             synchronized(lock) {
                 running = null
-                if (result == null && !job.isCancelled) waiting.addFirst(job)
+                if (result == null && !job.isCancelled) waiting.add(if (job.request.model == ChordModel.FAST) 0 else waitingFast(), job)
                 updateBusy()
             }
             if (result != null && !job.isCancelled) send(result)
@@ -112,7 +115,7 @@ class ChordJobs(
                         send(ChordEvent.Progress(request, done))
                     }
                 },
-                { job.isCancelled || isStopped() },
+                { job.isCancelled || isStopped() || (request.model == ChordModel.DETAILED && isFastWaiting) },
             )
             ChordEvent.Finished(request, chords)
         } catch (e: CancellationException) {
@@ -138,9 +141,13 @@ class ChordJobs(
         if (!isHeard && event is ChordEvent.Finished) synchronized(lock) { unheard = event }
     }
 
+    /** How many fast songs wait; they stand first in line. */
+    private fun waitingFast() = waiting.count { it.request.model == ChordModel.FAST }
+
     private fun allJobs(): List<Job> = waiting + listOfNotNull(running)
 
     private fun updateBusy() {
+        isFastWaiting = waitingFast() > 0
         val wanted = allJobs().filter { !it.isCancelled }
         mutableIsBusy.value = wanted.isNotEmpty()
         mutableHasLongWork.value = wanted.any { it.request.model == ChordModel.DETAILED }

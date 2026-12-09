@@ -51,6 +51,29 @@ class ChordJobsTest {
     }
 
     @Test
+    fun fastGoesBeforeDetailedWhichThenGoesOn() {
+        var isFirstRun = true
+        work = { request, _, isCancelled ->
+            if (request.songId == 1L && isFirstRun) {
+                isFirstRun = false
+                assertFalse(isCancelled())
+                jobs.add(song(2, ChordModel.DETAILED))
+                assertFalse(isCancelled())
+                jobs.add(song(3))
+                jobs.add(song(4))
+                if (isCancelled()) throw CancellationException()
+            }
+            assertFalse(isCancelled())
+            none
+        }
+        jobs.add(song(1, ChordModel.DETAILED))
+        jobs.runAll { false }
+        assertEquals(listOf(1L, 3L, 4L, 1L, 2L), analysed)
+        assertEquals(4, events.filterIsInstance<ChordEvent.Finished>().size)
+        assertFalse(jobs.isBusy.value)
+    }
+
+    @Test
     fun aStoppedSongRunsAgain() {
         var isStopped = false
         work = { _, _, isCancelled ->
