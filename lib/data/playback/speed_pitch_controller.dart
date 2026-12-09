@@ -32,6 +32,9 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
 
   @override
   SpeedPitch build() {
+    // Riverpod keeps this object when the provider is invalidated (a restored backup): a change
+    // made before must not stop the restored value from being read and sent.
+    _isChangedByUser = false;
     unawaited(_restored = _restore());
     return SpeedPitch.normal;
   }

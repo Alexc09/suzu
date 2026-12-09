@@ -6,6 +6,7 @@ import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
+import 'package:music_player/data/settings/speed_pitch_store.dart';
 import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/models.dart';
@@ -203,15 +204,39 @@ void main() {
     });
   });
 
-  test('after a restore it reads the effects again, and drops a pick they no longer match', () async {
-    final c = await start();
-    effects(c).pickReadyMade('singAlong');
-    await pumpEventQueue();
-    service.effects = const SoundEffects(isOn: true, lowerVocals: 40);
-    await effects(c).reloadSaved();
-    expect(c.read(effectsProvider).amountOf(SoundEffect.lowerVocals), 40);
-    expect(c.read(effectsSummaryProvider).pickedId, isNull);
-  });
+  test(
+    'after a restore it reads the effects again, and drops a pick they no longer match',
+    () async {
+      final c = await start();
+      effects(c).pickReadyMade('singAlong');
+      await pumpEventQueue();
+      service.effects = const SoundEffects(isOn: true, lowerVocals: 40);
+      await effects(c).reloadSaved();
+      expect(c.read(effectsProvider).amountOf(SoundEffect.lowerVocals), 40);
+      expect(c.read(effectsSummaryProvider).pickedId, isNull);
+    },
+  );
+
+  test(
+    'a restored backup without a ready-made sound plays the backup\'s own speed and pitch',
+    () async {
+      final c = await start();
+      effects(c).pickReadyMade('slowed');
+      await pumpEventQueue();
+      expect(plays(c, slowed), isTrue);
+      // What RestoreActions does after the backup replaced the settings file and the effects.
+      settings.saved = {SpeedPitchStore.speedKey: 1.0, SpeedPitchStore.pitchSemitonesKey: 0};
+      service.effects = const SoundEffects(isOn: true, delay: 30);
+      c
+        ..invalidate(keyValueSettingsProvider)
+        ..invalidate(speedPitchProvider);
+      await effects(c).reloadSaved();
+      await pumpEventQueue();
+      expect(plays(c, SpeedPitch.normal), isTrue);
+      print('SENT $sent');
+      expect(sent.last.speed, 1.0, reason: 'the player plays what the screen shows');
+    },
+  );
 
   test('a changed room un-picks only while Reverb is on', () async {
     final c = await start();
