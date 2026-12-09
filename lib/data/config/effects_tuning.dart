@@ -17,6 +17,34 @@ class ReadyMadeSound {
   final int? pitchSemitones;
 }
 
+/// One of an effect's own settings: its range, its step and its standard. The reverb's standard is its
+/// room's.
+@immutable
+class SettingTuning {
+  const SettingTuning({
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.standard,
+    this.byRoom,
+  });
+
+  final double min;
+  final double max;
+  final double step;
+  final double standard;
+  final Map<ReverbRoom, double>? byRoom;
+
+  double standardIn(ReverbRoom room) => byRoom?[room] ?? standard;
+
+  /// The nearest step inside the range, counted from [min].
+  double snapped(num value) {
+    final steps = ((value.clamp(min, max) - min) / step).round();
+    // Without the rounding, 0.1 steps would give numbers such as 0.30000000000000004.
+    return double.parse((min + steps * step).clamp(min, max).toStringAsFixed(6));
+  }
+}
+
 /// The sheet "EQ & FX": how far each effect goes and the ready-made sounds. To be set by ear.
 class EffectsTuning {
   const EffectsTuning({
@@ -25,6 +53,7 @@ class EffectsTuning {
     this.startRoom = ReverbRoom.stage,
     this.ranges = _defaultRanges,
     this.readyMade = _defaultReadyMade,
+    this.settings = defaultSettings,
   });
 
   factory EffectsTuning._read(_Reader r) {
@@ -39,6 +68,7 @@ class EffectsTuning {
           effect: ranges._effectRange(effect, d.ranges[effect]!),
       },
       readyMade: r._readyMade('readyMade', d.readyMade),
+      settings: r._settings(d.settings),
     );
   }
 
@@ -67,6 +97,60 @@ class EffectsTuning {
     ReadyMadeSound('concertHall', SoundEffects(reverb: 30, room: ReverbRoom.hall, stereoWidth: 40)),
   ];
 
+  /// The engine's own ranges (effect_settings.h) and its standards; the reverb's per room are measured.
+  static const defaultSettings = <EffectSetting, SettingTuning>{
+    EffectSetting.reverbDecay: SettingTuning(
+      min: 0.2,
+      max: 8,
+      step: 0.1,
+      standard: 1.2,
+      byRoom: {ReverbRoom.smallRoom: 0.3, ReverbRoom.stage: 1.2, ReverbRoom.hall: 3.1},
+    ),
+    EffectSetting.reverbPreDelay: SettingTuning(
+      min: 0,
+      max: 120,
+      step: 1,
+      standard: 18,
+      byRoom: {ReverbRoom.smallRoom: 0, ReverbRoom.stage: 18, ReverbRoom.hall: 45},
+    ),
+    EffectSetting.reverbHighCut: SettingTuning(
+      min: 2000,
+      max: 16000,
+      step: 100,
+      standard: 7000,
+      byRoom: {ReverbRoom.smallRoom: 14000, ReverbRoom.stage: 7000, ReverbRoom.hall: 3800},
+    ),
+    EffectSetting.reverbSize: SettingTuning(
+      min: 0,
+      max: 100,
+      step: 1,
+      standard: 50,
+      byRoom: {ReverbRoom.smallRoom: 20, ReverbRoom.stage: 50, ReverbRoom.hall: 85},
+    ),
+    EffectSetting.delayTime: SettingTuning(min: 0.25, max: 1, step: 0.25, standard: 0.75),
+    EffectSetting.delayFeedback: SettingTuning(min: 5, max: 75, step: 1, standard: 35),
+    EffectSetting.delayPingPong: SettingTuning(min: 0, max: 1, step: 1, standard: 0),
+    EffectSetting.delayTone: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.chorusRate: SettingTuning(min: 0.1, max: 2, step: 0.05, standard: 0.4),
+    EffectSetting.chorusDepth: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.flangerRate: SettingTuning(min: 0.05, max: 0.5, step: 0.01, standard: 0.14),
+    EffectSetting.flangerDepth: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.flangerFeedback: SettingTuning(min: 0, max: 80, step: 1, standard: 35),
+    EffectSetting.lofiCutoff: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.lofiWowFlutter: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.lofiDrive: SettingTuning(min: 0, max: 100, step: 1, standard: 50),
+    EffectSetting.lofiCrackle: SettingTuning(min: 0, max: 100, step: 1, standard: 0),
+    EffectSetting.lofiHiss: SettingTuning(min: 0, max: 100, step: 1, standard: 0),
+    EffectSetting.vocalsBand: SettingTuning(min: 0, max: 2, step: 1, standard: 1),
+    EffectSetting.vocalsCut: SettingTuning(min: 3, max: 24, step: 1, standard: 18),
+    EffectSetting.widthMonoBass: SettingTuning(min: 0, max: 400, step: 10, standard: 150),
+  };
+
+  /// Each effect's own settings.
+  final Map<EffectSetting, SettingTuning> settings;
+
+  SettingTuning settingOf(EffectSetting setting) => settings[setting]!;
+
   /// A drag and the screen reader move in steps of this size.
   final int step;
 
@@ -90,6 +174,43 @@ class EffectsTuning {
 extension on _Reader {
   /// What the sound engine takes.
   static const int _mostAmount = 100;
+
+  /// The engine's ranges are the outer limits; a setting that is not right keeps its default whole.
+  Map<EffectSetting, SettingTuning> _settings(Map<EffectSetting, SettingTuning> fallback) {
+    if (_map['settings'] == null) return fallback;
+    final r = section('settings');
+    return {
+      for (final setting in EffectSetting.values) setting: r._setting(setting, fallback[setting]!),
+    };
+  }
+
+  SettingTuning _setting(EffectSetting setting, SettingTuning d) {
+    if (_map[setting.name] == null) return d;
+    final r = section(setting.name);
+    final min = r.number('min', d.min, min: d.min, max: d.max);
+    final max = r.number('max', d.max, min: min, max: d.max);
+    final step = r.number('step', d.step, min: 0.001, max: max - min);
+    if (d.byRoom == null) {
+      return SettingTuning(
+        min: min,
+        max: max,
+        step: step,
+        standard: r.number('standard', d.standard, min: min, max: max),
+      );
+    }
+    final rooms = r.section('standard');
+    final byRoom = {
+      for (final room in ReverbRoom.values)
+        room: rooms.number(room.name, d.byRoom![room]!, min: min, max: max),
+    };
+    return SettingTuning(
+      min: min,
+      max: max,
+      step: step,
+      standard: byRoom[ReverbRoom.stage]!,
+      byRoom: byRoom,
+    );
+  }
 
   EffectRange _effectRange(SoundEffect effect, EffectRange fallback) {
     final r = section(effect.name);

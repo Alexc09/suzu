@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music_player/platform/models.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/config/tuning_loader.dart';
 
@@ -94,6 +97,28 @@ void main() {
       expect(t.trimSong.previewLastSeconds, d.trimSong.previewLastSeconds);
       expect(t.trimSong.smallStepMs, d.trimSong.smallStepMs);
       expect(t.trimSong.bigStepMs, d.trimSong.bigStepMs);
+    });
+
+    test('the effects\' own settings match the built-in defaults', () {
+      final read = Tuning.parse(text).tuning.effects.settings;
+      for (final setting in EffectSetting.values) {
+        final t = read[setting]!, d = EffectsTuning.defaultSettings[setting]!;
+        expect([t.min, t.max, t.step, t.standard, t.byRoom], [d.min, d.max, d.step, d.standard, d.byRoom], reason: setting.name);
+        for (final room in ReverbRoom.values) {
+          expect(t.snapped(t.standardIn(room)), t.standardIn(room), reason: '${setting.name} is on a step');
+        }
+      }
+    });
+
+    test('a setting outside the engine\'s range falls back alone and is reported', () {
+      final json = jsonDecode(text) as Map<String, Object?>;
+      final effects = json['effects']! as Map<String, Object?>;
+      final settings = effects['settings']! as Map<String, Object?>;
+      settings['reverbDecay'] = {'min': 0.2, 'max': 99, 'step': 0.1, 'standard': {'smallRoom': 0.3, 'stage': 1.2, 'hall': 3.1}};
+      final parsed = Tuning.parse(jsonEncode(json));
+      expect(parsed.tuning.effects.settingOf(EffectSetting.reverbDecay).max, 8);
+      expect(parsed.tuning.effects.settingOf(EffectSetting.reverbDecay).standardIn(ReverbRoom.hall), 3.1);
+      expect(parsed.problems.single, contains('reverbDecay.max'));
     });
 
     test('the search block matches the spec and the built-in defaults', () {

@@ -101,6 +101,97 @@ void main() {
     });
   });
 
+  group('each effect\'s own settings', () {
+    test('a setting snaps to its step, is sent and saved, and the standard value is none', () async {
+      final c = await start();
+      effects(c).setSetting(EffectSetting.reverbDecay, 6.04);
+      await pumpEventQueue();
+      expect(service.effects.settings, {EffectSetting.reverbDecay: 6.0});
+      expect(effects(c).settingOf(EffectSetting.reverbDecay), 6.0);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isTrue);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.delay), isFalse);
+
+      effects(c).setSetting(EffectSetting.reverbDecay, 1.2); // the stage's own
+      await pumpEventQueue();
+      expect(service.effects.settings, isEmpty);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isFalse);
+    });
+
+    test('settings change while the effect is off, and wait for it', () async {
+      final c = await start();
+      effects(c).setSetting(EffectSetting.lofiCrackle, 40);
+      await pumpEventQueue();
+      expect(service.effects.lofi, 0);
+      expect(service.effects.settings, {EffectSetting.lofiCrackle: 40.0});
+      effects(c).toggle(SoundEffect.lofi);
+      await pumpEventQueue();
+      expect(service.effects.lofi, 50);
+      expect(service.effects.settings, {EffectSetting.lofiCrackle: 40.0});
+    });
+
+    test('another room starts the reverb\'s settings again from its own; the others stay', () async {
+      final c = await start();
+      effects(c).setSetting(EffectSetting.reverbSize, 70);
+      effects(c).setSetting(EffectSetting.delayFeedback, 60);
+      effects(c).setRoom(ReverbRoom.hall);
+      await pumpEventQueue();
+      expect(service.effects.settings, {EffectSetting.delayFeedback: 60.0});
+      expect(effects(c).settingOf(EffectSetting.reverbSize), 85);
+      expect(effects(c).settingOf(EffectSetting.reverbPreDelay), 45);
+    });
+
+    test('Standard sound puts one effect\'s settings back and keeps its amount', () async {
+      final c = await start();
+      effects(c).setAmount(SoundEffect.chorus, 60);
+      effects(c).setSetting(EffectSetting.chorusRate, 1.5);
+      effects(c).setSetting(EffectSetting.chorusDepth, 90);
+      effects(c).setSetting(EffectSetting.flangerDepth, 20);
+      effects(c).resetSettings(SoundEffect.chorus);
+      await pumpEventQueue();
+      expect(service.effects.chorus, 60);
+      expect(service.effects.settings, {EffectSetting.flangerDepth: 20.0});
+    });
+
+    test('a ready-made sound and Clear set every setting back; Undo of Clear brings them', () async {
+      final c = await start();
+      effects(c).setSetting(EffectSetting.delayPingPong, 1);
+      effects(c).setSetting(EffectSetting.vocalsCut, 24);
+      effects(c).pickReadyMade('lofi');
+      await pumpEventQueue();
+      expect(service.effects.settings, isEmpty);
+
+      effects(c).setSetting(EffectSetting.lofiHiss, 30);
+      final cleared = effects(c).clear();
+      await pumpEventQueue();
+      expect(service.effects.settings, isEmpty);
+      effects(c).undoClear(cleared);
+      await pumpEventQueue();
+      expect(service.effects.settings, {EffectSetting.lofiHiss: 30.0});
+    });
+
+    test('a setting un-picks the ready-made sound only if its effect is on', () async {
+      final c = await start();
+      effects(c).pickReadyMade('lofi');
+      effects(c).setSetting(EffectSetting.reverbDecay, 5);
+      await pumpEventQueue();
+      expect(c.read(effectsSummaryProvider).pickedId, 'lofi');
+      effects(c).setSetting(EffectSetting.lofiCutoff, 80);
+      await pumpEventQueue();
+      expect(c.read(effectsSummaryProvider).pickedId, isNull);
+    });
+
+    test('kept over a restart, with the picked sound when only an effect that is off differs', () async {
+      final c = await start();
+      effects(c).pickReadyMade('singAlong');
+      effects(c).setSetting(EffectSetting.delayTone, 80);
+      await pumpEventQueue();
+      c.dispose();
+      final again = await start();
+      expect(again.read(effectsProvider).effects.settings, {EffectSetting.delayTone: 80.0});
+      expect(again.read(effectsSummaryProvider).pickedId, 'singAlong');
+    });
+  });
+
   group('Slowed + reverb gives the user\'s own speed and pitch back', () {
     test('picked, it plays slowed; switched off, the own ones; on again, slowed', () async {
       final c = await startWithOwnSpeed();

@@ -75,7 +75,14 @@ SoundEffects _fromBridge(pg.SoundEffects effects) => SoundEffects(
   lowerVocals: effects.lowerVocals,
   stereoWidth: effects.stereoWidth,
   lofi: effects.lofi,
+  settings: {
+    for (final MapEntry(:key, :value) in effects.settings.entries)
+      if (_settingsByName.containsKey(key)) _settingsByName[key]!: value,
+  },
 );
+
+/// A name from a newer app is dropped.
+final _settingsByName = EffectSetting.values.asNameMap();
 
 pg.SoundEffects _toBridge(SoundEffects effects) => pg.SoundEffects(
   isOn: effects.isOn,
@@ -91,4 +98,5 @@ pg.SoundEffects _toBridge(SoundEffects effects) => pg.SoundEffects(
   lowerVocals: effects.lowerVocals,
   stereoWidth: effects.stereoWidth,
   lofi: effects.lofi,
+  settings: {for (final MapEntry(:key, :value) in effects.settings.entries) key.name: value},
 );

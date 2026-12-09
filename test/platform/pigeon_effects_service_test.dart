@@ -40,6 +40,20 @@ void main() {
     }
   });
 
+  test('each effect\'s own settings go to Kotlin by name and back; a name from a newer app is dropped', () async {
+    final host = _Host();
+    final service = PigeonEffectsService(hostApi: host);
+    addTearDown(service.dispose);
+    const effects = SoundEffects(
+      settings: {EffectSetting.reverbDecay: 6.5, EffectSetting.widthMonoBass: 0},
+    );
+    await service.save(effects);
+    expect(host.kept!.settings, {'reverbDecay': 6.5, 'widthMonoBass': 0.0});
+    expect(await service.read(), effects);
+    host.kept!.settings = {...host.kept!.settings, 'warpDrive': 3};
+    expect(await service.read(), effects);
+  });
+
   test('a new listener gets the last mono answer at once', () async {
     final service = PigeonEffectsService(hostApi: _Host());
     addTearDown(service.dispose);

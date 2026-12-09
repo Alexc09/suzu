@@ -25,6 +25,10 @@ class EffectsState {
 
   int amountOf(SoundEffect effect) => effect.amountIn(effects);
 
+  /// Some of [effect]'s own settings differ from the standard: the tile shows a mark.
+  bool hasOwnSettings(SoundEffect effect) =>
+      effects.settings.keys.any((setting) => setting.effect == effect);
+
   @override
   bool operator ==(Object other) =>
       other is EffectsState &&
