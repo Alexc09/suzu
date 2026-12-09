@@ -8,6 +8,7 @@ import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/database/app_database.dart';
 import 'package:music_player/data/logic/labels.dart';
+import 'package:music_player/data/logic/long_mix.dart';
 import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/repositories/favourites_repository.dart';
 import 'package:music_player/data/repositories/labels_repository.dart';
@@ -141,6 +142,33 @@ void main() {
       await labels.addFix(instrumental);
       await settle();
       expect(await hasVocals(), isFalse);
+    });
+
+    test('a long mix not analysed yet already knows it is a mix, and the user\'s answer', () async {
+      final mixId = (await seedSongs(db, [
+        scannedSong(90, title: 'Made-up Rain Cafe Mix', durationMs: 25 * 60 * 1000),
+      ])).single;
+      final before = await container().kept(nowPlayingSongProvider(mixId).future);
+      expect(before.tags, isNull);
+      expect((before.longFile.isShown, before.longFile.isMix, before.longFile.isFixed), (
+        true,
+        true,
+        false,
+      ));
+
+      await LabelsRepository(db, clock.asClock, const LabelTuning()).addFix(
+        UserLabelFix(
+          songId: mixId,
+          field: LabelField.longFile,
+          action: LabelFixAction.set,
+          value: LongFileValue.onePiece,
+        ),
+      );
+      final after = await container().kept(nowPlayingSongProvider(mixId).future);
+      expect((after.longFile.isMix, after.longFile.isFixed), (false, true));
+      // A short song shows no "Long file" row.
+      final short = await container().kept(nowPlayingSongProvider(ids[7]).future);
+      expect(short.longFile.isShown, isFalse);
     });
 
     test('a song that is not in the library is an error', () async {

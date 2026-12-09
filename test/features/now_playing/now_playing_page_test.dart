@@ -859,6 +859,28 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('Song info of a long mix not analysed yet has the "Long file" row', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester, isEmpty: true);
+    final mixId = (await tester.runAsync(
+      () => seedSongs(db, [
+        scannedSong(90, title: 'Made-up Rain Cafe Mix', durationMs: 25 * 60 * 1000),
+      ]),
+    ))!.single;
+    await player.setQueue([queueItem(mixId, title: 'Made-up Rain Cafe Mix')], playWhenReady: false);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tapText(tester, 'Song info');
+
+    expect(find.text('Long file'), findsOneWidget);
+    expect(find.text('Mix of many songs'), findsOneWidget);
+    expect(find.text('Not analysed yet'), findsOneWidget);
+    await tester.tap(find.text('Wrong?'));
+    await tester.pump();
+    expect(host.wrongTagCalls, [(mixId, LabelField.longFile)]);
+    await finish(tester);
+  });
+
   testWidgets('Song info shows a tempo, key and mood fix with what the AI said', (tester) async {
     usePhoneWindow(tester);
     await start(tester);

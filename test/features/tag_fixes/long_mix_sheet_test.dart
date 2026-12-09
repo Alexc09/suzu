@@ -28,9 +28,11 @@ void main() {
     ids = await seedSongs(db, [
       scannedSong(1, title: 'Rainy Day Piano BGM', durationMs: 25 * 60 * 1000),
       scannedSong(2, title: 'Made-up Concerto in Q', durationMs: 25 * 60 * 1000),
+      // Not analysed yet.
+      scannedSong(3, title: 'Made-up Night Drive Mix', durationMs: 25 * 60 * 1000),
     ]);
     final random = Random(2);
-    for (final id in ids) {
+    for (final id in ids.take(2)) {
       await seedAnalysis(db, id, embedding: axisEmbedding(0, random), bpm: 128);
     }
   }
@@ -152,6 +154,20 @@ void main() {
     await settle(tester);
     expect(await fixesOf(tester, ids[1]), isEmpty);
     expect(find.text('Back to the app’s guess'), findsOneWidget);
+  });
+
+  testWidgets('"Mix or one piece?" works before the song is analysed', (tester) async {
+    await open(tester, app(() => ids[2], LabelField.longFile));
+    expect(find.text('Mix of many songs'), findsOneWidget);
+    expect(find.text('Over 20 minutes, and “Mix” is in its name.'), findsOneWidget);
+    await tester.tap(find.text('This is one piece'));
+    await settle(tester);
+    expect(find.text('Marked as one piece'), findsOneWidget);
+    expect((await fixesOf(tester, ids[2])).single.value, LongFileValue.onePiece);
+
+    await tester.tap(find.text('Back to guess'));
+    await settle(tester);
+    expect(await fixesOf(tester, ids[2]), isEmpty);
   });
 
   testWidgets('"Wrong tempo?" on a mix says Mix and what the middle part had', (tester) async {

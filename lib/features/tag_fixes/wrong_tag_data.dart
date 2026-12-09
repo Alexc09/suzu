@@ -101,8 +101,10 @@ void _reloadOnTagTableChanges(Ref ref) {
   ref.onDispose(changes.cancel);
 }
 
-/// The "Wrong tag?" data for one song. Errors when the song has no tags: the
-/// sheet only opens for tagged songs.
+/// The "Wrong tag?" data for one song. Errors when the song has no tags and is no long file: the
+/// sheet only opens for tagged songs, and "Mix or one piece?" also before the analysis, because
+/// its rule needs only the length and the name (design §1k). Before the analysis the AI's
+/// guesses are empty.
 final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int>((
   ref,
   songId,
@@ -113,27 +115,34 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
   final labelsRepository = ref.watch(labelsRepositoryProvider);
   final analysis = await db.analysisQueries.analysisFor(songId);
   final song = (await ref.watch(libraryRepositoryProvider).songsByIds([songId])).firstOrNull;
-  if (analysis == null || song == null) {
-    throw StateError(
-      'Song $songId has no tags; the "Wrong tag?" sheet only opens for tagged songs.',
-    );
-  }
+  if (song == null) throw StateError('Song $songId is not in the library.');
   final fixes = [
     for (final fix in await labelsRepository.fixesForSong(songId))
       UserLabelFix(songId: fix.songId, field: fix.field, action: fix.action, value: fix.value),
   ];
+  final guess = longFileGuess(
+    durationMs: song.durationMs,
+    title: song.title,
+    fileName: song.fileName,
+    tuning: tuning.longMixes,
+  );
+  if (analysis == null && !LongFileState(guess: guess, userSaysMix: userSaysMix(fixes)).isShown) {
+    throw StateError(
+      'Song $songId has no tags; the "Wrong tag?" sheet only opens for tagged songs.',
+    );
+  }
   final labels = await labelsRepository.libraryLabels();
   final knownStyles = await ref.watch(styleCatalogueProvider.future);
   return WrongTagData(
     songId: songId,
     title: song.title,
     artist: song.artist,
-    styleGuesses: _styleGuesses(analysis),
-    aiHasVocals: analysis.hasVocals,
-    aiLanguageCode: analysis.languageCode,
-    aiLanguageProbability: analysis.languageProbability,
-    aiBpm: analysis.bpm,
-    aiMusicalKey: analysis.musicalKey,
+    styleGuesses: analysis == null ? const [] : _styleGuesses(analysis),
+    aiHasVocals: analysis?.hasVocals ?? false,
+    aiLanguageCode: analysis?.languageCode,
+    aiLanguageProbability: analysis?.languageProbability,
+    aiBpm: analysis?.bpm,
+    aiMusicalKey: analysis?.musicalKey,
     fixes: fixes,
     shownLanguageCode: labels.languageBySongId[songId],
     songCountByStyle: _countStyles(labels),
@@ -141,12 +150,7 @@ final wrongTagDataProvider = FutureProvider.autoDispose.family<WrongTagData, int
     knownStyles: knownStyles,
     labelTuning: tuning.labels,
     tagTuning: tuning.songTags,
-    longFileGuess: longFileGuess(
-      durationMs: song.durationMs,
-      title: song.title,
-      fileName: song.fileName,
-      tuning: tuning.longMixes,
-    ),
+    longFileGuess: guess,
     longMixMinutes: tuning.longMixes.minMinutes,
   );
 });

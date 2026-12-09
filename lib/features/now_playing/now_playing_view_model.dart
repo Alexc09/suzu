@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/logic/long_mix.dart' show longFileGuess;
+import '../../data/logic/labels.dart' show UserLabelFix;
+import '../../data/logic/long_mix.dart';
 import '../../data/database/app_database.dart';
 import '../../data/database/reload_on_table_updates.dart';
 import '../../data/logic/similarity.dart';
@@ -44,6 +45,7 @@ class NowPlayingSong {
     required this.song,
     required this.artwork,
     required this.tags,
+    this.longFile = LongFileState.short,
   });
 
   final Song song;
@@ -51,6 +53,10 @@ class NowPlayingSong {
 
   /// Null when the song has no sound tags yet.
   final SongTags? tags;
+
+  /// Mix or one piece, after the user's answer. The rule needs only the length and the name, so
+  /// this is known before the song is analysed (bug hunt 2026-12-09).
+  final LongFileState longFile;
 }
 
 final nowPlayingSongProvider = FutureProvider.autoDispose
@@ -82,11 +88,18 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
               fix.value != null)
             fix.value!,
       };
+      final fixes = await labels.fixesForSong(songId);
+      final longFile = longFileGuess(
+        durationMs: song.durationMs,
+        title: song.title,
+        fileName: song.fileName,
+        tuning: ref.read(tuningProvider).longMixes,
+      );
       final tags = analysis == null
           ? null
           : songTags(
               analysis,
-              await labels.fixesForSong(songId),
+              fixes,
               ref.read(tuningProvider).labels,
               ref.read(tuningProvider).songTags,
               familyFixes: [
@@ -94,14 +107,25 @@ final nowPlayingSongProvider = FutureProvider.autoDispose
                   tagFamilyFixOf(fix),
               ],
               hiddenLanguages: hiddenLanguages,
-              longFile: longFileGuess(
-                durationMs: song.durationMs,
-                title: song.title,
-                fileName: song.fileName,
-                tuning: ref.read(tuningProvider).longMixes,
-              ),
+              longFile: longFile,
             );
-      return NowPlayingSong(song: song, artwork: artwork, tags: tags);
+      return NowPlayingSong(
+        song: song,
+        artwork: artwork,
+        tags: tags,
+        longFile: LongFileState(
+          guess: longFile,
+          userSaysMix: userSaysMix([
+            for (final fix in fixes)
+              UserLabelFix(
+                songId: fix.songId,
+                field: fix.field,
+                action: fix.action,
+                value: fix.value,
+              ),
+          ]),
+        ),
+      );
     });
 
 /// Whether a song is in Favourites, kept live.

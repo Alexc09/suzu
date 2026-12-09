@@ -2,6 +2,7 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/ai_tag_chip.dart';
 import '../../core/l10n/language_name.dart';
 import '../../data/database/enums.dart';
+import '../../data/logic/long_mix.dart';
 import 'song_tags.dart';
 
 /// The words for [SongTags], in one place for the chip and Song info.
@@ -89,12 +90,7 @@ extension SongTagsWording on SongTags {
   }
 
   /// The "Long file" row's value and small line; null hides the row (design §1k).
-  ({String value, String hint})? longFileValue(AppLocalizations l10n) {
-    if (!longFile.isShown) return null;
-    return isMix
-        ? (value: l10n.songInfoLongFileMix, hint: l10n.songInfoLongFileMixHint)
-        : (value: l10n.songInfoLongFileOnePiece, hint: l10n.songInfoLongFileOnePieceHint);
-  }
+  ({String value, String hint})? longFileValue(AppLocalizations l10n) => longFile.rowValue(l10n);
 
   /// The Style hint on a mix: "A blend of the whole mix", with ", a rough guess" when the style
   /// is not fairly sure; null when the file is no mix or the style is the user's.
@@ -153,7 +149,7 @@ extension SongTagsWording on SongTags {
       case LabelField.key:
         return ai.musicalKey ?? unknown;
       case LabelField.longFile:
-        return longFile.guess.isMix ? l10n.songInfoLongFileMix : l10n.songInfoLongFileOnePiece;
+        return longFile.appSaid(l10n);
     }
   }
 
@@ -162,4 +158,19 @@ extension SongTagsWording on SongTags {
     EnergyWord.steady => 'steady',
     EnergyWord.energetic => 'energetic',
   });
+}
+
+/// The words of Song info's "Long file" row (design §1k), also for a song not analysed yet.
+extension LongFileWording on LongFileState {
+  /// The row's value and small line; null hides the row.
+  ({String value, String hint})? rowValue(AppLocalizations l10n) {
+    if (!isShown) return null;
+    return isMix
+        ? (value: l10n.songInfoLongFileMix, hint: l10n.songInfoLongFileMixHint)
+        : (value: l10n.songInfoLongFileOnePiece, hint: l10n.songInfoLongFileOnePieceHint);
+  }
+
+  /// What the rule said, for "The app said: …" on a fixed row.
+  String appSaid(AppLocalizations l10n) =>
+      guess.isMix ? l10n.songInfoLongFileMix : l10n.songInfoLongFileOnePiece;
 }

@@ -13,6 +13,7 @@ import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/list_skeleton.dart';
 import '../../core/widgets/sheet_message.dart';
 import '../../data/database/enums.dart';
+import '../../data/logic/long_mix.dart' show LongFileState;
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_host.dart';
 import 'now_playing_view_model.dart';
@@ -131,6 +132,15 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
               if (tags == null)
                 _InfoBlock(
                   rows: [
+                    // The mix rule needs no analysis, so a long file can be answered for now.
+                    ?_longFileRow(
+                      l10n,
+                      details.longFile,
+                      onWrong: _fixTag,
+                      onUndo: undoTagFix == null
+                          ? null
+                          : (field) => undoTagFix(context, songId, field),
+                    ),
                     SongInfoRow(
                       icon: AppIcons.autoAwesome,
                       label: l10n.nowPlayingTagsLabel,
@@ -194,6 +204,30 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
     );
   }
 
+  /// The "Long file" row (design §1k); null when the file is not long and the user never
+  /// answered.
+  SongInfoRow? _longFileRow(
+    AppLocalizations l10n,
+    LongFileState longFile, {
+    required void Function(LabelField field) onWrong,
+    required void Function(LabelField field)? onUndo,
+  }) {
+    const field = LabelField.longFile;
+    final value = longFile.rowValue(l10n);
+    if (value == null) return null;
+    return SongInfoRow(
+      icon: longFile.isMix ? AppIcons.queueMusic : AppIcons.audioFile,
+      label: l10n.songInfoLongFileLabel,
+      value: value.value,
+      hint: value.hint,
+      isFixed: longFile.isFixed,
+      aiSaid: longFile.isFixed ? longFile.appSaid(l10n) : null,
+      isAppGuess: true,
+      onUndo: onUndo == null ? null : () => onUndo(field),
+      onWrong: () => onWrong(field),
+    );
+  }
+
   List<Widget> _tagRows(
     AppLocalizations l10n,
     SongTags tags, {
@@ -217,7 +251,6 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
         isHintStrong: isHintStrong,
         isFixed: isFixed,
         aiSaid: isFixed ? tags.aiSaid(l10n, field) : null,
-        isAppGuess: field == LabelField.longFile,
         onUndo: onUndo == null ? null : () => onUndo(field),
         onWrong: () => onWrong(field),
       );
@@ -225,21 +258,13 @@ class _SongInfoSheetState extends ConsumerState<SongInfoSheet> {
 
     final tempo = tags.tempoValue(l10n);
     final key = tags.keyValue(l10n);
-    final longFile = tags.longFileValue(l10n);
     final mixStyleHint = tags.mixStyleHint(l10n);
     // A mix's language comes from one part of it (design §1k).
     final mixLanguageHint = tags.isMix && tags.language is LanguageShown && !tags.isLanguageFixed
         ? l10n.songInfoMixLanguage
         : null;
     return [
-      if (longFile != null)
-        row(
-          LabelField.longFile,
-          tags.isMix ? AppIcons.queueMusic : AppIcons.audioFile,
-          l10n.songInfoLongFileLabel,
-          longFile.value,
-          hint: longFile.hint,
-        ),
+      ?_longFileRow(l10n, tags.longFile, onWrong: onWrong, onUndo: onUndo),
       row(
         LabelField.style,
         AppIcons.graphicEq,

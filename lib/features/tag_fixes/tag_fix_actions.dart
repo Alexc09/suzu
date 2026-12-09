@@ -36,12 +36,13 @@ class TagFixActions {
   /// fields are replaced; the returned undo puts them back exactly.
   Future<AsyncCallback> apply(int songId, TagChoice choice) async {
     final analysis = await _db.analysisQueries.analysisFor(songId);
-    if (analysis == null) {
+    // "Mix or one piece?" needs no analysis: its rule reads only the length and the name.
+    if (analysis == null && choice is! LongFileChoice) {
       throw StateError(
         'Song $songId has no tags; the "Wrong tag?" sheet only opens for tagged songs.',
       );
     }
-    final plan = fixesFor(songId, choice, aiHasVocals: analysis.hasVocals);
+    final plan = fixesFor(songId, choice, aiHasVocals: analysis?.hasVocals ?? false);
     final before = [
       for (final fix in await _labels.fixesForSong(songId))
         if (plan.fields.contains(fix.field)) fix,
