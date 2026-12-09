@@ -11,6 +11,7 @@ import '../../core/settings/ai_enabled.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bottom_sheet_frame.dart';
 import '../../core/widgets/list_skeleton.dart';
+import '../../core/widgets/sheet_message.dart';
 import '../../data/database/enums.dart';
 import '../../data/repositories/favourites_repository.dart' show maxStars, minStars;
 import 'now_playing_host.dart';
@@ -21,11 +22,20 @@ import 'song_instrument_rows.dart';
 import 'song_tags.dart';
 import 'song_tags_wording.dart';
 
-/// Opens Song info for [songId] (spec §4.11).
-Future<void> showSongInfoSheet(BuildContext context, int songId) => showAppBottomSheet<void>(
-  context: context,
-  builder: (_) => SongInfoSheet(songId: songId, openerContext: context),
-);
+/// Opens Song info for [songId] (spec §4.11). Its messages ("Marked as one piece" with Undo) show
+/// over the sheet, and move to the page when it closes.
+Future<void> showSongInfoSheet(BuildContext context, int songId) async {
+  final page = ScaffoldMessenger.of(context);
+  final message = SheetMessage();
+  await showAppBottomSheet<void>(
+    context: context,
+    builder: (_) => SheetMessageScope(
+      message: message,
+      child: SongInfoSheet(songId: songId, openerContext: context),
+    ),
+  );
+  message.moveToPage(page);
+}
 
 /// Song info (spec §4.11): rating, the AI tags read-only with the honesty rules, and the file.
 /// Each tag row's "Wrong?" (or "Change" once fixed) swaps the sheet's content for the host's fix

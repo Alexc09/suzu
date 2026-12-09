@@ -39,6 +39,7 @@ void main() {
     int Function() songId,
     LabelField field, {
     ({String name, Brightness brightness, double textScale})? variant,
+    bool isInSongInfo = false,
   }) => ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
@@ -52,7 +53,7 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextButton(
-                onPressed: () => showFixView(
+                onPressed: () => (isInSongInfo ? showFixViewInSongInfo : showFixView)(
                   context,
                   (context, onClose) =>
                       wrongTagView(context, songId: songId(), field: field, onClose: onClose),
@@ -118,6 +119,22 @@ void main() {
     await tester.tap(find.text('Undo'));
     await settle(tester);
     expect(await fixesOf(tester, ids[0]), isEmpty);
+  });
+
+  testWidgets('in Song info, "Marked as one piece" and its Undo show over the open sheet', (
+    tester,
+  ) async {
+    await open(tester, app(() => ids[0], LabelField.longFile, isInSongInfo: true));
+    await tester.tap(find.text('This is one piece'));
+    await settle(tester);
+    expect(find.text(fakeSongInfoText), findsOneWidget);
+    expect(find.text('Marked as one piece').hitTestable(), findsOneWidget);
+    expect((await fixesOf(tester, ids[0])).single.value, LongFileValue.onePiece);
+
+    await tester.tap(find.text('Undo').hitTestable());
+    await settle(tester);
+    expect(await fixesOf(tester, ids[0]), isEmpty);
+    expect(find.text(fakeSongInfoText), findsOneWidget);
   });
 
   testWidgets('a long piece without a mix word can be marked a mix, and taken back', (

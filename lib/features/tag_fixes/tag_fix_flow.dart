@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/core/widgets/bottom_sheet_frame.dart';
-import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import 'fix_similar_data.dart';
@@ -42,7 +42,7 @@ Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) as
   final (:choice, :before) = pick;
   final undo = await actions.apply(songId, choice);
   if (!context.mounted) return;
-  showAppSnackBar(
+  showSnackBarOverSheet(
     context,
     message: fixDoneText(l10n, choice, hadLanguage: before.shownLanguageCode != null),
     onUndo: undo,
@@ -65,7 +65,7 @@ Future<void> _saveTagFix(BuildContext context, int songId, WrongTagPick pick) as
   if (ticked == null || ticked.isEmpty) return; // "Not now" or "Fix none".
   final undoAll = await actions.applyToAll(ticked, choice);
   if (context.mounted) {
-    showAppSnackBar(context, message: l10n.tagFixFixedMore(ticked.length), onUndo: undoAll);
+    showSnackBarOverSheet(context, message: l10n.tagFixFixedMore(ticked.length), onUndo: undoAll);
   }
 }
 
@@ -84,5 +84,5 @@ Future<void> backToTagAiGuess(
   if (!context.mounted) return;
   // "Mix or one piece?" was the app's rule's guess, not the AI's (design §1k).
   final message = field == LabelField.longFile ? l10n.tagFixBackToApp : l10n.tagFixBackToAi;
-  showAppSnackBar(context, message: message);
+  showSnackBarOverSheet(context, message: message);
 }

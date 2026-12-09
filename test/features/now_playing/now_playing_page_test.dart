@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/widgets/ai_tag_chip.dart';
+import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/core/glass/glass.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/settings/ai_enabled.dart';
@@ -805,6 +806,56 @@ void main() {
     await tester.ensureVisible(find.text('Wrong?').first);
     await tester.tap(find.text('Wrong?').first);
     expect(host.wrongTagCalls, [(ids[0], LabelField.style), (ids[0], LabelField.vocals)]);
+    await finish(tester);
+  });
+
+  testWidgets('a fix message from inside Song info shows over the sheet, then on the page', (
+    tester,
+  ) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.runAsync(
+      () => LabelsRepository(db, clock.asClock, const LabelTuning()).addFix(
+        UserLabelFix(
+          songId: ids[0],
+          field: LabelField.style,
+          action: LabelFixAction.set,
+          value: 'Rock---Punk',
+        ),
+      ),
+    );
+    var undoCount = 0;
+    await tester.pumpWidget(
+      app(
+        overrides: [
+          // As the real flows do: the message goes to Song info's own context.
+          songInfoSeamsProvider.overrideWithValue(
+            SongInfoSeams(
+              undoTagFix: (context, _, _) => showSnackBarOverSheet(
+                context,
+                message: 'Made-up fix saved',
+                onUndo: () => undoCount++,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    await tapText(tester, 'Song info');
+    await tester.ensureVisible(find.text('AI said: K-pop'));
+    await tester.tap(find.widgetWithText(TextButton, 'Undo'));
+    await settle(tester);
+
+    // Not under the sheet: it can be seen and its Undo tapped while Song info stays open.
+    expect(find.text('Made-up fix saved').hitTestable(), findsOneWidget);
+    expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Paper Lanterns · Made-Up Artist 1'))).pop();
+    await settle(tester);
+    expect(find.text('Paper Lanterns · Made-Up Artist 1'), findsNothing);
+    await tester.tap(find.text('Undo').hitTestable());
+    expect(undoCount, 1);
     await finish(tester);
   });
 

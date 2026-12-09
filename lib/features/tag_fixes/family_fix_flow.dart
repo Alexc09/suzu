@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
-import 'package:music_player/core/widgets/undo_snackbar.dart';
+import 'package:music_player/core/widgets/sheet_message.dart';
 import 'package:music_player/data/database/enums.dart';
 
 import 'family_fix.dart';
@@ -50,7 +50,7 @@ Future<void> _saveMoods(BuildContext context, int songId, MoodSheetPick picked) 
   final l10n = AppLocalizations.of(context);
   final undo = await actions.apply(songId, TagFamily.mood, moods, aiTags: aiMoods);
   if (context.mounted) {
-    showAppSnackBar(context, message: moodFixDoneText(l10n, moods), onUndo: undo);
+    showSnackBarOverSheet(context, message: moodFixDoneText(l10n, moods), onUndo: undo);
   }
 }
 
@@ -60,7 +60,11 @@ Future<void> _saveInstruments(BuildContext context, int songId, FamilySheetPick 
   final l10n = AppLocalizations.of(context);
   final undo = await actions.apply(songId, family, tagsAfterPick(picked.tagsBefore, picked.pick));
   if (context.mounted) {
-    showAppSnackBar(context, message: familyFixDoneText(l10n, family, picked.pick), onUndo: undo);
+    showSnackBarOverSheet(
+      context,
+      message: familyFixDoneText(l10n, family, picked.pick),
+      onUndo: undo,
+    );
   }
 }
 
@@ -74,5 +78,5 @@ Future<void> backToFamilyAiGuess(
   final actions = ProviderScope.containerOf(context, listen: false).read(familyFixActionsProvider);
   final l10n = AppLocalizations.of(context);
   await actions.backToAiGuess(songId, family);
-  if (context.mounted) showAppSnackBar(context, message: l10n.tagFixBackToAi);
+  if (context.mounted) showSnackBarOverSheet(context, message: l10n.tagFixBackToAi);
 }
