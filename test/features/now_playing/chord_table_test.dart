@@ -4,6 +4,8 @@ import 'package:music_player/core/widgets/pill_button.dart';
 import 'package:music_player/data/chords/chord_shapes.dart';
 import 'package:music_player/features/now_playing/chords/chord_band.dart';
 import 'package:music_player/features/now_playing/chords/chord_beat_box.dart';
+import 'package:music_player/features/now_playing/chords/chord_colors.dart';
+import 'package:music_player/features/now_playing/chords/chord_name_text.dart';
 import 'package:music_player/features/now_playing/chords/chord_shape_view.dart';
 import 'package:music_player/features/now_playing/chords/chord_table.dart';
 
@@ -143,6 +145,63 @@ void main() {
     expect(now, findsNothing);
     await kit.close();
   });
+
+  for (final (:name, :brightness, :textScale) in themeVariants) {
+    for (final (style, saved) in [
+      ('Table', table),
+      ('the Overview table', {'chords.isOverview': true, 'chords.overview': 'table'}),
+    ]) {
+      testWidgets('$style, $name: the beat playing now is a ring in primary, with no fill', (
+        tester,
+      ) async {
+        usePhoneWindow(tester, size: const Size(360, 800));
+        final kit = ChordsKit(tester);
+        await kit.open(
+          chords: usualChords,
+          positionMs: 4100,
+          brightness: brightness,
+          textScale: textScale,
+          saved: saved,
+        );
+        BoxDecoration look(int beat) =>
+            tester
+                    .widget<DecoratedBox>(
+                      find.descendant(of: box(beat), matching: find.byType(DecoratedBox)).first,
+                    )
+                    .decoration
+                as BoxDecoration;
+        final boxes = tester.widgetList<ChordBeatBox>(find.byType(ChordBeatBox)).toList();
+        final nowBox = boxes.singleWhere((each) => each.isNow);
+        final colors = ChordColors.of(tester.element(box(nowBox.box)));
+        final shade = nowBox.chordIndex.isOdd ? colors.oddBeat : colors.tile;
+
+        final ring = look(nowBox.box);
+        expect(ring.color, shade, reason: 'the box keeps its own shade');
+        expect(ring.border, Border.all(color: colors.accent, width: 2.5));
+        expect((ring.border! as Border).top.strokeAlign, BorderSide.strokeAlignInside);
+
+        // The other boxes of that chord stay as they are.
+        final rest = boxes.where((each) => each.isChordNow && !each.isNow).toList();
+        expect(rest, isNotEmpty);
+        for (final each in rest) {
+          expect(look(each.box).color, shade, reason: 'box ${each.box}');
+          expect(look(each.box).border, isNull, reason: 'box ${each.box}');
+        }
+
+        // The name keeps the text colour.
+        final first = boxes.singleWhere(
+          (each) =>
+              each.isChordNow && each.box == nowBox.chords.timeline.items[each.chordIndex].firstBox,
+        );
+        final nameText = tester.widget<ChordNameText>(
+          find.descendant(of: box(first.box), matching: find.byType(ChordNameText)),
+        );
+        expect(nameText.color, colors.text);
+        expect(tester.takeException(), isNull);
+        await kit.close();
+      });
+    }
+  }
 
   testWidgets('Overview has the same table without shapes', (tester) async {
     usePhoneWindow(tester);

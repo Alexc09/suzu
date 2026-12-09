@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../core/format/duration_format.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_dimensions.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
 import 'chord_colors.dart';
 import 'chord_name_text.dart';
@@ -46,6 +45,7 @@ class ChordBeatBox extends StatelessWidget {
   );
   static const EdgeInsets _namePadding = EdgeInsets.only(left: 10, right: 6);
   static const double _restShare = 0.7;
+  static const double _nowRingWidth = 2.5;
   static const FontWeight _againWeight = FontWeight(550);
   static const String _noChordDash = '–';
 
@@ -81,9 +81,7 @@ class ChordBeatBox extends StatelessWidget {
     final colors = ChordColors.of(context);
     final name = chords.nameOf(chords.timeline.items[chordIndex]);
     final isAgain = isRowStart && !isFirst;
-    final ink = isNow
-        ? context.colors.onPrimary
-        : isChordNow
+    final ink = isChordNow
         ? colors.text
         : name == null
         ? colors.pale
@@ -92,16 +90,17 @@ class ChordBeatBox extends StatelessWidget {
         : colors.text;
     return Container(
       decoration: BoxDecoration(
-        color: isNow
-            ? colors.accent
-            : isChordNow
-            ? colors.beatOfChordNow
-            : name == null
+        color: name == null
             ? null
             : chordIndex.isOdd
             ? colors.oddBeat
             : colors.tile,
-        border: name == null && !isNow ? Border.all(color: colors.noChordBeatOutline) : null,
+        // The beat playing now: a ring inside the box, no fill.
+        border: isNow
+            ? Border.all(color: colors.accent, width: _nowRingWidth)
+            : name == null
+            ? Border.all(color: colors.noChordBeatOutline)
+            : null,
         borderRadius: BorderRadius.circular(AppRadii.chordBox),
       ),
       padding: _namePadding,

@@ -27,9 +27,8 @@ class ChordColors {
   /// The card of the chord playing now.
   Color get nowTile => _scheme.primary.withValues(alpha: 0.2);
 
-  /// The table's boxes: every other chord, the rest of the chord playing now, no chord.
+  /// The table's boxes: every other chord, and the outline of a beat with no chord.
   Color get oddBeat => _onFaint(0.14);
-  Color get beatOfChordNow => _scheme.primary.withValues(alpha: 0.22);
   Color get noChordBeatOutline => _onFaint(0.18);
 
   /// A name said again at the start of a row.
