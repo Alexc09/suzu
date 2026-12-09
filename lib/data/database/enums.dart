@@ -19,7 +19,11 @@ enum PlayOutcome { completed, skipped }
 enum LabelKind { style, language, mood, instrument }
 
 /// Which AI tag a user fix is about. Mood and Instrument fixes are a [TagFamily]'s.
-enum LabelField { style, language, vocals, bpm, key }
+///
+/// [longFile] is not an AI tag: it is the user's answer to "Mix or one piece?" for a long file
+/// (value `LongFileValue.mix` or `LongFileValue.onePiece`, `lib/data/logic/long_mix.dart`). It is
+/// kept with the other fixes so Undo and backups treat it the same.
+enum LabelField { style, language, vocals, bpm, key, longFile }
 
 /// The yes/no tag families that sit beside styles and languages: Moods
 /// (Relaxed, Happy … Party, Acoustic) and Instruments (Piano, Synth …). Their

@@ -1,6 +1,7 @@
 import '../config/tuning.dart';
 import '../database/enums.dart';
 import 'labels.dart';
+import 'long_mix.dart';
 
 export 'mood_instrument_tags.dart' show SongMood;
 
@@ -40,10 +41,18 @@ class SongTagGuesses {
     required this.bpm,
     required this.danceability,
     this.musicalKey,
+    this.durationMs = 0,
+    this.title = '',
+    this.fileName = '',
   });
 
   final SongLabelGuesses labels;
   final double? bpm;
+
+  /// The file's length and names, for the long-mix rule (`long_mix.dart`).
+  final int durationMs;
+  final String title;
+  final String fileName;
 
   /// The AI's key, such as `Eb major`; null when there is none.
   final String? musicalKey;
@@ -72,9 +81,14 @@ class SongFacts {
     this.instruments = const {},
     this.fixedFamilies = const {},
     this.musicalKey,
+    this.isMix = false,
   });
 
   final int songId;
+
+  /// A long file of many songs (design §1k): it has no tempo or key of its own, so [bpm],
+  /// [tempo] and [musicalKey] are null unless the user set one.
+  final bool isMix;
 
   /// Full style labels ("Pop---K-pop") after the counting rules and fixes.
   final Set<String> styles;
@@ -129,6 +143,7 @@ LibraryFacts computeLibraryFacts(
   required LabelTuning labelTuning,
   required SongTagTuning tagTuning,
   List<TagFamilyFix> familyFixes = const [],
+  LongMixTuning longMixTuning = const LongMixTuning(),
 }) {
   final labels = computeLibraryLabels(
     [for (final song in songs) song.labels],
@@ -155,6 +170,7 @@ LibraryFacts computeLibraryFacts(
           labels,
           fixesBySong[song.songId] ?? const [],
           tagTuning,
+          longMixTuning,
           fixedFamilies: fixedFamiliesBySong[song.songId] ?? const {},
         ),
     },
@@ -165,12 +181,23 @@ SongFacts _factsFor(
   SongTagGuesses song,
   LibraryLabels labels,
   List<UserLabelFix> fixes,
-  SongTagTuning tuning, {
+  SongTagTuning tuning,
+  LongMixTuning longMixTuning, {
   required Set<TagFamily> fixedFamilies,
 }) {
+  final isMix = LongFileState(
+    guess: longFileGuess(
+      durationMs: song.durationMs,
+      title: song.title,
+      fileName: song.fileName,
+      tuning: longMixTuning,
+    ),
+    userSaysMix: userSaysMix(fixes),
+  ).isMix;
   var hasVocals = song.labels.hasVocals;
-  var bpm = song.bpm?.round();
-  var musicalKey = song.musicalKey;
+  // A mix has no tempo or key of its own; one the user sets still counts (below).
+  var bpm = isMix ? null : song.bpm?.round();
+  var musicalKey = isMix ? null : song.musicalKey;
   for (final fix in fixes) {
     switch (fix.field) {
       case LabelField.vocals:
@@ -179,8 +206,8 @@ SongFacts _factsFor(
         bpm = _bpmAfterFix(bpm, fix);
       case LabelField.key:
         musicalKey = _keyAfterFix(musicalKey, fix);
-      case LabelField.style || LabelField.language:
-        break; // Styles and languages come from `labels`.
+      case LabelField.style || LabelField.language || LabelField.longFile:
+        break; // Styles and languages come from `labels`; the mix answer is read above.
     }
   }
   final scores = song.labels.scores;
@@ -208,6 +235,7 @@ SongFacts _factsFor(
     instruments: labels.families.instrumentsBySongId[song.songId] ?? const {},
     fixedFamilies: fixedFamilies,
     musicalKey: musicalKey,
+    isMix: isMix,
   );
 }
 

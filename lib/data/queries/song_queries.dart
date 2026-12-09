@@ -85,6 +85,11 @@ class SongQueries extends DatabaseAccessor<AppDatabase> with _$SongQueriesMixin 
   Future<List<Song>> songsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds))).get();
 
+  /// Present songs longer than [minDurationMs] (the long files that can be mixes).
+  Future<List<Song>> presentSongsLongerThan(int minDurationMs) => (select(
+    songs,
+  )..where((s) => s.durationMs.isBiggerThanValue(minDurationMs) & s.isMissing.equals(false))).get();
+
   /// The rows of [songIds] whose files are present (missing and deleted songs left out).
   Future<List<Song>> presentSongsByIds(Iterable<int> songIds) =>
       (select(songs)..where((s) => s.id.isIn(songIds) & s.isMissing.equals(false))).get();
