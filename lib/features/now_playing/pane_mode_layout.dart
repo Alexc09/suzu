@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../../core/theme/app_dimensions.dart';
 import 'cover_swap.dart';
+import 'intrinsic_floor.dart';
 import 'now_playing_cover.dart';
 import 'now_playing_gaps.dart';
 import 'opening/opening_part.dart';
@@ -106,7 +106,7 @@ class PaneModeLayout extends StatelessWidget {
   Widget _toolChips() => OpeningPart(index: OpeningPart.title, child: swap.latePane(tools));
 
   Widget _pane({required double minHeight}) => Expanded(
-    child: _IntrinsicFloor(
+    child: IntrinsicFloor(
       minHeight: minHeight,
       child: RectReporter(
         onRect: onPaneRect ?? _ignore,
@@ -211,43 +211,4 @@ class _SmallCover extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Reports [minHeight] as its child's intrinsic height, so [IntrinsicHeight] can size the page
-/// without asking a scrolling view (which can't answer).
-class _IntrinsicFloor extends SingleChildRenderObjectWidget {
-  const _IntrinsicFloor({required this.minHeight, super.child});
-
-  final double minHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderIntrinsicFloor(minHeight);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderIntrinsicFloor renderObject) =>
-      renderObject.minHeight = minHeight;
-}
-
-class _RenderIntrinsicFloor extends RenderProxyBox {
-  _RenderIntrinsicFloor(this._minHeight);
-
-  double _minHeight;
-
-  set minHeight(double value) {
-    if (value == _minHeight) return;
-    _minHeight = value;
-    markNeedsLayout();
-  }
-
-  @override
-  double computeMinIntrinsicHeight(double width) => _minHeight;
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _minHeight;
-
-  @override
-  double computeMinIntrinsicWidth(double height) => 0;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) => 0;
 }

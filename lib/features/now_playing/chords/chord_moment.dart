@@ -15,6 +15,13 @@ import 'shown_chords.dart';
 import 'song_follower.dart';
 import 'spoken_chord.dart';
 
+/// No motion if either chord is shorter than this.
+const double _calmBeats = 2;
+
+/// Whether a change between these two may move. Quick changes just swap.
+bool isCalmChange(TimelineChord from, TimelineChord to) =>
+    from.beats >= _calmBeats && to.beats >= _calmBeats;
+
 /// The chord playing now and the one after it.
 class ChordMoment {
   const ChordMoment({required this.chords, required this.song, required this.index});
@@ -37,7 +44,10 @@ class ItemName extends StatelessWidget {
     required this.height,
     required this.noChordStyle,
     required this.color,
+    this.noChordColor,
     this.alignment = Alignment.center,
+    this.fillsWidth = true,
+    this.isStacked = false,
   });
 
   final ShownChords chords;
@@ -46,25 +56,39 @@ class ItemName extends StatelessWidget {
   final double height;
   final TextStyle noChordStyle;
   final Color color;
+
+  /// Null: paler than a name.
+  final Color? noChordColor;
   final Alignment alignment;
+  final bool fillsWidth;
+
+  /// See [ChordNameText.isStacked].
+  final bool isStacked;
 
   @override
   Widget build(BuildContext context) {
     final name = chords.nameOf(item);
     return SizedBox(
       height: height,
-      width: double.infinity,
+      width: fillsWidth ? double.infinity : null,
       child: Align(
         alignment: alignment,
+        widthFactor: fillsWidth ? null : 1,
         child: name == null
             ? FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   AppLocalizations.of(context).chordsNoChord,
-                  style: noChordStyle.copyWith(color: ChordColors.of(context).pale),
+                  style: noChordStyle.copyWith(color: noChordColor ?? ChordColors.of(context).pale),
                 ),
               )
-            : ChordNameText(name, size: size, color: color, alignment: alignment),
+            : ChordNameText(
+                name,
+                size: size,
+                color: color,
+                alignment: alignment,
+                isStacked: isStacked,
+              ),
       ),
     );
   }
@@ -161,9 +185,6 @@ class _ArrivingChordState extends State<ArrivingChord> with SingleTickerProvider
   static const double _fromRight = 14;
   static const double _fromOpacity = 0.3;
 
-  /// No motion if either chord is shorter than this.
-  static const double _calmBeats = 2;
-
   late final AnimationController _arrival = AnimationController(
     vsync: this,
     duration: AppMotion.chordChange,
@@ -174,9 +195,7 @@ class _ArrivingChordState extends State<ArrivingChord> with SingleTickerProvider
   void didUpdateWidget(ArrivingChord oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.moment.index == widget.moment.index) return;
-    final isCalm =
-        oldWidget.moment.item.beats >= _calmBeats && widget.moment.item.beats >= _calmBeats;
-    if (isCalm && !AppMotion.isReduced(context)) {
+    if (isCalmChange(oldWidget.moment.item, widget.moment.item) && !AppMotion.isReduced(context)) {
       _arrival.forward(from: 0);
     } else {
       _arrival.value = 1;

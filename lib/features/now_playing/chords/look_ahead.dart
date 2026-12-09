@@ -104,9 +104,7 @@ class LookAhead {
     _isHeld = false;
   }
 
-  void _onCarry() {
-    if (_carry.isAnimating) moveTo(_carry.value);
-  }
+  void _onCarry() => moveTo(_carry.value);
 
   void _onWayBack() {
     if (!_wayBack.isAnimating) return;

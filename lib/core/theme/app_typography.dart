@@ -279,6 +279,27 @@ abstract final class AppChordsText {
     FontWeight.w600,
   ).copyWith(fontFeatures: AppFonts.tabularFigures);
 
+  /// `.ck-*`: Cards and Table. [cardLength] is drawn at 58%.
+  static final TextStyle smallCount = _body(
+    13,
+    16,
+    FontWeight.w600,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+  static final TextStyle cardCount = smallCount.copyWith(fontSize: 15, height: 20 / 15);
+  static final TextStyle cardLength = smallCount.copyWith(fontSize: 22, height: 28 / 22);
+  static final TextStyle landscapeCardLength = smallCount.copyWith(fontSize: 19, height: 24 / 19);
+  static final TextStyle smallSoundsLike = _body(13, 16, FontWeight.w400);
+  static final TextStyle cardNoChord = _display(32, 36, FontWeight.w600);
+  static final TextStyle cardNextNoChord = _display(18, 24, FontWeight.w600);
+  static final TextStyle bandNoChord = _display(24, 28, FontWeight.w600);
+  static final TextStyle bandNextNoChord = _display(15, 18, FontWeight.w600);
+
+  /// `.ck-dash`: a beat without a chord.
+  static final TextStyle noChordDash = _body(18, 18, FontWeight.w400);
+
+  /// `.ch-in[data-inst="names"] .ch-no`: "No chord" in Big letters.
+  static final TextStyle bigNoChord = _display(48, 56, FontWeight.w600);
+
   /// `.ch-note`: the line under the chords.
   static final TextStyle note = _body(12, 16, FontWeight.w400);
 

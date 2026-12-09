@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_dimensions.dart';
+import '../intrinsic_floor.dart';
+import 'chords_note.dart';
+
+/// Which of a style's layouts fits the place it has.
+enum ChordsRoom {
+  normal,
+
+  /// A low phone (360 × 800 leaves about 300): tighter sizes.
+  low,
+  largeText,
+  landscape;
+
+  /// The height of the chords view below which a phone is low.
+  static const double _lowBelow = 350;
+
+  static bool isLandscape(BuildContext context) =>
+      MediaQuery.orientationOf(context) == Orientation.landscape;
+
+  static ChordsRoom of(BuildContext context, double height, {double lowBelow = _lowBelow}) =>
+      isLandscape(context)
+      ? landscape
+      : ChordsNote.isLargeText(context)
+      ? largeText
+      : height < lowBelow
+      ? low
+      : normal;
+}
+
+/// The page of Cards and Table: [band] (now and next), [area] with all the chords, the note. The area
+/// takes the room that is left; what does not fit can be reached by scrolling. In landscape the band
+/// stands at the left.
+class ChordsFrame extends StatelessWidget {
+  const ChordsFrame({
+    super.key,
+    required this.room,
+    required this.minAreaHeight,
+    required this.area,
+    this.band,
+  });
+
+  final ChordsRoom room;
+  final double minAreaHeight;
+
+  /// Runs to the screen's edges.
+  final Widget area;
+  final Widget? band;
+
+  static const double _gap = 8;
+  static const double _tightGap = 6;
+  static const double _landscapeBandWidth = 290;
+  static const double _landscapeColumnGap = 20;
+
+  @override
+  Widget build(BuildContext context) {
+    final isLandscape = room == ChordsRoom.landscape;
+    final gap = SizedBox(height: isLandscape || room == ChordsRoom.low ? _tightGap : _gap);
+    final band = this.band;
+    if (isLandscape && band != null) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(width: AppSpacing.xl),
+          SizedBox(
+            width: _landscapeBandWidth,
+            child: _scrollsIfNeeded([Expanded(child: band), gap, const ChordsNote()]),
+          ),
+          const SizedBox(width: _landscapeColumnGap),
+          Expanded(child: area),
+        ],
+      );
+    }
+    return _scrollsIfNeeded([
+      if (band != null) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.listSide),
+          child: band,
+        ),
+        gap,
+      ],
+      Expanded(
+        child: IntrinsicFloor(minHeight: minAreaHeight, child: area),
+      ),
+      gap,
+      const ChordsNote(),
+    ]);
+  }
+
+  static Widget _scrollsIfNeeded(List<Widget> children) => LayoutBuilder(
+    builder: (context, constraints) => NotificationListener<ScrollNotification>(
+      // It scrolls on its own: a drag here never pulls Now playing down.
+      onNotification: (_) => true,
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: IntrinsicHeight(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+          ),
+        ),
+      ),
+    ),
+  );
+}

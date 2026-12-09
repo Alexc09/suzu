@@ -96,10 +96,14 @@ abstract final class AppMotion {
   static const Duration deleteUndoInList = Duration(seconds: 10);
   static const Duration deleteUndoCard = Duration(seconds: 8);
 
-  /// Chords: the new chord comes in from the right (tonal-chords.css `chArrive`)…
+  /// Chords: the new chord comes in from the right (tonal-chords.css `chArrive`).
   static const Duration chordChange = Duration(milliseconds: 180);
 
-  /// …and after looking ahead by hand, the view waits this long and then goes back to the song.
+  /// Chords, Cards: the row glides by one card; Table: the table moves by a row.
+  static const Duration chordCards = Duration(milliseconds: 260);
+  static const Duration chordTable = Duration(milliseconds: 300);
+
+  /// After looking ahead by hand, the view waits this long and then goes back to the song.
   static const Duration chordsLookAhead = Duration(seconds: 3);
   static const Duration chordsGoBack = Duration(milliseconds: 420);
 

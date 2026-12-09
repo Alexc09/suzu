@@ -11144,6 +11144,36 @@ abstract class AppLocalizations {
   /// **'in {time}'**
   String chordsInTime(String time);
 
+  /// On the card of the chord playing now: when the next chord comes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Next in 1 beat} other{Next in {count} beats}}'**
+  String chordsNextInBeats(int count);
+
+  /// As chordsNextInBeats, more than 8 beats away.
+  ///
+  /// In en, this message translates to:
+  /// **'Next in {time}'**
+  String chordsNextInTime(String time);
+
+  /// How long a chord lasts, to the nearest whole beat.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 beat} other{{count} beats}}'**
+  String chordsBeats(int count);
+
+  /// Screen reader: the row of cards, one for each chord.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords side by side'**
+  String get chordsSideBySide;
+
+  /// Screen reader: the table with a box for each beat.
+  ///
+  /// In en, this message translates to:
+  /// **'All chords, beat by beat'**
+  String get chordsAllBeats;
+
   /// In place of Next while the last chord plays.
   ///
   /// In en, this message translates to:

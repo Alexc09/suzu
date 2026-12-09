@@ -8199,6 +8199,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chordsNextInBeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Next in $count beats',
+      one: 'Next in 1 beat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chordsNextInTime(String time) {
+    return 'Next in $time';
+  }
+
+  @override
+  String chordsBeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beats',
+      one: '1 beat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chordsSideBySide => 'Chords side by side';
+
+  @override
+  String get chordsAllBeats => 'All chords, beat by beat';
+
+  @override
   String get chordsLast => 'Last chord';
 
   @override

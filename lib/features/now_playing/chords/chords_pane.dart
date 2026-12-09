@@ -12,6 +12,7 @@ import '../../../data/chords/chords_settings.dart';
 import '../../../data/playback/speed_pitch_controller.dart';
 import 'big_chord_view.dart';
 import 'chord_analysis_controller.dart';
+import 'chord_cards_view.dart';
 import 'chord_colors.dart';
 import 'chords_view_model.dart';
 import 'keep_screen_on.dart';
@@ -95,7 +96,7 @@ class _Style extends StatelessWidget {
     }
     return switch (settings.style) {
       ChordStyle.bigChord => BigChordView(chords: chords, song: song),
-      ChordStyle.cards => const _NotBuiltYet(),
+      ChordStyle.cards => ChordCardsView(chords: chords, song: song),
       ChordStyle.table => const _NotBuiltYet(),
     };
   }

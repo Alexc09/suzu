@@ -20,6 +20,9 @@ class ChordColors {
   /// Paler text that is still easy to read on the soft cover.
   Color get pale => _onMixed(0.8);
   Color get tile => _onFaint(0.07);
+
+  /// The card of the chord playing now.
+  Color get nowTile => _scheme.primary.withValues(alpha: 0.2);
   Color get block => _onFaint(0.11);
   Color get noChordOutline => _onFaint(0.24);
   Color get beatMark => _onFaint(0.42);

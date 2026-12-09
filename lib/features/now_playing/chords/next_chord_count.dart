@@ -20,6 +20,9 @@ class NextChordCount extends StatelessWidget {
     required this.index,
     this.gap = 6,
     this.style,
+    this.color,
+    this.hasDots = true,
+    this.saysNext = false,
   });
 
   final ChordTimeline timeline;
@@ -27,6 +30,11 @@ class NextChordCount extends StatelessWidget {
   final int index;
   final double gap;
   final TextStyle? style;
+  final Color? color;
+  final bool hasDots;
+
+  /// "Next in 4 beats", where it stands at the chord playing now.
+  final bool saysNext;
 
   static const int _mostDots = 8;
   static const double _dotSize = 7;
@@ -39,7 +47,7 @@ class NextChordCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = ChordColors.of(context);
-    final textStyle = (style ?? AppChordsText.count).copyWith(color: colors.pale);
+    final textStyle = (style ?? AppChordsText.count).copyWith(color: color ?? colors.pale);
     final item = timeline.items[index];
     if (timeline.nextOf(index) == null) {
       return Text(
@@ -56,22 +64,22 @@ class NextChordCount extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Opacity(
-              opacity: isNear ? 1 : 0,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: _dotGap,
-                children: [
-                  for (var dot = 0; dot < min(_mostDots, max(1, item.beats.ceil())); dot++)
-                    _Dot(isLeft: dot < left.beats, color: colors.accent),
-                ],
+            if (hasDots) ...[
+              Opacity(
+                opacity: isNear ? 1 : 0,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: _dotGap,
+                  children: [
+                    for (var dot = 0; dot < min(_mostDots, max(1, item.beats.ceil())); dot++)
+                      _Dot(isLeft: dot < left.beats, color: colors.accent),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: gap),
+              SizedBox(height: gap),
+            ],
             Text(
-              isNear
-                  ? l10n.chordsInBeats(left.beats)
-                  : l10n.chordsInTime(formatSongDuration(Duration(seconds: left.seconds))),
+              _words(l10n, left, isNear: isNear),
               style: textStyle,
               textAlign: TextAlign.center,
             ),
@@ -79,6 +87,14 @@ class NextChordCount extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _words(AppLocalizations l10n, ({int beats, int seconds}) left, {required bool isNear}) {
+    if (isNear) {
+      return saysNext ? l10n.chordsNextInBeats(left.beats) : l10n.chordsInBeats(left.beats);
+    }
+    final time = formatSongDuration(Duration(seconds: left.seconds));
+    return saysNext ? l10n.chordsNextInTime(time) : l10n.chordsInTime(time);
   }
 
   /// Seconds stay 0 while beats are shown, so that nothing is built for them.

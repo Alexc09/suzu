@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../platform/models.dart' show SongChord, SongChords;
 import 'chord_names.dart';
 import 'chord_quality.dart';
@@ -24,6 +26,9 @@ class TimelineChord {
   final int boxCount;
 
   double get beats => endBeat - startBeat;
+
+  /// For words such as "4 beats"; a short chord still has one.
+  int get wholeBeats => max(1, beats.round());
   int get endBox => firstBox + boxCount;
   bool get isNoChord => chord.rootPitchClass == null;
 }
