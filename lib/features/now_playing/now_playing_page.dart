@@ -9,16 +9,19 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/song_cover.dart';
+import '../../data/chords/chords_settings.dart';
+import 'chords/chords_view_model.dart';
 import 'now_playing_background.dart';
 import 'now_playing_body.dart';
 import 'now_playing_gaps.dart';
 import 'now_playing_head.dart';
+import 'now_playing_mode.dart';
 import 'now_playing_view_model.dart';
 import 'opening/now_playing_route.dart';
 import 'opening/opening_part.dart';
 import 'snack_bar_place.dart';
 
-/// Now playing (spec §4.10): the big cover, its lyrics mode and the ⋮ menu.
+/// Now playing (spec §4.10): the big cover, its lyrics and chords, and the ⋮ menu.
 class NowPlayingPage extends ConsumerStatefulWidget {
   const NowPlayingPage({super.key, this.startsInLyrics = false});
 
@@ -34,12 +37,26 @@ class NowPlayingPage extends ConsumerStatefulWidget {
 }
 
 class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
-  /// The Lyrics quick action's state.
-  late bool _isLyricsMode = widget.startsInLyrics;
+  /// What the quick actions Lyrics and Chords picked.
+  late NowPlayingMode _pickedMode = widget.startsInLyrics
+      ? NowPlayingMode.lyrics
+      : NowPlayingMode.cover;
 
-  /// Where the cover and the lyrics are on screen; Now playing's snackbars float over them.
+  /// The chords can be switched off while the page is open behind Settings.
+  NowPlayingMode get _mode =>
+      _pickedMode == NowPlayingMode.chords && !ref.read(chordsSettingsProvider).isOn
+      ? NowPlayingMode.cover
+      : _pickedMode;
+
+  void _onToggle(int songId, NowPlayingMode mode) {
+    setState(() => _pickedMode = _mode.toggled(mode));
+    if (_pickedMode == NowPlayingMode.chords) ref.read(analyseNewSongProvider)(songId);
+  }
+
+  /// Where the cover and the lyrics or chords are on screen; Now playing's snackbars float over
+  /// them.
   Rect? _coverRect;
-  Rect? _lyricsRect;
+  Rect? _paneRect;
 
   /// Where the page's Scaffold is on screen; the snackbar margin counts from it.
   Rect? _pageRect;
@@ -55,8 +72,8 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
     if (mounted && !_isDragged && rect != _coverRect) setState(() => _coverRect = rect);
   }
 
-  void _onLyricsRect(Rect rect) {
-    if (mounted && !_isDragged && rect != _lyricsRect) setState(() => _lyricsRect = rect);
+  void _onPaneRect(Rect rect) {
+    if (mounted && !_isDragged && rect != _paneRect) setState(() => _paneRect = rect);
   }
 
   /// Grey words are darker here, because the cover shows through behind them (tonal-liquid.css
@@ -74,7 +91,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
 
   /// The theme with Now playing's snackbar place (see [nowPlayingSnackBarMargin]).
   ThemeData _themeWithSnackBarPlace(BuildContext context, ThemeData theme) {
-    final art = _isLyricsMode ? _lyricsRect : _coverRect;
+    final art = _mode == NowPlayingMode.cover ? _coverRect : _paneRect;
     final page = _pageRect;
     if (art == null || page == null) return theme;
     final base = theme.snackBarTheme.insetPadding ?? EdgeInsets.zero;
@@ -102,7 +119,7 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
       final velocity = notification.dragDetails?.primaryVelocity ?? 0;
       if (drag.offset > AppGestures.nowPlayingCloseDistance ||
           velocity > AppGestures.nowPlayingCloseVelocity) {
-        // Also in lyrics mode, where Back would only go back to the cover.
+        // Also with the lyrics or chords, where Back would only go back to the cover.
         Navigator.of(context).pop();
       } else {
         drag.springBack(isReduced: AppMotion.isReduced(context));
@@ -120,13 +137,14 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
   @override
   Widget build(BuildContext context) {
     final songId = ref.watch(nowPlayingSongIdProvider);
+    ref.watch(chordsSettingsProvider.select((settings) => settings.isOn));
     final hasCoverBehind = songId != null && ref.watch(coloursFollowSongProvider);
-    // Back in lyrics mode goes back to the cover first, as Queue and Sound go back to Now playing
+    // Back from the lyrics or the chords goes back to the cover first, as Queue and Sound go back to Now playing
     // (review R2-E02).
     return PopScope(
-      canPop: !_isLyricsMode,
+      canPop: _mode == NowPlayingMode.cover,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _isLyricsMode) setState(() => _isLyricsMode = false);
+        if (!didPop) setState(() => _pickedMode = NowPlayingMode.cover);
       },
       child: Theme(
         data: _themeWithSnackBarPlace(context, _withDarkerGrey(Theme.of(context))),
@@ -161,10 +179,10 @@ class _NowPlayingPageState extends ConsumerState<NowPlayingPage> {
 
   Widget _body(int songId) => NowPlayingBody(
     songId: songId,
-    isLyricsMode: _isLyricsMode,
-    onToggleLyrics: () => setState(() => _isLyricsMode = !_isLyricsMode),
+    mode: _mode,
+    onToggle: (mode) => _onToggle(songId, mode),
     onCoverRect: _onCoverRect,
-    onLyricsRect: _onLyricsRect,
+    onPaneRect: _onPaneRect,
   );
 
   CoverArt _art(int songId) {

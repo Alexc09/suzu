@@ -96,6 +96,13 @@ abstract final class AppMotion {
   static const Duration deleteUndoInList = Duration(seconds: 10);
   static const Duration deleteUndoCard = Duration(seconds: 8);
 
+  /// Chords: the new chord comes in from the right (tonal-chords.css `chArrive`)…
+  static const Duration chordChange = Duration(milliseconds: 180);
+
+  /// …and after looking ahead by hand, the view waits this long and then goes back to the song.
+  static const Duration chordsLookAhead = Duration(seconds: 3);
+  static const Duration chordsGoBack = Duration(milliseconds: 420);
+
   /// Playing indicator bars bounce with this period (alternate).
   static const Duration playingIndicator = Duration(milliseconds: 900);
 

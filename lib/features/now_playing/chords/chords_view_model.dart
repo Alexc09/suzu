@@ -96,3 +96,24 @@ final chordsViewProvider = Provider.autoDispose.family<ChordsViewState?, int>((r
     ChordJobSaved() || null => saved.hasError ? const ChordsFailed() : const ChordsNotAnalysed(),
   };
 });
+
+/// For the button Chords: starts the analysis of a song that has no saved chords yet. A song whose
+/// analysis failed keeps its "Try again".
+final analyseNewSongProvider = Provider<Future<void> Function(int songId)>(
+  (ref) => (songId) async {
+    final saved = ref.listen(_savedChordsProvider(songId).future, (_, _) {});
+    try {
+      if (await saved.read() != null) return;
+    } on Object catch (error, stack) {
+      // The view says that it failed.
+      debugPrint('Saved chords of song $songId: $error\n$stack');
+      return;
+    } finally {
+      saved.close();
+    }
+    if (!ref.mounted) return;
+    final model = ref.read(chordsSettingsProvider).model;
+    if (ref.read(chordAnalysisProvider)[(songId: songId, model: model)] is ChordJobFailed) return;
+    await ref.read(chordAnalysisProvider.notifier).analyse(songId, model);
+  },
+);

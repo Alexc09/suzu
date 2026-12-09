@@ -9,7 +9,7 @@ import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/features/now_playing/cover_fit_layout.dart';
-import 'package:music_player/features/now_playing/lyrics/lyrics_mode_layout.dart';
+import 'package:music_player/features/now_playing/pane_mode_layout.dart';
 import 'package:music_player/features/now_playing/now_playing_controls.dart';
 import 'package:music_player/features/now_playing/now_playing_host.dart';
 import 'package:music_player/features/now_playing/now_playing_page.dart';
@@ -143,7 +143,7 @@ void main() {
       await tester.tap(find.text('Lyrics'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(LyricsModeLayout), findsOneWidget);
+      expect(find.byType(PaneModeLayout), findsOneWidget);
       await settle(tester);
       expect(
         tester.getRect(find.byType(NowPlayingControls)),
@@ -151,7 +151,7 @@ void main() {
       );
       await tester.tap(find.text('Lyrics'));
       await settle(tester);
-      expect(find.byType(LyricsModeLayout), findsNothing);
+      expect(find.byType(PaneModeLayout), findsNothing);
       expect(tester.takeException(), isNull);
       await finish(tester);
     });

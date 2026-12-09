@@ -18,6 +18,7 @@ abstract final class AppIcons {
   static const IconData arrowBack = IconData(0xe5c4, fontFamily: fontFamily); // arrow_back
   static const IconData arrowDownward = IconData(0xe5db, fontFamily: fontFamily); // arrow_downward
   static const IconData arrowDropDown = IconData(0xe5c5, fontFamily: fontFamily); // arrow_drop_down
+  static const IconData arrowForward = IconData(0xe5c8, fontFamily: fontFamily); // arrow_forward
   static const IconData arrowUpward = IconData(0xe5d8, fontFamily: fontFamily); // arrow_upward
   static const IconData artist = IconData(0xe01a, fontFamily: fontFamily); // artist
   static const IconData autoAwesome = IconData(0xe65f, fontFamily: fontFamily); // auto_awesome

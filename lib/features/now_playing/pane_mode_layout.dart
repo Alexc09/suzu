@@ -1,45 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/l10n/app_localizations.dart';
-import '../../../core/theme/app_dimensions.dart';
-import '../../../data/lyrics/lyrics_settings.dart';
-import '../../../core/theme/app_typography.dart';
-import '../cover_swap.dart';
-import '../now_playing_cover.dart';
-import '../now_playing_gaps.dart';
-import '../opening/opening_part.dart';
-import '../snack_bar_place.dart';
-import 'lyrics_pane.dart';
-import 'lyrics_view_model.dart';
+import '../../core/theme/app_dimensions.dart';
+import 'cover_swap.dart';
+import 'now_playing_cover.dart';
+import 'now_playing_gaps.dart';
+import 'opening/opening_part.dart';
+import 'snack_bar_place.dart';
 
-/// Now playing in lyrics mode (spec §4.10 "Lyrics mode"): the cover shrinks to 64 beside the
-/// title, the tag chip and pill buttons hide, the Karaoke and Translation chips appear, and the
-/// lyrics fill the middle; the seek bar, controls and quick actions stay.
+/// Now playing with the lyrics (spec §4.10 "Lyrics mode") or the chords: the cover shrinks to 64
+/// beside the title, the tag chip and pill buttons hide, the view's own chips ([tools]) appear, and
+/// the view ([pane]) fills the middle; the seek bar, controls and quick actions stay.
 ///
 /// The page passes in its own parts ([head], [titleRow], [seekBar], [controls],
 /// [quickActions]) so both modes share them.
 ///
 /// Landscape keeps the cover mode's two columns (review R3-A02: one column pushed every control
-/// below the screen): the head, lyrics and quick actions on the left, where the cover was, and
+/// below the screen): the head, the view and quick actions on the left, where the cover was, and
 /// the title, seek bar and controls on the right.
-class LyricsModeLayout extends StatelessWidget {
-  const LyricsModeLayout({
+class PaneModeLayout extends StatelessWidget {
+  const PaneModeLayout({
     super.key,
     required this.songId,
     required this.swap,
+    required this.tools,
+    required this.pane,
     required this.head,
     required this.titleRow,
     required this.seekBar,
     required this.controls,
     required this.quickActions,
     required this.landscapeLeftShare,
-    this.onLyricsRect,
+    this.onPaneRect,
   });
 
   final int songId;
   final CoverSwap swap;
+  final Widget tools;
+  final Widget pane;
   final Widget head;
   final Widget titleRow;
   final Widget seekBar;
@@ -47,24 +45,24 @@ class LyricsModeLayout extends StatelessWidget {
   final Widget quickActions;
 
   /// Landscape: the left column's share of the width, the same as in cover mode, so the quick
-  /// actions (and Lyrics, to close) stay where they were.
+  /// actions (and Lyrics or Chords, to close) stay where they were.
   final double landscapeLeftShare;
 
-  /// Where the lyrics are on screen (Now playing floats its snackbars over them).
-  final ValueChanged<Rect>? onLyricsRect;
+  /// Where [pane] is on screen (Now playing floats its snackbars over it).
+  final ValueChanged<Rect>? onPaneRect;
 
   static void _ignore(Rect _) {}
 
-  /// The lyrics never get less than this, even at 200% text (the page scrolls instead).
-  static const double _minLyricsHeight = 240;
+  /// The view never gets less than this, even at 200% text (the page scrolls instead).
+  static const double _minPaneHeight = 240;
 
-  /// Landscape: the lyrics' smallest height before the page scrolls (as the cover's there).
-  static const double _landscapeMinLyricsHeight = 120;
+  /// Landscape: the view's smallest height before the page scrolls (as the cover's there).
+  static const double _landscapeMinPaneHeight = 120;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
-      // Always scrollable so a drag down outside the lyrics reaches the page's close gesture.
+      // Always scrollable so a drag down outside the view reaches the page's close gesture.
       physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: constraints.maxHeight),
@@ -105,26 +103,20 @@ class LyricsModeLayout extends StatelessWidget {
     ),
   );
 
-  Widget _toolChips() => OpeningPart(
-    index: OpeningPart.title,
-    child: swap.late(LyricsToolChips(songId: songId)),
-  );
+  Widget _toolChips() => OpeningPart(index: OpeningPart.title, child: swap.latePane(tools));
 
-  Widget _lyrics({required double minHeight}) => Expanded(
+  Widget _pane({required double minHeight}) => Expanded(
     child: _IntrinsicFloor(
       minHeight: minHeight,
       child: RectReporter(
-        onRect: onLyricsRect ?? _ignore,
-        child: OpeningPart(
-          index: OpeningPart.title,
-          child: swap.late(LyricsPane(songId: songId)),
-        ),
+        onRect: onPaneRect ?? _ignore,
+        child: OpeningPart(index: OpeningPart.title, child: swap.latePane(pane)),
       ),
     ),
   );
 
   Widget _portrait() {
-    // The lyrics pane itself runs to the screen's edges (`margin: 0 -16px`).
+    // The view itself runs to the screen's edges (`margin: 0 -16px`).
     Widget side(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: NowPlayingGaps.pageSide),
       child: child,
@@ -135,7 +127,7 @@ class LyricsModeLayout extends StatelessWidget {
         side(head),
         side(_titleWithCover()),
         side(_toolChips()),
-        _lyrics(minHeight: _minLyricsHeight),
+        _pane(minHeight: _minPaneHeight),
         side(seekBar),
         const SizedBox(height: NowPlayingGaps.controls),
         side(controls),
@@ -156,7 +148,7 @@ class LyricsModeLayout extends StatelessWidget {
           children: [
             head,
             _toolChips(),
-            _lyrics(minHeight: _landscapeMinLyricsHeight),
+            _pane(minHeight: _landscapeMinPaneHeight),
             const SizedBox(height: AppSpacing.sm),
             quickActions,
             const SizedBox(height: AppSpacing.sm),
@@ -182,7 +174,7 @@ class LyricsModeLayout extends StatelessWidget {
   );
 }
 
-/// The cover at 64 dp, radius 12, beside the title in lyrics mode. It is drawn at about the big
+/// The cover at 64 dp, radius 12, beside the title. It is drawn at about the big
 /// cover's size and scaled down, so it is sharp while it flies and needs no new decoding.
 class _SmallCover extends StatelessWidget {
   const _SmallCover({required this.songId});
@@ -221,54 +213,8 @@ class _SmallCover extends StatelessWidget {
   }
 }
 
-/// The Karaoke and Translation chips above the lyrics (design `.np-ltools`). They switch the
-/// same settings as Settings › Lyrics. Karaoke shows only for lyrics with word timing,
-/// Translation only for lyrics with a translation; no chips without lyrics.
-class LyricsToolChips extends ConsumerWidget {
-  const LyricsToolChips({super.key, required this.songId});
-
-  final int songId;
-
-  /// `.np-ltools { padding-top: 10px }`.
-  static const double _topGap = 10;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final view = ref.watch(lyricsViewProvider(songId)).value;
-    if (view is! LyricsShown) return const SizedBox.shrink();
-    final settings = ref.watch(lyricsSettingsProvider);
-    final controller = ref.read(lyricsSettingsProvider.notifier);
-    final hasKaraoke = view.lyrics.hasWordTiming;
-    final hasTranslation = view.lyrics.hasTranslation;
-    if (!hasKaraoke && !hasTranslation) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.xs, _topGap, AppSpacing.xs, 2),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        children: [
-          if (hasKaraoke)
-            FilterChip(
-              label: Text(l10n.lyricsKaraoke),
-              labelStyle: NowPlayingText.chipLabel,
-              selected: settings.isKaraokeWordByWord,
-              onSelected: controller.setKaraokeWordByWord,
-            ),
-          if (hasTranslation)
-            FilterChip(
-              label: Text(l10n.lyricsTranslation),
-              labelStyle: NowPlayingText.chipLabel,
-              selected: settings.showsTranslation,
-              onSelected: controller.setShowTranslation,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Reports [minHeight] as its child's intrinsic height, so [IntrinsicHeight] can size the page
-/// without asking the scrolling lyrics (which can't answer).
+/// without asking a scrolling view (which can't answer).
 class _IntrinsicFloor extends SingleChildRenderObjectWidget {
   const _IntrinsicFloor({required this.minHeight, super.child});
 

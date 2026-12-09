@@ -11,36 +11,44 @@ import '../../core/widgets/pill_button.dart';
 import 'clearer_borders.dart';
 import 'cover_fit_layout.dart';
 import 'cover_swap.dart';
-import 'lyrics/lyrics_mode_layout.dart';
+import 'chords/chords_pane.dart';
+import 'chords/chords_tool_chips.dart';
+import 'lyrics/lyrics_pane.dart';
+import 'lyrics/lyrics_tool_chips.dart';
 import 'more_like_this_sheet.dart';
 import 'now_playing_controls.dart';
 import 'now_playing_cover.dart';
 import 'now_playing_gaps.dart';
 import 'now_playing_head.dart';
+import 'now_playing_mode.dart';
 import 'now_playing_quick_actions.dart';
 import 'now_playing_title.dart';
 import 'now_playing_view_model.dart';
 import 'opening/opening_part.dart';
+import 'pane_mode_layout.dart';
 import 'snack_bar_place.dart';
 import 'song_info_sheet.dart';
 import 'song_tags_wording.dart';
 
-/// Now playing's parts in one column, or two in landscape: with the big cover, or with the lyrics.
+/// Now playing's parts in one column, or two in landscape: with the big cover, the
+/// lyrics or the chords.
 class NowPlayingBody extends ConsumerStatefulWidget {
   const NowPlayingBody({
     super.key,
     required this.songId,
-    required this.isLyricsMode,
-    required this.onToggleLyrics,
+    required this.mode,
+    required this.onToggle,
     required this.onCoverRect,
-    required this.onLyricsRect,
+    required this.onPaneRect,
   });
 
   final int songId;
-  final bool isLyricsMode;
-  final VoidCallback onToggleLyrics;
+  final NowPlayingMode mode;
+
+  /// The button of a view was pressed.
+  final ValueChanged<NowPlayingMode> onToggle;
   final ValueChanged<Rect> onCoverRect;
-  final ValueChanged<Rect> onLyricsRect;
+  final ValueChanged<Rect> onPaneRect;
 
   @override
   ConsumerState<NowPlayingBody> createState() => _NowPlayingBodyState();
@@ -66,7 +74,11 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   @override
   void didUpdateWidget(NowPlayingBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isLyricsMode != widget.isLyricsMode) _swap.start(context);
+    if (oldWidget.mode == widget.mode) return;
+    _swap.start(
+      context,
+      isOnlyPane: oldWidget.mode != NowPlayingMode.cover && widget.mode != NowPlayingMode.cover,
+    );
   }
 
   @override
@@ -79,16 +91,20 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
   Widget build(BuildContext context) {
     final quickActions = _part(
       OpeningPart.quickActions,
-      NowPlayingQuickActions(
-        songId: widget.songId,
-        isLyricsMode: widget.isLyricsMode,
-        onToggleLyrics: widget.onToggleLyrics,
-      ),
+      NowPlayingQuickActions(songId: widget.songId, mode: widget.mode, onToggle: widget.onToggle),
     );
-    if (widget.isLyricsMode) {
-      return LyricsModeLayout(
-        songId: widget.songId,
+    final songId = widget.songId;
+    final (Widget, Widget)? view = switch (widget.mode) {
+      NowPlayingMode.cover => null,
+      NowPlayingMode.lyrics => (LyricsToolChips(songId: songId), LyricsPane(songId: songId)),
+      NowPlayingMode.chords => (ChordsToolChips(songId: songId), ChordsPane(songId: songId)),
+    };
+    if (view case (final tools, final pane)) {
+      return PaneModeLayout(
+        songId: songId,
         swap: _swap,
+        tools: tools,
+        pane: pane,
         head: _head(),
         titleRow: _part(OpeningPart.title, NowPlayingTitle(songId: widget.songId, isCompact: true)),
         seekBar: _part(
@@ -98,7 +114,7 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
         controls: _controls,
         quickActions: quickActions,
         landscapeLeftShare: _landscapeLeftShare,
-        onLyricsRect: widget.onLyricsRect,
+        onPaneRect: widget.onPaneRect,
       );
     }
     return _coverMode(context, quickActions);
@@ -119,8 +135,8 @@ class _NowPlayingBodyState extends ConsumerState<NowPlayingBody> with TickerProv
     child: NowPlayingHead(
       menuButton: NowPlayingMenuButton(
         songId: widget.songId,
-        isLyricsMode: widget.isLyricsMode,
-        onToggleLyrics: widget.onToggleLyrics,
+        mode: widget.mode,
+        onToggle: widget.onToggle,
       ),
     ),
   );

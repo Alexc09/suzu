@@ -8,26 +8,31 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_menu.dart';
+import '../../data/chords/chords_settings.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
+import 'now_playing_mode.dart';
 import 'sleep_timer/sleep_timer.dart';
 import 'sleep_timer/sleep_timer_sheet.dart';
 import 'song_info_sheet.dart';
 import 'speed_pitch_badge.dart';
+import 'speed_pitch_sheet.dart';
 
-/// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Sleep timer, Song info,
-/// and Edit tags and Trim song when the app wires them.
+/// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch when
+/// Chords has its place in the bottom row, Sleep timer, Song info, and Edit tags and Trim song when the app wires them.
 class NowPlayingMenuButton extends ConsumerWidget {
   const NowPlayingMenuButton({
     super.key,
     required this.songId,
-    required this.isLyricsMode,
-    required this.onToggleLyrics,
+    required this.mode,
+    required this.onToggle,
   });
 
   final int songId;
-  final bool isLyricsMode;
-  final VoidCallback onToggleLyrics;
+  final NowPlayingMode mode;
+
+  /// The button of a view was pressed.
+  final ValueChanged<NowPlayingMode> onToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,6 +41,7 @@ class NowPlayingMenuButton extends ConsumerWidget {
       tooltip: l10n.nowPlayingMenuLabel,
       icon: const Icon(AppIcons.moreVert),
       onPressed: () {
+        final isLyricsMode = mode == NowPlayingMode.lyrics;
         final isTimerOn = ref.read(sleepTimerProvider).isOn;
         final seams = ref.read(nowPlayingMenuSeamsProvider);
         final openTagEditor = seams.openTagEditor;
@@ -44,8 +50,14 @@ class NowPlayingMenuButton extends ConsumerWidget {
           AppMenuItem(
             icon: isLyricsMode ? AppIcons.image : AppIcons.lyrics,
             label: isLyricsMode ? l10n.nowPlayingShowCover : l10n.nowPlayingShowLyrics,
-            onSelected: onToggleLyrics,
+            onSelected: () => onToggle(NowPlayingMode.lyrics),
           ),
+          if (ref.read(chordsSettingsProvider).isOn)
+            AppMenuItem(
+              icon: AppIcons.speed,
+              label: l10n.speedPitchTitle,
+              onSelected: () => showSpeedPitchSheet(context),
+            ),
           AppMenuItem(
             icon: AppIcons.bedtime,
             label: isTimerOn ? l10n.sleepTimerMenuOn : l10n.sleepTimerTitle,

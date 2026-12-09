@@ -6,24 +6,29 @@ import '../../core/theme/app_dimensions.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/chords_icon.dart';
+import '../../data/chords/chords_settings.dart';
 import '../../data/playback/speed_pitch_controller.dart';
 import 'now_playing_menu_seams.dart';
 import 'now_playing_host.dart';
+import 'now_playing_mode.dart';
 import 'speed_pitch_sheet.dart';
 
-/// The quick actions (design `.np-quick`): Add, Queue, Sound, Speed, Lyrics, spread over the
-/// width, 4 inside the page padding.
+/// The quick actions (design `.np-quick`): Add, Queue, Sound, Speed (or Chords, when it is on
+/// in Developer options), Lyrics, spread over the width, 4 inside the page padding.
 class NowPlayingQuickActions extends ConsumerWidget {
   const NowPlayingQuickActions({
     super.key,
     required this.songId,
-    required this.isLyricsMode,
-    required this.onToggleLyrics,
+    required this.mode,
+    required this.onToggle,
   });
 
   final int songId;
-  final bool isLyricsMode;
-  final VoidCallback onToggleLyrics;
+  final NowPlayingMode mode;
+
+  /// The button of a view was pressed.
+  final ValueChanged<NowPlayingMode> onToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,28 +42,36 @@ class NowPlayingQuickActions extends ConsumerWidget {
         children: [
           for (final action in [
             _QuickAction(
-              icon: AppIcons.playlistAdd,
+              icon: const Icon(AppIcons.playlistAdd),
               label: l10n.nowPlayingAdd,
               semanticLabel: l10n.nowPlayingAddLabel,
               onTap: () =>
                   ref.read(nowPlayingMenuSeamsProvider).openAddToPlaylist?.call(context, songId),
             ),
             _QuickAction(
-              icon: AppIcons.queueMusic,
+              icon: const Icon(AppIcons.queueMusic),
               label: l10n.nowPlayingQueue,
               onTap: () => host.openQueue(context),
             ),
             _QuickAction(
-              icon: AppIcons.equalizer,
+              icon: const Icon(AppIcons.equalizer),
               label: l10n.soundNowPlayingAction,
               onTap: () => host.openSound(context),
             ),
-            const _SpeedQuickAction(),
+            if (ref.watch(chordsSettingsProvider.select((settings) => settings.isOn)))
+              _QuickAction(
+                icon: const ChordsIcon(),
+                label: l10n.chordsTitle,
+                isSelected: mode == NowPlayingMode.chords,
+                onTap: () => onToggle(NowPlayingMode.chords),
+              )
+            else
+              const _SpeedQuickAction(),
             _QuickAction(
-              icon: AppIcons.lyrics,
+              icon: const Icon(AppIcons.lyrics),
               label: l10n.nowPlayingLyrics,
-              isSelected: isLyricsMode,
-              onTap: onToggleLyrics,
+              isSelected: mode == NowPlayingMode.lyrics,
+              onTap: () => onToggle(NowPlayingMode.lyrics),
             ),
           ])
             Flexible(child: action),
@@ -74,7 +87,7 @@ class _SpeedQuickAction extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => _QuickAction(
-    icon: AppIcons.speed,
+    icon: const Icon(AppIcons.speed),
     label: AppLocalizations.of(context).nowPlayingSpeed,
     semanticLabel: AppLocalizations.of(context).speedPitchTitle,
     isHighlighted: !ref.watch(speedPitchProvider.select((v) => v.isNormal)),
@@ -104,7 +117,7 @@ class _QuickAction extends StatelessWidget {
   static const double _largestLabelScale = 1.6;
   static const BorderRadius _radius = BorderRadius.all(Radius.circular(14));
 
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 
@@ -114,7 +127,7 @@ class _QuickAction extends StatelessWidget {
   /// A filled `primary` icon and a bold label (Speed while speed or pitch is changed).
   final bool isHighlighted;
 
-  /// For on/off actions (Lyrics): on gets a `secondaryContainer` background. Null for plain
+  /// For on/off actions (Lyrics, Chords): on gets a `secondaryContainer` background. Null for plain
   /// buttons.
   final bool? isSelected;
 
@@ -140,15 +153,17 @@ class _QuickAction extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: _iconSize,
-                    fill: isHighlighted ? 1 : 0,
-                    color: isOn
-                        ? colors.onSecondaryContainer
-                        : isHighlighted
-                        ? colors.primary
-                        : colors.onSurface,
+                  IconTheme.merge(
+                    data: IconThemeData(
+                      size: _iconSize,
+                      fill: isHighlighted ? 1 : 0,
+                      color: isOn
+                          ? colors.onSecondaryContainer
+                          : isHighlighted
+                          ? colors.primary
+                          : colors.onSurface,
+                    ),
+                    child: icon,
                   ),
                   const SizedBox(height: _labelGap),
                   Text(

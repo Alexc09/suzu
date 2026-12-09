@@ -3,9 +3,10 @@ import 'package:flutter/rendering.dart';
 
 import '../../core/theme/app_motion.dart';
 
-/// The change between the cover and the lyrics (design `.np-content.swap`): the cover flies and
+/// The change between the cover and the lyrics or chords (design `.np-content.swap`): the cover flies and
 /// grows or shrinks to its new place, and the rest fades in late. The head and the controls only
-/// change their place. Under "Remove animations" there is just a short fade.
+/// change their place. Between the lyrics and the chords only their own part fades in. Under "Remove
+/// animations" there is just a short fade.
 class CoverSwap {
   CoverSwap(TickerProvider vsync)
     : _flight = AnimationController(
@@ -24,18 +25,21 @@ class CoverSwap {
   final AnimationController _flight;
   final AnimationController _fade;
   bool _isReduced = false;
+  bool _isOnlyPane = false;
 
   /// Where the cover is on screen now, and where it was when the change began.
   Rect? coverRect;
   Rect? _from;
 
-  void start(BuildContext context) {
+  /// [isOnlyPane]: from the lyrics to the chords or back, where the cover and title stay.
+  void start(BuildContext context, {bool isOnlyPane = false}) {
+    _isOnlyPane = isOnlyPane;
     _isReduced = AppMotion.isReduced(context);
     _from = coverRect;
     _fade
       ..duration = _isReduced ? AppMotion.reducedMotionFade : _fadeDuration
       ..forward(from: 0);
-    if (!_isReduced) _flight.forward(from: 0);
+    if (!_isReduced && !isOnlyPane) _flight.forward(from: 0);
   }
 
   void dispose() {
@@ -44,10 +48,17 @@ class CoverSwap {
   }
 
   /// [child], fading in late.
-  Widget late(Widget child) => AnimatedBuilder(
+  Widget late(Widget child) => _late(child, isPane: false);
+
+  /// [child], a part of the lyrics or the chords, fading in late.
+  Widget latePane(Widget child) => _late(child, isPane: true);
+
+  Widget _late(Widget child, {required bool isPane}) => AnimatedBuilder(
     animation: _fade,
     builder: (context, child) {
-      final shown = _isReduced
+      final shown = _isOnlyPane && !isPane
+          ? 1.0
+          : _isReduced
           ? _fade.value
           : Curves.easeOut.transform(((_fade.value - _fadeStart) / (1 - _fadeStart)).clamp(0, 1));
       return Transform.translate(
