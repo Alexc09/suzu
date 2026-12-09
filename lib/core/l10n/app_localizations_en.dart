@@ -8140,4 +8140,169 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nowPlayingStyleUnsure => 'Unsure';
+
+  @override
+  String get developerOptionsTitle => 'Developer options';
+
+  @override
+  String get developerOptionsIntro => 'Features still being tested.';
+
+  @override
+  String get chordsTitle => 'Chords';
+
+  @override
+  String get chordsSwitchText =>
+      'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.';
+
+  @override
+  String get chordsAnalysing => 'Analysing the song…';
+
+  @override
+  String get chordsAnalysingText =>
+      'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.';
+
+  @override
+  String get chordsNotAnalysed => 'This song isn’t analysed yet';
+
+  @override
+  String get chordsAnalyse => 'Analyse song';
+
+  @override
+  String get chordsNone => 'No chords detected';
+
+  @override
+  String get chordsNoneText => 'This can happen with speech, drums or noise.';
+
+  @override
+  String get chordsFailed => 'Couldn’t analyse this song';
+
+  @override
+  String get chordsAiNote => 'Detected by AI. Some chords can be wrong.';
+
+  @override
+  String get chordsNext => 'Next';
+
+  @override
+  String chordsInBeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'in $count beats',
+      one: 'in 1 beat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chordsInTime(String time) {
+    return 'in $time';
+  }
+
+  @override
+  String get chordsLast => 'Last chord';
+
+  @override
+  String get chordsNoMore => 'No more chords';
+
+  @override
+  String get chordsNoChord => 'No chord';
+
+  @override
+  String chordsSoundsLike(String chord) {
+    return 'sounds like $chord';
+  }
+
+  @override
+  String get chordsNow => 'Now';
+
+  @override
+  String chordsJumpTo(String chord, String time) {
+    return '$chord, at $time. Jump there';
+  }
+
+  @override
+  String get chordsComing => 'Coming chords';
+
+  @override
+  String get chordsViewTitle => 'Chords view';
+
+  @override
+  String chordsViewChip(String view) {
+    return 'Chords view: $view. Change';
+  }
+
+  @override
+  String chordsWithCapo(String instrument, int fret) {
+    return '$instrument · capo $fret';
+  }
+
+  @override
+  String chordsSpeedChip(String speed) {
+    return 'Speed $speed';
+  }
+
+  @override
+  String get chordsShapes => 'Shapes';
+
+  @override
+  String get chordsOverview => 'Overview';
+
+  @override
+  String get chordsGroupsLabel => 'With shapes or only the chords';
+
+  @override
+  String get chordsGuitar => 'Guitar';
+
+  @override
+  String get chordsPiano => 'Piano';
+
+  @override
+  String get chordsBass => 'Bass';
+
+  @override
+  String get chordsUkulele => 'Ukulele';
+
+  @override
+  String get chordsStyle => 'Style';
+
+  @override
+  String get chordsStyleBig => 'Big chord';
+
+  @override
+  String get chordsStyleCards => 'Cards';
+
+  @override
+  String get chordsStyleTable => 'Table';
+
+  @override
+  String get chordsBigLetters => 'Big letters';
+
+  @override
+  String get chordsCapo => 'Capo';
+
+  @override
+  String get chordsCapoText => 'The chords show the shapes you hold';
+
+  @override
+  String get chordsCapoOff => 'Off';
+
+  @override
+  String chordsCapoFret(int fret) {
+    return 'Fret $fret';
+  }
+
+  @override
+  String get chordsCapoDown => 'Capo down one fret';
+
+  @override
+  String get chordsCapoUp => 'Capo up one fret';
+
+  @override
+  String get chordsLeftHanded => 'Left-handed';
+
+  @override
+  String get chordsLeftHandedText => 'Turns the shapes around';
+
+  @override
+  String get chordsComingLater => 'This view isn’t ready yet';
 }

@@ -7,6 +7,7 @@ import 'package:music_player/core/theme/app_theme.dart';
 import 'package:music_player/core/widgets/wordmark_slot.dart';
 
 import 'credits.dart';
+import 'developer_options_page.dart';
 import 'open_source_sheet.dart';
 import 'settings_page.dart';
 import 'settings_ports.dart';
@@ -169,6 +170,15 @@ class AboutPage extends ConsumerWidget {
                 subtitle: l10n.settingsOpenSourceRowSubtitle,
                 trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
                 onTap: () => showOpenSourceSheet(context),
+              ),
+              OptionRow(
+                icon: AppIcons.science,
+                title: l10n.developerOptionsTitle,
+                subtitle: l10n.developerOptionsIntro,
+                trailing: Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => const DeveloperOptionsPage())),
               ),
             ],
           ),

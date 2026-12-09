@@ -11053,6 +11053,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsure'**
   String get nowPlayingStyleUnsure;
+
+  /// Settings › About: the row and its page.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer options'**
+  String get developerOptionsTitle;
+
+  /// Above the switches of Developer options, and under its row in About.
+  ///
+  /// In en, this message translates to:
+  /// **'Features still being tested.'**
+  String get developerOptionsIntro;
+
+  /// The switch in Developer options, Now playing's button, and the name of the chords view.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get chordsTitle;
+
+  /// Developer options: under the switch Chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows a song’s chords while it plays, so you can play along. Your phone works them out, so some can be wrong.'**
+  String get chordsSwitchText;
+
+  /// Chords view while the song is analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing the song…'**
+  String get chordsAnalysing;
+
+  /// Chords view, under the progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'After analysis, the chords are saved for this song, so you don’t have to do it again. You can keep listening.'**
+  String get chordsAnalysingText;
+
+  /// Chords view when another song starts while it is open.
+  ///
+  /// In en, this message translates to:
+  /// **'This song isn’t analysed yet'**
+  String get chordsNotAnalysed;
+
+  /// Chords view: the button that starts the analysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse song'**
+  String get chordsAnalyse;
+
+  /// Chords view after an analysis without any chord. Never 'found': it sounds like a search.
+  ///
+  /// In en, this message translates to:
+  /// **'No chords detected'**
+  String get chordsNone;
+
+  /// Chords view, under 'No chords detected'.
+  ///
+  /// In en, this message translates to:
+  /// **'This can happen with speech, drums or noise.'**
+  String get chordsNoneText;
+
+  /// Chords view after a failed analysis, above the button 'Try again'.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t analyse this song'**
+  String get chordsFailed;
+
+  /// The line under the chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected by AI. Some chords can be wrong.'**
+  String get chordsAiNote;
+
+  /// Above the next chord.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get chordsNext;
+
+  /// When the next chord comes, 8 beats or fewer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{in 1 beat} other{in {count} beats}}'**
+  String chordsInBeats(int count);
+
+  /// When the next chord comes, more than 8 beats away.
+  ///
+  /// In en, this message translates to:
+  /// **'in {time}'**
+  String chordsInTime(String time);
+
+  /// In place of Next while the last chord plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last chord'**
+  String get chordsLast;
+
+  /// In place of Next after the last chord.
+  ///
+  /// In en, this message translates to:
+  /// **'No more chords'**
+  String get chordsNoMore;
+
+  /// A part of the song without a chord.
+  ///
+  /// In en, this message translates to:
+  /// **'No chord'**
+  String get chordsNoChord;
+
+  /// With a capo: the chord one hears. The big name is the shape the hand holds.
+  ///
+  /// In en, this message translates to:
+  /// **'sounds like {chord}'**
+  String chordsSoundsLike(String chord);
+
+  /// Button that goes back to the chord playing now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get chordsNow;
+
+  /// Screen reader: a chord of the strip or the next chord.
+  ///
+  /// In en, this message translates to:
+  /// **'{chord}, at {time}. Jump there'**
+  String chordsJumpTo(String chord, String time);
+
+  /// Screen reader: the strip of chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming chords'**
+  String get chordsComing;
+
+  /// The sheet that picks instrument and style.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords view'**
+  String get chordsViewTitle;
+
+  /// Screen reader: the chip above the chords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords view: {view}. Change'**
+  String chordsViewChip(String view);
+
+  /// The chip above the chords when a capo is set.
+  ///
+  /// In en, this message translates to:
+  /// **'{instrument} · capo {fret}'**
+  String chordsWithCapo(String instrument, int fret);
+
+  /// The speed chip above the chords while speed and pitch are normal.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed {speed}'**
+  String chordsSpeedChip(String speed);
+
+  /// Chords view sheet: chords with their fingerings.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get chordsShapes;
+
+  /// Chords view sheet: only the chords, no fingerings.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get chordsOverview;
+
+  /// Screen reader: the switch Shapes | Overview.
+  ///
+  /// In en, this message translates to:
+  /// **'With shapes or only the chords'**
+  String get chordsGroupsLabel;
+
+  /// Instrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Guitar'**
+  String get chordsGuitar;
+
+  /// Instrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Piano'**
+  String get chordsPiano;
+
+  /// Instrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get chordsBass;
+
+  /// Instrument.
+  ///
+  /// In en, this message translates to:
+  /// **'Ukulele'**
+  String get chordsUkulele;
+
+  /// Chords view sheet: heading above Big chord, Cards and Table.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get chordsStyle;
+
+  /// Style of the chords view.
+  ///
+  /// In en, this message translates to:
+  /// **'Big chord'**
+  String get chordsStyleBig;
+
+  /// Style of the chords view.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get chordsStyleCards;
+
+  /// Style of the chords view and of Overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get chordsStyleTable;
+
+  /// Overview: only large chord names.
+  ///
+  /// In en, this message translates to:
+  /// **'Big letters'**
+  String get chordsBigLetters;
+
+  /// Chords view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Capo'**
+  String get chordsCapo;
+
+  /// Chords view sheet, under Capo.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords show the shapes you hold'**
+  String get chordsCapoText;
+
+  /// Chords view sheet: no capo.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get chordsCapoOff;
+
+  /// Chords view sheet: where the capo is.
+  ///
+  /// In en, this message translates to:
+  /// **'Fret {fret}'**
+  String chordsCapoFret(int fret);
+
+  /// Screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Capo down one fret'**
+  String get chordsCapoDown;
+
+  /// Screen reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Capo up one fret'**
+  String get chordsCapoUp;
+
+  /// Chords view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Left-handed'**
+  String get chordsLeftHanded;
+
+  /// Chords view sheet, under Left-handed.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns the shapes around'**
+  String get chordsLeftHandedText;
+
+  /// Stands in for a style that is still being built.
+  ///
+  /// In en, this message translates to:
+  /// **'This view isn’t ready yet'**
+  String get chordsComingLater;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
