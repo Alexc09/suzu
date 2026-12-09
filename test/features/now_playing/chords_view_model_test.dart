@@ -173,7 +173,7 @@ void main() {
     expect(service.started, hasLength(2));
   });
 
-  test('the setting Fast stops only songs without a pick; a second song waits', () async {
+  test('the setting Fast stops nothing; Detailed shows its work; a second song waits', () async {
     final other = (await db.select(db.songs).get()).map((song) => song.id).last;
     container.listen(songChordChoiceProvider(other), (_, _) {});
     await setModel(ChordModel.detailed);
@@ -182,12 +182,18 @@ void main() {
     expect(choice().detailed.stage, ChordWorkStage.running);
     expect(choice(other).detailed.stage, ChordWorkStage.waiting);
     await setModel(ChordModel.fast);
-    expect(service.cancelled, [other]);
+    await settle();
+    expect(service.cancelled, isEmpty);
     expect(choice().detailed.stage, ChordWorkStage.running);
-    expect(choice(other).detailed.stage, ChordWorkStage.missing);
+    expect(choice(other).wanted, ChordModel.fast);
+    expect(choice(other).shownWorkOf(ChordModel.detailed).stage, ChordWorkStage.waiting);
+    expect(
+      container.read(chordsViewProvider(other)),
+      const ChordsAnalysing(0, model: ChordModel.detailed, isWaiting: true),
+    );
 
-    // Fast takes seconds, so it does not wait for Detailed.
-    await actions().open(other);
+    // "Use Fast for this song": Fast takes seconds, so it does not wait for Detailed.
+    await actions().pick(other, ChordModel.fast);
     expect(choice(other).fast.stage, ChordWorkStage.running);
     expect(choice().detailed.stage, ChordWorkStage.waiting);
   });
