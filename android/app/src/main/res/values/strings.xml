@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Words Android shows for the app when Flutter may not be running (the analysis notification,
+<!-- Words Android shows for the app when Flutter may not be running (the analysis notifications,
      the Android Auto browse tree).
      Every other on-screen word is in lib/core/l10n/app_en.arb. -->
 <resources>
@@ -19,6 +19,8 @@
     <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags.
          Counts only the songs in this update ("1 of 3 songs updated"). -->
     <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
+    <!-- While the detailed chords of a song are worked out. -->
+    <string name="chords_notification_title">Finding chords</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>

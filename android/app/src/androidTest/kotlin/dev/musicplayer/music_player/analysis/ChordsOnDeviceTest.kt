@@ -12,6 +12,7 @@ import dev.musicplayer.music_player.analysis.chords.ChordModel
 import dev.musicplayer.music_player.analysis.chords.ChordRequest
 import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.analysis.chords.EssentiaBeatFinder
+import dev.musicplayer.music_player.analysis.chords.TsumugiAssets
 import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -24,7 +25,7 @@ import org.junit.runner.RunWith
 
 /**
  * Finds the chords of every song in the app's `files/chord-check/` folder (put there by hand; skipped without it) and writes
- * `<song>.json` beside each, to compare with the computer's result. The log has the times and the memory.
+ * `<song>.fast.json` and `<song>.detailed.json` beside each, to compare with the computer's result. The log has the times and the memory.
  */
 @RunWith(AndroidJUnit4::class)
 class ChordsOnDeviceTest {
@@ -33,24 +34,24 @@ class ChordsOnDeviceTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val songs = File(context.filesDir, "chord-check").listFiles { file -> file.extension != "json" }.orEmpty().sorted()
         assumeTrue(songs.isNotEmpty())
-        val analyser = ChordAnalyser(AudioDecoder(context), EssentiaBeatFinder()) { ChordMiniNetwork(context.assets) }
-        for (song in songs) {
+        val analyser = ChordAnalyser(AudioDecoder(context), EssentiaBeatFinder(), TsumugiAssets(context.assets)) { ChordMiniNetwork(context.assets) }
+        for (song in songs) for (model in ChordModel.entries) {
             val started = System.nanoTime()
             val steps = ArrayList<String>()
             var most = 0L
             var last = -1
-            val found = analyser.analyse(Uri.fromFile(song), ChordModel.FAST, { done ->
+            val found = analyser.analyse(Uri.fromFile(song), model, onProgress = { done ->
                 if ((done * 10).toInt() > last) {
                     last = (done * 10).toInt()
                     steps.add("$last:${(System.nanoTime() - started) / 1_000_000}")
                     most = maxOf(most, Debug.getPss())
                 }
-            }, { false })
+            }, isCancelled = { false })
             assertTrue(found.chords.isNotEmpty())
-            Log.i("ChordCheck", "${song.name}: ${(System.nanoTime() - started) / 1_000_000} ms, most memory $most kB, tenths at ms $steps")
-            val chords = JSONArray(found.chords.map { JSONArray(listOf(it.startMs, it.endMs, it.root ?: -1, it.quality)) })
+            Log.i("ChordCheck", "${song.name} $model: ${(System.nanoTime() - started) / 1_000_000} ms, most memory $most kB, tenths at ms $steps")
+            val chords = JSONArray(found.chords.map { JSONArray(listOf(it.startMs, it.endMs, it.root ?: -1, it.quality, it.bass ?: it.root ?: -1)) })
             val result = JSONObject().put("chords", chords).put("beats", JSONArray(found.beatsMs)).put("key", found.keyPitchClass).put("minor", found.isMinorKey)
-            File(song.path + ".json").writeText(result.toString())
+            File("${song.path}.${model.name.lowercase()}.json").writeText(result.toString())
         }
     }
 
@@ -80,5 +81,37 @@ class ChordsOnDeviceTest {
         while (worker()) Thread.sleep(20)
         Log.i("ChordCheck", "job: $percents progress events; the thread ended ${(System.nanoTime() - cancelled) / 1_000_000} ms after cancel")
         assertTrue(events.none { it !is ChordEvent.Progress })
+    }
+
+    /**
+     * A song in `files/chord-check-long/` whose detailed chords take longer than the 10 minutes that WorkManager gives
+     * to ordinary work. Progress must never go back, and the song must not start again.
+     */
+    @Test
+    fun aLongSongIsFinishedInOneGo() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val song = File(context.filesDir, "chord-check-long").listFiles().orEmpty().minOrNull()
+        assumeTrue(song != null)
+        val jobs = ChordWork.jobs(context)
+        val events = LinkedBlockingQueue<ChordEvent>()
+        jobs.listener = { events.add(it) }
+        val started = System.nanoTime()
+        fun seconds() = (System.nanoTime() - started) / 1_000_000_000
+        var most = 0L
+        var last = 0.0
+        jobs.add(ChordRequest(3, Uri.fromFile(song).toString(), ChordModel.DETAILED))
+        while (true) {
+            val event = events.poll(5, TimeUnit.MINUTES) ?: error("No event")
+            if (event !is ChordEvent.Progress) {
+                assertTrue("$event", event is ChordEvent.Finished)
+                val chords = (event as ChordEvent.Finished).chords.chords
+                Log.i("ChordCheck", "long song: ${seconds()} s, most memory $most kB, ${chords.size} chords until ${chords.last().endMs} ms")
+                return
+            }
+            assertTrue(event.done >= last)
+            last = event.done
+            most = maxOf(most, Debug.getPss())
+            Log.i("ChordCheck", "long song: ${(last * 100).toInt()}% after ${seconds()} s, ${Debug.getPss()} kB")
+        }
     }
 }

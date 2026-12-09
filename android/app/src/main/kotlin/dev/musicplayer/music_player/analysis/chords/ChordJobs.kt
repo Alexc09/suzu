@@ -29,12 +29,15 @@ sealed interface ChordEvent {
  */
 class ChordJobs(
     private val schedule: () -> Unit,
-    private val analyse: (ChordRequest, onProgress: (Double) -> Unit, isCancelled: () -> Boolean) -> SongChords,
+    private val analyse: (ChordRequest, UnfinishedSong, onProgress: (Double) -> Unit, isCancelled: () -> Boolean) -> SongChords,
     private val logFailure: (ChordRequest, Throwable) -> Unit = { _, _ -> },
 ) {
     private class Job(val request: ChordRequest) {
         @Volatile var isCancelled = false
         @Volatile var lastPercent = -1
+
+        /** Goes away with the job, so a cancelled or finished song keeps no memory. */
+        val unfinished = UnfinishedSong()
     }
 
     private val lock = Any()
@@ -48,6 +51,11 @@ class ChordJobs(
     /** A song is waiting or running: the library analysis waits before its next song. */
     val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
 
+    private val mutableHasLongWork = MutableStateFlow(false)
+
+    /** Detailed chords are waiting or running: they can take longer than the 10 minutes Android gives to ordinary work. */
+    val hasLongWork: StateFlow<Boolean> = mutableHasLongWork.asStateFlow()
+
     /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
     @Volatile var listener: ((ChordEvent) -> Boolean)? = null
 
@@ -59,7 +67,7 @@ class ChordJobs(
             if (known == null) {
                 if (allJobs().any { it.request.songId == request.songId && it.request.model == request.model && !it.isCancelled }) return
                 waiting.addLast(Job(request))
-                mutableIsBusy.value = true
+                updateBusy()
             }
             known
         }
@@ -96,6 +104,7 @@ class ChordJobs(
         return try {
             val chords = analyse(
                 request,
+                job.unfinished,
                 { done ->
                     val percent = (done * 100).toInt()
                     if (percent > job.lastPercent && !job.isCancelled) {
@@ -132,6 +141,8 @@ class ChordJobs(
     private fun allJobs(): List<Job> = waiting + listOfNotNull(running)
 
     private fun updateBusy() {
-        mutableIsBusy.value = waiting.isNotEmpty() || running?.isCancelled == false
+        val wanted = allJobs().filter { !it.isCancelled }
+        mutableIsBusy.value = wanted.isNotEmpty()
+        mutableHasLongWork.value = wanted.any { it.request.model == ChordModel.DETAILED }
     }
 }

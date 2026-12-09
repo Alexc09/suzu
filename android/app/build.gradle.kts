@@ -45,6 +45,11 @@ android {
         }
     }
 
+    // The detailed chord model (68 MB) is read straight from the APK, not through the app's heap.
+    androidResources {
+        noCompress += "tsumugi-chords.onnx"
+    }
+
     signingConfigs {
         if (!releaseKey.isEmpty) {
             create("release") {
