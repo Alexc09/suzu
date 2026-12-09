@@ -21,9 +21,20 @@ class RealFft(private val size: Int) {
 
     /** Writes |X[k]|² for k = 0..size/2 into [power] (size/2 + 1 values). */
     fun powerSpectrum(frame: DoubleArray, power: DoubleArray) {
+        transform(frame, null)
+        for (k in 0..size / 2) power[k] = re[k] * re[k] + im[k] * im[k]
+    }
+
+    /** Calls [use] with the arrays of X's real and imaginary parts ([size] values each, reused by the next call). */
+    fun <T> spectrum(frame: DoubleArray, imaginary: DoubleArray? = null, use: (DoubleArray, DoubleArray) -> T): T {
+        transform(frame, imaginary)
+        return use(re, im)
+    }
+
+    private fun transform(frame: DoubleArray, imaginary: DoubleArray?) {
         for (i in 0 until size) {
             re[bitReversed[i]] = frame[i]
-            im[i] = 0.0
+            im[bitReversed[i]] = imaginary?.get(i) ?: 0.0
         }
         var half = 1
         while (half < size) {
@@ -46,6 +57,5 @@ class RealFft(private val size: Int) {
             }
             half *= 2
         }
-        for (k in 0..size / 2) power[k] = re[k] * re[k] + im[k] * im[k]
     }
 }

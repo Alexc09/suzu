@@ -991,7 +991,12 @@ class FilePicture {
 
 /// The editable tags of one song's file, as read from the file.
 class SongFileTags {
-  SongFileTags({required this.mediaStoreId, required this.tags, this.problem, this.pictureCount = 0});
+  SongFileTags({
+    required this.mediaStoreId,
+    required this.tags,
+    this.problem,
+    this.pictureCount = 0,
+  });
 
   int mediaStoreId;
 
@@ -1472,4 +1477,64 @@ abstract class ContrastHostApi {
 @FlutterApi()
 abstract class ContrastEvents {
   void onHighContrastTextChanged(bool isOn);
+}
+
+// ---------------------------------------------------------------------------
+// Chords to play along: one song's chords, beats and key, found on the phone when the user asks.
+// Kotlin `analysis/chords/` and `bridge/ChordBridge`, docs/architecture.md › "Chords".
+
+enum ChordModelChoice { fast, detailed }
+
+/// Pitch classes: 0 = C … 11 = B. [rootPitchClass] null = no chord. [quality] "" = major.
+class ChordData {
+  ChordData({
+    required this.startMs,
+    required this.endMs,
+    required this.rootPitchClass,
+    required this.quality,
+    required this.bassPitchClass,
+  });
+
+  int startMs;
+  int endMs;
+  int? rootPitchClass;
+  String quality;
+  int? bassPitchClass;
+}
+
+class SongChordsData {
+  SongChordsData({
+    required this.chords,
+    required this.beatsMs,
+    required this.keyPitchClass,
+    required this.isMinorKey,
+  });
+
+  List<ChordData> chords;
+  List<int> beatsMs;
+  int? keyPitchClass;
+  bool isMinorKey;
+}
+
+enum ChordFailureReason { modelMissing, unreadableSong, notEnoughMemory, other }
+
+@HostApi()
+abstract class ChordHostApi {
+  /// Returns at once; the events tell the rest. One song at a time, in the order asked. Again for
+  /// the same song and model while it waits or runs does nothing.
+  void analyse(int songId, String uri, ChordModelChoice model);
+
+  /// Stops the song's analysis, both models. Sends no event.
+  void cancel(int songId);
+}
+
+/// Kotlin → Flutter.
+@FlutterApi()
+abstract class ChordEvents {
+  /// [done] is 0..1, sent for each percent.
+  void onProgress(int songId, ChordModelChoice model, double done);
+
+  void onFinished(int songId, ChordModelChoice model, SongChordsData chords);
+
+  void onFailed(int songId, ChordModelChoice model, ChordFailureReason reason);
 }

@@ -20,9 +20,11 @@ import dev.musicplayer.music_player.analysis.SongPart
 import dev.musicplayer.music_player.analysis.SongTooShortException
 import dev.musicplayer.music_player.analysis.TempoKeyDetectors
 import dev.musicplayer.music_player.analysis.WhisperLanguageDetector
+import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.library.AudioPermission
 import dev.musicplayer.music_player.sound.SongLoudnessStore
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -79,6 +81,8 @@ class AnalysisWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 tempoKeyExecutor,
             )
             while (!isStopped) {
+                // The user waits for a song's chords, so they go first; a song already being analysed is finished.
+                ChordWork.jobs(applicationContext).isBusy.first { !it }
                 val state = repository.state.value
                 val id = AnalysisJobPlan.next(state) ?: break
                 val parts = AnalysisJobPlan.partsOf(state, id)

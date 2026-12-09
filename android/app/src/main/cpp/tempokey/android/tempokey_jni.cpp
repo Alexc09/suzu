@@ -32,3 +32,38 @@ Java_dev_musicplayer_music_1player_analysis_EssentiaTempoKeyDetector_nativeDetec
   env->SetDoubleArrayRegion(out, 0, 3, vals);
   return env->NewStringUTF(r.key);
 }
+
+namespace {
+struct BeatProgress { JNIEnv* env; jobject listener; jmethodID method; };
+
+int onBeatProgress(void* context, float done) {
+  auto* p = static_cast<BeatProgress*>(context);
+  jboolean goOn = p->env->CallBooleanMethod(p->listener, p->method, (jfloat)done);
+  return !p->env->ExceptionCheck() && goOn;
+}
+}  // namespace
+
+// EssentiaBeatFinder.nativeBeats(samples, count, sampleRate, progress: BeatProgress, key: Array<String?>): FloatArray?
+// The beats in seconds, with the key in key[0]; null when it was stopped or failed.
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_dev_musicplayer_music_1player_analysis_chords_EssentiaBeatFinder_nativeBeats(
+    JNIEnv* env, jclass, jfloatArray samples, jint count, jint sampleRate, jobject progress, jobjectArray key) {
+  if (samples == nullptr || count <= 0 || count > env->GetArrayLength(samples)) return nullptr;
+  jmethodID method = env->GetMethodID(env->GetObjectClass(progress), "onProgress", "(F)Z");
+  if (method == nullptr) return nullptr;
+  jfloat* x = env->GetFloatArrayElements(samples, nullptr);
+  if (x == nullptr) return nullptr;
+  BeatProgress context{env, progress, method};
+  float* beats = nullptr;
+  long n = 0;
+  char name[16] = "";
+  int rc = tempokey_beats(x, count, sampleRate, onBeatProgress, &context, &beats, &n, name);
+  env->ReleaseFloatArrayElements(samples, x, JNI_ABORT);
+  if (rc < 0) TK_LOG("tempokey_beats failed (%d): %s", rc, tempokey_error_message());
+  if (rc != 0 || env->ExceptionCheck()) { tempokey_free_beats(beats); return nullptr; }
+  jfloatArray out = env->NewFloatArray((jsize)n);
+  if (out != nullptr && n > 0) env->SetFloatArrayRegion(out, 0, (jsize)n, beats);
+  tempokey_free_beats(beats);
+  if (out != nullptr) env->SetObjectArrayElement(key, 0, env->NewStringUTF(name));
+  return out;
+}

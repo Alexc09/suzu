@@ -1,5 +1,6 @@
 package dev.musicplayer.music_player
 
+import dev.musicplayer.music_player.analysis.chords.ChordWork
 import dev.musicplayer.music_player.backup.AutomaticBackupScheduler
 import dev.musicplayer.music_player.backup.BackgroundBackupGate
 import dev.musicplayer.music_player.bridge.AnalysisBridge
@@ -11,6 +12,9 @@ import dev.musicplayer.music_player.bridge.BatteryBridge
 import dev.musicplayer.music_player.bridge.BatteryHostApi
 import dev.musicplayer.music_player.bridge.CarBridge
 import dev.musicplayer.music_player.bridge.CarHostApi
+import dev.musicplayer.music_player.bridge.ChordBridge
+import dev.musicplayer.music_player.bridge.ChordEvents
+import dev.musicplayer.music_player.bridge.ChordHostApi
 import dev.musicplayer.music_player.bridge.ContrastBridge
 import dev.musicplayer.music_player.bridge.ContrastEvents
 import dev.musicplayer.music_player.bridge.ContrastHostApi
@@ -123,6 +127,7 @@ class MainActivity : FlutterActivity() {
     private var analysisBridge: AnalysisBridge? = null
     private var soundBridge: SoundBridge? = null
     private var trimBridge: TrimBridge? = null
+    private var chordBridge: ChordBridge? = null
     private var songZipBridge: SongZipBridge? = null
     private var contrastBridge: ContrastBridge? = null
 
@@ -230,6 +235,10 @@ class MainActivity : FlutterActivity() {
         val trim = trimBridge(TrimEvents(messenger))
         TrimHostApi.setUp(messenger, trim)
         trimBridge = trim
+        // Chords to play along. The jobs belong to the process and go on without this screen.
+        val chords = ChordBridge(ChordWork.jobs(applicationContext), ChordEvents(messenger))
+        ChordHostApi.setUp(messenger, chords)
+        chordBridge = chords
         // Songs the app's end broke during a tag save or a trim.
         SongRescueHostApi.setUp(
             messenger,
@@ -317,6 +326,9 @@ class MainActivity : FlutterActivity() {
         TagEditorHostApi.setUp(messenger, null)
         SongTrashHostApi.setUp(messenger, null)
         SongRescueHostApi.setUp(messenger, null)
+        ChordHostApi.setUp(messenger, null)
+        chordBridge?.close()
+        chordBridge = null
         TrimHostApi.setUp(messenger, null)
         trimBridge?.release()
         trimBridge = null

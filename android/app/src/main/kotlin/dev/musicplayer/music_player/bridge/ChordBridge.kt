@@ -1,0 +1,72 @@
+package dev.musicplayer.music_player.bridge
+
+import android.util.Log
+import dev.musicplayer.music_player.analysis.chords.ChordEvent
+import dev.musicplayer.music_player.analysis.chords.ChordFailure
+import dev.musicplayer.music_player.analysis.chords.ChordJobs
+import dev.musicplayer.music_player.analysis.chords.ChordModel
+import dev.musicplayer.music_player.analysis.chords.ChordRequest
+import dev.musicplayer.music_player.analysis.chords.SongChords
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/** Flutter's way to [ChordJobs]. The jobs go on when this bridge is closed with its screen. */
+class ChordBridge(private val jobs: ChordJobs, private val events: ChordEvents) : ChordHostApi {
+    private val scope: CoroutineScope = MainScope()
+    private val listener: (ChordEvent) -> Boolean = { event ->
+        scope.launch {
+            try {
+                send(event)
+            } catch (e: BridgeError) {
+                Log.w(TAG, "Chord event not delivered: ${e.message}")
+            }
+        }
+        true
+    }
+
+    init {
+        jobs.listener = listener
+    }
+
+    override fun analyse(songId: Long, uri: String, model: ChordModelChoice) = jobs.add(
+        ChordRequest(songId, uri, if (model == ChordModelChoice.FAST) ChordModel.FAST else ChordModel.DETAILED),
+    )
+
+    override fun cancel(songId: Long) = jobs.cancel(songId)
+
+    fun close() {
+        // A new screen's bridge may already listen.
+        if (jobs.listener === listener) jobs.listener = null
+        scope.cancel()
+    }
+
+    private suspend fun send(event: ChordEvent) {
+        val id = event.request.songId
+        val model = if (event.request.model == ChordModel.FAST) ChordModelChoice.FAST else ChordModelChoice.DETAILED
+        when (event) {
+            is ChordEvent.Progress -> events.onProgress(id, model, event.done)
+            is ChordEvent.Finished -> events.onFinished(id, model, event.chords.toBridge())
+            is ChordEvent.Failed -> events.onFailed(id, model, event.failure.toBridge())
+        }
+    }
+
+    private fun SongChords.toBridge() = SongChordsData(
+        chords.map { ChordData(it.startMs, it.endMs, it.root?.toLong(), it.quality, it.bass?.toLong()) },
+        beatsMs,
+        keyPitchClass?.toLong(),
+        isMinorKey,
+    )
+
+    private fun ChordFailure.toBridge() = when (this) {
+        ChordFailure.MODEL_MISSING -> ChordFailureReason.MODEL_MISSING
+        ChordFailure.UNREADABLE_SONG -> ChordFailureReason.UNREADABLE_SONG
+        ChordFailure.NOT_ENOUGH_MEMORY -> ChordFailureReason.NOT_ENOUGH_MEMORY
+        ChordFailure.OTHER -> ChordFailureReason.OTHER
+    }
+
+    private companion object {
+        const val TAG = "ChordBridge"
+    }
+}
