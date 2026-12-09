@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <mutex>
 #include <new>
 #include <random>
 #include <string>
@@ -492,6 +493,60 @@ static void NonsenseSettingsAreHarmlessToo() {
     }
 }
 
+// Random settings, song changes, seeks and rates on the audio thread while the worker builds and frees, like a user
+// dragging every slider during a queue. No call may take long: the audio thread is ExoPlayer's playback thread.
+static void NoCallHangsWithRandomChanges() {
+    EffectsEngine engine;
+    std::mt19937 random(7);
+    auto share = [&] { return random() % 3 == 0 ? 0.f : float(random() % 101) / 100; };
+    auto any = [&](const SettingRange& range) {
+        constexpr float kOdd[] = {NAN, INFINITY, -INFINITY, 0.f, -1.f, 1e-30f, 1e30f};
+        if (random() % 8 == 0) return kOdd[random() % 7];
+        return range.lowest + (range.highest - range.lowest) * float(random() % 1001) / 1000 * 1.2f;
+    };
+    constexpr int kRates[] = {44100, 48000, 22050, 96000};
+    std::atomic<int> rate{48000};
+    std::mutex wishLock;
+    EffectTargets wish;
+    std::atomic<bool> isDone{false};
+    std::thread worker([&] {
+        while (!isDone) {
+            EffectTargets t;
+            { std::lock_guard<std::mutex> lock(wishLock); t = wish; }
+            engine.Prepare(rate, t.IsAnyOn(), t.RoomInUse(), t.settings);
+            std::this_thread::sleep_for(std::chrono::microseconds(500));
+        }
+    });
+    Sound sound(1024 * 2);
+    double slowestMs = 0;
+    for (int call = 0; call < 40000; call++) {
+        if (random() % 50 == 0) {
+            EffectTargets t;
+            t.vocals = share(); t.width = share() * 2 - 1; t.lofi = share(); t.chorus = share(); t.flanger = share();
+            t.delay = share(); t.reverb = share(); t.room = int(random() % 3);
+            t.beatSeconds = random() % 10 == 0 ? any({0, 10, 0}) : 60.f / float(60 + random() % 120) / (0.25f + float(random() % 16) / 4);
+            t.level = random() % 10 == 0 ? any({0, 100, 0}) : 0.3f + float(random() % 100) / 100;
+            for (int s = 0; s < kSettingCount; s++) if (random() % 2) t.settings[s] = any(kSettingRanges[s]);
+            { std::lock_guard<std::mutex> lock(wishLock); wish = t; }
+            engine.SetTargets(t);
+        }
+        if (random() % 400 == 0) {
+            if (random() % 4 == 0) rate = kRates[random() % 4];
+            engine.Start(rate, random() % 2 == 0);
+        }
+        const int frames = 1 + int(random() % 1024), channels = 1 + int(random() % 2);
+        for (int i = 0; i < frames * channels; i++) sound[size_t(i)] = random() % 5000 == 0 ? NAN : float(int(random() % 2001) - 1000) / 1000;
+        const auto start = std::chrono::steady_clock::now();
+        engine.Process(sound.data(), frames, channels);
+        slowestMs = std::max(slowestMs, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        if (slowestMs > 200) break;
+    }
+    isDone = true;
+    worker.join();
+    printf("random changes: slowest call %.2f ms\n", slowestMs);
+    Check(slowestMs < 200, "a call took more than 200 ms with random changes");
+}
+
 int main() {
     NonsenseSettingsAreHarmless();
     SoundsLikeTheOriginalChain();
@@ -509,6 +564,7 @@ int main() {
     AnotherDecayBuildsTheReverbAnew();
     CrackleAndHissAreSoftAndOnlyWhenAsked();
     NonsenseSettingsAreHarmlessToo();
+    NoCallHangsWithRandomChanges();
     printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }
