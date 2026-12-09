@@ -415,6 +415,24 @@ void main() {
     await finish(tester);
   });
 
+  // Bug hunt A finding 5: at the end of the queue a 12 s song read 0:11 of 0:12.
+  testWidgets('a song at its end shows the same time on both sides', (tester) async {
+    usePhoneWindow(tester);
+    await start(tester);
+    await tester.runAsync(
+      () => db.customStatement('UPDATE songs SET duration_ms = 12000 WHERE id = ?', [ids[0]]),
+    );
+    await player.setQueue([
+      queueItem(ids[0], title: madeUpTitles[0], durationMs: 11990),
+    ], playWhenReady: false);
+    await player.seekTo(11990);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('0:12'), findsNWidgets(2));
+    expect(find.text('0:11'), findsNothing);
+    await finish(tester);
+  });
+
   testWidgets('an empty queue says nothing is playing', (tester) async {
     usePhoneWindow(tester);
     await start(tester, isEmpty: true);

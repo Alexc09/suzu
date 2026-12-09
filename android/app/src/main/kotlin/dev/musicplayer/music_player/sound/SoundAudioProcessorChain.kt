@@ -15,17 +15,17 @@ import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
  *
  * The sound step must come last: Sonic takes only 16-bit sound, and the sound step sends float.
  * DefaultAudioSink's own "custom processors" slot can't be used, because it puts them before
- * Sonic. Speed, pitch and silence skipping are still handled by Media3's default chain.
+ * Sonic. Speed, pitch and silence skipping are still handled by Media3's default chain; only
+ * the pipeline sees Sonic through [EndOnceSonicAudioProcessor], so a drain always ends.
  */
 @OptIn(UnstableApi::class)
 class SoundAudioProcessorChain(private val soundProcessor: SoundAudioProcessor) : AudioProcessorChain {
-    private val defaultChain = DefaultAudioSink.DefaultAudioProcessorChain(
-        emptyArray(),
-        SilenceSkippingAudioProcessor(),
-        SonicAudioProcessor(),
-    )
+    private val silenceSkipping = SilenceSkippingAudioProcessor()
+    private val sonic = SonicAudioProcessor()
+    private val defaultChain = DefaultAudioSink.DefaultAudioProcessorChain(emptyArray(), silenceSkipping, sonic)
+    private val audioProcessors = arrayOf(silenceSkipping, EndOnceSonicAudioProcessor(sonic), soundProcessor)
 
-    override fun getAudioProcessors(): Array<AudioProcessor> = defaultChain.audioProcessors + soundProcessor
+    override fun getAudioProcessors(): Array<AudioProcessor> = audioProcessors.copyOf()
 
     override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters =
         defaultChain.applyPlaybackParameters(playbackParameters).also { soundProcessor.setSpeed(it.speed) }

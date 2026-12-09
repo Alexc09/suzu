@@ -80,8 +80,8 @@ class PlaybackService : MediaLibraryService() {
     private var failuresInARow = 0
     private var watchdog: PlaybackWatchdog? = null
 
-    /** The song that was last unfrozen: a second freeze in it skips it like a failed song. */
-    private var lastUnfrozenSongId: Long? = null
+    /** A second freeze in the same play of a song skips it like a failed song. */
+    private val secondFreezeRule = SecondFreezeRule()
 
     /** The player's speed and pitch, for the watchdog's thread (the player is the main thread's). */
     @Volatile
@@ -123,6 +123,10 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
             playerParameters = playbackParameters
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            secondFreezeRule.onSongStarted()
         }
     }
     private val playStatsListener = object : Player.Listener {
@@ -454,16 +458,15 @@ class PlaybackService : MediaLibraryService() {
     /**
      * The watchdog broke a frozen playback thread ([PlaybackWatchdog]): the player failed with
      * [PlaybackUnfrozenException] and kept the position where the sound stopped. Play on from
-     * there, with the same queue and settings. A second freeze in the same song skips it instead,
+     * there, with the same queue and settings. A second freeze in the same play of a song skips it instead,
      * so a song that always freezes can't loop.
      */
     private fun onUnfrozen(player: Player, error: PlaybackException) {
         val songId = player.currentMediaItem?.let(::songIdOf)
-        if (songId != null && songId == lastUnfrozenSongId) {
+        if (secondFreezeRule.isSecondFreeze(songId)) {
             onSongFailed(player, error)
             return
         }
-        lastUnfrozenSongId = songId
         Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
