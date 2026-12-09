@@ -47,6 +47,40 @@ void main() {
     ]);
   });
 
+  test('a chord just before a line or word belongs to it, not to the one before', () {
+    // Chord 3 starts at 5750.
+    expect(timeline.items[3].chord.start, const Duration(milliseconds: 5750));
+    const before = LyricLine(startMs: 5300, endMs: 5760, text: 'aaa');
+    const after = LyricLine(
+      startMs: 5760,
+      endMs: 7000,
+      text: 'One two',
+      words: [
+        LyricWord(text: 'One ', startMs: 5760, endMs: 6500),
+        LyricWord(text: 'two', startMs: 6500, endMs: 7000),
+      ],
+    );
+    final ended = chordsInLine(before, timeline, endMs: 5760);
+    expect([...ended.pieces.expand((piece) => piece.chords), ...ended.tail], isEmpty);
+    expect(above(chordsInLine(after, timeline, endMs: 7000)).map((piece) => piece.$2.join()), [
+      '3',
+      '',
+    ]);
+    const words = LyricLine(
+      startMs: 5000,
+      endMs: 7000,
+      text: 'One two',
+      words: [
+        LyricWord(text: 'One ', startMs: 5000, endMs: 5760),
+        LyricWord(text: 'two', startMs: 5760, endMs: 7000),
+      ],
+    );
+    expect(above(chordsInLine(words, timeline, endMs: 7000)).map((piece) => piece.$2.join()), [
+      '',
+      '3',
+    ]);
+  });
+
   test('a gap has its chords in one row, parts without a chord have no name', () {
     const gap = LyricLine.gap(startMs: 0, endMs: 6000);
     expect(chordsInLine(gap, timeline, endMs: 6000).tail, [1, 2, 3]);

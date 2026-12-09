@@ -7,6 +7,10 @@ typedef LyricPiece = ({LyricWord word, List<int> chords});
 /// A line's words with the chords above them, and [tail]: those that start after the last word.
 typedef LyricLineChords = ({List<LyricPiece> pieces, List<int> tail});
 
+/// The chords' times come from the sound and the lyrics' times from a file, so a chord on the first beat
+/// of a line or word can start a moment before it. It still belongs to that line or word.
+const int _earlyChordMs = 100;
+
 /// Puts every chord that starts in [line] above the word sung at that moment. [endMs] is when the line
 /// stops. A gap has only a tail.
 LyricLineChords chordsInLine(LyricLine line, ChordTimeline timeline, {required int endMs}) {
@@ -18,13 +22,13 @@ LyricLineChords chordsInLine(LyricLine line, ChordTimeline timeline, {required i
   final above = [for (final _ in words) <int>[]];
   final tail = <int>[];
   for (final (index, item) in timeline.items.indexed) {
-    final startMs = item.chord.start.inMilliseconds;
-    if (item.isNoChord || startMs < line.startMs || startMs >= endMs) continue;
-    if (words.isEmpty || startMs >= words.last.endMs) {
+    final heardMs = item.chord.start.inMilliseconds + _earlyChordMs;
+    if (item.isNoChord || heardMs < line.startMs || heardMs >= endMs) continue;
+    if (words.isEmpty || heardMs >= words.last.endMs) {
       tail.add(index);
       continue;
     }
-    final sung = words.lastIndexWhere((word) => word.startMs <= startMs);
+    final sung = words.lastIndexWhere((word) => word.startMs <= heardMs);
     above[sung < 0 ? 0 : sung].add(index);
   }
   return (
