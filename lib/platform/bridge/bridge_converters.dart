@@ -44,6 +44,7 @@ PlayerState playerStateFromBridge(pg.PlayerState state) => PlayerState(
   currentIndex: state.currentIndex,
   currentSongId: state.currentSongId,
   positionMs: state.positionMs,
+  positionAtUs: state.positionAtUs,
   durationMs: state.durationMs,
   bufferedMs: state.bufferedMs,
   repeatMode: repeatModeFromBridge(state.repeatMode),

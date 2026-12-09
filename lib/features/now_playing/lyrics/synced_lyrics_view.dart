@@ -23,8 +23,9 @@ import 'lyrics_position.dart';
 /// height, karaoke word fill, instrumental gaps, tap a line to seek. Following the song pauses
 /// for a while after the user scrolls.
 ///
-/// The position moves on every frame between the player's 500 ms updates, with a ticker that
-/// runs only while the song plays (and, through [TickerMode], only while the page shows).
+/// The position moves on every frame between the player's 500 ms updates ([FollowedPosition]: small
+/// corrections are smoothed), with a ticker that runs only while the song plays (and, through
+/// [TickerMode], only while the page shows).
 /// Give it a key per lyrics, so new lyrics start a fresh view.
 class SyncedLyricsView extends ConsumerStatefulWidget {
   const SyncedLyricsView({
@@ -59,10 +60,12 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
   final ValueNotifier<int> _currentIndex = ValueNotifier(-1);
   late final List<GlobalKey> _lineKeys = [for (final _ in _lines) GlobalKey()];
 
+  final FollowedPosition _followed = FollowedPosition();
+
+  /// The ticker's time of its last frame, and that frame's raw time stamp (null until the started
+  /// ticker's first frame).
   Duration _elapsed = Duration.zero;
-  Duration _anchorElapsed = Duration.zero;
-  int _anchorPositionMs = 0;
-  bool _isPlaying = false;
+  int? _frameStampUs;
   int _durationMs = 0;
 
   /// When the user last scrolled the lyrics, on the frame clock; null: not since the last seek.
@@ -126,32 +129,36 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
   }
 
   void _onPlayerState(PlayerState state) {
-    _anchorPositionMs = state.positionMs;
     _durationMs = state.durationMs;
-    _isPlaying = state.isPlaying;
-    if (_isPlaying && !_ticker.isActive) {
+    if (state.isPlaying && !_ticker.isActive) {
       _elapsed = Duration.zero; // A started ticker counts from zero again.
+      _frameStampUs = null;
       _ticker.start();
-    } else if (!_isPlaying && _ticker.isActive) {
+    } else if (!state.isPlaying && _ticker.isActive) {
       _ticker.stop();
     }
-    _anchorElapsed = _elapsed;
+    _followed.update(
+      positionMs: state.positionMs,
+      isPlaying: state.isPlaying,
+      at: positionReadTime(
+        lastFrame: _elapsed,
+        lastFrameStampUs: _frameStampUs,
+        positionReadAtUs: state.positionAtUs,
+      ),
+      durationMs: state.durationMs,
+      songId: state.currentSongId,
+    );
     _updatePosition();
   }
 
   void _onTick(Duration elapsed) {
     _elapsed = elapsed;
+    _frameStampUs = SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
     _updatePosition();
   }
 
   void _updatePosition() {
-    final positionMs = estimatedPositionMs(
-      positionMs: _anchorPositionMs,
-      isPlaying: _isPlaying,
-      sinceUpdate: _elapsed - _anchorElapsed,
-      speed: ref.read(speedPitchProvider).speed,
-      durationMs: _durationMs,
-    );
+    final positionMs = _followed.positionAt(_elapsed, speed: ref.read(speedPitchProvider).speed);
     _position.value = positionMs;
     _updateChord();
     final index = currentLineIndex(_lines, positionMs, karaoke: _karaoke);
@@ -223,8 +230,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
         .read(nowPlayingActionsProvider)
         .seekTo(Duration(milliseconds: targetMs));
     // Show the tapped line at once; the player's next update confirms it.
-    _anchorPositionMs = targetMs;
-    _anchorElapsed = _elapsed;
+    _followed.jumpTo(targetMs, _elapsed);
     _lastUserScroll = null;
     _updatePosition();
     _followCurrentLine(isAnimated: true);

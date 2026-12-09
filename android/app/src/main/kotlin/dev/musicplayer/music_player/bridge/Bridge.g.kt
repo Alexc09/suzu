@@ -707,6 +707,12 @@ data class PlayerState (
   val currentIndex: Long,
   val currentSongId: Long? = null,
   val positionMs: Long,
+  /**
+   * When [positionMs] was read, in microseconds of the monotonic clock (Kotlin's
+   * System.nanoTime() / 1000, the clock of Dart's Timeline.now and the frame times), so a view
+   * can allow for the time the state took to arrive. Null when not known.
+   */
+  val positionAtUs: Long? = null,
   val durationMs: Long,
   val bufferedMs: Long,
   val repeatMode: RepeatMode,
@@ -720,12 +726,13 @@ data class PlayerState (
       val currentIndex = pigeonVar_list[1] as Long
       val currentSongId = pigeonVar_list[2] as Long?
       val positionMs = pigeonVar_list[3] as Long
-      val durationMs = pigeonVar_list[4] as Long
-      val bufferedMs = pigeonVar_list[5] as Long
-      val repeatMode = pigeonVar_list[6] as RepeatMode
-      val queueSongIds = pigeonVar_list[7] as List<Long>
-      val errorMessage = pigeonVar_list[8] as String?
-      return PlayerState(isPlaying, currentIndex, currentSongId, positionMs, durationMs, bufferedMs, repeatMode, queueSongIds, errorMessage)
+      val positionAtUs = pigeonVar_list[4] as Long?
+      val durationMs = pigeonVar_list[5] as Long
+      val bufferedMs = pigeonVar_list[6] as Long
+      val repeatMode = pigeonVar_list[7] as RepeatMode
+      val queueSongIds = pigeonVar_list[8] as List<Long>
+      val errorMessage = pigeonVar_list[9] as String?
+      return PlayerState(isPlaying, currentIndex, currentSongId, positionMs, positionAtUs, durationMs, bufferedMs, repeatMode, queueSongIds, errorMessage)
     }
   }
   fun toList(): List<Any?> {
@@ -734,6 +741,7 @@ data class PlayerState (
       currentIndex,
       currentSongId,
       positionMs,
+      positionAtUs,
       durationMs,
       bufferedMs,
       repeatMode,
@@ -749,7 +757,7 @@ data class PlayerState (
       return true
     }
     val other = other as PlayerState
-    return BridgePigeonUtils.deepEquals(this.isPlaying, other.isPlaying) && BridgePigeonUtils.deepEquals(this.currentIndex, other.currentIndex) && BridgePigeonUtils.deepEquals(this.currentSongId, other.currentSongId) && BridgePigeonUtils.deepEquals(this.positionMs, other.positionMs) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.bufferedMs, other.bufferedMs) && BridgePigeonUtils.deepEquals(this.repeatMode, other.repeatMode) && BridgePigeonUtils.deepEquals(this.queueSongIds, other.queueSongIds) && BridgePigeonUtils.deepEquals(this.errorMessage, other.errorMessage)
+    return BridgePigeonUtils.deepEquals(this.isPlaying, other.isPlaying) && BridgePigeonUtils.deepEquals(this.currentIndex, other.currentIndex) && BridgePigeonUtils.deepEquals(this.currentSongId, other.currentSongId) && BridgePigeonUtils.deepEquals(this.positionMs, other.positionMs) && BridgePigeonUtils.deepEquals(this.positionAtUs, other.positionAtUs) && BridgePigeonUtils.deepEquals(this.durationMs, other.durationMs) && BridgePigeonUtils.deepEquals(this.bufferedMs, other.bufferedMs) && BridgePigeonUtils.deepEquals(this.repeatMode, other.repeatMode) && BridgePigeonUtils.deepEquals(this.queueSongIds, other.queueSongIds) && BridgePigeonUtils.deepEquals(this.errorMessage, other.errorMessage)
   }
 
   override fun hashCode(): Int {
@@ -758,6 +766,7 @@ data class PlayerState (
     result = 31 * result + BridgePigeonUtils.deepHash(this.currentIndex)
     result = 31 * result + BridgePigeonUtils.deepHash(this.currentSongId)
     result = 31 * result + BridgePigeonUtils.deepHash(this.positionMs)
+    result = 31 * result + BridgePigeonUtils.deepHash(this.positionAtUs)
     result = 31 * result + BridgePigeonUtils.deepHash(this.durationMs)
     result = 31 * result + BridgePigeonUtils.deepHash(this.bufferedMs)
     result = 31 * result + BridgePigeonUtils.deepHash(this.repeatMode)
@@ -766,7 +775,7 @@ data class PlayerState (
     return result
   }
   override fun toString(): String {
-    return "PlayerState(isPlaying=$isPlaying, currentIndex=$currentIndex, currentSongId=$currentSongId, positionMs=$positionMs, durationMs=$durationMs, bufferedMs=$bufferedMs, repeatMode=$repeatMode, queueSongIds=$queueSongIds, errorMessage=$errorMessage)"
+    return "PlayerState(isPlaying=$isPlaying, currentIndex=$currentIndex, currentSongId=$currentSongId, positionMs=$positionMs, positionAtUs=$positionAtUs, durationMs=$durationMs, bufferedMs=$bufferedMs, repeatMode=$repeatMode, queueSongIds=$queueSongIds, errorMessage=$errorMessage)"
   }
 }
 

@@ -533,6 +533,7 @@ class PlayerState {
     required this.currentIndex,
     this.currentSongId,
     required this.positionMs,
+    this.positionAtUs,
     required this.durationMs,
     required this.bufferedMs,
     required this.repeatMode,
@@ -548,6 +549,11 @@ class PlayerState {
   int? currentSongId;
 
   int positionMs;
+
+  /// When [positionMs] was read, in microseconds of the monotonic clock (Kotlin's
+  /// System.nanoTime() / 1000, the clock of Dart's Timeline.now and the frame times), so a view
+  /// can allow for the time the state took to arrive. Null when not known.
+  int? positionAtUs;
 
   int durationMs;
 
@@ -565,6 +571,7 @@ class PlayerState {
       currentIndex,
       currentSongId,
       positionMs,
+      positionAtUs,
       durationMs,
       bufferedMs,
       repeatMode,
@@ -583,11 +590,12 @@ class PlayerState {
       currentIndex: result[1]! as int,
       currentSongId: result[2] as int?,
       positionMs: result[3]! as int,
-      durationMs: result[4]! as int,
-      bufferedMs: result[5]! as int,
-      repeatMode: result[6]! as RepeatMode,
-      queueSongIds: (result[7]! as List<Object?>).cast<int>(),
-      errorMessage: result[8] as String?,
+      positionAtUs: result[4] as int?,
+      durationMs: result[5]! as int,
+      bufferedMs: result[6]! as int,
+      repeatMode: result[7]! as RepeatMode,
+      queueSongIds: (result[8]! as List<Object?>).cast<int>(),
+      errorMessage: result[9] as String?,
     );
   }
 
@@ -600,7 +608,7 @@ class PlayerState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isPlaying, other.isPlaying) && _deepEquals(currentIndex, other.currentIndex) && _deepEquals(currentSongId, other.currentSongId) && _deepEquals(positionMs, other.positionMs) && _deepEquals(durationMs, other.durationMs) && _deepEquals(bufferedMs, other.bufferedMs) && _deepEquals(repeatMode, other.repeatMode) && _deepEquals(queueSongIds, other.queueSongIds) && _deepEquals(errorMessage, other.errorMessage);
+    return _deepEquals(isPlaying, other.isPlaying) && _deepEquals(currentIndex, other.currentIndex) && _deepEquals(currentSongId, other.currentSongId) && _deepEquals(positionMs, other.positionMs) && _deepEquals(positionAtUs, other.positionAtUs) && _deepEquals(durationMs, other.durationMs) && _deepEquals(bufferedMs, other.bufferedMs) && _deepEquals(repeatMode, other.repeatMode) && _deepEquals(queueSongIds, other.queueSongIds) && _deepEquals(errorMessage, other.errorMessage);
   }
 
   @override
@@ -609,7 +617,7 @@ class PlayerState {
 
   @override
   String toString() {
-    return 'PlayerState(isPlaying: $isPlaying, currentIndex: $currentIndex, currentSongId: $currentSongId, positionMs: $positionMs, durationMs: $durationMs, bufferedMs: $bufferedMs, repeatMode: $repeatMode, queueSongIds: $queueSongIds, errorMessage: $errorMessage)';
+    return 'PlayerState(isPlaying: $isPlaying, currentIndex: $currentIndex, currentSongId: $currentSongId, positionMs: $positionMs, positionAtUs: $positionAtUs, durationMs: $durationMs, bufferedMs: $bufferedMs, repeatMode: $repeatMode, queueSongIds: $queueSongIds, errorMessage: $errorMessage)';
   }
 }
 

@@ -13,6 +13,7 @@ object QueueItemMapping {
     private const val EXTRA_MEDIA_STORE_ID = "mediaStoreId"
     private const val EXTRA_DURATION_MS = "durationMs"
     private const val NO_INDEX = -1L
+    private const val NANOS_PER_MICRO = 1_000L
 
     /**
      * Carries no URI: the session plays only songs in [KnownSongs] and builds the URI itself
@@ -47,7 +48,11 @@ object QueueItemMapping {
      */
     fun songIdOf(item: MediaItem): Long? = item.mediaId.toLongOrNull()
 
-    /** Items that are not songs are left out, and currentIndex counts only the songs. */
+    /**
+     * Items that are not songs are left out, and currentIndex counts only the songs. The position
+     * carries the moment it was read (System.nanoTime, the clock of Dart's Timeline.now), so
+     * Flutter can allow for the time the state takes to arrive.
+     */
     fun toPlayerState(player: Player): PlayerState {
         val currentItem = player.currentMediaItem
         val songIdsByIndex = (0 until player.mediaItemCount).map { songIdOf(player.getMediaItemAt(it)) }
@@ -61,6 +66,7 @@ object QueueItemMapping {
             isPlaying = player.isPlaying,
             currentIndex = currentIndex,
             currentSongId = currentSongId,
+            positionAtUs = System.nanoTime() / NANOS_PER_MICRO,
             positionMs = player.currentPosition,
             durationMs = durationMsOf(player, currentItem),
             bufferedMs = player.bufferedPosition,

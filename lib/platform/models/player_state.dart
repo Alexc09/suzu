@@ -11,6 +11,7 @@ class PlayerState {
     required this.currentIndex,
     this.currentSongId,
     required this.positionMs,
+    this.positionAtUs,
     required this.durationMs,
     required this.bufferedMs,
     required this.repeatMode,
@@ -36,6 +37,10 @@ class PlayerState {
   final int currentIndex;
   final int? currentSongId;
   final int positionMs;
+
+  /// When [positionMs] was read, in microseconds of the monotonic clock of `Timeline.now` and the
+  /// frame times; null when not known (then it is as old as the state).
+  final int? positionAtUs;
   final int durationMs;
   final int bufferedMs;
   final RepeatMode repeatMode;
@@ -51,6 +56,7 @@ class PlayerState {
     int? currentIndex,
     int? Function()? currentSongId,
     int? positionMs,
+    int? Function()? positionAtUs,
     int? durationMs,
     int? bufferedMs,
     RepeatMode? repeatMode,
@@ -61,6 +67,7 @@ class PlayerState {
     currentIndex: currentIndex ?? this.currentIndex,
     currentSongId: currentSongId == null ? this.currentSongId : currentSongId(),
     positionMs: positionMs ?? this.positionMs,
+    positionAtUs: positionAtUs == null ? this.positionAtUs : positionAtUs(),
     durationMs: durationMs ?? this.durationMs,
     bufferedMs: bufferedMs ?? this.bufferedMs,
     repeatMode: repeatMode ?? this.repeatMode,
@@ -75,6 +82,7 @@ class PlayerState {
       other.currentIndex == currentIndex &&
       other.currentSongId == currentSongId &&
       other.positionMs == positionMs &&
+      other.positionAtUs == positionAtUs &&
       other.durationMs == durationMs &&
       other.bufferedMs == bufferedMs &&
       other.repeatMode == repeatMode &&
@@ -87,6 +95,7 @@ class PlayerState {
     currentIndex,
     currentSongId,
     positionMs,
+    positionAtUs,
     durationMs,
     bufferedMs,
     repeatMode,
