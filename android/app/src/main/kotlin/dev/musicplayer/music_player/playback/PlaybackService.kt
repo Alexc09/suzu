@@ -138,6 +138,9 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        // Flutter sends it again when it runs; without Flutter (the car, a widget) this keeps
+        // the speed and pitch in step with the sound effects, which Kotlin restores itself.
+        player.playbackParameters = SpeedAndPitchStore.inThisProcess(this).parameters()
         val autoPlaySetting = BluetoothAutoPlaySetting(this)
         val guard = BluetoothResumeGuard(
             getSystemService(AudioManager::class.java),
