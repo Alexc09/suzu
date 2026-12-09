@@ -13,6 +13,7 @@ import '../../../core/widgets/settings_group.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../data/backup/backup_file_names.dart';
+import '../../../data/chords/chords_settings.dart';
 import '../../../data/providers.dart' show tuningProvider;
 import '../../../data/settings/backup_settings_store.dart';
 import '../../../platform/backup_folder_service.dart';
@@ -92,6 +93,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     final settings = state.settings;
     final keepCount = ref.watch(tuningProvider).backup.keepCount;
     final now = ref.watch(clockProvider).now();
+    final isChordsOn = ref.watch(chordsSettingsProvider.select((settings) => settings.isOn));
     final hasBackups = state.backups.isNotEmpty;
     return PageScaffold(
       title: l10n.backupPageTitle,
@@ -147,6 +149,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                     : l10n.backupAnalysisSongs(counts.analysedSongs),
                 note: null,
               ),
+              chords: isChordsOn || counts.chordSongs > 0
+                  ? (
+                      value: counts.chordSongs == 0
+                          ? l10n.backupChordsNone
+                          : l10n.backupChordsSongs(counts.chordSongs),
+                      note: null,
+                    )
+                  : null,
             ),
           BackupNote(l10n.backupMusicNotCopied),
           if (hasBackups && !state.hasFailed)

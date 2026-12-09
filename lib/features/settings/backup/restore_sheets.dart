@@ -107,6 +107,13 @@ class _RestoreConfirmSheetState extends State<RestoreConfirmSheet> {
                   note: l10n.backupAnalysisAddedNote,
                 ),
               },
+              chords: switch (document.chords) {
+                null => null,
+                final chords => (
+                  value: l10n.backupChordsSongs(chords.songs.length),
+                  note: l10n.backupChordsAddedNote,
+                ),
+              },
               hasSettings: document.settings != null,
               isInSheet: true,
             ),
@@ -260,6 +267,20 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
     );
   }
 
+  ({String value, String? note})? _chordsThatCameBack(AppLocalizations l10n) {
+    final inBackup = widget.outcome.restored.chords?.songs.length;
+    if (inBackup == null) return null;
+    final added = widget.outcome.addedChordSongs;
+    return (
+      value: l10n.backupChordsSongs(added),
+      note: added == 0
+          ? l10n.backupChordsZeroNote
+          : added < inBackup
+          ? l10n.backupChordsSomeNote
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -304,6 +325,7 @@ class _RestoreDoneSheetState extends State<RestoreDoneSheet> {
             ratings: (restored.ratings?.length ?? 0) - skips.ratings,
             tagFixes: restored.tagFixCount - skips.tagFixes,
             analysis: _analysisThatCameBack(l10n),
+            chords: _chordsThatCameBack(l10n),
             hasSettings: restored.settings != null,
             isInSheet: true,
           ),

@@ -36,6 +36,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../../core/ui_test_kit.dart';
 import '../../../data/backup/backup_test_kit.dart' show fullResult, seedPlaylist;
+import '../../../data/backup/chords_backup_test.dart' show chordsRow;
 import '../../../data/test_kit.dart';
 import '../../analysis_fakes.dart';
 
@@ -556,6 +557,108 @@ void main() {
       expect(find.textContaining('already analysed'), findsNothing);
     });
 
+    testWidgets('Chords: on the Backup page, the restore sheet, What came back and Undo', (
+      tester,
+    ) async {
+      Finder row(String value) => find.descendant(
+        of: find.ancestor(of: find.text('Chords'), matching: find.byType(BackupCountRow)),
+        matching: find.text(value),
+      );
+      Finder done(String value) =>
+          find.descendant(of: find.byType(RestoreDoneSheet), matching: row(value));
+      // This phone has the Chords feature on and only the first song.
+      await phone.db.close();
+      phone = _Phone(settings: {..._Phone.withFolder, 'chords.isOn': true});
+      await seedSongs(phone.db, [scannedSong(1, title: 'First song')]);
+      final other = _Phone(settings: {..._Phone.withFolder, 'chords.isOn': true});
+      addTearDown(other.db.close);
+      final bytes = (await tester.runAsync(() async {
+        final ids = await seedSongs(other.db, [scannedSong(1, title: 'First song'), scannedSong(2)]);
+        await other.db.into(other.db.songAnalysis).insert(fullResult(ids[0]));
+        for (final (songId, model) in [
+          (ids[0], ChordModel.fast),
+          (ids[0], ChordModel.detailed),
+          (ids[1], ChordModel.fast),
+        ]) {
+          await other.db.into(other.db.songChordResults).insert(chordsRow(songId, model));
+        }
+        final container = ProviderContainer(overrides: other.overrides);
+        await container.read(backupServiceProvider).backUpNow();
+        container.dispose();
+        return other.folder.filesByFolder[_folderUri]!.values.single.bytes;
+      }))!;
+      phone.folder.addFile(_folderUri, 'backup-2026-12-05-0300.zip', bytes);
+
+      await show(tester, const BackupPage());
+      expect(row('None yet'), findsOneWidget);
+      // After Song analysis.
+      expect(
+        tester.getTopLeft(find.text('Chords')).dy,
+        greaterThan(tester.getTopLeft(find.text('Song analysis')).dy),
+      );
+
+      Future<void> restore() async {
+        await tester.scrollUntilVisible(find.text('Yesterday, 3:00 AM'), 200);
+        await tester.ensureVisible(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Yesterday, 3:00 AM'));
+        await tester.pumpAndSettle();
+        Finder asked(String value) =>
+            find.descendant(of: find.byType(RestoreConfirmSheet), matching: row(value));
+        expect(asked('2 songs'), findsOneWidget, reason: 'songs, not results');
+        expect(asked('Added to songs that have no chords on this phone yet'), findsOneWidget);
+        await tester.ensureVisible(find.text('Restore'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore'));
+        await tester.pumpAndSettle();
+        expect(find.text('What came back'), findsOneWidget);
+      }
+
+      Future<void> undo() async {
+        await tester.ensureVisible(find.text('Undo restore'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Undo restore'));
+        await tester.pumpAndSettle();
+      }
+
+      // The first song gets its analysis and its chords; the second isn't on this phone.
+      await restore();
+      expect(done('1 song'), findsOneWidget);
+      expect(done('The others already have chords on this phone, or aren’t on it'), findsOneWidget);
+      await undo();
+      expect(
+        find.text('Back to how things were. The song analysis and the chords stay.'),
+        findsOneWidget,
+      );
+      expect(row('1 song'), findsOneWidget, reason: 'the Backup page counts them now');
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+
+      // Nothing is missing now.
+      await restore();
+      expect(done('0 songs'), findsOneWidget);
+      expect(done('These songs already have chords on this phone, or aren’t on it'), findsOneWidget);
+      await undo();
+      expect(find.text('Back to how things were before the restore'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
+
+      // Both songs here without chords, and the analysis already here: only chords come back.
+      await phone.db.delete(phone.db.songChordResults).go();
+      await seedSongs(phone.db, [scannedSong(2)]);
+      await restore();
+      expect(done('2 songs'), findsOneWidget);
+      expect(find.textContaining('already have chords'), findsNothing);
+      await undo();
+      expect(find.text('Back to how things were. The chords stay.'), findsOneWidget);
+    });
+
+    testWidgets('Backup page: no Chords row while the feature is off and no song has chords', (
+      tester,
+    ) async {
+      await show(tester, const BackupPage());
+      expect(find.text('Song analysis'), findsOneWidget);
+      expect(find.text('Chords'), findsNothing);
+    });
+
     for (final (textScale, isBelow) in [(1.0, false), (2.0, true)]) {
       testWidgets('a count ${isBelow ? 'below' : 'beside'} its words at text size $textScale', (
         tester,
@@ -592,10 +695,12 @@ void main() {
       await tester.tap(find.text('Yesterday, 3:00 AM'));
       await tester.pumpAndSettle();
       expect(find.text('Song analysis'), findsNothing);
+      expect(find.text('Chords'), findsNothing);
       await tester.tap(find.text('Restore'));
       await tester.pumpAndSettle();
       expect(find.text('What came back'), findsOneWidget);
       expect(find.text('Song analysis'), findsNothing);
+      expect(find.text('Chords'), findsNothing);
     });
 
     test('sizes: KB below 1 MB, then MB with one decimal', () {

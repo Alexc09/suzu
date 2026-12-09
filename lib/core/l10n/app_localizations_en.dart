@@ -6683,6 +6683,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'The songs are already analysed, changed or not on this phone';
 
   @override
+  String get backupHoldsChords => 'Chords';
+
+  @override
+  String backupChordsSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupChordsNone => 'None yet';
+
+  @override
+  String get backupChordsAddedNote => 'Added to songs that have no chords on this phone yet';
+
+  @override
+  String get backupChordsSomeNote =>
+      'The others already have chords on this phone, or aren’t on it';
+
+  @override
+  String get backupChordsZeroNote =>
+      'These songs already have chords on this phone, or aren’t on it';
+
+  @override
   String get backupHoldsSettings => 'Settings';
 
   @override
@@ -6908,6 +6936,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupUndoneAnalysisStaysSnack => 'Back to how things were. The song analysis stays.';
+
+  @override
+  String get backupUndoneAnalysisAndChordsStaySnack =>
+      'Back to how things were. The song analysis and the chords stay.';
+
+  @override
+  String get backupUndoneChordsStaySnack => 'Back to how things were. The chords stay.';
 
   @override
   String get backupMissingHeader => 'Not on this phone';

@@ -67,9 +67,15 @@ Future<void> runRestoreFlow(
           if (navigator.mounted) {
             showAppSnackBar(
               navigator.context,
-              message: outcome.addedAnalysisMediaStoreIds.isEmpty
-                  ? l10n.backupUndoneSnack
-                  : l10n.backupUndoneAnalysisStaysSnack,
+              message: switch ((
+                outcome.addedAnalysisMediaStoreIds.isNotEmpty,
+                outcome.addedChordSongs > 0,
+              )) {
+                (true, true) => l10n.backupUndoneAnalysisAndChordsStaySnack,
+                (true, false) => l10n.backupUndoneAnalysisStaysSnack,
+                (false, true) => l10n.backupUndoneChordsStaySnack,
+                (false, false) => l10n.backupUndoneSnack,
+              },
             );
           }
         }

@@ -5,6 +5,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/chords_icon.dart';
 
 /// The counts of a backup ("What a backup holds", "What came back"; design `contentsHTML`): an
 /// info card (`.info.stg-contents`, tonal-settings.css:42-45): margin 0 16 8, `surfaceContainer`
@@ -17,6 +18,7 @@ class BackupContentsList extends StatelessWidget {
     required this.ratings,
     required this.tagFixes,
     this.analysis,
+    this.chords,
     this.hasSettings = true,
     this.isInSheet = false,
   });
@@ -29,6 +31,9 @@ class BackupContentsList extends StatelessWidget {
   /// The Song analysis row's value and the small line under it; null hides the row (a backup
   /// without AI results). Last, because a restore replaces the rows above it and only adds this one.
   final ({String value, String? note})? analysis;
+
+  /// The Chords row, after Song analysis and with the same rules: a restore only adds chords.
+  final ({String value, String? note})? chords;
   final bool hasSettings;
   final bool isInSheet;
 
@@ -64,6 +69,13 @@ class BackupContentsList extends StatelessWidget {
           BackupCountRow(
             icon: AppIcons.autoAwesome,
             label: l10n.backupHoldsAnalysis,
+            value: value,
+            note: note,
+          ),
+        if (chords case (:final value, :final note))
+          BackupCountRow(
+            iconWidget: const ChordsIcon(),
+            label: l10n.backupHoldsChords,
             value: value,
             note: note,
           ),
@@ -112,13 +124,17 @@ class BackupCountCard extends StatelessWidget {
 class BackupCountRow extends StatelessWidget {
   const BackupCountRow({
     super.key,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     required this.label,
     required this.value,
     this.note,
-  });
+  }) : assert((icon == null) != (iconWidget == null), 'Give icon or iconWidget');
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// A drawn icon in place of [icon], such as the player's Chords icon.
+  final Widget? iconWidget;
   final String label;
   final String value;
   final String? note;
@@ -136,7 +152,10 @@ class BackupCountRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: _vertical),
         child: Row(
           children: [
-            Icon(icon, size: _iconSize, color: colors.onSurfaceVariant),
+            IconTheme.merge(
+              data: IconThemeData(size: _iconSize, color: colors.onSurfaceVariant),
+              child: iconWidget ?? Icon(icon),
+            ),
             const SizedBox(width: _gap),
             Expanded(
               child: Column(

@@ -9158,6 +9158,42 @@ abstract class AppLocalizations {
   /// **'The songs are already analysed, changed or not on this phone'**
   String get backupAnalysisZeroNote;
 
+  /// Count row after Song analysis: songs with chords saved, of either model. The value is backupChordsSongs or backupChordsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get backupHoldsChords;
+
+  /// Value of the Chords row; also “0 songs”.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String backupChordsSongs(int count);
+
+  /// Value of the Chords row on the Backup page while no song has chords saved.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get backupChordsNone;
+
+  /// Under Chords in “Restore this backup?”.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to songs that have no chords on this phone yet'**
+  String get backupChordsAddedNote;
+
+  /// Under Chords in “What came back”, when only some songs got theirs.
+  ///
+  /// In en, this message translates to:
+  /// **'The others already have chords on this phone, or aren’t on it'**
+  String get backupChordsSomeNote;
+
+  /// Under Chords in “What came back”, when no song got any.
+  ///
+  /// In en, this message translates to:
+  /// **'These songs already have chords on this phone, or aren’t on it'**
+  String get backupChordsZeroNote;
+
   /// Row; its value is “All”.
   ///
   /// In en, this message translates to:
@@ -9505,6 +9541,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to how things were. The song analysis stays.'**
   String get backupUndoneAnalysisStaysSnack;
+
+  /// Snackbar after Undo restore, when songs had got both their analysis and their chords from the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were. The song analysis and the chords stay.'**
+  String get backupUndoneAnalysisAndChordsStaySnack;
+
+  /// Snackbar after Undo restore, when songs had got only their chords from the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to how things were. The chords stay.'**
+  String get backupUndoneChordsStaySnack;
 
   /// NEW wording, not in the design. Done sheet section: songs of the backup that were not found.
   ///
