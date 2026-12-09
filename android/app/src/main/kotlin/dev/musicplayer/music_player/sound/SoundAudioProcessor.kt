@@ -9,6 +9,7 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -48,6 +49,12 @@ class SoundAudioProcessor(
     @Volatile
     private var isSoundDropped = false
 
+    private val isUnfreezeAsked = AtomicBoolean(false)
+
+    /** Test switch only ([freezeForTest]): the audio thread spins in [queueInput] like a stuck step. */
+    @Volatile
+    private var isFrozenForTest = false
+
     // Everything below is used by the audio thread only.
     private var appliedSpec: SoundChainSpec? = null
     private var appliedSong: StreamSong? = null
@@ -79,6 +86,9 @@ class SoundAudioProcessor(
         effects?.setTargets(targets)
     }
 
+    /** The speed the sink last applied to the sound steps (for the playback watchdog's log). */
+    val speedInSoundStep: Float get() = speed
+
     /** The speed of the sound that follows the next flush (Sonic, before this step, changes it). */
     fun setSpeed(speed: Float) {
         this.speed = if (speed.isFinite() && speed > 0f) speed else 1f
@@ -91,6 +101,33 @@ class SoundAudioProcessor(
      */
     fun onSoundDropped() {
         isSoundDropped = true
+    }
+
+    /**
+     * The playback thread seems stuck in a loop (see PlaybackWatchdog): the next call it makes into
+     * this step throws [PlaybackUnfrozenException], which ends the loop and fails the playback,
+     * so the player can be prepared again. Every loop of Media3's sound pipeline calls this step.
+     * Any thread.
+     */
+    fun requestUnfreeze() {
+        isUnfreezeAsked.set(true)
+    }
+
+    /** The playback thread ran again by itself: no need to break in. Any thread. */
+    fun cancelUnfreeze() {
+        isUnfreezeAsked.set(false)
+    }
+
+    /** Makes the audio thread spin in this step until [requestUnfreeze] (the freeze test switch). */
+    fun freezeForTest() {
+        isFrozenForTest = true
+    }
+
+    private fun throwIfUnfreezeAsked() {
+        if (isUnfreezeAsked.getAndSet(false)) {
+            isFrozenForTest = false
+            throw PlaybackUnfrozenException()
+        }
     }
 
     /** The player was released: frees what the effects hold. */
@@ -142,6 +179,8 @@ class SoundAudioProcessor(
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        throwIfUnfreezeAsked()
+        while (isFrozenForTest) throwIfUnfreezeAsked()
         val limiter = checkNotNull(limiter) { "Audio arrived before the first flush" }
         if (isTailPending) {
             // After the end of the stream the pipeline only asks for what is left.
@@ -218,7 +257,15 @@ class SoundAudioProcessor(
         if (limiter.pendingFrameCount > 0) isTailPending = true
     }
 
-    override fun isEnded(): Boolean = !isTailPending && super.isEnded()
+    override fun isEnded(): Boolean {
+        throwIfUnfreezeAsked()
+        return !isTailPending && super.isEnded()
+    }
+
+    override fun getOutput(): ByteBuffer {
+        throwIfUnfreezeAsked()
+        return super.getOutput()
+    }
 
     /** Lets the last frames out of the limiter's delay line, once. */
     private fun writeTail(limiter: PeakLimiter) {
@@ -354,3 +401,6 @@ class SoundAudioProcessor(
         fun decibelsToGain(gainDb: Double): Double = 10.0.pow(gainDb / DB_PER_AMPLITUDE_DECADE)
     }
 }
+
+/** Thrown on the playback thread to break a freeze ([SoundAudioProcessor.requestUnfreeze]). */
+class PlaybackUnfrozenException : RuntimeException("Playback thread was frozen; the sound step broke the loop")
