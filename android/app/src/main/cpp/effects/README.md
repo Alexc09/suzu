@@ -20,7 +20,8 @@ lo-fi. How it is used is in docs/architecture.md, Sound engine.
   so the sound does not depend on the buffer size. Start phases come from `PhaseSource` (added), not
   from `rand()`. Members that were read before they were set start at 0. The preset fills an array
   it is given.
-- DaisySP: the chorus and flanger lines are long enough for 384 kHz; `lfo_freq_` starts at 0.
+- DaisySP: the chorus and flanger lines are long enough for 384 kHz; `lfo_freq_` starts at 0;
+  `dsp.h` uses its ARMv8 assembly only on ARMv8 (32-bit phones build for ARMv7).
 
 ## Test
 ```sh
