@@ -1,0 +1,147 @@
+part of 'tuning.dart';
+
+/// How far one effect goes, and its amount when it is first switched on.
+typedef EffectRange = ({int min, int max, int start});
+
+/// A ready-made sound: effects, and for some a speed and a pitch.
+@immutable
+class ReadyMadeSound {
+  const ReadyMadeSound(this.id, this.effects, {this.speed, this.pitchSemitones});
+
+  /// One of [EffectsTuning.readyMadeIds]; the wording is in the ARB file.
+  final String id;
+  final SoundEffects effects;
+
+  /// Null leaves the user's own.
+  final double? speed;
+  final int? pitchSemitones;
+}
+
+/// The sheet "EQ & FX": how far each effect goes and the ready-made sounds. To be set by ear.
+class EffectsTuning {
+  const EffectsTuning({
+    this.step = 5,
+    this.widthCatch = 10,
+    this.startRoom = ReverbRoom.stage,
+    this.ranges = _defaultRanges,
+    this.readyMade = _defaultReadyMade,
+  });
+
+  factory EffectsTuning._read(_Reader r) {
+    const d = EffectsTuning();
+    final ranges = r.section('ranges');
+    return EffectsTuning(
+      step: r.integer('step', d.step, min: 1, max: 25),
+      widthCatch: r.integer('widthCatch', d.widthCatch, min: 0, max: 40),
+      startRoom: r._room('startRoom') ?? d.startRoom,
+      ranges: {
+        for (final effect in SoundEffect.values)
+          effect: ranges._effectRange(effect, d.ranges[effect]!),
+      },
+      readyMade: r._readyMade('readyMade', d.readyMade),
+    );
+  }
+
+  /// The ready-made sounds the app has names for.
+  static const List<String> readyMadeIds = ['slowed', 'singAlong', 'lofi', 'concertHall'];
+
+  static const _defaultRanges = <SoundEffect, EffectRange>{
+    SoundEffect.reverb: (min: 0, max: 100, start: 35),
+    SoundEffect.delay: (min: 0, max: 100, start: 30),
+    SoundEffect.chorus: (min: 0, max: 100, start: 40),
+    SoundEffect.flanger: (min: 0, max: 100, start: 40),
+    SoundEffect.lofi: (min: 0, max: 100, start: 50),
+    SoundEffect.lowerVocals: (min: 0, max: 100, start: 80),
+    SoundEffect.stereoWidth: (min: -100, max: 100, start: 40),
+  };
+
+  static const _defaultReadyMade = [
+    ReadyMadeSound(
+      'slowed',
+      SoundEffects(reverb: 35, room: ReverbRoom.hall),
+      speed: 0.85,
+      pitchSemitones: -3,
+    ),
+    ReadyMadeSound('singAlong', SoundEffects(lowerVocals: 80)),
+    ReadyMadeSound('lofi', SoundEffects(lofi: 60)),
+    ReadyMadeSound('concertHall', SoundEffects(reverb: 30, room: ReverbRoom.hall, stereoWidth: 40)),
+  ];
+
+  /// A drag and the screen reader move in steps of this size.
+  final int step;
+
+  /// Under a finger, Stereo width stays on the original this near to it.
+  final int widthCatch;
+  final ReverbRoom startRoom;
+  final Map<SoundEffect, EffectRange> ranges;
+
+  /// In the order of the chips.
+  final List<ReadyMadeSound> readyMade;
+
+  EffectRange rangeOf(SoundEffect effect) => ranges[effect]!;
+
+  /// The nearest step inside the range of [effect].
+  int snapped(SoundEffect effect, num amount) {
+    final range = rangeOf(effect);
+    return ((amount / step).round() * step).clamp(range.min, range.max);
+  }
+}
+
+extension on _Reader {
+  /// What the sound engine takes.
+  static const int _mostAmount = 100;
+
+  EffectRange _effectRange(SoundEffect effect, EffectRange fallback) {
+    final r = section(effect.name);
+    final isWidth = effect == SoundEffect.stereoWidth;
+    final min = isWidth ? r.integer('min', fallback.min, min: -_mostAmount, max: 0) : 0;
+    final max = r.integer('max', fallback.max, min: 5, max: _mostAmount);
+    final start = r.integer('start', fallback.start, min: min, max: max);
+    if (start == 0) {
+      r._note('start', start, fallback.start, null, null);
+      return fallback;
+    }
+    return (min: min, max: max, start: start);
+  }
+
+  ReverbRoom? _room(String key) {
+    final room = ReverbRoom.values.asNameMap()[_map[key]];
+    if (room == null) _note(key, _map[key], ReverbRoom.stage.name, null, null);
+    return room;
+  }
+
+  /// Every sound the app has a name for at most once. One bad entry falls back to the whole default
+  /// list, so a sound is never half of what was meant.
+  List<ReadyMadeSound> _readyMade(String key, List<ReadyMadeSound> fallback) {
+    final value = _map[key];
+    if (value is List) {
+      final sounds = [for (final entry in value) _readyMadeSound(entry)];
+      final ids = {for (final sound in sounds) sound?.id};
+      if (!ids.contains(null) && ids.length == sounds.length) {
+        return List.unmodifiable(sounds.nonNulls);
+      }
+    }
+    _note(key, value, 'the built-in list', null, null);
+    return fallback;
+  }
+
+  ReadyMadeSound? _readyMadeSound(Object? entry) {
+    if (entry is! Map<String, Object?>) return null;
+    final id = entry['id'];
+    final speed = entry['speed'];
+    final pitch = entry['pitchSemitones'];
+    final room = entry['room'];
+    if (id is! String || !EffectsTuning.readyMadeIds.contains(id)) return null;
+    if (speed is! num? || (speed != null && speed <= 0) || pitch is! int?) return null;
+    final rooms = ReverbRoom.values.asNameMap();
+    if (room != null && !rooms.containsKey(room)) return null;
+    var effects = SoundEffects(room: rooms[room] ?? ReverbRoom.stage);
+    for (final effect in SoundEffect.values) {
+      final amount = entry[effect.name] ?? 0;
+      final least = effect == SoundEffect.stereoWidth ? -_mostAmount : 0;
+      if (amount is! int || amount < least || amount > _mostAmount) return null;
+      effects = effect.withAmount(effects, amount);
+    }
+    return ReadyMadeSound(id, effects, speed: speed?.toDouble(), pitchSemitones: pitch);
+  }
+}

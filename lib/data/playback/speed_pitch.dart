@@ -2,11 +2,19 @@ import 'package:flutter/foundation.dart';
 
 import '../config/tuning.dart';
 
+/// The user's [own] value, and the one a ready-made sound plays instead.
+typedef SpeedPitchLoan<T> = ({T own, T lent});
+
 /// The playback speed and pitch the user set (spec §4.15). It covers the whole session: this
 /// song and the ones after it, until the user resets it.
 @immutable
 class SpeedPitch {
-  const SpeedPitch({required this.speed, required this.pitchSemitones});
+  const SpeedPitch({
+    required this.speed,
+    required this.pitchSemitones,
+    this.speedLoan,
+    this.pitchLoan,
+  });
 
   static const SpeedPitch normal = SpeedPitch(
     speed: SpeedPitchTuning.normalSpeed,
@@ -19,16 +27,49 @@ class SpeedPitch {
   /// Whole semitones up (+) or down (−); 0 is the song's own key.
   final int pitchSemitones;
 
+  /// Set while a ready-made sound ("Slowed + reverb") uses the speed: the user's own comes back from
+  /// here. Null: [speed] is the user's own. A loan stays while the effects are switched off.
+  final SpeedPitchLoan<double>? speedLoan;
+
+  /// As [speedLoan], for the pitch.
+  final SpeedPitchLoan<int>? pitchLoan;
+
   bool get isSpeedNormal => speed == SpeedPitchTuning.normalSpeed;
-  bool get isPitchNormal =>
-      pitchSemitones == SpeedPitchTuning.normalPitchSemitones;
+  bool get isPitchNormal => pitchSemitones == SpeedPitchTuning.normalPitchSemitones;
 
   /// The badge on the mini player and Now playing shows only when this is false.
   bool get isNormal => isSpeedNormal && isPitchNormal;
 
-  SpeedPitch copyWith({double? speed, int? pitchSemitones}) => SpeedPitch(
-    speed: speed ?? this.speed,
-    pitchSemitones: pitchSemitones ?? this.pitchSemitones,
+  /// Set by hand: this value is the user's own from now on, so its loan ends.
+  SpeedPitch withOwnSpeed(double speed) => speed == this.speed
+      ? this
+      : SpeedPitch(speed: speed, pitchSemitones: pitchSemitones, pitchLoan: pitchLoan);
+
+  SpeedPitch withOwnPitch(int pitchSemitones) => pitchSemitones == this.pitchSemitones
+      ? this
+      : SpeedPitch(speed: speed, pitchSemitones: pitchSemitones, speedLoan: speedLoan);
+
+  /// Only the user's own values; every loan ends.
+  SpeedPitch get givenBack =>
+      SpeedPitch(speed: speedLoan?.own ?? speed, pitchSemitones: pitchLoan?.own ?? pitchSemitones);
+
+  /// Lends what isn't null, and gives the other one back.
+  SpeedPitch lentTo({required double? speed, required int? pitchSemitones}) {
+    final own = givenBack;
+    return SpeedPitch(
+      speed: speed ?? own.speed,
+      pitchSemitones: pitchSemitones ?? own.pitchSemitones,
+      speedLoan: speed == null ? null : (own: own.speed, lent: speed),
+      pitchLoan: pitchSemitones == null ? null : (own: own.pitchSemitones, lent: pitchSemitones),
+    );
+  }
+
+  /// The loans' values, or while the effects are off the user's own. The loans stay.
+  SpeedPitch withLoansPlaying(bool isPlaying) => SpeedPitch(
+    speed: (isPlaying ? speedLoan?.lent : speedLoan?.own) ?? speed,
+    pitchSemitones: (isPlaying ? pitchLoan?.lent : pitchLoan?.own) ?? pitchSemitones,
+    speedLoan: speedLoan,
+    pitchLoan: pitchLoan,
   );
 
   /// The nearest value the sliders can show: speed on a step from the slowest speed, pitch in
@@ -41,27 +82,27 @@ class SpeedPitch {
     );
     return SpeedPitch(
       speed: _withoutFloatNoise(steppedSpeed),
-      pitchSemitones: pitchSemitones.clamp(
-        tuning.minPitchSemitones,
-        tuning.maxPitchSemitones,
-      ),
+      pitchSemitones: pitchSemitones.clamp(tuning.minPitchSemitones, tuning.maxPitchSemitones),
+      speedLoan: speedLoan,
+      pitchLoan: pitchLoan,
     );
   }
 
   /// 0.5 + 15 × 0.05 is 1.2500000000000002 in floating point; 4 decimals is finer than any
   /// allowed step (tuning.json allows 0.01 and up), so rounding keeps 1.25 equal to 1.25.
-  static double _withoutFloatNoise(double value) =>
-      (value * _decimalScale).round() / _decimalScale;
+  static double _withoutFloatNoise(double value) => (value * _decimalScale).round() / _decimalScale;
   static const double _decimalScale = 10000;
 
   @override
   bool operator ==(Object other) =>
       other is SpeedPitch &&
       other.speed == speed &&
-      other.pitchSemitones == pitchSemitones;
+      other.pitchSemitones == pitchSemitones &&
+      other.speedLoan == speedLoan &&
+      other.pitchLoan == pitchLoan;
 
   @override
-  int get hashCode => Object.hash(speed, pitchSemitones);
+  int get hashCode => Object.hash(speed, pitchSemitones, speedLoan, pitchLoan);
 
   @override
   String toString() => 'SpeedPitch($speed×, $pitchSemitones st)';

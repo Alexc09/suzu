@@ -25,10 +25,14 @@ final speedPitchStoreProvider = Provider<SpeedPitchStore>(
 /// Normal until the saved value is read, then the saved one (sent to the player once).
 class SpeedPitchController extends Notifier<SpeedPitch> {
   bool _isChangedByUser = false;
+  late Future<void> _restored;
+
+  /// The saved value has been read.
+  Future<void> get restored => _restored;
 
   @override
   SpeedPitch build() {
-    unawaited(_restore());
+    unawaited(_restored = _restore());
     return SpeedPitch.normal;
   }
 
@@ -44,22 +48,53 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   /// Applies [speed] (snapped to a slider step) at once. While a slider is dragged pass
   /// `save: false`, and save once when the drag ends.
   Future<void> setSpeed(double speed, {bool save = true}) =>
-      _change(state.copyWith(speed: speed), save: save);
+      _change(state.withOwnSpeed(_snapped(speed: speed).speed), save: save);
 
-  Future<void> setPitch(int pitchSemitones, {bool save = true}) =>
-      _change(state.copyWith(pitchSemitones: pitchSemitones), save: save);
+  Future<void> setPitch(int pitchSemitones, {bool save = true}) => _change(
+    state.withOwnPitch(_snapped(pitchSemitones: pitchSemitones).pitchSemitones),
+    save: save,
+  );
 
   Future<void> resetSpeed() => setSpeed(SpeedPitch.normal.speed);
 
   Future<void> resetPitch() => setPitch(SpeedPitch.normal.pitchSemitones);
 
-  Future<void> _change(SpeedPitch wanted, {required bool save}) async {
+  /// A ready-made sound plays with its own [speed] and pitch, where not null. The user's own ones
+  /// come back with [giveBack], unless the user sets them by hand meanwhile.
+  /// With [isPlaying] false they wait, as in [playLoans].
+  Future<void> lend({double? speed, int? pitchSemitones, bool isPlaying = true}) {
+    final lent = _snapped(speed: speed, pitchSemitones: pitchSemitones);
+    return _change(
+      state
+          .lentTo(
+            speed: speed == null ? null : lent.speed,
+            pitchSemitones: pitchSemitones == null ? null : lent.pitchSemitones,
+          )
+          .withLoansPlaying(isPlaying),
+      save: true,
+    );
+  }
+
+  Future<void> giveBack() => _change(state.givenBack, save: true);
+
+  /// While the effects are off the user's own values play, and the loans wait.
+  Future<void> playLoans({required bool isPlaying}) =>
+      _change(state.withLoansPlaying(isPlaying), save: true);
+
+  SpeedPitch _snapped({double? speed, int? pitchSemitones}) => SpeedPitch(
+    speed: speed ?? state.speed,
+    pitchSemitones: pitchSemitones ?? state.pitchSemitones,
+  ).snappedTo(_tuning);
+
+  Future<void> _change(SpeedPitch next, {required bool save}) async {
     _isChangedByUser = true;
-    final next = wanted.snappedTo(_tuning);
-    if (next != state) {
+    final before = state;
+    if (next != before) {
       state = next;
       // One call per change: a slider step, never per song.
-      await ref.read(sendSpeedPitchProvider)(next);
+      if (next.speed != before.speed || next.pitchSemitones != before.pitchSemitones) {
+        await ref.read(sendSpeedPitchProvider)(next);
+      }
     }
     if (save) await ref.read(speedPitchStoreProvider).save(state);
   }

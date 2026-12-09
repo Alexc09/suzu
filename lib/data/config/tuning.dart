@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../platform/models.dart';
+import '../sound/sound_effect.dart';
+
 // Milestone 2 sections, each in its own part file.
 part 'battery_helper_tuning.dart';
 part 'sound_tuning.dart';
@@ -17,6 +20,7 @@ part 'backup_tuning.dart';
 part 'car_tuning.dart';
 
 // Later sections.
+part 'effects_tuning.dart';
 part 'library_tuning.dart';
 part 'playback_tuning.dart';
 part 'tag_fix_tuning.dart';
@@ -43,6 +47,7 @@ class Tuning {
     this.stats = const StatsTuning(),
     this.search = const SearchTuning(),
     this.sound = const SoundTuning(),
+    this.effects = const EffectsTuning(),
     this.playlistImport = const PlaylistImportTuning(),
     this.backup = const BackupTuning(),
     this.car = const CarTuning(),
@@ -71,6 +76,7 @@ class Tuning {
   final StatsTuning stats;
   final SearchTuning search;
   final SoundTuning sound;
+  final EffectsTuning effects;
   final PlaylistImportTuning playlistImport;
   final BackupTuning backup;
   final CarTuning car;
@@ -111,6 +117,7 @@ class Tuning {
       stats: StatsTuning._read(reader.section('stats')),
       search: SearchTuning._read(reader.section('search')),
       sound: SoundTuning._read(reader.section('sound')),
+      effects: EffectsTuning._read(reader.section('effects')),
       playlistImport: PlaylistImportTuning._read(reader.section('playlistImport')),
       backup: BackupTuning._read(reader.section('backup')),
       car: CarTuning._read(reader.section('car')),
