@@ -252,3 +252,39 @@ abstract final class NowPlayingText {
   /// The Karaoke and Translation chips' labels, 13 px weight 400 (`.np-ltools .chip`).
   static final TextStyle chipLabel = _body(13, 18, FontWeight.w400);
 }
+
+/// The chords view's text (design tonal-chords.css). Chord names have their own sizes for large text,
+/// because a name must fit its place: they never grow with the text size by themselves.
+abstract final class AppChordsText {
+  /// `.ch-nm`: Figtree 750, line height 1.08, −0.02 em, at the root's [size].
+  static TextStyle name(double size) =>
+      _display(size, size * 1.08, const FontWeight(750), letterSpacing: size * -0.02);
+
+  /// `.ch-bname`: a name in the strip.
+  static TextStyle stripName(double size) =>
+      _display(size, size * 1.08, FontWeight.w700, letterSpacing: size * -0.01);
+
+  /// `.ch-no`: "No chord" in place of the big name, and of the next one.
+  static final TextStyle noChord = _display(36, 44, FontWeight.w600);
+  static final TextStyle nextNoChord = _display(20, 24, FontWeight.w600);
+
+  /// `.ch-sounds`.
+  static final TextStyle soundsLike = _body(14, 20, FontWeight.w400);
+
+  /// `.ch-lab`, `.ch-when`.
+  static final TextStyle label = _body(13, 18, FontWeight.w400);
+  static final TextStyle count = _body(
+    13,
+    18,
+    FontWeight.w600,
+  ).copyWith(fontFeatures: AppFonts.tabularFigures);
+
+  /// `.ch-note`: the line under the chords.
+  static final TextStyle note = _body(12, 16, FontWeight.w400);
+
+  /// `.ch-view b`: the words on a tile of the sheet.
+  static final TextStyle tile = _body(15, 20, FontWeight.w600);
+
+  /// `.ch-svg text`: numbers and letters in a drawn shape.
+  static TextStyle inShape(double size) => _body(size, size, FontWeight.w700);
+}

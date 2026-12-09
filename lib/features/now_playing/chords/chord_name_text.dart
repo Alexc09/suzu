@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_typography.dart';
+import '../../../data/chords/chord_names.dart';
+import 'chord_sign.dart';
+
+/// A chord's name: the root at [size], the rest smaller. Too wide for its place, it gets smaller.
+class ChordNameText extends StatelessWidget {
+  const ChordNameText(
+    this.name, {
+    super.key,
+    required this.size,
+    required this.color,
+    this.alignment = Alignment.center,
+  });
+
+  final ChordName name;
+  final double size;
+  final Color color;
+  final Alignment alignment;
+
+  /// `.ch-qual { font-size: .46em; margin-left: .04em }`.
+  static const double _restShare = 0.46;
+  static const double _restGap = 0.04;
+  static const double _restLetterSpacing = -0.01;
+
+  /// `.ch-root .ch-sign`: the root's sign is smaller and stands higher.
+  static const double _rootSignHeight = 0.56;
+  static const double _rootSignRise = 0.24;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppChordsText.name(size).copyWith(color: color);
+    final restSize = size * _restShare;
+    final restStyle = style.copyWith(
+      fontSize: restSize,
+      letterSpacing: restSize * _restLetterSpacing,
+    );
+    return Semantics(
+      label: name.root + name.rest,
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: alignment,
+        child: Text.rich(
+          TextSpan(
+            style: style,
+            children: [
+              ...chordTextSpans(
+                name.root,
+                size: size,
+                color: color,
+                signHeight: _rootSignHeight,
+                signRise: _rootSignRise,
+              ),
+              if (name.rest.isNotEmpty) ...[
+                WidgetSpan(child: SizedBox(width: restSize * _restGap)),
+                TextSpan(
+                  style: restStyle,
+                  children: chordTextSpans(name.rest, size: restSize, color: color),
+                ),
+              ],
+            ],
+          ),
+          maxLines: 1,
+          softWrap: false,
+          textScaler: TextScaler.noScaling,
+        ),
+      ),
+    );
+  }
+}
+
+/// [text] with its ♯ and ♭ drawn, because the app's fonts have none. Give the [size] and [color] the
+/// text has, and show it without text scaling. The screen reader needs the plain text as a label.
+List<InlineSpan> chordTextSpans(
+  String text, {
+  required double size,
+  required Color color,
+  double signHeight = 0.76,
+  double signRise = 0,
+}) => [
+  for (final part in ChordSign.partsOf(text))
+    if (ChordSign.of(part) case final sign?)
+      WidgetSpan(
+        alignment: PlaceholderAlignment.aboveBaseline,
+        baseline: TextBaseline.alphabetic,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            size * ChordSign.gap,
+            0,
+            size * ChordSign.gap,
+            size * signRise,
+          ),
+          child: CustomPaint(
+            size: Size(size * signHeight * sign.width / ChordSign.height, size * signHeight),
+            painter: _SignPainter(sign, color),
+          ),
+        ),
+      )
+    else
+      TextSpan(text: part),
+];
+
+class _SignPainter extends CustomPainter {
+  const _SignPainter(this.sign, this.color);
+
+  final ChordSign sign;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas
+    ..scale(size.height / ChordSign.height)
+    ..drawPath(sign.path, Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_SignPainter oldDelegate) =>
+      oldDelegate.sign != sign || oldDelegate.color != color;
+}
