@@ -189,6 +189,9 @@ Some parts have their own licence:
   non-commercial use only. The style model is converted to ONNX, otherwise they are unchanged. Music analysis by Essentia, Music Technology Group,
   Universitat Pompeu Fabra.
 - **The [Whisper](https://huggingface.co/openai/whisper-base) model** (in the APK, not in this repository): MIT.
+- **The [ChordMini](https://github.com/ptnghia-j/ChordMini) chord model** (in the APK, not in this repository): MIT.
+- **The [Tsumugi Chords](https://github.com/anime-song/Tsumugi-Chords) model** (in the APK, not in this repository):
+  [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), converted to ONNX.
 - **The tempo and key code** in `android/app/src/main/cpp/tempokey` builds on Essentia: AGPL-3.0. Its
   [LICENCES.md](android/app/src/main/cpp/tempokey/LICENCES.md) lists every part.
 - **The [AutoEq](https://github.com/jaakkopasanen/AutoEq) headphone corrections**: MIT.

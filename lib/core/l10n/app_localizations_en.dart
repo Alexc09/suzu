@@ -1514,6 +1514,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT';
 
   @override
+  String get settingsCreditChordMini => 'ChordMini';
+
+  @override
+  String get settingsCreditChordMiniText =>
+      'Chords, with the BTC model by Jonggwon Park and others. MIT';
+
+  @override
+  String get settingsCreditTsumugi => 'Tsumugi Chords';
+
+  @override
+  String get settingsCreditTsumugiText => 'Detailed chords. CC BY-NC 4.0';
+
+  @override
   String get settingsFontsHeader => 'Fonts and icons';
 
   @override
@@ -1730,6 +1743,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLicenceLgpl21 => 'GNU Lesser General Public License 2.1';
+
+  @override
+  String get settingsLicenceIsc => 'ISC License';
 
   @override
   String sentencesJoined(String first, String second) {

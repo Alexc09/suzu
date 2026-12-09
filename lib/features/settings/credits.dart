@@ -13,7 +13,8 @@ enum CreditLicence {
   agpl3('agpl-3.0'),
   bsd2('bsd-2-clause'),
   mpl2('mpl-2.0'),
-  lgpl21('lgpl-2.1');
+  lgpl21('lgpl-2.1'),
+  isc('isc');
 
   const CreditLicence(this.id);
 

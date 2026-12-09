@@ -495,6 +495,10 @@
   "settingsCreditEssentiaLibraryText": "Tempo and key. AGPL-3.0",
   "settingsCreditWhisper": "Whisper",
   "settingsCreditWhisperText": "The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT",
+  "settingsCreditChordMini": "ChordMini",
+  "settingsCreditChordMiniText": "Chords, with the BTC model by Jonggwon Park and others. MIT",
+  "settingsCreditTsumugi": "Tsumugi Chords",
+  "settingsCreditTsumugiText": "Detailed chords. CC BY-NC 4.0",
   "settingsFontsHeader": "Fonts and icons",
   "settingsFontFigtree": "Figtree",
   "settingsFontRobotoFlex": "Roboto Flex",
@@ -567,6 +571,7 @@
   "settingsLicenceBsd2": "BSD 2-Clause License",
   "settingsLicenceMpl2": "Mozilla Public License 2.0",
   "settingsLicenceLgpl21": "GNU Lesser General Public License 2.1",
+  "settingsLicenceIsc": "ISC License",
 
   "@_m1PolishStandards": {},
   "sentencesJoined": "{first} {second}",

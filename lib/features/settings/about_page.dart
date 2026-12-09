@@ -14,6 +14,7 @@ import 'settings_ports.dart';
 import 'whats_new/promise_card.dart';
 import 'whats_new/whats_new.dart';
 import 'whats_new/whats_new_page.dart';
+import '../../core/widgets/chords_icon.dart';
 import '../../core/widgets/settings_group.dart';
 import '../../core/widgets/page_bar.dart';
 
@@ -110,6 +111,16 @@ class AboutPage extends ConsumerWidget {
                 icon: AppIcons.translate,
                 title: l10n.settingsCreditWhisper,
                 subtitle: l10n.settingsCreditWhisperText,
+              ),
+              OptionRow(
+                tileChild: const ChordsIcon(),
+                title: l10n.settingsCreditChordMini,
+                subtitle: l10n.settingsCreditChordMiniText,
+              ),
+              OptionRow(
+                tileChild: const ChordsIcon(),
+                title: l10n.settingsCreditTsumugi,
+                subtitle: l10n.settingsCreditTsumugiText,
               ),
               OptionRow(
                 icon: AppIcons.lyrics,
@@ -275,6 +286,7 @@ String licenceName(AppLocalizations l10n, CreditLicence licence) => switch (lice
   CreditLicence.bsd2 => l10n.settingsLicenceBsd2,
   CreditLicence.mpl2 => l10n.settingsLicenceMpl2,
   CreditLicence.lgpl21 => l10n.settingsLicenceLgpl21,
+  CreditLicence.isc => l10n.settingsLicenceIsc,
 };
 
 /// Flutter's licence list. In English it uses British spelling ("Licences", "1 licence"),

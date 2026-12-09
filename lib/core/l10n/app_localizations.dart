@@ -2192,6 +2192,30 @@ abstract class AppLocalizations {
   /// **'The language sung, with OpenAI’s “base” model run by whisper.cpp. MIT'**
   String get settingsCreditWhisperText;
 
+  /// No description provided for @settingsCreditChordMini.
+  ///
+  /// In en, this message translates to:
+  /// **'ChordMini'**
+  String get settingsCreditChordMini;
+
+  /// No description provided for @settingsCreditChordMiniText.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords, with the BTC model by Jonggwon Park and others. MIT'**
+  String get settingsCreditChordMiniText;
+
+  /// No description provided for @settingsCreditTsumugi.
+  ///
+  /// In en, this message translates to:
+  /// **'Tsumugi Chords'**
+  String get settingsCreditTsumugi;
+
+  /// No description provided for @settingsCreditTsumugiText.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed chords. CC BY-NC 4.0'**
+  String get settingsCreditTsumugiText;
+
   /// No description provided for @settingsFontsHeader.
   ///
   /// In en, this message translates to:
@@ -2557,6 +2581,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GNU Lesser General Public License 2.1'**
   String get settingsLicenceLgpl21;
+
+  /// No description provided for @settingsLicenceIsc.
+  ///
+  /// In en, this message translates to:
+  /// **'ISC License'**
+  String get settingsLicenceIsc;
 
   /// Two sentences shown as one paragraph, such as an info line and the note added to it. Languages written without spaces can drop the space.
   ///
