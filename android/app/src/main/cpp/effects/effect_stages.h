@@ -390,7 +390,7 @@ class Delay : public Stage {
     float beatSeconds_ = kUsualBeatSeconds, echoBeats_ = kSettingRanges[kDelayTime].standard;
     int timeFadeSamples_, timeFadeLeft_ = 0;
     Glide feed_;  // the music fades into an empty line, or its first echo would start with a click
-    Glide feedback_, echoGain_, tone_, pingPong_;
+    Glide feedback_, tone_, pingPong_;
     float ReadAt(int c, float delaySamples) const {
         const int whole = int(delaySamples), size = int(line_[c].size());
         int at = write_ - whole;
@@ -411,14 +411,13 @@ class Delay : public Stage {
     }
   public:
     explicit Delay(float rate)
-        : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate), feedback_(rate), echoGain_(rate), tone_(rate), pingPong_(rate) {
+        : Stage(rate, 0), timeFadeSamples_(int(kTimeFadeSeconds * rate)), feed_(rate), feedback_(rate), tone_(rate), pingPong_(rate) {
         for (int c = 0; c < kChannels; c++) {
             line_[c].assign(size_t(kLongestSeconds * rate) + 2, 0.f);
             low_[c] = MakeFilter(kHighPass, kLowCutHz, rate);
             high_[c] = MakeFilter(kLowPass, kHighCutHz, rate);
         }
         feedback_.JumpTo(kFeedback);
-        echoGain_.JumpTo(1);
         SetBeat(kUsualBeatSeconds);
         echoSamples_ = oldEchoSamples_ = wantedEchoSamples_;
     }
@@ -430,10 +429,7 @@ class Delay : public Stage {
     void Set(float beats, float feedbackPercent, float pingPong, float tonePercent) {
         echoBeats_ = beats;
         SetEchoTime();
-        const float feedback = feedbackPercent / 100;
-        feedback_.target = feedback;
-        // More feedback adds up to more sound: the echoes get quieter by as much, so the loudness correction still holds.
-        echoGain_.target = sqrtf((1 - feedback * feedback) / (1 - kFeedback * kFeedback));
+        feedback_.target = feedbackPercent / 100;  // only adds repeats: the first echo is as loud at any feedback
         tone_.target = (tonePercent - kSettingRanges[kDelayTone].standard) / kSettingRanges[kDelayTone].standard;
         pingPong_.target = pingPong >= 0.5f ? 1.f : 0.f;
     }
@@ -443,7 +439,7 @@ class Delay : public Stage {
         timeFadeLeft_ = 0;
         feed_.now = isMidMusic ? 0.f : 1.f;
         feed_.target = 1;
-        feedback_.JumpToTarget(); echoGain_.JumpToTarget(); pingPong_.JumpToTarget();
+        feedback_.JumpToTarget(); pingPong_.JumpToTarget();
         if (tone_.IsMoving()) { tone_.JumpToTarget(); FollowTone(); }
     }
     void Process(Block x, int count) {
@@ -455,7 +451,7 @@ class Delay : public Stage {
             }
             if (tone_.IsMoving()) { tone_.Next(); FollowTone(); }
             const float oldShare = float(timeFadeLeft_) / timeFadeSamples_;
-            const float a = amount.Next() * kEchoLevel * echoGain_.Next(), feed = feed_.Next(), feedback = feedback_.Next();
+            const float a = amount.Next() * kEchoLevel, feed = feed_.Next(), feedback = feedback_.Next();
             float echo[kChannels];
             for (int c = 0; c < kChannels; c++) {
                 float heard = ReadAt(c, echoSamples_);

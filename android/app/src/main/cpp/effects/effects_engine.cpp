@@ -36,12 +36,22 @@ float Within(float value, float lowest, float highest, float usual) {
 
 bool IsSupported(int rate) { return rate >= kLowestRate && rate <= kHighestRate; }
 
+// The delay's share of louder (dB). Measured at the standard feedback; more feedback keeps the first echo as loud and
+// adds repeats, whose power grows as 1 / (1 - feedback²).
+float DelayDb(float share, float feedbackPercent) {
+    const float db = ValueAt(kDelayDb, share), standard = kSettingRanges[kDelayFeedback].standard;
+    if (feedbackPercent == standard) return db;  // exactly as measured, so standard settings play bit for bit as before
+    const float feedback = feedbackPercent / 100, measured = standard / 100;
+    const float echoes = (1 - measured * measured) / (1 - feedback * feedback);
+    return 10 * log10f(1 + (powf(10, db / 10) - 1) * echoes);
+}
+
 // How much louder the effects make the sound (dB), with their settings. isRoomHere: the reverb is playing.
 float LouderDb(const EffectTargets& t, bool isRoomHere) {
     // A deeper cut works like more of the standard one.
     const float vocals = std::min(1.f, t.vocals * (SettingOf(t.settings, kVocalsCut) / kSettingRanges[kVocalsCut].standard));
     return VocalsWidthDb(vocals, t.width) + (t.lofi > 0 ? ValueAt(kLofiDb, t.lofi) : 0) + ValueAt(kChorusDb, t.chorus) +
-           ValueAt(kFlangerDb, t.flanger) + ValueAt(kDelayDb, t.delay) + (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
+           ValueAt(kFlangerDb, t.flanger) + DelayDb(t.delay, SettingOf(t.settings, kDelayFeedback)) + (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
 }
 }  // namespace
 
