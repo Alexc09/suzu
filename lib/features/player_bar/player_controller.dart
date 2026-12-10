@@ -198,8 +198,43 @@ class PlayerController extends Notifier<PlaybackSession> {
   /// Reorders the songs after the current one and the "Added by you" group with [kind] (Queue
   /// and Now playing › Shuffle). Off puts them back in the list's own order; songs the user
   /// added stay (spec §6.11). Picking a shuffle kind again shuffles again. One bridge call.
-  Future<void> setShuffle(ShuffleKind kind) async {
-    if (kind == ShuffleKind.off && !state.isShuffleOn) return;
+  ///
+  /// The session shows [kind] at once, so every Shuffle button changes on the tap; the returned
+  /// future ends when the queue is reordered. Quick changes reorder one after another, and one
+  /// that a later change replaced before its turn is skipped. When the reorder fails, the
+  /// session goes back to the kind before.
+  Future<void> setShuffle(ShuffleKind kind) {
+    if (kind == ShuffleKind.off && !state.isShuffleOn) return Future.value();
+    final before = state.shuffleKind;
+    state = state.copyWith(shuffleKind: kind);
+    final earlier = _pendingReorder;
+    // With none waiting it starts now, in the caller's zone, as any other queue change.
+    final reorder = earlier == null
+        ? _reorderForShuffle(kind, before)
+        : earlier.then((_) => _reorderForShuffle(kind, before));
+    late final Future<void> pending;
+    pending = reorder.then((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_pendingReorder, pending)) _pendingReorder = null;
+    });
+    _pendingReorder = pending;
+    return reorder;
+  }
+
+  /// The last reorder of [setShuffle] that has not ended; the next one waits for it.
+  Future<void>? _pendingReorder;
+
+  Future<void> _reorderForShuffle(ShuffleKind kind, ShuffleKind before) async {
+    // A later change took its place: that one reorders.
+    if (state.shuffleKind != kind) return;
+    try {
+      await _reorderUpcoming(kind);
+    } catch (_) {
+      if (ref.mounted && state.shuffleKind == kind) state = state.copyWith(shuffleKind: before);
+      rethrow;
+    }
+  }
+
+  Future<void> _reorderUpcoming(ShuffleKind kind) async {
     final playerState = await _player.getState();
     final firstIndex = min(
       playerState.currentIndex + 1 + _addedRun(playerState),
@@ -218,7 +253,6 @@ class PlayerController extends Notifier<PlaybackSession> {
     if (!listEquals(target, upcoming)) {
       await _player.replaceUpcoming(firstIndex, _queueItems(target, songs));
     }
-    state = state.copyWith(shuffleKind: kind);
   }
 
   /// [songIds] in a [kind] shuffled order. "Shuffle by similarity" starts from [startSongId]

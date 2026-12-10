@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/data/config/tuning.dart';
@@ -255,6 +257,54 @@ void main() {
         );
       },
     );
+  });
+
+  group('a shuffle change shows at once, before the queue is reordered', () {
+    late HeldQueuePlayer player;
+    late PlayerHarness held;
+
+    setUp(() async {
+      held = await PlayerHarness.start(
+        player: (timers) => player = HeldQueuePlayer(periodicTimer: timers),
+      );
+      await held.controller.playSongs(held.songIds, listName: 'Rainy Day Mix');
+    });
+    tearDown(() => held.dispose());
+
+    test('the session has the new kind while the reorder still waits', () async {
+      player.hold = Completer<void>();
+      final reorder = held.controller.setShuffle(ShuffleKind.random);
+      await pumpEventQueue();
+      expect(held.session.shuffleKind, ShuffleKind.random);
+      expect(held.queue, held.songIds, reason: 'the queue is not reordered yet');
+
+      player.hold!.complete();
+      await reorder;
+      expect(held.queue, isNot(held.songIds));
+      expect(held.queue.toSet(), held.songIds.toSet());
+    });
+
+    test('a failed reorder puts the kind before back', () async {
+      player.failure = StateError('The player is gone');
+      await expectLater(held.controller.setShuffle(ShuffleKind.random), throwsStateError);
+      expect(held.session.shuffleKind, ShuffleKind.off);
+      expect(held.queue, held.songIds);
+    });
+
+    test('quick changes reorder one at a time; a replaced one is skipped', () async {
+      player.hold = Completer<void>();
+      final first = held.controller.setShuffle(ShuffleKind.random);
+      await pumpEventQueue();
+      final second = held.controller.setShuffle(ShuffleKind.off);
+      final third = held.controller.setShuffle(ShuffleKind.random);
+      expect(held.session.shuffleKind, ShuffleKind.random);
+      player.hold!.complete();
+      await Future.wait([first, second, third]);
+      // The first and the third reorder; "off" was replaced before its turn.
+      expect(player.replaceCount, 2);
+      expect(held.session.shuffleKind, ShuffleKind.random);
+      expect(held.queue.toSet(), held.songIds.toSet());
+    });
   });
 
   group('playNext', () {
@@ -639,3 +689,4 @@ void main() {
     });
   });
 }
+

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,11 +46,13 @@ class PlayerHarness {
     ); // Starts following the player.
   }
 
-  /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers).
+  /// Seeds [songCount] made-up songs. [library] replaces the plain fake (no covers); [player]
+  /// replaces the plain fake player, made with the harness's timers.
   static Future<PlayerHarness> start({
     int songCount = 8,
     int seed = 7,
     LibraryService? library,
+    FakePlayerService Function(PeriodicTimerFactory periodicTimer)? player,
     List<Override> overrides = const [],
   }) async {
     final db = inMemoryDatabase();
@@ -65,14 +68,14 @@ class PlayerHarness {
         ),
     ]);
     final timers = ManualTimers();
-    final player = FakePlayerService(periodicTimer: timers.create);
+    final fake = player?.call(timers.create) ?? FakePlayerService(periodicTimer: timers.create);
     final container = ProviderContainer(
       overrides: [
-        ...playerOverrides(db, player, seed: seed, library: library),
+        ...playerOverrides(db, fake, seed: seed, library: library),
         ...overrides,
       ],
     );
-    return PlayerHarness._(db, timers, player, container, ids);
+    return PlayerHarness._(db, timers, fake, container, ids);
   }
 
   final AppDatabase db;
@@ -139,3 +142,22 @@ Future<void> seedClusterEmbeddings(
 List<int> clustersOf(PlayerHarness h, List<int> songIds, int clusterCount) => [
   for (final id in songIds) h.songIds.indexOf(id) % clusterCount,
 ];
+
+/// The fake player, with [replaceUpcoming] held back until [hold] completes, or failing with
+/// [failure].
+class HeldQueuePlayer extends FakePlayerService {
+  HeldQueuePlayer({super.periodicTimer});
+
+  Completer<void>? hold;
+  Object? failure;
+  int replaceCount = 0;
+
+  @override
+  Future<void> replaceUpcoming(int fromIndex, List<QueueItem> items) async {
+    replaceCount++;
+    await hold?.future;
+    final error = failure;
+    if (error != null) throw error;
+    return super.replaceUpcoming(fromIndex, items);
+  }
+}
