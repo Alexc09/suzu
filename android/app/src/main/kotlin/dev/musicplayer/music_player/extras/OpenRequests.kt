@@ -35,7 +35,7 @@ class OpenRequests {
 
         const val NOW_PLAYING = "now_playing"
 
-        /** The chords of a song (the notification "Analysing chords"); Flutter opens them if the song plays. */
+        /** The chords of a song (the chords notification); Flutter opens them if the song plays. */
         fun chordsOf(songId: Long): String = "chords:$songId"
 
         val inThisProcess = OpenRequests()
