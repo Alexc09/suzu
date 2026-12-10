@@ -1031,6 +1031,10 @@ void main() {
       expect((width.left, width.right), (reverb.left, reverb.right));
       expect(topOf(tester, 'Compressor'), topOf(tester, 'Lower the vocals'));
       expect(topOf(tester, 'Stereo width'), greaterThan(topOf(tester, 'Lower the vocals')));
+      // The name's row reaches under the control's column, so no name breaks inside a word.
+      final name = find.descendant(of: tile('Compressor'), matching: find.text('Compressor')).first;
+      final style = tester.widget<Text>(name).style!;
+      expect(tester.getSize(name).height, lessThan(style.fontSize! * 2), reason: 'one line');
       final control = find.descendant(
         of: tile('Stereo width'),
         matching: find.byType(EffectSettingsButton),

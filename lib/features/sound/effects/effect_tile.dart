@@ -329,8 +329,9 @@ class _TileFace extends StatelessWidget {
 
   static const double _iconSize = 22;
   static const double _gap = 8;
+  static const double _sidePadding = 14;
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(
-    14,
+    _sidePadding,
     12,
     EffectSettingsControl.faceEnd,
     12,
@@ -401,8 +402,9 @@ class _TileFace extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: EffectTile.minHeight),
       child: Padding(
-        // Filter's top row holds only the icon, so its words may reach under the control's column.
-        padding: isFilter ? _padding.copyWith(end: _padding.start) : _padding,
+        // The control sits at the top end only: the name's row may reach under its column, so
+        // "Compressor" stays whole in landscape's three columns.
+        padding: _padding.copyWith(end: _padding.start),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -426,12 +428,17 @@ class _TileFace extends StatelessWidget {
                 ],
               ),
             ] else ...[
-              Row(
-                spacing: _gap,
-                children: [
-                  icon,
-                  Expanded(child: amountText),
-                ],
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: EffectSettingsControl.faceEnd - _sidePadding,
+                ),
+                child: Row(
+                  spacing: _gap,
+                  children: [
+                    icon,
+                    Expanded(child: amountText),
+                  ],
+                ),
               ),
               nameText,
             ],
