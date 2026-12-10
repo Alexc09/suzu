@@ -25,8 +25,10 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   diffusers' feedback is lowered. Measured in every room at its own size, 0.2 to 8 s: within about 5%.
 - Reverb size 0 to 100%: straight lines through the rooms (20, 50, 85%) and two ends (`kSizePoints`). It changes the
   space (onset, early sound), not the decay or the level: at the standard decay, stage size 0 to 100% rings 1.13 to
-  1.25 s and its steady reverb level stays within about 1 dB (also small room and hall). CloudSeed's delay lines are
-  never shorter than 20 ms. Pre-delay 0 to 120 ms as set. High cut 2 to 16 kHz, live.
+  1.24 s and its steady reverb level stays within about 1 dB (also small room and hall). CloudSeed's delay lines are
+  never shorter than 20 ms. Pre-delay 0 to 120 ms as set. High cut 2 to 16 kHz, live: a 2-pole Butterworth
+  low-pass (12 dB an octave; `TwoPole`), its slider by octaves. The reverb's 6-12 kHz against its 0.5-1 kHz
+  (stage): 2 kHz -34.9 dB, 3.8 kHz -23.9, 7 kHz -14.9, 16 kHz -10.3.
 - Delay time 1/8 to 2 beats (standard 3/4). Feedback is the real share that comes back (4 to 90%, standard 35); it
   only adds repeats: the first echo is as loud at any feedback (at 30% about -12 dB under the song; feedback 35 gives
   3 echoes above -40 dB, 75 gives 10, 90 gives 23). The loudness correction grows with the repeats' power,
@@ -47,7 +49,11 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   -18 to -2 dBFS before its filter (measured peaks about -27 dBFS at 1% and -9 dBFS at 100%). Hiss: -56 to -32 dBFS
   RMS. Both are added after the muffling and do not depend on the strength (only on the lo-fi tile being on).
 - Lower the vocals band: narrow 500 Hz to 6 kHz, normal 300 Hz to 14 kHz, wide 150 Hz to 18 kHz; cut 3 to 24 dB
-  (standard 18). Stereo width mono bass: 0 is off, else 10 to 400 Hz (standard 150).
+  (standard 18). Stereo width mono bass: 0 is off, else 10 to 400 Hz (standard 150). Wider, a Linkwitz-Riley
+  crossover there (24 dB an octave) keeps the bass sides as they were and widens the rest; the middle goes through the
+  same all-pass, so the level stays even across the crossover. Sides at width 100%, 150 Hz: 40 Hz 0.0 dB,
+  100 Hz +1.3, 150 Hz +3.5, from 300 Hz +6.0 (off: +6.0 everywhere). Narrower needs no crossover; between the two
+  the sound crossfades.
 - Level on the test song, effect at 100%, after the loudness correction: either end of any setting stays within 1.5 dB
   of the standard settings, except lo-fi cutoff 100% (2.2 dB quieter: its highs are gone).
 
