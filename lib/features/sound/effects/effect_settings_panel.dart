@@ -342,6 +342,14 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
 
   EffectSetting get _setting => widget.setting;
 
+  /// High cut lies on its slider by octaves (2 to 4 kHz is as long as 8 to 16 kHz); the rest in
+  /// straight steps.
+  bool get _isByOctaves => _setting == EffectSetting.reverbHighCut;
+
+  double _place(double value) => _isByOctaves ? math.log(value) / math.ln2 : value;
+
+  double _valueAt(double place) => _isByOctaves ? math.pow(2, place).toDouble() : place;
+
   void _change(SettingTuning tuning, double value) {
     final snapped = tuning.snapped(value);
     if (_setting.isAppliedOnRelease) {
@@ -392,17 +400,17 @@ class _SettingSliderState extends ConsumerState<_SettingSlider> {
           Text(hint, style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant)),
           ValueSlider(
             label: name,
-            value: value.clamp(tuning.min, tuning.max),
-            min: tuning.min,
-            max: tuning.max,
+            value: _place(value.clamp(tuning.min, tuning.max)),
+            min: _place(tuning.min),
+            max: _place(tuning.max),
             divisions: ((tuning.max - tuning.min) / tuning.step).round(),
             normalValue: null,
-            marks: [tuning.min, tuning.max],
-            markLabel: (mark) => mark == tuning.min ? low : high,
-            valueText: (value) => wording.valueOf(_setting, tuning.snapped(value)),
+            marks: [_place(tuning.min), _place(tuning.max)],
+            markLabel: (mark) => mark == _place(tuning.min) ? low : high,
+            valueText: (place) => wording.valueOf(_setting, tuning.snapped(_valueAt(place))),
             surface: widget.surface,
-            onChanged: (value) => _change(tuning, value),
-            onChangeEnd: (value) => _letGo(tuning, value),
+            onChanged: (place) => _change(tuning, _valueAt(place)),
+            onChangeEnd: (place) => _letGo(tuning, _valueAt(place)),
           ),
         ],
       ),

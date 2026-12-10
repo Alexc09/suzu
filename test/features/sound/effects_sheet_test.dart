@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -684,7 +686,13 @@ void main() {
         for (final MapEntry(key: name, value: setting) in knobs.entries) {
           final shown = tester.widget<ValueSlider>(slider(name));
           final range = tuning.settingOf(setting);
-          expect((shown.min, shown.max), (range.min, range.max), reason: '$effect $name');
+          final byOctaves = setting == EffectSetting.reverbHighCut;
+          double place(double value) => byOctaves ? math.log(value) / math.ln2 : value;
+          expect(
+            (shown.min, shown.max),
+            (place(range.min), place(range.max)),
+            reason: '$effect $name',
+          );
           expect(shown.divisions, ((range.max - range.min) / range.step).round());
         }
         for (final word in others[effect] ?? const <String>[]) {
@@ -699,6 +707,17 @@ void main() {
       await toggle(tester, 'Flanger');
       final ring = tester.widget<ValueSlider>(slider('Feedback'));
       expect((ring.min, ring.max), (0, 95));
+      await finish(tester);
+    });
+
+    testWidgets('High cut lies on its slider by octaves', (tester) async {
+      await open(tester);
+      await toggle(tester, 'Reverb');
+      final shown = tester.widget<ValueSlider>(slider('High cut'));
+      shown.onChanged((shown.min + shown.max) / 2);
+      await settle(tester);
+      // Halfway between 2 and 16 kHz by octaves is 5.66 kHz, in 100 Hz steps.
+      expect(controllerOf(tester).settingOf(EffectSetting.reverbHighCut), 5700);
       await finish(tester);
     });
 
