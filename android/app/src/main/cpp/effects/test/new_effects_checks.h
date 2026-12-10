@@ -273,8 +273,8 @@ static void MeasureTheNewEffects() {
         t.compressor = kCompressorStart;
         const Sound in = sine(1000, db, 2), out = Render(t, in, kRate);
         const double change = Db(Rms(out, kRate) / Rms(in, kRate));
-        printf("  %5.0f dBFS: %+.2f dB (the compressed part alone: make-up %+.2f, reduction %.2f)\n", db, change,
-               Compressor::MakeUpDb(-24, 4), Compressor::ReductionDb(db, -24, 4));
+        printf("  %5.0f dBFS: %+.2f dB (the compressed part alone: reduction %.2f, made up again)\n", db, change,
+               Compressor::ReductionDb(db, -24, 4));
     }
     // 8D: a mono noise, its left and right level and the far ear's delay in each eighth of one circle.
     {

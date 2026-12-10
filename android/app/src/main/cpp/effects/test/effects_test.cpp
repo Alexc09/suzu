@@ -666,11 +666,17 @@ static void NoCallHangsWithRandomChanges() {
 }
 
 #include "new_effects_checks.h"
+#include "ready_made_checks.h"
 
 // `effects_test added` runs only the checks of the four added effects.
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "added") {
         TheAddedEffectsWork();
+        printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
+        return failures == 0 ? 0 : 1;
+    }
+    if (argc > 1 && std::string(argv[1]) == "ready") {
+        ReadyMadeSoundsKeepTheLoudness();
         printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
         return failures == 0 ? 0 : 1;
     }
@@ -695,6 +701,7 @@ int main(int argc, char** argv) {
     NonsenseSettingsAreHarmlessToo();
     NoCallHangsWithRandomChanges();
     TheAddedEffectsWork();
+    ReadyMadeSoundsKeepTheLoudness();
     printf(failures == 0 ? "All checks passed\n" : "%d checks failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

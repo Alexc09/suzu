@@ -53,7 +53,8 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 - Lo-fi cutoff, wow and flutter, and drive: shares of the strength (0 to 2 times the standard). Above the standard,
   wow and flutter moves the tape's middle later, so its delay never reaches zero (no click). Drive is in the loudness
   correction (`kLofiDriveDb`): across drive 0 to 100% the loudness stays within about 1 dB of the standard drive (test
-  song and pink noise at -14 to -24 LUFS; it was up to 6 dB). Crackle: 4 to 44 a second, each tick 0.6 ms and set to
+  song and pink noise at -14 to -24 LUFS; it was up to 6 dB). Another cutoff is worked out from the muffling's
+  response (`Lofi::MuffledDb`, the filter's music-like spectrum): within 0.1 dB of the measured change. Crackle: 4 to 44 a second, each tick 0.6 ms and set to
   -18 to -2 dBFS before its filter (measured peaks about -27 dBFS at 1% and -9 dBFS at 100%). Hiss: -56 to -32 dBFS
   RMS. Both are added after the muffling and do not depend on the strength (only on the lo-fi tile being on).
 - Lower the vocals band: narrow 500 Hz to 6 kHz, normal 300 Hz to 14 kHz, wide 150 Hz to 18 kHz; cut 3 to 24 dB
@@ -65,11 +66,12 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 - Compressor: threshold -60 to 0 dB (standard -24), ratio 1 to 20 (4), attack 0.1 to 100 ms (10), release 10 to
   1000 ms (150), detector peak or RMS (RMS over 10 ms; the screens show no knob for it); soft knee 6 dB, both sides the
   same gain. The tile's amount mixes the compressed sound with the original (parallel compression): 100% is the
-  compressed sound alone, and the make-up is on the compressed part only. The make-up is the reduction of a sound at
-  -15 dBFS RMS (`kTypicalLevelDb`), plus the table `kCompressorDb`. A 1 kHz tone at the start amount (50%), standard
-  knobs, after the correction: -40 and -30 dBFS +3.3 dB, -20 dBFS +1.4, -15 -0.7, -10 -2.4, -6 -3.4. Level after the
-  correction: test song -0.1 dB, pink noise at -14 dBFS -1.5, -18 0.0, -24 +2.5 (a quiet song is lifted: that is the
-  make-up).
+  compressed sound alone, and the make-up is on the compressed part only. The make-up gives the compressed part the
+  power the sound had over about the last 3 s (`kMakeUpSeconds`, as EBU's short-term loudness), so the loudness stays
+  whatever the song's level, its spectrum and the knobs; inside those 3 s loud moments still go down and quiet ones
+  up. What is left is in the table `kCompressorDb` (under 0.1 dB). A steady 1 kHz tone at the start amount (50%),
+  standard knobs, after the correction: -40 to -20 dBFS +0.2 to +0.3 dB, -15 to -6 dBFS within 0.1 dB. Level after the
+  correction: test song and pink noise at -14, -18 and -24 dBFS within 0.05 dB.
 - 8D: rate 0.02 to 2 circles a second (standard 0.15, about 7 s a circle; the screens go from 0.05 to 1). In time with
   the beat (sync) the rate is rounded to the nearest whole number of bars (4 beats) a circle, at least one; a tempo that
   is no number or outside 20 to 400 BPM at half to twice the speed plays as 120 BPM. Beats per circle (`kEightDBeats`)
@@ -89,7 +91,9 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   centre of 20 Hz × 35^x to 20 kHz × 0.07^x with the Q that puts its -3 dB points there) and the Q from the Resonance
   knob (0 to 100%: Q 0.71 to 10 by log; band-pass: its edges' Q times the knob's Q over the standard's). Its loudness
   correction is worked out from the settings (`Filter::LouderDb`, a music-like spectrum), turning it up by at most 6 dB:
-  at the start amount (low-pass 2 kHz, Q 1.2) test song +0.7 dB, pink noise -0.2.
+  at the start amount (low-pass 2 kHz, Q 1.2) test song +0.7 dB, pink noise -0.2. When lo-fi is on, its muffling has
+  already taken some of the highs, so the spectrum is muffled first (Old radio's band-pass after lo-fi: 1.8 dB too loud
+  without this).
 - Phaser: rate 0.05 to 4 Hz (standard 0.3), depth 0 to 100% (60; 100 sweeps 2.5 octaves either side of 800 Hz),
   feedback 0 to 90% (30), stages 4, 6 or 8 (6; another count crossfades), spread 0 to 100% (50; the right sweep ahead
   by up to half a turn; the screens show no knob for it). Notches at depth 60, 6 stages: 76-606 Hz, 283-2263 Hz and
@@ -100,7 +104,10 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 - CPU for one minute of music at 48 kHz on the desktop (Apple M4 Pro, -O3), each at its most expensive: compressor
   34 ms, 8D 38 ms, filter 29 ms, phaser (8 stages) 71 ms; chorus 34 ms and the hall 784 ms for comparison.
 - Level on the test song, effect at 100%, after the loudness correction: either end of any setting stays within 1.5 dB
-  of the standard settings, except lo-fi cutoff 100% (2.2 dB quieter: its highs are gone).
+  of the standard settings.
+- The ready-made sounds (`test/ready_made_checks.h`, as `tuning.json` sends them) play within 1.5 dB of the plain sound
+  on the test song and on pink noise at -14, -18 and -24 dBFS. Closest to the edge: Vaporwave's noise -1.47 dB, Lo-fi's
+  song +1.37.
 
 ## Changes to the libraries
 - CloudSeedCore: delay buffers are as long as the settings need (`FitBuffer`) instead of 2 s at 192 kHz;
@@ -116,6 +123,7 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 ```sh
 cmake -S . -B build -DEFFECTS_TESTS=ON && cmake --build build && ./build/effects_test
 ```
-`./build/effects_test added` runs only the added effects' checks. It prints how far each effect is from the original chain, the level at other sample rates, the largest
+`./build/effects_test added` runs only the added effects' checks, `./build/effects_test ready` only the ready-made
+sounds'. It prints how far each effect is from the original chain, the level at other sample rates, the largest
 bend of the wave while settings change (a click), and the memory. The same build makes `measure_decay`, which
 measures how long each size point rings and prints the tables of `kSizePoints` (`./build/measure_decay`).
