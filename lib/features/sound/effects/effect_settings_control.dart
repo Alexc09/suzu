@@ -11,16 +11,22 @@ import '../../../core/theme/app_theme.dart';
 /// icon of 22 at the tile's top end, no circle or border, in the tile's text colour, filled and in
 /// primary while open. A dot says the effect's settings differ from the standard.
 abstract final class EffectSettingsControl {
-  /// The room the tile's words leave free at the end side, for the control.
-  static const double faceEnd = 38;
-
   /// From the tile's end side to the middle of the control: the settings' arrow points there.
   static const double middleFromEnd = 20;
 
   static const double _iconSize = 22;
 
+  /// How far the tile's words keep from the icon. At 7 the amount ("70%") read as running into it.
+  static const double clearance = 12;
+
+  /// The room the tile's words leave free at the end side, for the control.
+  static const double faceEnd = middleFromEnd + _iconSize / 2 + clearance;
+
   /// The icon's middle from the tile's top.
   static const double _middleFromTop = 24;
+
+  /// The icon's lower edge from the tile's top: words below it start under this.
+  static const double bottomFromTop = _middleFromTop + _iconSize / 2;
   static const double _dotSize = 8;
   static const double _dotRing = 2;
   static const double _dotTop = 7;

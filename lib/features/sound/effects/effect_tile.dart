@@ -330,12 +330,20 @@ class _TileFace extends StatelessWidget {
   static const double _iconSize = 22;
   static const double _gap = 8;
   static const double _sidePadding = 14;
+  static const double _topPadding = 12;
   static const EdgeInsetsDirectional _padding = EdgeInsetsDirectional.fromSTEB(
     _sidePadding,
-    12,
+    _topPadding,
     EffectSettingsControl.faceEnd,
     12,
   );
+
+  /// Filter's words reach under the control's column, so their row starts this far below its icon;
+  /// with the line's own leading they stay clear of it at any text size, and the tile keeps its
+  /// height at 100% text.
+  static const double _belowControl = 5;
+  static const double _filterRowsGap =
+      EffectSettingsControl.bottomFromTop - _topPadding - _iconSize + _belowControl;
   static const EdgeInsetsDirectional _widePadding = EdgeInsetsDirectional.fromSTEB(
     14,
     14,
@@ -408,6 +416,7 @@ class _TileFace extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: isFilter ? _filterRowsGap : 0,
           children: [
             // Filter's words ("120 Hz–5.3 kHz") are too long beside the control: they sit at
             // the end of the name's row, on one line.

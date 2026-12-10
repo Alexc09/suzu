@@ -1206,6 +1206,57 @@ void main() {
       await finish(tester);
     });
 
+    // Release pictures: "70%" on 8D and "410 Hz–2.1 kHz" on Filter ran into the settings icon.
+    for (final textScale in [1.0, 1.3, 2.0]) {
+      testWidgets('at 360 wide and ${(textScale * 100).round()}% text the longest amounts stay '
+          'clear of the settings icon', (tester) async {
+        const cases = [
+          ('Reverb', SoundEffects(isOn: true, reverb: 100), '100%'),
+          ('8D', SoundEffects(isOn: true, eightD: 100), '100%'),
+          ('Compressor', SoundEffects(isOn: true, compressor: 100), '100%'),
+          ('Phaser', SoundEffects(isOn: true, phaser: 100), '100%'),
+          ('Stereo width', SoundEffects(isOn: true, stereoWidth: -60), '60% narrower'),
+          (
+            'Filter',
+            SoundEffects(isOn: true, filter: 70, settings: {EffectSetting.filterType: 2}),
+            '240 Hz–3.1 kHz',
+          ),
+          (
+            'Filter',
+            SoundEffects(isOn: true, filter: 55, settings: {EffectSetting.filterType: 2}),
+            '140 Hz–4.6 kHz',
+          ),
+          ('Filter', SoundEffects(isOn: true, filter: 5), 'Below 16 kHz'),
+          (
+            'Filter',
+            SoundEffects(isOn: true, filter: 100, settings: {EffectSetting.filterType: 1}),
+            'Above 2 kHz',
+          ),
+        ];
+        for (final (name, state, words) in cases) {
+          effects.effects = state;
+          await open(tester, size: const Size(360, 800), textScale: textScale);
+          await tester.ensureVisible(tile(name));
+          await tester.pump();
+          final shown = find.descendant(of: tile(name), matching: find.text(words));
+          expect(shown, findsWidgets, reason: name);
+          final icon = find.descendant(of: tile(name), matching: find.byIcon(AppIcons.tune));
+          final iconRect = tester.getRect(icon.first);
+          for (final element in shown.evaluate()) {
+            final glyphs = _glyphRect(element.renderObject! as RenderParagraph, words);
+            final gap = _gapBetween(glyphs, iconRect);
+            expect(
+              gap,
+              greaterThanOrEqualTo(9),
+              reason: '$name "$words" at $glyphs, the icon at $iconRect',
+            );
+          }
+          await finish(tester);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('each settings panel has the design\'s knobs, words and hints, and none the '
         'screens leave out', (tester) async {
       const tuning = EffectsTuning();
@@ -1394,4 +1445,24 @@ void main() {
       });
     }
   });
+}
+
+/// Where [words] are painted in [paragraph], on the screen; a space where a line breaks counts not.
+Rect _glyphRect(RenderParagraph paragraph, String words) {
+  Rect? local;
+  for (var i = 0; i < words.length; i++) {
+    if (words[i] == ' ') continue;
+    final selection = TextSelection(baseOffset: i, extentOffset: i + 1);
+    for (final box in paragraph.getBoxesForSelection(selection)) {
+      local = local?.expandToInclude(box.toRect()) ?? box.toRect();
+    }
+  }
+  return MatrixUtils.transformRect(paragraph.getTransformTo(null), local!);
+}
+
+/// The room between two boxes: across where their rows overlap, else up or down.
+double _gapBetween(Rect a, Rect b) {
+  final across = math.max(b.left - a.right, a.left - b.right);
+  final down = math.max(b.top - a.bottom, a.top - b.bottom);
+  return math.max(across, down);
 }
