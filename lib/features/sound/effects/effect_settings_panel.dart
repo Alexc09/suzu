@@ -132,6 +132,7 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
     final colors = context.colors;
     final effect = widget.effect;
     final note = wording.noteOf(effect);
+    final setBy = _setByOf(effect);
     final ground = EffectSettingsPanel.groundOf(context);
     final settings = effect.settings;
     final body = Column(
@@ -149,6 +150,11 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (setBy != null)
+                Text(
+                  l10n.effectsSetBy(EffectsWording(l10n).readyMadeName(setBy.id)),
+                  style: AppEffectsText.settingsNote.copyWith(color: colors.onSurfaceVariant),
+                ),
               if (note != null)
                 Text(
                   note,
@@ -194,6 +200,15 @@ class _EffectSettingsPanelState extends ConsumerState<EffectSettingsPanel> {
         ),
       ),
     );
+  }
+
+  /// The picked ready-made sound, while it switches [effect] on and so set its settings.
+  ReadyMadeSound? _setByOf(SoundEffect effect) {
+    final pickedId = ref.watch(effectsSummaryProvider.select((summary) => summary.pickedId));
+    final picked = ref.watch(
+      tuningProvider.select((tuning) => tuning.effects.readyMadeOf(pickedId)),
+    );
+    return picked != null && picked.uses(effect) ? picked : null;
   }
 
   /// A line between a row of choices or a switch and what comes next; sliders follow each other

@@ -62,7 +62,9 @@ abstract final class AppIcons {
   ); // check_box_outline_blank
   static const IconData checkCircle = IconData(0xf0be, fontFamily: fontFamily); // check_circle
   static const IconData chevronRight = IconData(0xe5cc, fontFamily: fontFamily); // chevron_right
+  static const IconData church = IconData(0xeaae, fontFamily: fontFamily); // church
   static const IconData close = IconData(0xe5cd, fontFamily: fontFamily); // close
+  static const IconData cloud = IconData(0xf15c, fontFamily: fontFamily); // cloud
   static const IconData cloudDone = IconData(0xe2bf, fontFamily: fontFamily); // cloud_done
   static const IconData cloudOff = IconData(0xe2c1, fontFamily: fontFamily); // cloud_off
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
@@ -194,6 +196,10 @@ abstract final class AppIcons {
     0xe8ba,
     fontFamily: fontFamily,
   ); // settings_backup_restore
+  static const IconData settingsInputAntenna = IconData(
+    0xe8bf,
+    fontFamily: fontFamily,
+  ); // settings_input_antenna
   static const IconData share = IconData(0xe80d, fontFamily: fontFamily); // share
   static const IconData shuffle = IconData(0xe043, fontFamily: fontFamily); // shuffle
   static const IconData skipNext = IconData(0xe044, fontFamily: fontFamily); // skip_next
@@ -234,6 +240,7 @@ abstract final class AppIcons {
   static const IconData volumeDown = IconData(0xe04d, fontFamily: fontFamily); // volume_down
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
+  static const IconData wbTwilight = IconData(0xe1c6, fontFamily: fontFamily); // wb_twilight
   static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off
   static const IconData zoomIn = IconData(0xe8ff, fontFamily: fontFamily); // zoom_in
   static const IconData zoomOut = IconData(0xe900, fontFamily: fontFamily); // zoom_out

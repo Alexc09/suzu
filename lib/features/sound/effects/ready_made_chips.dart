@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,8 +13,8 @@ import '../../../data/providers.dart';
 import '../../../data/sound/effects_controller.dart';
 import '../../../shared/effects/effects_wording.dart';
 
-/// The ready-made sounds: a row that scrolls sideways, in landscape more lines. A tap on the picked
-/// one switches it off.
+/// The ready-made sounds: a row that scrolls sideways, whose edge fades where more chips are behind
+/// it; in landscape more lines, without the fade. A tap on the picked one switches it off.
 class ReadyMadeChips extends ConsumerWidget {
   const ReadyMadeChips({super.key, required this.isWrapped});
 
@@ -19,12 +22,18 @@ class ReadyMadeChips extends ConsumerWidget {
 
   static const double _gap = 8;
 
-  /// The mood of each sound (design §1j, the user's pick "Own icons").
+  /// The mood of each sound (design §1j, the user's pick "Own icons"). No two share one, and none is
+  /// a tile's.
   static IconData _iconOf(String id) => switch (id) {
     'slowed' => AppIcons.nightlight,
-    'singAlong' => AppIcons.micExternalOn,
+    'nightcore' => AppIcons.bolt,
+    'vaporwave' => AppIcons.wbTwilight,
     'lofi' => AppIcons.album,
+    'oldRadio' => AppIcons.settingsInputAntenna,
+    'dreamy' => AppIcons.cloud,
     'concertHall' => AppIcons.stadium,
+    'cathedral' => AppIcons.church,
+    'singAlong' => AppIcons.micExternalOn,
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without an icon'),
   };
 
@@ -53,11 +62,80 @@ class ReadyMadeChips extends ConsumerWidget {
               padding: side,
               child: Wrap(spacing: _gap, children: chips),
             )
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: side,
-              child: Row(spacing: _gap, children: chips),
+          : ChipRowFade(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: side,
+                child: Row(spacing: _gap, children: chips),
+              ),
             ),
+    );
+  }
+}
+
+/// Fades the edge of the row that has more chips behind it, on either side, only while there is.
+class ChipRowFade extends StatefulWidget {
+  const ChipRowFade({super.key, required this.child});
+
+  final Widget child;
+
+  /// Design §1j "Nine on one row".
+  static const double fade = 28;
+
+  @override
+  State<ChipRowFade> createState() => ChipRowFadeState();
+}
+
+class ChipRowFadeState extends State<ChipRowFade> {
+  bool _isMoreAtStart = false;
+  bool _isMoreAtEnd = false;
+
+  /// Chips are behind the start or the end edge, which then fades.
+  bool get isMoreAtStart => _isMoreAtStart;
+  bool get isMoreAtEnd => _isMoreAtEnd;
+
+  bool _onMetrics(ScrollMetrics metrics) {
+    if (metrics.axis != Axis.horizontal) return false;
+    final isMoreAtStart = metrics.extentBefore > precisionErrorTolerance;
+    final isMoreAtEnd = metrics.extentAfter > precisionErrorTolerance;
+    if (isMoreAtStart != _isMoreAtStart || isMoreAtEnd != _isMoreAtEnd) {
+      setState(() {
+        _isMoreAtStart = isMoreAtStart;
+        _isMoreAtEnd = isMoreAtEnd;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = Directionality.of(context);
+    // A mask, not a colour on screen: only how much of the row shows.
+    const shown = Colors.black;
+    const hidden = Colors.transparent;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) => _onMetrics(notification.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) => _onMetrics(notification.metrics),
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final share = bounds.width <= 0 ? 0.0 : math.min(ChipRowFade.fade / bounds.width, 0.5);
+            return LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+              colors: [
+                _isMoreAtStart ? hidden : shown,
+                shown,
+                shown,
+                _isMoreAtEnd ? hidden : shown,
+              ],
+              stops: [0, share, 1 - share, 1],
+            ).createShader(bounds, textDirection: direction);
+          },
+          child: widget.child,
+        ),
+      ),
     );
   }
 }
@@ -93,8 +171,18 @@ class _ReadyMadeChipState extends State<_ReadyMadeChip> {
     }
   }
 
+  /// Large text or another font widens the chips: the picked one is measured again (also when the
+  /// sheet opens with one picked), and jumps into sight.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.isPicked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showWhole(isAnimated: false));
+    }
+  }
+
   /// The picked one is never half out of sight.
-  void _showWhole() {
+  void _showWhole({bool isAnimated = true}) {
     final row = mounted ? Scrollable.maybeOf(context, axis: Axis.horizontal) : null;
     final chip = mounted ? context.findRenderObject() : null;
     if (row == null || chip == null) return;
@@ -104,7 +192,9 @@ class _ReadyMadeChipState extends State<_ReadyMadeChip> {
     ]) {
       row.position.ensureVisible(
         chip,
-        duration: AppMotion.isReduced(context) ? Duration.zero : AppMotion.effectChange,
+        duration: !isAnimated || AppMotion.isReduced(context)
+            ? Duration.zero
+            : AppMotion.effectChange,
         alignmentPolicy: edge,
       );
     }

@@ -273,11 +273,17 @@ void main() {
   });
 
   group('ready-made icons', () {
+    // In the design's order.
     const iconOf = {
       'Slowed + reverb': AppIcons.nightlight,
-      'Sing along': AppIcons.micExternalOn,
+      'Nightcore': AppIcons.bolt,
+      'Vaporwave': AppIcons.wbTwilight,
       'Lo-fi': AppIcons.album,
+      'Old radio': AppIcons.settingsInputAntenna,
+      'Dreamy': AppIcons.cloud,
       'Concert hall': AppIcons.stadium,
+      'Cathedral': AppIcons.church,
+      'Sing along': AppIcons.micExternalOn,
     };
     Icon iconIn(WidgetTester tester, String name) => tester.widget<Icon>(
       find.descendant(
@@ -297,7 +303,7 @@ void main() {
           expect(shown.size, closeTo(textSize * 1.3, 0.01), reason: name);
           expect(shown.color, tester.widget<Text>(chip(name)).style!.color, reason: name);
         }
-        final before = tester.getRect(chip('Lo-fi'));
+        final before = tester.getSize(chip('Lo-fi'));
         await tester.ensureVisible(chip('Lo-fi'));
         await tester.pump();
         await tester.tap(chip('Lo-fi'));
@@ -306,14 +312,105 @@ void main() {
         expect(picked.icon, AppIcons.check);
         expect(picked.size, closeTo(textSize * 1.3, 0.01));
         expect(find.byIcon(AppIcons.album), findsNothing);
-        expect(tester.getRect(chip('Lo-fi')).size, before.size);
-        for (final name in ['Slowed + reverb', 'Sing along', 'Concert hall']) {
+        expect(tester.getSize(chip('Lo-fi')), before);
+        for (final name in iconOf.keys.where((name) => name != 'Lo-fi')) {
           expect(iconIn(tester, name).icon, iconOf[name], reason: name);
         }
         expect(tester.takeException(), isNull);
         await finish(tester);
       });
+
+      testWidgets('${variant.name}: nine chips in the design\'s order; the edge with more behind '
+          'it fades, and a picked chip is scrolled whole into sight', (tester) async {
+        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+        final lefts = [for (final name in iconOf.keys) tester.getTopLeft(chip(name)).dx];
+        expect(lefts, [...lefts]..sort(), reason: 'in order from the start');
+        ChipRowFadeState fade() => tester.state<ChipRowFadeState>(find.byType(ChipRowFade));
+        expect([fade().isMoreAtStart, fade().isMoreAtEnd], [false, true]);
+        final row = tester.getRect(find.byType(ReadyMadeChips));
+
+        // Out of sight at the end (as after a restore); picked, it comes in.
+        ProviderScope.containerOf(
+          tester.element(find.byType(EffectsSheet)),
+        ).read(effectsProvider.notifier).pickReadyMade('concertHall');
+        await settle(tester);
+        expect(effects.effects.reverb, 30, reason: 'Concert hall picked');
+        final picked = tester.getRect(
+          find.ancestor(of: chip('Concert hall'), matching: find.byType(InkWell)).first,
+        );
+        expect(picked.left, greaterThanOrEqualTo(row.left - 0.01));
+        expect(picked.right, lessThanOrEqualTo(row.right + 0.01));
+        expect(fade().isMoreAtStart, isTrue);
+
+        await tester.drag(find.byType(ReadyMadeChips), const Offset(-3000, 0));
+        await settle(tester);
+        expect([fade().isMoreAtStart, fade().isMoreAtEnd], [true, false]);
+        expect(tester.takeException(), isNull);
+        await finish(tester);
+      });
     }
+
+    testWidgets(
+      'larger text widens the chips: the picked one is measured again and kept in sight',
+      (tester) async {
+        var scale = 1.0;
+        late StateSetter setScale;
+        usePhoneWindow(tester);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedSettingsStoreProvider.overrideWithValue(InMemorySettingsStore()),
+              effectsServiceProvider.overrideWithValue(effects),
+              soundServiceProvider.overrideWithValue(sound),
+              sendSpeedPitchProvider.overrideWithValue((value) async => sent.add(value)),
+            ],
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                setScale = setState;
+                return themedApp(
+                  Builder(
+                    builder: (context) => Center(
+                      child: TextButton(
+                        onPressed: () => showEffectsSheet(context),
+                        child: const Text('open'),
+                      ),
+                    ),
+                  ),
+                  textScale: scale,
+                  disableAnimations: true,
+                );
+              },
+            ),
+          ),
+        );
+        await settle(tester);
+        await tester.tap(find.text('open'));
+        await settle(tester);
+        await tester.ensureVisible(chip('Old radio'));
+        await tester.pump();
+        await tester.tap(chip('Old radio'));
+        await settle(tester);
+        Rect chipRect() => tester.getRect(
+          find.ancestor(of: chip('Old radio'), matching: find.byType(InkWell)).first,
+        );
+        final row = tester.getRect(find.byType(ReadyMadeChips));
+        setScale(() => scale = 2);
+        await settle(tester);
+        expect(chipRect().right, lessThanOrEqualTo(row.right + 0.01));
+        expect(chipRect().left, greaterThanOrEqualTo(row.left - 0.01));
+        await finish(tester);
+      },
+    );
+
+    testWidgets('landscape: the chips wrap, without the fade', (tester) async {
+      await open(tester, size: const Size(800, 360));
+      expect(find.byType(ChipRowFade), findsNothing);
+      for (final name in iconOf.keys) {
+        expect(chip(name), findsOneWidget, reason: name);
+      }
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
   });
 
   group('mono song', () {
@@ -518,29 +615,32 @@ void main() {
     });
 
     for (final variant in themeVariants) {
-      testWidgets('${variant.name}: tiles that scroll up under the pinned bar are not drawn there', (
-        tester,
-      ) async {
-        effects.effects = const SoundEffects(isOn: true, lofi: 60);
-        await open(tester, brightness: variant.brightness, textScale: variant.textScale);
-        await toggle(tester, 'Lo-fi');
-        await tester.drag(sheetList.first, const Offset(0, -300));
-        await settle(tester);
+      testWidgets(
+        '${variant.name}: tiles that scroll up under the pinned bar are not drawn there',
+        (tester) async {
+          effects.effects = const SoundEffects(isOn: true, lofi: 60);
+          await open(tester, brightness: variant.brightness, textScale: variant.textScale);
+          await toggle(tester, 'Lo-fi');
+          await tester.drag(sheetList.first, const Offset(0, -300));
+          await settle(tester);
 
-        final bar = tester.getRect(find.byKey(const GlobalObjectKey(EffectsBar)));
-        final scrolledUnder = [
-          for (final name in effectNamed.keys)
-            if (tile(name).evaluate().isNotEmpty && tester.getRect(tile(name)).top < bar.bottom)
-              name,
-        ];
-        expect(scrolledUnder, isNotEmpty, reason: 'some tile lies under the bar');
-        final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned));
-        final overlap = clip.constraints.overlap;
-        expect(overlap, greaterThan(0));
-        final clips = tester.layers.whereType<ClipRectLayer>().map((layer) => layer.clipRect!.top);
-        expect(clips, contains(moreOrLessEquals(overlap)), reason: 'drawn only below the bar');
-        await finish(tester);
-      });
+          final bar = tester.getRect(find.byKey(const GlobalObjectKey(EffectsBar)));
+          final scrolledUnder = [
+            for (final name in effectNamed.keys)
+              if (tile(name).evaluate().isNotEmpty && tester.getRect(tile(name)).top < bar.bottom)
+                name,
+          ];
+          expect(scrolledUnder, isNotEmpty, reason: 'some tile lies under the bar');
+          final clip = tester.renderObject<RenderSliver>(find.byType(ClipUnderPinned));
+          final overlap = clip.constraints.overlap;
+          expect(overlap, greaterThan(0));
+          final clips = tester.layers.whereType<ClipRectLayer>().map(
+            (layer) => layer.clipRect!.top,
+          );
+          expect(clips, contains(moreOrLessEquals(overlap)), reason: 'drawn only below the bar');
+          await finish(tester);
+        },
+      );
     }
 
     testWidgets('each effect has its knobs with the engine\'s ranges', (tester) async {
@@ -722,6 +822,53 @@ void main() {
       expect(dot('Delay'), findsNothing);
       expect(readOut(), '50%');
       semantics.dispose();
+      await finish(tester);
+    });
+
+    testWidgets('a ready-made sound\'s knobs show the dot and "Set by Cathedral."; a change to '
+        'one un-picks and takes the line away, the dot stays', (tester) async {
+      await open(tester);
+      await tester.ensureVisible(chip('Cathedral'));
+      await tester.pump();
+      await tester.tap(chip('Cathedral'));
+      await settle(tester);
+      expect(dot('Reverb'), findsWidgets);
+      expect(dot('Delay'), findsNothing);
+
+      await toggle(tester, 'Reverb');
+      expect(find.text('Set by Cathedral.'), findsOneWidget);
+      final setBy = tester.getRect(find.text('Set by Cathedral.'));
+      expect(
+        setBy.top,
+        lessThan(
+          tester
+              .getRect(
+                find.text(
+                  'Small room, Stage and Hall each start from their own '
+                  'settings.',
+                ),
+              )
+              .top,
+        ),
+        reason: 'the first line',
+      );
+      expect(tester.widget<EffectSettingsPanel>(panel).effect, SoundEffect.reverb);
+      expect(controllerOf(tester).settingOf(EffectSetting.reverbDecay), 7);
+
+      await toggle(tester, 'Delay');
+      expect(find.text('Set by Cathedral.'), findsNothing, reason: 'Cathedral leaves Delay off');
+
+      await toggle(tester, 'Reverb');
+      controllerOf(tester).setSetting(EffectSetting.reverbDecay, 6);
+      await settle(tester);
+      expect(find.text('Set by Cathedral.'), findsNothing);
+      expect(dot('Reverb'), findsWidgets);
+      expect(
+        ProviderScope.containerOf(
+          tester.element(find.byType(EffectsSheet)),
+        ).read(effectsSummaryProvider).pickedId,
+        isNull,
+      );
       await finish(tester);
     });
 
