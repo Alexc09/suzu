@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/now_playing_extras_sync.dart';
 import 'package:music_player/app/wiring/shuffle_wiring.dart';
@@ -111,6 +113,36 @@ void main() {
     expect(h.queue, h.songIds);
     expect(sentShuffle(), (ShuffleKind.off, ShuffleKind.random));
   });
+
+  test(
+    'the notification and Now playing show the new shuffle before the queue is reordered',
+    () async {
+      late HeldQueuePlayer player;
+      // Its own notification, apart from the one the other harness listens to.
+      final notification = FakeNowPlayingExtrasService();
+      final held = await PlayerHarness.start(
+        songCount: 6,
+        player: (timers) => player = HeldQueuePlayer(periodicTimer: timers),
+        overrides: [nowPlayingExtrasServiceProvider.overrideWithValue(notification)],
+      );
+      addTearDown(held.dispose);
+      held.container.read(nowPlayingExtrasSyncProvider);
+      await held.controller.playSongs(held.songIds, listName: 'Made-up list');
+      await settle();
+
+      player.hold = Completer<void>();
+      notification.tap(const ShuffleTapped());
+      await settle();
+      expect(held.session.shuffleKind, ShuffleKind.random);
+      expect(notification.sentStates.last.shuffle, ShuffleKind.random);
+      expect(held.queue, held.songIds, reason: 'the reorder is still held back');
+
+      player.hold!.complete();
+      await settle();
+      expect(held.queue, isNot(held.songIds));
+      expect(held.queue.toSet(), held.songIds.toSet());
+    },
+  );
 
   test('without analysed songs the notification goes from Shuffle to off', () async {
     await playList();
