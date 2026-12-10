@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/delete/delete_songs_seam.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/shuffle_choice.dart';
 import '../../core/theme/app_dimensions.dart';
@@ -23,7 +24,8 @@ import '../../shared/effects/effects_wording.dart';
 import 'speed_pitch_sheet.dart';
 
 /// The ⋮ menu in the head (design `#npMenu`): Show lyrics or Show cover, Speed and pitch when
-/// Chords has its place in the bottom row, Sleep timer, Song info, and Edit tags and Trim song when the app wires them.
+/// Chords has its place in the bottom row, Sleep timer, Song info, Edit tags and Trim song when the
+/// app wires them, and last Delete from phone, as in every song's ⋮ (design §2 "Player ⋮").
 class NowPlayingMenuButton extends ConsumerWidget {
   const NowPlayingMenuButton({
     super.key,
@@ -84,6 +86,11 @@ class NowPlayingMenuButton extends ConsumerWidget {
               label: l10n.trimSongMenu,
               onSelected: () => openTrimSong(context, songId),
             ),
+          AppMenuItem(
+            icon: AppIcons.delete,
+            label: l10n.deleteFromPhone,
+            onSelected: () => ref.read(deleteSongsProvider)(context, [songId]),
+          ),
         ]);
       },
     );

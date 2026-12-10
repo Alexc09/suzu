@@ -16,6 +16,7 @@ import 'package:music_player/platform/providers.dart';
 
 import '../../core/ui_test_kit.dart';
 import '../../data/test_kit.dart';
+import '../delete_test_kit.dart';
 import 'now_playing_test_kit.dart';
 
 /// The ⋮ menu items, the sleep timer and the Add quick action.
@@ -28,6 +29,7 @@ void main() {
   final tagEditorCalls = <int>[];
   final trimCalls = <int>[];
   final addSheetCalls = <int>[];
+  late DeleteRecorder deletes;
 
   setUpAll(loadAppFonts);
 
@@ -40,6 +42,7 @@ void main() {
     tagEditorCalls.clear();
     trimCalls.clear();
     addSheetCalls.clear();
+    deletes = DeleteRecorder();
     await player.setQueue([
       for (var i = 0; i < 3; i++) queueItem(ids[i], title: madeUpTitles[i]),
     ], playWhenReady: false);
@@ -54,6 +57,7 @@ void main() {
       libraryServiceProvider.overrideWithValue(FakeLibraryService()),
       nowPlayingHostProvider.overrideWithValue(RecordingNowPlayingHost()),
       sharedSettingsStoreProvider.overrideWithValue(settings),
+      deletes.override,
       nowPlayingMenuSeamsProvider.overrideWithValue(
         NowPlayingMenuSeams(
           openTagEditor: (context, songId) => tagEditorCalls.add(songId),
@@ -91,28 +95,37 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the ⋮ menu has Show lyrics, Sleep timer, Song info, Edit tags and Trim song', (
-    tester,
-  ) async {
-    usePhoneWindow(tester);
-    await start(tester);
-    await tester.pumpWidget(app());
-    await settle(tester);
-    await tester.tap(find.byTooltip('More options'));
-    await settle(tester);
-    // `.last`: the page has a Song info button too.
-    final tops = [
-      for (final item in ['Show lyrics', 'Sleep timer', 'Song info', 'Edit tags', 'Trim song'])
-        tester.getTopLeft(find.text(item).last).dy,
-    ];
-    expect(tops, [...tops]..sort());
-    await tester.tap(find.text('Edit tags'));
-    await settle(tester);
-    expect(tagEditorCalls, [ids[0]]);
-    await openMenuItem(tester, 'Trim song');
-    expect(trimCalls, [ids[0]]);
-    await finish(tester);
-  });
+  testWidgets(
+    'the ⋮ menu has Show lyrics, Sleep timer, Song info, Edit tags, Trim song, Delete from phone',
+    (tester) async {
+      usePhoneWindow(tester);
+      await start(tester);
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await tester.tap(find.byTooltip('More options'));
+      await settle(tester);
+      expect(openMenuLabels(), [
+        'Show lyrics',
+        'Sleep timer',
+        'Song info',
+        'Edit tags',
+        'Trim song',
+        'Delete from phone',
+      ]);
+      await tester.tap(find.text('Edit tags'));
+      await settle(tester);
+      expect(tagEditorCalls, [ids[0]]);
+      await openMenuItem(tester, 'Trim song');
+      expect(trimCalls, [ids[0]]);
+      // The same delete as every song's ⋮, for the song playing, from no list.
+      await openMenuItem(tester, 'Delete from phone');
+      expect(deletes.calls, [
+        DeleteRecorder.describe([ids[0]], null),
+      ]);
+      expect(find.byType(NowPlayingPage), findsOneWidget, reason: 'the player stays open');
+      await finish(tester);
+    },
+  );
 
   testWidgets('Show lyrics does what the Lyrics button does; then it is Show cover', (
     tester,
