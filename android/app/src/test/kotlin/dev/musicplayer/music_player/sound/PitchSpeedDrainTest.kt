@@ -30,11 +30,12 @@ import kotlin.math.sin
 class PitchSpeedDrainTest {
     private val channels = 2
 
-    private fun toneBlock(rateHz: Int, startFrame: Int, frames: Int): ByteBuffer {
-        val block = ByteBuffer.allocateDirect(frames * channels * 2).order(ByteOrder.nativeOrder())
+    private fun toneBlock(rateHz: Int, startFrame: Int, frames: Int, encoding: Int): ByteBuffer {
+        val isFloat = encoding == C.ENCODING_PCM_FLOAT
+        val block = ByteBuffer.allocateDirect(frames * channels * if (isFloat) 4 else 2).order(ByteOrder.nativeOrder())
         for (frame in startFrame until startFrame + frames) {
-            val sample = (8000 * sin(2 * PI * 220.0 * frame / rateHz)).toInt().toShort()
-            repeat(channels) { block.putShort(sample) }
+            val sample = 8000 * sin(2 * PI * 220.0 * frame / rateHz)
+            repeat(channels) { if (isFloat) block.putFloat((sample / 32768).toFloat()) else block.putShort(sample.toInt().toShort()) }
         }
         block.flip()
         return block
@@ -50,23 +51,23 @@ class PitchSpeedDrainTest {
      * rounds that play 1 to 12 blocks of a tone between two speeds (whether a drain spins depends
      * on the sound left in Sonic).
      */
-    private fun dragSpeed(rateHz: Int, pitch: Float) {
-        for (blocksPerStep in 1..12) dragSpeedOnce(rateHz, pitch, blocksPerStep)
+    private fun dragSpeed(rateHz: Int, pitch: Float, encoding: Int = C.ENCODING_PCM_16BIT) {
+        for (blocksPerStep in 1..12) dragSpeedOnce(rateHz, pitch, blocksPerStep, encoding)
     }
 
-    private fun dragSpeedOnce(rateHz: Int, pitch: Float, blocksPerStep: Int) {
+    private fun dragSpeedOnce(rateHz: Int, pitch: Float, blocksPerStep: Int, encoding: Int) {
         val sound = SoundAudioProcessor(SoundChainSpec.UNCHANGED, effects = null)
         val chain = SoundAudioProcessorChain(sound)
         val trimming = TrimmingAudioProcessor().apply { setTrimFrameCount(1105, 0) }
         val pipeline = AudioProcessingPipeline(ImmutableList.builder<AudioProcessor>().add(trimming).add(*chain.audioProcessors).build())
-        pipeline.configure(AudioFormat(rateHz, channels, C.ENCODING_PCM_16BIT))
+        pipeline.configure(AudioFormat(rateHz, channels, encoding))
         chain.applyPlaybackParameters(PlaybackParameters(1f, pitch))
         pipeline.flush(AudioProcessor.StreamMetadata.DEFAULT)
         var frame = 0
         var speed = 1f
         for (step in 1..10) {
             repeat(blocksPerStep) {
-                val block = toneBlock(rateHz, frame, 1152)
+                val block = toneBlock(rateHz, frame, 1152, encoding)
                 frame += 1152
                 while (block.hasRemaining()) {
                     pipeline.queueInput(block)
@@ -101,6 +102,13 @@ class PitchSpeedDrainTest {
     fun `a speed drag at +3 semitones drains every time`() {
         dragSpeed(44_100, PLUS_THREE_SEMITONES)
         dragSpeed(48_000, PLUS_THREE_SEMITONES)
+    }
+
+    @Test(timeout = 20_000)
+    fun `a speed drag at -3 and +3 semitones drains every time, float sound (hi-res songs)`() {
+        dragSpeed(96_000, MINUS_THREE_SEMITONES, C.ENCODING_PCM_FLOAT)
+        dragSpeed(44_100, MINUS_THREE_SEMITONES, C.ENCODING_PCM_FLOAT)
+        dragSpeed(96_000, PLUS_THREE_SEMITONES, C.ENCODING_PCM_FLOAT)
     }
 
     private companion object {
