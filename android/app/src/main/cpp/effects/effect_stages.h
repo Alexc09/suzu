@@ -54,6 +54,27 @@ inline daisysp::OnePole MakeFilter(daisysp::OnePole::FilterMode mode, float hz, 
 constexpr auto kLowPass = daisysp::OnePole::FILTER_MODE_LOW_PASS;
 constexpr auto kHighPass = daisysp::OnePole::FILTER_MODE_HIGH_PASS;
 
+// A 2-pole filter (12 dB an octave; Zavalishin's state-variable filter, trapezoidal), whose frequency may change every
+// sample. Its low-, band- and high-pass are taken from one Process(); q 0.7071 is a Butterworth.
+class TwoPole {
+    float k_ = 1.41421356f, a1_ = 0, a2_ = 0, a3_ = 0, s1_ = 0, s2_ = 0;
+  public:
+    float low = 0, band = 0, high = 0;
+    // share: Hz / sample rate.
+    void Set(float share, float q = 0.70710678f) {
+        const float g = tanf(PI_F * std::min(share, kHighestShareOfRate));
+        k_ = 1 / q;
+        a1_ = 1 / (1 + g * (g + k_)); a2_ = g * a1_; a3_ = g * a2_;
+    }
+    void Reset() { s1_ = s2_ = 0; }
+    void Process(float in) {
+        const float v3 = in - s2_, v1 = a1_ * s1_ + a2_ * v3, v2 = s2_ + a2_ * s1_ + a3_ * v3;
+        s1_ = 2 * v1 - s1_; s2_ = 2 * v2 - s2_;
+        low = v2; band = v1; high = in - k_ * v1 - v2;
+    }
+    float AllPass() const { return low + high - k_ * band; }  // all frequencies at the same level, only their phase turns
+};
+
 // What every effect has: how much of it is in the sound, and a clean start in the middle of the music. An effect that
 // is off does not run. Switched on, it first runs unheard for as long as its memory is still empty (its own delay or
 // filters), then fades in; without that, the first sample of music leaving its delay would click.
@@ -139,31 +160,50 @@ class Vocals : public Stage {
 };
 
 // Scales the difference between left and right. amount: -1 = mono, 0 = original, 1 = double.
+// Wider, with mono bass on, a Linkwitz-Riley crossover (24 dB an octave, two Butterworths in a row) splits the sides:
+// the bass stays as it was and only the rest widens. The two parts add up to an all-pass, so the middle goes through
+// the same all-pass and the sound keeps its level at every frequency. Narrower, or mono bass off, needs no crossover;
+// between the two the sound crossfades (`crossed_`), as the all-pass turns the bass's phase.
 class Width : public Stage {
-    daisysp::OnePole bass_;
-    Glide bassHz_, bassShare_;  // wider keeps the bass below bassHz in the middle; share 0 lets it widen too
+    TwoPole low1_, low2_, high1_, high2_, middle_;
+    Glide bassHz_, crossed_;
+    bool isBassOn_ = true;
+    void Follow() { for (TwoPole* filter : {&low1_, &low2_, &high1_, &high2_, &middle_}) filter->Set(bassHz_.now / rate_); }
   public:
-    explicit Width(float rate)
-        : Stage(rate, 0.01f), bass_(MakeFilter(kLowPass, kSettingRanges[kWidthMonoBass].standard, rate)), bassHz_(rate), bassShare_(rate) {
+    explicit Width(float rate) : Stage(rate, 0.01f), bassHz_(rate), crossed_(rate) {
         bassHz_.JumpTo(kSettingRanges[kWidthMonoBass].standard);
-        bassShare_.JumpTo(1);
+        Follow();
     }
     void Set(float bassHz) {
-        bassShare_.target = bassHz < kMonoBassFromHz ? 0.f : 1.f;
-        if (bassHz >= kMonoBassFromHz) bassHz_.target = bassHz;
+        isBassOn_ = bassHz >= kMonoBassFromHz;
+        if (isBassOn_) bassHz_.target = bassHz;
     }
-    void Clear(bool) {
-        bass_.Reset();
-        bassShare_.JumpToTarget();
-        if (bassHz_.IsMoving()) { bassHz_.JumpToTarget(); bass_.SetFrequency(bassHz_.now / rate_); }
+    void Clear(bool isMidMusic) {
+        for (TwoPole* filter : {&low1_, &low2_, &high1_, &high2_, &middle_}) filter->Reset();
+        if (bassHz_.IsMoving()) { bassHz_.JumpToTarget(); Follow(); }
+        crossed_.JumpTo(!isMidMusic && isBassOn_ && amount.target > 0 ? 1.f : 0.f);
     }
     void Process(Block x, int count) {
+        crossed_.target = isBassOn_ && amount.target > 0 ? 1.f : 0.f;
         for (int i = 0; i < count; i++) {
-            if (bassHz_.IsMoving()) bass_.SetFrequency(bassHz_.Next() / rate_);
-            const float side = (x[0][i] - x[1][i]) * 0.5f, bass = bass_.Process(side), a = amount.Next(), share = bassShare_.Next();
-            const float change = a < 0 ? a * side : a * (side - 2 * bass * share);  // wider: the bass moves to the middle instead
-            x[0][i] += change;
-            x[1][i] -= change;
+            if (bassHz_.IsMoving()) { bassHz_.Next(); Follow(); }
+            const float a = amount.Next();
+            // It waits with the amount (an effect switched on fills its filters unheard first).
+            const float c = a != 0 || crossed_.target == 0 ? crossed_.Next() : crossed_.now;
+            const float middle = (x[0][i] + x[1][i]) * 0.5f, side = (x[0][i] - x[1][i]) * 0.5f;
+            low1_.Process(side); low2_.Process(low1_.low);
+            high1_.Process(side); high2_.Process(high1_.high);
+            middle_.Process(middle);
+            const float change = a * side;  // a below 0 narrows, all of it
+            if (crossed_.IsAt(0)) {
+                x[0][i] += change;
+                x[1][i] -= change;
+                continue;
+            }
+            const float crossedMiddle = middle_.AllPass(), crossedSide = low2_.low + (1 + std::max(a, 0.f)) * high2_.high;
+            const float m = middle + c * (crossedMiddle - middle), s = side + change + c * (crossedSide - side - change);
+            x[0][i] = m + s;
+            x[1][i] = m - s;
         }
     }
 };
@@ -491,7 +531,7 @@ class RoomReverb : public Stage {
     static constexpr int kPhasesPerReverb = 338;       // how many random numbers one CloudSeed reverb takes
     static constexpr float kFeedbackWaitSeconds = 128 / 48000.f;  // the rooms were tuned with CloudSeed's feedback waiting this long
     Cloudseed::ReverbController reverb_;
-    daisysp::OnePole highCut_[kChannels];
+    TwoPole highCut_[kChannels];
     float level_;
     Glide feed_, highCutHz_;
     int mostSamples_;
@@ -504,7 +544,7 @@ class RoomReverb : public Stage {
         }
         return high;
     }
-    void FollowHighCut() { for (auto& filter : highCut_) filter.SetFrequency(highCutHz_.now / rate_); }
+    void FollowHighCut() { for (auto& filter : highCut_) filter.Set(highCutHz_.now / rate_); }
   public:
     const RoomShape shape;
     RoomReverb(float rate, const RoomShape& roomShape) : RoomReverb(rate, roomShape, RoomBuildAt(roomShape.sizePercent, roomShape.lengthSeconds)) {}
@@ -520,7 +560,7 @@ class RoomReverb : public Stage {
         const float sizeDb = SizeLouderDb(shape.sizePercent, shape.lengthSeconds) - SizeLouderDb(sound.sizePercent, shape.lengthSeconds);
         level_ = sound.level * float(1 / sqrt(std::max(lengthShare, 1.0))) * (sizeDb == 0 ? 1.f : powf(10, -sizeDb / 20));
         highCutHz_.JumpTo(sound.highCutHz);
-        for (auto& filter : highCut_) filter = MakeFilter(kLowPass, sound.highCutHz, rate);
+        FollowHighCut();
         float plate[P::COUNT];
         Cloudseed::LoadDarkPlate(plate);  // the only preset in the library is the base of all three rooms
         for (int p = 0; p < P::COUNT; p++) reverb_.SetParameter(p, plate[p]);
@@ -562,7 +602,10 @@ class RoomReverb : public Stage {
         for (int i = 0; i < count; i++) {
             if (highCutHz_.IsMoving()) { highCutHz_.Next(); FollowHighCut(); }
             const float a = amount.Next() * level_;
-            for (int c = 0; c < kChannels; c++) out[c][from + i] += a * highCut_[c].Process(wet[c][i]);
+            for (int c = 0; c < kChannels; c++) {
+                highCut_[c].Process(wet[c][i]);
+                out[c][from + i] += a * highCut_[c].low;
+            }
         }
     }
 };
