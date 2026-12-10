@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../config/tuning.dart';
@@ -18,21 +20,23 @@ class SpeedPitch {
 
   static const SpeedPitch normal = SpeedPitch(
     speed: SpeedPitchTuning.normalSpeed,
-    pitchSemitones: SpeedPitchTuning.normalPitchSemitones,
+    // SpeedPitchTuning.normalPitchSemitones, as a double.
+    pitchSemitones: 0,
   );
 
   /// 1.0 is normal speed.
   final double speed;
 
-  /// Whole semitones up (+) or down (−); 0 is the song's own key.
-  final int pitchSemitones;
+  /// Semitones up (+) or down (−); 0 is the song's own key. Whole when the user sets it; a ready-made
+  /// sound played "like a record" lends [recordPitchOf] its speed, which is rarely whole.
+  final double pitchSemitones;
 
   /// Set while a ready-made sound ("Slowed + reverb") uses the speed: the user's own comes back from
   /// here. Null: [speed] is the user's own. A loan stays while the effects are switched off.
   final SpeedPitchLoan<double>? speedLoan;
 
   /// As [speedLoan], for the pitch.
-  final SpeedPitchLoan<int>? pitchLoan;
+  final SpeedPitchLoan<double>? pitchLoan;
 
   bool get isSpeedNormal => speed == SpeedPitchTuning.normalSpeed;
   bool get isPitchNormal => pitchSemitones == SpeedPitchTuning.normalPitchSemitones;
@@ -45,7 +49,7 @@ class SpeedPitch {
       ? this
       : SpeedPitch(speed: speed, pitchSemitones: pitchSemitones, pitchLoan: pitchLoan);
 
-  SpeedPitch withOwnPitch(int pitchSemitones) => pitchSemitones == this.pitchSemitones
+  SpeedPitch withOwnPitch(double pitchSemitones) => pitchSemitones == this.pitchSemitones
       ? this
       : SpeedPitch(speed: speed, pitchSemitones: pitchSemitones, speedLoan: speedLoan);
 
@@ -54,7 +58,7 @@ class SpeedPitch {
       SpeedPitch(speed: speedLoan?.own ?? speed, pitchSemitones: pitchLoan?.own ?? pitchSemitones);
 
   /// Lends what isn't null, and gives the other one back.
-  SpeedPitch lentTo({required double? speed, required int? pitchSemitones}) {
+  SpeedPitch lentTo({required double? speed, required double? pitchSemitones}) {
     final own = givenBack;
     return SpeedPitch(
       speed: speed ?? own.speed,
@@ -72,8 +76,8 @@ class SpeedPitch {
     pitchLoan: pitchLoan,
   );
 
-  /// The nearest value the sliders can show: speed on a step from the slowest speed, pitch in
-  /// whole semitones, both inside [tuning]'s ranges.
+  /// The nearest value the sliders can show: speed on a step from the slowest speed, both inside
+  /// [tuning]'s ranges. The pitch keeps its decimals ([recordPitchOf]).
   SpeedPitch snappedTo(SpeedPitchTuning tuning) {
     final stepCount = ((speed - tuning.minSpeed) / tuning.speedStep).round();
     final steppedSpeed = (tuning.minSpeed + stepCount * tuning.speedStep).clamp(
@@ -82,11 +86,17 @@ class SpeedPitch {
     );
     return SpeedPitch(
       speed: _withoutFloatNoise(steppedSpeed),
-      pitchSemitones: pitchSemitones.clamp(tuning.minPitchSemitones, tuning.maxPitchSemitones),
+      pitchSemitones: pitchSemitones
+          .clamp(tuning.minPitchSemitones, tuning.maxPitchSemitones)
+          .toDouble(),
       speedLoan: speedLoan,
       pitchLoan: pitchLoan,
     );
   }
+
+  /// The pitch of a record played at [speed]: 12 × log2(speed) semitones (0.85× is −2.81). Media3
+  /// turns it back into a frequency ratio equal to the speed, so it resamples without time-stretching.
+  static double recordPitchOf(double speed) => 12 * math.log(speed) / math.ln2;
 
   /// 0.5 + 15 × 0.05 is 1.2500000000000002 in floating point; 4 decimals is finer than any
   /// allowed step (tuning.json allows 0.01 and up), so rounding keeps 1.25 equal to 1.25.

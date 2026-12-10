@@ -34,7 +34,8 @@ class LyricsPane extends ConsumerWidget {
     return ShownChords(
       timeline: timeline,
       settings: settings,
-      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchSemitones)),
+      // A record pitch (−2.81) is heard as the nearest key.
+      pitchSemitones: ref.watch(speedPitchProvider.select((v) => v.pitchSemitones.round())),
     );
   }
 
@@ -47,29 +48,26 @@ class LyricsPane extends ConsumerWidget {
       container: true,
       label: l10n.nowPlayingLyrics,
       child: switch (view) {
-        AsyncData(value: LyricsShown(:final lyrics, :final isFromLrclib)) =>
-          Column(
-            children: [
-              Expanded(
-                child: switch (lyrics) {
-                  SyncedLyrics() => SyncedLyricsView(
-                    key: ValueKey(lyrics),
-                    lyrics: lyrics,
-                    showsTranslation: settings.showsTranslation,
-                    isKaraokeOn: settings.isKaraokeWordByWord,
-                    chords: _chords(ref),
-                  ),
-                  PlainLyrics() => _PlainLyricsList(lyrics: lyrics),
-                },
-              ),
-              if (isFromLrclib)
-                _SourceLine(
-                  text: lyrics.isSynced
-                      ? l10n.lyricsFromLrclib
-                      : l10n.lyricsFromLrclibUntimed,
+        AsyncData(value: LyricsShown(:final lyrics, :final isFromLrclib)) => Column(
+          children: [
+            Expanded(
+              child: switch (lyrics) {
+                SyncedLyrics() => SyncedLyricsView(
+                  key: ValueKey(lyrics),
+                  lyrics: lyrics,
+                  showsTranslation: settings.showsTranslation,
+                  isKaraokeOn: settings.isKaraokeWordByWord,
+                  chords: _chords(ref),
                 ),
-            ],
-          ),
+                PlainLyrics() => _PlainLyricsList(lyrics: lyrics),
+              },
+            ),
+            if (isFromLrclib)
+              _SourceLine(
+                text: lyrics.isSynced ? l10n.lyricsFromLrclib : l10n.lyricsFromLrclibUntimed,
+              ),
+          ],
+        ),
         AsyncData(value: LyricsMissing(:final lookup)) => _NoLyrics(
           songId: songId,
           lookup: settings.isOnlineLookupOn ? lookup : null,
@@ -91,16 +89,11 @@ class _PlainLyricsList extends StatelessWidget {
 
   static const double _verseBreak = 18;
   static const EdgeInsets _listPadding = EdgeInsets.fromLTRB(16, 12, 16, 28);
-  static const EdgeInsets _linePadding = EdgeInsets.symmetric(
-    horizontal: 12,
-    vertical: 6,
-  );
+  static const EdgeInsets _linePadding = EdgeInsets.symmetric(horizontal: 12, vertical: 6);
 
   @override
   Widget build(BuildContext context) {
-    final style = AppLyricsText.plainLine.copyWith(
-      color: context.colors.onSurface,
-    );
+    final style = AppLyricsText.plainLine.copyWith(color: context.colors.onSurface);
     return NotificationListener<ScrollNotification>(
       // The lyrics scroll on their own: a drag here never pulls Now playing down.
       onNotification: (_) => true,
@@ -136,22 +129,14 @@ class _SourceLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = context.colors.onSurfaceVariant;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        2,
-        AppSpacing.lg,
-        AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 2, AppSpacing.lg, AppSpacing.xs),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(AppIcons.cloudDone, size: _iconSize, color: color),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              text,
-              style: AppLyricsText.sourceLine.copyWith(color: color),
-            ),
+            child: Text(text, style: AppLyricsText.sourceLine.copyWith(color: color)),
           ),
         ],
       ),
@@ -176,9 +161,7 @@ class _NoLyrics extends ConsumerWidget {
     final colors = context.colors;
     final note = AppLyricsText.note.copyWith(color: colors.onSurfaceVariant);
     final songId = this.songId;
-    final viewModel = songId == null
-        ? null
-        : ref.read(lyricsViewProvider(songId).notifier);
+    final viewModel = songId == null ? null : ref.read(lyricsViewProvider(songId).notifier);
     final List<Widget> parts = switch (lookup) {
       _ when viewModel == null => const [],
       null => [
@@ -224,14 +207,10 @@ class _NoLyrics extends ConsumerWidget {
       OnlineLookup.noInternet || OnlineLookup.unreachable => [
         _Status(
           icon: Icon(
-            lookup == OnlineLookup.noInternet
-                ? AppIcons.wifiOff
-                : AppIcons.cloudOff,
+            lookup == OnlineLookup.noInternet ? AppIcons.wifiOff : AppIcons.cloudOff,
             size: 20,
           ),
-          text: lookup == OnlineLookup.noInternet
-              ? l10n.lyricsNoInternet
-              : l10n.lyricsUnreachable,
+          text: lookup == OnlineLookup.noInternet ? l10n.lyricsNoInternet : l10n.lyricsUnreachable,
         ),
         PillButton(
           label: l10n.lyricsTryAgain,
@@ -246,10 +225,7 @@ class _NoLyrics extends ConsumerWidget {
       onNotification: (_) => true,
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 32,
-            vertical: AppSpacing.lg,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: AppSpacing.lg),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _maxWidth),
             child: Column(
@@ -260,14 +236,9 @@ class _NoLyrics extends ConsumerWidget {
                 Text(
                   l10n.lyricsNone,
                   textAlign: TextAlign.center,
-                  style: AppLyricsText.noneTitle.copyWith(
-                    color: colors.onSurface,
-                  ),
+                  style: AppLyricsText.noneTitle.copyWith(color: colors.onSurface),
                 ),
-                for (final part in parts) ...[
-                  SizedBox(height: part is PillButton ? 16 : 10),
-                  part,
-                ],
+                for (final part in parts) ...[SizedBox(height: part is PillButton ? 16 : 10), part],
               ],
             ),
           ),
@@ -310,10 +281,7 @@ class _Status extends StatelessWidget {
               icon,
               const SizedBox(width: 10),
               Flexible(
-                child: Text(
-                  text,
-                  style: AppLyricsText.note.copyWith(color: color),
-                ),
+                child: Text(text, style: AppLyricsText.note.copyWith(color: color)),
               ),
             ],
           ),

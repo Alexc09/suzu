@@ -53,6 +53,7 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   Future<void> setSpeed(double speed, {bool save = true}) =>
       _change(state.withOwnSpeed(_snapped(speed: speed).speed), save: save);
 
+  /// Whole semitones: the slider's steps.
   Future<void> setPitch(int pitchSemitones, {bool save = true}) => _change(
     state.withOwnPitch(_snapped(pitchSemitones: pitchSemitones).pitchSemitones),
     save: save,
@@ -60,12 +61,21 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
 
   Future<void> resetSpeed() => setSpeed(SpeedPitch.normal.speed);
 
-  Future<void> resetPitch() => setPitch(SpeedPitch.normal.pitchSemitones);
+  Future<void> resetPitch() => setPitch(SpeedPitchTuning.normalPitchSemitones);
 
   /// A ready-made sound plays with its own [speed] and pitch, where not null. The user's own ones
   /// come back with [giveBack], unless the user sets them by hand meanwhile.
-  /// With [isPlaying] false they wait, as in [playLoans].
-  Future<void> lend({double? speed, int? pitchSemitones, bool isPlaying = true}) {
+  /// With [isPlaying] false they wait, as in [playLoans]. [pitchFollowsSpeed] lends the pitch of a
+  /// record at the lent speed ([SpeedPitch.recordPitchOf]) instead of [pitchSemitones].
+  Future<void> lend({
+    double? speed,
+    double? pitchSemitones,
+    bool pitchFollowsSpeed = false,
+    bool isPlaying = true,
+  }) {
+    if (pitchFollowsSpeed && speed != null) {
+      pitchSemitones = SpeedPitch.recordPitchOf(_snapped(speed: speed).speed);
+    }
     final lent = _snapped(speed: speed, pitchSemitones: pitchSemitones);
     return _change(
       state
@@ -84,9 +94,9 @@ class SpeedPitchController extends Notifier<SpeedPitch> {
   Future<void> playLoans({required bool isPlaying}) =>
       _change(state.withLoansPlaying(isPlaying), save: true);
 
-  SpeedPitch _snapped({double? speed, int? pitchSemitones}) => SpeedPitch(
+  SpeedPitch _snapped({double? speed, num? pitchSemitones}) => SpeedPitch(
     speed: speed ?? state.speed,
-    pitchSemitones: pitchSemitones ?? state.pitchSemitones,
+    pitchSemitones: pitchSemitones?.toDouble() ?? state.pitchSemitones,
   ).snappedTo(_tuning);
 
   Future<void> _change(SpeedPitch next, {required bool save}) async {

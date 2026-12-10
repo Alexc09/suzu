@@ -3579,9 +3579,10 @@ interface PlayerHostApi {
   /**
    * Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
    * session: the current song and every song after it, until changed again. Pitch does not
-   * change the speed. One call per change.
+   * change the speed. One call per change. A pitch that is not whole is a ready-made sound's
+   * record pitch, 12 × log2(speed).
    */
-  suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long)
+  suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Double)
   /**
    * Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
    * while it runs turns it back, and the volume returns for the next play.
@@ -3917,7 +3918,7 @@ interface PlayerHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val speedArg = args[0] as Double
-            val pitchSemitonesArg = args[1] as Long
+            val pitchSemitonesArg = args[1] as Double
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 api.setSpeedAndPitch(speedArg, pitchSemitonesArg)

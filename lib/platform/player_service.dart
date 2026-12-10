@@ -78,7 +78,7 @@ abstract interface class PlayerService {
   /// Sets the speed (1.0 = normal) and the pitch in semitones (0 = normal) for the whole
   /// session: this song and every song after it. Pitch does not change the speed. Send one
   /// call per change.
-  Future<void> setSpeedAndPitch(double speed, int pitchSemitones);
+  Future<void> setSpeedAndPitch(double speed, double pitchSemitones);
 
   /// Sleep timer: eases the volume down over [fadeMs], then pauses. Play or pause while it
   /// runs turns it back.

@@ -49,12 +49,13 @@ void main() {
   EffectsController effects(ProviderContainer c) => c.read(effectsProvider.notifier);
   SpeedPitch speed(ProviderContainer c) => c.read(speedPitchProvider);
   const own = SpeedPitch(speed: 1.25, pitchSemitones: 1);
-  const slowed = SpeedPitch(speed: 0.85, pitchSemitones: -3);
+  // Like a record: 12 × log2(0.85) semitones.
+  final slowed = SpeedPitch(speed: 0.85, pitchSemitones: SpeedPitch.recordPitchOf(0.85));
 
   Future<ProviderContainer> startWithOwnSpeed() async {
     final c = await start();
     await c.read(speedPitchProvider.notifier).setSpeed(own.speed);
-    await c.read(speedPitchProvider.notifier).setPitch(own.pitchSemitones);
+    await c.read(speedPitchProvider.notifier).setPitch(own.pitchSemitones.round());
     return c;
   }
 
@@ -387,7 +388,7 @@ void main() {
           expect(service.effects, designed.effects);
           expect(c.read(effectsSummaryProvider).pickedId, id);
           expect(speed(c).speed, designed.speed ?? own.speed);
-          expect(speed(c).pitchSemitones, designed.pitch ?? own.pitchSemitones);
+          expect(speed(c).pitchSemitones, designed.playedPitch ?? own.pitchSemitones);
           for (final effect in SoundEffect.values) {
             expect(
               c.read(effectsProvider).hasOwnSettings(effect),
@@ -416,8 +417,8 @@ void main() {
         final designed = _designed[sound.id]!;
         expect(sound.effects, designed.effects.copyWith(isOn: false), reason: sound.id);
         expect(
-          [sound.speed, sound.pitchSemitones],
-          [designed.speed, designed.pitch],
+          [sound.speed, sound.pitchSemitones, sound.pitchFollowsSpeed],
+          [designed.speed, designed.pitch, designed.followsSpeed],
           reason: sound.id,
         );
       }
@@ -427,7 +428,7 @@ void main() {
       'Nightcore lends a faster speed and higher pitch, and gives them back like Slowed',
       () async {
         final c = await startWithOwnSpeed();
-        const nightcore = SpeedPitch(speed: 1.25, pitchSemitones: 4);
+        final nightcore = SpeedPitch(speed: 1.25, pitchSemitones: SpeedPitch.recordPitchOf(1.25));
         effects(c).pickReadyMade('nightcore');
         await pumpEventQueue();
         expect(plays(c, nightcore), isTrue);
@@ -449,7 +450,10 @@ void main() {
 
         effects(c).pickReadyMade('vaporwave');
         await pumpEventQueue();
-        expect(plays(c, const SpeedPitch(speed: 0.75, pitchSemitones: -5)), isTrue);
+        expect(
+          plays(c, SpeedPitch(speed: 0.75, pitchSemitones: SpeedPitch.recordPitchOf(0.75))),
+          isTrue,
+        );
         effects(c).pickReadyMade('cathedral');
         await pumpEventQueue();
         expect(plays(c, own), isTrue, reason: 'another sound');
@@ -464,7 +468,10 @@ void main() {
       c = await start();
       expect(c.read(effectsSummaryProvider).pickedId, 'nightcore');
       expect(c.read(effectsProvider).effects, _designed['nightcore']!.effects);
-      expect(plays(c, const SpeedPitch(speed: 1.25, pitchSemitones: 4)), isTrue);
+      expect(
+        plays(c, SpeedPitch(speed: 1.25, pitchSemitones: SpeedPitch.recordPitchOf(1.25))),
+        isTrue,
+      );
       effects(c).pickReadyMade('nightcore');
       await pumpEventQueue();
       expect(plays(c, own), isTrue, reason: 'the own ones survived the restart');
@@ -548,7 +555,10 @@ void main() {
 
       test('Vaporwave and Slowed + reverb: "Slowed", and "Lower pitch"', () async {
         expect(await lineAfter('slowed'), 'Slowed, Reverb');
-        expect(await lineAfter('vaporwave', speedByHand: 1), 'Lower pitch, Reverb, Delay, Chorus, Lo-fi');
+        expect(
+          await lineAfter('vaporwave', speedByHand: 1),
+          'Lower pitch, Reverb, Delay, Chorus, Lo-fi',
+        );
       });
 
       test('picked, the sound\'s own name', () async {
@@ -582,6 +592,15 @@ void main() {
         '{"id": "oldRadio", "lofi": 70, "settings": {"chorusRate": 1}}',
       ),
       ('settings that are not an object', '{"id": "oldRadio", "lofi": 70, "settings": [1]}'),
+      ('a record pitch without a speed', '{"id": "slowed", "pitchFollowsSpeed": true}'),
+      (
+        'a record pitch and a pitch of its own',
+        '{"id": "slowed", "speed": 0.85, "pitchSemitones": -3, "pitchFollowsSpeed": true}',
+      ),
+      (
+        'a record pitch that is not true or false',
+        '{"id": "slowed", "speed": 0.85, "pitchFollowsSpeed": 1}',
+      ),
     ]) {
       test('$why falls back to the whole built-in list, and is reported', () {
         final result = Tuning.parse(withSound(sound));
@@ -619,7 +638,12 @@ void main() {
 }
 
 /// The design's starting points (§1j "Ready-made"), as the playback service gets them once picked.
-const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
+extension on ({SoundEffects effects, double? speed, int? pitch, bool followsSpeed}) {
+  /// The pitch it plays: a record's at its speed, or its own.
+  double? get playedPitch => followsSpeed ? SpeedPitch.recordPitchOf(speed!) : pitch?.toDouble();
+}
+
+const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bool followsSpeed})>{
   'slowed': (
     effects: SoundEffects(
       isOn: true,
@@ -628,12 +652,14 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
       settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
     ),
     speed: 0.85,
-    pitch: -3,
+    pitch: null,
+    followsSpeed: true,
   ),
   'nightcore': (
     effects: SoundEffects(isOn: true, reverb: 15, settings: {EffectSetting.reverbHighCut: 12000}),
     speed: 1.25,
-    pitch: 4,
+    pitch: null,
+    followsSpeed: true,
   ),
   'vaporwave': (
     effects: SoundEffects(
@@ -653,7 +679,8 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
       },
     ),
     speed: 0.75,
-    pitch: -5,
+    pitch: null,
+    followsSpeed: true,
   ),
   'lofi': (
     effects: SoundEffects(
@@ -669,6 +696,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
     ),
     speed: null,
     pitch: null,
+    followsSpeed: false,
   ),
   'oldRadio': (
     effects: SoundEffects(
@@ -684,6 +712,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
     ),
     speed: null,
     pitch: null,
+    followsSpeed: false,
   ),
   'dreamy': (
     effects: SoundEffects(
@@ -701,6 +730,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
     ),
     speed: null,
     pitch: null,
+    followsSpeed: false,
   ),
   'cathedral': (
     effects: SoundEffects(
@@ -716,11 +746,13 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
     ),
     speed: null,
     pitch: null,
+    followsSpeed: false,
   ),
   'singAlong': (
     effects: SoundEffects(isOn: true, lowerVocals: 80, settings: {EffectSetting.vocalsBand: 2}),
     speed: null,
     pitch: null,
+    followsSpeed: false,
   ),
 };
 

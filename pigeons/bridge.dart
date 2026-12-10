@@ -246,9 +246,10 @@ abstract class PlayerHostApi {
   // --- Speed and pitch (milestone 2) ---
   /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
   /// session: the current song and every song after it, until changed again. Pitch does not
-  /// change the speed. One call per change.
+  /// change the speed. One call per change. A pitch that is not whole is a ready-made sound's
+  /// record pitch, 12 × log2(speed).
   @async
-  void setSpeedAndPitch(double speed, int pitchSemitones);
+  void setSpeedAndPitch(double speed, double pitchSemitones);
 
   /// Sleep timer: eases the volume down to nothing over [fadeMs], then pauses. Play or pause
   /// while it runs turns it back, and the volume returns for the next play.

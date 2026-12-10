@@ -3762,8 +3762,9 @@ class PlayerHostApi {
 
   /// Sets the playback speed (1.0 = normal) and pitch in semitones (0 = normal) for the whole
   /// session: the current song and every song after it, until changed again. Pitch does not
-  /// change the speed. One call per change.
-  Future<void> setSpeedAndPitch(double speed, int pitchSemitones) async {
+  /// change the speed. One call per change. A pitch that is not whole is a ready-made sound's
+  /// record pitch, 12 × log2(speed).
+  Future<void> setSpeedAndPitch(double speed, double pitchSemitones) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.music_player.PlayerHostApi.setSpeedAndPitch$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,

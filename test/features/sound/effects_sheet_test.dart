@@ -95,7 +95,7 @@ void main() {
   );
   Finder chip(String name) =>
       find.descendant(of: find.byType(ReadyMadeChips), matching: find.text(name));
-  bool plays(SpeedPitch value, {required double speed, required int pitch}) =>
+  bool plays(SpeedPitch value, {required double speed, required double pitch}) =>
       value.speed == speed && value.pitchSemitones == pitch;
   Rect sheetRect(WidgetTester tester) => tester.getRect(find.byType(EffectsSheet));
   final sheetList = find.descendant(
@@ -224,7 +224,7 @@ void main() {
       await settle(tester);
       expect(effects.effects.reverb, 40);
       expect(effects.effects.room, ReverbRoom.hall);
-      expect(plays(sent.last, speed: 0.85, pitch: -3), isTrue);
+      expect(plays(sent.last, speed: 0.85, pitch: SpeedPitch.recordPitchOf(0.85)), isTrue);
       await tester.tap(chip('Slowed + reverb'));
       await settle(tester);
       expect(effects.effects.reverb, 0);
@@ -247,7 +247,7 @@ void main() {
       await tester.tap(find.text('Effects'));
       await settle(tester);
       expect(effects.effects.isOn, isTrue);
-      expect(plays(sent.last, speed: 0.85, pitch: -3), isTrue);
+      expect(plays(sent.last, speed: 0.85, pitch: SpeedPitch.recordPitchOf(0.85)), isTrue);
       await finish(tester);
     });
 

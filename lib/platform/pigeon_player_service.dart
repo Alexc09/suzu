@@ -106,7 +106,7 @@ class PigeonPlayerService implements PlayerService {
   Future<void> setRepeatMode(RepeatMode mode) => _hostApi.setRepeatMode(repeatModeToBridge(mode));
 
   @override
-  Future<void> setSpeedAndPitch(double speed, int pitchSemitones) =>
+  Future<void> setSpeedAndPitch(double speed, double pitchSemitones) =>
       _hostApi.setSpeedAndPitch(speed, pitchSemitones);
 
   @override

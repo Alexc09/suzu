@@ -149,11 +149,11 @@
       "stereoWidth": { "min": -100, "max": 100, "start": 40 }
     },
     "readyMade": [
-      { "id": "slowed", "speed": 0.85, "pitchSemitones": -3, "reverb": 40, "room": "hall",
+      { "id": "slowed", "speed": 0.85, "pitchFollowsSpeed": true, "reverb": 40, "room": "hall",
         "settings": { "reverbDecay": 3, "reverbHighCut": 3000 } },
-      { "id": "nightcore", "speed": 1.25, "pitchSemitones": 4, "reverb": 15, "room": "stage",
+      { "id": "nightcore", "speed": 1.25, "pitchFollowsSpeed": true, "reverb": 15, "room": "stage",
         "settings": { "reverbHighCut": 12000 } },
-      { "id": "vaporwave", "speed": 0.75, "pitchSemitones": -5, "reverb": 40, "room": "hall", "chorus": 40, "lofi": 30,
+      { "id": "vaporwave", "speed": 0.75, "pitchFollowsSpeed": true, "reverb": 40, "room": "hall", "chorus": 40, "lofi": 30,
         "delay": 25,
         "settings": { "reverbDecay": 5, "chorusRate": 0.2, "lofiWowFlutter": 70, "lofiDrive": 0,
           "delayFeedback": 45, "delayPingPong": 1 } },

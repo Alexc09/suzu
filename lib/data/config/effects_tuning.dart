@@ -6,7 +6,13 @@ typedef EffectRange = ({int min, int max, int start});
 /// A ready-made sound: effects with some of their own settings, and for some a speed and a pitch.
 @immutable
 class ReadyMadeSound {
-  const ReadyMadeSound(this.id, this.effects, {this.speed, this.pitchSemitones});
+  const ReadyMadeSound(
+    this.id,
+    this.effects, {
+    this.speed,
+    this.pitchSemitones,
+    this.pitchFollowsSpeed = false,
+  }) : assert(!pitchFollowsSpeed || (speed != null && pitchSemitones == null));
 
   /// One of [EffectsTuning.readyMadeIds]; the wording is in the ARB file.
   final String id;
@@ -19,6 +25,13 @@ class ReadyMadeSound {
   final double? speed;
   final int? pitchSemitones;
 
+  /// "Like a record": the pitch moves with [speed] (0.85× is −2.81 semitones) instead of
+  /// [pitchSemitones], so the player resamples and never time-stretches.
+  final bool pitchFollowsSpeed;
+
+  /// It sets the pitch, in either way.
+  bool get setsPitch => pitchSemitones != null || pitchFollowsSpeed;
+
   /// It switches [effect] on, so that effect's settings are the ones it set ("Set by …").
   bool uses(SoundEffect effect) => effect.amountIn(effects) != 0;
 
@@ -28,10 +41,11 @@ class ReadyMadeSound {
       other.id == id &&
       other.effects == effects &&
       other.speed == speed &&
-      other.pitchSemitones == pitchSemitones;
+      other.pitchSemitones == pitchSemitones &&
+      other.pitchFollowsSpeed == pitchFollowsSpeed;
 
   @override
-  int get hashCode => Object.hash(id, effects, speed, pitchSemitones);
+  int get hashCode => Object.hash(id, effects, speed, pitchSemitones, pitchFollowsSpeed);
 }
 
 /// One of an effect's own settings: its range, its step and its standard. The reverb's standard is its
@@ -124,13 +138,13 @@ class EffectsTuning {
         settings: {EffectSetting.reverbDecay: 3, EffectSetting.reverbHighCut: 3000},
       ),
       speed: 0.85,
-      pitchSemitones: -3,
+      pitchFollowsSpeed: true,
     ),
     ReadyMadeSound(
       'nightcore',
       SoundEffects(reverb: 15, settings: {EffectSetting.reverbHighCut: 12000}),
       speed: 1.25,
-      pitchSemitones: 4,
+      pitchFollowsSpeed: true,
     ),
     ReadyMadeSound(
       'vaporwave',
@@ -150,7 +164,7 @@ class EffectsTuning {
         },
       ),
       speed: 0.75,
-      pitchSemitones: -5,
+      pitchFollowsSpeed: true,
     ),
     ReadyMadeSound(
       'lofi',
@@ -372,9 +386,12 @@ extension on _Reader {
     final id = entry['id'];
     final speed = entry['speed'];
     final pitch = entry['pitchSemitones'];
+    final followsSpeed = entry['pitchFollowsSpeed'] ?? false;
     final room = entry['room'];
     if (id is! String || !EffectsTuning.readyMadeIds.contains(id)) return null;
     if (speed is! num? || (speed != null && speed <= 0) || pitch is! int?) return null;
+    // A record's pitch needs a speed to follow, and is the only pitch.
+    if (followsSpeed is! bool || (followsSpeed && (speed == null || pitch != null))) return null;
     final rooms = ReverbRoom.values.asNameMap();
     if (room != null && !rooms.containsKey(room)) return null;
     var effects = SoundEffects(room: rooms[room] ?? ReverbRoom.stage);
@@ -387,7 +404,13 @@ extension on _Reader {
     final own = _readyMadeSettings(entry['settings'], effects, settings);
     if (own == null) return null;
     effects = effects.copyWith(settings: own);
-    return ReadyMadeSound(id, effects, speed: speed?.toDouble(), pitchSemitones: pitch);
+    return ReadyMadeSound(
+      id,
+      effects,
+      speed: speed?.toDouble(),
+      pitchSemitones: pitch,
+      pitchFollowsSpeed: followsSpeed,
+    );
   }
 
   /// The knobs a sound sets, on their steps, for effects it switches on; a knob at its standard is

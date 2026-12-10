@@ -22,7 +22,7 @@ final effectsStoreProvider = Provider<EffectsStore>(
 );
 
 /// What Clear took away.
-typedef ClearedEffects = ({EffectsState state, double? speed, int? pitchSemitones});
+typedef ClearedEffects = ({EffectsState state, double? speed, double? pitchSemitones});
 
 /// The sound effects for every song and output (the sheet "EQ & FX", the player's badge).
 class EffectsController extends Notifier<EffectsState> {
@@ -185,7 +185,13 @@ class EffectsController extends Notifier<EffectsState> {
         pickedId: id,
       ),
     );
-    unawaited(_speedPitch.lend(speed: sound.speed, pitchSemitones: sound.pitchSemitones));
+    unawaited(
+      _speedPitch.lend(
+        speed: sound.speed,
+        pitchSemitones: sound.pitchSemitones?.toDouble(),
+        pitchFollowsSpeed: sound.pitchFollowsSpeed,
+      ),
+    );
   }
 
   /// Everything back to the start; [undoClear] takes the answer.
@@ -251,6 +257,6 @@ EffectsSummary _summaryOf(EffectsState state, SpeedPitch speedPitch, EffectsTuni
     state,
     speedPitch,
     needsSpeed: picked?.speed != null,
-    needsPitch: picked?.pitchSemitones != null,
+    needsPitch: picked?.setsPitch ?? false,
   );
 }

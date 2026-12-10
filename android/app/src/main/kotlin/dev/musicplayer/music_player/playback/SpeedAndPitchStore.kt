@@ -11,17 +11,23 @@ import androidx.media3.common.PlaybackParameters
  * must not come out as reverb at normal speed.
  */
 class SpeedAndPitchStore(private val preferences: SharedPreferences) {
-    fun save(speed: Double, pitchSemitones: Long) {
+    fun save(speed: Double, pitchSemitones: Double) {
         preferences.edit()
             .putFloat(KEY_SPEED, speed.toFloat())
-            .putLong(KEY_PITCH, pitchSemitones)
+            .putFloat(KEY_PITCH, pitchSemitones.toFloat())
+            .remove(KEY_WHOLE_PITCH)
             .apply()
     }
 
     /** Normal speed and pitch until Flutter first sends a value, or if the saved speed is unusable. */
     fun parameters(): PlaybackParameters {
         val speed = preferences.getFloat(KEY_SPEED, 1f).toDouble()
-        val pitch = preferences.getLong(KEY_PITCH, 0)
+        // Before record pitches, whole semitones were kept under their own key.
+        val pitch = if (preferences.contains(KEY_PITCH)) {
+            preferences.getFloat(KEY_PITCH, 0f).toDouble()
+        } else {
+            preferences.getLong(KEY_WHOLE_PITCH, 0).toDouble()
+        }
         if (!speed.isFinite() || speed <= 0.0) return PlaybackParameters.DEFAULT
         return SpeedAndPitch.toPlaybackParameters(speed, pitch)
     }
@@ -29,7 +35,8 @@ class SpeedAndPitchStore(private val preferences: SharedPreferences) {
     companion object {
         private const val PREFERENCES_NAME = "speed_and_pitch"
         private const val KEY_SPEED = "speed"
-        private const val KEY_PITCH = "pitch_semitones"
+        private const val KEY_PITCH = "pitch"
+        private const val KEY_WHOLE_PITCH = "pitch_semitones"
 
         @Volatile
         private var instance: SpeedAndPitchStore? = null

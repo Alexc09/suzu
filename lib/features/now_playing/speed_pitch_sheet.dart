@@ -90,7 +90,7 @@ class SpeedPitchSheet extends ConsumerWidget {
                   onReset: controller.resetPitch,
                   slider: ValueSlider(
                     label: l10n.speedPitchPitch,
-                    value: value.pitchSemitones.toDouble(),
+                    value: value.pitchSemitones,
                     min: tuning.minPitchSemitones.toDouble(),
                     max: tuning.maxPitchSemitones.toDouble(),
                     divisions:

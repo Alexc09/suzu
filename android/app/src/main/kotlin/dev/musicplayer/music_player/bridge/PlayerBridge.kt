@@ -193,7 +193,7 @@ class PlayerBridge(
      * ExoPlayer keeps playback parameters across songs, so one call covers the session. Saved
      * too, for a service that starts without Flutter.
      */
-    override suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Long) {
+    override suspend fun setSpeedAndPitch(speed: Double, pitchSemitones: Double) {
         speedStore.save(speed, pitchSemitones)
         controller().playbackParameters = SpeedAndPitch.toPlaybackParameters(speed, pitchSemitones)
     }

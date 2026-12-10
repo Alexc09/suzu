@@ -19,18 +19,21 @@ class SpeedPitchStore {
   Future<SpeedPitch?> read() async {
     final speed = await _settings.read(speedKey);
     final pitchSemitones = await _settings.read(pitchSemitonesKey);
-    if (speed is! num || speed <= 0 || pitchSemitones is! int) return null;
+    // A number of any kind: whole semitones were saved as ints before the record pitch.
+    if (speed is! num || speed <= 0 || pitchSemitones is! num) return null;
     final ownSpeed = await _settings.read(ownSpeedKey);
     final lentSpeed = await _settings.read(lentSpeedKey);
     final ownPitch = await _settings.read(ownPitchKey);
     final lentPitch = await _settings.read(lentPitchKey);
     return SpeedPitch(
       speed: speed.toDouble(),
-      pitchSemitones: pitchSemitones,
+      pitchSemitones: pitchSemitones.toDouble(),
       speedLoan: ownSpeed is num && ownSpeed > 0 && lentSpeed is num && lentSpeed > 0
           ? (own: ownSpeed.toDouble(), lent: lentSpeed.toDouble())
           : null,
-      pitchLoan: ownPitch is int && lentPitch is int ? (own: ownPitch, lent: lentPitch) : null,
+      pitchLoan: ownPitch is num && lentPitch is num
+          ? (own: ownPitch.toDouble(), lent: lentPitch.toDouble())
+          : null,
     );
   }
 

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,35 +16,20 @@ void main() {
 
   group('SpeedPitch.snappedTo', () {
     test('rounds speed to a 0.05 step without float noise', () {
-      expect(
-        const SpeedPitch(
-          speed: 1.26,
-          pitchSemitones: 0,
-        ).snappedTo(tuning).speed,
-        1.25,
-      );
+      expect(const SpeedPitch(speed: 1.26, pitchSemitones: 0).snappedTo(tuning).speed, 1.25);
       // 0.5 + 15 × 0.05 is 1.2500000000000002 in floating point.
       expect(
-        const SpeedPitch(
-          speed: 0.5 + 15 * 0.05,
-          pitchSemitones: 0,
-        ).snappedTo(tuning).speed,
+        const SpeedPitch(speed: 0.5 + 15 * 0.05, pitchSemitones: 0).snappedTo(tuning).speed,
         1.25,
       );
       expect(
-        const SpeedPitch(
-          speed: 1.0000001,
-          pitchSemitones: 0,
-        ).snappedTo(tuning).isSpeedNormal,
+        const SpeedPitch(speed: 1.0000001, pitchSemitones: 0).snappedTo(tuning).isSpeedNormal,
         isTrue,
       );
     });
 
     test('keeps speed and pitch inside the ranges', () {
-      final snapped = const SpeedPitch(
-        speed: 3,
-        pitchSemitones: -9,
-      ).snappedTo(tuning);
+      final snapped = const SpeedPitch(speed: 3, pitchSemitones: -9).snappedTo(tuning);
       expect(snapped, const SpeedPitch(speed: 2, pitchSemitones: -6));
       expect(
         const SpeedPitch(speed: 0.1, pitchSemitones: 9).snappedTo(tuning),
@@ -52,11 +39,26 @@ void main() {
 
     test('is normal only at 1× and 0 st', () {
       expect(SpeedPitch.normal.isNormal, isTrue);
-      expect(
-        const SpeedPitch(speed: 1.25, pitchSemitones: 0).isNormal,
-        isFalse,
-      );
+      expect(const SpeedPitch(speed: 1.25, pitchSemitones: 0).isNormal, isFalse);
       expect(const SpeedPitch(speed: 1, pitchSemitones: 2).isNormal, isFalse);
+    });
+  });
+
+  group('SpeedPitch.recordPitchOf', () {
+    test('is the pitch of a record played at that speed', () {
+      expect(SpeedPitch.recordPitchOf(0.85), closeTo(-2.81, 0.005));
+      expect(SpeedPitch.recordPitchOf(1.25), closeTo(3.86, 0.005));
+      expect(SpeedPitch.recordPitchOf(0.75), closeTo(-4.98, 0.005));
+      expect(SpeedPitch.recordPitchOf(1), 0);
+      for (final speed in [0.75, 0.85, 1.25]) {
+        final ratio = math.pow(2, SpeedPitch.recordPitchOf(speed) / 12);
+        expect(ratio, closeTo(speed, 1e-12), reason: 'the frequency ratio is the speed');
+      }
+    });
+
+    test('snapping keeps its decimals', () {
+      final record = SpeedPitch(speed: 0.85, pitchSemitones: SpeedPitch.recordPitchOf(0.85));
+      expect(record.snappedTo(tuning), record);
     });
   });
 
@@ -64,20 +66,50 @@ void main() {
     test('saves and reads back', () async {
       final store = SpeedPitchStore(KeyValueSettingsForTest.fresh());
       await store.save(const SpeedPitch(speed: 1.25, pitchSemitones: -2));
+      expect(await store.read(), const SpeedPitch(speed: 1.25, pitchSemitones: -2));
+    });
+
+    test('a record pitch and its loan keep their decimals through the file', () async {
+      final saved = InMemorySettingsStore();
+      final value = SpeedPitch(
+        speed: 0.85,
+        pitchSemitones: SpeedPitch.recordPitchOf(0.85),
+        speedLoan: (own: 1.25, lent: 0.85),
+        pitchLoan: (own: 2, lent: SpeedPitch.recordPitchOf(0.85)),
+      );
+      await SpeedPitchStore(KeyValueSettings(saved)).save(value);
+      // The settings file and a backup are JSON text.
+      final file = jsonDecode(jsonEncode(saved.saved)) as Map<String, Object?>;
+      expect(await SpeedPitchStore(KeyValueSettingsForTest.withSaved(file)).read(), value);
+    });
+
+    test('whole pitches saved as whole numbers read as before', () async {
+      final store = SpeedPitchStore(
+        KeyValueSettingsForTest.withSaved({
+          SpeedPitchStore.speedKey: 0.85,
+          SpeedPitchStore.pitchSemitonesKey: -3,
+          SpeedPitchStore.ownSpeedKey: 1,
+          SpeedPitchStore.lentSpeedKey: 0.85,
+          SpeedPitchStore.ownPitchKey: 2,
+          SpeedPitchStore.lentPitchKey: -3,
+        }),
+      );
       expect(
         await store.read(),
-        const SpeedPitch(speed: 1.25, pitchSemitones: -2),
+        const SpeedPitch(
+          speed: 0.85,
+          pitchSemitones: -3,
+          speedLoan: (own: 1, lent: 0.85),
+          pitchLoan: (own: 2, lent: -3),
+        ),
       );
     });
 
     test('a damaged value reads as nothing saved', () async {
       for (final saved in [
-        {
-          SpeedPitchStore.speedKey: 'fast',
-          SpeedPitchStore.pitchSemitonesKey: 0,
-        },
+        {SpeedPitchStore.speedKey: 'fast', SpeedPitchStore.pitchSemitonesKey: 0},
         {SpeedPitchStore.speedKey: 0, SpeedPitchStore.pitchSemitonesKey: 0},
-        {SpeedPitchStore.speedKey: 1.5, SpeedPitchStore.pitchSemitonesKey: 1.5},
+        {SpeedPitchStore.speedKey: 1.5, SpeedPitchStore.pitchSemitonesKey: 'high'},
         {SpeedPitchStore.speedKey: 1.5},
       ]) {
         final store = SpeedPitchStore(KeyValueSettingsForTest.withSaved(saved));
@@ -94,9 +126,7 @@ void main() {
       final c = ProviderContainer(
         overrides: [
           sharedSettingsStoreProvider.overrideWithValue(settings),
-          sendSpeedPitchProvider.overrideWithValue(
-            (value) async => sent.add(value),
-          ),
+          sendSpeedPitchProvider.overrideWithValue((value) async => sent.add(value)),
         ],
       );
       addTearDown(c.dispose);
@@ -116,42 +146,33 @@ void main() {
       expect(sent, [SpeedPitch.normal]);
     });
 
-    test(
-      'restores the saved value after a restart and sends it once',
-      () async {
-        settings = InMemorySettingsStore({
-          SpeedPitchStore.speedKey: 1.5,
-          SpeedPitchStore.pitchSemitonesKey: 2,
-        });
-        final c = container();
-        await pumpEventQueue();
-        expect(
-          c.read(speedPitchProvider),
-          const SpeedPitch(speed: 1.5, pitchSemitones: 2),
-        );
-        expect(sent, [const SpeedPitch(speed: 1.5, pitchSemitones: 2)]);
-      },
-    );
+    test('restores the saved value after a restart and sends it once', () async {
+      settings = InMemorySettingsStore({
+        SpeedPitchStore.speedKey: 1.5,
+        SpeedPitchStore.pitchSemitonesKey: 2,
+      });
+      final c = container();
+      await pumpEventQueue();
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1.5, pitchSemitones: 2));
+      expect(sent, [const SpeedPitch(speed: 1.5, pitchSemitones: 2)]);
+    });
 
-    test(
-      'a slider drag sends one call per step and saves once at the end',
-      () async {
-        final c = container();
-        await pumpEventQueue();
-        sent.clear();
-        final controller = c.read(speedPitchProvider.notifier);
-        final writesBefore = settings.writeCount;
+    test('a slider drag sends one call per step and saves once at the end', () async {
+      final c = container();
+      await pumpEventQueue();
+      sent.clear();
+      final controller = c.read(speedPitchProvider.notifier);
+      final writesBefore = settings.writeCount;
 
-        await controller.setSpeed(1.04, save: false); // snaps to 1.05
-        await controller.setSpeed(1.06, save: false); // still 1.05: no call
-        await controller.setSpeed(1.1, save: false);
-        await controller.setSpeed(1.1); // drag end
+      await controller.setSpeed(1.04, save: false); // snaps to 1.05
+      await controller.setSpeed(1.06, save: false); // still 1.05: no call
+      await controller.setSpeed(1.1, save: false);
+      await controller.setSpeed(1.1); // drag end
 
-        expect(sent.map((v) => v.speed), [1.05, 1.1]);
-        expect(settings.writeCount - writesBefore, 1);
-        expect(settings.saved[SpeedPitchStore.speedKey], 1.1);
-      },
-    );
+      expect(sent.map((v) => v.speed), [1.05, 1.1]);
+      expect(settings.writeCount - writesBefore, 1);
+      expect(settings.saved[SpeedPitchStore.speedKey], 1.1);
+    });
 
     test('pitch keeps the speed, and each reset goes back to normal', () async {
       final c = container();
@@ -159,20 +180,39 @@ void main() {
       final controller = c.read(speedPitchProvider.notifier);
       await controller.setSpeed(1.25);
       await controller.setPitch(3);
-      expect(
-        c.read(speedPitchProvider),
-        const SpeedPitch(speed: 1.25, pitchSemitones: 3),
-      );
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1.25, pitchSemitones: 3));
 
       await controller.resetSpeed();
-      expect(
-        c.read(speedPitchProvider),
-        const SpeedPitch(speed: 1, pitchSemitones: 3),
-      );
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: 3));
       await controller.resetPitch();
       expect(c.read(speedPitchProvider).isNormal, isTrue);
       expect(sent.last, SpeedPitch.normal);
       expect(settings.saved[SpeedPitchStore.pitchSemitonesKey], 0);
+    });
+
+    test('a loan that follows the speed sends the record pitch of the snapped speed, keeps it over '
+        'a restart, and gives the own pitch back', () async {
+      var c = container();
+      await pumpEventQueue();
+      final controller = c.read(speedPitchProvider.notifier);
+      await controller.setPitch(2);
+      await controller.lend(speed: 0.86, pitchFollowsSpeed: true);
+      final record = SpeedPitch.recordPitchOf(0.85);
+      expect(c.read(speedPitchProvider).speed, 0.85, reason: 'on its step');
+      expect(c.read(speedPitchProvider).pitchSemitones, record);
+      expect(sent.last.pitchSemitones, record);
+      expect(c.read(speedPitchProvider).pitchLoan, (own: 2.0, lent: record));
+
+      c.dispose();
+      sent.clear();
+      c = container();
+      await pumpEventQueue();
+      expect(c.read(speedPitchProvider).pitchSemitones, record);
+      expect(sent.single.pitchSemitones, record, reason: 'sent again at the start');
+
+      await c.read(speedPitchProvider.notifier).giveBack();
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: 2));
+      expect(sent.last.pitchSemitones, 2);
     });
 
     test('a change made before the saved value is read wins', () async {
@@ -183,10 +223,7 @@ void main() {
       final c = container();
       await c.read(speedPitchProvider.notifier).setPitch(-2);
       await pumpEventQueue();
-      expect(
-        c.read(speedPitchProvider),
-        const SpeedPitch(speed: 1, pitchSemitones: -2),
-      );
+      expect(c.read(speedPitchProvider), const SpeedPitch(speed: 1, pitchSemitones: -2));
     });
   });
 
@@ -202,10 +239,7 @@ void main() {
       expect(t.speedPitch.minPitchSemitones, -6);
       expect(t.speedPitch.maxPitchSemitones, 6);
       expect(t.speedPitch.pitchMarks, [-6, -3, 0, 3, 6]);
-      expect(
-        t.batteryHelper.xiaomiMakers,
-        const BatteryHelperTuning().xiaomiMakers,
-      );
+      expect(t.batteryHelper.xiaomiMakers, const BatteryHelperTuning().xiaomiMakers);
       expect(t.batteryHelper.samsungMakers, ['samsung']);
       expect(t.batteryHelper.pixelMakers, ['google']);
     });
@@ -223,10 +257,7 @@ void main() {
     test('a missing section uses the defaults', () {
       final result = Tuning.parse('{"version": 1}');
       expect(result.tuning.speedPitch.pitchMarks, [-6, -3, 0, 3, 6]);
-      expect(
-        result.problems,
-        contains('batteryHelper is missing or not an object'),
-      );
+      expect(result.problems, contains('batteryHelper is missing or not an object'));
     });
   });
 }
