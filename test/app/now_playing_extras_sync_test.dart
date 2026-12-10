@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/app/wiring/now_playing_extras_sync.dart';
+import 'package:music_player/app/wiring/shuffle_wiring.dart';
 import 'package:music_player/core/shuffle/shuffle_choice.dart';
 import 'package:music_player/core/theme/app_theme_choice.dart';
 import 'package:music_player/core/theme/pastel_palettes.dart';
@@ -121,6 +122,25 @@ void main() {
     await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.off);
     expect(h.session.shuffleKind, ShuffleKind.off);
     expect(h.queue, h.songIds);
+  });
+
+  test('taps of Now playing\'s button show on the notification, with the same next step', () async {
+    await seedClusterEmbeddings(h, clusterCount: 2);
+    await playList();
+    final flow = h.container.read(shuffleFlowProvider);
+
+    await flow.tapShuffle();
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.random);
+    expect(sentShuffle(), (ShuffleKind.random, ShuffleKind.similarity));
+
+    await flow.tapShuffle();
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.similarity);
+    expect(sentShuffle(), (ShuffleKind.similarity, ShuffleKind.off));
+
+    // The notification goes on from there, to off.
+    extras.tap(const ShuffleTapped());
+    await waitFor(() => extras.sentStates.last.shuffle == ShuffleKind.off);
+    expect(h.session.shuffleKind, ShuffleKind.off);
   });
 
   test('two quick taps are two steps', () async {

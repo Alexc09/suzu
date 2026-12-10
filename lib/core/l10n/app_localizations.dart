@@ -6476,7 +6476,7 @@ abstract class AppLocalizations {
   /// **'Each next song sounds like the one before. Same matching as More like this.'**
   String get shuffleKindSimilarityDetail;
 
-  /// Now playing's shuffle button: a tap turns Shuffle on or off, a long-press opens the Shuffle sheet.
+  /// Now playing's shuffle button: a tap goes Off → Shuffle → Shuffle by similarity → Off, a long-press opens the Shuffle sheet.
   ///
   /// In en, this message translates to:
   /// **'Shuffle: {kind}'**
@@ -6883,6 +6883,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shuffling by similarity · {what}'**
   String shuffleSnackSimilarity(String what);
+
+  /// Snackbar after a tap of Now playing's shuffle button turns plain Shuffle on, when Shuffle by similarity comes next in the round. {message} is the usual shuffle message, e.g. 'Shuffling all 646 songs in your library'.
+  ///
+  /// In en, this message translates to:
+  /// **'{message} · Tap again for Shuffle by similarity'**
+  String shuffleSnackTapAgain(String message);
+
+  /// Snackbar after a tap of Now playing's shuffle button turns Shuffle by similarity on.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity · Each next song sounds like the one before.'**
+  String get shuffleSnackSimilarityExplained;
+
+  /// The same when only some of the songs the shuffle covers are analysed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle by similarity · Each next song sounds like the one before. {analysed} of {total} are analysed; the rest play after them.'**
+  String shuffleSnackSimilarityExplainedPartial(int analysed, int total);
+
+  /// Screen reader, Now playing's shuffle button while shuffle is off: 'Double tap to turn on Shuffle'.
+  ///
+  /// In en, this message translates to:
+  /// **'turn on Shuffle'**
+  String get shuffleTapHintTurnOn;
+
+  /// Screen reader, Now playing's shuffle button during plain Shuffle: a tap goes on to Shuffle by similarity, or to off when no songs are analysed. 'Double tap to change shuffle'.
+  ///
+  /// In en, this message translates to:
+  /// **'change shuffle'**
+  String get shuffleTapHintNext;
+
+  /// Screen reader, Now playing's shuffle button during Shuffle by similarity: 'Double tap to turn shuffle off'.
+  ///
+  /// In en, this message translates to:
+  /// **'turn shuffle off'**
+  String get shuffleTapHintTurnOff;
 
   /// Screen-reader label of the ▾ part of a Shuffle button, and the long-press hint of Shuffle buttons.
   ///

@@ -1,6 +1,7 @@
 import '../../core/l10n/app_localizations.dart';
 import '../../core/shuffle/list_source.dart';
 import '../../core/shuffle/shuffle_choice.dart';
+import '../../core/shuffle/similarity_check.dart';
 
 /// The shuffle snackbar's text (design tonal-queue.js shuffleMsg): "Shuffling 6 songs from
 /// playlist “Late night”", "Shuffling by similarity · all 646 songs in your library", or
@@ -45,3 +46,25 @@ String shuffleMessage(
       ? l10n.shuffleSnackSimilarity(what)
       : l10n.shuffleSnackRandom(what);
 }
+
+/// The message after a tap of Now playing's shuffle button (design tonal-shufbtn.js), which
+/// goes Off → Shuffle → Shuffle by similarity → Off:
+/// - to Shuffle: [listMessage] ("Shuffling all 646 songs in your library"), plus "· Tap again
+///   for Shuffle by similarity" when [check] says that comes next;
+/// - to Shuffle by similarity: what it does, plus "18 of 22 are analysed; the rest play after
+///   them." when only some of the songs are;
+/// - to Off: [listMessage] ("Shuffle off · back to the list order").
+String shuffleTapMessage(
+  AppLocalizations l10n, {
+  required ShuffleKind kind,
+  required String listMessage,
+  required SimilarityCheck? check,
+}) => switch (kind) {
+  ShuffleKind.off => listMessage,
+  ShuffleKind.random =>
+    check != null && check.isAvailable ? l10n.shuffleSnackTapAgain(listMessage) : listMessage,
+  ShuffleKind.similarity =>
+    check != null && check.isPartial
+        ? l10n.shuffleSnackSimilarityExplainedPartial(check.analysedCount, check.songCount)
+        : l10n.shuffleSnackSimilarityExplained,
+};

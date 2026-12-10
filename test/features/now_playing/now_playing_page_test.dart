@@ -512,7 +512,7 @@ void main() {
     await finish(tester);
   });
 
-  testWidgets('a tap of the shuffle button turns Shuffle on or off; a '
+  testWidgets('a tap of the shuffle button goes on to the next kind; a '
       'long-press opens the Shuffle sheet', (tester) async {
     usePhoneWindow(tester);
     await start(tester);
@@ -520,11 +520,11 @@ void main() {
     await settle(tester);
     await tester.tap(find.bySemanticsLabel('Shuffle: Off'));
     await settle(tester);
-    expect((host.toggleShuffleCount, host.chooseShuffleCount), (1, 0));
+    expect((host.tapShuffleCount, host.chooseShuffleCount), (1, 0));
 
     await tester.longPress(find.bySemanticsLabel('Shuffle: Off'));
     await settle(tester);
-    expect((host.toggleShuffleCount, host.chooseShuffleCount), (1, 1));
+    expect((host.tapShuffleCount, host.chooseShuffleCount), (1, 1));
     await finish(tester);
   });
 

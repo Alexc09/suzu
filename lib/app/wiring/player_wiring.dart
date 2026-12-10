@@ -92,7 +92,7 @@ class PlayerHosts implements HomeHost, MixesHost, NowPlayingHost, QueueHost {
       _ref.read(shuffleFlowProvider).changeShuffle(context);
 
   @override
-  Future<void> toggleShuffle() => _ref.read(shuffleFlowProvider).toggleShuffle();
+  Future<void> tapShuffle() => _ref.read(shuffleFlowProvider).tapShuffle();
 
   @override
   Future<void> shuffleWholeLibrary(BuildContext context) =>

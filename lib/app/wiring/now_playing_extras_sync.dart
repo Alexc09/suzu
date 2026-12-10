@@ -58,7 +58,7 @@ class NowPlayingExtrasSync {
   /// Sends the song playing now, its heart and the shuffle state, when they changed.
   Future<void> sendState() async {
     final shuffle = _ref.read(playerControllerProvider).shuffleKind;
-    final shuffleAfterTap = await _ref.read(shuffleFlowProvider).kindAfterNotificationTap();
+    final shuffleAfterTap = await _ref.read(shuffleFlowProvider).kindAfterTap();
     // Changed meanwhile: that change sends its own state, and these two would not fit together.
     if (_isDisposed || _ref.read(playerControllerProvider).shuffleKind != shuffle) return;
     final songId = _ref.read(playerServiceProvider).state.currentSongId;

@@ -99,33 +99,45 @@ class ShuffleFlow {
     await _announce(picked);
   }
 
-  /// Now playing's shuffle button: a tap turns plain Shuffle on, or any shuffle off.
-  Future<void> toggleShuffle() async {
-    final kind = _ref.read(playerControllerProvider).isShuffleOn
-        ? ShuffleKind.off
-        : ShuffleKind.random;
-    await _controller.setShuffle(kind);
-    await _announce(kind);
+  /// Now playing's shuffle button (user pick 2026-12-10, "Tap goes round"): each tap goes on
+  /// to the next kind in the same round as the notification ([kindAfterTap]). Its message says
+  /// what the new kind is: plain Shuffle adds "Tap again for Shuffle by similarity" when that
+  /// comes next, and Shuffle by similarity says what it does.
+  Future<void> tapShuffle() async {
+    final (:next, :check) = await _round();
+    // Plain Shuffle's message says whether Shuffle by similarity comes next.
+    final tapCheck = next == ShuffleKind.random ? await _playingSimilarityCheck() : check;
+    await _controller.setShuffle(next);
+    await _announce(next, isButtonTap: true, check: tapCheck);
   }
 
-  /// What a tap on the notification's Shuffle button turns on: Shuffle, then Shuffle by
-  /// similarity (left out when it can't run on what plays now), then off.
-  Future<ShuffleKind> kindAfterNotificationTap() async {
-    final session = _ref.read(playerControllerProvider);
-    switch (session.shuffleKind) {
+  /// What a tap on Now playing's or the notification's Shuffle button turns on: Shuffle, then
+  /// Shuffle by similarity (left out when it can't run on what plays now), then off.
+  Future<ShuffleKind> kindAfterTap() async => (await _round()).next;
+
+  /// The next kind in the round, and the similarity check it was decided on (null when the
+  /// round did not need one).
+  Future<({ShuffleKind next, SimilarityCheck? check})> _round() async {
+    switch (_ref.read(playerControllerProvider).shuffleKind) {
       case ShuffleKind.off:
-        return ShuffleKind.random;
+        return (next: ShuffleKind.random, check: null);
       case ShuffleKind.random:
-        final check = await _similarityCheck(session.isWholeLibrary ? null : session.listSongIds);
-        return check.isAvailable ? ShuffleKind.similarity : ShuffleKind.off;
+        final check = await _playingSimilarityCheck();
+        return (next: check.isAvailable ? ShuffleKind.similarity : ShuffleKind.off, check: check);
       case ShuffleKind.similarity:
-        return ShuffleKind.off;
+        return (next: ShuffleKind.off, check: null);
     }
+  }
+
+  /// [_similarityCheck] for the songs a shuffle of what plays now covers.
+  Future<SimilarityCheck> _playingSimilarityCheck() {
+    final session = _ref.read(playerControllerProvider);
+    return _similarityCheck(session.isWholeLibrary ? null : session.listSongIds);
   }
 
   /// The Shuffle button on the media notification and the lock screen.
   Future<void> onNotificationTap() async {
-    final kind = await kindAfterNotificationTap();
+    final kind = await kindAfterTap();
     await _controller.setShuffle(kind);
     await _announce(kind);
   }
@@ -192,7 +204,13 @@ class ShuffleFlow {
 
   /// The snackbar after a shuffle change: "Shuffling 6 songs from playlist “Late night”" with
   /// "Options" (opens the sheet for what plays now), or "Shuffle off · back to the list order".
-  Future<void> _announce(ShuffleKind kind) async {
+  /// After a tap of Now playing's button ([isButtonTap]) it says what the kind is instead
+  /// ([shuffleTapMessage]), from [check] on the songs the shuffle covers.
+  Future<void> _announce(
+    ShuffleKind kind, {
+    bool isButtonTap = false,
+    SimilarityCheck? check,
+  }) async {
     final key = _ref.read(rootNavigatorKeyProvider);
     // The app is not on screen yet: nobody to tell.
     if (key.currentContext == null) return;
@@ -202,24 +220,25 @@ class ShuffleFlow {
     final count = kind == ShuffleKind.similarity
         ? await _ref
               .read(soundRepositoryProvider)
-              .analysedSongCount(
-                session.isWholeLibrary ? null : session.listSongIds,
-              )
+              .analysedSongCount(session.isWholeLibrary ? null : session.listSongIds)
         : session.listSongIds.length;
     final context = key.currentContext;
     if (context == null || !context.mounted) return;
     final l10n = AppLocalizations.of(context);
+    final message = shuffleMessage(
+      l10n,
+      kind: kind,
+      source: session.source,
+      name: session.listName ?? '',
+      count: count,
+      isWholeLibrary: session.isWholeLibrary,
+      libraryCount: libraryCount,
+    );
     showAppSnackBar(
       context,
-      message: shuffleMessage(
-        l10n,
-        kind: kind,
-        source: session.source,
-        name: session.listName ?? '',
-        count: count,
-        isWholeLibrary: session.isWholeLibrary,
-        libraryCount: libraryCount,
-      ),
+      message: isButtonTap
+          ? shuffleTapMessage(l10n, kind: kind, listMessage: message, check: check)
+          : message,
       actionLabel: l10n.shuffleOptions,
       onUndo: kind == ShuffleKind.off
           ? null

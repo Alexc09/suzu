@@ -197,7 +197,7 @@ class NowPlayingControls extends ConsumerWidget {
             children: [
               _ShuffleButton(
                 kind: shuffleKind,
-                onTap: () => ref.read(nowPlayingHostProvider).toggleShuffle(),
+                onTap: () => ref.read(nowPlayingHostProvider).tapShuffle(),
                 onLongPress: () => ref.read(nowPlayingHostProvider).chooseShuffle(context),
               ),
               skip(AppIcons.skipPrevious, l10n.previous, () => actions().previous()),

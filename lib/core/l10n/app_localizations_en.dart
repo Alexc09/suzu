@@ -5191,6 +5191,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String shuffleSnackTapAgain(String message) {
+    return '$message · Tap again for Shuffle by similarity';
+  }
+
+  @override
+  String get shuffleSnackSimilarityExplained =>
+      'Shuffle by similarity · Each next song sounds like the one before.';
+
+  @override
+  String shuffleSnackSimilarityExplainedPartial(int analysed, int total) {
+    return 'Shuffle by similarity · Each next song sounds like the one before. $analysed of $total are analysed; the rest play after them.';
+  }
+
+  @override
+  String get shuffleTapHintTurnOn => 'turn on Shuffle';
+
+  @override
+  String get shuffleTapHintNext => 'change shuffle';
+
+  @override
+  String get shuffleTapHintTurnOff => 'turn shuffle off';
+
+  @override
   String get shuffleMoreWays => 'More ways to shuffle';
 
   @override

@@ -202,35 +202,100 @@ void main() {
     },
   );
 
-  group('Now playing\'s tap', () {
-    testWidgets('turns plain Shuffle on, then off back to the list order', (
+  group('Now playing\'s tap goes round', () {
+    Future<void> playLateNight(WidgetTester tester, {Set<int>? untagged}) =>
+        tester.runAsync(() async {
+          if (untagged != null) {
+            await seedClusterEmbeddings(h, clusterCount: 2, untaggedIndexes: untagged);
+          }
+          await h.controller.playSongs(h.songIds, listName: 'Late night');
+        });
+
+    testWidgets('Off → Shuffle → Shuffle by similarity → Off, each message saying what it is', (
       tester,
     ) async {
       await start(tester);
-      await tester.runAsync(
-        () => h.controller.playSongs(h.songIds, listName: 'Late night'),
-      );
-      await run(tester, () => flow().toggleShuffle());
+      await playLateNight(tester, untagged: const {});
+
+      await run(tester, () => flow().tapShuffle());
       expect(h.session.shuffleKind, ShuffleKind.random);
       expect(h.queue, isNot(h.songIds));
-      expect(find.text('Shuffling 8 songs from “Late night”'), findsOneWidget);
+      expect(
+        find.text('Shuffling 8 songs from “Late night” · Tap again for Shuffle by similarity'),
+        findsOneWidget,
+      );
+      expect(find.text('Options'), findsOneWidget);
 
-      await run(tester, () => flow().toggleShuffle());
+      await run(tester, () => flow().tapShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.similarity);
+      expect(
+        find.text('Shuffle by similarity · Each next song sounds like the one before.'),
+        findsOneWidget,
+        reason: 'every song is analysed, so nothing is added about the rest',
+      );
+      expect(find.text('Options'), findsOneWidget);
+
+      await run(tester, () => flow().tapShuffle());
       expect(h.session.shuffleKind, ShuffleKind.off);
       expect(h.queue, h.songIds);
       expect(find.text('Shuffle off · back to the list order'), findsOneWidget);
       expect(find.text('Options'), findsNothing);
     });
 
-    testWidgets('turns Shuffle by similarity off too', (tester) async {
+    testWidgets('with some songs not analysed, the message says how many are', (tester) async {
       await start(tester);
-      await tester.runAsync(() async {
-        await seedClusterEmbeddings(h, clusterCount: 2);
-        await h.controller.playSongs(h.songIds, listName: 'Late night');
-        await h.controller.setShuffle(ShuffleKind.similarity);
-      });
-      await run(tester, () => flow().toggleShuffle());
+      await playLateNight(tester, untagged: const {5, 6});
+      await run(tester, () => flow().tapShuffle());
+      await run(tester, () => flow().tapShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.similarity);
+      expect(
+        find.text(
+          'Shuffle by similarity · Each next song sounds like the one before. '
+          '6 of 8 are analysed; the rest play after them.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('with no song analysed, Shuffle by similarity is left out of the round', (
+      tester,
+    ) async {
+      await start(tester);
+      await playLateNight(tester);
+      await run(tester, () => flow().tapShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.random);
+      expect(find.text('Shuffling 8 songs from “Late night”'), findsOneWidget);
+      expect(find.textContaining('Tap again'), findsNothing);
+
+      await run(tester, () => flow().tapShuffle());
       expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+
+    testWidgets('with the AI features off, Shuffle by similarity is left out too', (tester) async {
+      await start(tester, isAiOn: false);
+      await playLateNight(tester, untagged: const {});
+      await run(tester, () => flow().tapShuffle());
+      expect(find.textContaining('Tap again'), findsNothing);
+      await run(tester, () => flow().tapShuffle());
+      expect(h.session.shuffleKind, ShuffleKind.off);
+    });
+
+    testWidgets('goes the same round as the notification\'s button', (tester) async {
+      await start(tester);
+      await playLateNight(tester, untagged: const {});
+      final seen = <ShuffleKind>[];
+      for (var i = 0; i < 3; i++) {
+        final notificationNext = (await tester.runAsync(() => flow().kindAfterTap()))!;
+        await run(tester, () => flow().tapShuffle());
+        expect(h.session.shuffleKind, notificationNext);
+        seen.add(h.session.shuffleKind);
+      }
+      expect(seen, [ShuffleKind.random, ShuffleKind.similarity, ShuffleKind.off]);
+
+      // And the notification's tap goes on from where the player's button left it.
+      await run(tester, () => flow().tapShuffle());
+      await run(tester, () => flow().onNotificationTap());
+      expect(h.session.shuffleKind, ShuffleKind.similarity);
     });
   });
 
@@ -305,16 +370,12 @@ void main() {
 
   // Each queue command reaches the phone's media notification: these must cost the
   // same few calls at any queue size.
-  testWidgets('600 songs: tap on, tap off and the AI-off fallback each cost '
+  testWidgets('600 songs: each tap of the round and the AI-off fallback cost '
       'two player calls', (tester) async {
     await start(tester, songCount: 600);
     await tester.runAsync(() async {
       await seedClusterEmbeddings(h, clusterCount: 3);
-      await h.controller.playSongs(
-        h.songIds,
-        listName: 'Late night',
-        startIndex: 1,
-      );
+      await h.controller.playSongs(h.songIds, listName: 'Late night', startIndex: 1);
     });
     Future<int> commandsFor(Future<void> Function() change) async {
       final before = h.player.commandCount;
@@ -322,11 +383,12 @@ void main() {
       return h.player.commandCount - before;
     }
 
-    expect(await commandsFor(() => flow().toggleShuffle()), 2);
-    expect(await commandsFor(() => flow().toggleShuffle()), 2);
-    await tester.runAsync(
-      () => h.controller.setShuffle(ShuffleKind.similarity),
-    );
+    expect(await commandsFor(() => flow().tapShuffle()), 2);
+    expect(await commandsFor(() => flow().tapShuffle()), 2);
+    expect(h.session.shuffleKind, ShuffleKind.similarity);
+    expect(await commandsFor(() => flow().tapShuffle()), 2);
+    expect(h.session.shuffleKind, ShuffleKind.off);
+    await tester.runAsync(() => h.controller.setShuffle(ShuffleKind.similarity));
     expect(await commandsFor(() => flow().onAiTurnedOff()), 2);
     expect(h.queue.toSet(), h.songIds.toSet());
     expect(h.player.state.currentIndex, 1);

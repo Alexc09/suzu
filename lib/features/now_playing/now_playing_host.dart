@@ -28,8 +28,9 @@ abstract interface class NowPlayingHost {
   /// (a long-press of the shuffle button).
   Future<void> chooseShuffle(BuildContext context);
 
-  /// Turns plain Shuffle on, or any shuffle off (a tap of the shuffle button).
-  Future<void> toggleShuffle();
+  /// A tap of the shuffle button: goes on to the next kind, Off → Shuffle → Shuffle by
+  /// similarity → Off, as the notification's button does.
+  Future<void> tapShuffle();
 
   /// Puts [songIds] right after the current song, in order (More like this › Play these next).
   Future<void> playAllNext(List<int> songIds);
@@ -78,7 +79,7 @@ class UnwiredNowPlayingHost implements NowPlayingHost {
   Future<void> chooseShuffle(BuildContext context) async => _unwired();
 
   @override
-  Future<void> toggleShuffle() async => _unwired();
+  Future<void> tapShuffle() async => _unwired();
 
   @override
   Future<void> playAllNext(List<int> songIds) async => _unwired();

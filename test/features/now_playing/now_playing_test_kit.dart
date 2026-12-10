@@ -84,7 +84,7 @@ class _IdleTimer implements Timer {
 /// Records every call Now playing makes on its host.
 class RecordingNowPlayingHost implements NowPlayingHost {
   int chooseShuffleCount = 0;
-  int toggleShuffleCount = 0;
+  int tapShuffleCount = 0;
   final List<List<int>> playAllNextCalls = [];
   int openQueueCount = 0;
   int openEffectsCount = 0;
@@ -96,7 +96,7 @@ class RecordingNowPlayingHost implements NowPlayingHost {
   Future<void> chooseShuffle(BuildContext context) async => chooseShuffleCount++;
 
   @override
-  Future<void> toggleShuffle() async => toggleShuffleCount++;
+  Future<void> tapShuffle() async => tapShuffleCount++;
 
   @override
   Future<void> playAllNext(List<int> songIds) async => playAllNextCalls.add(songIds);
