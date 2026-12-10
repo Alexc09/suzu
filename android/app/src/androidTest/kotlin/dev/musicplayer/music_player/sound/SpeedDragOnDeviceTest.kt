@@ -62,7 +62,7 @@ class SpeedDragOnDeviceTest {
         controller = player
         // Skip silence is on in the last 15 s of each song (EdgeSilence), so it switches on and off here too.
         choices.save(choicesBefore.copy(isSkipSilenceOn = true))
-        onMain { engine.setSoundEffects(SoundEffects(true, 60, ReverbRoom.HALL, 50, 50, 50, 50, 50, 50, emptyMap())) }
+        onMain { engine.setSoundEffects(SoundEffects(true, 60, ReverbRoom.HALL, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, emptyMap())) }
         onMain { player.setMediaItems(items); player.prepare(); player.play() }
         Thread.sleep(2_000)
         repeat(ROUNDS) { round ->

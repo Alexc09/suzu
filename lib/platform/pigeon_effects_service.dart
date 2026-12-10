@@ -75,6 +75,10 @@ SoundEffects _fromBridge(pg.SoundEffects effects) => SoundEffects(
   lowerVocals: effects.lowerVocals,
   stereoWidth: effects.stereoWidth,
   lofi: effects.lofi,
+  compressor: effects.compressor,
+  eightD: effects.eightD,
+  filter: effects.filter,
+  phaser: effects.phaser,
   settings: {
     for (final MapEntry(:key, :value) in effects.settings.entries)
       if (_settingsByName.containsKey(key)) _settingsByName[key]!: value,
@@ -98,5 +102,9 @@ pg.SoundEffects _toBridge(SoundEffects effects) => pg.SoundEffects(
   lowerVocals: effects.lowerVocals,
   stereoWidth: effects.stereoWidth,
   lofi: effects.lofi,
+  compressor: effects.compressor,
+  eightD: effects.eightD,
+  filter: effects.filter,
+  phaser: effects.phaser,
   settings: {for (final MapEntry(:key, :value) in effects.settings.entries) key.name: value},
 );

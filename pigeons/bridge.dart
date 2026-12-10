@@ -883,6 +883,10 @@ class SoundEffects {
     required this.lowerVocals,
     required this.stereoWidth,
     required this.lofi,
+    required this.compressor,
+    required this.eightD,
+    required this.filter,
+    required this.phaser,
     required this.settings,
   });
 
@@ -898,6 +902,12 @@ class SoundEffects {
   /// -100 (mono) to 100 (double), 0 = original.
   int stereoWidth;
   int lofi;
+
+  /// 0-100 each; 0 = off.
+  int compressor;
+  int eightD;
+  int filter;
+  int phaser;
 
   /// Each effect's own settings ("More controls") by name (`reverbDecay`, `delayFeedback`, ...), only those that
   /// differ from the standard; names the app does not know are dropped.

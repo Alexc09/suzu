@@ -35,7 +35,7 @@ object SoundSettingsCodec {
     /** A new phone's effects. The room is the design's first one. */
     val NO_EFFECTS = SoundEffects(
         isOn = false, reverb = 0, room = ReverbRoom.STAGE, delay = 0, chorus = 0, flanger = 0, lowerVocals = 0, stereoWidth = 0, lofi = 0,
-        settings = emptyMap(),
+        compressor = 0, eightD = 0, filter = 0, phaser = 0, settings = emptyMap(),
     )
 
     fun encode(outputs: Collection<KnownOutput>, effects: SoundEffects): String {
@@ -53,6 +53,9 @@ object SoundSettingsCodec {
         return try {
             val json = JSONObject(text).getJSONObject("effects")
             fun percent(name: String, lowest: Long = 0) = json.getLong(name).coerceIn(lowest, FULL_PERCENT)
+
+            // Files from before these effects have no key: off.
+            fun newPercent(name: String) = json.optLong(name, 0).coerceIn(0, FULL_PERCENT)
             SoundEffects(
                 isOn = json.getBoolean("isOn"),
                 reverb = percent("reverb"),
@@ -63,6 +66,10 @@ object SoundSettingsCodec {
                 lowerVocals = percent("lowerVocals"),
                 stereoWidth = percent("stereoWidth", lowest = -FULL_PERCENT),
                 lofi = percent("lofi"),
+                compressor = newPercent("compressor"),
+                eightD = newPercent("eightD"),
+                filter = newPercent("filter"),
+                phaser = newPercent("phaser"),
                 settings = decodeSettings(json.optJSONObject("settings")),
             )
         } catch (e: JSONException) {
@@ -89,6 +96,10 @@ object SoundSettingsCodec {
         .put("lowerVocals", effects.lowerVocals)
         .put("stereoWidth", effects.stereoWidth)
         .put("lofi", effects.lofi)
+        .put("compressor", effects.compressor)
+        .put("eightD", effects.eightD)
+        .put("filter", effects.filter)
+        .put("phaser", effects.phaser)
         .put("settings", JSONObject(EngineSetting.known(effects.settings)))
 
     /** The outputs in [text]; empty for an empty or unreadable file. */

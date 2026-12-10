@@ -1,5 +1,7 @@
 package dev.musicplayer.music_player.sound
 
+import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import dev.musicplayer.music_player.bridge.ReverbRoom
 import dev.musicplayer.music_player.bridge.SoundEffects
 import org.junit.After
@@ -134,26 +136,42 @@ class EffectsInProcessorTest {
 
     @Test
     fun `amounts out of range are clamped before they reach the engine`() {
-        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, emptyMap())
+        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, 250, -1, 100, 30, emptyMap())
         val targets = EffectTargets.of(tooMuch)
-        assertEquals(EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL), targets)
+        assertEquals(
+            EffectTargets(
+                0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL,
+                // The Filter tile at 100 % (clamped): low-pass at 200 Hz (TileMeanings).
+                settings = EngineSettings.of(TileMeanings.engineSettings(emptyMap(), 100)),
+                compressor = 1f, eightD = 0f, filter = 1f, phaser = 0.3f,
+            ),
+            targets,
+        )
     }
 
     @Test
     fun `each setting reaches the engine in the place of its C++ Setting, the others standard`() {
-        val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
+        val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
         val values = EffectTargets.of(effects).settings.values
-        assertEquals(21, values.size)
+        assertEquals(38, values.size)
         assertEquals(6f, values[0], 0f)    // kReverbDecay
         assertEquals(80f, values[20], 0f)  // kWidthMonoBass
-        assertEquals(19, values.count { it.isNaN() })
-        assertEquals(EngineSettings.STANDARD, EffectTargets.of(effects.copy(settings = emptyMap())).settings)
+        // The filter's cutoff and Q always come from its tile (TileMeanings).
+        assertEquals(34, values.count { it.isNaN() })
+        assertEquals(20_000f, values[31], 0.01f)  // kFilterCutoff: the Filter tile at 0
+        assertEquals(
+            EngineSettings.of(TileMeanings.engineSettings(emptyMap(), 0)),
+            EffectTargets.of(effects.copy(settings = emptyMap())).settings,
+        )
         // The C++ order (effect_settings.h): a new name only ever goes at the end.
         assertEquals(
             listOf(
                 "reverbDecay", "reverbPreDelay", "reverbHighCut", "reverbSize", "delayTime", "delayFeedback", "delayPingPong",
                 "delayTone", "chorusRate", "chorusDepth", "flangerRate", "flangerDepth", "flangerFeedback", "lofiCutoff",
                 "lofiWowFlutter", "lofiDrive", "lofiCrackle", "lofiHiss", "vocalsBand", "vocalsCut", "widthMonoBass",
+                "compressorThreshold", "compressorRatio", "compressorAttack", "compressorRelease", "compressorDetector",
+                "eightDRate", "eightDSync", "eightDBeats", "eightDDepth", "filterType", "filterCutoff", "filterResonance",
+                "phaserRate", "phaserDepth", "phaserFeedback", "phaserStages", "phaserSpread",
             ),
             EngineSetting.entries.map { it.key },
         )
@@ -187,5 +205,56 @@ class EffectsInProcessorTest {
         harness.feed(stereo)
         assertEquals(listOf(false, true, false), monoNews)
         assertEquals(1f, engine.targets.last().width, 0f)
+    }
+
+    private val monoTone = ProcessorHarness.sine(440.0, 0.5, 0.1, channelCount = 1)
+
+    /** Each one-channel sample on both channels, as [scale] of it. */
+    private fun onBothChannels(samples: FloatArray, scale: Float = 1f) = FloatArray(samples.size * 2) { samples[it / 2] * scale }
+
+    @Test
+    fun `a one-channel file stays one channel, bit for bit, while 8D is off`() {
+        val processor = processor(hall)
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        harness.feed(monoTone)
+        assertFalse(processor.takeStereoSwitch())
+        processor.setEffects(EffectTargets.OFF)
+        waitForWorker()
+        harness.feed(monoTone)
+        assertArrayEquals(FloatArray(monoTone.size) { monoTone[it] / 2 } + monoTone, harness.finish(), 0f)
+    }
+
+    @Test
+    fun `a one-channel file goes out on two channels when 8D is on from the start`() {
+        val processor = processor(EffectTargets(eightD = 1f))
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        assertFalse(processor.takeStereoSwitch())
+        harness.feed(monoTone)
+        assertArrayEquals(onBothChannels(monoTone, 0.5f), harness.finish(), 0f)
+    }
+
+    @Test
+    fun `8D switched on during a one-channel file asks the sink once to configure again, then plays on two channels`() {
+        val processor = processor(hall)
+        val harness = ProcessorHarness(processor, channelCount = 1)
+        harness.feed(monoTone)
+        processor.setEffects(EffectTargets(eightD = 1f))
+        waitForWorker()
+        assertTrue(processor.takeStereoSwitch())
+        assertFalse("only once", processor.takeStereoSwitch())
+        // What the sink's drain, configure and flush do.
+        harness.finish()
+        assertEquals(2, processor.configure(AudioFormat(44_100, 1, C.ENCODING_PCM_FLOAT)).channelCount)
+        processor.flush()
+        assertFalse(processor.takeStereoSwitch())
+        harness.feed(monoTone)
+        assertArrayEquals(FloatArray(monoTone.size) { monoTone[it] / 2 } + onBothChannels(monoTone, 0.5f), harness.finish(), 0f)
+    }
+
+    @Test
+    fun `a two-channel file never asks for a switch`() {
+        val processor = processor(EffectTargets(eightD = 1f))
+        ProcessorHarness(processor).feed(tone)
+        assertFalse(processor.takeStereoSwitch())
     }
 }

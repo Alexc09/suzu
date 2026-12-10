@@ -1,16 +1,20 @@
-// The effects of one player, in the order vocals, width, lo-fi, chorus, flanger, delay, reverb, and the loudness
-// correction. Two threads use it:
+// The effects of one player, in the order compressor, vocals, width, lo-fi, chorus, flanger, phaser, 8D, delay, reverb,
+// filter, and the loudness correction (README.md, Chain). Two threads use it:
 //   audio  Start, SetTargets, Process: never wait. Only Start may allocate (a new sample rate, or a fresh start after a
 //          change while paused); no sound passes then.
 //   worker Prepare: builds what is needed while music plays, and frees what is not needed any more.
-// Memory is held only for what is in use, in parts: the six small effects, and each reverb (a room with its length, gap
+// Memory is held only for what is in use, in parts: the small effects, and each reverb (a room with its length, gap
 // and size; another one is built and crossfaded). The worker hands a new part over in `arriving`; the audio thread gives
 // back a part that has faded out in `leaving`.
 #pragma once
 #include <array>
 #include <atomic>
 #include <memory>
+#include "compressor_stage.h"
 #include "effect_stages.h"
+#include "eight_d_stage.h"
+#include "filter_stage.h"
+#include "phaser_stage.h"
 #include "loudness_correction.h"
 
 // Shares from 0 (off) to 1; width from -1 (mono) over 0 (original) to 1.
@@ -20,8 +24,12 @@ struct EffectTargets {
     float beatSeconds = kUsualBeatSeconds;  // of the sound as it arrives here, so after a change of speed
     float level = 1;           // the gain the sound already got (levelling, preamp)
     Settings settings = StandardSettings();  // each effect's own; NaN = standard
+    float compressor = 0, eightD = 0, filter = 0, phaser = 0;  // added after the others, so older lists keep their places
 
-    bool IsAnyOn() const { return vocals > 0 || width != 0 || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0; }
+    bool IsAnyOn() const {
+        return vocals > 0 || width != 0 || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0 || compressor > 0 || eightD > 0 ||
+               filter > 0 || phaser > 0;
+    }
     int RoomInUse() const { return reverb > 0 ? room : -1; }
 };
 
@@ -29,9 +37,11 @@ struct EffectTargets {
 struct SmallEffects {
     const int rate;
     Vocals vocals; Width width; Lofi lofi; Chorus chorus; Flanger flanger; Delay delay;
+    Compressor compressor; EightD eightD; Filter filter; Phaser phaser;
     Glide output;  // the loudness correction
     explicit SmallEffects(int hz)
-        : rate(hz), vocals(hz), width(hz), lofi(hz), chorus(hz), flanger(hz), delay(hz), output(hz) { output.JumpTo(1); }
+        : rate(hz), vocals(hz), width(hz), lofi(hz), chorus(hz), flanger(hz), delay(hz), compressor(hz), eightD(hz), filter(hz), phaser(hz),
+          output(hz) { output.JumpTo(1); }
     uint64_t Key() const { return 0; }
 };
 // One reverb, built for one room and its length, gap and size.

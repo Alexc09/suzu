@@ -8492,6 +8492,30 @@ abstract class AppLocalizations {
   /// **'Stereo width'**
   String get effectsStereoWidth;
 
+  /// An effect: evens out loud and quiet parts (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Compressor'**
+  String get effectsCompressor;
+
+  /// An effect: the sound circles around the head (the name listeners use).
+  ///
+  /// In en, this message translates to:
+  /// **'8D'**
+  String get effectsEightD;
+
+  /// An effect: keeps only the lows, the highs or a band in between (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get effectsFilter;
+
+  /// An effect: a sweeping, swirling sound (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Phaser'**
+  String get effectsPhaser;
+
   /// Screen reader: the three buttons in Reverb's tile.
   ///
   /// In en, this message translates to:
@@ -8870,6 +8894,174 @@ abstract class AppLocalizations {
   /// **'Keeps frequencies below this in mono, so the bass stays tight.'**
   String get effectsMonoBassHint;
 
+  /// Compressor setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold'**
+  String get effectsThreshold;
+
+  /// Under Threshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Level above which it turns loud parts down, so a lower threshold evens out more of the song.'**
+  String get effectsThresholdHint;
+
+  /// Compressor setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Ratio'**
+  String get effectsRatio;
+
+  /// Under Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'How strongly loud parts are turned down. At 4:1, 4 dB over the threshold comes out as 1 dB.'**
+  String get effectsRatioHint;
+
+  /// The compressor's ratio, e.g. 4:1.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}:1'**
+  String effectsRatioValue(String value);
+
+  /// Compressor setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Attack'**
+  String get effectsAttack;
+
+  /// Under Attack.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast it turns a loud sound down, so a slower attack lets drum hits through.'**
+  String get effectsAttackHint;
+
+  /// Compressor setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get effectsRelease;
+
+  /// Under Release.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast it lets go after a loud sound.'**
+  String get effectsReleaseHint;
+
+  /// At the top of the compressor's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount on the tile mixes it with the original. Make-up gain is automatic, so it stays about as loud.'**
+  String get effectsCompressorSettingsNote;
+
+  /// Under 8D's Rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed of the turn round your head. At 0.1 Hz, one turn takes 10 s.'**
+  String get effectsEightDRateHint;
+
+  /// 8D setting, a switch: each turn lasts whole bars of the song.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync to beat'**
+  String get effectsEightDSync;
+
+  /// Under Sync to beat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds the Rate, so each turn lasts a whole number of bars of the song.'**
+  String get effectsEightDSyncHint;
+
+  /// At the top of 8D's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount on the tile sets how far round your head the sound moves. Best with headphones.'**
+  String get effectsEightDSettingsNote;
+
+  /// Filter setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get effectsFilterType;
+
+  /// Under the filter's Type.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-pass cuts the highs, high-pass cuts the lows, band-pass keeps only the middle.'**
+  String get effectsFilterTypeHint;
+
+  /// A choice of the filter's Type (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'High-pass'**
+  String get effectsHighPass;
+
+  /// A choice of the filter's Type (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Band-pass'**
+  String get effectsBandPass;
+
+  /// Filter setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Resonance'**
+  String get effectsResonance;
+
+  /// Under Resonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosts the frequencies at the cutoff, so the filter sounds sharper.'**
+  String get effectsResonanceHint;
+
+  /// At the top of the filter's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount on the tile moves the cutoff: more cuts more away.'**
+  String get effectsFilterSettingsNote;
+
+  /// The Filter tile's value with High-pass.
+  ///
+  /// In en, this message translates to:
+  /// **'Above {frequency}'**
+  String effectsAbove(String frequency);
+
+  /// The Filter tile's value with Band-pass.
+  ///
+  /// In en, this message translates to:
+  /// **'{low}–{high}'**
+  String effectsFrequencyRange(String low, String high);
+
+  /// Under the phaser's Rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed of the sweep.'**
+  String get effectsPhaserRateHint;
+
+  /// Under the phaser's Depth.
+  ///
+  /// In en, this message translates to:
+  /// **'Range of the sweep.'**
+  String get effectsPhaserDepthHint;
+
+  /// Under the phaser's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeds the sweep back in, so the swirl rings more.'**
+  String get effectsPhaserFeedbackHint;
+
+  /// Phaser setting (audio term).
+  ///
+  /// In en, this message translates to:
+  /// **'Stages'**
+  String get effectsStages;
+
+  /// Under Stages.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of notches in the sweep, so more stages swirl deeper.'**
+  String get effectsStagesHint;
+
   /// A choice of Delay's Time.
   ///
   /// In en, this message translates to:
@@ -9031,6 +9223,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A lot'**
   String get effectsEndALot;
+
+  /// Low end of the compressor's Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle'**
+  String get effectsEndGentle;
+
+  /// High end of the compressor's Ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get effectsEndHard;
+
+  /// Low end of the filter's Resonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get effectsEndSmooth;
+
+  /// High end of the filter's Resonance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get effectsEndRinging;
+
+  /// High end of the phaser's Feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp'**
+  String get effectsEndSharp;
 
   /// Title of the equalizer page (equalizer, headphone correction, loudness levelling).
   ///

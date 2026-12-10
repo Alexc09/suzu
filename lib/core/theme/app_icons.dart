@@ -68,6 +68,7 @@ abstract final class AppIcons {
   static const IconData cloudDone = IconData(0xe2bf, fontFamily: fontFamily); // cloud_done
   static const IconData cloudOff = IconData(0xe2c1, fontFamily: fontFamily); // cloud_off
   static const IconData codeIcon = IconData(0xe86f, fontFamily: fontFamily); // code
+  static const IconData compress = IconData(0xe94d, fontFamily: fontFamily); // compress
   static const IconData computer = IconData(0xe30a, fontFamily: fontFamily); // computer
   static const IconData contentCut = IconData(0xe14e, fontFamily: fontFamily); // content_cut
   static const IconData createNewFolder = IconData(
@@ -222,6 +223,7 @@ abstract final class AppIcons {
   static const IconData systemUpdate = IconData(0xf072, fontFamily: fontFamily); // system_update
   static const IconData tag = IconData(0xe9ef, fontFamily: fontFamily); // tag
   static const IconData task = IconData(0xf075, fontFamily: fontFamily); // task
+  static const IconData threeSixty = IconData(0xe577, fontFamily: fontFamily); // 360
   static const IconData timer = IconData(0xe425, fontFamily: fontFamily); // timer
   static const IconData timerOff = IconData(0xe426, fontFamily: fontFamily); // timer_off
   static const IconData titleIcon = IconData(0xe264, fontFamily: fontFamily); // title
@@ -240,6 +242,7 @@ abstract final class AppIcons {
   static const IconData volumeDown = IconData(0xe04d, fontFamily: fontFamily); // volume_down
   static const IconData volumeUp = IconData(0xe050, fontFamily: fontFamily); // volume_up
   static const IconData warning = IconData(0xf083, fontFamily: fontFamily); // warning
+  static const IconData waves = IconData(0xe176, fontFamily: fontFamily); // waves
   static const IconData wbTwilight = IconData(0xe1c6, fontFamily: fontFamily); // wb_twilight
   static const IconData wifiOff = IconData(0xe648, fontFamily: fontFamily); // wifi_off
   static const IconData zoomIn = IconData(0xe8ff, fontFamily: fontFamily); // zoom_in

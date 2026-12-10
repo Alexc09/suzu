@@ -1,19 +1,27 @@
 # effects: the sound effects of playback
 
 `libeffects.so` runs the effects between the equalizer and the limiter (`sound/EffectsStep.kt`, through
-`NativeEffects`): reverb with three rooms, delay, chorus, flanger, lower the vocals, stereo width and
-lo-fi. How it is used is in docs/architecture.md, Sound engine.
+`NativeEffects`): reverb with three rooms, delay, chorus, flanger, lower the vocals, stereo width,
+lo-fi, compressor, 8D, filter and phaser. How it is used is in docs/architecture.md, Sound engine.
+
+## Chain
+Compressor, vocals, width, lo-fi, chorus, flanger, phaser, 8D, delay, reverb, filter, then the loudness correction. The
+compressor comes first, so it evens the song itself and not the echoes the others add; the phaser sits with the other
+sweeps; 8D comes before the echoes and the reverb, so the sound moves inside the room instead of the room moving; the
+filter comes last, on the whole sound with its echoes and reverb, like a DJ's filter. An effect that is off does not run,
+so the chain plays bit for bit as before with the four added ones off.
 
 | Path | What |
 |---|---|
 | `effect_settings.h` | Each effect's own settings: list, ranges, rooms and size points |
 | `effects_engine.h`, `.cpp` | The whole chain for one player: settings, the two threads, the loudness correction |
 | `effect_stages.h` | Each effect, tuned in seconds and Hz for any sample rate from 8 to 384 kHz |
+| `compressor_stage.h`, `eight_d_stage.h`, `filter_stage.h`, `phaser_stage.h` | The four added effects, the same way |
 | `loudness_correction.h` | How much louder each effect makes a song |
 | `effects_jni.cpp`, `exports.map` | JNI glue; only `Java_*` is exported |
 | `third_party/DaisySP` | Chorus, flanger, one-pole filter and delay line of https://github.com/electro-smith/DaisySP (MIT), commit `2c72eaf9eac5` |
 | `third_party/CloudSeedCore` | The reverb of https://github.com/GhostNoteAudio/CloudSeedCore (MIT), commit `deb21ded9eb7` |
-| `test/` | Desktop test, with the original chain's sound in `reference.f32` (`make_reference.sh`) |
+| `test/` | Desktop test, with the original chain's sound in `reference.f32` (`make_reference.sh`); the added effects' checks in `new_effects_checks.h` |
 
 ## Settings
 Each effect has its own settings (`effect_settings.h`; the order is shared with `NativeEffects.kt`). NaN is the
@@ -54,6 +62,43 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
   same all-pass, so the level stays even across the crossover. Sides at width 100%, 150 Hz: 40 Hz 0.0 dB,
   100 Hz +1.3, 150 Hz +3.5, from 300 Hz +6.0 (off: +6.0 everywhere). Narrower needs no crossover; between the two
   the sound crossfades.
+- Compressor: threshold -60 to 0 dB (standard -24), ratio 1 to 20 (4), attack 0.1 to 100 ms (10), release 10 to
+  1000 ms (150), detector peak or RMS (RMS over 10 ms; the screens show no knob for it); soft knee 6 dB, both sides the
+  same gain. The tile's amount mixes the compressed sound with the original (parallel compression): 100% is the
+  compressed sound alone, and the make-up is on the compressed part only. The make-up is the reduction of a sound at
+  -15 dBFS RMS (`kTypicalLevelDb`), plus the table `kCompressorDb`. A 1 kHz tone at the start amount (50%), standard
+  knobs, after the correction: -40 and -30 dBFS +3.3 dB, -20 dBFS +1.4, -15 -0.7, -10 -2.4, -6 -3.4. Level after the
+  correction: test song -0.1 dB, pink noise at -14 dBFS -1.5, -18 0.0, -24 +2.5 (a quiet song is lifted: that is the
+  make-up).
+- 8D: rate 0.02 to 2 circles a second (standard 0.15, about 7 s a circle; the screens go from 0.05 to 1). In time with
+  the beat (sync) the rate is rounded to the nearest whole number of bars (4 beats) a circle, at least one; a tempo that
+  is no number or outside 20 to 400 BPM at half to twice the speed plays as 120 BPM. Beats per circle (`kEightDBeats`)
+  is not used. Depth 0 to 100% (100; the screens show no knob for it): how far it swings. The amount moves the two sides
+  from where they are onto the one path, so 0 is the original, the tile's amount is how far round the head the sound
+  goes, and a mono song circles too (a file with one channel keeps only the left side, as every effect does, so it is
+  heard as a slow swell). Equal-power pan, the far ear later by up to 0.6 ms and duller (a 1.5 kHz low-pass mixed in up
+  to 60%). Mono noise at the start amount (70%), one circle: near ear +4.3 dB, far ear -7.3 dB, far ear later by
+  0.23 ms at the sides. Level after the correction (`kEightDDb`): test song +0.1 dB, mono noise +1.3, wide (unrelated)
+  noise -1.3, whatever rate.
+- Filter: low-pass, high-pass or band-pass (standard low-pass), cutoff 20 Hz to 20 kHz (1 kHz; never above 0.45 × the
+  rate), resonance Q 0.01 to 10 (0.7, no peak). The cutoff glides in octaves and the filter follows it every sample; a
+  new type crossfades in 8 ms. Band-pass is 0 dB at the cutoff, so its resonance narrows it. At 1 kHz: low-pass Q 0.7
+  -3.1 dB at 1 kHz, -12.4 at 2 kHz; Q 10 +20 dB at the cutoff; band-pass Q 10 -33 dB an octave away. The amount mixes it
+  in (100% is the filter alone). The screens' tile is the cutoff instead: Kotlin (`TileMeanings`) sends 100% while the
+  tile is on and works out the cutoff from the tile (low-pass 20 kHz × 0.01^x, high-pass 20 Hz × 100^x, band-pass the
+  centre of 20 Hz × 35^x to 20 kHz × 0.07^x with the Q that puts its -3 dB points there) and the Q from the Resonance
+  knob (0 to 100%: Q 0.71 to 10 by log; band-pass: its edges' Q times the knob's Q over the standard's). Its loudness
+  correction is worked out from the settings (`Filter::LouderDb`, a music-like spectrum), turning it up by at most 6 dB:
+  at the start amount (low-pass 2 kHz, Q 1.2) test song +0.7 dB, pink noise -0.2.
+- Phaser: rate 0.05 to 4 Hz (standard 0.3), depth 0 to 100% (60; 100 sweeps 2.5 octaves either side of 800 Hz),
+  feedback 0 to 90% (30), stages 4, 6 or 8 (6; another count crossfades), spread 0 to 100% (50; the right sweep ahead
+  by up to half a turn; the screens show no knob for it). Notches at depth 60, 6 stages: 76-606 Hz, 283-2263 Hz and
+  1056 Hz-8.4 kHz. A tone over one sweep at the start amount (40%): -6.4 to +2.8 dB; at 100%: down to -37 to -45 dB
+  (whole notches). What comes back is capped at 4 × full scale: at 90% feedback on loud noise it stays the same over
+  20 s. Level after the correction (`kPhaserDb`, another feedback moved by `Phaser::PowerDb`): test song -1.1 dB, pink
+  noise +1.0.
+- CPU for one minute of music at 48 kHz on the desktop (Apple M4 Pro, -O3), each at its most expensive: compressor
+  34 ms, 8D 38 ms, filter 29 ms, phaser (8 stages) 71 ms; chorus 34 ms and the hall 784 ms for comparison.
 - Level on the test song, effect at 100%, after the loudness correction: either end of any setting stays within 1.5 dB
   of the standard settings, except lo-fi cutoff 100% (2.2 dB quieter: its highs are gone).
 
@@ -71,6 +116,6 @@ new reverb that crossfades; the rest glide while playing. Measured at 48 kHz:
 ```sh
 cmake -S . -B build -DEFFECTS_TESTS=ON && cmake --build build && ./build/effects_test
 ```
-It prints how far each effect is from the original chain, the level at other sample rates, the largest
+`./build/effects_test added` runs only the added effects' checks. It prints how far each effect is from the original chain, the level at other sample rates, the largest
 bend of the wave while settings change (a click), and the memory. The same build makes `measure_decay`, which
 measures how long each size point rings and prints the tables of `kSizePoints` (`./build/measure_decay`).

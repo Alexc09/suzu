@@ -54,6 +54,49 @@ enum EffectSetting {
 
   /// Hz below which the bass stays in the middle; 0 is off.
   widthMonoBass,
+
+  /// dB above which the compressor turns the sound down.
+  compressorThreshold,
+
+  /// How much it turns down what is above the threshold (4 = 4:1).
+  compressorRatio,
+
+  /// Milliseconds.
+  compressorAttack,
+  compressorRelease,
+
+  /// 0 peak, 1 RMS (the average level).
+  compressorDetector,
+
+  /// Hz: turns a second at 1.
+  eightDRate,
+
+  /// 0 off, 1 on: a turn takes [eightDBeats] beats of the song instead of [eightDRate].
+  eightDSync,
+  eightDBeats,
+
+  /// 0 to 100 %: how far the sound moves to each ear.
+  eightDDepth,
+
+  /// 0 low-pass, 1 high-pass, 2 band-pass.
+  filterType,
+
+  /// Hz.
+  filterCutoff,
+
+  /// Q: 0.7 is flat, higher rings at the cutoff.
+  filterResonance,
+
+  /// Hz.
+  phaserRate,
+
+  /// 0 to 100 %; also [phaserFeedback] (to 90) and [phaserSpread] (how far the ears differ).
+  phaserDepth,
+  phaserFeedback,
+
+  /// 4, 6 or 8.
+  phaserStages,
+  phaserSpread,
 }
 
 /// The sound effects: one set for every song and output, until switched off; kept over a restart.
@@ -69,6 +112,10 @@ class SoundEffects {
     this.lowerVocals = 0,
     this.stereoWidth = 0,
     this.lofi = 0,
+    this.compressor = 0,
+    this.eightD = 0,
+    this.filter = 0,
+    this.phaser = 0,
     this.settings = const {},
   });
 
@@ -87,6 +134,12 @@ class SoundEffects {
   final int stereoWidth;
   final int lofi;
 
+  /// 0 to 100, 0 = off; also [eightD], [filter] and [phaser].
+  final int compressor;
+  final int eightD;
+  final int filter;
+  final int phaser;
+
   /// Only the settings that differ from the standard; one that is not here is standard.
   final Map<EffectSetting, double> settings;
 
@@ -100,6 +153,10 @@ class SoundEffects {
     int? lowerVocals,
     int? stereoWidth,
     int? lofi,
+    int? compressor,
+    int? eightD,
+    int? filter,
+    int? phaser,
     Map<EffectSetting, double>? settings,
   }) => SoundEffects(
     isOn: isOn ?? this.isOn,
@@ -111,16 +168,34 @@ class SoundEffects {
     lowerVocals: lowerVocals ?? this.lowerVocals,
     stereoWidth: stereoWidth ?? this.stereoWidth,
     lofi: lofi ?? this.lofi,
+    compressor: compressor ?? this.compressor,
+    eightD: eightD ?? this.eightD,
+    filter: filter ?? this.filter,
+    phaser: phaser ?? this.phaser,
     settings: settings ?? this.settings,
   );
 
   List<Object> get _values => [
-    isOn, reverb, room, delay, chorus, flanger, lowerVocals, stereoWidth, lofi, //
+    isOn,
+    reverb,
+    room,
+    delay,
+    chorus,
+    flanger,
+    lowerVocals,
+    stereoWidth,
+    lofi,
+    compressor,
+    eightD,
+    filter,
+    phaser, //
   ];
 
   @override
   bool operator ==(Object other) =>
-      other is SoundEffects && listEquals(other._values, _values) && mapEquals(other.settings, settings);
+      other is SoundEffects &&
+      listEquals(other._values, _values) &&
+      mapEquals(other.settings, settings);
 
   @override
   int get hashCode => Object.hash(Object.hashAll(_values), settings.length);

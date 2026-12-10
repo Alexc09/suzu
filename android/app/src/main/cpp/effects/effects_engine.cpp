@@ -56,13 +56,41 @@ float WithDriveDb(float db, float lofi, float drivePercent) {
     return db + LofiDriveDb(lofi, drivePercent);
 }
 
-// How much louder the effects make the sound (dB), with their settings. isRoomHere: the reverb is playing.
-float LouderDb(const EffectTargets& t, bool isRoomHere) {
-    // A deeper cut works like more of the standard one.
-    const float vocals = std::min(1.f, t.vocals * (SettingOf(t.settings, kVocalsCut) / kSettingRanges[kVocalsCut].standard));
+// The seven first effects, added up exactly as before the others came, so their sound stays bit for bit the same.
+float OldEffectsDb(const EffectTargets& t, float vocals, bool isRoomHere) {
     return VocalsWidthDb(vocals, t.width) + (t.lofi > 0 ? WithDriveDb(ValueAt(kLofiDb, t.lofi), t.lofi, SettingOf(t.settings, kLofiDrive)) : 0) + ValueAt(kChorusDb, t.chorus) +
            WithFeedbackDb(ValueAt(kFlangerDb, t.flanger), kFlangerFeedback, SettingOf(t.settings, kFlangerFeedback), kFlangerFeedbackScale, kFlangerFeedbackGrowth) +
            WithFeedbackDb(ValueAt(kDelayDb, t.delay), kDelayFeedback, SettingOf(t.settings, kDelayFeedback)) + (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
+}
+
+// The phaser's table is at the standard feedback; another feedback changes it as much as it changes broadband sound.
+float WithPhaserFeedbackDb(float db, float phaser, float feedbackPercent) {
+    const float standard = kSettingRanges[kPhaserFeedback].standard;
+    if (feedbackPercent == standard) return db;
+    return db + Phaser::PowerDb(phaser, feedbackPercent / 100) - Phaser::PowerDb(phaser, standard / 100);
+}
+// A filter that leaves little (a high-pass far up) is turned up by at most this much.
+constexpr float kMostFilterMakeUpDb = 6.f;
+
+// The four added effects; each one that is off adds nothing.
+float NewEffectsDb(const EffectTargets& t, int rate) {
+    const Settings& s = t.settings;
+    float db = 0;
+    if (t.compressor > 0) db += ValueAt(kCompressorDb, t.compressor);
+    if (t.eightD > 0) db += ValueAt(kEightDDb, t.eightD);
+    if (t.phaser > 0) db += WithPhaserFeedbackDb(ValueAt(kPhaserDb, t.phaser), t.phaser, SettingOf(s, kPhaserFeedback));
+    if (t.filter > 0) {
+        const float filterDb = Filter::LouderDb(t.filter, SettingOf(s, kFilterType), SettingOf(s, kFilterCutoff), SettingOf(s, kFilterResonance), float(rate));
+        db += std::max(filterDb, -kMostFilterMakeUpDb);
+    }
+    return db;
+}
+
+// How much louder the effects make the sound (dB), with their settings. isRoomHere: the reverb is playing.
+float LouderDb(const EffectTargets& t, bool isRoomHere, int rate) {
+    // A deeper cut works like more of the standard one.
+    const float vocals = std::min(1.f, t.vocals * (SettingOf(t.settings, kVocalsCut) / kSettingRanges[kVocalsCut].standard));
+    return OldEffectsDb(t, vocals, isRoomHere) + NewEffectsDb(t, rate);
 }
 }  // namespace
 
@@ -96,13 +124,15 @@ void EffectsEngine::Start(int rate, bool isFresh) {
     if (SmallEffects* small = small_.Held()) {
         Stage::Restart(small->vocals); Stage::Restart(small->width); Stage::Restart(small->lofi);
         Stage::Restart(small->chorus); Stage::Restart(small->flanger); Stage::Restart(small->delay);
+        Stage::Restart(small->compressor); Stage::Restart(small->eightD); Stage::Restart(small->filter); Stage::Restart(small->phaser);
         small->output.JumpToTarget();
     }
 }
 
 void EffectsEngine::SetTargets(const EffectTargets& targets) {
     EffectTargets& t = targets_ = targets;
-    for (float* share : {&t.vocals, &t.lofi, &t.chorus, &t.flanger, &t.delay, &t.reverb}) *share = Within(*share, 0, 1, 0);
+    for (float* share : {&t.vocals, &t.lofi, &t.chorus, &t.flanger, &t.delay, &t.reverb, &t.compressor, &t.eightD, &t.filter, &t.phaser})
+        *share = Within(*share, 0, 1, 0);
     t.width = Within(t.width, -1, 1, 0);
     t.room = std::clamp(t.room, 0, kRoomCount - 1);
     t.level = Within(t.level, kLowestLevel, kHighestLevel, 1);
@@ -142,8 +172,19 @@ void EffectsEngine::ApplyTargets() {
     small->delay.amount.target = t.delay * kDelayAtFull;
     small->delay.Set(SettingOf(s, kDelayTime), SettingOf(s, kDelayFeedback), SettingOf(s, kDelayPingPong), SettingOf(s, kDelayTone));
     small->delay.SetBeat(t.beatSeconds);
+    small->compressor.Set(SettingOf(s, kCompressorThreshold), SettingOf(s, kCompressorRatio), SettingOf(s, kCompressorAttack),
+                          SettingOf(s, kCompressorRelease), SettingOf(s, kCompressorDetector));
+    small->compressor.amount.target = t.compressor;
+    small->eightD.Set(SettingOf(s, kEightDRate), SettingOf(s, kEightDSync), SettingOf(s, kEightDDepth));
+    small->eightD.SetBeat(t.beatSeconds);
+    small->eightD.amount.target = t.eightD;
+    small->filter.Set(SettingOf(s, kFilterType), SettingOf(s, kFilterCutoff), SettingOf(s, kFilterResonance));
+    small->filter.amount.target = t.filter;
+    small->phaser.Set(SettingOf(s, kPhaserRate), SettingOf(s, kPhaserDepth), SettingOf(s, kPhaserFeedback), SettingOf(s, kPhaserStages),
+                      SettingOf(s, kPhaserSpread));
+    small->phaser.amount.target = t.phaser;
     // Without its room the sound is not louder yet: a room still on its way is left out until it is here.
-    const float louderDb = LouderDb(t, wanted != nullptr);
+    const float louderDb = LouderDb(t, wanted != nullptr, small->rate);
     small->output.target = louderDb == 0 ? 1 : powf(10, -louderDb / 20);
 }
 
@@ -178,15 +219,19 @@ bool EffectsEngine::Process(float* sound, int frames, int channels) {
 bool EffectsEngine::ProcessBlock(Block x, int count) {
     SmallEffects& small = *small_.Held();
     bool isBusy = !small.output.IsAt(1) || !small.vocals.IsOff() || !small.width.IsOff() || !small.lofi.IsOff() ||
-                  !small.chorus.IsOff() || !small.flanger.IsOff() || !small.delay.IsOff();
+                  !small.chorus.IsOff() || !small.flanger.IsOff() || !small.delay.IsOff() || !small.compressor.IsOff() ||
+                  !small.eightD.IsOff() || !small.filter.IsOff() || !small.phaser.IsOff();
     for (auto& slot : rooms_) isBusy |= slot.Held() && !slot.Held()->reverb.IsOff();
     if (!isBusy) return false;
 
+    Stage::Run(small.compressor, count, x);  // first: it evens the song itself, not the echoes the others add
     Stage::Run(small.vocals, count, x);
     Stage::Run(small.width, count, x);
     Stage::Run(small.lofi, count, x);
     Stage::Run(small.chorus, count, x);
     Stage::Run(small.flanger, count, x);
+    Stage::Run(small.phaser, count, x);
+    Stage::Run(small.eightD, count, x);  // before the echoes and the reverb: the sound moves inside the room
     Stage::Run(small.delay, count, x);
     float beforeReverb[kChannels][kMaxBlock];
     memcpy(beforeReverb, x, sizeof(beforeReverb));
@@ -197,6 +242,7 @@ bool EffectsEngine::ProcessBlock(Block x, int count) {
             Stage::Run(slot.Held()->reverb, count, x, Block(beforeReverb));
             if (slot.Held()->reverb.IsOff()) slot.GiveBack();
         }
+    Stage::Run(small.filter, count, x);  // last: on the whole sound, its echoes and reverb too
     for (int i = 0; i < count; i++) {
         const float gain = small.output.Next();
         for (int c = 0; c < kChannels; c++) x[c][i] *= gain;

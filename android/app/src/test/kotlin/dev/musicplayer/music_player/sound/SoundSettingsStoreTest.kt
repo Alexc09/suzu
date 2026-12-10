@@ -164,7 +164,8 @@ class SoundSettingsStoreTest {
 
     private val effects = SoundEffects(
         isOn = true, reverb = 35, room = ReverbRoom.HALL, delay = 30, chorus = 5, flanger = 10, lowerVocals = 80, stereoWidth = -40, lofi = 50,
-        settings = mapOf("reverbDecay" to 6.5, "delayPingPong" to 1.0, "lofiCrackle" to 30.0),
+        compressor = 60, eightD = 100, filter = 45, phaser = 25,
+        settings = mapOf("reverbDecay" to 6.5, "delayPingPong" to 1.0, "lofiCrackle" to 30.0, "filterCutoff" to 2500.0, "eightDSync" to 1.0),
     )
 
     @Test
@@ -175,6 +176,18 @@ class SoundSettingsStoreTest {
             "lowerVocals": 0, "stereoWidth": 0, "lofi": 0}}"""
         assertEquals(emptyMap<String, Double>(), SoundSettingsCodec.decodeEffects(before).settings)
         assertEquals(35L, SoundSettingsCodec.decodeEffects(before).reverb)
+    }
+
+    @Test
+    fun `a file or backup from before the compressor, 8D, filter and phaser has them off`() {
+        val before = """{"effects": {"isOn": true, "reverb": 35, "room": "HALL", "delay": 0, "chorus": 0, "flanger": 0,
+            "lowerVocals": 0, "stereoWidth": 0, "lofi": 20}}"""
+        val read = SoundSettingsCodec.decodeEffects(before)
+        assertEquals(listOf(0L, 0L, 0L, 0L), listOf(read.compressor, read.eightD, read.filter, read.phaser))
+        assertEquals(20L, read.lofi)
+        val outOfRange = SoundSettingsCodec.decodeEffects(SoundSettingsCodec.encode(emptyList(), effects.copy(compressor = 900, phaser = -9)))
+        assertEquals(100L, outOfRange.compressor)
+        assertEquals(0L, outOfRange.phaser)
     }
 
     @Test

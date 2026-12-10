@@ -30,6 +30,23 @@ enum class EngineSetting(val key: String) {
     VOCALS_BAND("vocalsBand"),
     VOCALS_CUT("vocalsCut"),
     WIDTH_MONO_BASS("widthMonoBass"),
+    COMPRESSOR_THRESHOLD("compressorThreshold"),
+    COMPRESSOR_RATIO("compressorRatio"),
+    COMPRESSOR_ATTACK("compressorAttack"),
+    COMPRESSOR_RELEASE("compressorRelease"),
+    COMPRESSOR_DETECTOR("compressorDetector"),
+    EIGHT_D_RATE("eightDRate"),
+    EIGHT_D_SYNC("eightDSync"),
+    EIGHT_D_BEATS("eightDBeats"),
+    EIGHT_D_DEPTH("eightDDepth"),
+    FILTER_TYPE("filterType"),
+    FILTER_CUTOFF("filterCutoff"),
+    FILTER_RESONANCE("filterResonance"),
+    PHASER_RATE("phaserRate"),
+    PHASER_DEPTH("phaserDepth"),
+    PHASER_FEEDBACK("phaserFeedback"),
+    PHASER_STAGES("phaserStages"),
+    PHASER_SPREAD("phaserSpread"),
     ;
 
     companion object {
@@ -81,9 +98,14 @@ data class EffectTargets(
     /** The gain the sound already got (levelling and preamp): lo-fi's distortion depends on the level. */
     val level: Float = 1f,
     val settings: EngineSettings = EngineSettings.STANDARD,
+    val compressor: Float = 0f,
+    val eightD: Float = 0f,
+    val filter: Float = 0f,
+    val phaser: Float = 0f,
 ) {
     val isAnyOn: Boolean
-        get() = vocals > 0 || width != 0f || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0
+        get() = vocals > 0 || width != 0f || lofi > 0 || chorus > 0 || flanger > 0 || delay > 0 || reverb > 0 ||
+            compressor > 0 || eightD > 0 || filter > 0 || phaser > 0
 
     companion object {
         /** For a song whose tempo is not known: 120 BPM, a common one. */
@@ -106,7 +128,12 @@ data class EffectTargets(
                 delay = share(effects.delay),
                 reverb = share(effects.reverb),
                 room = effects.room,
-                settings = EngineSettings.of(effects.settings),
+                // The Filter tile's amount is its cutoff (TileMeanings): the engine plays the filter alone.
+                settings = EngineSettings.of(TileMeanings.engineSettings(effects.settings, effects.filter)),
+                compressor = share(effects.compressor),
+                eightD = share(effects.eightD),
+                filter = if (effects.filter > 0) 1f else 0f,
+                phaser = share(effects.phaser),
             )
         }
     }
@@ -144,7 +171,10 @@ class NativeEffects : EffectsEngine {
     override fun start(sampleRateHz: Int, isFresh: Boolean) = start(handle, sampleRateHz, isFresh)
 
     override fun setTargets(targets: EffectTargets) = with(targets) {
-        setTargets(handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level, settings.values)
+        setTargets(
+            handle, vocals, width, lofi, chorus, flanger, delay, reverb, roomNumber(room), beatSeconds, level, settings.values,
+            compressor, eightD, filter, phaser,
+        )
     }
 
     override fun process(sound: ByteBuffer, frames: Int, channels: Int): Boolean = process(handle, sound, frames, channels)
@@ -167,6 +197,7 @@ class NativeEffects : EffectsEngine {
     private external fun setTargets(
         handle: Long, vocals: Float, width: Float, lofi: Float, chorus: Float, flanger: Float, delay: Float,
         reverb: Float, room: Int, beatSeconds: Float, level: Float, settings: FloatArray,
+        compressor: Float, eightD: Float, filter: Float, phaser: Float,
     )
     private external fun process(handle: Long, sound: ByteBuffer, frames: Int, channels: Int): Boolean
     private external fun prepare(handle: Long, sampleRateHz: Int, isAnyOn: Boolean, roomInUse: Int, settings: FloatArray): Boolean
