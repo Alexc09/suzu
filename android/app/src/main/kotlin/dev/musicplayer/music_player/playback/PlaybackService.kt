@@ -49,6 +49,7 @@ import dev.musicplayer.music_player.sound.SongTempoStore
 import dev.musicplayer.music_player.sound.PlaybackUnfrozenException
 import dev.musicplayer.music_player.sound.SoundAudioProcessor
 import dev.musicplayer.music_player.sound.SoundEngine
+import dev.musicplayer.music_player.sound.FalseFloatException
 import dev.musicplayer.music_player.sound.SoundRenderersFactory
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -114,8 +115,11 @@ class PlaybackService : MediaLibraryService() {
             if (error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) {
                 watchdog?.logStackNow("Media3 says the player is stuck: ${error.cause?.message}")
             }
-            if (generateSequence(error.cause, Throwable::cause).any { it is PlaybackUnfrozenException }) {
+            val causes = generateSequence(error.cause, Throwable::cause)
+            if (causes.any { it is PlaybackUnfrozenException }) {
                 onUnfrozen(player, error)
+            } else if (causes.any { it is FalseFloatException }) {
+                onFalseFloat(player, error)
             } else {
                 onSongFailed(player, error)
             }
@@ -468,6 +472,17 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         Log.w(TAG, "Playing song $songId on from ${player.currentPosition} ms after the playback thread was unfrozen")
+        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
+        player.prepare()
+        player.play()
+    }
+
+    /**
+     * A decoder sent false float sound before it was heard ([dev.musicplayer.music_player.sound.HiResAudioRenderer]): it now gets
+     * 16-bit, so the song plays on from where it was.
+     */
+    private fun onFalseFloat(player: Player, error: PlaybackException) {
+        Log.w(TAG, "Playing on at ${player.currentPosition} ms with 16-bit decoding", error)
         player.seekTo(player.currentMediaItemIndex, player.currentPosition)
         player.prepare()
         player.play()

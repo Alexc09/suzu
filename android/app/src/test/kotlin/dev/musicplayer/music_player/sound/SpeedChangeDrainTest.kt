@@ -7,7 +7,6 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.audio.TrimmingAudioProcessor
 import com.google.common.collect.ImmutableList
 import org.junit.After
@@ -51,8 +50,13 @@ class SpeedChangeDrainTest {
     }
 
     /** DefaultAudioSink's handleBuffer, drainToEndOfStream and processBuffers, cut down to PCM. */
-    private inner class Sink(private val random: Random, withEffects: Boolean, private var skipsSilence: Boolean) {
-        val silence = SilenceSkippingAudioProcessor()
+    private inner class Sink(
+        private val random: Random,
+        withEffects: Boolean,
+        private var skipsSilence: Boolean,
+        private val encoding: Int,
+    ) {
+        val silence = FloatSilenceSkippingAudioProcessor()
         val sonic = SonicAudioProcessor()
         val sound = SoundAudioProcessor(
             SoundChainSpec.UNCHANGED,
@@ -70,7 +74,7 @@ class SpeedChangeDrainTest {
 
         init {
             silence.setEnabled(skipsSilence)
-            pipeline.configure(AudioFormat(rate, channels, C.ENCODING_PCM_16BIT))
+            pipeline.configure(AudioFormat(rate, channels, encoding))
             pipeline.flush(AudioProcessor.StreamMetadata.DEFAULT)
         }
 
@@ -92,7 +96,7 @@ class SpeedChangeDrainTest {
         /** The next song's format arrives (gapless): the same pipeline is configured while it still plays. */
         fun configureNextSong(rateHz: Int, trimStart: Int, trimEnd: Int) {
             trimming.setTrimFrameCount(trimStart, trimEnd)
-            pipeline.configure(AudioFormat(rateHz, channels, C.ENCODING_PCM_16BIT))
+            pipeline.configure(AudioFormat(rateHz, channels, encoding))
             hasPendingConfiguration = true
         }
 
@@ -163,24 +167,34 @@ class SpeedChangeDrainTest {
 
     private var isQuiet = false
 
-    private fun decodedBlock(frames: Int, random: Random? = null): ByteBuffer {
+    private fun decodedBlock(frames: Int, encoding: Int, random: Random? = null): ByteBuffer {
         if (random != null && random.nextInt(20) == 0) isQuiet = !isQuiet
-        val block = ByteBuffer.allocateDirect(frames * channels * 2).order(ByteOrder.nativeOrder())
-        repeat(frames * channels) { block.putShort(if (isQuiet) 0 else 8000) }
+        val isFloat = encoding == C.ENCODING_PCM_FLOAT
+        val block = ByteBuffer.allocateDirect(frames * channels * if (isFloat) 4 else 2).order(ByteOrder.nativeOrder())
+        repeat(frames * channels) {
+            if (isFloat) block.putFloat(if (isQuiet) 0f else 8000 / 32768f) else block.putShort(if (isQuiet) 0 else 8000)
+        }
         block.flip()
         return block
     }
 
     /** Plays songs back to back while the speed slider is dragged; fails on a hang or a drain that never ends. */
-    private fun playWhileDraggingSpeed(seed: Int, withEffects: Boolean, skipsSilence: Boolean = false, songs: Int = 4, seconds: Int = 6) {
+    private fun playWhileDraggingSpeed(
+        seed: Int,
+        withEffects: Boolean,
+        skipsSilence: Boolean = false,
+        encoding: Int = C.ENCODING_PCM_16BIT,
+        songs: Int = 4,
+        seconds: Int = 6,
+    ) {
         val random = Random(seed)
-        val sink = Sink(random, withEffects, skipsSilence)
+        val sink = Sink(random, withEffects, skipsSilence, encoding)
         var ticksWithoutProgress = 0
         repeat(songs) { song ->
             val songRate = if (random.nextBoolean()) 44_100 else 48_000
             if (song > 0) sink.configureNextSong(songRate, random.nextInt(0, 2_500), random.nextInt(0, 1_500))
             var framesLeft = seconds * songRate
-            var block = decodedBlock(1152)
+            var block = decodedBlock(1152, encoding)
             while (framesLeft > 0) {
                 sink.newRenderTick()
                 if (random.nextInt(6) == 0) sink.setSpeed(SPEEDS[random.nextInt(SPEEDS.size)])
@@ -190,7 +204,7 @@ class SpeedChangeDrainTest {
                 while (accepted < 4 && framesLeft > 0 && sink.handleBuffer(block)) {
                     accepted++
                     framesLeft -= 1152
-                    block = decodedBlock(1152, random)
+                    block = decodedBlock(1152, encoding, random)
                 }
                 ticksWithoutProgress = if (accepted == 0 && sink.writtenBytes == before) ticksWithoutProgress + 1 else 0
                 if (ticksWithoutProgress > MAX_STILL_TICKS) throw Hang("no sound went out for $MAX_STILL_TICKS render calls (seed $seed, song $song)")
@@ -222,6 +236,16 @@ class SpeedChangeDrainTest {
     @Test
     fun `dragging the speed slider never hangs the playback, with silence skipping and effects`() {
         repeat(SEEDS) { playWhileDraggingSpeed(it, withEffects = true, skipsSilence = true) }
+    }
+
+    @Test
+    fun `dragging the speed slider never hangs the playback, float sound (hi-res songs)`() {
+        repeat(SEEDS) { playWhileDraggingSpeed(it, withEffects = false, encoding = C.ENCODING_PCM_FLOAT) }
+    }
+
+    @Test
+    fun `dragging the speed slider never hangs the playback, float sound with silence skipping and effects`() {
+        repeat(SEEDS) { playWhileDraggingSpeed(it, withEffects = true, skipsSilence = true, encoding = C.ENCODING_PCM_FLOAT) }
     }
 
     private companion object {
