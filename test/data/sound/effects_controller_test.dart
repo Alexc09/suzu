@@ -229,7 +229,7 @@ void main() {
     );
   });
 
-  group('compressor, 8D, filter and phaser (no tiles yet)', () {
+  group('compressor, 8D, filter and phaser', () {
     test('each switches on with its start amount and is sent', () async {
       final c = await start();
       for (final effect in [
@@ -243,7 +243,7 @@ void main() {
       await pumpEventQueue();
       expect(
         service.effects,
-        const SoundEffects(isOn: true, compressor: 50, eightD: 100, filter: 100, phaser: 50),
+        const SoundEffects(isOn: true, compressor: 50, eightD: 70, filter: 50, phaser: 40),
       );
     });
 
@@ -251,14 +251,14 @@ void main() {
       final c = await start();
       effects(c).setAmount(SoundEffect.filter, 70);
       effects(c).setAmount(SoundEffect.phaser, 40);
-      effects(c).setSetting(EffectSetting.filterCutoff, 2500.4);
+      effects(c).setSetting(EffectSetting.filterResonance, 35.4);
       effects(c).setSetting(EffectSetting.filterType, 1);
       effects(c).setSetting(EffectSetting.phaserStages, 7.2);
-      effects(c).setSetting(EffectSetting.compressorRatio, 6.04);
-      effects(c).setSetting(EffectSetting.eightDRate, 0.125); // its standard: none
+      effects(c).setSetting(EffectSetting.compressorRatio, 6.2);
+      effects(c).setSetting(EffectSetting.eightDRate, 0.15); // its standard: none
       await pumpEventQueue();
       expect(service.effects.settings, {
-        EffectSetting.filterCutoff: 2500.0,
+        EffectSetting.filterResonance: 35.0,
         EffectSetting.filterType: 1.0,
         EffectSetting.phaserStages: 8.0,
         EffectSetting.compressorRatio: 6.0,
