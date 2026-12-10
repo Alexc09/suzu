@@ -50,11 +50,17 @@ float WithFeedbackDb(float db, Setting which, float feedbackPercent, float scale
 // pink noise and the test song at 40 and 100 %, within 0.3 dB from 0 to 95 %.
 constexpr float kFlangerFeedbackScale = 0.97f, kFlangerFeedbackGrowth = 0.75f;
 
+// Lo-fi's share of louder (dB), measured at the standard drive, at another drive.
+float WithDriveDb(float db, float lofi, float drivePercent) {
+    if (drivePercent == kSettingRanges[kLofiDrive].standard) return db;  // exactly as measured: bit for bit as before
+    return db + LofiDriveDb(lofi, drivePercent);
+}
+
 // How much louder the effects make the sound (dB), with their settings. isRoomHere: the reverb is playing.
 float LouderDb(const EffectTargets& t, bool isRoomHere) {
     // A deeper cut works like more of the standard one.
     const float vocals = std::min(1.f, t.vocals * (SettingOf(t.settings, kVocalsCut) / kSettingRanges[kVocalsCut].standard));
-    return VocalsWidthDb(vocals, t.width) + (t.lofi > 0 ? ValueAt(kLofiDb, t.lofi) : 0) + ValueAt(kChorusDb, t.chorus) +
+    return VocalsWidthDb(vocals, t.width) + (t.lofi > 0 ? WithDriveDb(ValueAt(kLofiDb, t.lofi), t.lofi, SettingOf(t.settings, kLofiDrive)) : 0) + ValueAt(kChorusDb, t.chorus) +
            WithFeedbackDb(ValueAt(kFlangerDb, t.flanger), kFlangerFeedback, SettingOf(t.settings, kFlangerFeedback), kFlangerFeedbackScale, kFlangerFeedbackGrowth) +
            WithFeedbackDb(ValueAt(kDelayDb, t.delay), kDelayFeedback, SettingOf(t.settings, kDelayFeedback)) + (isRoomHere ? ValueAt(kRoomDb[t.room], t.reverb) : 0);
 }

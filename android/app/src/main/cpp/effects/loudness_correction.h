@@ -14,6 +14,15 @@ constexpr LoudnessCurve kFlangerDb = {0.f, 0.25f, 0.94f, 1.90f, 2.97f};
 constexpr LoudnessCurve kDelayDb = {0.f, 0.13f, 0.51f, 1.08f, 1.76f};
 constexpr LoudnessCurve kRoomDb[] = {
     {0.f, 0.25f, 0.89f, 1.77f, 2.76f}, {0.f, 0.26f, 0.96f, 1.92f, 2.98f}, {0.f, 0.26f, 0.95f, 1.91f, 2.97f}};
+// How much louder lo-fi plays at another drive than at the standard (50 %): one row per lo-fi point, along a row the drive
+// from 0 to 100 %. Measured on the made-up test song and pink noise at -14, -18 and -24 LUFS and averaged; one of them
+// differs from the average by up to about 1 dB (drive 0 at 100 %).
+constexpr LoudnessCurve kLofiDriveDb[kMeasuredPoints] = {
+    {0.00f, 0.00f, 0.00f, 0.00f, 0.00f},
+    {-2.22f, -1.66f, 0.00f, 0.83f, 1.46f},
+    {-3.68f, -1.46f, 0.00f, 0.88f, 1.44f},
+    {-4.55f, -1.51f, 0.00f, 0.76f, 1.15f},
+    {-5.09f, -1.43f, 0.00f, 0.58f, 0.78f}};
 // One row per vocals point; along a row the width goes from mono over the original (middle) to double.
 constexpr LoudnessCurve kVocalsWidthDb[kMeasuredPoints] = {
     {-0.68f, -0.50f, 0.f, 0.56f, 1.28f},
@@ -27,6 +36,12 @@ inline float ValueAt(const LoudnessCurve& curve, float share) {
     const float place = share * (kMeasuredPoints - 1);
     const int left = std::clamp(int(place), 0, kMeasuredPoints - 2);
     return curve[left] + (curve[left + 1] - curve[left]) * (place - left);
+}
+
+inline float LofiDriveDb(float lofi, float drivePercent) {
+    LoudnessCurve byLofi;
+    for (int l = 0; l < kMeasuredPoints; l++) byLofi[l] = ValueAt(kLofiDriveDb[l], drivePercent / 100);
+    return ValueAt(byLofi, lofi);
 }
 
 inline float VocalsWidthDb(float vocals, float width) {
