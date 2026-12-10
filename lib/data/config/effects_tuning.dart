@@ -233,7 +233,7 @@ class EffectsTuning {
       max: 8,
       step: 0.1,
       standard: 1.2,
-      byRoom: {ReverbRoom.smallRoom: 0.3, ReverbRoom.stage: 1.2, ReverbRoom.hall: 3.1},
+      byRoom: {ReverbRoom.smallRoom: 0.2, ReverbRoom.stage: 1.2, ReverbRoom.hall: 3.1},
     ),
     EffectSetting.reverbPreDelay: SettingTuning(
       min: 0,
