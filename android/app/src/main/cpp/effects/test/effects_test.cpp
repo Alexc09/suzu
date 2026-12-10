@@ -508,6 +508,30 @@ static void MoreFeedbackGivesMoreEchoesAsLoud() {
     Check(most.aboveMinus40 > more.aboveMinus40 && most.aboveMinus40 < 30, "feedback 90 gives no more echoes, or they do not die out");
 }
 
+static void TheMostWowAndFlutterDoesNotClick() {
+    // A 100 Hz sine through lo-fi at 100 % with wow and flutter at 100 % (no drive): in each 1 ms, the largest bend of
+    // the wave against the clean sine's own. The tape's delay reaching zero would read old sound: a click.
+    constexpr int kRate = 48000;
+    constexpr double kTau = 6.283185307179586, kHz = 100, kLevel = 0.5;
+    Sound sine(size_t(20 * kRate) * 2);
+    for (size_t i = 0; i < sine.size() / 2; i++) sine[i * 2] = sine[i * 2 + 1] = float(kLevel * sin(kTau * kHz * double(i) / kRate));
+    EffectTargets t;
+    t.lofi = 1;
+    t.settings[kLofiWowFlutter] = 100;
+    t.settings[kLofiDrive] = 0;
+    const Sound out = Render(t, sine, kRate);
+    const double cleanBend = kLevel * pow(kTau * kHz / kRate, 2);
+    int clicks = 0;
+    for (int c = 0; c < 2; c++)
+        for (size_t at = kRate; at + 48 <= out.size() / 2; at += 48) {
+            double bend = 0;
+            for (size_t i = at; i < at + 48; i++) bend = std::max(bend, fabs(double(out[i * 2 + c]) - 2.0 * out[(i - 1) * 2 + c] + out[(i - 2) * 2 + c]));
+            clicks += bend > 20 * cleanBend;
+        }
+    printf("Lo-fi 100%%, wow and flutter 100%%: %d clicks in 2 x 19 s of a 100 Hz sine\n", clicks);
+    Check(clicks == 0, "the most wow and flutter clicks");
+}
+
 static void CrackleAndHissAreSoftAndOnlyWhenAsked() {
     const Sound silence(48000 * 2 * 2, 0.f);
     EffectTargets t;
@@ -606,6 +630,7 @@ int main() {
     SettingsChangeWithoutClicks();
     AnotherDecayBuildsTheReverbAnew();
     MoreFeedbackGivesMoreEchoesAsLoud();
+    TheMostWowAndFlutterDoesNotClick();
     CrackleAndHissAreSoftAndOnlyWhenAsked();
     NonsenseSettingsAreHarmlessToo();
     NoCallHangsWithRandomChanges();

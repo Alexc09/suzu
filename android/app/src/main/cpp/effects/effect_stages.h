@@ -219,8 +219,8 @@ class Lofi : public Stage {
     static constexpr float kSideTurn = 0.06f;  // the right side wavers a little later: the two sides are detuned against each other
     static constexpr float kDrive = 5.f, kBias = 0.25f;  // the bias bends one half of the wave more, which sounds warm
     static constexpr float kHighestHz = 12000.f, kLowestHz = 2800.f, kLowCutHz = 90.f;
-    static constexpr float kWarmUpSeconds = 0.03f;  // the longest the tape's delay gets, and the low cut's start
-    static constexpr size_t kTapeSamples = 16384;   // 43 ms at kHighestRate: twice the wobble at full strength
+    static constexpr float kWarmUpSeconds = 0.033f;  // the longest the tape's delay gets (32 ms), and the low cut's start
+    static constexpr size_t kTapeSamples = 16384;    // 43 ms at kHighestRate
     daisysp::DelayLine<float, kTapeSamples> tape_[kChannels];
     daisysp::OnePole high1_[kChannels], high2_[kChannels], low_[kChannels];
     OldNoise noise_;
@@ -259,6 +259,7 @@ class Lofi : public Stage {
         if (isNoisy) noise_.Set(crackle.now, hiss.now, rate_);
         const float restBias = Bend(kBias);
         const float centre = kCentreSeconds * rate_, wow = kWowSeconds * rate_, drift = kDriftSeconds * rate_, flutter = kFlutterSeconds * rate_;
+        const float reach = wow + drift + flutter;  // the farthest the wobble moves the delay at share 1
         for (int i = 0; i < count; i++) {
             const float a = amount.Next(), s = strength.Next(), arriving = level.Next();
             muffled.Next();
@@ -267,8 +268,11 @@ class Lofi : public Stage {
             if (isNoisy) { crackle.Next(); hiss.Next(); noise_.Next(added); }
             Turn(wow_, kWowHz); Turn(drift_, kDriftHz); Turn(flutter_, kFlutterHz);
             const float drive = 1 + sd * (kDrive - 1);
+            // Above share 1 the tape's middle moves later as much as the wobble grows, so the delay never reaches zero
+            // (that would read the far end of the tape: a click).
+            const float middle = centre + std::max(0.f, sw - 1) * reach;
             for (int c = 0; c < kChannels; c++) {
-                const float delay = centre + sw * (wow * Wave(wow_ - c * kSideTurn) + drift * Wave(drift_) + flutter * Wave(flutter_));
+                const float delay = middle + sw * (wow * Wave(wow_ - c * kSideTurn) + drift * Wave(drift_) + flutter * Wave(flutter_));
                 tape_[c].Write(x[c][i]);
                 const float wavering = tape_[c].ReadHermite(delay);
                 const float bent = (Bend(drive * (wavering / arriving) + kBias) - restBias) / sqrtf(drive) * arriving;
