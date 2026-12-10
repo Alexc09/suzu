@@ -129,6 +129,10 @@ data class EffectTargets(
                 reverb = share(effects.reverb),
                 room = effects.room,
                 settings = EngineSettings.of(effects.settings),
+                compressor = share(effects.compressor),
+                eightD = share(effects.eightD),
+                filter = share(effects.filter),
+                phaser = share(effects.phaser),
             )
         }
     }

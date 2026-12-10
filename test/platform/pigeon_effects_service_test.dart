@@ -34,6 +34,10 @@ void main() {
         lowerVocals: 5,
         stereoWidth: -6,
         lofi: 7,
+        compressor: 8,
+        eightD: 9,
+        filter: 10,
+        phaser: 11,
       );
       await service.save(effects);
       expect(await service.read(), effects);
@@ -45,10 +49,10 @@ void main() {
     final service = PigeonEffectsService(hostApi: host);
     addTearDown(service.dispose);
     const effects = SoundEffects(
-      settings: {EffectSetting.reverbDecay: 6.5, EffectSetting.widthMonoBass: 0},
+      settings: {EffectSetting.reverbDecay: 6.5, EffectSetting.widthMonoBass: 0, EffectSetting.phaserSpread: 80},
     );
     await service.save(effects);
-    expect(host.kept!.settings, {'reverbDecay': 6.5, 'widthMonoBass': 0.0});
+    expect(host.kept!.settings, {'reverbDecay': 6.5, 'widthMonoBass': 0.0, 'phaserSpread': 80.0});
     expect(await service.read(), effects);
     host.kept!.settings = {...host.kept!.settings, 'warpDrive': 3};
     expect(await service.read(), effects);

@@ -134,14 +134,17 @@ class EffectsInProcessorTest {
 
     @Test
     fun `amounts out of range are clamped before they reach the engine`() {
-        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, emptyMap())
+        val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, 250, -1, 100, 30, emptyMap())
         val targets = EffectTargets.of(tooMuch)
-        assertEquals(EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL), targets)
+        assertEquals(
+            EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL, compressor = 1f, eightD = 0f, filter = 1f, phaser = 0.3f),
+            targets,
+        )
     }
 
     @Test
     fun `each setting reaches the engine in the place of its C++ Setting, the others standard`() {
-        val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
+        val effects = SoundEffects(true, 50, ReverbRoom.HALL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, mapOf("reverbDecay" to 6.0, "widthMonoBass" to 80.0, "nonsense" to 1.0))
         val values = EffectTargets.of(effects).settings.values
         assertEquals(38, values.size)
         assertEquals(6f, values[0], 0f)    // kReverbDecay

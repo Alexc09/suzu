@@ -1921,6 +1921,10 @@ class SoundEffects {
     required this.lowerVocals,
     required this.stereoWidth,
     required this.lofi,
+    required this.compressor,
+    required this.eightD,
+    required this.filter,
+    required this.phaser,
     required this.settings,
   });
 
@@ -1944,6 +1948,15 @@ class SoundEffects {
 
   int lofi;
 
+  /// 0-100 each; 0 = off.
+  int compressor;
+
+  int eightD;
+
+  int filter;
+
+  int phaser;
+
   /// Each effect's own settings ("More controls") by name (`reverbDecay`, `delayFeedback`, ...), only those that
   /// differ from the standard; names the app does not know are dropped.
   Map<String, double> settings;
@@ -1959,6 +1972,10 @@ class SoundEffects {
       lowerVocals,
       stereoWidth,
       lofi,
+      compressor,
+      eightD,
+      filter,
+      phaser,
       settings,
     ];
   }
@@ -1978,7 +1995,11 @@ class SoundEffects {
       lowerVocals: result[6]! as int,
       stereoWidth: result[7]! as int,
       lofi: result[8]! as int,
-      settings: (result[9]! as Map<Object?, Object?>).cast<String, double>(),
+      compressor: result[9]! as int,
+      eightD: result[10]! as int,
+      filter: result[11]! as int,
+      phaser: result[12]! as int,
+      settings: (result[13]! as Map<Object?, Object?>).cast<String, double>(),
     );
   }
 
@@ -1991,7 +2012,7 @@ class SoundEffects {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(isOn, other.isOn) && _deepEquals(reverb, other.reverb) && _deepEquals(room, other.room) && _deepEquals(delay, other.delay) && _deepEquals(chorus, other.chorus) && _deepEquals(flanger, other.flanger) && _deepEquals(lowerVocals, other.lowerVocals) && _deepEquals(stereoWidth, other.stereoWidth) && _deepEquals(lofi, other.lofi) && _deepEquals(settings, other.settings);
+    return _deepEquals(isOn, other.isOn) && _deepEquals(reverb, other.reverb) && _deepEquals(room, other.room) && _deepEquals(delay, other.delay) && _deepEquals(chorus, other.chorus) && _deepEquals(flanger, other.flanger) && _deepEquals(lowerVocals, other.lowerVocals) && _deepEquals(stereoWidth, other.stereoWidth) && _deepEquals(lofi, other.lofi) && _deepEquals(compressor, other.compressor) && _deepEquals(eightD, other.eightD) && _deepEquals(filter, other.filter) && _deepEquals(phaser, other.phaser) && _deepEquals(settings, other.settings);
   }
 
   @override
@@ -2000,7 +2021,7 @@ class SoundEffects {
 
   @override
   String toString() {
-    return 'SoundEffects(isOn: $isOn, reverb: $reverb, room: $room, delay: $delay, chorus: $chorus, flanger: $flanger, lowerVocals: $lowerVocals, stereoWidth: $stereoWidth, lofi: $lofi, settings: $settings)';
+    return 'SoundEffects(isOn: $isOn, reverb: $reverb, room: $room, delay: $delay, chorus: $chorus, flanger: $flanger, lowerVocals: $lowerVocals, stereoWidth: $stereoWidth, lofi: $lofi, compressor: $compressor, eightD: $eightD, filter: $filter, phaser: $phaser, settings: $settings)';
   }
 }
 
