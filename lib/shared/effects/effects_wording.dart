@@ -26,9 +26,14 @@ class EffectsWording {
   /// [id] is one of `EffectsTuning.readyMadeIds`.
   String readyMadeName(String id) => switch (id) {
     'slowed' => _l10n.effectsSlowedReverb,
-    'singAlong' => _l10n.effectsSingAlong,
+    'nightcore' => _l10n.effectsNightcore,
+    'vaporwave' => _l10n.effectsVaporwave,
     'lofi' => _l10n.effectsLofi,
+    'oldRadio' => _l10n.effectsOldRadio,
+    'dreamy' => _l10n.effectsDreamy,
     'concertHall' => _l10n.effectsConcertHall,
+    'cathedral' => _l10n.effectsCathedral,
+    'singAlong' => _l10n.effectsSingAlong,
     _ => throw ArgumentError.value(id, 'id', 'a ready-made sound without a name'),
   };
 
@@ -59,8 +64,11 @@ class EffectsWording {
   List<String> _names(EffectsSummary summary) {
     if (summary.pickedId case final id?) return [readyMadeName(id)];
     return [
-      // What is left of "Slowed + reverb" once it is un-picked.
-      if (summary.hasSpeed) _l10n.effectsSlowed else if (summary.hasPitch) _l10n.effectsLowerPitch,
+      // What is left of "Slowed + reverb", "Vaporwave" or "Nightcore" once it is un-picked.
+      if (summary.hasSpeed)
+        summary.isSpedUp ? _l10n.effectsSpedUp : _l10n.effectsSlowed
+      else if (summary.hasPitch)
+        summary.isPitchHigher ? _l10n.effectsHigherPitch : _l10n.effectsLowerPitch,
       for (final effect in summary.effects) nameOf(effect),
     ];
   }

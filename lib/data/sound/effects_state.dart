@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../platform/models.dart';
+import '../config/tuning.dart';
 import '../playback/speed_pitch.dart';
 import 'sound_effect.dart';
 
@@ -49,6 +50,8 @@ class EffectsSummary {
     required this.pickedId,
     required this.hasSpeed,
     required this.hasPitch,
+    this.isSpedUp = false,
+    this.isPitchHigher = false,
     required this.effects,
   });
 
@@ -71,6 +74,8 @@ class EffectsSummary {
       pickedId: (needsSpeed && !hasSpeed) || (needsPitch && !hasPitch) ? null : state.pickedId,
       hasSpeed: hasSpeed,
       hasPitch: hasPitch,
+      isSpedUp: (speedPitch.speedLoan?.lent ?? 0) > SpeedPitchTuning.normalSpeed,
+      isPitchHigher: (speedPitch.pitchLoan?.lent ?? 0) > SpeedPitchTuning.normalPitchSemitones,
       effects: effects,
     );
   }
@@ -84,6 +89,10 @@ class EffectsSummary {
   /// A ready-made sound uses the speed or the pitch.
   final bool hasSpeed;
   final bool hasPitch;
+
+  /// The lent speed is faster than normal ("Sped up", not "Slowed"), the lent pitch higher.
+  final bool isSpedUp;
+  final bool isPitchHigher;
 
   /// The effects that are set, in the order of the tiles.
   final List<SoundEffect> effects;
@@ -102,8 +111,18 @@ class EffectsSummary {
       other.pickedId == pickedId &&
       other.hasSpeed == hasSpeed &&
       other.hasPitch == hasPitch &&
+      other.isSpedUp == isSpedUp &&
+      other.isPitchHigher == isPitchHigher &&
       listEquals(other.effects, effects);
 
   @override
-  int get hashCode => Object.hash(isOn, pickedId, hasSpeed, hasPitch, Object.hashAll(effects));
+  int get hashCode => Object.hash(
+    isOn,
+    pickedId,
+    hasSpeed,
+    hasPitch,
+    isSpedUp,
+    isPitchHigher,
+    Object.hashAll(effects),
+  );
 }

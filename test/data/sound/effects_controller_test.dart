@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
+import 'package:music_player/core/l10n/app_localizations.dart';
+import 'package:music_player/data/settings/effects_store.dart';
 import 'package:music_player/data/settings/settings_providers.dart';
 import 'package:music_player/data/settings/settings_store.dart';
 import 'package:music_player/data/settings/speed_pitch_store.dart';
@@ -11,6 +16,7 @@ import 'package:music_player/data/sound/effects_controller.dart';
 import 'package:music_player/platform/fake_effects_service.dart';
 import 'package:music_player/platform/models.dart';
 import 'package:music_player/platform/providers.dart';
+import 'package:music_player/shared/effects/effects_wording.dart';
 
 /// The sheet "EQ & FX" (design §1j): tiles, ready-made sounds, the switch, Clear, and above all the
 /// user's own speed and pitch coming back.
@@ -102,20 +108,23 @@ void main() {
   });
 
   group('each effect\'s own settings', () {
-    test('a setting snaps to its step, is sent and saved, and the standard value is none', () async {
-      final c = await start();
-      effects(c).setSetting(EffectSetting.reverbDecay, 6.04);
-      await pumpEventQueue();
-      expect(service.effects.settings, {EffectSetting.reverbDecay: 6.0});
-      expect(effects(c).settingOf(EffectSetting.reverbDecay), 6.0);
-      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isTrue);
-      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.delay), isFalse);
+    test(
+      'a setting snaps to its step, is sent and saved, and the standard value is none',
+      () async {
+        final c = await start();
+        effects(c).setSetting(EffectSetting.reverbDecay, 6.04);
+        await pumpEventQueue();
+        expect(service.effects.settings, {EffectSetting.reverbDecay: 6.0});
+        expect(effects(c).settingOf(EffectSetting.reverbDecay), 6.0);
+        expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isTrue);
+        expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.delay), isFalse);
 
-      effects(c).setSetting(EffectSetting.reverbDecay, 1.2); // the stage's own
-      await pumpEventQueue();
-      expect(service.effects.settings, isEmpty);
-      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isFalse);
-    });
+        effects(c).setSetting(EffectSetting.reverbDecay, 1.2); // the stage's own
+        await pumpEventQueue();
+        expect(service.effects.settings, isEmpty);
+        expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isFalse);
+      },
+    );
 
     test('settings change while the effect is off, and wait for it', () async {
       final c = await start();
@@ -129,16 +138,19 @@ void main() {
       expect(service.effects.settings, {EffectSetting.lofiCrackle: 40.0});
     });
 
-    test('another room starts the reverb\'s settings again from its own; the others stay', () async {
-      final c = await start();
-      effects(c).setSetting(EffectSetting.reverbSize, 70);
-      effects(c).setSetting(EffectSetting.delayFeedback, 60);
-      effects(c).setRoom(ReverbRoom.hall);
-      await pumpEventQueue();
-      expect(service.effects.settings, {EffectSetting.delayFeedback: 60.0});
-      expect(effects(c).settingOf(EffectSetting.reverbSize), 85);
-      expect(effects(c).settingOf(EffectSetting.reverbPreDelay), 45);
-    });
+    test(
+      'another room starts the reverb\'s settings again from its own; the others stay',
+      () async {
+        final c = await start();
+        effects(c).setSetting(EffectSetting.reverbSize, 70);
+        effects(c).setSetting(EffectSetting.delayFeedback, 60);
+        effects(c).setRoom(ReverbRoom.hall);
+        await pumpEventQueue();
+        expect(service.effects.settings, {EffectSetting.delayFeedback: 60.0});
+        expect(effects(c).settingOf(EffectSetting.reverbSize), 85);
+        expect(effects(c).settingOf(EffectSetting.reverbPreDelay), 45);
+      },
+    );
 
     test('Standard sound puts one effect\'s settings back and keeps its amount', () async {
       final c = await start();
@@ -152,22 +164,28 @@ void main() {
       expect(service.effects.settings, {EffectSetting.flangerDepth: 20.0});
     });
 
-    test('a ready-made sound and Clear set every setting back; Undo of Clear brings them', () async {
-      final c = await start();
-      effects(c).setSetting(EffectSetting.delayPingPong, 1);
-      effects(c).setSetting(EffectSetting.vocalsCut, 24);
-      effects(c).pickReadyMade('lofi');
-      await pumpEventQueue();
-      expect(service.effects.settings, isEmpty);
+    test(
+      'a ready-made sound and Clear set every setting back; Undo of Clear brings them',
+      () async {
+        final c = await start();
+        effects(c).setSetting(EffectSetting.delayPingPong, 1);
+        effects(c).setSetting(EffectSetting.vocalsCut, 24);
+        effects(c).pickReadyMade('lofi');
+        await pumpEventQueue();
+        expect(service.effects.settings, {EffectSetting.lofiCrackle: 25.0}, reason: 'its own only');
 
-      effects(c).setSetting(EffectSetting.lofiHiss, 30);
-      final cleared = effects(c).clear();
-      await pumpEventQueue();
-      expect(service.effects.settings, isEmpty);
-      effects(c).undoClear(cleared);
-      await pumpEventQueue();
-      expect(service.effects.settings, {EffectSetting.lofiHiss: 30.0});
-    });
+        effects(c).setSetting(EffectSetting.lofiHiss, 30);
+        final cleared = effects(c).clear();
+        await pumpEventQueue();
+        expect(service.effects.settings, isEmpty);
+        effects(c).undoClear(cleared);
+        await pumpEventQueue();
+        expect(service.effects.settings, {
+          EffectSetting.lofiCrackle: 25.0,
+          EffectSetting.lofiHiss: 30.0,
+        });
+      },
+    );
 
     test('a setting un-picks the ready-made sound only if its effect is on', () async {
       final c = await start();
@@ -180,16 +198,19 @@ void main() {
       expect(c.read(effectsSummaryProvider).pickedId, isNull);
     });
 
-    test('kept over a restart, with the picked sound when only an effect that is off differs', () async {
-      final c = await start();
-      effects(c).pickReadyMade('singAlong');
-      effects(c).setSetting(EffectSetting.delayTone, 80);
-      await pumpEventQueue();
-      c.dispose();
-      final again = await start();
-      expect(again.read(effectsProvider).effects.settings, {EffectSetting.delayTone: 80.0});
-      expect(again.read(effectsSummaryProvider).pickedId, 'singAlong');
-    });
+    test(
+      'kept over a restart, with the picked sound when only an effect that is off differs',
+      () async {
+        final c = await start();
+        effects(c).pickReadyMade('singAlong');
+        effects(c).setSetting(EffectSetting.delayTone, 80);
+        await pumpEventQueue();
+        c.dispose();
+        final again = await start();
+        expect(again.read(effectsProvider).effects.settings, {EffectSetting.delayTone: 80.0});
+        expect(again.read(effectsSummaryProvider).pickedId, 'singAlong');
+      },
+    );
   });
 
   group('Slowed + reverb gives the user\'s own speed and pitch back', () {
@@ -198,7 +219,7 @@ void main() {
       effects(c).pickReadyMade('slowed');
       await pumpEventQueue();
       expect(plays(c, slowed), isTrue);
-      expect(service.effects, const SoundEffects(isOn: true, reverb: 35, room: ReverbRoom.hall));
+      expect(service.effects, _designed['slowed']!.effects);
       expect(c.read(effectsSummaryProvider).pickedId, 'slowed');
 
       effects(c).setOn(isOn: false);
@@ -233,7 +254,7 @@ void main() {
       effects(c).pickReadyMade('lofi');
       await pumpEventQueue();
       expect(plays(c, own), isTrue);
-      expect(service.effects, const SoundEffects(isOn: true, lofi: 60));
+      expect(service.effects, _designed['lofi']!.effects);
 
       effects(c).pickReadyMade('slowed');
       await pumpEventQueue();
@@ -338,11 +359,235 @@ void main() {
     expect(c.read(effectsSummaryProvider).pickedId, isNull);
   });
 
+  group('the nine ready-made sounds', () {
+    for (final MapEntry(key: id, value: designed) in _designed.entries) {
+      test(
+        '$id: its amounts, room and knobs, every other knob standard, and its speed and pitch',
+        () async {
+          final c = await startWithOwnSpeed();
+          // Knobs of every kind set by hand before: all go back to the standard.
+          effects(c).setSetting(EffectSetting.delayTone, 90);
+          effects(c).setSetting(EffectSetting.reverbPreDelay, 100);
+          effects(c).setSetting(EffectSetting.vocalsBand, 2);
+          effects(c).setSetting(EffectSetting.widthMonoBass, 0);
+          effects(c).pickReadyMade(id);
+          await pumpEventQueue();
+          expect(service.effects, designed.effects);
+          expect(c.read(effectsSummaryProvider).pickedId, id);
+          expect(speed(c).speed, designed.speed ?? own.speed);
+          expect(speed(c).pitchSemitones, designed.pitch ?? own.pitchSemitones);
+          for (final effect in SoundEffect.values) {
+            expect(
+              c.read(effectsProvider).hasOwnSettings(effect),
+              designed.effects.settings.keys.any((setting) => setting.effect == effect),
+              reason: '${effect.name}: the dot shows for the knobs it set',
+            );
+          }
+          for (final MapEntry(key: setting, :value) in designed.effects.settings.entries) {
+            expect(effects(c).settingOf(setting), value, reason: setting.name);
+          }
+
+          effects(c).clear();
+          await pumpEventQueue();
+          expect(plays(c, own), isTrue, reason: 'Clear gives the own speed and pitch back');
+        },
+      );
+    }
+
+    test('the file\'s sounds are the design\'s, in its order', () {
+      final sounds = Tuning.parse(
+        File(Tuning.assetPath).readAsStringSync(),
+      ).tuning.effects.readyMade;
+      expect([for (final s in sounds) s.id], _designed.keys);
+      expect(sounds, const EffectsTuning().readyMade, reason: 'the built-in list is the same');
+      for (final sound in sounds) {
+        final designed = _designed[sound.id]!;
+        expect(sound.effects, designed.effects.copyWith(isOn: false), reason: sound.id);
+        expect(
+          [sound.speed, sound.pitchSemitones],
+          [designed.speed, designed.pitch],
+          reason: sound.id,
+        );
+      }
+    });
+
+    test(
+      'Nightcore lends a faster speed and higher pitch, and gives them back like Slowed',
+      () async {
+        final c = await startWithOwnSpeed();
+        const nightcore = SpeedPitch(speed: 1.25, pitchSemitones: 4);
+        effects(c).pickReadyMade('nightcore');
+        await pumpEventQueue();
+        expect(plays(c, nightcore), isTrue);
+        effects(c).setOn(isOn: false);
+        await pumpEventQueue();
+        expect(plays(c, own), isTrue, reason: 'off');
+        effects(c).setOn(isOn: true);
+        await pumpEventQueue();
+        expect(plays(c, nightcore), isTrue);
+
+        final cleared = effects(c).clear();
+        await pumpEventQueue();
+        expect(plays(c, own), isTrue, reason: 'cleared');
+        effects(c).undoClear(cleared);
+        await pumpEventQueue();
+        expect(plays(c, nightcore), isTrue, reason: 'Undo');
+        expect(c.read(effectsSummaryProvider).pickedId, 'nightcore');
+        expect(service.effects, _designed['nightcore']!.effects);
+
+        effects(c).pickReadyMade('vaporwave');
+        await pumpEventQueue();
+        expect(plays(c, const SpeedPitch(speed: 0.8, pitchSemitones: -4)), isTrue);
+        effects(c).pickReadyMade('cathedral');
+        await pumpEventQueue();
+        expect(plays(c, own), isTrue, reason: 'another sound');
+      },
+    );
+
+    test('a restart keeps Nightcore picked, with its knobs and its speed', () async {
+      var c = await startWithOwnSpeed();
+      effects(c).pickReadyMade('nightcore');
+      await pumpEventQueue();
+      c.dispose();
+      c = await start();
+      expect(c.read(effectsSummaryProvider).pickedId, 'nightcore');
+      expect(c.read(effectsProvider).effects, _designed['nightcore']!.effects);
+      expect(plays(c, const SpeedPitch(speed: 1.25, pitchSemitones: 4)), isTrue);
+      effects(c).pickReadyMade('nightcore');
+      await pumpEventQueue();
+      expect(plays(c, own), isTrue, reason: 'the own ones survived the restart');
+    });
+
+    test(
+      'a knob changed on an effect that is on un-picks; the sound and the other dots stay',
+      () async {
+        final c = await start();
+        effects(c).pickReadyMade('cathedral');
+        effects(c).setSetting(EffectSetting.reverbDecay, 6);
+        await pumpEventQueue();
+        expect(c.read(effectsSummaryProvider).pickedId, isNull);
+        expect(service.effects.reverb, 55);
+        expect(service.effects.settings, {
+          EffectSetting.reverbDecay: 6.0,
+          EffectSetting.reverbPreDelay: 60.0,
+          EffectSetting.reverbSize: 100.0,
+        });
+        expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isTrue);
+      },
+    );
+
+    test('Standard sound on one of its effects un-picks and leaves the others\' knobs', () async {
+      final c = await start();
+      effects(c).pickReadyMade('dreamy');
+      effects(c).resetSettings(SoundEffect.reverb);
+      await pumpEventQueue();
+      expect(c.read(effectsSummaryProvider).pickedId, isNull);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.reverb), isFalse);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.chorus), isTrue);
+      expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.delay), isTrue);
+    });
+
+    test('a knob of an effect the sound leaves off keeps the chip', () async {
+      final c = await start();
+      effects(c).pickReadyMade('cathedral');
+      effects(c).setSetting(EffectSetting.flangerFeedback, 70);
+      await pumpEventQueue();
+      expect(c.read(effectsSummaryProvider).pickedId, 'cathedral');
+    });
+
+    test(
+      'a restored backup with a sound\'s knobs keeps it picked; one knob off drops the pick',
+      () async {
+        final c = await start();
+        // A backup made on another phone: its effects are Old radio's, and its settings file names it.
+        settings.saved = {EffectsStore.pickedKey: 'oldRadio'};
+        service.effects = _designed['oldRadio']!.effects;
+        c.invalidate(keyValueSettingsProvider);
+        await effects(c).reloadSaved();
+        expect(c.read(effectsSummaryProvider).pickedId, 'oldRadio');
+        expect(c.read(effectsProvider).hasOwnSettings(SoundEffect.lofi), isTrue);
+
+        service.effects = service.effects.copyWith(
+          settings: {...service.effects.settings, EffectSetting.lofiHiss: 31},
+        );
+        await effects(c).reloadSaved();
+        expect(c.read(effectsSummaryProvider).pickedId, isNull);
+      },
+    );
+
+    group('what the bar says once it is un-picked', () {
+      final wording = EffectsWording(lookupAppLocalizations(const Locale('en')));
+
+      Future<String> lineAfter(String id, {double? speedByHand, bool removeOwnKnob = true}) async {
+        final c = await start();
+        effects(c).pickReadyMade(id);
+        await pumpEventQueue();
+        if (speedByHand != null) await c.read(speedPitchProvider.notifier).setSpeed(speedByHand);
+        if (removeOwnKnob) effects(c).setSetting(EffectSetting.reverbDecay, 2);
+        await pumpEventQueue();
+        return wording.names(c.read(effectsSummaryProvider));
+      }
+
+      test('Nightcore: "Sped up", and "Higher pitch" when only the pitch is left', () async {
+        expect(await lineAfter('nightcore'), 'Sped up, Reverb');
+        expect(await lineAfter('nightcore', speedByHand: 1), 'Higher pitch, Reverb');
+      });
+
+      test('Vaporwave and Slowed + reverb: "Slowed", and "Lower pitch"', () async {
+        expect(await lineAfter('slowed'), 'Slowed, Reverb');
+        expect(await lineAfter('vaporwave', speedByHand: 1), 'Lower pitch, Reverb, Chorus, Lo-fi');
+      });
+
+      test('picked, the sound\'s own name', () async {
+        expect(await lineAfter('oldRadio', removeOwnKnob: false), 'Old radio');
+      });
+    });
+  });
+
   group('tuning', () {
-    test('the file\'s ready-made sounds are the design\'s', () {
+    test('the built-in sounds are the ones the app has names for', () {
       final sounds = const Tuning().effects.readyMade;
       expect([for (final s in sounds) s.id], EffectsTuning.readyMadeIds);
-      expect(sounds.first.speed, 0.85);
+    });
+
+    String withSound(String sound) =>
+        '{"version": 1, "effects": {"readyMade": [$sound, {"id": "lofi", "lofi": 60}]}}';
+
+    for (final (why, sound) in [
+      ('an unknown knob', '{"id": "cathedral", "reverb": 55, "settings": {"reverbEcho": 3}}'),
+      (
+        'a knob above its range',
+        '{"id": "cathedral", "reverb": 55, "settings": {"reverbDecay": 9}}',
+      ),
+      ('a knob below its range', '{"id": "dreamy", "delay": 30, "settings": {"delayFeedback": 2}}'),
+      (
+        'a knob that is not a number',
+        '{"id": "dreamy", "delay": 30, "settings": {"delayPingPong": true}}',
+      ),
+      (
+        'a knob of an effect it leaves off',
+        '{"id": "oldRadio", "lofi": 70, "settings": {"chorusRate": 1}}',
+      ),
+      ('settings that are not an object', '{"id": "oldRadio", "lofi": 70, "settings": [1]}'),
+    ]) {
+      test('$why falls back to the whole built-in list, and is reported', () {
+        final result = Tuning.parse(withSound(sound));
+        expect(result.tuning.effects.readyMade, const EffectsTuning().readyMade);
+        expect(result.problems, contains(startsWith('effects.readyMade')));
+      });
+    }
+
+    test('a knob is put on its step, and one at its room\'s standard is left out', () {
+      final result = Tuning.parse(
+        withSound(
+          '{"id": "cathedral", "reverb": 55, "room": "hall", '
+          '"settings": {"reverbDecay": 6.96, "reverbPreDelay": 45}}',
+        ),
+      );
+      expect(result.problems, isNot(contains(startsWith('effects.readyMade'))));
+      expect(result.tuning.effects.readyMade.first.effects.settings, {
+        EffectSetting.reverbDecay: 7.0,
+      });
     });
 
     test('one bad ready-made sound falls back to the whole built-in list', () {
@@ -359,6 +604,97 @@ void main() {
     });
   });
 }
+
+/// The design's starting points (§1j "Ready-made"), as the playback service gets them once picked.
+const _designed = <String, ({SoundEffects effects, double? speed, int? pitch})>{
+  'slowed': (
+    effects: SoundEffects(
+      isOn: true,
+      reverb: 35,
+      room: ReverbRoom.hall,
+      settings: {EffectSetting.reverbDecay: 4, EffectSetting.reverbHighCut: 3000},
+    ),
+    speed: 0.85,
+    pitch: -3,
+  ),
+  'nightcore': (
+    effects: SoundEffects(isOn: true, reverb: 15, settings: {EffectSetting.reverbHighCut: 12000}),
+    speed: 1.25,
+    pitch: 4,
+  ),
+  'vaporwave': (
+    effects: SoundEffects(
+      isOn: true,
+      reverb: 40,
+      room: ReverbRoom.hall,
+      chorus: 40,
+      lofi: 30,
+      settings: {
+        EffectSetting.reverbDecay: 5,
+        EffectSetting.chorusRate: 0.2,
+        EffectSetting.lofiWowFlutter: 70,
+      },
+    ),
+    speed: 0.8,
+    pitch: -4,
+  ),
+  'lofi': (
+    effects: SoundEffects(isOn: true, lofi: 60, settings: {EffectSetting.lofiCrackle: 25}),
+    speed: null,
+    pitch: null,
+  ),
+  'oldRadio': (
+    effects: SoundEffects(
+      isOn: true,
+      lofi: 70,
+      stereoWidth: -100,
+      settings: {
+        EffectSetting.lofiCutoff: 85,
+        EffectSetting.lofiDrive: 70,
+        EffectSetting.lofiHiss: 30,
+      },
+    ),
+    speed: null,
+    pitch: null,
+  ),
+  'dreamy': (
+    effects: SoundEffects(
+      isOn: true,
+      reverb: 45,
+      room: ReverbRoom.hall,
+      chorus: 40,
+      delay: 30,
+      settings: {
+        EffectSetting.reverbDecay: 5,
+        EffectSetting.chorusDepth: 70,
+        EffectSetting.delayFeedback: 50,
+        EffectSetting.delayPingPong: 1,
+      },
+    ),
+    speed: null,
+    pitch: null,
+  ),
+  'concertHall': (
+    effects: SoundEffects(isOn: true, reverb: 30, room: ReverbRoom.hall, stereoWidth: 40),
+    speed: null,
+    pitch: null,
+  ),
+  'cathedral': (
+    effects: SoundEffects(
+      isOn: true,
+      reverb: 55,
+      room: ReverbRoom.hall,
+      settings: {
+        EffectSetting.reverbDecay: 7,
+        EffectSetting.reverbPreDelay: 60,
+        EffectSetting.reverbSize: 100,
+      },
+    ),
+    speed: null,
+    pitch: null,
+  ),
+  'singAlong': (effects: SoundEffects(isOn: true, lowerVocals: 80), speed: null, pitch: null),
+};
 
 /// A playback service that never answers: the sheet must not wait for it.
 class _NeverAnsweringEffects extends FakeEffectsService {

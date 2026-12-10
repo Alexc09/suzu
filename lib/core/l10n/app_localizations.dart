@@ -8348,17 +8348,59 @@ abstract class AppLocalizations {
   /// **'Concert hall'**
   String get effectsConcertHall;
 
-  /// In the list of what is on: what is left of "Slowed + reverb" once it is changed.
+  /// A ready-made sound: sped up and higher.
+  ///
+  /// In en, this message translates to:
+  /// **'Nightcore'**
+  String get effectsNightcore;
+
+  /// A ready-made sound: slowed, lower, with a warped tape sound.
+  ///
+  /// In en, this message translates to:
+  /// **'Vaporwave'**
+  String get effectsVaporwave;
+
+  /// A ready-made sound: muffled, warm and mono.
+  ///
+  /// In en, this message translates to:
+  /// **'Old radio'**
+  String get effectsOldRadio;
+
+  /// A ready-made sound: wide reverb, chorus and echoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Dreamy'**
+  String get effectsDreamy;
+
+  /// A ready-made sound: a very long reverb.
+  ///
+  /// In en, this message translates to:
+  /// **'Cathedral'**
+  String get effectsCathedral;
+
+  /// In the list of what is on: what is left of a slower ready-made sound ("Slowed + reverb", "Vaporwave") once it is changed.
   ///
   /// In en, this message translates to:
   /// **'Slowed'**
   String get effectsSlowed;
 
-  /// In the list of what is on: what is left of "Slowed + reverb" once its speed is changed.
+  /// In the list of what is on: what is left of a slower ready-made sound ("Slowed + reverb", "Vaporwave") once its speed is changed.
   ///
   /// In en, this message translates to:
   /// **'Lower pitch'**
   String get effectsLowerPitch;
+
+  /// In the list of what is on: what is left of "Nightcore" once it is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sped up'**
+  String get effectsSpedUp;
+
+  /// In the list of what is on: what is left of "Nightcore" once its speed is changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher pitch'**
+  String get effectsHigherPitch;
 
   /// No description provided for @effectsReverb.
   ///
@@ -8515,6 +8557,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Small room, Stage and Hall each start from their own settings.'**
   String get effectsReverbSettingsNote;
+
+  /// First line of an effect's settings while the ready-made sound that set them is picked, e.g. "Set by Cathedral.".
+  ///
+  /// In en, this message translates to:
+  /// **'Set by {sound}.'**
+  String effectsSetBy(String sound);
 
   /// Note at the top of Lo-fi's settings.
   ///

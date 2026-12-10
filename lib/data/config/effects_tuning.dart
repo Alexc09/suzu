@@ -3,18 +3,35 @@ part of 'tuning.dart';
 /// How far one effect goes, and its amount when it is first switched on.
 typedef EffectRange = ({int min, int max, int start});
 
-/// A ready-made sound: effects, and for some a speed and a pitch.
+/// A ready-made sound: effects with some of their own settings, and for some a speed and a pitch.
 @immutable
 class ReadyMadeSound {
   const ReadyMadeSound(this.id, this.effects, {this.speed, this.pitchSemitones});
 
   /// One of [EffectsTuning.readyMadeIds]; the wording is in the ARB file.
   final String id;
+
+  /// Its [SoundEffects.settings] are only the knobs it sets; picking it sets every other knob back
+  /// to the standard.
   final SoundEffects effects;
 
   /// Null leaves the user's own.
   final double? speed;
   final int? pitchSemitones;
+
+  /// It switches [effect] on, so that effect's settings are the ones it set ("Set by …").
+  bool uses(SoundEffect effect) => effect.amountIn(effects) != 0;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadyMadeSound &&
+      other.id == id &&
+      other.effects == effects &&
+      other.speed == speed &&
+      other.pitchSemitones == pitchSemitones;
+
+  @override
+  int get hashCode => Object.hash(id, effects, speed, pitchSemitones);
 }
 
 /// One of an effect's own settings: its range, its step and its standard. The reverb's standard is its
@@ -59,6 +76,7 @@ class EffectsTuning {
   factory EffectsTuning._read(_Reader r) {
     const d = EffectsTuning();
     final ranges = r.section('ranges');
+    final settings = r._settings(d.settings);
     return EffectsTuning(
       step: r.integer('step', d.step, min: 1, max: 25),
       widthCatch: r.integer('widthCatch', d.widthCatch, min: 0, max: 40),
@@ -67,13 +85,23 @@ class EffectsTuning {
         for (final effect in SoundEffect.values)
           effect: ranges._effectRange(effect, d.ranges[effect]!),
       },
-      readyMade: r._readyMade('readyMade', d.readyMade),
-      settings: r._settings(d.settings),
+      readyMade: r._readyMade('readyMade', d.readyMade, settings),
+      settings: settings,
     );
   }
 
   /// The ready-made sounds the app has names for.
-  static const List<String> readyMadeIds = ['slowed', 'singAlong', 'lofi', 'concertHall'];
+  static const List<String> readyMadeIds = [
+    'slowed',
+    'nightcore',
+    'vaporwave',
+    'lofi',
+    'oldRadio',
+    'dreamy',
+    'concertHall',
+    'cathedral',
+    'singAlong',
+  ];
 
   static const _defaultRanges = <SoundEffect, EffectRange>{
     SoundEffect.reverb: (min: 0, max: 100, start: 35),
@@ -85,16 +113,83 @@ class EffectsTuning {
     SoundEffect.stereoWidth: (min: -100, max: 100, start: 40),
   };
 
+  /// The design's starting points (§1j "Ready-made"), to be set by ear. Settings that equal the
+  /// room's or the effect's standard are left out, as the controller keeps them.
   static const _defaultReadyMade = [
     ReadyMadeSound(
       'slowed',
-      SoundEffects(reverb: 35, room: ReverbRoom.hall),
+      SoundEffects(
+        reverb: 35,
+        room: ReverbRoom.hall,
+        settings: {EffectSetting.reverbDecay: 4, EffectSetting.reverbHighCut: 3000},
+      ),
       speed: 0.85,
       pitchSemitones: -3,
     ),
-    ReadyMadeSound('singAlong', SoundEffects(lowerVocals: 80)),
-    ReadyMadeSound('lofi', SoundEffects(lofi: 60)),
+    ReadyMadeSound(
+      'nightcore',
+      SoundEffects(reverb: 15, settings: {EffectSetting.reverbHighCut: 12000}),
+      speed: 1.25,
+      pitchSemitones: 4,
+    ),
+    ReadyMadeSound(
+      'vaporwave',
+      SoundEffects(
+        reverb: 40,
+        room: ReverbRoom.hall,
+        chorus: 40,
+        lofi: 30,
+        settings: {
+          EffectSetting.reverbDecay: 5,
+          EffectSetting.chorusRate: 0.2,
+          EffectSetting.lofiWowFlutter: 70,
+        },
+      ),
+      speed: 0.8,
+      pitchSemitones: -4,
+    ),
+    ReadyMadeSound('lofi', SoundEffects(lofi: 60, settings: {EffectSetting.lofiCrackle: 25})),
+    ReadyMadeSound(
+      'oldRadio',
+      SoundEffects(
+        lofi: 70,
+        stereoWidth: -100,
+        settings: {
+          EffectSetting.lofiCutoff: 85,
+          EffectSetting.lofiDrive: 70,
+          EffectSetting.lofiHiss: 30,
+        },
+      ),
+    ),
+    ReadyMadeSound(
+      'dreamy',
+      SoundEffects(
+        reverb: 45,
+        room: ReverbRoom.hall,
+        chorus: 40,
+        delay: 30,
+        settings: {
+          EffectSetting.reverbDecay: 5,
+          EffectSetting.chorusDepth: 70,
+          EffectSetting.delayFeedback: 50,
+          EffectSetting.delayPingPong: 1,
+        },
+      ),
+    ),
     ReadyMadeSound('concertHall', SoundEffects(reverb: 30, room: ReverbRoom.hall, stereoWidth: 40)),
+    ReadyMadeSound(
+      'cathedral',
+      SoundEffects(
+        reverb: 55,
+        room: ReverbRoom.hall,
+        settings: {
+          EffectSetting.reverbDecay: 7,
+          EffectSetting.reverbPreDelay: 60,
+          EffectSetting.reverbSize: 100,
+        },
+      ),
+    ),
+    ReadyMadeSound('singAlong', SoundEffects(lowerVocals: 80)),
   ];
 
   /// The engine's own ranges (effect_settings.h) and its standards; the reverb's per room are measured.
@@ -163,6 +258,8 @@ class EffectsTuning {
   final List<ReadyMadeSound> readyMade;
 
   EffectRange rangeOf(SoundEffect effect) => ranges[effect]!;
+
+  ReadyMadeSound? readyMadeOf(String? id) => readyMade.where((sound) => sound.id == id).firstOrNull;
 
   /// The nearest step inside the range of [effect].
   int snapped(SoundEffect effect, num amount) {
@@ -233,10 +330,14 @@ extension on _Reader {
 
   /// Every sound the app has a name for at most once. One bad entry falls back to the whole default
   /// list, so a sound is never half of what was meant.
-  List<ReadyMadeSound> _readyMade(String key, List<ReadyMadeSound> fallback) {
+  List<ReadyMadeSound> _readyMade(
+    String key,
+    List<ReadyMadeSound> fallback,
+    Map<EffectSetting, SettingTuning> settings,
+  ) {
     final value = _map[key];
     if (value is List) {
-      final sounds = [for (final entry in value) _readyMadeSound(entry)];
+      final sounds = [for (final entry in value) _readyMadeSound(entry, settings)];
       final ids = {for (final sound in sounds) sound?.id};
       if (!ids.contains(null) && ids.length == sounds.length) {
         return List.unmodifiable(sounds.nonNulls);
@@ -246,7 +347,7 @@ extension on _Reader {
     return fallback;
   }
 
-  ReadyMadeSound? _readyMadeSound(Object? entry) {
+  ReadyMadeSound? _readyMadeSound(Object? entry, Map<EffectSetting, SettingTuning> settings) {
     if (entry is! Map<String, Object?>) return null;
     final id = entry['id'];
     final speed = entry['speed'];
@@ -263,6 +364,33 @@ extension on _Reader {
       if (amount is! int || amount < least || amount > _mostAmount) return null;
       effects = effect.withAmount(effects, amount);
     }
+    final own = _readyMadeSettings(entry['settings'], effects, settings);
+    if (own == null) return null;
+    effects = effects.copyWith(settings: own);
     return ReadyMadeSound(id, effects, speed: speed?.toDouble(), pitchSemitones: pitch);
+  }
+
+  /// The knobs a sound sets, on their steps, for effects it switches on; a knob at its standard is
+  /// left out. Null: an unknown knob, a value outside its range, or a knob of an effect it leaves off.
+  static Map<EffectSetting, double>? _readyMadeSettings(
+    Object? value,
+    SoundEffects effects,
+    Map<EffectSetting, SettingTuning> tunings,
+  ) {
+    if (value == null) return const {};
+    if (value is! Map<String, Object?>) return null;
+    final names = EffectSetting.values.asNameMap();
+    final own = <EffectSetting, double>{};
+    for (final MapEntry(key: name, :value) in value.entries) {
+      final setting = names[name];
+      final tuning = tunings[setting];
+      if (setting == null || tuning == null || value is! num) return null;
+      if (value < tuning.min || value > tuning.max || setting.effect.amountIn(effects) == 0) {
+        return null;
+      }
+      final snapped = tuning.snapped(value);
+      if (snapped != tuning.standardIn(effects.room)) own[setting] = snapped;
+    }
+    return Map.unmodifiable(own);
   }
 }

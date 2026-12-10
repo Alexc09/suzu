@@ -149,10 +149,22 @@
       "stereoWidth": { "min": -100, "max": 100, "start": 40 }
     },
     "readyMade": [
-      { "id": "slowed", "speed": 0.85, "pitchSemitones": -3, "reverb": 35, "room": "hall" },
-      { "id": "singAlong", "lowerVocals": 80 },
-      { "id": "lofi", "lofi": 60 },
-      { "id": "concertHall", "reverb": 30, "room": "hall", "stereoWidth": 40 }
+      { "id": "slowed", "speed": 0.85, "pitchSemitones": -3, "reverb": 35, "room": "hall",
+        "settings": { "reverbDecay": 4, "reverbHighCut": 3000 } },
+      { "id": "nightcore", "speed": 1.25, "pitchSemitones": 4, "reverb": 15, "room": "stage",
+        "settings": { "reverbHighCut": 12000 } },
+      { "id": "vaporwave", "speed": 0.8, "pitchSemitones": -4, "reverb": 40, "room": "hall", "chorus": 40, "lofi": 30,
+        "settings": { "reverbDecay": 5, "chorusRate": 0.2, "lofiWowFlutter": 70 } },
+      { "id": "lofi", "lofi": 60,
+        "settings": { "lofiCrackle": 25 } },
+      { "id": "oldRadio", "lofi": 70, "stereoWidth": -100,
+        "settings": { "lofiCutoff": 85, "lofiDrive": 70, "lofiHiss": 30 } },
+      { "id": "dreamy", "reverb": 45, "room": "hall", "chorus": 40, "delay": 30,
+        "settings": { "reverbDecay": 5, "chorusDepth": 70, "delayFeedback": 50, "delayPingPong": 1 } },
+      { "id": "concertHall", "reverb": 30, "room": "hall", "stereoWidth": 40 },
+      { "id": "cathedral", "reverb": 55, "room": "hall",
+        "settings": { "reverbDecay": 7, "reverbPreDelay": 60, "reverbSize": 100 } },
+      { "id": "singAlong", "lowerVocals": 80 }
     ],
     "settings": {
       "reverbDecay": { "min": 0.2, "max": 8, "step": 0.1, "standard": { "smallRoom": 0.3, "stage": 1.2, "hall": 3.1 } },

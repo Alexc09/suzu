@@ -6150,10 +6150,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsConcertHall => 'Concert hall';
 
   @override
+  String get effectsNightcore => 'Nightcore';
+
+  @override
+  String get effectsVaporwave => 'Vaporwave';
+
+  @override
+  String get effectsOldRadio => 'Old radio';
+
+  @override
+  String get effectsDreamy => 'Dreamy';
+
+  @override
+  String get effectsCathedral => 'Cathedral';
+
+  @override
   String get effectsSlowed => 'Slowed';
 
   @override
   String get effectsLowerPitch => 'Lower pitch';
+
+  @override
+  String get effectsSpedUp => 'Sped up';
+
+  @override
+  String get effectsHigherPitch => 'Higher pitch';
 
   @override
   String get effectsReverb => 'Reverb';
@@ -6249,6 +6270,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get effectsReverbSettingsNote =>
       'Small room, Stage and Hall each start from their own settings.';
+
+  @override
+  String effectsSetBy(String sound) {
+    return 'Set by $sound.';
+  }
 
   @override
   String get effectsLofiSettingsNote => 'The amount on the tile moves all of these together.';

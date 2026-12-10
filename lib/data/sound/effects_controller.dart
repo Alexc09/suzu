@@ -57,7 +57,7 @@ class EffectsController extends Notifier<EffectsState> {
     final speedPitch = _speedPitch;
     await speedPitch.restored;
     if (!ref.mounted || read != _readCount) return;
-    final picked = _readyMade(remembered.pickedId);
+    final picked = _tuning.readyMadeOf(remembered.pickedId);
     state = EffectsState(
       effects: effects,
       pickedId: picked != null && _isSame(picked.effects, effects) ? picked.id : null,
@@ -67,9 +67,6 @@ class EffectsController extends Notifier<EffectsState> {
     // The app can have been closed between the two.
     await speedPitch.playLoans(isPlaying: effects.isOn);
   }
-
-  ReadyMadeSound? _readyMade(String? id) =>
-      _tuning.readyMade.where((sound) => sound.id == id).firstOrNull;
 
   /// Without Reverb its room makes no difference, and an effect that is off has no say with its settings.
   static bool _isSame(SoundEffects a, SoundEffects b) =>
@@ -123,8 +120,7 @@ class EffectsController extends Notifier<EffectsState> {
 
   /// The value [setting] plays with: its own, or the standard (the reverb's is its room's).
   double settingOf(EffectSetting setting) =>
-      state.effects.settings[setting] ??
-      _tuning.settingOf(setting).standardIn(state.effects.room);
+      state.effects.settings[setting] ?? _tuning.settingOf(setting).standardIn(state.effects.room);
 
   /// Sets one of an effect's own settings to the nearest step, also while the effect is off (it waits
   /// for it). The standard value is kept as no setting at all.
@@ -171,10 +167,10 @@ class EffectsController extends Notifier<EffectsState> {
     unawaited(_speedPitch.playLoans(isPlaying: isOn));
   }
 
-  /// A tap on a chip. It replaces what is set; on the picked one it clears, or while the effects are
-  /// off switches them on.
+  /// A tap on a chip. It replaces what is set, every knob included: the knobs it does not set go
+  /// back to the standard. On the picked one it clears, or while the effects are off switches them on.
   void pickReadyMade(String id) {
-    final sound = _readyMade(id);
+    final sound = _tuning.readyMadeOf(id);
     if (!_isLoaded || sound == null) return;
     if (_summaryOf(state, ref.read(speedPitchProvider), _tuning).pickedId == id) {
       state.effects.isOn ? clear() : setOn(isOn: true);
@@ -250,7 +246,7 @@ final effectsSummaryProvider = Provider<EffectsSummary>(
 );
 
 EffectsSummary _summaryOf(EffectsState state, SpeedPitch speedPitch, EffectsTuning tuning) {
-  final picked = tuning.readyMade.where((sound) => sound.id == state.pickedId).firstOrNull;
+  final picked = tuning.readyMadeOf(state.pickedId);
   return EffectsSummary.of(
     state,
     speedPitch,
