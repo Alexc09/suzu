@@ -2,7 +2,7 @@
 // they move from their own sides onto one path that swings from ear to ear (Depth: how far; 100 % reaches each ear), so a
 // mono song circles too. Each source is panned at equal power, and the far ear hears it a little later (up to 0.6 ms,
 // the time sound takes round a head) and a little duller (the head's shadow), which makes it seem to be outside the head.
-// The rate is in Hz, or one circle in so many beats of the song.
+// The rate is in Hz; in time with the beat it is rounded to a whole number of bars (4 beats) of the song a circle.
 #pragma once
 #include "effect_stages.h"
 
@@ -16,7 +16,8 @@ class EightD : public Stage {
     int write_ = 0;
     daisysp::OnePole shadow_[kChannels];
     Glide depth_;
-    float phase_ = 0, rateHz_ = 0, beatsPerCircle_ = 0, beatSeconds_ = kUsualBeatSeconds;
+    static constexpr float kBeatsABar = 4;
+    float phase_ = 0, rateHz_ = 0, beatSeconds_ = kUsualBeatSeconds;
     bool isSynced_ = false;
 
     float Late(int source, float samples) const {
@@ -31,23 +32,23 @@ class EightD : public Stage {
         static_assert((kGapSamples & (kGapSamples - 1)) == 0, "the gap line wraps by a mask");
         for (auto& filter : shadow_) filter = MakeFilter(kLowPass, kShadowHz, rate);
         depth_.JumpTo(kSettingRanges[kEightDDepth].standard / 100);
-        Set(kSettingRanges[kEightDRate].standard, kSettingRanges[kEightDSync].standard, kSettingRanges[kEightDBeats].standard,
-            kSettingRanges[kEightDDepth].standard);
+        Set(kSettingRanges[kEightDRate].standard, kSettingRanges[kEightDSync].standard, kSettingRanges[kEightDDepth].standard);
         depth_.JumpToTarget();
     }
-    void Set(float rateHz, float sync, float beatsPerCircle, float depthPercent) {
+    void Set(float rateHz, float sync, float depthPercent) {
         rateHz_ = rateHz;
         isSynced_ = sync >= 0.5f;
-        beatsPerCircle_ = beatsPerCircle;
         depth_.target = depthPercent / 100;
     }
     // A tempo that is no number or not music (20 to 400 BPM, at half to twice the speed) plays as 120 BPM.
     void SetBeat(float seconds) {
         beatSeconds_ = std::isfinite(seconds) && seconds >= kLowestBeatSeconds && seconds <= kHighestBeatSeconds ? seconds : kUsualBeatSeconds;
     }
-    // Circles a second, kept inside the Rate knob's range.
+    // Circles a second, kept inside the Rate knob's range. In sync: the Rate rounded to the nearest whole number of bars
+    // a circle (at least one).
     float CirclesPerSecond() const {
-        const float hz = isSynced_ ? 1 / (beatsPerCircle_ * beatSeconds_) : rateHz_;
+        const float bar = kBeatsABar * beatSeconds_;
+        const float hz = isSynced_ ? 1 / (bar * std::max(1.f, roundf(1 / (rateHz_ * bar)))) : rateHz_;
         return std::clamp(hz, kSettingRanges[kEightDRate].lowest, kSettingRanges[kEightDRate].highest);
     }
     void Clear(bool) {

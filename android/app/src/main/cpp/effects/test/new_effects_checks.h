@@ -3,7 +3,10 @@
 #pragma once
 
 // Each added effect at its start amount (tuning.json "ranges"), at 100 %, and all of them with the seven first ones.
-constexpr float kCompressorStart = 0.5f, kEightDStart = 1.f, kFilterStart = 1.f, kPhaserStart = 0.5f;
+// The filter's tile amount is its cutoff (Kotlin's FilterMeaning): the engine gets the filter alone (1) and the cutoff
+// and Q the start amount (50 %) gives at the standard resonance (20 %): low-pass 2 kHz, Q 1.2; band-pass 120 Hz-5.3 kHz.
+constexpr float kCompressorStart = 0.5f, kEightDStart = 0.7f, kFilterStart = 1.f, kPhaserStart = 0.4f;
+constexpr float kFilterStartCutoffHz = 2000.f, kFilterStartQ = 1.2f, kBandStartCentreHz = 791.f, kBandStartQ = 0.153f;
 static std::vector<ReferenceCase> NewCases() {
     std::vector<ReferenceCase> cases;
     auto add = [&](const char* name, auto change) {
@@ -16,8 +19,12 @@ static std::vector<ReferenceCase> NewCases() {
     add("compressor 100", [](auto& t) { t.compressor = 1; });
     add("8D start", [](auto& t) { t.eightD = kEightDStart; });
     add("8D 50", [](auto& t) { t.eightD = 0.5f; });
-    add("filter start", [](auto& t) { t.filter = kFilterStart; });
-    add("filter 50", [](auto& t) { t.filter = 0.5f; });
+    add("filter start", [](auto& t) {
+        t.filter = kFilterStart; t.settings[kFilterCutoff] = kFilterStartCutoffHz; t.settings[kFilterResonance] = kFilterStartQ;
+    });
+    add("filter band 50", [](auto& t) {
+        t.filter = 1; t.settings[kFilterType] = 2; t.settings[kFilterCutoff] = kBandStartCentreHz; t.settings[kFilterResonance] = kBandStartQ;
+    });
     add("phaser start", [](auto& t) { t.phaser = kPhaserStart; });
     add("phaser 100", [](auto& t) { t.phaser = 1; });
     add("all four 100", [](auto& t) { t.compressor = t.eightD = t.filter = t.phaser = 1; });
@@ -57,9 +64,10 @@ static Sound Scaled(Sound sound, double db) {
 static void NewEffectsKeepTheRules() {
     const Sound song = MadeUpSong(48000), song44 = MadeUpSong(44100);
     for (const auto& [name, t] : NewCases()) {
-        // Standard settings sent as numbers sound bit for bit like none sent.
+        // Standard settings sent as numbers sound bit for bit like none sent (the settings a case sets stay).
         EffectTargets standard = t;
-        for (int s = kCompressorThreshold; s < kSettingCount; s++) standard.settings[s] = kSettingRanges[s].standard;
+        for (int s = kCompressorThreshold; s < kSettingCount; s++)
+            if (std::isnan(standard.settings[s])) standard.settings[s] = kSettingRanges[s].standard;
         Check(Render(standard, song44, 44100) == Render(t, song44, 44100), std::string(name) + " with standard settings sounds different");
         const Sound wanted = Render(t, song44, 44100);
         for (int framesPerCall : {1, 7, 129, 997, 4096})
@@ -140,7 +148,7 @@ static std::vector<SettingCase> NewSettingCases() {
         {"compressor attack", kCompressorAttack, compressor}, {"compressor release", kCompressorRelease, compressor},
         {"compressor detector", kCompressorDetector, compressor},
         {"8D rate", kEightDRate, eightD}, {"8D sync", kEightDSync, [](EffectTargets& t) { t.eightD = 1; t.beatSeconds = kReferenceBeatSeconds; }}, {"8D depth", kEightDDepth, eightD},
-        {"8D beats (in sync)", kEightDBeats, [](EffectTargets& t) { t.eightD = 1; t.settings[kEightDSync] = 1; }},
+        {"8D rate (in sync)", kEightDRate, [](EffectTargets& t) { t.eightD = 1; t.settings[kEightDSync] = 1; t.beatSeconds = kReferenceBeatSeconds; }},
         {"filter type", kFilterType, filter}, {"filter cutoff", kFilterCutoff, filter}, {"filter resonance", kFilterResonance, filter},
         {"band-pass cutoff", kFilterCutoff, [](EffectTargets& t) { t.filter = 1; t.settings[kFilterType] = 2; }},
         {"high-pass resonance", kFilterResonance, [](EffectTargets& t) { t.filter = 1; t.settings[kFilterType] = 1; }},
@@ -265,8 +273,8 @@ static void MeasureTheNewEffects() {
         t.compressor = kCompressorStart;
         const Sound in = sine(1000, db, 2), out = Render(t, in, kRate);
         const double change = Db(Rms(out, kRate) / Rms(in, kRate));
-        printf("  %5.0f dBFS: %+.2f dB (make-up %+.2f, reduction %.2f)\n", db, change,
-               kCompressorStart * Compressor::MakeUpDb(-24, 4), kCompressorStart * Compressor::MakeUpDb(-24, 4) - change);
+        printf("  %5.0f dBFS: %+.2f dB (the compressed part alone: make-up %+.2f, reduction %.2f)\n", db, change,
+               Compressor::MakeUpDb(-24, 4), Compressor::ReductionDb(db, -24, 4));
     }
     // 8D: a mono noise, its left and right level and the far ear's delay in each eighth of one circle.
     {
@@ -274,7 +282,7 @@ static void MeasureTheNewEffects() {
         t.eightD = kEightDStart;
         t.settings[kEightDRate] = 0.5f;  // a circle in 2 s
         const Sound in = PinkNoise(kRate, 2, -18, true), out = Render(t, in, kRate);
-        printf("8D at %.0f%%, depth 80%%, one circle (2 s) of mono noise: left / right level against the dry (dB), far ear later by (ms)\n", kEightDStart * 100);
+        printf("8D at %.0f%%, depth 100%%, one circle (2 s) of mono noise: left / right level against the dry (dB), far ear later by (ms)\n", kEightDStart * 100);
         for (int part = 0; part < 8; part++) {
             const size_t from = size_t(part) * kRate / 4, to = from + kRate / 4;
             double l = 0, r = 0, dry = 0;
@@ -313,7 +321,7 @@ static void MeasureTheNewEffects() {
             printf("  (correction %+.1f dB)\n", -std::max(Filter::LouderDb(1, float(type), 1000, q, kRate), -6.f));
         }
     // Phaser: the notches. A steady tone's lowest and highest level over one sweep shows how deep a notch goes there.
-    printf("Phaser, standard settings (6 stages, depth 70%%, feedback 40%%, 0.3 Hz): lowest / highest level of a tone over a sweep (dB)\n");
+    printf("Phaser, standard settings (6 stages, depth 60%%, feedback 30%%, 0.3 Hz): lowest / highest level of a tone over a sweep (dB)\n");
     for (float share : {kPhaserStart, 1.f}) {
         printf("  amount %3.0f%%:", share * 100);
         for (double hz : {200.0, 400.0, 800.0, 1600.0, 3200.0}) {
@@ -335,10 +343,10 @@ static void MeasureTheNewEffects() {
     }
     for (int stages : {4, 6, 8}) {
         // A first-order all-pass turns a tone at f by 2 atan(f / break); n of them cancel the sound at half turns.
-        printf("  %d stages, notches at depth 70%% sweep between:", stages);
+        printf("  %d stages, notches at depth 60%% sweep between:", stages);
         for (int k = 0; k < stages / 2; k++) {
             const double factor = tan(3.14159265 * (2 * k + 1) / (2.0 * stages));
-            printf(" %.0f-%.0f Hz", 800 * pow(2, -2.5 * 0.7) * factor, std::min(800 * pow(2, 2.5 * 0.7) * factor, 0.45 * kRate));
+            printf(" %.0f-%.0f Hz", 800 * pow(2, -2.5 * 0.6) * factor, std::min(800 * pow(2, 2.5 * 0.6) * factor, 0.45 * kRate));
         }
         printf("\n");
     }

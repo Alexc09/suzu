@@ -35,9 +35,9 @@ enum Setting {
     kCompressorAttack,     // ms to turn down
     kCompressorRelease,    // ms to come back
     kCompressorDetector,   // 0 peak, 1 RMS
-    kEightDRate,        // circles a second, when not in time with the beat
+    kEightDRate,        // circles a second; in time with the beat, rounded to whole bars
     kEightDSync,        // 0 or 1: in time with the song's beat
-    kEightDBeats,       // beats a circle, in time with the beat
+    kEightDBeats,       // not used: the screens do not show it (a circle in sync is the Rate rounded to whole bars)
     kEightDDepth,       // %: how far it swings; 100 reaches each ear
     kFilterType,        // 0 low-pass, 1 high-pass, 2 band-pass
     kFilterCutoff,      // Hz
@@ -68,9 +68,9 @@ constexpr SettingRange kSettingRanges[kSettingCount] = {
     {0.f, 2.f, 1.f}, {3.f, 24.f, 18.f},                                               // vocals
     {0.f, 400.f, 150.f},                                                              // width
     {-60.f, 0.f, -24.f}, {1.f, 20.f, 4.f}, {0.1f, 100.f, 10.f}, {10.f, 1000.f, 150.f}, {0.f, 1.f, 1.f},  // compressor
-    {0.02f, 2.f, 0.125f}, {0.f, 1.f, 0.f}, {1.f, 64.f, 16.f}, {0.f, 100.f, 80.f},     // 8D
-    {0.f, 2.f, 0.f}, {20.f, 20000.f, 1000.f}, {0.5f, 10.f, 0.7f},                     // filter
-    {0.05f, 4.f, 0.3f}, {0.f, 100.f, 70.f}, {0.f, 90.f, 40.f}, {4.f, 8.f, 6.f}, {0.f, 100.f, 50.f},  // phaser
+    {0.02f, 2.f, 0.15f}, {0.f, 1.f, 0.f}, {1.f, 64.f, 16.f}, {0.f, 100.f, 100.f},    // 8D
+    {0.f, 2.f, 0.f}, {20.f, 20000.f, 1000.f}, {0.01f, 10.f, 0.7f},                    // filter
+    {0.05f, 4.f, 0.3f}, {0.f, 100.f, 60.f}, {0.f, 90.f, 30.f}, {4.f, 8.f, 6.f}, {0.f, 100.f, 50.f},  // phaser
 };
 constexpr float kMonoBassFromHz = 10.f;
 

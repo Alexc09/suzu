@@ -1,7 +1,8 @@
 // Compressor: evens the volume inside a song, loud parts down and, with its make-up gain, quiet parts up. Feed-forward,
 // stereo-linked (both sides get the same gain, so the picture does not lean), with a peak or RMS detector, a soft knee,
 // and attack and release on the gain reduction in dB (Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor
-// Design", 2012). The tile's amount is a share of the dB: 50 % turns down and makes up half as many dB as the knobs say.
+// Design", 2012). The tile's amount mixes the compressed sound with the original (parallel compression): at 100 % only
+// the compressed sound is heard; the make-up gain is on the compressed part alone.
 #pragma once
 #include "effect_stages.h"
 
@@ -57,7 +58,7 @@ class Compressor : public Stage {
             const float wanted = ReductionDb(10 * log10f(std::max(power, kSilentPower)), thresholdDb, ratio);
             const float follow = wanted > reductionDb_ ? attack_ : release_;
             reductionDb_ = wanted + follow * (reductionDb_ - wanted);
-            const float gain = powf(10, a * (MakeUpDb(thresholdDb, ratio) - reductionDb_) / 20);
+            const float gain = 1 + a * (powf(10, (MakeUpDb(thresholdDb, ratio) - reductionDb_) / 20) - 1);
             x[0][i] = left * gain;
             x[1][i] = right * gain;
         }

@@ -175,7 +175,7 @@ void EffectsEngine::ApplyTargets() {
     small->compressor.Set(SettingOf(s, kCompressorThreshold), SettingOf(s, kCompressorRatio), SettingOf(s, kCompressorAttack),
                           SettingOf(s, kCompressorRelease), SettingOf(s, kCompressorDetector));
     small->compressor.amount.target = t.compressor;
-    small->eightD.Set(SettingOf(s, kEightDRate), SettingOf(s, kEightDSync), SettingOf(s, kEightDBeats), SettingOf(s, kEightDDepth));
+    small->eightD.Set(SettingOf(s, kEightDRate), SettingOf(s, kEightDSync), SettingOf(s, kEightDDepth));
     small->eightD.SetBeat(t.beatSeconds);
     small->eightD.amount.target = t.eightD;
     small->filter.Set(SettingOf(s, kFilterType), SettingOf(s, kFilterCutoff), SettingOf(s, kFilterResonance));
