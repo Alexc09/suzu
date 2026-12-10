@@ -263,7 +263,7 @@ class _TilesState extends ConsumerState<_Tiles> {
   Widget build(BuildContext context) {
     final columns = widget.columns;
     final open = ref.watch(openEffectSettingsProvider);
-    final small = SoundEffect.values.where((effect) => effect != SoundEffect.reverb).toList();
+    final small = SoundEffect.shownInSheet.where((effect) => effect != SoundEffect.reverb).toList();
     final rows = [
       [SoundEffect.reverb],
       for (var first = 0; first < small.length; first += columns)

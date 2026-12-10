@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/data/config/tuning.dart';
+import 'package:music_player/data/providers.dart';
 import 'package:music_player/data/playback/speed_pitch_controller.dart';
 import 'package:music_player/core/l10n/app_localizations.dart';
 import 'package:music_player/data/settings/effects_store.dart';
@@ -32,9 +33,10 @@ void main() {
   });
 
   /// A start of the app on the same saved files.
-  Future<ProviderContainer> start() async {
+  Future<ProviderContainer> start({Tuning? tuning}) async {
     final c = ProviderContainer(
       overrides: [
+        if (tuning != null) tuningProvider.overrideWithValue(tuning),
         sharedSettingsStoreProvider.overrideWithValue(settings),
         effectsServiceProvider.overrideWithValue(service),
         sendSpeedPitchProvider.overrideWithValue((value) async => sent.add(value)),
@@ -225,6 +227,105 @@ void main() {
         expect(again.read(effectsSummaryProvider).pickedId, 'singAlong');
       },
     );
+  });
+
+  group('compressor, 8D, filter and phaser (no tiles yet)', () {
+    test('each switches on with its start amount and is sent', () async {
+      final c = await start();
+      for (final effect in [
+        SoundEffect.compressor,
+        SoundEffect.eightD,
+        SoundEffect.filter,
+        SoundEffect.phaser,
+      ]) {
+        effects(c).toggle(effect);
+      }
+      await pumpEventQueue();
+      expect(
+        service.effects,
+        const SoundEffects(isOn: true, compressor: 50, eightD: 100, filter: 100, phaser: 50),
+      );
+    });
+
+    test('their settings snap, Standard sound puts one effect back, Clear and Undo', () async {
+      final c = await start();
+      effects(c).setAmount(SoundEffect.filter, 70);
+      effects(c).setAmount(SoundEffect.phaser, 40);
+      effects(c).setSetting(EffectSetting.filterCutoff, 2500.4);
+      effects(c).setSetting(EffectSetting.filterType, 1);
+      effects(c).setSetting(EffectSetting.phaserStages, 7.2);
+      effects(c).setSetting(EffectSetting.compressorRatio, 6.04);
+      effects(c).setSetting(EffectSetting.eightDRate, 0.125); // its standard: none
+      await pumpEventQueue();
+      expect(service.effects.settings, {
+        EffectSetting.filterCutoff: 2500.0,
+        EffectSetting.filterType: 1.0,
+        EffectSetting.phaserStages: 8.0,
+        EffectSetting.compressorRatio: 6.0,
+      });
+
+      effects(c).resetSettings(SoundEffect.filter);
+      await pumpEventQueue();
+      expect(service.effects.filter, 70);
+      expect(service.effects.settings, {
+        EffectSetting.phaserStages: 8.0,
+        EffectSetting.compressorRatio: 6.0,
+      });
+
+      final cleared = effects(c).clear();
+      await pumpEventQueue();
+      expect([service.effects.filter, service.effects.phaser], [0, 0]);
+      expect(service.effects.settings, isEmpty);
+      effects(c).undoClear(cleared);
+      await pumpEventQueue();
+      expect([service.effects.filter, service.effects.phaser], [70, 40]);
+      expect(service.effects.settings[EffectSetting.phaserStages], 8.0);
+    });
+
+    test('a ready-made sound in the file can set them and their knobs', () async {
+      final parsed = Tuning.parse('''
+        {"version": 1, "effects": {"readyMade": [{"id": "dreamy", "eightD": 100, "phaser": 30,
+          "settings": {"eightDSync": 1, "eightDBeats": 8, "phaserSpread": 80}}]}}''');
+      expect(parsed.problems, isNot(contains(startsWith('effects.readyMade'))));
+      final c = await start(tuning: parsed.tuning);
+      effects(c).setSetting(EffectSetting.compressorThreshold, -30);
+      effects(c).pickReadyMade('dreamy');
+      await pumpEventQueue();
+      expect(
+        service.effects,
+        const SoundEffects(
+          isOn: true,
+          eightD: 100,
+          phaser: 30,
+          settings: {
+            EffectSetting.eightDSync: 1,
+            EffectSetting.eightDBeats: 8,
+            EffectSetting.phaserSpread: 80,
+          },
+        ),
+        reason: 'the compressor\'s own threshold goes back to the standard',
+      );
+      expect(c.read(effectsSummaryProvider).effects, [SoundEffect.eightD, SoundEffect.phaser]);
+    });
+
+    test('a knob of a new effect the sound leaves off falls back to the built-in list', () {
+      final parsed = Tuning.parse(
+        '''
+        {"version": 1, "effects": {"readyMade": [{"id": "lofi", "lofi": 60, "settings": {"filterCutoff": 400}}]}}''',
+      );
+      expect(parsed.tuning.effects.readyMade, const EffectsTuning().readyMade);
+    });
+
+    test('their last amounts stay over a restart', () async {
+      var c = await start();
+      effects(c).setAmount(SoundEffect.compressor, 80);
+      effects(c).toggle(SoundEffect.compressor);
+      await pumpEventQueue();
+      c.dispose();
+      c = await start();
+      effects(c).toggle(SoundEffect.compressor);
+      expect(service.effects.compressor, 80);
+    });
   });
 
   group('Slowed + reverb gives the user\'s own speed and pitch back', () {

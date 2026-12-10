@@ -6228,6 +6228,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectsStereoWidth => 'Stereo width';
 
   @override
+  String get effectsCompressor => 'Compressor';
+
+  @override
+  String get effectsEightD => '8D';
+
+  @override
+  String get effectsFilter => 'Filter';
+
+  @override
+  String get effectsPhaser => 'Phaser';
+
+  @override
   String get effectsRoomLabel => 'Kind of room';
 
   @override
@@ -6439,6 +6451,121 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get effectsMonoBassHint =>
       'Keeps frequencies below this in mono, so the bass stays tight.';
+
+  @override
+  String get effectsThreshold => 'Threshold';
+
+  @override
+  String get effectsThresholdHint => 'Sound louder than this is turned down.';
+
+  @override
+  String get effectsRatio => 'Ratio';
+
+  @override
+  String get effectsRatioHint => 'How much it turns down what is above the threshold.';
+
+  @override
+  String effectsRatioValue(String value) {
+    return '$value:1';
+  }
+
+  @override
+  String get effectsAttack => 'Attack';
+
+  @override
+  String get effectsAttackHint => 'How fast it turns a loud sound down.';
+
+  @override
+  String get effectsRelease => 'Release';
+
+  @override
+  String get effectsReleaseHint => 'How fast the sound comes back up afterwards.';
+
+  @override
+  String get effectsDetector => 'Listens to';
+
+  @override
+  String get effectsDetectorHint => 'Peaks catch every hit; the average level sounds smoother.';
+
+  @override
+  String get effectsDetectorPeak => 'Peaks';
+
+  @override
+  String get effectsDetectorAverage => 'Average';
+
+  @override
+  String get effectsEightDRateHint => 'How fast the sound circles around your head.';
+
+  @override
+  String get effectsEightDSync => 'Follow the beat';
+
+  @override
+  String get effectsEightDSyncHint => 'Each turn takes a number of beats of the song.';
+
+  @override
+  String get effectsEightDBeats => 'Beats per turn';
+
+  @override
+  String get effectsEightDBeatsHint => 'Used while Follow the beat is on.';
+
+  @override
+  String effectsBeats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count beats',
+      one: '1 beat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get effectsEightDDepthHint => 'How far the sound moves to each ear.';
+
+  @override
+  String get effectsFilterType => 'Type';
+
+  @override
+  String get effectsFilterTypeHint => 'Which part of the sound it keeps.';
+
+  @override
+  String get effectsHighPass => 'High-pass';
+
+  @override
+  String get effectsBandPass => 'Band-pass';
+
+  @override
+  String get effectsCutoff => 'Cutoff';
+
+  @override
+  String get effectsCutoffHint => 'Where the filter starts to cut.';
+
+  @override
+  String get effectsResonance => 'Resonance';
+
+  @override
+  String get effectsResonanceHint => 'Higher rings at the cutoff.';
+
+  @override
+  String get effectsPhaserRateHint => 'How fast the sweep moves.';
+
+  @override
+  String get effectsPhaserDepthHint => 'How far the sweep goes.';
+
+  @override
+  String get effectsPhaserFeedbackHint => 'Higher sounds sharper and more hollow.';
+
+  @override
+  String get effectsStages => 'Stages';
+
+  @override
+  String get effectsStagesHint => 'More stages give more notches in the sweep.';
+
+  @override
+  String get effectsSpread => 'Spread';
+
+  @override
+  String get effectsSpreadHint => 'How far apart the sweep is in your two ears.';
 
   @override
   String get effectsBeatQuarter => '¼ beat';

@@ -334,6 +334,11 @@ class _TileFace extends StatelessWidget {
     SoundEffect.chorus => AppIcons.groups,
     SoundEffect.flanger => AppIcons.air,
     SoundEffect.lofi => AppIcons.radio,
+    // Stand-ins until the design gives these tiles their icons.
+    SoundEffect.compressor => AppIcons.equalizer,
+    SoundEffect.eightD => AppIcons.spatialAudio,
+    SoundEffect.filter => AppIcons.filterAlt,
+    SoundEffect.phaser => AppIcons.graphicEq,
     SoundEffect.lowerVocals => AppIcons.voiceOverOff,
     SoundEffect.stereoWidth => AppIcons.swapHoriz,
   };

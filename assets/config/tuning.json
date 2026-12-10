@@ -145,6 +145,10 @@
       "chorus": { "max": 100, "start": 40 },
       "flanger": { "max": 100, "start": 40 },
       "lofi": { "max": 100, "start": 50 },
+      "compressor": { "max": 100, "start": 50 },
+      "eightD": { "max": 100, "start": 100 },
+      "filter": { "max": 100, "start": 100 },
+      "phaser": { "max": 100, "start": 50 },
       "lowerVocals": { "max": 100, "start": 80 },
       "stereoWidth": { "min": -100, "max": 100, "start": 40 }
     },
@@ -189,7 +193,24 @@
       "lofiHiss": { "min": 0, "max": 100, "step": 1, "standard": 0 },
       "vocalsBand": { "min": 0, "max": 2, "step": 1, "standard": 1 },
       "vocalsCut": { "min": 3, "max": 24, "step": 1, "standard": 18 },
-      "widthMonoBass": { "min": 0, "max": 400, "step": 10, "standard": 150 }
+      "widthMonoBass": { "min": 0, "max": 400, "step": 10, "standard": 150 },
+      "compressorThreshold": { "min": -60, "max": 0, "step": 1, "standard": -24 },
+      "compressorRatio": { "min": 1, "max": 20, "step": 0.1, "standard": 4 },
+      "compressorAttack": { "min": 0.1, "max": 100, "step": 0.1, "standard": 10 },
+      "compressorRelease": { "min": 10, "max": 1000, "step": 5, "standard": 150 },
+      "compressorDetector": { "min": 0, "max": 1, "step": 1, "standard": 1 },
+      "eightDRate": { "min": 0.02, "max": 2, "step": 0.005, "standard": 0.125 },
+      "eightDSync": { "min": 0, "max": 1, "step": 1, "standard": 0 },
+      "eightDBeats": { "min": 1, "max": 64, "step": 1, "standard": 16 },
+      "eightDDepth": { "min": 0, "max": 100, "step": 1, "standard": 80 },
+      "filterType": { "min": 0, "max": 2, "step": 1, "standard": 0 },
+      "filterCutoff": { "min": 20, "max": 20000, "step": 1, "standard": 1000 },
+      "filterResonance": { "min": 0.5, "max": 10, "step": 0.1, "standard": 0.7 },
+      "phaserRate": { "min": 0.05, "max": 4, "step": 0.05, "standard": 0.3 },
+      "phaserDepth": { "min": 0, "max": 100, "step": 1, "standard": 70 },
+      "phaserFeedback": { "min": 0, "max": 90, "step": 1, "standard": 40 },
+      "phaserStages": { "min": 4, "max": 8, "step": 2, "standard": 6 },
+      "phaserSpread": { "min": 0, "max": 100, "step": 1, "standard": 50 }
     }
   },
   "playlistImport": {

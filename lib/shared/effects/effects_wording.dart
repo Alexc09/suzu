@@ -19,6 +19,10 @@ class EffectsWording {
     SoundEffect.chorus => _l10n.effectsChorus,
     SoundEffect.flanger => _l10n.effectsFlanger,
     SoundEffect.lofi => _l10n.effectsLofi,
+    SoundEffect.compressor => _l10n.effectsCompressor,
+    SoundEffect.eightD => _l10n.effectsEightD,
+    SoundEffect.filter => _l10n.effectsFilter,
+    SoundEffect.phaser => _l10n.effectsPhaser,
     SoundEffect.lowerVocals => _l10n.effectsLowerVocals,
     SoundEffect.stereoWidth => _l10n.effectsStereoWidth,
   };
