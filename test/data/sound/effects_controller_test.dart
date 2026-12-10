@@ -175,9 +175,10 @@ void main() {
         effects(c).pickReadyMade('lofi');
         await pumpEventQueue();
         expect(service.effects.settings, {
-          EffectSetting.lofiCutoff: 26.0,
-          EffectSetting.lofiWowFlutter: 30.0,
+          EffectSetting.lofiCutoff: 20.0,
+          EffectSetting.lofiWowFlutter: 35.0,
           EffectSetting.lofiCrackle: 25.0,
+          EffectSetting.lofiHiss: 10.0,
           EffectSetting.lofiDrive: 0.0,
         }, reason: 'its own only');
 
@@ -188,8 +189,8 @@ void main() {
         effects(c).undoClear(cleared);
         await pumpEventQueue();
         expect(service.effects.settings, {
-          EffectSetting.lofiCutoff: 26.0,
-          EffectSetting.lofiWowFlutter: 30.0,
+          EffectSetting.lofiCutoff: 20.0,
+          EffectSetting.lofiWowFlutter: 35.0,
           EffectSetting.lofiCrackle: 25.0,
           EffectSetting.lofiDrive: 0.0,
           EffectSetting.lofiHiss: 30.0,
@@ -686,12 +687,13 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
   'lofi': (
     effects: SoundEffects(
       isOn: true,
-      lofi: 45,
+      lofi: 60,
       settings: {
-        EffectSetting.lofiCutoff: 26,
-        EffectSetting.lofiWowFlutter: 30,
+        EffectSetting.lofiCutoff: 20,
+        EffectSetting.lofiWowFlutter: 35,
         EffectSetting.lofiDrive: 0,
         EffectSetting.lofiCrackle: 25,
+        EffectSetting.lofiHiss: 10,
       },
     ),
     speed: null,
@@ -705,7 +707,7 @@ const _designed = <String, ({SoundEffects effects, double? speed, int? pitch, bo
       stereoWidth: -100,
       settings: {
         EffectSetting.lofiCutoff: 60,
-        EffectSetting.lofiWowFlutter: 15,
+        EffectSetting.lofiWowFlutter: 10,
         EffectSetting.lofiDrive: 8,
         EffectSetting.lofiHiss: 30,
       },

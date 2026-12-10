@@ -166,14 +166,15 @@ class EffectsTuning {
     ReadyMadeSound(
       'lofi',
       SoundEffects(
-        lofi: 45,
+        lofi: 60,
         settings: {
           // About 8.5 kHz: the low-pass goes with the Lo-fi amount, 12 kHz × (2.8 / 12)^(amount ×
           // Low-pass / 50) (effect_stages.h, Lofi), so 26 at 45%.
-          EffectSetting.lofiCutoff: 26,
-          EffectSetting.lofiWowFlutter: 30,
+          EffectSetting.lofiCutoff: 20,
+          EffectSetting.lofiWowFlutter: 35,
           EffectSetting.lofiDrive: 0,
           EffectSetting.lofiCrackle: 25,
+          EffectSetting.lofiHiss: 10,
         },
       ),
     ),
@@ -185,7 +186,7 @@ class EffectsTuning {
         settings: {
           // About 3.5 kHz at 70% (see Lo-fi).
           EffectSetting.lofiCutoff: 60,
-          EffectSetting.lofiWowFlutter: 15,
+          EffectSetting.lofiWowFlutter: 10,
           EffectSetting.lofiDrive: 8,
           EffectSetting.lofiHiss: 30,
         },
