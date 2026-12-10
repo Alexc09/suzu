@@ -139,7 +139,12 @@ class EffectsInProcessorTest {
         val tooMuch = SoundEffects(true, 900, ReverbRoom.HALL, -5, 101, Long.MAX_VALUE, Long.MIN_VALUE, -900, 50, 250, -1, 100, 30, emptyMap())
         val targets = EffectTargets.of(tooMuch)
         assertEquals(
-            EffectTargets(0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL, compressor = 1f, eightD = 0f, filter = 1f, phaser = 0.3f),
+            EffectTargets(
+                0f, -1f, 0.5f, 1f, 1f, 0f, 1f, ReverbRoom.HALL,
+                // The Filter tile at 100 % (clamped): low-pass at 200 Hz (TileMeanings).
+                settings = EngineSettings.of(TileMeanings.engineSettings(emptyMap(), 100)),
+                compressor = 1f, eightD = 0f, filter = 1f, phaser = 0.3f,
+            ),
             targets,
         )
     }
@@ -151,8 +156,13 @@ class EffectsInProcessorTest {
         assertEquals(38, values.size)
         assertEquals(6f, values[0], 0f)    // kReverbDecay
         assertEquals(80f, values[20], 0f)  // kWidthMonoBass
-        assertEquals(36, values.count { it.isNaN() })
-        assertEquals(EngineSettings.STANDARD, EffectTargets.of(effects.copy(settings = emptyMap())).settings)
+        // The filter's cutoff and Q always come from its tile (TileMeanings).
+        assertEquals(34, values.count { it.isNaN() })
+        assertEquals(20_000f, values[31], 0.01f)  // kFilterCutoff: the Filter tile at 0
+        assertEquals(
+            EngineSettings.of(TileMeanings.engineSettings(emptyMap(), 0)),
+            EffectTargets.of(effects.copy(settings = emptyMap())).settings,
+        )
         // The C++ order (effect_settings.h): a new name only ever goes at the end.
         assertEquals(
             listOf(

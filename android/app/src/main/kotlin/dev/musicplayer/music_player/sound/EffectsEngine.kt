@@ -128,10 +128,11 @@ data class EffectTargets(
                 delay = share(effects.delay),
                 reverb = share(effects.reverb),
                 room = effects.room,
-                settings = EngineSettings.of(effects.settings),
+                // The Filter tile's amount is its cutoff (TileMeanings): the engine plays the filter alone.
+                settings = EngineSettings.of(TileMeanings.engineSettings(effects.settings, effects.filter)),
                 compressor = share(effects.compressor),
                 eightD = share(effects.eightD),
-                filter = share(effects.filter),
+                filter = if (effects.filter > 0) 1f else 0f,
                 phaser = share(effects.phaser),
             )
         }
