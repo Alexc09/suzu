@@ -508,6 +508,57 @@ static void MoreFeedbackGivesMoreEchoesAsLoud() {
     Check(most.aboveMinus40 > more.aboveMinus40 && most.aboveMinus40 < 30, "feedback 90 gives no more echoes, or they do not die out");
 }
 
+static void TheDecayIsHowLongItRingsAndTheSizeKeepsTheLevel() {
+    // A click at 0.1 s; after it only the reverb is heard. RT60 from the fall of the backward-integrated energy between
+    // -5 and -35 dB, times 2 (as test/measure_decay.cpp measures the tables).
+    constexpr int kRate = 48000;
+    const int clickAt = kRate / 10;
+    auto ring = [&](int room, float decay, float size) {
+        Sound click(size_t(14 * kRate) * 2, 0.f);
+        click[size_t(clickAt) * 2] = click[size_t(clickAt) * 2 + 1] = 1;
+        EffectTargets t;
+        t.reverb = 1;
+        t.room = room;
+        t.settings[kReverbDecay] = decay;
+        t.settings[kReverbSize] = size;
+        const Sound out = Render(t, click, kRate);
+        std::vector<double> energy;
+        for (size_t i = size_t(clickAt) + 1; i < out.size() / 2; i++) energy.push_back(double(out[i * 2]) * out[i * 2]);
+        for (size_t i = energy.size() - 1; i-- > 0;) energy[i] += energy[i + 1];
+        auto when = [&](double db) {
+            for (size_t i = 0; i < energy.size(); i++) if (10 * log10(energy[i] / energy[0]) <= db) return double(i) / kRate;
+            return 0.0;
+        };
+        return 2 * (when(-35) - when(-5));
+    };
+    printf("Reverb decay as set against how long a click rings (s)\n");
+    for (int room = 0; room < kRoomCount; room++)
+        for (float size : {kRooms[room].sizePercent, 0.f, 100.f})
+            for (float decay : {0.3f, 1.f, 3.f, 8.f}) {
+                const double seconds = ring(room, decay, size);
+                printf("  room %d, size %3.0f%%: %.1f s rings %.2f s\n", room, size, decay, seconds);
+                // The tables were measured with the nearest room's brightness and start phases: another room is a little off.
+                Check(fabs(seconds / decay - 1) < 0.15, "a reverb decay of " + std::to_string(decay) + " s rings " + std::to_string(seconds) + " s");
+            }
+    // The reverb alone under a steady song, at the stage's size against the smallest and largest.
+    const Sound song = MadeUpSong(kRate);
+    auto reverbDb = [&](float size) {
+        EffectTargets t;
+        t.reverb = 1;
+        t.room = 1;
+        t.settings[kReverbSize] = size;
+        EffectTargets dry = t;
+        dry.reverb = 0;
+        const Sound with = Render(t, song, kRate), without = Render(dry, song, kRate);
+        Sound wet(with.size());
+        for (size_t i = 0; i < wet.size(); i++) wet[i] = with[i] - without[i];
+        return Db(Rms(wet) / Rms(song));
+    };
+    const double standardDb = reverbDb(50), smallestDb = reverbDb(0), largestDb = reverbDb(100);
+    printf("Stage reverb level at size 0, 50 and 100%%: %.1f, %.1f, %.1f dB\n", smallestDb, standardDb, largestDb);
+    Check(fabs(smallestDb - standardDb) < 1.5 && fabs(largestDb - standardDb) < 1.5, "the size changes the reverb's level");
+}
+
 static void TheMostWowAndFlutterDoesNotClick() {
     // A 100 Hz sine through lo-fi at 100 % with wow and flutter at 100 % (no drive): in each 1 ms, the largest bend of
     // the wave against the clean sine's own. The tape's delay reaching zero would read old sound: a click.
@@ -631,6 +682,7 @@ int main() {
     AnotherDecayBuildsTheReverbAnew();
     MoreFeedbackGivesMoreEchoesAsLoud();
     TheMostWowAndFlutterDoesNotClick();
+    TheDecayIsHowLongItRingsAndTheSizeKeepsTheLevel();
     CrackleAndHissAreSoftAndOnlyWhenAsked();
     NonsenseSettingsAreHarmlessToo();
     NoCallHangsWithRandomChanges();
