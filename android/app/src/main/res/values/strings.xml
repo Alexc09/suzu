@@ -19,14 +19,18 @@
     <!-- Fill-ins: adding tempo and key, language or loudness to songs that already have tags.
          Counts only the songs in this update ("1 of 3 songs updated"). -->
     <string name="analysis_notification_fill_in_of">%1$d of %2$d songs updated</string>
-    <!-- While the detailed chords of a song are worked out. -->
+    <!-- While the chords of a song are worked out, fast or detailed. -->
     <string name="chords_notification_title">Analysing chords</string>
     <!-- Under "Analysing chords", with a bar of the same percent: the song's title, the model's name as in
          Settings › Chords, and the percent. "APRIL · Detailed · 40%". -->
     <string name="chords_notification_text">%1$s · Detailed · %2$d%%</string>
-    <!-- As chords_notification_text, while other songs wait for their detailed chords:
+    <!-- As chords_notification_text, while other songs wait for chords:
          "APRIL · Detailed · 40% · 2 more waiting". -->
     <string name="chords_notification_text_waiting">%1$s · Detailed · %2$d%% · %3$d more waiting</string>
+    <!-- As chords_notification_text, while the fast chords of a song are worked out: "APRIL · Fast · 40%". -->
+    <string name="chords_notification_text_fast">%1$s · Fast · %2$d%%</string>
+    <!-- As chords_notification_text_fast, while other songs wait for chords: "APRIL · Fast · 40% · 2 more waiting". -->
+    <string name="chords_notification_text_fast_waiting">%1$s · Fast · %2$d%% · %3$d more waiting</string>
 
     <!-- Android Auto browse tree (car/CarBrowseTree). -->
     <string name="car_recently_played">Recently played</string>

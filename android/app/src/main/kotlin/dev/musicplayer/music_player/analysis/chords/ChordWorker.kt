@@ -22,8 +22,10 @@ import kotlinx.coroutines.withContext
  * (a process without work is frozen there). The songs are only in memory: in a new process there is nothing to do.
  *
  * WorkManager stops ordinary work after about 10 minutes. Detailed chords of a long song take longer, so the worker
- * becomes a foreground service as soon as one is asked for: the user has just pressed a button, so Android allows it.
- * If it is stopped all the same, the song goes on from its last window when WorkManager starts the worker again.
+ * becomes a foreground service as soon as chords are asked for, Fast too (the user sees every song in the
+ * notification): the user has just pressed a button, so Android allows it. If Android refuses (the app is in the
+ * background), the worker runs as ordinary work; if it is stopped, the song goes on from its last window when
+ * WorkManager starts the worker again. The notification goes when the worker ends, after the last song.
  */
 class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -37,13 +39,14 @@ class ChordWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     /**
-     * Shows each new [ChordJobs.detailedStatus] in the notification, at most once a second: the status changes for
-     * each percent, and a StateFlow keeps only the newest while this waits.
+     * Shows each new [ChordJobs.status] in the notification, at most once a second: the status changes for each
+     * percent, and a StateFlow keeps only the newest while this waits. One notification for all songs and models, so
+     * Fast then Detailed only changes its words.
      */
     private suspend fun notify(jobs: ChordJobs) {
         val notification = ChordNotification(applicationContext)
         var wasPromoted: Boolean? = null
-        jobs.detailedStatus.collect { status ->
+        jobs.status.collect { status ->
             if (status == null) return@collect
             val isPromoted = notification.tryPromote(this, status)
             if (isPromoted != wasPromoted) {

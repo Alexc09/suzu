@@ -11,14 +11,22 @@ import org.w3c.dom.Element
 class ChordNotificationTest {
     @Test
     fun `the text names the song, the model and the percent`() {
-        val status = DetailedChordStatus(7, "Paper Lanterns", percent = 40, othersWaiting = 0)
+        val status = ChordStatus(7, "Paper Lanterns", ChordModel.DETAILED, percent = 40, othersWaiting = 0)
         assertEquals("Paper Lanterns · Detailed · 40%", textOf(ChordNotification.textOf(status)))
     }
 
     @Test
     fun `songs that wait are counted after the percent`() {
-        val status = DetailedChordStatus(7, "Paper Lanterns", percent = 40, othersWaiting = 2)
+        val status = ChordStatus(7, "Paper Lanterns", ChordModel.DETAILED, percent = 40, othersWaiting = 2)
         assertEquals("Paper Lanterns · Detailed · 40% · 2 more waiting", textOf(ChordNotification.textOf(status)))
+    }
+
+    @Test
+    fun `fast chords say Fast`() {
+        val status = ChordStatus(7, "Paper Lanterns", ChordModel.FAST, percent = 40, othersWaiting = 0)
+        assertEquals("Paper Lanterns · Fast · 40%", textOf(ChordNotification.textOf(status)))
+        val waiting = status.copy(othersWaiting = 2)
+        assertEquals("Paper Lanterns · Fast · 40% · 2 more waiting", textOf(ChordNotification.textOf(waiting)))
     }
 
     @Test

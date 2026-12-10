@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 data class ChordRequest(val songId: Long, val uri: String, val model: ChordModel, val title: String = "")
 
 /**
- * What the notification shows while Detailed chords are waiting or at work: the song first in line, its [percent]
- * (0..100), and how many other songs wait for their Detailed chords.
+ * What the notification shows while chords are waiting or at work: the song at work (otherwise the first in line), its
+ * [model], its [percent] (0..100), and how many other songs wait for chords.
  */
-data class DetailedChordStatus(val songId: Long, val title: String, val percent: Int, val othersWaiting: Int)
+data class ChordStatus(val songId: Long, val title: String, val model: ChordModel, val percent: Int, val othersWaiting: Int)
 
 /** Why a song has no chords. */
 enum class ChordFailure { MODEL_MISSING, UNREADABLE_SONG, NOT_ENOUGH_MEMORY, OTHER }
@@ -60,13 +60,13 @@ class ChordJobs(
     /** A song is waiting or running: the library analysis waits before its next song. */
     val isBusy: StateFlow<Boolean> = mutableIsBusy.asStateFlow()
 
-    private val mutableDetailedStatus = MutableStateFlow<DetailedChordStatus?>(null)
+    private val mutableStatus = MutableStateFlow<ChordStatus?>(null)
 
     /**
-     * Not null while Detailed chords are waiting or running: they can take longer than the 10 minutes Android gives
-     * to ordinary work, and the user sees them in a notification. Changes at most once for each percent.
+     * Not null while chords are waiting or running, Fast or Detailed: the user sees them in a notification. It goes
+     * straight from one song or model to the next, so the notification stays. Changes at most once for each percent.
      */
-    val detailedStatus: StateFlow<DetailedChordStatus?> = mutableDetailedStatus.asStateFlow()
+    val status: StateFlow<ChordStatus?> = mutableStatus.asStateFlow()
 
     /** Gets every event, on the thread that works. Returns false when Flutter can't be told. */
     @Volatile var listener: ((ChordEvent) -> Boolean)? = null
@@ -122,7 +122,7 @@ class ChordJobs(
                     val percent = (done * 100).toInt()
                     if (percent > job.lastPercent && !job.isCancelled) {
                         job.lastPercent = percent
-                        if (request.model == ChordModel.DETAILED) synchronized(lock) { updateDetailedStatus() }
+                        synchronized(lock) { updateStatus() }
                         send(ChordEvent.Progress(request, done))
                     }
                 },
@@ -161,19 +161,23 @@ class ChordJobs(
         isFastWaiting = waitingFast() > 0
         val wanted = allJobs().filter { !it.isCancelled }
         mutableIsBusy.value = wanted.isNotEmpty()
-        updateDetailedStatus()
+        updateStatus()
     }
 
-    /** The detailed song at work, otherwise the first that waits. Called with [lock]. */
-    private fun updateDetailedStatus() {
-        val detailed = allJobs().filter { !it.isCancelled && it.request.model == ChordModel.DETAILED }
-        val first = detailed.firstOrNull { it === running } ?: detailed.firstOrNull()
-        mutableDetailedStatus.value = first?.let { job ->
-            DetailedChordStatus(
+    /**
+     * The song at work, otherwise the first that waits. Other songs are counted once each, so the Detailed chords of
+     * the song whose Fast chords run are not "1 more waiting". Called with [lock].
+     */
+    private fun updateStatus() {
+        val wanted = allJobs().filter { !it.isCancelled }
+        val first = wanted.firstOrNull { it === running } ?: wanted.firstOrNull()
+        mutableStatus.value = first?.let { job ->
+            ChordStatus(
                 songId = job.request.songId,
                 title = job.request.title,
+                model = job.request.model,
                 percent = job.lastPercent.coerceIn(0, 100),
-                othersWaiting = detailed.count { it !== job },
+                othersWaiting = wanted.map { it.request.songId }.filter { it != job.request.songId }.distinct().size,
             )
         }
     }
